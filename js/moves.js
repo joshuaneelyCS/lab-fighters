@@ -3,8 +3,11 @@
 // (animation-lab/index.html) plays them all. The winners' films keep theirs in js/cine-wins.js, motion capture in js/dances.js.
 // Angles in the specs are degrees, places [out, forward, up] in model units (the robot is 50 tall), times seconds.
 //   standing   idle, ready (on its platform in a match), crossed, walk
-//   versus     fists, point, beckon (js/present.js)
-//   winning    flex, wiggle, dance (and gangnam: js/dances.js), yuh, fistpump, leap (jump, as a celebration), cheerup, wave
+//   versus     fists, point, beckon, dab, shh, salute, tpose, heroland, warmup, powerup (js/present.js: ENTRANCES)
+//   winning    flex, wiggle, dance (and gangnam: js/dances.js), yuh, fistpump, leap (jump, as a celebration), cheerup, wave, dab, shh, nap, cold, airspin,
+//              backflip, bow
+//   dances     floss, goggles, sixseven, shuffle, moonwalk, robot, aura, tubeman, kicks: our own takes on what everyone does, never a
+//              named artist's or another game's choreography step for step
 //   losing     clap (the other one's applause), kneel, slump, shrug; hit and down in a match
 //   FIGHT      tube-alarm, tube-float, tube-shoot: the tube comes down, and takes it away (js/ui/launch.js)
 //   LFMoves    act(base, kind, t, o): a card's casting gesture over a pose; dj(since, e), cheer(since, e, i): the club's
@@ -60,12 +63,13 @@
       return {drop: -0.7 * b, sx: 0.5 * S(u * PI), lu: 0.4 * b + 0.8 * jb, ru: 0.4 * b + 1.2 * jc, lf: 0.5 * S(u * PI * 2) + 1.6 * jb, rf: -0.5 * S(u * PI * 2) + 3.2 * jc, lo: 1.2 * jb, ro: 0.4 * jc, lwt: 0.9 * jb, rwt: 0.9 * jc, ct: -0.16 * jb + 0.42 * jc, ht: 0.22 * jc, nt: 0.14 * jb - 0.4 * jc, cb: 0.05 * (jb + jc), Gp: 0.2 * jc, glow: 0.35 * Math.max(jb, jc)};
     }, events: [[0.42, 'sound', 'ready'], [2.1, 'sound', 'whoosh'], [2.4, 'sound', 'whoosh']]});
 
-  // a finger pointed straight at you: wound back over its shoulder, then thrown out, the body behind it; the other fist on its hip
-  const POINT = {hips: {drop: 0.9, turn: 16, fwd: 0.5, shift: -0.5, bend: 2}, torso: {turn: 20, bend: 4, lean: -4, puff: 0.3}, head: {turn: -32, nod: -2, tilt: 6}, right: {at: [4.2, 10.4, 26.8], elbow: [0.8, 0, -1], turn: 25, hand: 'point'}, left: 'hip',
+  // a finger pointed at you: wound back over its shoulder, then thrown out, the body behind it; the other fist on its hip. (The arm goes
+  // out past its side, half toward you: straight at you it would be a blob in front of its chest, and no finger to be seen)
+  const POINT = {hips: {drop: 0.9, turn: 8, fwd: 0.5, shift: -0.5, bend: 2}, torso: {turn: 11, bend: 3, lean: -6, puff: 0.4}, head: {turn: -23, nod: -3, tilt: 7}, right: {at: [14.4, 7.6, 28.0], elbow: [1, -0.4, -0.8], palm: 'down', knuckles: [0.8, 0.6, 0.12], hand: 'point'}, left: 'hip',
     leftFoot: {at: [1.2, -1.6], turn: 12}, rightFoot: {at: [1.0, 2.2], turn: -4}, visor: 0.35};
   clip('point', {name: 'Point', tags: ['versus', 'celebrate'], loop: {from: 0.8}, len: 4.4, base: 'stand', follow: {head: 0.07},
-    keys: [[0, {}], [0.16, {hips: {drop: 1.5, turn: -14, shift: -0.6}, torso: {turn: -26, lean: -6, bend: -2}, head: {turn: 20}, right: {at: [12.0, 1.0, 28.0], elbow: [0.8, -0.6, -0.8], hand: 'point'}, left: {at: [9.6, 5.5, 20], hand: 'fist'}, rightFoot: {at: [1.0, 0]}}, 'out'],
-      [0.36, plusP(POINT, {right: {at: [4.0, 11.2, 27.2]}, torso: {turn: 27, bend: 8, lean: -4}}), 'in'], [0.75, POINT, 'settle'], [2.2, POINT], [2.5, plusP(POINT, {right: {at: [4.6, 9.0, 25.4]}, torso: {turn: 14, bend: 2, lean: -4}})], [2.68, plusP(POINT, {right: {at: [4.0, 11.0, 27.2]}, torso: {turn: 24, bend: 7, lean: -4}}), 'in'], [3.0, POINT, 'settle'], [4.4, POINT]],
+    keys: [[0, {}], [0.16, {hips: {drop: 1.5, turn: -14, shift: -0.6}, torso: {turn: -26, lean: -6, bend: -2}, head: {turn: 20}, right: {at: [11.6, 2.0, 27.0], elbow: [0.8, -0.8, -0.7], palm: 'in', knuckles: [0.1, 0.6, 0.8], hand: 'point'}, left: {at: [9.6, 5.5, 20], hand: 'fist'}, rightFoot: {at: [1.0, 0]}}, 'out'],
+      [0.36, plusP(POINT, {right: {at: [15.0, 8.4, 28.2]}, torso: {turn: 18, bend: 6, lean: -8}}), 'in'], [0.75, POINT, 'settle'], [2.2, POINT], [2.5, plusP(POINT, {right: {at: [12.4, 6.4, 26.2]}, torso: {turn: 4, bend: 1, lean: -2}})], [2.68, plusP(POINT, {right: {at: [14.8, 8.2, 28.2]}, torso: {turn: 16, bend: 6, lean: -8}}), 'in'], [3.0, POINT, 'settle'], [4.4, POINT]],
     add: t => ({ru: 0.25 * S(t * 2.9) * sstep(0.7, 1, t), drop: 0.12 * S(t * 2.1) * sstep(0.7, 1, t)}), events: [[0.34, 'sound', 'whoosh']]});
 
   // "come on then": leaning back, a hand out palm up, the fingers curling in twice, a beat, again; the head cocked
@@ -208,6 +212,209 @@
 
   // dances from motion capture
   for (const id in G.LF_DANCES || {}) A.capture(id, G.LF_DANCES[id], {name: {gangnam: 'Gangnam'}[id] || id});
+
+
+  // ---------- the dances everyone knows ----------
+  // Floss: both fists swung to one side, the far arm crossing over the hips, the hips thrown the other way; three swings with the arms
+  // crossing front, back, front, then the same beginning to the other side
+  const FLB = 0.27, FLW = (s, back) => { const near = {at: [15.4, 0.4, 18.4], elbow: [0.6, -1, -0.2], turn: 20, hand: 'fist'}, far = {at: back ? [7.6, -6.2, 18.6] : [3.4, 8.3, 19.6], elbow: [1, back ? -0.6 : 0.3, 0.1], turn: 20, hand: 'fist'};
+    return {hips: {drop: 1.5, shift: -2.1 * s, lean: -10 * s, bend: 3, turn: -5 * s}, torso: {bend: 4, lean: 12 * s, turn: 8 * s}, head: {nod: -3, tilt: -5 * s, turn: 3 * s}, left: s > 0 ? near : far, right: s > 0 ? far : near, feet: {at: [1.3, 0], turn: 8}, visor: 0.4}; };
+  clip('floss', {name: 'Floss', tags: ['celebrate', 'dance'], loop: {from: 0.4}, len: 0.4 + FLB * 6, base: 'stand', follow: {head: 0.07, wrists: 0.05},
+    keys: [[0, {}], [0.2, {hips: {drop: 1.8}, torso: {bend: 6}, both: {at: [12.6, 1.5, 17], hand: 'fist'}, feet: {at: [1.3, 0], turn: 8}}, 'io'], [0.4, FLW(-1, false), 'soft'], ...[[1, false], [-1, true], [1, false], [-1, false], [1, true], [-1, false]].map(([s, b], i) => [0.4 + FLB * (i + 1), FLW(s, b), 'soft'])],
+    add: t => { const b = t < 0.4 ? 0 : S((t - 0.4) / FLB * PI); return {drop: -0.5 * Math.abs(b), glow: 0.15 * Math.abs(b)}; }});
+
+  // Goggles: the heel-tap strut. Up on one foot, the other heel tapped out in front twice, then the other side, arms swinging loose;
+  // then it stops dead, a finger up either side of its goggles, and has a good look at you
+  const GB = 0.24, GSWING = s => ({hips: {drop: 1.5, bend: 5, shift: 2.3 * s, lean: 5 * s, turn: -9 * s}, torso: {bend: 9, turn: 12 * s, lean: -4 * s}, head: {nod: -4, tilt: 5 * s, turn: -5 * s}, left: {at: [12.2, 1.6 + 5.4 * s, 19.6], elbow: [0.8, -1, 0], turn: 10, hand: 'loose'}, right: {at: [12.2, 1.6 - 5.4 * s, 19.6], elbow: [0.8, -1, 0], turn: 10, hand: 'loose'}, feet: {at: [0.2, 0], turn: 0}, visor: 0.3});
+  const GOGG = t => ({hips: {drop: 1.9, bend: 2, shift: 1.1 * t, lean: 3 * t}, torso: {bend: -2, lean: -3 * t}, head: {nod: 22, tilt: 6 * t, turn: 4 * t}, both: {at: [9, 8.8, 29.8], elbow: [1, 0.1, -0.5], palm: 'in', knuckles: [-0.2, 0.1, 1], shrug: 16, hand: {fc: 0.02, ix: 1, th: 0.4}}, feet: {at: [0.9, 0], turn: 4}, visor: 0.9});
+  clip('goggles', {name: 'Goggles', tags: ['celebrate', 'dance'], loop: {from: 0.3}, len: 0.3 + GB * 22, base: 'stand', follow: {head: 0.08, wrists: 0.07}, hits: [0.3 + GB * 16.5],
+    keys: [[0, {}], [0.3, GSWING(1), 'io'], ...Array.from({length: 8}, (_, i) => [0.3 + GB * 2 * (i + 1), GSWING(i % 2 ? 1 : -1), 'soft']), [0.3 + GB * 16.8, GOGG(1), 'back'], [0.3 + GB * 18.5, GOGG(1)], [0.3 + GB * 19, GOGG(-1), 'io'], [0.3 + GB * 20.6, GOGG(-1)], [0.3 + GB * 22, GSWING(1), 'io']],
+    add: t => {
+      const n = (t - 0.3) / GB; if (n < 0 || n > 16.2) return {}; const on = sstep(0, 0.4, n) * (1 - sstep(15.6, 16.2, n)), i = Math.floor(n / 2), s = i % 2 ? 1 : -1, u = n % 1, tap = S(PI * u) ** 1.4, hop = Math.abs(S(n * PI));   // (s: which foot taps: twice, a beat each)
+      const f = s > 0 ? 'F' : 'G', out = 1 - sstep(1.75, 2, n % 2) * 1; return {[f + 'f']: (2.6 + 3.2 * tap) * on * out * sstep(0, 0.25, n % 2), [f + 'u']: (0.5 + 1.5 * (1 - tap)) * Math.min(1, on * 6) * Math.min(1, out * 6) * sstep(0, 0.09, n % 2), [f + 'p']: -0.42 * on * out * sstep(0, 0.25, n % 2), drop: 0.5 * on - 0.9 * hop * on, nb: 0.05 * hop * on, glow: 0.12 * hop * on};
+    }, events: [[0.3 + GB * 16.5, 'sound', 'snap']]});
+
+  // 6 7: palms up, weighing the one against the other, up and down, the whole body tipping with them; then a shrug of a pause, and again
+  const SVB = 0.33, SVN = s => ({hips: {drop: 1.1, shift: 0.9 * s, lean: 5 * s}, torso: {bend: -2, lean: -9 * s, turn: 5 * s}, head: {nod: -3, tilt: -8 * s, turn: 4 * s}, left: {at: [12.4, 6.0, 23.4 - 4.4 * s], elbow: [0.8, -0.8, -0.7], palm: 'up', knuckles: [0.8, 0.5, 0], hand: 'open', shrug: 4 - 8 * s}, right: {at: [12.4, 6.0, 23.4 + 4.4 * s], elbow: [0.8, -0.8, -0.7], palm: 'up', knuckles: [0.8, 0.5, 0], hand: 'open', shrug: 4 + 8 * s}, feet: {at: [1.0, 0], turn: 6}, visor: 0.4});
+  clip('sixseven', {name: '6 7', tags: ['celebrate', 'dance'], loop: {from: 0.4}, len: 0.4 + SVB * 8, base: 'stand', follow: {head: 0.1, wrists: 0.05},
+    keys: [[0, {}], [0.18, {hips: {drop: 1.4}, torso: {bend: 5}, both: {at: [10.6, 5.5, 18.5], palm: 'up', hand: 'cup'}, feet: {at: [1.0, 0], turn: 6}}, 'out'], [0.4, SVN(1), 'back'], ...Array.from({length: 8}, (_, i) => [0.4 + SVB * (i + 1), SVN(i % 2 ? 1 : -1), 'soft'])],
+    add: t => { const b = t < 0.4 ? 0 : Math.abs(S((t - 0.4) / SVB * PI)); return {drop: 0.55 * b, nb: 0.05 * b}; }});
+
+  // Aura: calm as you like, as if it stood at the front of a boat. One arm laid out long to the side while the other folds in, over to the other
+  // side, the forearms rolled round each other, then a long slow point with a hand on its heart; the knees never stop rocking
+  const AUB = 0.5, AU0 = 0.75, AUL = s => ({hips: {drop: 1.5, shift: 1.5 * s, lean: 5 * s, turn: 8 * s}, torso: {bend: -3, lean: -6 * s, turn: 14 * s, puff: 0.2}, head: {nod: -5, tilt: 4 * s, turn: 18 * s}, [s > 0 ? 'left' : 'right']: {at: [16.6, 3.0, 25.6], elbow: [0.6, -0.6, -0.9], palm: 'down', hand: 'flat'}, [s > 0 ? 'right' : 'left']: {at: [1.4, 9.4, 23.4], elbow: [1, 0, -0.1], palm: 'down', hand: 'flat'}, feet: {at: [1.4, 0], turn: 8}, visor: 0.3});
+  const AUR = {hips: {drop: 2.0, bend: 3}, torso: {bend: 5}, head: {nod: -2}, both: {at: [2.8, 9.2, 23.2], elbow: [1, 0.1, 0.2], palm: 'back', hand: 'fist'}, feet: {at: [1.4, 0], turn: 8}, visor: 0.3};
+  const AUP = {hips: {drop: 1.6, shift: -1.4, lean: -5, turn: -6}, torso: {bend: -5, lean: 6, turn: -8, puff: 0.4}, head: {nod: -7, tilt: -6, turn: -16}, right: {at: [15.6, 5.4, 28.6], elbow: [0.8, -0.5, -0.8], palm: 'down', knuckles: [0.9, 0.35, 0.25], hand: 'point'}, left: {on: 'heart', at: [1.2, 8.6, 23.6], hand: 'flat'}, feet: {at: [1.4, 0], turn: 8}, visor: 0.6};
+  clip('aura', {name: 'Aura', tags: ['celebrate', 'dance'], loop: {from: AU0}, len: AU0 + AUB * 14, base: 'stand', follow: {head: 0.14, wrists: 0.12},
+    keys: [[0, {}], [0.3, {hips: {drop: 1.6}, torso: {bend: 3}, both: {at: [13, 5.5, 19.4], palm: 'down', hand: 'flat'}, feet: {at: [1.4, 0], turn: 8}, visor: 0.2}, 'io'], [AU0, AUL(1), 'io'], [AU0 + AUB, AUL(1)], [AU0 + AUB * 2, AUL(-1), 'io'], [AU0 + AUB * 3, AUL(-1)], [AU0 + AUB * 4, AUL(1), 'io'], [AU0 + AUB * 5, AUL(1)], [AU0 + AUB * 5.8, AUR, 'io'], [AU0 + AUB * 9, AUR], [AU0 + AUB * 9.9, AUP, 'io'], [AU0 + AUB * 12.6, AUP], [AU0 + AUB * 14, AUL(1), 'io']],
+    add: t => {
+      const n = (t - AU0) / AUB, on = sstep(0, 0.5, n), w = S(n * PI), r = sstep(5.5, 6, n) * (1 - sstep(8.8, 9.3, n)), th = -n * PI * 1.75;
+      return {drop: 0.35 * (0.5 - 0.5 * Math.cos(n * PI * 2)) * on, sx: 0.5 * w * r, cs: -0.06 * w * r, lf: 1.7 * Math.cos(th) * r, lu: 2.0 * S(th) * r, rf: -1.7 * Math.cos(th) * r, ru: -2.0 * S(th) * r, nt: 0.1 * S(n * PI / 2) * r};
+    }});
+
+  // The Robot: every move struck and stopped dead, the bend of each arm kept square: up and down like a cactus, over the other way, both
+  // forearms out in front and the body turned on its spindle, then it tips forward from the hips with its arms left dangling, and jerks back up
+  const RBB = 0.42, RUP = {at: [13.4, 2.6, 32.4], elbow: [1, 0.1, 0.1], palm: 'fwd', hand: 'flat'}, RDN = {at: [13.6, 2.2, 18.6], elbow: [1, -0.1, 0.5], palm: 'back', hand: 'flat'}, RFW = {at: [8.6, 8.8, 22.6], elbow: [0.6, -1, -0.5], palm: 'in', knuckles: [0, 1, 0.05], hand: 'flat'}, RFT = {at: [1.2, 0], turn: 4};
+  const RBT = [
+    {left: RUP, right: RDN, head: {turn: 34}, torso: {turn: 0}, hips: {drop: 0.6}}, {left: RDN, right: RUP, head: {turn: -34}, torso: {turn: 0}, hips: {drop: 0.6}},
+    {left: RUP, right: RUP, head: {turn: 0}, torso: {turn: 0}, hips: {drop: 1.4}}, {both: RFW, head: {turn: 0}, torso: {turn: 0}, hips: {drop: 0.6}},
+    {both: RFW, head: {turn: 0}, torso: {turn: 34}, hips: {drop: 0.8, turn: 12}}, {both: RFW, head: {turn: 0}, torso: {turn: -34}, hips: {drop: 0.8, turn: -12}}, {left: {...RFW, at: [8.6, 8.8, 26.4]}, right: {...RFW, at: [8.6, 8.2, 19.2]}, head: {turn: 0, tilt: 12}, torso: {turn: 0}, hips: {drop: 0.8}},
+    {left: {...RFW, at: [8.6, 8.2, 19.2]}, right: {...RFW, at: [8.6, 8.8, 26.4]}, head: {turn: 0, tilt: -12}, torso: {turn: 0}, hips: {drop: 0.8}},
+    {both: {at: [12.2, 8.6, 17.0], with: 'floor', elbow: [1, 0, 0.4], palm: 'back', hand: 'relaxed'}, head: {turn: 0, nod: 10}, torso: {bend: 32}, hips: {drop: 1.2, bend: 14, fwd: -1.4}}, {both: {at: [12.2, 8.6, 17.0], with: 'floor', elbow: [1, 0, 0.4], palm: 'back', hand: 'relaxed'}, head: {turn: 0, nod: 10, tilt: 14}, torso: {bend: 32}, hips: {drop: 1.2, bend: 14, fwd: -1.4}}
+  ].map(p => ({...p, feet: RFT, visor: 0.5}));
+  clip('robot', {name: 'Robot', tags: ['celebrate', 'dance'], loop: {from: 0.3}, len: 0.3 + RBB * 12, base: 'stand',
+    keys: [[0, {}], [0.3, RBT[0], 'settle'], ...[0, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap((q, i, l) => i ? [[0.3 + RBB * i, RBT[l[i - 1]]], [0.3 + RBB * i + (q >= 8 ? 0.32 : 0.25), RBT[q], 'swing']] : []), [0.3 + RBB * 11, RBT[9]], [0.3 + RBB * 11.7, RBT[0], 'swing'], [0.3 + RBB * 12, RBT[0]]],
+    add: t => { const n = (t - 0.3) / RBB, b = n < 0 ? 0 : beat(n % 1, 6), d = n > 9 && n < 11.2 ? S((n - 9) * PI * 2.2) * sstep(9, 9.5, n) * (1 - sstep(10.8, 11.2, n)) : 0; return {glow: 0.4 * b, lo: 1.4 * d, ro: -1.4 * d}; }});
+
+  // Shuffle: the running man. Turned to one side, the front foot skates back as the other knee drives up and stamps down in front, a step a
+  // beat, the arms pumping across; eight of them, then a hop round and eight to the other side
+  const SHB = 0.26, SHT = 0.4 + SHB * 20, SHY = 36, SHA = 0.4 + SHB * 8, SHC = 0.4 + SHB * 18;
+  const SHP = y => ({root: {turn: y}, hips: {drop: 1.7, bend: 4}, torso: {bend: 9}, head: {nod: -6, turn: -y * 0.6}, both: {at: [11.6, 4.0, 22.2], elbow: [0.8, -1, -0.4], turn: 10, hand: 'fist'}, visor: 0.35});
+  clip('shuffle', {name: 'Shuffle', tags: ['celebrate', 'dance'], loop: {from: 0.4}, len: SHT, base: 'stand', follow: {head: 0.06, wrists: 0.05}, jumps: [[SHA + 0.02, 0.48, 3, {crouch: 0, land: 0.6, tuck: 0.3}], [SHC + 0.02, 0.48, 3, {crouch: 0, land: 0.6, tuck: 0.3}]],
+    keys: [[0, {}], [0.4, SHP(SHY), 'io'], [SHA + 0.02, SHP(SHY)], [SHA + 0.5, SHP(-SHY), 'soft'], [SHC + 0.02, SHP(-SHY)], [SHT - 0.02, SHP(SHY), 'soft'], [SHT, SHP(SHY)]],
+    add: t => {
+      const n = (t - 0.4) / SHB, z = 3.0; if (n <= 0) { const k = sstep(0.12, 0.38, t), up = Math.min(1.3, 14 * sstep(0.02, 0.12, t)) * (1 - sstep(0.36, 0.4, t)); return {Ff: z * k, Gf: -z * k, Fu: up, Gu: up, lf: -5.2 * k, rf: 5.2 * k, lu: -1.6 * k, ru: 3 * k, ro: -2.4 * k, ct: 0.22 * k, ht: -0.12 * k}; }
+      const m = n % 10, hop = m >= 8, i = hop ? (n % 20 >= 10 ? 1 : 0) : Math.floor(m) + (n % 20 >= 10 ? 1 : 0), u = hop ? (m - 8) / 2 : m % 1, a = i % 2 ? 'G' : 'F', b = i % 2 ? 'F' : 'G', g = EASE.soft(u);   // (a: the foot in front, that skates back; b: the one that drives up from behind and stamps)
+      const up = S(PI * u), w = (i % 2 ? -1 : 1) * (1 - 2 * g), k = hop ? 0.3 : 1;
+      return {[a + 'f']: z - 2 * z * g, [a + 'u']: 0.14 * Math.min(1, up * 5), [b + 'f']: -z + 2 * z * g + 1.2 * up * k, [b + 'u']: 5.2 * up ** 1.15 * k, [b + 'p']: 0.45 * Math.max(0, S(PI * Math.min(1, u * 1.7))) * k, drop: -0.9 * up, cb: 0.07 * up, ct: 0.22 * w, ht: -0.12 * w, lf: -5.2 * w, rf: 5.2 * w, lu: 3.0 * Math.max(0, -w) - 1.6 * Math.max(0, w), ru: 3.0 * Math.max(0, w) - 1.6 * Math.max(0, -w), lo: -2.4 * Math.max(0, -w), ro: -2.4 * Math.max(0, w), nb: 0.06 * up, glow: 0.2 * beat(u, 6)};
+    }});
+
+  // Moonwalk: side on, a hand at its brim, gliding backward one long smooth step after another, the weight always on the toe of the foot
+  // that looks to be walking; a spin on the spot, a pose struck dead with the head snapped round to you, then back the other way
+  const MW0 = 0.5, MWS = 0.46, MWN = 5, MWG = MWS * MWN, MWP = 1.5, MWH = MW0 + MWG + MWP, MWL = MW0 + (MWG + MWP) * 2, MWX = 4.6, MWA = 62;
+  const MWK = {hips: {drop: 1.5, bend: 3, fwd: 0.3}, torso: {bend: 9}, head: {nod: 6, turn: 0}, both: {at: [11.6, 1.4, 18.6], elbow: [0.8, -1, 0], hand: 'relaxed'}, visor: 0.25}, MWT = {...MWK, both: {at: [9, 6.5, 21], hand: 'fist'}, hips: {drop: 2.2, bend: 3}};
+  const MWZ = d => ({hips: {drop: 1.2, shift: 0, bend: 2}, torso: {bend: 3, turn: -8 * d}, head: {nod: 12, turn: -46 * d, tilt: -6 * d}, [d > 0 ? 'left' : 'right']: {at: [8.0, 9.0, 31.6], elbow: [1, 0.2, -0.3], palm: 'down', knuckles: [-0.7, 0.5, 0.2], shrug: 14, hand: 'flat'}, [d > 0 ? 'right' : 'left']: {at: [15.4, -3.2, 19.8], elbow: [0.8, -1, 0], palm: 'down', hand: 'spread'}, visor: 0.75});
+  const MWR = (h, d) => [[h + MWG, MWK], [h + MWG + 0.1, MWT, 'out'], [h + MWG + 0.6, MWZ(d), 'io'], [h + MWG + MWP - 0.3, MWZ(d)], [h + MWG + MWP, MWK, 'io']];
+  // (it starts on its own left, facing the way it leaves; the way it is turned and where it is are in add: in the keys, its feet would step after them)
+  clip('moonwalk', {name: 'Moonwalk', tags: ['celebrate', 'dance'], loop: {from: MW0}, len: MWL, base: 'stand', follow: {wrists: 0.08}, hits: [MW0 + MWG + 0.62, MWH + MWG + 0.62],
+    keys: [[0, {}], [MW0, MWK, 'io'], ...MWR(MW0, -1), ...MWR(MWH, 1)],
+    add: t => {
+      const q = t < MW0 ? -1 : (t - MW0) % (MWG + MWP), z = 3.1, d = t >= MWH && t < MWL ? -1 : 1, o = {x: d * MWX * (1 - 2 * cl(q / MWG, 0, 1)), yaw: ((d > 0 ? 0 : 360) + d * MWA + (360 - 2 * d * MWA) * EASE.soft(cl((q - MWG - 0.08) / 0.56, 0, 1)) * (q >= MWG ? 1 : 0)) * D2R};
+      if (q < 0) { const k = sstep(0.18, MW0 - 0.06, t), up = Math.min(1.3, 14 * sstep(0.04, 0.16, t)) * (1 - sstep(MW0 - 0.06, MW0, t)); return {Ff: z * k, Gf: -z * k, Gp: 0.95 * k, Fu: up, Gu: up, x: MWX * k, yaw: MWA * D2R * k}; }
+      if (q >= MWG) {                                    // the spin: both feet off the floor by a hair, drawn together, apart again as it stops, up on one toe; then back to the stride it sets off with
+        const v = q - MWG, f0 = z * (1 - sstep(0, 0.2, v)), P = sstep(0.36, 0.66, v) * (1 - sstep(1.08, 1.26, v)), f1 = z * sstep(1.12, 1.4, v), air = 0.2 * sstep(0, 0.06, v) * (1 - sstep(0.72, 0.8, v)) + 1.1 * bump(v, 1.02, 0.46, 0.2);
+        const [A, B] = MWN % 2 ? ['G', 'F'] : ['F', 'G'], pa = 0, pb = 0.95 * (1 - sstep(0, 0.2, v)), r = {x: o.x, yaw: o.yaw, Ff: 2.2 * P + f1, Gf: -1.4 * P - f1, Fu: air, Gu: air, Fp: 0, Gp: 0.95 * Math.max(0.85 * P, sstep(1.1, 1.4, v)), glow: 0.3 * bump(v, 0.6, 0.5, 0.05)};
+        r[A + 'f'] += f0; r[B + 'f'] -= f0; r[B + 'p'] += pb; return r;
+      }
+      const i = Math.floor(q / MWS), u = (q % MWS) / MWS, a = i % 2 ? 'G' : 'F', b = i % 2 ? 'F' : 'G', g = EASE.soft(u), h = S(PI * u), w = (i % 2 ? -1 : 1) * Math.cos(PI * u);   // (a: the flat foot, gliding from front to back; b: the one up on its toe, behind, that comes to be the front one)
+      o[a + 'f'] = z - 2 * z * g; o[b + 'f'] = -z + 2 * z * g; o[a + 'u'] = o[b + 'u'] = 0.14 * Math.min(1, h * 14);
+      o[b + 'p'] = 0.95 * (1 - sstep(0.7, 1, u)); o[a + 'p'] = 0.95 * sstep(0.78, 1, u);
+      o.drop = 0.35 * h; o.cb = 0.05 * h; o.nb = 0.07 * S(PI * 2 * u + 0.6) - 0.04; const on = sstep(0, 0.4, q) * (1 - sstep(MWG - 0.3, MWG, q)); o.lf = -5 * w * on; o.rf = 5 * w * on; o.lu = 1.2 * Math.abs(w) * on; o.ru = 1.2 * Math.abs(w) * on; o.ct = 0.12 * w * on;
+      return o;
+    }});
+
+  // Tube Man: the one outside every car lot. Its feet are nailed down and the air does the rest: thrown about from the knees up, both arms
+  // whipping overhead, folded right over in the middle and blown straight again
+  const TM = 4.8, TW = PI * 2 / TM;
+  clip('tubeman', {name: 'Tube Man', tags: ['celebrate', 'dance'], loop: {from: 1.0}, len: 1.0 + TM, base: 'stand', follow: {head: 0.12, wrists: 0.1},
+    keys: [[0, {}], [0.22, {hips: {drop: 2.4}, torso: {bend: 18}, head: {nod: 14}, both: {at: [13.2, 4.6, 17], hand: 'relaxed'}, feet: {at: [1.2, 0], turn: 6}}, 'out'], [0.5, {hips: {drop: 0.6}, torso: {bend: -4}, head: {nod: -8}, both: {at: [14.6, 1.6, 33.4], elbow: [0.9, -0.3, -0.6], hand: 'spread'}, feet: {at: [1.2, 0], turn: 6}, visor: 0.6}, 'out'], [1.0 + TM, {hips: {drop: 0.6}, torso: {bend: -4}, head: {nod: -8}, both: {at: [14.6, 1.6, 33.4], elbow: [0.9, -0.3, -0.6], hand: 'spread'}, feet: {at: [1.2, 0], turn: 6}, visor: 0.6}]],
+    add: t => {
+      const v = t - 0.5; if (v < 0) return {}; const on = sstep(0, 0.5, v), a = S(v * TW * 4), b = S(v * TW * 4 - 0.9), c = S(v * TW * 7 + 0.6), d = S(v * TW * 9 - 0.4), n = v % TM;
+      const fold = sstep(2.0, 2.3, n) - sstep(2.5, 2.8, n), pop = bump(n, 2.8, 0.7, 0.12);   // folded over in the middle, then blown out and up again
+      // (the arms whip round their shoulders: how far up each points, from just under level to nearly straight up)
+      const arm = (k, w) => { const th = (0.48 + 0.4 * k * on) * (1 - fold) - 0.45 * fold, f = on * (1.6 + 2 * w) + 1.6 * fold, r = Math.sqrt(11.4 ** 2 - (f + 1.6) ** 2); return [6 + r * Math.cos(th) - 14.6, 25.5 + r * S(th) - 33.4, f]; };
+      const L = arm(0.62 * c - 0.38 * b, S(v * TW * 6)), R = arm(0.62 * d + 0.38 * b, S(v * TW * 6 + 2));
+      return {sx: 1.7 * a * on, hs: 0.16 * a * on, cs: (0.30 * b + 0.08 * c) * on * (1 - 0.6 * fold), ct: 0.16 * c * on, cb: on * (0.1 * S(v * TW * 5)) + 0.5 * fold - 0.1 * pop, hb: 0.16 * fold, sy: -1.5 * fold, drop: 0.5 * Math.abs(a) * on + 1.4 * fold - 0.3 * pop, ns: -0.2 * b * on, nb: 0.18 * d * on * (1 - fold) + 0.2 * fold, nt: 0.2 * c * on,
+        lo: L[0] * on, lu: L[1] * on, lf: L[2], ro: R[0] * on, ru: R[1] * on, rf: R[2], lwb: 0.4 * c * on, rwb: 0.4 * d * on, lwt: 0.3 * d * on, rwt: -0.3 * c * on, glow: 0.3 * pop};
+    }});
+
+  // Kicks: down in a squat with its arms folded, hopping from foot to foot as the other leg shoots out in front; eight, then up with its
+  // arms thrown wide, and down again
+  const KB = 0.3, KSQ = {hips: {drop: 4.6, bend: -4}, torso: {bend: 12}, head: {nod: -2}, left: {on: 'crossed', hand: 'fist'}, right: {on: 'crossed', at: [-0.2, 10.0, 23.3]}, feet: {at: [-2.6, 0], turn: 4}, rightFoot: {at: [-3.4, 0]}, visor: 0.35};
+  const KUP = {hips: {drop: 0.3}, torso: {bend: -8, puff: 0.5}, head: {nod: -8}, both: {at: [15.4, 2.4, 31], elbow: [0.6, -0.5, -0.8], palm: 'fwd', hand: 'open'}, feet: {at: [1.2, 0], turn: 10}, visor: 0.9};
+  clip('kicks', {name: 'Kicks', tags: ['celebrate', 'dance'], loop: {from: 0.5}, len: 0.5 + KB * 12, base: 'stand', follow: {head: 0.07}, hits: [0.5 + KB * 9.1],
+    keys: [[0, {}], [0.26, {hips: {drop: 1.6}, torso: {bend: -3}, both: {at: [14.8, 4, 23.4], elbow: [0.7, -0.5, -1], palm: 'fwd', hand: 'open'}, feet: {at: [-2.6, 0], turn: 4}, rightFoot: {at: [-3.4, 0]}}, 'out'], [0.5, KSQ, 'io'], [0.5 + KB * 8, KSQ], [0.5 + KB * 9.1, KUP, 'back'], [0.5 + KB * 10.5, KUP], [0.5 + KB * 11.3, {hips: {drop: 1.6}, torso: {bend: -3}, both: {at: [14.8, 4, 23.4], elbow: [0.7, -0.5, -1], palm: 'fwd', hand: 'open'}, feet: {at: [-2.6, 0], turn: 4}, rightFoot: {at: [-3.4, 0]}, visor: 0.5}, 'io'], [0.5 + KB * 12, KSQ, 'io']],
+    add: t => {
+      const n = (t - 0.5) / KB; if (n < 0 || n >= 8) return {}; const i = Math.floor(n), u = n % 1, on = Math.min(1, n * 2 + 0.2) * (1 - sstep(7.7, 8, n)), s = i % 2 ? -1 : 1, f = s > 0 ? 'F' : 'G', k = sstep(0, 0.3, u) * (1 - sstep(0.66, 1, u)), hop = S(PI * u);
+      return {[f + 'f']: 7.2 * k * on, [f + 'u']: (s > 0 ? 1.8 : 2.6) * k * on + 0.6 * Math.min(1, hop * 3) * on, [f + 'o']: 3.4 * k * on, [f + 'p']: -0.5 * k * on, sx: -2.6 * s * k * on, drop: -0.9 * hop * on, cb: -0.05 * k * on, hs: 0.05 * s * k * on, cs: -0.07 * s * k * on, nt: 0.08 * s * k * on, lu: 0.4 * hop * on, ru: 0.4 * hop * on, glow: 0.2 * k * on};
+    }});
+
+  // ---------- the celebrations everyone does ----------
+  // Dab: arms out as it winds up, then snapped across, the helmet dropped into the crook of one elbow and the other arm thrown up and out
+  // behind it; held, up for a look, then the same to the other side
+  const DAB = {hips: {drop: 1.6, shift: 1.2, lean: 5, bend: 3}, torso: {bend: -3, lean: 13, turn: 2}, head: {nod: 25, turn: 16, tilt: 14}, left: {at: [4.4, 11.1, 29.4], elbow: [1, 0.5, 0.2], palm: 'down', knuckles: [-0.8, 0.2, 0.6], shrug: 14, reach: 16, hand: 'flat'}, right: {at: [16.0, 1.4, 32.6], elbow: [0.4, -0.6, -0.8], palm: 'fwd', knuckles: [0.8, 0, 0.6], hand: 'flat'}, feet: {at: [2.0, 0], turn: 8}, visor: 0.3};
+  const DAW = {hips: {drop: 1.4}, torso: {bend: -3}, head: {nod: -6}, both: {at: [14.2, 5.0, 24.6], elbow: [0.8, -0.5, -0.8], palm: 'fwd', hand: 'open'}, feet: {at: [2.0, 0], turn: 8}, visor: 0.5}, DAM = pose({right: {at: [5.4, 11.4, 28.6], shrug: 7, reach: 16}, head: {nod: 22, tilt: -12}}, A.mirror(pose(DAB)));
+  clip('dab', {name: 'Dab', tags: ['versus', 'celebrate'], loop: {from: 0.55}, len: 4.4, base: 'stand', follow: {head: 0.06, wrists: 0.05}, hits: [0.4, 2.7],
+    keys: [[0, {}], [0.2, DAW, 'out'], [0.4, DAB, 'in'], [0.55, DAB, 'settle'], [2.2, DAB], [2.48, DAW, 'io'], [2.7, DAM, 'in'], [2.85, DAM, 'settle'], [4.0, DAM], [4.2, DAW, 'io'], [4.4, DAB, 'in']],
+    add: t => { const k = bump(t, 0.4, 0.4, 0.06) + bump(t, 2.7, 0.4, 0.06) + (t > 4 ? 0 : 0), b = Math.abs(S((t - 0.55) * PI * 1.1)) * sstep(0.7, 1, t) * (1 - sstep(1.9, 2.2, t) + sstep(3, 3.2, t) * (1 - sstep(3.7, 4, t))); return {drop: 0.7 * k + 0.35 * b, glow: 0.5 * k}; },
+    events: [[0.4, 'sound', 'snap'], [2.7, 'sound', 'snap']]});
+
+  // Ice Cold: arms wrapped round itself, knees together, shaking from head to foot; a look over each shoulder, a bigger shudder right up
+  // its back, and it rubs its arms to get warm
+  const ICE = {hips: {drop: 1.8, bend: 4}, torso: {bend: 8}, head: {nod: 8, tilt: 4}, left: {at: [0, 8.8, 23.5], elbow: [0.9, 0.2, -0.8], palm: 'back', reach: 16, shrug: 18, hand: 'loose'}, right: {at: [0.5, 10.0, 21.6], elbow: [0.9, 0.2, -0.8], palm: 'back', reach: 16, shrug: 18, hand: 'loose'}, feet: {at: [-1.2, 0], turn: -10}, visor: 0.1};
+  clip('cold', {name: 'Ice Cold', tags: ['celebrate'], loop: {from: 0.8}, len: 5.8, base: 'stand', follow: {head: 0.1},
+    keys: [[0, {}], [0.32, {hips: {drop: 0.8}, torso: {bend: -3}, head: {nod: -6}, both: {at: [14, 4.4, 24], elbow: [0.8, -0.5, -0.8], palm: 'fwd', hand: 'open'}, feet: {at: [-1.2, 0], turn: -10}}, 'out'], [0.8, ICE, 'io'], [2.0, ICE], [2.4, plusP(ICE, {head: {turn: 30, tilt: -4}, torso: {turn: 8}}), 'io'], [3.0, plusP(ICE, {head: {turn: 30, tilt: -4}, torso: {turn: 8}})], [3.5, plusP(ICE, {head: {turn: -30, tilt: -2}, torso: {turn: -8}}), 'io'], [4.1, plusP(ICE, {head: {turn: -30, tilt: -2}, torso: {turn: -8}})], [4.5, ICE, 'io'], [5.8, ICE]],
+    add: t => { const on = sstep(0.55, 0.8, t), big = 1 + 1.6 * bump(t, 4.75, 0.8, 0.2), s = S(t * PI * 19.6), r = S(t * PI * 16.8 + 1), rub = sstep(0.9, 1.1, t) * (1 - sstep(1.8, 2, t)) * S((t - 0.9) * PI * 4.4);
+      return {sx: 0.13 * s * on * big, cs: 0.014 * r * on * big, ns: 0.016 * s * on * big, nt: 0.012 * r * on * big, lu: 0.16 * r * on * big + 0.6 * rub, ru: 0.16 * s * on * big - 0.6 * rub, drop: 0.12 * r * on, cb: 0.05 * (big - 1) * on, lcu: 0.04 * (big - 1), rcu: 0.04 * (big - 1), hs: 0.01 * s * on * big}; }});
+
+  // Nap Time: hands laid together under one side of its helmet, its light gone dim, rocking off to sleep; it nods too far, starts awake with
+  // its light full on, sees there is nothing to worry about, and drops off again
+  const NAP = {hips: {drop: 0.9, shift: 1, lean: 5}, torso: {bend: 3, lean: -8, turn: -8}, head: {nod: 10, tilt: 24, turn: 8}, left: {at: [4.6, 9.8, 27], elbow: [1, 0, -0.7], palm: 'in', knuckles: [-0.1, 0.2, 1], hand: 'flat'}, right: {at: [-0.4, 9.2, 26], elbow: [1, 0.1, -0.6], palm: 'in', knuckles: [-0.3, 0.1, 1], reach: 17, hand: 'flat'}, feet: {at: [1, 0], turn: 6}, visor: 0};
+  const WAKE = {hips: {drop: 0.5}, torso: {bend: -6}, head: {nod: -6}, both: {at: [13.4, 5, 24], elbow: [0.9, -0.4, -0.7], palm: 'fwd', hand: 'spread'}, feet: {at: [1, 0], turn: 6}, visor: 1};
+  clip('nap', {name: 'Nap Time', tags: ['celebrate'], loop: {from: 0.8}, len: 6.8, base: 'stand', follow: {head: 0.14}, hits: [4.25],
+    keys: [[0, {}], [0.32, {hips: {drop: 0.4}, torso: {bend: -2}, both: {at: [12.4, 6.4, 22], elbow: [0.9, -0.3, -0.8], palm: 'up', hand: 'flat'}, feet: {at: [1, 0], turn: 6}}, 'io'], [0.8, NAP, 'io'], [3.0, NAP], [4.0, plusP(NAP, {head: {nod: 14, tilt: 6}, torso: {bend: 10}, hips: {drop: 0.8}}), 'in'], [4.2, WAKE, 'out'], [4.5, WAKE, 'settle'], [5.0, plusP(WAKE, {head: {turn: 26}})], [5.5, plusP(WAKE, {head: {turn: -22}, both: {at: [12.8, 6, 21]}, visor: 0.4})], [6.2, NAP, 'io'], [6.8, NAP]],
+    add: t => { const z = sstep(0.8, 1.4, t) * (1 - sstep(3.8, 4.1, t)), w = S((t - 0.8) * PI * 2 / 1.6); return {cs: -0.03 * w * z, ns: 0.04 * w * z, puff: 0.35 * (0.5 + 0.5 * w) * z, cb: -0.03 * w * z, drop: -0.12 * w * z, lu: 0.2 * w * z, ru: 0.2 * w * z}; }});
+
+  // Shh: leans in with a finger up before its visor, a slow shake of the head, and the finger wagged at you, once each way
+  const SHH = {hips: {drop: 1.0, shift: 0.8, lean: 4, fwd: 0.6}, torso: {bend: -2, lean: -3, turn: 24}, head: {nod: 26, tilt: 5, turn: -24}, right: {at: [5.4, 11.2, 30.4], elbow: [1, 0, -0.5], palm: 'in', knuckles: [0.3, 0, 1], shrug: 19, reach: 14, hand: {fc: 0.42, ix: 1, th: -0.3}}, left: 'hip', feet: {at: [1.3, 0], turn: 8}, visor: 0.35};
+  clip('shh', {name: 'Shh', tags: ['versus', 'celebrate'], loop: {from: 0.8}, len: 4.8, base: 'stand', follow: {head: 0.09},
+    keys: [[0, {}], [0.26, {hips: {drop: 1.2, shift: -0.4}, torso: {bend: -2, turn: -8}, head: {nod: -4, turn: 8}, right: {at: [13.4, 6.4, 25], elbow: [0.9, -0.4, -0.9], palm: 'in', knuckles: [0.2, 0.4, 0.9], hand: 'point'}, left: 'hip', feet: {at: [1.3, 0], turn: 8}}, 'out'], [0.6, SHH, 'io'], [0.8, SHH, 'settle'], [2.6, SHH], [2.95, plusP(SHH, {torso: {turn: 6, bend: 2}, head: {turn: -6, nod: 4}, right: {at: [11.6, 8.6, 29.6], elbow: [0.9, -0.3, -0.9], shrug: 6, reach: 4}}), 'io'], [3.9, plusP(SHH, {torso: {turn: 6, bend: 2}, head: {turn: -6, nod: 4}, right: {at: [11.6, 8.6, 29.6], elbow: [0.9, -0.3, -0.9], shrug: 6, reach: 4}})], [4.4, SHH, 'io'], [4.8, SHH]],
+    add: t => { const sh = sstep(0.9, 1.2, t) * (1 - sstep(2.1, 2.5, t)) * S((t - 0.9) * PI * 2 / 0.8), w = sstep(2.95, 3.05, t) * (1 - sstep(3.75, 3.9, t)) * S((t - 2.95) * PI * 2 / 0.46); return {nt: 0.13 * sh, rws: 0.3 * w, ro: 0.9 * w, nb: 0.03 * Math.abs(w), glow: 0.1 * Math.abs(w)}; }});
+
+  // Air Spin: two skips up to it, a leap with a full turn in the air, and a landing with its feet planted wide, both arms flung down and back
+  const ASP = {hips: {drop: 2.2, bend: -2}, torso: {bend: -7, puff: 0.9}, head: {nod: -7}, both: {at: [14.6, -2.6, 16.6], elbow: [0.8, -0.8, 0.2], palm: 'fwd', hand: 'spread', muscle: 0.5}, feet: {at: [3.4, 0], turn: 16}, visor: 1};
+  clip('airspin', {name: 'Air Spin', tags: ['celebrate'], loop: {from: 0.3}, len: 4.6, base: 'stand', follow: {head: 0.06, wrists: 0.07}, hits: [1.55],
+    keys: [[0, {}], [0.3, {hips: {drop: 1.2, bend: 4}, torso: {bend: 6}, both: {at: [11.4, 3, 19.6], elbow: [0.8, -1, -0.2], hand: 'fist'}, feet: {at: [1.2, 0], turn: 6}}, 'io'], [0.68, {hips: {drop: 1.8, bend: 8}, torso: {bend: 14}, head: {nod: -6}, both: {at: [11.6, -5.4, 18], elbow: [0.5, -1, 0], hand: 'fist'}, feet: {at: [1.2, 0], turn: 6}}, 'io'], [0.95, {torso: {bend: -3}, head: {nod: -6}, both: {at: [6.4, 8.4, 27.2], elbow: [0.9, -0.2, -0.8], hand: 'fist'}, feet: {at: [1.2, 0], turn: 6}, visor: 0.5}, 'out'], [1.3, {torso: {bend: -3}, head: {nod: -6}, both: {at: [8.4, 8, 28], elbow: [0.9, -0.2, -0.8], hand: 'fist'}, feet: {at: [2.8, 0], turn: 12}, visor: 0.6}], [1.58, ASP, 'out'], [2.2, ASP, 'settle'], [3.7, ASP], [3.98, {hips: {drop: 0.6}, torso: {bend: 0}, both: {at: [13.2, -0.6, 17], elbow: [0.8, -1, -0.2], hand: 'loose'}, feet: {at: [1.2, 0], turn: 6}, visor: 0.5}, 'io'], [4.6, {hips: {drop: 1.2, bend: 4}, torso: {bend: 6}, both: {at: [11.4, 3, 19.6], elbow: [0.8, -1, -0.2], hand: 'fist'}, feet: {at: [1.2, 0], turn: 6}}, 'io']],
+    jumps: [[0.82, 0.7, 10, {crouch: 2.6, land: 2.0, tuck: 0.06, spin: 1, pre: 0.2}]], add: t => ({glow: 0.5 * bump(t, 1.52, 0.9, 0.05), puff: 0.3 * Math.max(0, S((t - 2.2) * PI * 1.4)) * sstep(2.2, 2.5, t) * (1 - sstep(3.4, 3.7, t))}), events: [[1.52, 'camera', 'shake', {k: 2}]]});
+
+  // Backflip: arms swung back, up and over in a tuck, and stuck: arms straight up, then taken down in a wide, pleased bow of them
+  const BFT = {torso: {bend: 22}, head: {nod: 16}, both: {at: [12.6, 6.6, 20.4], elbow: [1, -0.2, 0], palm: 'in', hand: 'cup'}, feet: {at: [1.0, 0], turn: 8}, visor: 0.5}, BFE = {hips: {drop: 0.4}, torso: {bend: -8, puff: 0.7}, head: {nod: -8}, both: {at: [13.6, 1.8, 34], elbow: [0.9, -0.2, -0.6], palm: 'fwd', hand: 'open'}, feet: {at: [1.0, 0], turn: 8}, visor: 0.9};
+  clip('backflip', {name: 'Backflip', tags: ['celebrate'], loop: {from: 0.3}, len: 4.5, base: 'stand', follow: {head: 0.05, wrists: 0.06}, hits: [1.75],
+    keys: [[0, {}], [0.3, {hips: {drop: 1}, torso: {bend: 3}, both: {at: [12, 3, 18.4], hand: 'loose'}, feet: {at: [1.0, 0], turn: 8}}, 'io'], [0.66, {hips: {drop: 2.4, bend: 10}, torso: {bend: 16}, head: {nod: -8}, both: {at: [11.6, -6, 17], elbow: [0.5, -1, 0], hand: 'fist'}, feet: {at: [1.0, 0], turn: 8}}, 'io'], [0.88, {torso: {bend: -8}, head: {nod: -10}, both: {at: [12.8, 4.4, 33.4], elbow: [0.9, -0.2, -0.6], palm: 'fwd', hand: 'open'}, feet: {at: [1.0, 0], turn: 8}, visor: 0.4}, 'out'], [1.14, BFT, 'io'], [1.36, BFT], [1.62, {hips: {drop: 0.4}, torso: {bend: 2}, both: {at: [14.4, 4.4, 23], elbow: [0.8, -0.6, -0.6], palm: 'down', hand: 'open'}, feet: {at: [1.0, 0], turn: 8}, visor: 0.6}, 'io'], [1.86, BFE, 'io'], [2.1, BFE], [3.0, BFE], [3.5, plusP(BFE, {torso: {bend: 4}, both: {at: [16, 3.4, 23], palm: 'fwd'}, visor: 0.5}), 'io'], [4.5, {hips: {drop: 1}, torso: {bend: 3}, both: {at: [12, 3, 18.4], hand: 'loose'}, feet: {at: [1.0, 0], turn: 8}}, 'io']],
+    jumps: [[0.8, 0.82, 13, {crouch: 2.4, land: 2.2, tuck: 0.3, flip: -1, pre: 0.2}]], add: t => ({glow: 0.4 * bump(t, 1.64, 0.8, 0.05)}), events: [[1.62, 'camera', 'shake', {k: 1.6}]]});
+
+  // Bow: a step back, one hand across its front and the other swept out behind, right down over its leg, held; then up again, and a nod
+  const BOW = {hips: {drop: 1.6, bend: 18, fwd: -2.2, turn: 6}, torso: {bend: 26, turn: -6}, head: {nod: 16, turn: 2}, right: {at: [1.0, 8.4, 20.8], elbow: [1, 0, 0.1], palm: 'back', reach: 14, hand: 'flat'}, left: {at: [13.6, -6.0, 22.4], elbow: [0.6, -1, 0], palm: 'up', hand: 'open'}, leftFoot: {at: [0.6, -2.0], turn: 14}, rightFoot: {at: [0.4, 1.6], turn: 4}, visor: 0.2};
+  const BOU = {hips: {drop: 0.5, turn: 4}, torso: {bend: -5, puff: 0.4, turn: -4}, head: {nod: -5}, right: {at: [1.4, 8.4, 22.4], elbow: [1, 0, 0.1], palm: 'back', reach: 14, hand: 'flat'}, left: {at: [15, 1.4, 24], elbow: [0.7, -0.8, -0.5], palm: 'fwd', hand: 'open'}, leftFoot: {at: [0.6, -2.0], turn: 14}, rightFoot: {at: [0.4, 1.6], turn: 4}, visor: 0.5};
+  clip('bow', {name: 'Bow', tags: ['versus', 'celebrate'], loop: {from: 0.75}, len: 5.0, base: 'stand', follow: {head: 0.09, wrists: 0.08},
+    keys: [[0, {}], [0.32, {hips: {drop: 0.8}, torso: {bend: -3}, head: {nod: -4}, right: {at: [13.4, 7, 22.5], elbow: [0.9, -0.5, -0.5], palm: 'up', hand: 'open'}, left: {at: [13.6, 3, 21], elbow: [0.9, -0.5, -0.5], palm: 'fwd', hand: 'open'}, leftFoot: {at: [0.6, -2.0], turn: 14}, rightFoot: {at: [0.4, 1.6], turn: 4}}, 'io'], [0.75, BOU, 'io'], [1.4, BOW, 'io'], [2.5, BOW], [3.2, BOU, 'io'], [3.5, plusP(BOU, {head: {nod: 10}}), 'io'], [3.8, BOU, 'io'], [5.0, BOU]],
+    layers: [['breathe', {k: 0.5}]]});
+
+  // ---------- intros ----------
+  // T-Pose: arms snap straight out to the sides, and up it floats, dead still, until it has made its point
+  const TPO = {hips: {drop: 0}, torso: {bend: -2, puff: 0.4}, head: {nod: 4}, both: {at: [18.6, 0.2, 26.4], elbow: [0, -1, -0.2], palm: 'down', knuckles: [1, 0, 0.04], hand: 'flat'}, feet: {at: [0, 0], turn: 0}, visor: 0.4};
+  clip('tpose', {name: 'T-Pose', tags: ['versus', 'celebrate'], loop: {from: 0.9}, len: 4.9, base: 'stand', hits: [0.36],
+    keys: [[0, {}], [0.2, {hips: {drop: 0.9}, torso: {bend: 5}, head: {nod: 8}, both: {at: [11.6, 3, 16.6], elbow: [0.8, -1, 0], palm: 'in', hand: 'flat'}, visor: 0.1}, 'out'], [0.4, TPO, 'back'], [4.9, TPO]],
+    add: t => { const r = sstep(0.4, 0.9, t) ** 1.2, w = S((t - 0.9) * PI / 2); return {z: 3.4 * r + 0.8 * w * r, Fp: 0.5 * r, Gp: 0.5 * r, Fu: 0, Gu: 0, glow: 0.35 * (0.5 + 0.5 * w) * r + 0.5 * bump(t, 0.36, 0.5, 0.06)}; }});
+
+  // Hero Drop: in from above onto one knee and a fist, the other arm thrown back; a moment with its head down, its light comes
+  // up as it lifts its eyes to you, and it rises to its feet
+  const HEL = {hips: {drop: 7.8, bend: 8, fwd: -0.4, turn: 12}, torso: {bend: 44, turn: 10, lean: -12}, head: {nod: 6, turn: -8}, right: {at: [10.4, 7.0, 4.0], with: 'floor', elbow: [0.9, 0, 0.5], palm: 'in', hand: 'tight'}, left: {at: [13.6, -6.6, 27.0], elbow: [0.6, -1, 0], palm: 'down', hand: 'spread'}, leftFoot: {at: [4.4, 4.6], turn: 15}, rightFoot: {at: [1.2, -5.6], turn: 6, heel: 62}, visor: 0};
+  const HEU = {hips: {drop: 0.6, shift: 1.6, fwd: 2.4, lean: 3}, torso: {bend: -7, puff: 0.6, turn: 6}, head: {nod: -6, turn: -6}, both: {at: [12.8, 2.0, 17.6], elbow: [0.9, -0.7, 0.1], hand: 'tight', muscle: 0.4}, leftFoot: {at: [4.4, 4.6], turn: 15}, rightFoot: {at: [1.6, 0.8], turn: 10}, visor: 0.8};
+  clip('heroland', {name: 'Hero Drop', tags: ['versus'], loop: {from: 2.8}, len: 6.8, base: {both: {at: [14.6, -1, 30], elbow: [0.7, -0.7, -0.5], palm: 'down', hand: 'spread'}, feet: {at: [1, 0]}}, follow: {head: 0.06}, hits: [0.5],
+    keys: [[0, {hips: {drop: 1}, torso: {bend: 6}, head: {nod: 10}, both: {at: [14.6, -1, 31], elbow: [0.7, -0.7, -0.5], palm: 'down', hand: 'spread'}, leftFoot: {at: [1.4, 2], turn: 6}, rightFoot: {at: [1.2, -2.4], turn: 6, heel: 20}, visor: 0.2}], [0.38, {hips: {drop: 1.6, bend: 4}, torso: {bend: 12, turn: 4}, head: {nod: 12}, right: {at: [12.2, 5, 26], elbow: [0.8, -0.5, -0.5], palm: 'in', hand: 'tight'}, left: {at: [14.4, -3, 29.4], elbow: [0.7, -0.7, -0.3], palm: 'down', hand: 'spread'}, leftFoot: {at: [4.4, 4.6], turn: 15}, rightFoot: {at: [1.2, -5.6], turn: 6, heel: 40}, visor: 0.1}], [0.56, HEL, 'out'], [1.25, HEL], [1.55, plusP(HEL, {head: {nod: -24}, right: {at: [11.4, 5.4, 4.0]}, visor: 1}), 'io'], [1.85, plusP(HEL, {head: {nod: -24}, right: {at: [11.4, 5.4, 4.0]}, visor: 1})], [2.02, plusP(HEL, {hips: {drop: 6.4}, torso: {bend: 30, lean: -6}, head: {nod: -22}, right: {at: [13.6, 4.8, 8.4]}, visor: 1}), 'in'], [2.2, {hips: {drop: 5.4, bend: 8, shift: 1.6, fwd: 1.6}, torso: {bend: 14}, head: {nod: -8}, right: {at: [13.2, 2.8, 13.4], with: 'floor', elbow: [0.9, -0.5, 0.2], palm: 'in', hand: 'tight'}, left: {at: [13.2, -2.6, 20.4], elbow: [0.7, -1, 0], hand: 'fist'}, leftFoot: {at: [4.4, 4.6], turn: 15}, rightFoot: {at: [1.2, -5.6], turn: 6, heel: 50}, visor: 0.9}, 'lin'], [2.6, HEU, 'out'], [2.8, HEU, 'settle'], [6.8, HEU]],
+    add: t => { const x = cl(t / 0.4, 0, 1); return {z: 44 * (1 - x * x), drop: 0.8 * bump(t, 0.42, 0.5, 0.08), glow: 0.2 * bump(t, 1.5, 0.9, 0.1)}; }, layers: [['breathe', {k: 0.8, from: 2.5}]], events: [[0.4, 'camera', 'shake', {k: 3}], [0.4, 'sound', 'thud']]});
+
+  // Salute: heels together, a flat hand snapped up to the side of its visor, held, cut away, then at ease
+  const SAL = {hips: {drop: 0}, torso: {bend: -4, puff: 0.7}, head: {nod: 4, turn: 4}, right: {at: [11.3, 6.6, 32.4], elbow: [1, 0, -0.2], palm: 'back', knuckles: [-0.6, 0.1, 0.8], shrug: 10, hand: 'flat'}, left: {at: [10.4, 0, 15], hand: 'fist'}, feet: {at: [-1.6, 0], turn: 8}, visor: 0.5};
+  clip('salute', {name: 'Salute', tags: ['versus', 'celebrate'], loop: {from: 0.8}, len: 4.8, base: 'stand', hits: [0.5], follow: {head: 0.05},
+    keys: [[0, {}], [0.24, {hips: {drop: 0.9}, torso: {bend: 3}, head: {nod: 4}, right: {at: [12.4, 5.4, 19], elbow: [1, -0.6, 0], palm: 'in', hand: 'flat'}, left: {at: [10.4, 0, 15], hand: 'fist'}, feet: {at: [-1.6, 0], turn: 8}}, 'out'], [0.5, SAL, 'back'], [2.4, SAL], [2.62, plusP(SAL, {right: {at: [14.4, 7.2, 27.4], palm: 'down', knuckles: [0.6, 0.7, 0.2], shrug: 2, elbow: [1, -0.5, -0.6]}}), 'out'], [2.95, plusP(SAL, {right: {at: [11.2, 1.0, 16.4], palm: 'in', elbow: [1, -0.6, 0], knuckles: [0, 0.2, -1], shrug: 0}}), 'io'], [3.6, plusP(SAL, {right: {at: [11.2, 1.0, 16.4], palm: 'in', elbow: [1, -0.6, 0], knuckles: [0, 0.2, -1], shrug: 0}})], [3.9, SAL, 'back'], [4.8, SAL]],
+    layers: [['breathe', {k: 0.5}]]});
+
+  // Warm Up: a punch into its palm, its neck rolled one way and the other, its shoulders shrugged loose, bouncing on its toes
+  const WRM = {hips: {drop: 1.5, bend: 5}, torso: {bend: 9}, head: {nod: 2}, left: {at: [3.4, 9.4, 22.6], elbow: [1, -0.1, -0.3], palm: 'in', knuckles: [-0.2, 0.9, 0.4], hand: 'cup'}, right: {at: [2.4, 9.0, 22.6], elbow: [1, -0.1, -0.3], palm: 'in', knuckles: [-0.9, 0.5, 0], hand: 'tight'}, feet: {at: [1.8, 0], turn: 10}, visor: 0.35};
+  const WRB = plusP(WRM, {torso: {turn: -16}, right: {at: [11.6, 4.2, 23], elbow: [0.9, -0.8, -0.2], knuckles: [-0.2, 0.95, 0]}}), WRN = s => plusP(WRM, {head: {nod: 12, tilt: 24 * s, turn: 14 * s}, hips: {shift: 0.9 * s, lean: 3 * s}});
+  clip('warmup', {name: 'Warm Up', tags: ['versus'], loop: {from: 0.6}, len: 4.6, base: 'stand', follow: {head: 0.07}, hits: [0.5, 1.2, 4.5],
+    keys: [[0, {}], [0.3, WRB, 'io'], [0.5, WRM, 'in'], [0.6, WRM], [1.0, WRB, 'io'], [1.2, WRM, 'in'], [1.5, WRM], [2.0, WRN(1), 'io'], [2.3, WRN(1)], [2.8, WRN(-1), 'io'], [3.1, WRN(-1)], [3.6, WRM, 'io'], [4.0, WRM], [4.3, WRB, 'io'], [4.5, WRM, 'in'], [4.6, WRM]],
+    add: t => { const b = Math.abs(S(t * PI * 1.6)) * sstep(0.6, 0.9, t) * (1 - sstep(4.3, 4.6, t)), k = bump(t, 0.5, 0.24, 0.03) + bump(t, 1.2, 0.24, 0.03) + bump(t, 4.5, 0.24, 0.03), sh = bump(t, 3.5, 0.5, 0.2); return {drop: -0.45 * b, lu: 0.25 * b - 0.3 * k, ru: 0.25 * b - 0.3 * k, lcu: 0.35 * sh, rcu: 0.35 * sh, glow: 0.4 * k}; }, events: [[0.5, 'sound', 'whoosh'], [1.2, 'sound', 'whoosh']]});
+
+  // Power Up: sunk in a crouch with its fists by its hips, shaking harder and harder as its light climbs; then it bursts: chest out, arms
+  // flung down and wide, and stands there humming
+  const PWC = {hips: {drop: 3.2, bend: 6}, torso: {bend: 14}, head: {nod: 8}, both: {at: [11.0, 3.4, 20.4], elbow: [0.9, -0.9, 0.1], turn: 60, hand: 'tight', muscle: 0.6}, feet: {at: [3.0, 0], turn: 12}, visor: 0.1};
+  const PWR = {hips: {drop: 2.0, bend: -2}, torso: {bend: -10, puff: 1}, head: {nod: -10}, both: {at: [15.6, 1.4, 20.0], elbow: [1, -0.6, 0.4], palm: 'in', hand: 'tight', muscle: 1}, feet: {at: [3.0, 0], turn: 12}, visor: 1};
+  clip('powerup', {name: 'Power Up', tags: ['versus'], loop: {from: 1.5}, len: 4.5, base: 'stand', follow: {head: 0.05}, hits: [1.2],
+    keys: [[0, {}], [0.32, PWC, 'io'], [1.12, plusP(PWC, {hips: {drop: 3.8}, torso: {bend: 19}, visor: 0.6}), 'in'], [1.26, PWR, 'out'], [1.5, PWR, 'settle'], [4.5, PWR]],
+    add: t => { const k = sstep(0.35, 1.1, t) * (1 - sstep(1.12, 1.2, t)), h = sstep(1.3, 1.6, t), s = S(t * 71), r = S(t * 63 + 1), b = S((t - 1.5) * PI * 2 / 1.5), f = S((t - 1.5) * PI * 2 * 20), g = S((t - 1.5) * PI * 2 * 18); return {sx: (0.2 * s * k) + 0.05 * f * h, cs: 0.018 * r * k + 0.004 * g * h, lu: 0.25 * r * k + 0.07 * f * h, ru: 0.25 * s * k + 0.07 * g * h, ns: 0.012 * s * k, glow: 0.35 * k * (0.5 + 0.5 * s) + 0.25 * b * h + 0.6 * bump(t, 1.2, 0.8, 0.05), puff: 0.25 * b * h, drop: 0.25 * b * h}; }, events: [[1.2, 'camera', 'shake', {k: 2}]]});
 
   // ---------- losing ----------
   // the other one's applause: a sigh, then it claps, fairly: flat hands meeting in front of its chest, a small nod

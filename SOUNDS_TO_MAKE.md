@@ -233,6 +233,21 @@ Yours since 17 December (`Batch 12:17`), timed to the opening (index.html: KSND)
 | Celebration Wave | the winner waves | silent |
 | Celebration Crossed | the winner folds its arms and nods | silent |
 
+### The new dances, celebrations and entrances (2026-12-18)
+
+They are silent for now; each has one moment that asks for a sound, at the time given from the move's start.
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Dab Snap | the Dab snaps across (0.4 s, the other side at 2.7 s) | silent |
+| Hero Drop Land | the Hero Drop entrance lands on its fist (0.4 s) | silent |
+| Power Up Charge | the Power Up entrance shakes as it charges (1.2 s long) | silent |
+| Power Up Burst | ...and bursts (1.2 s) | silent |
+| Warm Up Punch | the Warm Up entrance punches its palm (0.5 and 1.2 s) | silent |
+| Flip Land | the Air Spin (1.52 s) and the Backflip (1.62 s) land | silent |
+| Shiver | Ice Cold's teeth chatter (loop) | silent |
+| Snore | Nap Time (loop) | silent |
+
 ## 6. Versus and results screens
 
 The versus screen and the victory / defeat screen (js/present.js, PRESENTATION_GUIDE.md). Each one is a hook
@@ -279,6 +294,8 @@ film cuts fast. Original sounds only: nothing sampled from other games.
 | Stinger Lab | Experiment Gone Right | a bubbling, fizzy synth riff that resolves on a bright "eureka" bell chord | beep |
 | Stinger Rock | The Punk | a distorted power-chord slam and a short pick-slide, drums crash; raw, garage | beep |
 | Stinger Chill | The Unbothered | a laid-back lo-fi electric piano chord with a vinyl crackle, deliberately unimpressed | beep |
+
+The four films added on 2026-12-18 borrow these: the Superhero and the Highlight have Stinger Hero, the Smooth One has Stinger Chill, the Overload has Stinger Lab.
 
 **Each film's own**
 

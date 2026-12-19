@@ -303,10 +303,10 @@
         return {C: add(At, sc(dir, D)), fq, tq, uq, b, sq: qm(uq, qa(L.h, b)), over: D0 - D, short};
       };
       let R = solveLeg();
-      // a shin leaned further over its foot than an ankle goes: the heel comes up
+      // a shin leaned further over its foot than an ankle goes: the heel comes up (less and less as the foot lifts, or its toes do: it never lets go all at once)
       if (F.pl > 0.3 && F.air < 0.5 && F.pitch > -0.05) {
         const sh = nrm(qr(R.sq, L.e)), fwd = qr(R.fq, L.k), dorsi = Math.asin(cl(-dot(sh, fwd), -1, 1)) - Math.asin(cl(-dot(nrm(L.e), L.k), -1, 1)), most = -LIMITS.ankle.bend[0];
-        if (dorsi > most) { F.pitchUsed += Math.min(0.75, (dorsi - most) * 1.15) * F.pl; F.goal = ankleGoal(F, F.pitchUsed); R = solveLeg(); }
+        if (dorsi > most) { F.pitchUsed += Math.min(0.75, (dorsi - most) * 1.15) * Math.min(F.pl, (F.pl - 0.3) * 3) * cl(1 + F.pitch / 0.05, 0, 1); F.goal = ankleGoal(F, F.pitchUsed); R = solveLeg(); }
       }
       if (why && R.over > 0.15 && fly < 0.1 && F.pl > 0.5) note('reach', 'foot' + sd, R.over, `the ${sd === 'L' ? 'left' : 'right'} leg is ${R.over.toFixed(1)} short of its foot`);
       if (why && R.short > 0.5 && fly < 0.1 && F.pl > 0.5) note('reach', 'foot' + sd, R.short, `the ${sd === 'L' ? 'left' : 'right'} foot is nearer its hip than the knee folds`);
@@ -404,7 +404,7 @@
       const fc = cl(p[k + 'fc'], -1, 1), ix = cl(p[k + 'ix'], 0, 1), th = cl(p[k + 'th'], -0.3, 1), fa = JOINTS[iH + 1].axes.b;
       const curl = (i, par, an) => { q[i] = qm(q[par], qa(fa, an)); carry(i, par); };
       curl(iH + 1, iH, fc); curl(iH + 2, iH + 1, fc * 1.1);
-      curl(iH + 3, iH, fc * (1 - ix) - 1.25 * ix); curl(iH + 4, iH + 3, fc * 1.1 * (1 - ix) - 1.7 * ix);
+      curl(iH + 3, iH, fc * (1 - ix) - POINTS.up * ix); curl(iH + 4, iH + 3, fc * 1.1 * (1 - ix));
       q[iH + 5] = qm(q[iH], qa(L.th, L.thTurn * th)); carry(iH + 5, iH); if (th > 0) x[iH + 5] = add(x[iH + 5], qr(q[iH], sc(L.f, 0.9 * th)));   // (its root comes up out of the palm with it, as a thumb's does)
       S.hand[sd] = {at: add(W, qr(q[iH], L.g)), want: H.T0, elbow: x[iE], wrist: W, bend: R.b, palm: qr(q[iH], L.p), knuckles: qr(q[iH], L.d), reach: R.D / L.D, off: R.D0 - R.D};
     }
@@ -418,6 +418,13 @@
   // deep bend out into a ball, where the usual straight average caves it in: CREASE of the average is mixed in, and the two faults
   // cancel (the corrective for elbows and knees).
   const CREASE = 0.45;
+  // A finger that points. The gloves were modelled closed, their fingers grown together at the sides: an index finger only turned
+  // straight drags a web of the next finger's skin out with it, and its tip stays bent. So as it points (lix, rix) its points are laid onto
+  // a clean finger: round, straight, a little narrower at its round tip, riding on the index joint. What joins it to the next finger is
+  // drawn in to its knuckle, and lets go of it. len, r: its length from the knuckle, how thick it is there and at its tip (model units);
+  // up: how far it turns up out of the fist to be in line with the back of the hand
+  const POINTS = {len: 3.9, r: [1.3, 1.14], up: 1.06, L: null, R: null};
+  for (const sd of ['L', 'R']) { const F = FINGERS[sd], u = nrm(sub(F.itip, F.index)), f = nrm(perp(ARM[sd].f, u)); POINTS[sd] = {at: add(F.index, sc(f, 0.2)), u, f, i: IX['index' + sd], t: IX['itip' + sd], n: sd === 'L' ? 0 : 1}; }
   const SIZE = NB * 2 + 2;
   function palette(S, out) {
     const o = out || new Float32Array(SIZE * 4), p = S.p;
@@ -428,7 +435,7 @@
       o[k + 6] = 0.5 * (t2 * a[3] + t0 * a[1] - t1 * a[0]); o[k + 7] = -0.5 * (t0 * a[0] + t1 * a[1] + t2 * a[2]);
     }
     const k = NB * 8; o[k] = p.puff * 0.5; o[k + 1] = p.lmu * 0.75; o[k + 2] = p.rmu * 0.75; o[k + 3] = cl(p.squash, -0.3, 0.3);
-    o[k + 4] = p.x; o[k + 5] = p.y; o[k + 6] = p.z; o[k + 7] = 0;
+    o[k + 4] = p.x; o[k + 5] = p.y; o[k + 6] = p.z; o[k + 7] = Math.round(cl(p.lix, 0, 1) * 255) + 256 * Math.round(cl(p.rix, 0, 1) * 255);   // (how far each index finger points, two in one number)
     return o;
   }
   const bones = p => palette(solve(p));
@@ -445,14 +452,23 @@ void lfBone(float b, float w, vec4 q0, vec3 p, inout vec4 qr, inout vec4 qd, ino
   qr += r * w; qd += d * w;
 }
 float lfIs(vec4 b, float j) { return dot(step(abs(b - vec4(j)), vec4(0.5)), aW); }
+void lfPoint(float on, float i, float t, vec3 at, vec3 u, vec3 f3, inout vec4 w, inout float k, inout vec3 v, inout vec3 m, inout float j) {
+  vec4 f = step(abs(aB - vec4(i)), vec4(0.5)) + step(abs(aB - vec4(t)), vec4(0.5)); float s = dot(f, aW); if (on <= 0.0 || s <= 0.0) return;
+  w *= vec4(1.0) - f * on * 0.999; w /= dot(w, vec4(1.0));
+  float a = clamp(dot(v - at, u), 0.0, ${POINTS.len.toFixed(2)}) * smoothstep(0.35, 0.8, s) * smoothstep(-1.12, -0.5, dot(v - at, f3)); vec3 c = at + u * a, d = v - at - u * dot(v - at, u) + u * (a < ${POINTS.len.toFixed(2)} - 0.001 ? min(0.0, dot(v - at, u)) : dot(v - at, u) - a);
+  m = normalize(d + m * 0.15); v = c + m * mix(${POINTS.r[0].toFixed(2)}, ${POINTS.r[1].toFixed(2)}, a / ${POINTS.len.toFixed(2)}); k = on * smoothstep(0.32, 0.5, s); j = i;
+}
 void lfSkin(inout vec3 p, inout vec3 n) {
   vec4 m = uB[${NB * 2}], at = uB[${NB * 2 + 1}];
   p += n * (m.x * (lfIs(aB, ${IX.spine}.0) * 0.8 + lfIs(aB, ${IX.chest}.0)) + m.y * lfIs(aB, ${IX.upperL}.0) + m.z * lfIs(aB, ${IX.upperR}.0));
+  vec4 W = aW; float ky = 0.0, kj = 0.0; vec3 kp = p, kn = n;
+  if (at.w > 0.5) { float r = floor(at.w / 256.0 + 0.001); lfPoint((at.w - r * 256.0) / 255.0, ${POINTS.L.i}.0, ${POINTS.L.t}.0, vec3(${POINTS.L.at.map(x => x.toFixed(4)).join()}), vec3(${POINTS.L.u.map(x => x.toFixed(4)).join()}), vec3(${POINTS.L.f.map(x => x.toFixed(4)).join()}), W, ky, kp, kn, kj); lfPoint(r / 255.0, ${POINTS.R.i}.0, ${POINTS.R.t}.0, vec3(${POINTS.R.at.map(x => x.toFixed(4)).join()}), vec3(${POINTS.R.u.map(x => x.toFixed(4)).join()}), vec3(${POINTS.R.f.map(x => x.toFixed(4)).join()}), W, ky, kp, kn, kj); }
   vec4 q0 = uB[int(aB.x + 0.5) * 2], qr = vec4(0.0), qd = vec4(0.0); vec3 pl = vec3(0.0);
-  lfBone(aB.x, aW.x, q0, p, qr, qd, pl); lfBone(aB.y, aW.y, q0, p, qr, qd, pl); lfBone(aB.z, aW.z, q0, p, qr, qd, pl); lfBone(aB.w, aW.w, q0, p, qr, qd, pl);
+  lfBone(aB.x, W.x, q0, p, qr, qd, pl); lfBone(aB.y, W.y, q0, p, qr, qd, pl); lfBone(aB.z, W.z, q0, p, qr, qd, pl); lfBone(aB.w, W.w, q0, p, qr, qd, pl);
   float l = 1.0 / length(qr); qr *= l; qd *= l; lfQ = qr;
   p = mix(lfTurn(qr, p) + lfMove(qr, qd), pl, ${CREASE.toFixed(2)});
   n = lfTurn(qr, n);
+  if (ky > 0.0) { vec4 r = uB[int(kj + 0.5) * 2], d = uB[int(kj + 0.5) * 2 + 1]; p = mix(p, lfTurn(r, kp) + lfMove(r, d), ky); n = normalize(mix(n, lfTurn(r, kn), ky)); if (ky > 0.5) lfQ = r; }
   float s = 1.0 + m.w; vec3 k = vec3(1.0 / sqrt(s), 1.0 / sqrt(s), s);
   p = at.xyz + (p - at.xyz) * k; n /= k; lfK = k;
 }
@@ -464,6 +480,17 @@ vec3 lfCarry(int j, vec3 p) {           // a rest-pose point carried along by jo
   // the same in JavaScript, a vertex at a time (the tests and the tools measure the skinned mesh with it): v a rest-pose point, its
   // joints bi and their weights w
   function skin(pal, v, bi, w) {
+    const both = pal[NB * 8 + 7]; let K = 0, kp = null, kj = 0;
+    if (both) for (const P of [POINTS.L, POINTS.R]) {   // (lfPoint's: a finger that points)
+      const on = (P.n ? Math.floor(both / 256) : both % 256) / 255, f = [0, 1, 2, 3].map(j => bi[j] === P.i || bi[j] === P.t), s = f.reduce((a, x, j) => a + (x ? w[j] : 0), 0); if (!on || !s) continue;
+      const W = [0, 1, 2, 3].map(j => w[j] * (f[j] ? 1 - on * 0.999 : 1)), sum = W[0] + W[1] + W[2] + W[3], x = sub(v, P.at), al = dot(x, P.u), a = cl(al, 0, POINTS.len) * sstep(0.35, 0.8, s) * sstep(-1.12, -0.5, dot(x, P.f));
+      w = W.map(y => y / sum); kp = add(add(P.at, sc(P.u, a)), sc(nrm(add(sub(x, sc(P.u, al)), sc(P.u, a < POINTS.len - 0.001 ? Math.min(0, al) : al - a))), POINTS.r[0] + (POINTS.r[1] - POINTS.r[0]) * a / POINTS.len)); K = on * sstep(0.32, 0.5, s); kj = P.i * 8;
+    }
+    const p = skinned(pal, v, bi, w); if (!K) return p;
+    const b = [pal[kj], pal[kj + 1], pal[kj + 2], pal[kj + 3]], e = [pal[kj + 4], pal[kj + 5], pal[kj + 6]], m = cross(b, e), u = qr(b, kp);
+    return lerp3(p, [0, 1, 2].map(i => u[i] + 2 * (b[3] * e[i] - pal[kj + 7] * b[i] + m[i])), K);
+  }
+  function skinned(pal, v, bi, w) {
     let l0 = 0, l1 = 0, l2 = 0, a0 = 0, a1 = 0, a2 = 0, a3 = 0, d0 = 0, d1 = 0, d2 = 0, d3 = 0; const f = bi[0] * 8;
     for (let j = 0; j < 4; j++) {
       if (!w[j]) continue;
@@ -516,7 +543,7 @@ vec3 lfCarry(int j, vec3 p) {           // a rest-pose point carried along by jo
   function check(p) {
     const S = solve(p, {why: true}), out = S.issues.slice();
     for (const o of overlaps(S)) if (o.by > 0.35) out.push({kind: 'clip', part: o.a, with: o.b, by: o.by, says: `${o.a} is ${o.by} into ${o.b}`});
-    for (const sd of ['L', 'R']) for (const n of ['ball', 'heel', 'toe']) { const z = place(S, n === 'heel' ? 'foot' + sd : 'toe' + sd, AT[sd][n])[2]; if (z < -0.35 && !S.p.pitch && !S.p.roll) { out.push({kind: 'floor', part: 'foot' + sd, by: +(-z).toFixed(2), says: `the ${sd === 'L' ? 'left' : 'right'} ${n} is ${(-z).toFixed(1)} under the floor`}); break; } }
+    for (const sd of ['L', 'R']) for (const n of ['ball', 'heel', 'toe']) { const z = place(S, n === 'heel' ? 'foot' + sd : 'toe' + sd, AT[sd][n])[2]; if (z < -0.35 && Math.abs(Math.sin(S.p.pitch / 2)) < 0.01 && Math.abs(Math.sin(S.p.roll / 2)) < 0.01) { out.push({kind: 'floor', part: 'foot' + sd, by: +(-z).toFixed(2), says: `the ${sd === 'L' ? 'left' : 'right'} ${n} is ${(-z).toFixed(1)} under the floor`}); break; } }
     const B = balance(S); if (B.off > 1.5) out.push({kind: 'balance', part: 'body', by: +B.off.toFixed(2), says: `its weight is ${B.off.toFixed(1)} outside its feet`});
     return out;
   }

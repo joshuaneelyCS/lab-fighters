@@ -87,14 +87,23 @@ window.LFPresent = (() => {
     point: {name: 'Point', move: 'point', at: 0.86},
     guard: {name: 'Guard', move: 'fists', at: 0.8},
     beckon: {name: 'Come on', move: 'beckon', at: 0.8},
-    flex: {name: 'Flex', move: 'flex', at: 0.7}
+    flex: {name: 'Flex', move: 'flex', at: 0.7},
+    dab: {name: 'Dab', move: 'dab', at: 0.8},
+    shh: {name: 'Shh', move: 'shh', at: 0.62},
+    salute: {name: 'Salute', move: 'salute', at: 0.72},
+    tpose: {name: 'T-Pose', move: 'tpose', at: 0.82},
+    hero: {name: 'Hero Drop', move: 'heroland', at: 0.78, clear: 4.5},   // (it lands as the stages slam shut; it leans toward your name, so it lands that much further from it)
+    warmup: {name: 'Warm Up', move: 'warmup', at: 0.68},
+    powerup: {name: 'Power Up', move: 'powerup', at: -0.02}      // (shaking in the dark as they come in; it bursts as the lights strike)
   };
   // a victory (one for each celebration, LFAvatar.CELEBRATIONS). freeze: the move's strongest moment; cam: its camera (CAMS); yaw: how it is
   // turned as the top stage's camera sees it. The bottom stage's camera is the mirror of it, so there it is turned round by as much again
   // and is seen the same: the wiggle shows its back on both (the opponent's was nearly side on, owner 2026-12-17)
   const VICTORIES = {
     flex: {freeze: 0.92}, wiggle: {freeze: 2.38, cam: 'back', yaw: -0.25}, dance: {freeze: 0.6}, gangnam: {freeze: 1.55}, yuh: {freeze: 1.04}, fistpump: {freeze: 1.06},
-    leap: {freeze: 0.8}, cheerup: {freeze: 1.12}, wave: {freeze: 0.88}, crossed: {freeze: 1.0}, _: {freeze: 0.9}
+    leap: {freeze: 0.8}, cheerup: {freeze: 1.12}, wave: {freeze: 0.88}, crossed: {freeze: 1.0},
+    floss: {freeze: 1.48}, goggles: {freeze: 4.6}, sixseven: {freeze: 1.06}, shuffle: {freeze: 1.05}, moonwalk: {freeze: 3.4}, robot: {freeze: 0.62}, aura: {freeze: 0.95}, tubeman: {freeze: 0.98}, kicks: {freeze: 1.55},
+    dab: {freeze: 0.75}, shh: {freeze: 0.95}, nap: {freeze: 1.3}, cold: {freeze: 1.2}, airspin: {freeze: 1.75, tile: 1.08}, backflip: {freeze: 1.95, tile: 1.2}, bow: {freeze: 1.55}, _: {freeze: 0.9}
   };
   // a defeat: its move (its beats, the kneel's fist on the floor, a thud and a shake, are the clip's own events), how far out toward its
   // edge it stands (of the width): on its knees it reaches in, toward its name; and when it starts (from), if not as the stages race in:
@@ -385,7 +394,7 @@ window.LFPresent = (() => {
       const zoom = 1.12 - 0.12 * E.snap(clamp((t - 0.2) / 1.1)) + 0.03 * E.io(clamp((t - 1.4) / 3));   // closing in as they arrive, then back, then in again, slowly
       for (const k of ['top', 'bot']) {
         const c = cfg[k], at = L[k];
-        sets.push(onStage({where: k, who: c.who, pose: A.place(A.pose(c.ent.move, t - c.ent.at), 0, 0, -at.side * 0.1), cam: CAMS.stand, at, dx: dxOf(k, t), dy: dyOf(k, t), zoom, light: c.light, lit: on,
+        sets.push(onStage({where: k, who: c.who, pose: A.place(A.pose(c.ent.move, t - c.ent.at), k === 'top' && c.ent.clear || 0, 0, -at.side * 0.1), cam: CAMS.stand, at, dx: dxOf(k, t), dy: dyOf(k, t), zoom, light: c.light, lit: on,
           flash: t > VS.land ? Math.max(0, 1 - (t - VS.land) / 0.12) * 0.3 : 0, roll: sh.r * 2, wear: t - VS.peel[k] + AV().BURST.first}, W, Hh));
       }
       return {views: [sets[0][0], sets[1][0], sets[0][1], sets[1][1]]};
