@@ -115,6 +115,7 @@
       st('react', 'voltK', 'Charged blast', 1, 0, 5, 0.05, '×', 'damage of the charge it ate in a battery, when it lets go'),
       st('feel', 'size', 'Hit radius', 11, 4, 40, 0.5, 'units'),
       st('react', 'hunt', 'Turns for a mushroom at', 4, 0, 20, 0.1, 'rad/s', 'once it walks in the other side\u2019s mycelium'),
+      st('react', 'hunts', 'How many mushrooms it goes after', 1, 0, 20, 1, '', 'then it walks on; it still eats one that stands in its way'),
       st('feel', 'aim', 'Widest aim', 60, 5, 90, 1, '°')]},
 
     {id: 'hand', name: 'Rubber Hand', short: 'Hand', also: 'Rubber Hand, Slingshot', formula: 'C₅H₈', need: {C: 5, H: 8}, stat: 'Reach', rarity: 'Variant', type: 'Structure', stats: [
@@ -268,6 +269,13 @@
       st('react', 'graze', 'A crawler fills up on it', 0.3, 0, 20, 0.05, '% a cell', '', {pct: true}),
       st('react', 'grazeR', 'Half a crawler\u2019s trail through it', 12, 0, 60, 0.5, 'units'),
       st('react', 'blast', 'A bomb burns a hole in it', 24, 0, 200, 1, 'units', 'fire destroys it'),
+      onoff('ability', 'hubsOn', 'Puts up more mushrooms once it is big', true, 'all of a colony\u2019s must die before it does'),
+      st('ability', 'hubs', 'How many more', 2, 1, 8, 1, '', 'they count among the most a side can have'),
+      st('ability', 'hubsAt', 'They come up once it covers', 55, 1, 100, 1, '% of the arena', 'at about 57 the first one is fully grown', {pct: true}),
+      st('ability', 'hubHp', 'Their health', 60, 1, 300, 1, '% of the first one\u2019s', '', {pct: true}),
+      st('react', 'dieback', 'One killed, others standing: it dies back', 70, 0, 400, 1, 'units', 'round where it stood'),
+      st('react', 'dieBare', 'and grows back only slowly there for', 6, 0, 60, 0.5, 's'),
+      onoff('react', 'outward', 'Dies from the mushroom outward', true, 'off: all over at once'),
       st('feel', 'young', 'At full speed after', 8, 0, 60, 0.5, 's'),
       st('feel', 'hives', 'Most mushrooms a side', 6, 1, 20, 1, '', 'each piece cut off grows one of its own'),
       st('feel', 'least', 'A piece lives on from', 8, 1, 200, 1, 'cells', 'smaller ones wither'),

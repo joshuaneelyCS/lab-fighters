@@ -70,7 +70,28 @@ export const SHAPES = {
     let p = style === 'up' ? [...stem(1, top + .05, 90), ...smooth(bowl, 160)] : style === 'down' ? [...stem(r.u(0, .06), 1, 80), ...stem(1, top + .05, 80), ...smooth(bowl, 160)] : [...smooth(bowl.slice().reverse(), 160), ...stem(top + .05, 1, 90), [lean, 1]];
     const h = r.u(60, 260); return hand(r, p, h * r.u(.45, .85), h, r.g() * .1, .8);
   },
+  ex(r) {   // an X without lifting the finger: one stroke of it, round the side (or over the top, or under), and back across the first. Its corners sharp or rounded, the way round short or wide
+    const up = r() < .22, m = r.u(.02, .2), far = r.u(-.06, .16), line = (a, b, n) => Array.from({length: n}, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]);
+    const c = [[r.u(-.05, .08), r.u(-.06, .1)], [1 - m, 1 - r.u(0, .08)], [1 + far, r.u(.35, .65)], [1 - r.u(0, .12), r.u(-.04, .1)], [r.u(-.06, .1), r.u(.9, 1.06)]];
+    let p = r() < .45 ? [...line(c[0], c[1], 70), ...line(c[1], c[3], 45), ...line(c[3], c[4], 70), c[4]] : smooth([c[0], [.36, .37], c[1], c[2], c[3], [.4, .56], c[4]]);
+    if (up) p = p.map(([x, y]) => [y, x]); if (r() < .5) p = p.map(([x, y]) => [1 - x, y]); if (r() < .4) p = p.map(([x, y]) => [x, 1 - y]); if (r() < .3) p = p.slice().reverse();
+    const h = r.u(50, 230); return hand(r, p, h * r.u(.6, 1.15), h, r.g() * .12);
+  },
   zed(r) { const line = (a, b, n) => Array.from({length: n}, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); let p = [...line([0, 0], [1, 0], 50), ...line([1, 0], [0, 1], 70), ...line([0, 1], [1, 1], 50), [1, 1]]; const h = r.u(70, 220); return hand(r, p, h * r.u(.6, 1), h, r.g() * .1); }
 };
-export const WANT = {spiral: 'fungus', twice: 'ball', trees: 'tree', pee: 'puffs', eight: 'well', cee: 'frog', you: 'hand', oh: 'ball', hat: 'spear', em: 'mirror', dub: 'bear', bolt: 'battery', ell: 'laser', swipe: 'wall', ess: null, zed: null};
+// ...and the two that people draw in two strokes: [first, second]
+export const PAIRS = {
+  ex2(r) {   // an X: two slanted strokes across each other, not quite in the middle, a little bowed, with the hook a hurried finger leaves at an end
+    const h = r.u(45, 230), w = h * r.u(.55, 1.25), one = s => { const b = r.u(-.1, .1), q = smooth([[0, s > 0 ? 0 : 1], [.5 + b * .6, .5 - s * b], [1, s > 0 ? 1 : 0]]); if (r() < .22) { const e = q[q.length - 1]; q.push([e[0] + r.u(-.09, .03), e[1] - s * r.u(.02, .09)]); } return r() < .5 ? q : q.slice().reverse(); };
+    const s = r() < .5 ? 1 : -1, t = r.g() * .1, a = hand(r, one(s), w * r.u(.85, 1.15), h * r.u(.85, 1.15), t), b = hand(r, one(-s), w * r.u(.85, 1.15), h * r.u(.85, 1.15), t), dx = r.g() * .07 * w, dy = r.g() * .07 * h; return [a, b.map(q => ({x: q.x + dx, y: q.y + dy}))];
+  },
+  pee2(r) {   // a P: its stem, then its bowl, from the stem's top round to its middle
+    const k = r.u(.42, .66), w = r.u(.7, 1.05), e = r.u(-.14, .2), lean = r.g() * .06, h = r.u(60, 260), W = h * r.u(.4, .75), t = r.g() * .1, ca = Math.cos(t), sa = Math.sin(t);
+    const put = q => q.map(([x, y]) => { const X = (x - .4) * W, Y = (y - .5) * h; return {x: 200 + X * ca - Y * sa + r.g() * .6, y: 600 + X * sa + Y * ca + r.g() * .6}; }), thin = q => q.filter((_, i) => i % 7 === 0 || i === q.length - 1);
+    const stem = Array.from({length: 120}, (_, i) => [lean * (1 - i / 119) + .012 * Math.sin(i / 20), i / 119]); if (r() < .12) stem.reverse();
+    const x0 = r.u(-.12, .1), y0 = r.u(-.07, .1); return [put(thin(stem)), put(thin(smooth([[x0, y0], [.5 * w, r.u(-.05, .05)], [w, k * .5], [.5 * w, k], [e * w, k + r.u(-.05, .06)]], 160)))];
+  }
+};
+export const pairs = (k, n, seed = 78) => { const r = rng(seed); return Array.from({ length: n }, () => PAIRS[k](r)); };
+export const WANT = {spiral: 'fungus', twice: 'ball', trees: 'tree', pee: 'puffs', eight: 'well', cee: 'frog', you: 'hand', oh: 'ball', hat: 'spear', em: 'mirror', dub: 'bear', bolt: 'battery', ell: 'laser', swipe: 'wall', ex: 'crawler', ess: null, zed: null};
 export const many = (k, n, seed = 77) => { const r = rng(seed); return Array.from({ length: n }, () => SHAPES[k](r)); };

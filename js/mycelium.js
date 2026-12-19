@@ -6,6 +6,7 @@
 //   LFMyc.step(g, dt, M)    it creeps out. M: each mushroom's patch, by id: {own: 1|2, v: units a second, reach: how far it may go from its mushroom}
 //   LFMyc.disc, line, box   cells cleared (and left bare or salted for a while); each returns how many there were
 //   LFMyc.parts(g, roots)   after a cut: the pieces that no longer reach their own mushroom
+//   LFMyc.spots(g, ...)     where a colony that has got big puts up more mushrooms
 //   LFMyc.at, cover         whose ground a spot is, and how much of the ground round it is theirs
 //   LFMyc.row, unrow        a row as a few letters, for a duel; save, load: the whole grid, for a match taken up again
 //
@@ -64,7 +65,8 @@
   const wetDisc = (g, x, y, r) => each(g, x - r, y - r, x + r, y + r, (i, cx, cy) => { if ((cx - x) ** 2 + (cy - y) ** 2 <= r * r) g.wet[i] = 1; });
   const scar = (g, x0, y0, x1, y1, secs) => each(g, x0, y0, x1, y1, (i, cx, cy) => { if (cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1 && secs > g.bare[i]) g.bare[i] = secs; });   // ground left bare, whatever was on it
   const off = (g, i, x, y) => Math.hypot((i % NX + 0.5) * g.cw - x, (Math.floor(i / NX) + 0.5) * g.ch - y) + 14 * hash(i, 5, 9);   // how far a cell is from (x, y), give or take: so what dies doesn't die in a perfect ring
-  function wilt(g, mind, x, y, r) { let n = 0; for (let i = 0; i < N; i++) if (g.mind[i] === mind && g.own[i] && off(g, i, x, y) <= r) n += free(g, i); if (n) g.rev++; return n; }   // a patch dying outward from (x, y), where its mushroom stood: all of it within r
+  function wilt(g, mind, x, y, r, salt = 0, bare = 0) { let n = 0; for (let i = 0; i < N; i++) if (g.mind[i] === mind && g.own[i] && off(g, i, x, y) <= r) { n += free(g, i); mark(g, i, salt, bare); } if (n) g.rev++; return n; }   // a patch dying outward from (x, y), where its mushroom stood: all of it within r
+  function fade(g, mind, x, y, r, u) { let n = 0; for (let i = 0; i < N; i++) if (g.mind[i] === mind && g.own[i] && off(g, i, x, y) <= r && hash(i, 3, 17) < u) n += free(g, i); if (n) g.rev++; return n; }   // ...or all over at once, cell by cell (u: 0 to 1, how far on it is)
   function span(g, mind, x, y) { let m = 0; for (let i = 0; i < N; i++) if (g.mind[i] === mind && g.own[i]) m = Math.max(m, off(g, i, x, y)); return m; }   // how far from there it reaches
   function root(g, cells) { let b = cells[0]; for (const i of cells) if (g.d[i] < g.d[b]) b = i; return {x: (b % NX + 0.5) * g.cw, y: (Math.floor(b / NX) + 0.5) * g.ch}; }   // where a piece was nearest the mushroom it grew from
   const fresh = [];
@@ -101,7 +103,8 @@
     each(g, x - r, y - r, x + r, y + r, (i, cx, cy) => { if ((cx - x) ** 2 + (cy - y) ** 2 > r * r || g.shut[i] || g.salt[i] > 0 || g.own[i]) return; take(g, i, own, m, Math.hypot(cx - x, cy - y)); n++; });
     if (n) g.rev++; return n;
   }
-  // After something was cleared: the pieces of each patch, and which of them its mushroom still stands in. roots: [{id, x, y}]. Returns the rest: [{mind, own, cells}], the biggest first
+  // After something was cleared: the pieces of each patch, and which of them its mushrooms still stand in. roots: [{id: the patch, x, y}], a patch's first mushroom first (a colony may have
+  // several). The piece that one stands in stays the patch; returns the rest: [{mind, own, cells, roots: the mushrooms that stand in it}], the biggest first
   const seen = new Uint8Array(N), stack = new Int32Array(N);
   function parts(g, roots) {
     g.cut = false; seen.fill(0);
@@ -115,12 +118,24 @@
       }
       all.push({mind: m, own: g.own[s], cells});
     }
-    const keep = new Map();
-    for (const r of roots) {                             // the piece nearest its stalk stays its own
-      let bd = 30 * 30;
-      for (const p of all) if (p.mind === r.id) for (const i of p.cells) { const q = (X(g, i) - r.x) ** 2 + (Y(g, i) - r.y) ** 2; if (q < bd) { bd = q; keep.set(r.id, p); } }
+    for (const p of all) p.roots = [];
+    for (const r of roots) {                             // each mushroom stands in the piece nearest its stalk
+      let bd = 30 * 30, in1 = null;
+      for (const p of all) if (p.mind === r.id) for (const i of p.cells) { const q = (X(g, i) - r.x) ** 2 + (Y(g, i) - r.y) ** 2; if (q < bd) { bd = q; in1 = p; } }
+      if (in1) in1.roots.push(r);
     }
+    const keep = new Map(); for (const r of roots) if (!keep.has(r.id)) { const p = all.find(q => q.roots.includes(r)); if (p) keep.set(r.id, p); }   // a colony keeps the piece its first mushroom stands in
     return all.filter(p => keep.get(p.mind) !== p).sort((a, b) => b.cells.length - a.cells.length);
+  }
+  function spots(g, mind, hubs, n, far, ok = () => true) {   // where a colony puts up n more mushrooms: well inside its ground, as far from the ones it has (hubs) and from each other as they can be, up to far
+    const at = hubs.map(h => ({x: h.x, y: h.y})), out = [], deep = new Uint8Array(N);
+    for (let i = 0; i < N; i++) if (g.mind[i] === mind && g.own[i]) { const x = i % NX, y = (i - x) / NX; let d = 3; for (let v = -3; v <= 3 && d; v++) for (let u = -3; u <= 3; u++) { const a = x + u, b = y + v; if (a < 0 || b < 0 || a >= NX || b >= NY || g.mind[b * NX + a] !== mind) d = Math.min(d, Math.max(Math.abs(u), Math.abs(v)) - 1); } deep[i] = d; }
+    for (let k = 0; k < n; k++) {
+      let best = null, bs = 40;                          // (never right beside another)
+      for (let i = 0; i < N; i++) { if (!deep[i]) continue; const x = X(g, i), y = Y(g, i); let d = far; for (const q of at) d = Math.min(d, Math.hypot(q.x - x, q.y - y)); const s = d + 9 * deep[i] + 12 * hash(i, 11, g.seed); if (s > bs && d > 40 && ok(x, y)) { bs = s; best = {x, y}; } }
+      if (!best) break; out.push(best); at.push(best);
+    }
+    return out;
   }
   function heart(g, cells) {                             // the middle of a piece: the cell deepest inside it (and of those the one nearest its centre)
     const inIt = new Map(cells.map(i => [i, -1])); let edge = [], cx = 0, cy = 0;
@@ -165,5 +180,5 @@
     for (const [t, to] of [[a[4], g.salt], [a[5], g.bare]]) for (const p of String(t || '').split(',')) { const [j, v] = p.split(':').map(Number); if (j >= 0 && j < N && v > 0) to[j] = v; }
     return g;
   }
-  return {NX, NY, N, RL, SLOWBACK, make, size, idx, at, mindAt, X, Y, disc, line, box, kill, open, shutBox, shutDisc, wetDisc, scar, wilt, span, root, step, seed, parts, heart, adopt, cover, minds, count, holds, row, unrow, save, load, noise, hash};
+  return {NX, NY, N, RL, SLOWBACK, make, size, idx, at, mindAt, X, Y, disc, line, box, kill, open, shutBox, shutDisc, wetDisc, scar, wilt, fade, span, root, step, seed, parts, spots, heart, adopt, cover, minds, count, holds, row, unrow, save, load, noise, hash};
 })();

@@ -1,12 +1,13 @@
 # The Foxfire Fungus's mushroom for the 3D arena, after the owner's picture of it (source_assets/cards/fungus_card.webp, 2026-12-18): three ruffled
-# pink caps with salmon gills, a pale twisted stalk, glowing green orbs round its foot.
+# pink caps with salmon gills, a pale twisted stalk, a faint light in its foot. (The picture's foot glows green, with orbs and roots; since 2026-12-19 it is
+# the mushroom's own pink and cream, no roots: the owner. The felt it stands in is grown live.)
 #
 #   Blender -b --factory-startup --python tools/blender/foxfire_fungus.py -- <out dir> [--preview shot.png [--sprite sprite.webp]]
 #
 # Runs in the background (no window). Made entirely here, no file needed: writes <out dir>/fungus.glb and fungus.json (then tools/arena3d/embed.mjs packs it).
 # As the other arena models (tools/blender/arena_models.py): +Y up, its foot on y = 0 at the origin, its front toward +Z (the player); 1 tall along its
 # stalk, the game scales it as it grows. The arena is seen from almost straight above, so it leans back from a foot that stands flat on the floor: what you
-# see is the picture's own view of it, gills and all. Painted per vertex with its own shade baked in; _em: how much each vertex glows (the orbs, the foot).
+# see is the picture's own view of it, gills and all. Painted per vertex with its own shade baked in; _em: how much each vertex glows (the foot).
 # Its mycelium is not here: that is tools/arena3d/mycelium.mjs, grown live.
 import bpy, sys, os, json, math
 import numpy as np
@@ -23,7 +24,7 @@ V, F, COL, EM = [], [], [], []                           # points, faces, colour
 srgb = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])
 CREAM, PALE, PINK, HOT = srgb('#f7dfcf'), srgb('#fbc6c2'), srgb('#f77f9b'), srgb('#ef4f7f')
 GILL, GILLHI, GILLLO = srgb('#ff9a8c'), srgb('#ffd0bf'), srgb('#e0524f')
-STALK, STALKLO, GREEN, ORB = srgb('#f6e3cb'), srgb('#c79a78'), srgb('#58ff9a'), srgb('#54f47c')
+STALK, STALKLO, FOOT = srgb('#f6e3cb'), srgb('#c79a78'), srgb('#ffc4b4')
 mix = lambda a, b, t: a + (b - a) * min(1, max(0, t))
 step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(min(1, max(0, (x - a) / (b - a))))
 def fbm(p, o=3):
@@ -97,13 +98,6 @@ def tube(pts, radii, colf, n=20, ridge=0.0, twist=0.0, k=7, emf=None, cap_end=Fa
     grid(rows)
     if cap_end: F.append(tuple(rows[-1]))
 def bez(a, b, c, d, n): return [np.array(a) * (1 - t) ** 3 + np.array(b) * 3 * t * (1 - t) ** 2 + np.array(c) * 3 * t * t * (1 - t) + np.array(d) * t ** 3 for t in [i / (n - 1) for i in range(n)]]
-ORBS = []
-def ball(c, r, n=18, m=12):
-    c = np.array(c, float); rows = []
-    for i in range(m + 1):
-        th = math.pi * i / m
-        rows.append([add(np.array(lean(c)) + r * np.array((math.sin(th) * math.cos(2 * math.pi * j / n), math.sin(th) * math.sin(2 * math.pi * j / n), math.cos(th))), ORB, 1.0) for j in range(n)])
-    grid(rows, flip=True); ORBS.extend(i for q in rows for i in q)
 
 # ---- leaning back from a flat foot
 def lean(p):
@@ -113,8 +107,8 @@ def lean(p):
     return (x, y * math.cos(a) + dz * math.sin(a), H0 + dz * math.cos(a) - y * math.sin(a))
 # ---- the picture's three caps, each on its own neck (x right, z up, y away from you; 1 tall)
 def stalkcol(t, g, p):
-    z = p[2]; col = mix(STALKLO, STALK, 0.35 + 0.65 * g); col = mix(GREEN * 0.9, col, step(0.0, 0.16, z + 0.03 * g)); return mix(col, GILLHI, step(0.6, 1, t) * 0.5)
-glowfoot = lambda t, p: 0.75 * (1 - step(0.0, 0.13, p[2]))
+    z = p[2]; col = mix(STALKLO, STALK, 0.35 + 0.65 * g); col = mix(FOOT, col, step(0.0, 0.16, z + 0.03 * g)); return mix(col, GILLHI, step(0.6, 1, t) * 0.5)
+glowfoot = lambda t, p: 0.30 * (1 - step(0.0, 0.13, p[2]))
 necks = [((-0.03, 0.03, 0.50), 0.085), ((0.12, -0.02, 0.38), 0.085), ((-0.14, -0.02, 0.36), 0.07)]
 trunk = bez((0.0, 0.0, -0.01), (0.01, 0.0, 0.12), (-0.02, 0.0, 0.24), (0.0, 0.0, 0.40), 15)   # one thick twisted trunk...
 tube(trunk, [0.112 + 0.10 * (1 - i / 14) ** 4 + 0.022 * step(0.45, 0.8, i / 14) - 0.10 * step(0.82, 1, i / 14) for i in range(15)], stalkcol, 34, 0.085, 0.26, 8, glowfoot, True)
@@ -125,13 +119,7 @@ for (x, y, z), r in necks:                               # ...that parts into th
 cap((0.02, 0.06, 0.86), (0.95, 0.0, 0.30), (-0.22, 0.42, 0.88), 0.395, 0.74, 0.5, 0.46, 1.7, (-0.03, 0.03, 0.50), 0.092, 46, 0.085)
 cap((0.31, -0.03, 0.62), (0.95, 0.0, -0.27), (0.22, 0.44, 0.86), 0.33, 0.78, 0.5, 0.5, 4.1, (0.12, -0.02, 0.38), 0.092, 40, 0.085)
 cap((-0.30, -0.02, 0.50), (0.93, 0.0, 0.26), (-0.24, 0.44, 0.86), 0.26, 0.8, 0.55, 0.55, 2.6, (-0.14, -0.02, 0.36), 0.076, 34, 0.09)
-for c, r in [((-0.13, -0.15, 0.085), 0.058), ((0.12, -0.17, 0.125), 0.074), ((0.205, -0.02, 0.17), 0.05), ((-0.2, -0.015, 0.15), 0.055)]: ball(c, r)
-for i in range(9):                                       # the first roots, running out of its foot over the floor
-    a = 2 * math.pi * (i + 0.25 * math.sin(i * 5.1)) / 9; L = 0.42 + 0.1 * math.sin(i * 2.3); ca, sa = math.cos(a), math.sin(a); w = 0.07 * math.sin(i * 3.7)
-    pts = bez((ca * 0.08, sa * 0.08, 0.05), (ca * 0.2, sa * 0.2, 0.035), (ca * 0.3 - sa * w, sa * 0.3 + ca * w, 0.008), (ca * L + sa * w, sa * L - ca * w, 0.0), 9)
-    tube(pts, [0.042 * (1 - 0.9 * (t / 8) ** 0.7) + 0.003 for t in range(9)], lambda t, g, p: mix(mix(STALK, GREEN, 0.45), GREEN, 0.3 + t), 8, 0, 0, 3, lambda t, p: 0.55 + 0.45 * t)
-
-still = set(ORBS); V = [p if i in still else lean(p) for i, p in enumerate(V)]   # (the orbs were set where their middle leans to: round)
+V = [lean(p) for p in V]
 lo = min(p[2] for p in V); V = [(p[0], p[1], max(p[2], 0.0)) for p in V]
 
 me = bpy.data.meshes.new('fungus')
@@ -167,6 +155,8 @@ for i, v in enumerate(me.vertices):
 me.color_attributes.active_color = ca
 mat = bpy.data.materials.new('fungus'); mat.use_nodes = True; nt = mat.node_tree; b = nt.nodes['Principled BSDF']; a = nt.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'Color'
 nt.links.new(a.outputs['Color'], b.inputs['Base Color']); b.inputs['Roughness'].default_value = 0.5; me.materials.append(mat)
+# a third of its triangles are enough at the size it is seen (a full colony is three of them, each drawn twice with its shadow): its shade and colours stay
+cut = bpy.context.object.modifiers.new('thin', 'DECIMATE'); cut.ratio = 0.36; bpy.ops.object.modifier_apply(modifier='thin'); me = bpy.context.object.data
 path = os.path.join(OUT, 'fungus.glb')
 bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_yup=True, export_normals=True, export_vertex_color='ACTIVE', export_attributes=True, export_animations=False, export_materials='EXPORT')
 xs = np.array([v.co for v in me.vertices]); lo, hi = xs.min(0), xs.max(0)

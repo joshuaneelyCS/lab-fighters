@@ -136,7 +136,7 @@ if (want(2)) {
     return out;
   });
   check('everything of theirs loses a little in it, all alike; only the Acid Crawler, who eats it, none', each.crawler === 0 && Object.entries(each).every(([k, v]) => k === 'crawler' || v > 2.4 && v < 4.4), each);
-  const slow = await run(() => { const H = LF.H, o = []; for (const f of [0, 1]) { LF.reset(3); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; if (f) { LF.fungus('p', 200, H * 0.53); LF.step(24); } free('b'); LF.crawl('b', 120, H * 0.25); LF.step(2.5); const c = LF.G.crawlers[0], y0 = c.y; LF.step(1.5); const dy = c.y - y0; free('b'); LF.shoot('b', 300, H * 0.28, 0, 1); LF.step(0.05); const s = LF.G.shots[0], ya = s.y; LF.step(0.3); o.push([+dy.toFixed(1), +(s.y - ya).toFixed(1)]); } return o; });
+  const slow = await run(() => { const H = LF.H, o = []; for (const f of [0, 1]) { LF.reset(3); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; if (f) { LF.CARDS.fungus.hubsOn = false; LF.fungus('p', 200, H * 0.53); LF.step(24); } free('b'); LF.crawl('b', 120, H * 0.25); LF.step(2.5); const c = LF.G.crawlers[0], y0 = c.y; LF.step(1.5); const dy = c.y - y0; free('b'); LF.shoot('b', 300, H * 0.28, 0, 1); LF.step(0.05); const s = LF.G.shots[0], ya = s.y; LF.step(0.3); o.push([+dy.toFixed(1), +(s.y - ya).toFixed(1)]); } LF.CARDS.fungus.hubsOn = true; return o; });
   check('entanglement: a crawler of theirs walks slower in it, and a star flies slower', slow[1][0] < slow[0][0] * 0.8 && slow[1][0] > slow[0][0] * 0.55 && slow[1][1] < slow[0][1] * 0.9 && slow[1][1] > slow[0][1] * 0.7, { bare: slow[0], mycelium: slow[1] });
   const tang = await run(() => { const H = LF.H; LF.fungus('p', 200, H * 0.53); let at = null; for (let t = 1; t <= 50 && at == null; t++) { LF.step(1); if (LF.G.b.tangle) at = t; } LF.step(4); const me = LF.G.p.tangle; LF.cast('b', 'spear', 200, H * 0.3); const s = LF.G.b.slots.find(Boolean), t0 = s.t; LF.step(1); return { at, me: !!me, ran: +(t0 - s.t).toFixed(2), say: LF.G.log.filter(e => e.type === 'tangle').map(e => e.own) }; });
   check('...left alone it gets round their platform: their cooldowns run at three quarters, yours as ever', tang.at > 25 && tang.at <= 45 && !tang.me && tang.ran > 0.7 && tang.ran < 0.8 && tang.say.join() === 'b', tang);
@@ -165,9 +165,9 @@ if (want(3)) {
   check('...two minds: the first one killed, the second lives on', cut.alone.length === 1 && cut.alone[0][0] === true && cut.alone[0][1] > 100, cut.alone);
   const full = await run(() => {   // it has got all the way to their end: their star starts in the middle of it
     const H = LF.H; LF.CARDS.fungus.lifeOn = false; LF.fungus('p', 200, H * 0.6); LF.step(44); const c0 = LF.myc.n[1], behind = LFMyc.at(LF.myc, 300, H * 0.06); free('b'); LF.shoot('b', 300, H * 0.3, 0, 1); LF.step(4);
-    return { c0, behind, minds: LF.G.fungi.map(m => [Math.round(m.x), m.cells, !!m.hive]), line: [0.1, 0.25, 0.5, 0.75].map(k => LFMyc.at(LF.myc, 300, H * k)) };
+    return { c0, behind, cols: new Set(LF.G.fungi.map(LF.colOf)).size, right: LF.G.fungi.some(m => m.x > 300 && LF.colOf(m) !== LF.colOf(LF.G.fungi[0])), minds: LF.G.fungi.map(m => [Math.round(m.x), m.cells, !!m.hive, LF.colOf(m)]), line: [0.1, 0.25, 0.5, 0.75].map(k => LFMyc.at(LF.myc, 300, H * k)) };
   });
-  check('grown over their side too, a star thrown from in the middle of it still parts it in two, behind it as well', full.behind === 1 && full.minds.length === 2 && full.minds[1][0] > 300 && full.line.join() === '0,0,0,0', full);
+  check('grown over their side too, a star thrown from in the middle of it still parts it in two, behind it as well', full.behind === 1 && full.cols === 2 && full.right && full.line.join() === '0,0,0,0', full);
   const mine = await run(() => { const H = LF.H; LF.fungus('p', 200, H * 0.6); LF.step(14); free('p'); LF.shoot('p', 120, H * 0.78, 0, -1); LF.step(0.7); return { minds: LF.G.fungi.length, cut: LF.G.log.filter(e => e.type === 'slice').length }; });
   check('your own star does not cut it', mine.minds === 1 && mine.cut === 0, mine);
   const hit = await run(() => { const H = LF.H; LF.fungus('p', 200, H * 0.6); LF.step(6); free('b'); const m = LF.G.fungi[0], h0 = m.hp; LF.shoot('b', 200, H * 0.35, 0, 1); LF.step(2.5); return { h0: +h0.toFixed(1), gone: m.st === 'gone', you: LF.G.p.hp, left: LF.G.fungi.length }; });
@@ -234,17 +234,17 @@ if (want(5)) {
     return { b, models: I.models.includes('fungus'), things: I.things.includes('fungus'), on: mean(P), off: mean(Q), err: LF.arena3d().err };
   }));
   check('the mushroom is a model in the scene', r.models && r.things && !r.err, r);
-  check('its mycelium is drawn as roots that grow with it (none before there is any)', r.none === null && r.a.roots[0] > 100 && r.b.roots[0] > r.a.roots[0] * 2, { none: r.none, a: r.a, b: r.b });
-  check('roots climb what is wearing down in it', r.b.vines === 1, r.b);
-  check('the floor it holds is dark and green against the bare floor', r.on[1] > r.on[0] + 12 && r.on[0] < r.off[0] - 30, { on: r.on, off: r.off });
+  check('its mycelium is drawn over the floor and grows with it (none before there is any)', r.none === null && r.a.patches === 1 && r.b.patches === 1 && r.a.cells > 40 && r.b.cells > r.a.cells * 4, { none: r.none, a: r.a, b: r.b });
+  check('its down climbs what is wearing down in it, besides its own foot', r.a.vines === 1 && r.b.vines === 2, r.b);
+  check('the floor it holds is the pink of its caps against the bare floor (no green, no purple)', r.on[0] > r.on[1] + 35 && r.on[0] > r.on[2] + 25 && r.on[0] - r.on[1] > r.off[0] - r.off[1] + 25, { on: r.on, off: r.off });
   await shot(t, 'fungus-3d');
-  const cut = await E(t.page, () => { free = undefined; LF.G.b.slots = LF.G.b.slots.map(() => null); LF.shoot('b', 14, LF.H * 0.47, 1, 0); LF.step(3); for (let i = 0; i < 20; i++) LF.step(0.05); return { minds: LF.G.fungi.length, roots: LFArena3D.info().myc.roots.length }; });
-  check('cut in two, each has roots of its own', cut.minds === 2 && cut.roots === 2, cut);
+  const cut = await E(t.page, () => { free = undefined; LF.G.b.slots = LF.G.b.slots.map(() => null); LF.shoot('b', 14, LF.H * 0.47, 1, 0); LF.step(3); for (let i = 0; i < 20; i++) LF.step(0.05); return { minds: LF.G.fungi.length, patches: LFArena3D.info().myc.patches }; });
+  check('cut in two, each is a patch of its own', cut.minds === 2 && cut.patches === 2, cut);
   await shot(t, 'fungus-3d-cut');
   const end = {}; await E(t.page, () => { for (const m of LF.G.fungi.slice()) LF.mycBurn(m.x, m.y, 10, 999, m.own === 'p' ? 'b' : 'p'); LF.step(5); });
   for (let i = 0; i < 20; i++) { await sleep(110); await E(t.page, () => LF.step(0.02)); }
   Object.assign(end, await E(t.page, () => ({ n: LF.myc.n, info: LFArena3D.info().myc })));
-  check('killed, it is all gone from the scene', end.n[1] === 0 && end.info.roots.length === 0, end);
+  check('killed, it is all gone from the scene', end.n[1] === 0 && (!end.info || end.info.cells === 0 && end.info.dying === 0), end);
   check('no errors (3D)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
@@ -273,6 +273,59 @@ if (want(7)) {
   const c = await E(t.page, () => { const n = LF.myc.n[1]; LF.bot(false); LF.G.phase = 'play'; LF.G.wait = 0; LF.step(4); return [n, LF.myc.n[1], LF.G.fungi.length]; });
   check('...and it grows on', c[1] > c[0], c);
   check('no errors (taken up again)', t.errors.length === 0, t.errors.join(' | '));
+  await t.context.close();
+}
+
+// ---------- 9. a colony: grown big it puts up two more mushrooms, and lives while one of the three stands. Its death is seen, heard and felt ----------
+if (want(9)) {
+  const t = await arena(OWNED());
+  const run = async (fn, arg) => { await fresh(t); return E(t.page, fn, arg); };
+  const grow = `const H = LF.H, K = LF.CARDS.fungus; K.lifeOn = false; LF.fungus('p', 200, H * 0.6); let at = null; for (let i = 0; i < 80 && LF.G.fungi.length < 2; i++) { LF.step(0.5); at = (i + 1) / 2; } LF.step(0.5); const ms = () => LF.G.fungi.map(m => ({ id: m.id, col: LF.colOf(m), x: Math.round(m.x), y: Math.round(m.y), hub: !!m.hub, k: +(m.max / LF.G.fungi[0].max).toFixed(2) }));`;
+  const r = await run(g => new Function(g + ` const f = ms(), d = []; for (const a of f) for (const b of f) if (a.id < b.id) d.push(Math.round(Math.hypot(a.x - b.x, a.y - b.y))); const c = LF.myc.n[1] / LFMyc.N, off = f.filter(m => !LFMyc.at(LF.myc, m.x, m.y)).length, ev = LF.G.log.filter(e => e.type === 'hub').length; LF.step(25); return { at, c, f, d, off, ev, later: LF.G.fungi.length };`)(), grow);
+  check('grown over 55% of the arena, two more mushrooms come up in it (about half a minute, left alone)', r.f.length === 3 && r.ev === 2 && r.c > 0.54 && r.c < 0.64 && r.at > 15 && r.at < 40, r);
+  check('...of the same colony, on its own ground, well apart from it and from each other', r.f.every(m => m.col === r.f[0].id) && r.off === 0 && Math.min(...r.d) > 90, r);
+  check('...with 60% of the first one\'s health', r.f[1].hub && r.f[2].hub && r.f[1].k === 0.6 && r.f[2].k === 0.6, r.f);
+  check('...and only the once', r.later === 3, r.later);
+  const kill = await run(g => new Function(g + `
+    const n = () => LF.myc.n[1], f = ms(), one = LF.G.fungi[0], out = { n0: n() }, r = 70, round = () => { let a = 0, b = 0; for (let k = 0; k < 24; k++) { const t = k / 24 * 6.283; a += LFMyc.at(LF.myc, one.x + Math.cos(t) * 40, one.y + Math.sin(t) * 40) === 1 ? 1 : 0; b += LFMyc.at(LF.myc, one.x + Math.cos(t) * 110, one.y + Math.sin(t) * 110) === 1 ? 1 : 0; } return [a, b]; };
+    const burn = m => { const L = LF.G.log.length; LF.mycBurn(m.x, m.y, 2, 9999, 'b'); return LF.G.log.slice(L).find(e => e.type === 'fungusgone'); };
+    out.first = burn(one).left; LF.step(1.2); out.near = round(); out.n1 = n(); out.left1 = LF.G.fungi.length; LF.step(3); out.n2 = n(); out.stay = round()[0]; LF.step(14); out.back = round()[0]; out.grew = LF.G.fungi.length;
+    const two = LF.G.fungi[0]; out.second = burn(two).left; LF.step(3); out.n3 = n(); out.left2 = LF.G.fungi.length;
+    const last = LF.G.fungi[0], o = []; out.third = burn(last).left; for (let i = 0; i < 6; i++) { let near = 1e9, far = 0; for (let j = 0; j < LFMyc.N; j++) if (LF.myc.own[j] === 1) { const d = Math.hypot(LFMyc.X(LF.myc, j) - last.x, LFMyc.Y(LF.myc, j) - last.y); near = Math.min(near, d); far = Math.max(far, d); } o.push([Math.round(near), Math.round(far)]); LF.step(0.3); } LF.step(3); out.o = o; out.end = n(); out.left3 = LF.G.fungi.length; return out;`)(), grow);
+  check('the first one killed, the colony lives on in the other two: only the ground round where it stood dies', kill.first === 2 && kill.left1 === 2 && kill.near[0] === 0 && kill.near[1] > 18 && kill.n1 > kill.n0 * 0.8, kill);
+  check('...that stays bare for a while, then it is grown over again, and no new one comes up there', kill.stay < 8 && kill.back > 18 && kill.grew === 2, kill);
+  check('...the second one the same', kill.second === 1 && kill.left2 === 1 && kill.n3 > kill.n0 * 0.5, kill);
+  check('the last one killed, all of it dies, from that mushroom outward: the nearest goes first, the far tips last', kill.third === 0 && kill.left3 === 0 && kill.end === 0 && kill.o.slice(1, 5).every((q, i) => q[0] > kill.o[i][0] + 15) && kill.o[4][1] > kill.o[0][1] * 0.8, kill.o);
+  // an older one standing in the middle of it, a star cuts the three apart
+  const part = await run(g => new Function(g + `
+    const b = LF.G.fungi.find(m => m.hub), a = LF.G.fungi[0], y = (a.y + b.y) / 2; LF.G.b.slots = LF.G.b.slots.map(() => null); const shot = LF.shoot('b', 16, y, 1, 0); LF.step(3.4); const cols = [...new Set(LF.G.fungi.map(LF.colOf))]; return { shot, line: [30, 120, 200, 280, 370].map(x => LFMyc.at(LF.myc, x, y)), log: LF.G.log.filter(e => /slice|part|hive|hit|crack/.test(e.type)).slice(-5), f: ms(), cols, y: Math.round(y) };`)(), grow);
+  check('cut through between two of its mushrooms, each side goes on with the ones it has', part.cols.length === 2 && part.f.length === 3, part);
+  // the other side's crawlers
+  const eat = await run(g => new Function(g + `
+    const a = LF.G.fungi[0], o = []; LF.G.b.slots = LF.G.b.slots.map(() => null); LF.crawl('b', 250, 40); for (let i = 0; i < 400 && LF.G.crawlers.length; i++) LF.step(0.1); o.push(LF.G.fungi.length, LF.G.log.filter(e => e.type === 'grazed').length); return o;`)(), grow);
+  check('a crawler of theirs goes after one of them and walks on full: the colony outlives it', eat[1] === 1 && eat[0] === 2, eat);
+  // the switches of the Balance Lab
+  const off = await run(g => new Function(`LF.CARDS.fungus.hubsOn = false; ` + g + ` const n = LF.G.fungi.length; LF.CARDS.fungus.hubsOn = true; return n;`)(), grow);
+  const many = await run(g => new Function(`const C = LF.CARDS.fungus; Object.assign(C, { hubs: 4, hubsAt: 0.3, hubHp: 1 }); ` + g + ` const f = ms(); Object.assign(C, { hubs: 2, hubsAt: 0.55, hubHp: 0.6 }); return { f, c: LF.myc.n[1] / LFMyc.N };`)(), grow);
+  check('the Balance Lab\'s settings do it: none with the switch off, else as many, as early and as strong as they say', off === 1 && many.f.length === 5 && many.c < 0.4 && many.f[1].k === 1, { off, many });
+  const inward = await run(g => new Function(g + ` LF.CARDS.fungus.outward = false; for (const m of LF.G.fungi.slice()) LF.mycBurn(m.x, m.y, 2, 9999, 'b'); const n0 = LF.myc.n[1]; LF.step(0.9); const n1 = LF.myc.n[1]; LF.step(4); LF.CARDS.fungus.outward = true; return [n0, n1, LF.myc.n[1]];`)(), grow);
+  check('...and whether it dies from the mushroom outward or all over at once', inward[1] > 0 && inward[1] < inward[0] * 0.95 && inward[2] === 0, inward);
+  // felt, heard, seen
+  await E(t.page, () => LF.moments().mute(false)); await t.page.mouse.click(195, 5); await sleep(700);   // (sound starts at the first tap; headless plays it to nobody)
+  const feel = await run(async g => {
+    const M = LF.moments(), hits = []; M.mute(false); navigator.vibrate = ms => { hits.push([+LF.G.t.toFixed(2), ms]); return true; };
+    const go = new Function(g + ` return 1;`); go(); if (window.AC && AC.state) await 0;
+    for (const k of ['frog-squashed', 'laser-burn']) M.smpLoad(M.SMP[k]); await new Promise(r => setTimeout(r, 500));
+    const snd = () => M.SMP['frog-squashed'].n + M.SMP['laser-burn'].n, kill = m => { hits.length = 0; const a = snd(); LF.G.shake = 0; LF.G.fx = []; const t = LF.G.t; LF.mycBurn(m.x, m.y, 2, 9999, 'b'); const shake = LF.G.shake, fx = LF.G.fx.length; const s = snd() - a; LF.step(3.5); return { first: hits[0] && hits[0][1], n: hits.length, long: hits.length ? +(hits[hits.length - 1][0] - t).toFixed(1) : 0, shake, fx, s }; };
+    const hub = kill(LF.G.fungi.find(m => m.hub)); kill(LF.G.fungi.find(m => m.hub)); const all = kill(LF.G.fungi[0]); M.mute(true); return { hub, all };
+  }, grow);
+  check('a mushroom dies: a strong buzz, a shake of the screen, spores and a sound', feel.hub.first >= 60 && feel.hub.shake > 1 && feel.hub.fx > 15 && feel.hub.s >= 1, feel.hub);
+  check('the whole colony dies: more of all of it, and the phone goes on crackling while the dying runs outward', feel.all.first >= 60 && feel.all.shake > feel.hub.shake && feel.all.n > 8 && feel.all.long > 1.2 && feel.all.s >= 2, feel.all);
+  const save = await run(g => { new Function(g + ` return 1;`)(); window.dispatchEvent(new Event('pagehide')); return LF.G.fungi.map(m => [m.id, LF.colOf(m), !!m.hub]); }, grow);
+  await t.page.reload(); await t.page.waitForFunction(() => window.LF && LF.G && LF.G.fungi && LF.G.fungi.length, null, { timeout: 15000 }).catch(() => {});
+  const back = await E(t.page, () => LF.G.fungi.map(m => [m.id, LF.colOf(m), !!m.hub]));
+  check('the app closed and opened again: still one colony of three', save.length === 3 && JSON.stringify(save) === JSON.stringify(back), { save, back });
+  check('no errors (a colony)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
 
@@ -324,6 +377,15 @@ if (want(8)) {
     check('both killed: it withers away on both phones', h3.length === 0 && g3.length === 0 && d3.n === 0 && d3.off === 0, { h3, g3, d3 });
     const size = await E(host.page, () => new Promise(r => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.fungus('p', 200, LF.H * 0.6); setTimeout(() => r(true), 1500); }));
     const g4 = await seen(guest); check('the host\'s own shows at the top of the guest\'s phone', size && g4.length === 1 && g4[0].own === 'b' && g4[0].y < 0.5, g4);
+    // grown big on the host's phone: the two new ones come up on the guest's too, and go there one at a time
+    await E(host.page, () => { LF.G.fungi[0].fed = 1e3; LF.CARDS.fungus.hubsAt = 0.12; }); await host.page.waitForFunction(() => LF.G.fungi.length === 3, null, { timeout: 20000 }).catch(() => {}); await sleep(700);
+    const cols = p => E(p.page, () => ({ n: LF.G.fungi.length, c: new Set(LF.G.fungi.map(LF.colOf)).size, hub: LF.G.fungi.filter(m => m.hub).length })), c1 = [await cols(host), await cols(guest)];
+    check('a colony grown big: its two new mushrooms on both phones, as one colony', c1.every(q => q.n === 3 && q.c === 1 && q.hub === 2), c1);
+    await E(guest.page, () => { window.__v = []; navigator.vibrate = ms => { window.__v.push(ms); return true; }; });
+    await E(host.page, () => { for (const m of LF.G.fungi.slice(0, 2)) LF.mycBurn(m.x, m.y, 2, 9999, 'b'); }); await sleep(2500); const c2 = [await cols(host), await cols(guest)], g2n = (await grid()).n;
+    await E(host.page, () => { for (const m of LF.G.fungi.slice()) LF.mycBurn(m.x, m.y, 2, 9999, 'b'); }); await sleep(500); const mid = (await grid()).n; await sleep(4500); const c3 = [await cols(host), await cols(guest)], g3n = await grid(), vib = await E(guest.page, () => window.__v);
+    check('...two killed, it lives; the last one killed, all of it dies on both', c2.every(q => q.n === 1) && g2n > 100 && mid > 0 && c3.every(q => q.n === 0) && g3n.n === 0 && g3n.off === 0, { c2, g2n, mid, c3, g3n });
+    check('...and the guest feels it too', vib.some(v => v >= 60) && vib.length > 6, vib);
   }
   check('no errors on the host', host.errors.length === 0, host.errors.join(' | '));
   check('no errors on the guest', guest.errors.length === 0, guest.errors.join(' | '));

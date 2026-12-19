@@ -140,7 +140,9 @@ When a chat adds one of these, it ticks it off here.
 | Fungus Rot | something of theirs crumbles in it | silent |
 | Fungus Entangle | it closes round a robot's platform | silent |
 | Fungus Hit | something hits the mushroom | silent |
-| Fungus Gone | the mushroom is destroyed, and its mycelium dies back | silent |
+| Fungus Gone | a mushroom is destroyed: a short wet squelch | Squashed, lower |
+| Fungus Die | the last mushroom of a colony is destroyed, and all its mycelium shrivels from there outward, about 2.5 seconds | Squashed and Laser Burn, lower |
+| Fungus Hub | grown big, two more mushrooms push up out of it | silent |
 | Fungus Wither | its time is up and it shrivels | silent |
 
 ### Any card

@@ -1,254 +1,253 @@
 // The Foxfire Fungus's mycelium in the 3D arena (built into js/arena3d.js with arena3d.mjs). Whose ground is whose is the game's (js/mycelium.js): this only
-// shows it, as living things, never as drawn lines:
-//   the film   a thin mossy skin over the floor it holds, fine glowing threads all through it, its creeping edge lit in its side's colour
-//   the roots  real round roots, one tree of them for each mushroom, branching out from its foot over the floor; light runs along them, outward as it
-//              grows and back to the mushroom as it feeds
-//   the vines  roots that climb what they have got hold of: a player's platform, the foot of anything wearing down in it
-// The roots are one tree, grown once (tree()), that every mushroom shares, turned its own way. How much of it shows is read in the vertex shader from a map of the
-// ground, 50 x 100 texels: a root is as thick as the ground under it has been held for a moment, so roots push out, and are cut, eaten and wither, with the ground.
+// shows it, as a mould growing over a dish, in the mushroom's own pink and cream (the owner, 2026-12-19: "fungus texture, like fuzziness, and like you can tell
+// that it's spreading", not roots, not green). It is a surface, not models:
+//   the mat    a thick felt of fine hairs, rose where it is old, with the rings a colony leaves as it grows. Its front is cream and thin: single threads feeling
+//              their way out over the bare floor, then down, then felt
+//   the fluff  tufts of cotton standing up out of the old mat, so it has a height and a soft outline
+//   the down   the same tufts closing round what it has got hold of: a player's platform, the foot of anything wearing down in it
+// Where it is lost it dies before your eyes: a pale flash, then grey, then it falls to holes and is gone. The game takes it outward from where its mushroom stood.
+// Every hair is drawn once, in three pictures made as the arena is built (felt(), threads(), tufts()): real hairs lying over each other, lit from the upper left.
 //
 // What the game gives each frame (LFArena3D.draw's frame.myc, or nothing):
 //   {W, H: the arena; nx, ny, own: Uint8Array (1 yours, 2 theirs), mind: Int32Array or null (null: a duel's guest, told only whose ground it is), rev: changes
-//    when the ground does; caps: [{id, own, x, y, size 0-1, fed 0-1, wet 0-1, seed}] its mushrooms; col: {1: [r, g, b], 2: ...} each side's colour;
-//    vines: [{x, y, s: how far round it they climb (board units), z: how high, k: 0-1 how far up they have got, seed}]}
+//    when the ground does; caps: [{id, col: its colony (what mind says), own, x, y, size 0-1, fed 0-1, seed}] its mushrooms;
+//    vines: [{x, y, own, s: how far round it the down grows (board units), z: how high, k: 0-1 how far up it has got, seed}]}
 import {
   Mesh, Group, BufferGeometry, BufferAttribute, InstancedBufferGeometry, InstancedBufferAttribute, ShaderMaterial, DataTexture, RGBAFormat, UnsignedByteType,
   LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, ClampToEdgeWrapping, CustomBlending, AddEquation, OneFactor, OneMinusSrcAlphaFactor, DynamicDrawUsage,
-  Vector2, Vector3, Vector4, NoColorSpace
+  Vector2, Vector4, NoColorSpace
 } from 'three';
 
-const NX = 50, NY = 100, N = NX * NY, REACH = 620, MOST = 14, VINES = 28;
+const NX = 50, NY = 100, N = NX * NY, MOST = 16, VINES = 40, ROUND = 11, GX = 25, GY = 52;   // MOST: patches shown at once; ROUND: tufts round one thing; GX, GY: the fluff's grid
+const OLD = 1 / 7, DIES = 1.05;       // how fast ground grows old (1: felt, rose), and how long what is lost takes to fall apart (s)
 const rng = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
-// ---------------------------------------------------------------- the tree of roots, grown once
-// Tips creep out from the middle, wander, and send out side roots wherever there is room for one; a tip that runs into another root joins it. So they fill the
-// floor evenly, however far out, as mycelium does. Returns its roots: [{p: [x, y, r, way along it], ...}]
-function tree(seed = 5) {
-  const rnd = rng(seed), CELL = 8, near = new Map(), key = (x, y) => Math.floor(x / CELL) + ',' + Math.floor(y / CELL), roots = [];
-  const put = (x, y, id) => { const k = key(x, y); if (!near.has(k)) near.set(k, []); near.get(k).push([x, y, id]); };
-  const free = (x, y, d, id) => {     // nothing but itself within d
-    const n = Math.ceil(d / CELL), cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
-    for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) for (const q of near.get((cx + i) + ',' + (cy + j)) || []) if (q[2] !== id && (q[0] - x) ** 2 + (q[1] - y) ** 2 < d * d) return false;
-    return true;
-  };
-  const tips = []; let ids = 0;
-  const start = (x, y, a, r, way) => { const o = { id: ids++, x, y, a, r, way, p: [[x, y, r, way]], w: rnd() * 6.28, f: 0.03 + 0.03 * rnd(), side: rnd() < 0.5 ? 1 : -1, last: 0 }; roots.push(o); tips.push(o); return o; };
-  for (let i = 0; i < 9; i++) { const a = (i + 0.5 * rnd()) / 9 * 6.2832; start(Math.cos(a) * 5, Math.sin(a) * 5, a, 2.5 + 0.8 * rnd(), 5); }
-  const STEP = 8;
-  while (tips.length) {
-    tips.sort((a, b) => a.way - b.way); const o = tips.shift();
-    const R = Math.hypot(o.x, o.y), out = Math.atan2(o.y, o.x); let turn = out - o.a; while (turn > Math.PI) turn -= 6.2832; while (turn < -Math.PI) turn += 6.2832;
-    o.a += turn * 0.07 + 0.2 * Math.sin(o.way * o.f + o.w) + (rnd() - 0.5) * 0.28;
-    const x = o.x + Math.cos(o.a) * STEP, y = o.y + Math.sin(o.a) * STEP; o.r = Math.max(0.62, o.r * (o.r > 1.5 ? 0.975 : 0.988));
-    if (Math.hypot(x, y) > REACH) continue;
-    const meets = o.p.length > 2 && !free(x, y, 4.2, o.id);
-    o.x = x; o.y = y; o.way += STEP; o.p.push([x, y, o.r, o.way]); put(x, y, o.id);
-    if (meets) { o.p[o.p.length - 1][2] *= 0.5; continue; }
-    if (o.way - o.last > 10 && rnd() < 0.7) {
-      for (const s of [o.side, -o.side]) {
-        const b = o.a + s * (0.6 + 0.5 * rnd()), gap = 8.5 + 4 * rnd(); if (!free(o.x + Math.cos(b) * gap * 1.5, o.y + Math.sin(b) * gap * 1.5, gap, -1)) continue;
-        o.side = -s; o.last = o.way; const c = start(o.x, o.y, b, Math.max(0.62, o.r * (0.6 + 0.2 * rnd())), o.way); c.last = o.way + 6; break;
+// ---------------------------------------------------------------- the three pictures
+const LX = -0.55, LY = -0.62, LZ = 0.56;   // the light: from the upper left
+// One hair laid into a picture: pts [x, y, height, half its width], a round thread lit from the upper left; whatever lies higher covers what is under it. Z: heights, L: light, and what else it writes
+function hair(P, pts, put, wrapX = true, wrapY = true) {
+  const { w, h, Z } = P;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1e-6, tx = dx / len, ty = dy / len, n = Math.max(1, Math.ceil(len / 0.7));
+    for (let q = 0; q < n; q++) {
+      const t = q / n, x = a[0] + dx * t, y = a[1] + dy * t, z = a[2] + (b[2] - a[2]) * t, r = a[3] + (b[3] - a[3]) * t, R = Math.ceil(r + 0.5), u = (i - 1 + t) / (pts.length - 1);
+      for (let j = -R; j <= R; j++) for (let k = -R; k <= R; k++) {
+        const px = Math.floor(x) + k, py = Math.floor(y) + j, ox = px + 0.5 - x, oy = py + 0.5 - y, c = (ox * -ty + oy * tx) / r, al = Math.abs(ox * tx + oy * ty); if (c < -1 || c > 1 || al > 1) continue;
+        let X = px, Y = py; if (wrapX) X = ((X % w) + w) % w; else if (X < 0 || X >= w) continue; if (wrapY) Y = ((Y % h) + h) % h; else if (Y < 0 || Y >= h) continue;
+        const up = Math.sqrt(1 - c * c), at = Y * w + X, zz = z + up * r * 0.5; if (zz <= Z[at]) continue;
+        Z[at] = zz; put(at, Math.max(0, -ty * c * LX + tx * c * LY + up * LZ), u, up);
       }
     }
-    tips.push(o);
   }
-  return roots;
 }
-function treeGeo() {                  // ...as a mesh: half round, its flat side on the floor, its pieces in order outward from the mushroom
-  const C = [], S = [], P = [], segs = [];
-  for (const o of tree()) {
-    const p = o.p, n = p.length; if (n < 2) continue;
-    const base = C.length / 2;
-    for (let i = 0; i < n; i++) {
-      const a = p[Math.max(0, i - 1)], b = p[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, tip = Math.min(1, (n - 1 - i) / 3 + 0.12);
-      for (const l of [-1, 0, 1]) { C.push(p[i][0], p[i][1]); S.push(-dy / L, dx / L); P.push(l, p[i][2] * tip, p[i][3]); }
-      if (i) { const v = base + i * 3, u = v - 3; segs.push([Math.hypot(p[i][0], p[i][1]), [u, u + 1, v, v, u + 1, v + 1, u + 1, u + 2, v + 1, v + 1, u + 2, v + 2]]); }
+function wander(rnd, x, y, a, len, step, curl, z0, z1, r0, r1) { const p = [], n = Math.max(3, Math.round(len / step)); let c = (rnd() - 0.5) * curl; for (let i = 0; i <= n; i++) { const t = i / n; p.push([x, y, z0 + (z1 - z0) * Math.sin(t * Math.PI), r0 + (r1 - r0) * t]); c += (rnd() - 0.5) * curl * 0.5; c *= 0.96; a += c; x += Math.cos(a) * step; y += Math.sin(a) * step; } return p; }
+function waves(rnd, n, most) { const W = Array.from({ length: n }, () => [Math.round((rnd() * 2 - 1) * most), Math.round((rnd() * 2 - 1) * most), rnd() * 6.28]); return (u, v) => { let g = 0; for (const [a, b, c] of W) g += Math.sin(6.2832 * (a * u + b * v) + c); return clamp(0.5 + g / (n * 1.15), 0, 1); }; }   // slow unevenness that repeats
+const picture = (d, w, h, wrap) => { const t = new DataTexture(d, w, h, RGBAFormat, UnsignedByteType); t.wrapS = t.wrapT = wrap; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.colorSpace = NoColorSpace; t.needsUpdate = true; return t; };
+function felt() {                     // hairs tangled every way, in clumps. r: light, g: how high it stands, b: how far out of the gaps, a: slow unevenness
+  const S = 384, rnd = rng(7), P = { w: S, h: S, Z: new Float32Array(S * S).fill(-9) }, L = new Float32Array(S * S), T = new Float32Array(S * S), clump = waves(rnd, 9, 7), slow = waves(rnd, 8, 3);
+  for (let i = 0; i < 5200; i++) {
+    const x = rnd() * S, y = rnd() * S, k = clump(x / S, y / S), top = i / 5200, z = top * 5 + k * 9 + rnd() * 2, big = rnd() < 0.2;
+    hair(P, wander(rnd, x, y, rnd() * 6.2832, 16 + 34 * rnd(), 3, 0.5, z, z + 3.5 * rnd(), big ? 1.5 : 0.95, 0.5), (at, l, u) => { L[at] = l * (0.72 + 0.28 * Math.sin(u * 3.14)); T[at] = top; });
+  }
+  let lo = 1e9, hi = -1e9; for (const z of P.Z) if (z > -5) { lo = Math.min(lo, z); hi = Math.max(hi, z); }
+  const d = new Uint8Array(S * S * 4);
+  for (let i = 0; i < S * S; i++) { const u = (i % S) / S, v = Math.floor(i / S) / S, z = P.Z[i] > -5 ? (P.Z[i] - lo) / (hi - lo) : 0; d[i * 4] = 255 * clamp(L[i] * (0.35 + 0.9 * z), 0, 1); d[i * 4 + 1] = 255 * clamp(clump(u, v), 0, 1); d[i * 4 + 2] = 255 * clamp(z * 1.15, 0, 1); d[i * 4 + 3] = 255 * slow(u, v); }
+  return picture(d, S, S, RepeatWrapping);
+}
+function threads() {                  // threads running outward (down the picture), forking as they go. r: light, g: how far behind the furthest ones each ends (0 to 1), b: where there is a thread
+  const w = 256, h = 512, rnd = rng(21), P = { w, h, Z: new Float32Array(w * h).fill(-9) }, L = new Float32Array(w * h), G = new Float32Array(w * h), B = new Float32Array(w * h), n = 15;
+  const run = (x, y, a, len, r, rank, z, deep) => {
+    const p = [], step = 4; let c = 0, s = rnd() < 0.5 ? 1 : -1, since = 8 + rnd() * 20;
+    for (let t = 0; t <= len; t += step) {
+      p.push([x, y, z, r * (1 - 0.6 * t / len)]);
+      c += (rnd() - 0.5) * 0.09 - (a - 1.5708) * 0.035; c *= 0.9; a += c; x += Math.cos(a) * step; y += Math.sin(a) * step; since -= step;
+      if (since < 0 && deep < 3 && t < len * 0.9) { since = (deep ? 14 : 18) + rnd() * 26; run(x, y, a + s * (0.45 + 0.35 * rnd()), (deep ? 34 : 70) * (0.5 + rnd()), Math.max(0.75, r * 0.68), Math.min(1, rank + 0.06 + 0.16 * rnd()), z - 1.2, deep + 1); s = -s; }
     }
-  }
-  segs.sort((a, b) => a[0] - b[0]);
-  const ix = new Uint32Array(segs.length * 12); segs.forEach((s, i) => ix.set(s[1], i * 12));
-  return { C: new BufferAttribute(new Float32Array(C), 2), S: new BufferAttribute(new Float32Array(S), 2), P: new BufferAttribute(new Float32Array(P), 3), ix: new BufferAttribute(ix, 1), far: segs.map(s => s[0]), n: C.length / 2 };
-}
-function vineGeo() {                  // roots climbing something round, 1 across its radius: from the floor outside it, up over its edge and round its middle (y: 0 the floor, 1 as high as they climb)
-  const M = 5, K = 14, V = [], T = [], ix = [], rnd = rng(11);
-  for (let i = 0; i < 11; i++) {
-    const a0 = (i + 0.4 * rnd()) / 11 * 6.2832, curl = (rnd() < 0.5 ? -1 : 1) * (0.5 + 1.1 * rnd()), r1 = 0.42 + 0.35 * rnd(), top = i % 3 ? 0.35 + 0.3 * rnd() : 0.8 + 0.2 * rnd(), th = 0.062 + 0.04 * rnd(), pts = [];
-    for (let k = 0; k <= K; k++) {
-      const u = k / K, up = u < 0.28 ? 0 : (u - 0.28) / 0.72, a = a0 + curl * u * u + 0.14 * Math.sin(u * 9 + i), r = u < 0.28 ? 1.5 - 0.42 * u / 0.28 : 1.08 - (1.08 - r1) * Math.min(1, Math.max(0, (up - 0.18) / 0.5)) ** 0.8;
-      const y = u < 0.28 ? 0.02 : 0.02 + top * (0.42 * Math.min(1, up / 0.22) + 0.58 * Math.max(0, (up - 0.35) / 0.65));
-      pts.push(new Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
-    }
-    const base = V.length / 3;
-    for (let k = 0; k <= K; k++) for (let j = 0; j < M; j++) { V.push(pts[k].x, pts[k].y, pts[k].z); const q = j / M * 6.2832; T.push(Math.cos(q), Math.sin(q), th * (1 - 0.75 * k / K), k / K); }
-    for (let k = 0; k < K; k++) for (let j = 0; j < M; j++) { const a = base + k * M + j, b = base + k * M + (j + 1) % M; ix.push(a, a + M, b, b, a + M, b + M); }
-  }
-  return { V: new BufferAttribute(new Float32Array(V), 3), T: new BufferAttribute(new Float32Array(T), 4), ix };
-}
-function threads() {                  // the film's own picture, repeating: r: a web of threads, g: slow unevenness, b: finer threads, a: where threads meet. Worked out once
-  const S = 256, d = new Uint8Array(S * S * 4), rnd = rng(3), net = n => { const p = []; for (let i = 0; i < n * n; i++) p.push([(i % n + 0.1 + 0.8 * rnd()) / n, (Math.floor(i / n) + 0.1 + 0.8 * rnd()) / n]); return { n, p }; };
-  const A = net(7), B = net(17), waves = Array.from({ length: 7 }, () => [Math.round(rnd() * 6 - 3), Math.round(rnd() * 6 - 3), rnd() * 6.28]);
-  const edge = ({ n, p }, x, y) => {   // how near a point is to the line between its two nearest neighbours
-    const cx = Math.floor(x * n), cy = Math.floor(y * n); let a = 9, b = 9, c = 9;
-    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const u = cx + i, v = cy + j, q = p[((v + n) % n) * n + (u + n) % n], ox = q[0] + Math.floor(u / n), oy = q[1] + Math.floor(v / n), r = Math.hypot(ox - x, oy - y) * n; if (r < a) { c = b; b = a; a = r; } else if (r < b) { c = b; b = r; } else if (r < c) c = r; }
-    return [b - a, c - a];
+    if (p.length > 1) hair(P, p, (at, l, u, up) => { L[at] = l; G[at] = rank; B[at] = 0.55 + 0.45 * up; });
   };
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    let u = x / S, v = y / S, g = 0; for (const [a, b, c] of waves) g += Math.sin(6.2832 * (a * u + b * v) + c); g = 0.5 + g / 9;
-    u += 0.018 * Math.sin(6.2832 * 3 * v + 1) + 0.008 * Math.sin(6.2832 * 9 * v); v += 0.018 * Math.sin(6.2832 * 3 * u) + 0.008 * Math.sin(6.2832 * 8 * u + 2); u -= Math.floor(u); v -= Math.floor(v);
-    const o = (y * S + x) * 4; const [e1, e3] = edge(A, u, v); d[o] = 255 * Math.exp(-((e1 / 0.10) ** 1.2)); d[o + 1] = 255 * Math.min(1, Math.max(0, g)); d[o + 2] = 255 * Math.exp(-((edge(B, u, v)[0] / 0.16) ** 1.2)); d[o + 3] = 255 * Math.exp(-((e3 / 0.11) ** 2));
+  for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) run((i + 0.5 * k + 0.6 * (rnd() - 0.5)) / n * w, rnd() * h, 1.5708, h * 1.02, k ? 1.15 : 2.0, clamp(0.12 + 0.62 * rnd() + (k ? 0.15 : 0), 0, 1), k ? 2 : 6, k);
+  const d = new Uint8Array(w * h * 4);
+  let R = G; for (let pass = 0; pass < 5; pass++) { const q = new Float32Array(R); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (B[i] || q[i]) continue; const l = R[y * w + (x + w - 1) % w], r = R[y * w + (x + 1) % w]; q[i] = l || r; } R = q; }   // (a thread's rank spreads to the pixels beside it, so its edge has no seam when it is made smaller)
+  for (let i = 0; i < w * h; i++) { d[i * 4] = 255 * clamp(L[i] * 1.05, 0, 1); d[i * 4 + 1] = 255 * (R[i] || 0.9); d[i * 4 + 2] = 255 * clamp(B[i], 0, 1); d[i * 4 + 3] = 255; }
+  return picture(d, w, h, RepeatWrapping);
+}
+function tufts() {                    // four balls of cotton, side by side: r: light, g: how far out along its hairs (0 its heart, 1 the tips), a: how thick
+  const S = 128, d = new Uint8Array(S * S * 16), w = 2 * S;
+  for (let v = 0; v < 4; v++) {
+    const rnd = rng(40 + v), P = { w: S, h: S, Z: new Float32Array(S * S).fill(-99) }, L = new Float32Array(S * S), G = new Float32Array(S * S), A = new Float32Array(S * S), c = S / 2, R = 45;
+    for (let i = 0; i < 820; i++) {   // hairs out of its heart in every direction, drooping at their ends
+      const z = rnd() * 1.5 - 0.5, a = rnd() * 6.2832, q = Math.sqrt(Math.max(0, 1 - z * z)), len = R * (0.62 + 0.42 * rnd() * (0.7 + 0.5 * rnd())), bend = (rnd() - 0.5) * 1.3, p = [], n = 12;
+      for (let k = 0; k <= n; k++) { const t = k / n, e = a + bend * t * t, f = len * (0.12 + 0.88 * t); p.push([c + Math.cos(e) * q * f, c + Math.sin(e) * q * f * 0.94 + 5 * t * t, z * f, 1.25 - 0.75 * t]); }
+      const sh = 0.60 + 0.40 * Math.max(0, Math.cos(a) * q * LX + Math.sin(a) * q * LY + z * LZ + 0.25);
+      hair(P, p, (at, l, u) => { L[at] = (0.35 + 0.65 * l) * sh * (0.72 + 0.4 * u); G[at] = u; A[at] = Math.max(A[at], u > 0.82 ? 1 - (u - 0.82) / 0.26 : 1); }, false, false);
+    }
+    const ox = (v & 1) * S, oy = (v >> 1) * S;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = y * S + x, o = ((y + oy) * w + x + ox) * 4; d[o] = 255 * clamp(L[i] * 1.1, 0, 1); d[o + 1] = 255 * clamp(G[i], 0, 1); d[o + 2] = 0; d[o + 3] = 255 * clamp(A[i], 0, 1); }
   }
-  const t = new DataTexture(d, S, S, RGBAFormat, UnsignedByteType); t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.colorSpace = NoColorSpace; t.needsUpdate = true;
-  return t;
+  return picture(d, w, w, ClampToEdgeWrapping);
 }
 
+// ---------------------------------------------------------------- how it is coloured (as shown on screen)
+const PINKS = /* glsl */`
+const vec3 CREAM = vec3(1.00, 0.945, 0.890), BLUSH = vec3(1.000, 0.700, 0.700), ROSE = vec3(0.930, 0.445, 0.515), DEEP = vec3(0.560, 0.160, 0.255), ASH = vec3(0.300, 0.240, 0.235);
+vec3 kin(vec3 c, float theirs) { return mix(c, c * vec3(0.90, 0.66, 0.70), theirs); }                  // theirs is a darker rose than yours
+`;
 const FILM_V = /* glsl */`varying vec2 vP; uniform vec2 uBoard;
 void main() { vP = position.xy * uBoard; gl_Position = projectionMatrix * viewMatrix * vec4(vP.x, 0.03, vP.y, 1.0); }`;
-const FILM_F = /* glsl */`uniform sampler2D uMap; uniform sampler2D uWeb; uniform vec2 uBoard; uniform vec3 uYou; uniform vec3 uThem; uniform float uTime;
+const FILM_F = /* glsl */`uniform sampler2D uMap; uniform sampler2D uFelt; uniform sampler2D uThr; uniform vec2 uBoard; uniform float uTime; uniform vec4 uHub[${MOST}]; uniform vec4 uKin[${MOST}];
 varying vec2 vP;
+${PINKS}
 void main() {
-  vec4 w1 = texture2D(uWeb, vP / 112.0), w2 = texture2D(uWeb, vP.yx / 63.0 + 0.37);
-  vec2 q = vP + (vec2(w1.g, w2.g) - 0.5) * 16.0;                       // its edge wanders: no cells to be seen
-  vec2 m = texture2D(uMap, q / uBoard).rg * 2.0;
-  for (int i = 0; i < 6; i++) { float n = float(i) * 1.0472 + 0.3; m += texture2D(uMap, (q + vec2(cos(n), sin(n)) * 13.0) / uBoard).rg; }
-  m /= 8.0; float a = max(m.r, m.g);
-  if (a < 0.015) discard;
-  float core = smoothstep(0.22, 0.85, a), out1 = smoothstep(0.02, 0.45, a);   // thick in the middle; at its edge only threads, creeping out, thinner and thinner
-  float web = smoothstep(0.80 - 0.62 * out1, 1.05 - 0.25 * out1, w1.r), fine = (w2.r * 0.55 + w1.b * 0.5) * core, knot = w1.a * out1;
-  float breath = 0.80 + 0.20 * sin(uTime * 1.2 + w1.g * 11.0 + vP.y * 0.02), wink = 0.55 + 0.45 * sin(uTime * 2.3 + w2.g * 40.0);
-  vec3 side = m.r >= m.g ? uYou : uThem;
-  vec3 moss = mix(vec3(0.0, 0.165, 0.125), vec3(0.075, 0.400, 0.160), w2.g * 1.2 - 0.1);
-  float veil = core * (0.58 + 0.16 * w1.g) + 0.25 * out1 * (1.0 - core);
-  vec3 light = vec3(0.10, 0.74, 0.42) * (web * 0.34 + fine * 0.15) * breath + vec3(0.40, 1.0, 0.58) * knot * 0.62 * wink;
-  float front = out1 * (1.0 - smoothstep(0.35, 0.95, a));
-  light = light * (1.0 - 0.85 * front) + side * front * (0.14 + 0.80 * web);                           // the creeping edge in its side's colour: lit threads, and a soft glow off them
-  gl_FragColor = vec4(moss * moss * veil + light, veil + 0.35 * front * web);
-}`;
-const GLOW = /* glsl */`
-vec3 rootLight(vec3 n, float pulse, float young, vec3 side) {           // a root's own light: pale along its back, deeper at its sides, the pulse running through it
-  float up = 0.5 + 0.5 * dot(normalize(n), normalize(vec3(-0.45, 0.85, 0.3)));
-  vec3 c = mix(vec3(0.015, 0.36, 0.22), vec3(0.22, 0.92, 0.52), up * up);
-  c = mix(c, mix(side, vec3(1.0), 0.35), young * 0.55);
-  return c + vec3(0.62, 0.45, 0.5) * pulse;
-}`;
-const ROOT_V = /* glsl */`attribute vec2 aC; attribute vec2 aS; attribute vec3 aP;
-uniform sampler2D uMap; uniform vec2 uBoard; uniform vec2 uAt; uniform vec2 uTurn; uniform float uPatch; uniform float uBig;
-varying vec3 vN; varying float vWay; varying float vYoung;
-vec2 turn(vec2 p) { return vec2(p.x * uTurn.x - p.y * uTurn.y, p.x * uTurn.y + p.y * uTurn.x); }
-void main() {
-  vec2 c = uAt + turn(aC), s = turn(aS), uv = c / uBoard;
-  float v = 0.0;
-  if (uv.x > 0.0 && uv.y > 0.0 && uv.x < 1.0 && uv.y < 1.0) {
-    ivec2 at = ivec2(uv * vec2(${NX}.0, ${NY}.0)); vec4 q = texelFetch(uMap, at, 0);
-    if (abs(q.a * 255.0 - uPatch) < 0.5) v = q.b * smoothstep(0.1, 0.6, texture2D(uMap, uv).b);
+  float s1 = texture2D(uFelt, vP / 230.0).a, s2 = texture2D(uFelt, vP.yx / 190.0 + 0.37).a;
+  vec2 bent = (vec2(s1, s2) - 0.5), q = vP + bent * 24.0;                       // its edge wanders: no cells to be seen
+  vec3 m = texture2D(uMap, q / uBoard).rgb * 2.0; vec2 up = vec2(0.0);
+  for (int i = 0; i < 6; i++) { float n = float(i) * 1.0472 + 0.3; vec2 o = vec2(cos(n), sin(n)); vec3 s = texture2D(uMap, (q + o * 12.0) / uBoard).rgb; m += s; up += o * s.r; }
+  m /= 8.0; float e = m.r, gone = m.g, under = texture2D(uMap, (q + vec2(-5.0, -8.0)) / uBoard).r;
+  if (max(max(e, gone), under) < 0.015) discard;
+  float age = clamp(m.b / max(e, 0.06), 0.0, 1.0), foot = smoothstep(0.70, 0.95, age); age = min(1.0, age / 0.7);   // (b: 0.7 of it age, the rest how near a mushroom)
+  int id = int(texelFetch(uMap, ivec2(clamp(q / uBoard, 0.0, 0.9999) * vec2(${NX}.0, ${NY}.0)), 0).a * 255.0 + 0.5); id = max(id - 1, 0);
+  vec4 hub = uHub[id], kn = uKin[id];
+  // the threads: out from where it started, twice as many each time it is twice as far
+  vec2 v = vP + bent * 15.0 - hub.xy; float r = length(v), th = atan(v.y, v.x) / 6.28318 + hub.z;
+  float oct = log2(max(r, 9.0) / 18.0), k = floor(oct), half2 = smoothstep(0.45, 1.0, oct - k), K = exp2(k) * 2.0;
+  vec4 t = mix(textureLod(uThr, vec2(th * K, r / 150.0), 0.6), textureLod(uThr, vec2(th * K * 2.0 + 0.37, r / 150.0 + 0.5), 0.6), half2);
+  vec4 f1 = texture2D(uFelt, vP / 118.0), f2 = texture2D(uFelt, vP / 61.0 + 0.41);
+  float lit = f1.r * 0.62 + f2.r * 0.38, high = f1.g;
+  // how much of it there is: single threads at the front, each reaching as far as it reaches, feeling about; behind them down, then felt
+  float feel = 0.035 * sin(uTime * 1.6 + t.g * 31.0 + s1 * 9.0), thr = mix(0.02, 0.50, t.g) + feel;
+  float line1 = t.b * smoothstep(thr, thr + 0.09, e), mat = smoothstep(0.34, 0.80, e + (high - 0.5) * 0.42 + (f2.b - 0.5) * 0.30), down = smoothstep(0.10, 0.62, e) * (0.25 + 0.75 * f1.b);
+  float old = smoothstep(0.12, 0.85, age + (high - 0.5) * 0.35), ring = 0.5 + 0.5 * sin((r + (s1 + s2) * 40.0) * 0.125);   // (the rings a colony leaves as it grows)
+  vec3 body = mix(mix(BLUSH, CREAM, 0.55), mix(ROSE, BLUSH, 0.62 * ring * ring), old);
+  body = mix(body * mix(vec3(0.80, 0.62, 0.62), DEEP / ROSE, old), body, smoothstep(-0.08, 0.50, lit));   // the gaps between its hairs are deep rose
+  body = mix(body, mix(CREAM, BLUSH, old * 0.45), smoothstep(0.50, 0.95, lit) * (0.60 - 0.30 * old));    // and the hairs on top catch the light
+  float slope = dot(up, vec2(0.60, 0.80)) / 3.0; body *= 1.0 + clamp(slope * 0.95, -0.42, 0.30);           // thick: its edges round down, light on one side
+  body *= 0.86 + 0.28 * high; body = mix(body, body * vec3(0.66, 0.46, 0.52), foot);
+  // it lives: a slow swell runs outward through the threads; fed, quick bright ones run back in
+  float swell = pow(0.5 + 0.5 * sin(r * 0.045 - uTime * 1.5 + s1 * 3.0), 6.0), fed = pow(0.5 + 0.5 * sin(r * 0.060 + uTime * 7.0), 8.0) * hub.w;
+  vec3 tc = mix(CREAM, BLUSH, 0.25 * old) * (0.80 + 0.36 * t.r); float show = line1 * mix(0.95, 0.20 + 0.30 * swell + 0.6 * fed, smoothstep(0.35, 0.9, mat * (0.35 + 0.65 * old)));
+  vec3 c = mix(body, tc, show); c += (vec3(0.16, 0.09, 0.08) * swell + vec3(0.34, 0.20, 0.17) * fed) * mat * lit;
+  float a = max(max(mat * 0.97, down * 0.66), line1 * 0.97);
+  c = kin(c, kn.x);
+  // what is dying: a pale flash, then ash, then holes
+  if (gone > 0.02) {
+    float g = gone / max(max(e, gone), 0.05), left = smoothstep(0.0, 0.22, gone * 1.25 - (f2.b * 0.55 + (1.0 - high) * 0.40) * (1.0 - gone)) , flash = smoothstep(0.60, 0.92, gone);
+    vec3 dead = mix(ASH * (0.45 + 1.0 * lit), kin(BLUSH, kn.x) * (0.5 + 0.7 * lit), smoothstep(0.35, 0.85, gone)); dead = mix(dead, vec3(1.0, 0.95, 0.90) * (0.85 + 0.35 * lit), flash * 0.92);
+    float da = left * smoothstep(0.02, 0.35, gone) * 0.95; float w = da * (1.0 - smoothstep(0.35, 0.75, e)); c = mix(c, dead, clamp(w / max(a + w, 0.001) * 1.6, 0.0, 1.0)); a = max(a, w);
   }
-  if (v < 0.03) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-  float r = aP.y * uBig * v;
-  vN = vec3(s.x * aP.x, 1.0 - abs(aP.x) * 0.85, s.y * aP.x); vWay = aP.z; vYoung = 1.0 - smoothstep(0.35, 1.0, v);
-  gl_Position = projectionMatrix * viewMatrix * vec4(c.x + s.x * aP.x * r, 0.04 + (1.0 - abs(aP.x)) * r * 1.1, c.y + s.y * aP.x * r, 1.0);
+  float shade = smoothstep(0.10, 0.75, max(under, gone * 0.6)) * 0.42 * (1.0 - a);                         // and it casts a shadow on the floor beside it
+  gl_FragColor = vec4(c * a, a + shade);
 }`;
-const ROOT_F = /* glsl */`uniform float uTime; uniform float uFed; uniform vec3 uSide;
-varying vec3 vN; varying float vWay; varying float vYoung;
-${GLOW}
+// A tuft stands up facing the camera. aQ: its corner; iA: where (x, z), how high its foot is, how big; iB: which of the four, how grown (under 0: as the ground under it is), its seed, whose
+const TUFT_V = /* glsl */`attribute vec2 aQ; attribute vec4 iA; attribute vec4 iB; uniform sampler2D uMap; uniform sampler2D uFelt; uniform vec2 uBoard; uniform float uTime; uniform vec4 uKin[${MOST}];
+varying vec2 vU; varying vec4 vC;
 void main() {
-  float out1 = pow(0.5 + 0.5 * sin(vWay * 0.050 - uTime * 2.1), 14.0) * 0.5, in1 = pow(0.5 + 0.5 * sin(vWay * 0.062 + uTime * 7.0), 8.0);   // outward as it grows; fed, quick and bright, back to the mushroom
-  gl_FragColor = vec4(rootLight(vN, mix(out1, in1, uFed), vYoung, uSide), 1.0);
+  float k = iB.y, gone = 0.0, old = 1.0, theirs = iB.w; vec2 at = iA.xy;
+  if (k < 0.0) {
+    at *= uBoard; vec2 uv = iA.xy; vec4 m = texture2D(uMap, uv); gone = m.g * (1.0 - m.r); old = m.b; k = smoothstep(0.22 + 0.28 * fract(iB.z * 7.3), 0.70, m.b) * m.r;
+    k = max(k, smoothstep(0.50, 0.95, gone) * step(0.22 + 0.28 * fract(iB.z * 7.3), 0.45));                                  // (dying, they shrink away first)
+    int id = int(texelFetch(uMap, ivec2(uv * vec2(${NX}.0, ${NY}.0)), 0).a * 255.0 + 0.5); theirs = uKin[max(id - 1, 0)].x; k *= smoothstep(0.50, 0.80, texture2D(uFelt, at / 118.0).g);                  // (only where the felt is thick)
+  }
+  if (k < 0.02) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  float s = iA.w * k * (1.0 + 0.03 * sin(uTime * 1.3 + iB.z * 9.0)), fl = fract(iB.z * 3.7) < 0.5 ? -1.0 : 1.0;
+  vec4 p = viewMatrix * vec4(at.x, iA.z + s * 0.42, at.y, 1.0); p.xy += vec2(aQ.x, aQ.y * (1.0 - 0.35 * gone)) * s;
+  vU = (vec2(aQ.x * fl, -aQ.y) * 0.5 + 0.5) * 0.5 + vec2(mod(iB.x, 2.0), floor(iB.x / 2.0)) * 0.5; vC = vec4(old, gone, theirs, fract(iB.z * 5.1));
+  gl_Position = projectionMatrix * p;
 }`;
-const VINE_V = /* glsl */`attribute vec4 aT; attribute vec4 iA; attribute vec4 iB;
-varying vec3 vN; varying float vWay;
-void main() {                         // iA: where (x, z), how far round, how high; iB: how far up they have got, turned
-  float k = iB.x * 1.15 - aT.w;
-  if (k < 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-  float c = cos(iB.y), s = sin(iB.y); vec3 p = vec3(position.x * c - position.z * s, position.y, position.x * s + position.z * c);
-  vec3 o = normalize(vec3(p.x, 0.0, p.z)), n = normalize(o * aT.x + vec3(0.0, 1.0, 0.0) * aT.y);
-  float r = aT.z * iA.z * smoothstep(0.0, 0.12, k); vN = n; vWay = aT.w * 90.0;
-  gl_Position = projectionMatrix * viewMatrix * vec4(iA.x + p.x * iA.z + n.x * r, p.y * iA.w + max(0.0, n.y) * r + 0.1, iA.y + p.z * iA.z + n.z * r, 1.0);
+const TUFT_F = /* glsl */`uniform sampler2D uTuft; varying vec2 vU; varying vec4 vC;
+${PINKS}
+void main() {
+  vec4 t = texture2D(uTuft, vU); if (t.a < 0.02) discard;
+  vec3 c = mix(mix(ROSE, BLUSH, 0.35 + vC.w * 0.5), mix(BLUSH, CREAM, 0.25 + 0.55 * vC.w), smoothstep(0.25, 0.95, t.g)) * (0.62 + 0.50 * t.r);
+  c = kin(c, vC.z); c = mix(c, vec3(0.93, 0.84, 0.80) * (0.55 + 0.55 * t.r), smoothstep(0.1, 0.6, vC.y));
+  float a = t.a * 0.96; gl_FragColor = vec4(c * a, a);
 }`;
-const VINE_F = /* glsl */`uniform float uTime; varying vec3 vN; varying float vWay;
-${GLOW}
-void main() { gl_FragColor = vec4(rootLight(vN, pow(0.5 + 0.5 * sin(vWay * 0.07 - uTime * 3.2), 10.0) * 0.55, 0.0, vec3(1.0)), 1.0); }`;
 
 export function makeMycelium(R, scene, TIME) {
   const group = new Group(); group.name = 'mycelium'; scene.add(group);
-  let built = false, film, vines, va, G0 = null, map = null, px = null, V = null, W2 = null, D = null, want = null, wantP = null, rev = null, busy = false, last = 0;
-  const trees = [], gone = new Map();   // each patch's tree of roots, by its number in the map (1 up); mushrooms gone a moment ago: their roots are still dying back
-  const U = { uMap: { value: null }, uWeb: { value: null }, uBoard: { value: new Vector2(400, 800) }, uTime: TIME, uYou: { value: new Vector3(0.95, 0.4, 0.06) }, uThem: { value: new Vector3(0.48, 0.3, 0.94) } };
+  let built = false, film, fluff, down, da, map = null, px = null, V = null, A = null, X = null, F = null, D = null, want = null, wantP = null, rev = null, busy = false, last = 0, cells = 0;
+  const slots = Array.from({ length: MOST }, () => ({ id: null, cap: null, at: new Vector4(0, 0, 0, 0), kin: new Vector4(0, 0, 0, 0), n: 0 }));   // each patch's number in the map (1 up): where it began, and whose it is
+  const U = { uMap: { value: null }, uFelt: { value: null }, uThr: { value: null }, uTuft: { value: null }, uBoard: { value: new Vector2(400, 800) }, uTime: TIME, uHub: { value: slots.map(s => s.at) }, uKin: { value: slots.map(s => s.kin) } };
+  const over = { transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: OneFactor, blendDstAlpha: OneMinusSrcAlphaFactor };
+  function tuftGeo(n, usage) {
+    const g = new InstancedBufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(12), 3)); g.setAttribute('aQ', new BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    const a = ['iA', 'iB'].map(k => { const q = new InstancedBufferAttribute(new Float32Array(n * 4), 4); if (usage) q.setUsage(usage); g.setAttribute(k, q); return q; }); g.instanceCount = n; return [g, a];
+  }
   function build() {
     if (built) return; built = true;
-    px = new Uint8Array(N * 4); V = new Float32Array(N * 2); W2 = new Float32Array(N); D = new Uint8Array(N); want = new Uint8Array(N); wantP = new Uint8Array(N);
+    px = new Uint8Array(N * 4); V = new Float32Array(N); A = new Float32Array(N); X = new Float32Array(N); F = new Float32Array(N); D = new Uint8Array(N); want = new Uint8Array(N); wantP = new Uint8Array(N);
     map = new DataTexture(px, NX, NY, RGBAFormat, UnsignedByteType); map.magFilter = map.minFilter = LinearFilter; map.wrapS = map.wrapT = ClampToEdgeWrapping; map.generateMipmaps = false; map.colorSpace = NoColorSpace; map.needsUpdate = true;
-    U.uMap.value = map; U.uWeb.value = threads();
+    U.uMap.value = map; U.uFelt.value = felt(); U.uThr.value = threads(); U.uTuft.value = tufts();
     const fg = new BufferGeometry(); fg.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]), 3)); fg.setIndex([0, 2, 1, 0, 3, 2]);
-    film = new Mesh(fg, new ShaderMaterial({ uniforms: U, vertexShader: FILM_V, fragmentShader: FILM_F, transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: OneFactor, blendDstAlpha: OneMinusSrcAlphaFactor, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
-    film.frustumCulled = false; film.renderOrder = -1.2; film.name = 'myc:film';   // (under the shadows on the floor, puddles and marks)
-    G0 = treeGeo();
-    for (let i = 0; i < MOST; i++) {
-      const g = new BufferGeometry(); g.setAttribute('aC', G0.C); g.setAttribute('aS', G0.S); g.setAttribute('aP', G0.P); g.setIndex(G0.ix); g.setDrawRange(0, 0);
-      const m = new Mesh(g, new ShaderMaterial({ uniforms: Object.assign({}, U, { uAt: { value: new Vector2() }, uTurn: { value: new Vector2(1, 0) }, uPatch: { value: i + 1 }, uBig: { value: 1 }, uFed: { value: 0 }, uSide: { value: new Vector3(1, 1, 1) } }), vertexShader: ROOT_V, fragmentShader: ROOT_F }));
-      m.frustumCulled = false; m.visible = false; m.name = 'myc:roots'; group.add(m); trees.push({ m, id: null, far: 0, seen: 0 });
-    }
-    const v = vineGeo(), vg = new InstancedBufferGeometry(); vg.setAttribute('position', v.V); vg.setAttribute('aT', v.T); vg.setIndex(v.ix);
-    va = ['iA', 'iB'].map(n => { const a = new InstancedBufferAttribute(new Float32Array(VINES * 4), 4); a.setUsage(DynamicDrawUsage); vg.setAttribute(n, a); return a; }); vg.instanceCount = 0;
-    vines = new Mesh(vg, new ShaderMaterial({ uniforms: { uTime: TIME }, vertexShader: VINE_V, fragmentShader: VINE_F })); vines.frustumCulled = false; vines.visible = false; vines.name = 'myc:vines';
-    group.add(film, vines); film.visible = false;
+    film = new Mesh(fg, new ShaderMaterial({ uniforms: U, vertexShader: FILM_V, fragmentShader: FILM_F, ...over, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+    film.renderOrder = -1.2; film.name = 'myc:film';   // (under the shadows on the floor, puddles and marks)
+    const [g, [a, b]] = tuftGeo(GX * GY), rnd = rng(9); let i = 0;   // the fluff: a tuft in each space of a loose grid, the far ones first
+    for (let y = 0; y < GY; y++) { const row = Array.from({ length: GX }, (_, x) => [(x + 0.1 + 0.8 * rnd()) / GX, (y + 0.1 + 0.8 * rnd()) / GY]).sort((p, q) => p[1] - q[1]); for (const [u, v] of row) { const s = rnd(); a.setXYZW(i, u, v, -1.2, 5 + 9 * s * s + 2 * rnd()); b.setXYZW(i++, Math.floor(rnd() * 4), -1, rnd(), 0); } }
+    fluff = new Mesh(g, new ShaderMaterial({ uniforms: U, vertexShader: TUFT_V, fragmentShader: TUFT_F, ...over })); fluff.renderOrder = -0.6; fluff.name = 'myc:fluff';
+    const [vg, va] = tuftGeo(VINES * ROUND, DynamicDrawUsage); da = va; vg.instanceCount = 0;
+    down = new Mesh(vg, fluff.material); down.renderOrder = 0.6; down.name = 'myc:down';
+    for (const m of [film, fluff, down]) { m.frustumCulled = false; m.visible = false; group.add(m); }
   }
-  function patches(f) {               // each mushroom's number in the map, and which cell is whose patch
-    const caps = f.caps.slice(0, MOST);
-    for (const c of caps) { gone.delete(c.id); let t = trees.find(q => q.id === c.id) || trees.find(q => q.id == null) || null; if (!t) continue; if (t.id !== c.id) { t.id = c.id; t.far = 0; } t.cap = c; }
-    const on = trees.filter(t => t.id != null), by = new Map(on.map((t, i) => [t.id, trees.indexOf(t) + 1])), far = new Map();
-    for (let i = 0; i < N; i++) {
-      const o = f.own[i]; want[i] = o; let p = 0;
-      if (o) {
-        p = f.mind ? by.get(f.mind[i]) || 0 : 0;
-        if (!p) { let bd = 1e9; const x = (i % NX + 0.5) * f.W / NX, y = (Math.floor(i / NX) + 0.5) * f.H / NY; for (const t of on) if (t.cap.own === o) { const d = (t.cap.x - x) ** 2 + (t.cap.y - y) ** 2; if (d < bd) { bd = d; p = trees.indexOf(t) + 1; } } }   // (a guest isn't told whose patch, and a patch dying back may have no mushroom: the nearest one's)
-        if (p) { const t = trees[p - 1], x = (i % NX + 0.5) * f.W / NX, y = (Math.floor(i / NX) + 0.5) * f.H / NY; far.set(p, Math.max(far.get(p) || 0, (t.cap.x - x) ** 2 + (t.cap.y - y) ** 2)); }
+  function patches(f) {               // each colony's number in the map, and which cell is whose patch
+    const caps = new Map(); for (const c of f.caps) { const id = c.col == null ? c.id : c.col; if (!caps.has(id)) caps.set(id, c); }
+    for (const [id, c] of caps) {
+      let t = slots.find(q => q.id === id); if (t) { t.cap = c; continue; }
+      t = slots.find(q => q.id == null); if (!t) continue;
+      t.id = id; t.cap = c; t.kin.x = c.own === 2 ? 1 : 0; t.at.set(c.x, c.y, (c.seed || 0) * 0.37 % 1, 0);
+      if (f.mind) {                   // cut off from another: its threads go on as they were, out from where that one began
+        const n = new Map(); for (let i = 0; i < N; i++) if (f.mind[i] === id && f.own[i] && D[i] && V[i] > 0.3) n.set(D[i], (n.get(D[i]) || 0) + 1);
+        let b = 0, bn = 12; for (const [p, k] of n) if (k > bn) { b = p; bn = k; } if (b) { const o = slots[b - 1]; t.at.x = o.at.x; t.at.y = o.at.y; t.at.z = o.at.z; }
       }
-      wantP[i] = p || D[i];
     }
-    const live = new Set(caps.map(c => c.id));
-    trees.forEach((t, i) => { if (t.id == null) return; const d = far.get(i + 1); if (d) t.far = Math.max(t.far, Math.sqrt(d) + 14); t.empty = !d && !live.has(t.id); });
+    for (let i = 0; i < N; i++) { const x = (i % NX + 0.5) * f.W / NX, y = (Math.floor(i / NX) + 0.5) * f.H / NY; let k = 0; for (const c of f.caps) k = Math.max(k, 1 - Math.hypot(c.x - x, c.y - y) / 46); F[i] = k; }   // how near a mushroom: the felt lies deep and dark round its foot
+    const by = new Map(), on = []; slots.forEach((t, i) => { t.n = 0; if (t.id != null) { by.set(t.id, i + 1); on.push(i + 1); } }); cells = 0;
+    for (let i = 0; i < N; i++) {
+      const o = f.own[i]; want[i] = o; if (!o) { wantP[i] = 0; continue; }
+      let p = f.mind ? by.get(f.mind[i]) || 0 : 0; cells++;
+      if (!p && D[i] && slots[D[i] - 1].id != null && slots[D[i] - 1].kin.x === o - 1) p = D[i];
+      if (!p) { let bd = 1e9; const x = (i % NX + 0.5) * f.W / NX, y = (Math.floor(i / NX) + 0.5) * f.H / NY; for (const j of on) { const t = slots[j - 1]; if (t.kin.x !== o - 1) continue; const d = (t.at.x - x) ** 2 + (t.at.y - y) ** 2; if (d < bd) { bd = d; p = j; } } }   // (a guest isn't told whose patch, and a patch dying may have no mushroom: the nearest one's)
+      wantP[i] = p || 1; slots[wantP[i] - 1].n++;
+    }
+    for (let pass = 0; pass < 3; pass++) { const was = wantP.slice(); for (let i = 0; i < N; i++) if (!was[i]) { const x = i % NX; wantP[i] = (x && was[i - 1]) || (x < NX - 1 && was[i + 1]) || was[i - NX] || was[i + NX] || 0; } }   // the bare floor beside it is numbered too, for the threads feeling out over it
+    const live = new Set(caps.keys()); for (const t of slots) t.empty = t.id != null && !live.has(t.id) && !t.n;
   }
-  function clear() { if (!built) return; V.fill(0); W2.fill(0); D.fill(0); px.fill(0); map.needsUpdate = true; for (const t of trees) { t.id = null; t.m.visible = false; } film.visible = vines.visible = false; rev = null; busy = false; }
+  function clear() { if (!built) return; V.fill(0); A.fill(0); X.fill(0); D.fill(0); px.fill(0); map.needsUpdate = true; for (const t of slots) { t.id = null; t.cap = null; } for (const m of [film, fluff, down]) m.visible = false; rev = null; busy = false; }
   function draw(f, t) {
     const dt = Math.min(0.1, Math.max(0, t - last)); last = t;
-    if (!f) { if (built && (film.visible || vines.visible)) clear(); return null; }
+    if (!f) { if (built && (film.visible || down.visible)) clear(); return null; }
     build();
-    U.uBoard.value.set(f.W, f.H); U.uYou.value.set(...f.col[1]); U.uThem.value.set(...f.col[2]);
+    U.uBoard.value.set(f.W, f.H);
     if (f.key !== map.key) { clear(); map.key = f.key; }   // another match's ground
-    for (const c of f.caps) { const q = trees.find(o => o.id === c.id); if (q) q.cap = c; }
     const sig = f.rev + ':' + f.caps.map(c => c.id).join();
     if (sig !== rev) { patches(f); rev = sig; busy = true; }
-    if (busy && dt > 0) {             // what shows eases after what is: ground taken comes up, ground lost goes quickly
-      const up = dt * 1.7, dn = dt * 4.2; let more = false;
+    let dying = 0;
+    if (busy && dt > 0) {             // what shows comes after what is: ground taken comes up and grows old; ground lost flashes, greys and falls apart
+      const up = dt * 1.5, dn = dt * 6, old = dt * OLD, die = dt / DIES; let more = false;
       for (let i = 0; i < N; i++) {
-        const a = want[i] === 1 ? 1 : 0, b = want[i] === 2 ? 1 : 0, o = i * 4; let v = V[i * 2], w = V[i * 2 + 1], r = W2[i];
-        v = a > v ? Math.min(1, v + up) : Math.max(a, v - dn); w = b > w ? Math.min(1, w + up) : Math.max(b, w - dn);
-        if (D[i] !== wantP[i] && r > 0) r = Math.max(0, r - dn); else { D[i] = wantP[i]; r = want[i] ? Math.min(1, r + dt * 1.1) : Math.max(0, r - dn); }
-        if (v !== a || w !== b || r !== (want[i] ? 1 : 0)) more = true;
-        V[i * 2] = v; V[i * 2 + 1] = w; W2[i] = r; px[o] = v * 255; px[o + 1] = w * 255; px[o + 2] = r * 255; px[o + 3] = D[i];
+        const w = want[i], o = i * 4; let v = V[i], a = A[i], x = X[i];
+        if (w) { v = Math.min(1, v + up); a = Math.min(1, a + old); if (x) x = Math.max(0, x - die * 2); D[i] = wantP[i]; }
+        else { if (v > 0.35 && x < v) x = v; else if (x) x = Math.max(0, x - die); v = Math.max(0, v - dn); if (!v) { a = 0; if (!x) D[i] = wantP[i]; } }
+        if (x) dying++; if (w ? v < 1 || a < 1 || x : v || x) more = true;
+        V[i] = v; A[i] = a; X[i] = x; px[o] = v * 255; px[o + 1] = x * 255; px[o + 2] = (a * 0.7 + 0.3 * F[i]) * v * 255; px[o + 3] = D[i];
       }
       map.needsUpdate = true; busy = more;
-      if (!more) for (const q of trees) if (q.id != null && q.empty) { q.id = null; q.m.visible = false; }
     }
-    let any = false;
-    for (const q of trees) {
-      const c = q.id != null && q.cap; q.m.visible = !!c; if (!c) continue; any = true;
-      const u = q.m.material.uniforms; u.uAt.value.set(c.x, c.y); const a = c.seed * 2.4; u.uTurn.value.set(Math.cos(a), Math.sin(a)); u.uBig.value = 0.8 + 0.5 * (c.size || 0);
-      u.uFed.value += ((c.fed || 0) - u.uFed.value) * Math.min(1, dt * 5); u.uSide.value.set(...f.col[c.own]);
-      let lo = 0, hi = G0.far.length; while (lo < hi) { const m = lo + hi >> 1; if (G0.far[m] <= q.far) lo = m + 1; else hi = m; }
-      q.m.geometry.setDrawRange(0, lo * 12);
+    for (const c of f.caps) { const q = slots.find(s => s.id === (c.col == null ? c.id : c.col)); if (q) q.fed = Math.max(q.fed2 || 0, c.fed || 0), q.fed2 = q.fed; }
+    let any = false; for (const q of slots) { if (q.id == null) continue; any = true; q.at.w += ((q.fed || 0) - q.at.w) * Math.min(1, dt * 5); q.fed = q.fed2 = 0; if (q.empty && !busy) q.id = null; }
+    film.visible = fluff.visible = any || busy;
+    const vs = (f.vines || []).slice(0, VINES); let n = 0;
+    for (const q of vs) for (let i = 0; i < ROUND; i++) {   // the down round what it has hold of: thick at its foot, thinner as it climbs
+      const a = (q.seed || 0) + i * 2.39996, h = (i * 0.618) % 1, up = h * h * q.k, s = (0.55 - 0.22 * h) * (q.s * 0.42 + 3.2) * Math.min(1, Math.max(0, q.k * 1.6 - h)), rr = q.s * (1.02 - 0.16 * h);
+      da[0].setXYZW(n, q.x + Math.cos(a) * rr, q.y + Math.sin(a) * rr, up * q.z - 1, s * 1.5); da[1].setXYZW(n++, i % 4, s > 0.2 ? 1 : 0, (a * 0.31) % 1, q.own === 2 ? 1 : 0);
     }
-    film.visible = any || busy;
-    const vs = (f.vines || []).slice(0, VINES), [A, B] = va.map(a => a.array);
-    vs.forEach((q, i) => { A.set([q.x, q.y, q.s, q.z], i * 4); B.set([q.k, q.seed || 0, 0, 0], i * 4); });
-    vines.geometry.instanceCount = vs.length; vines.visible = vs.length > 0;
-    if (vs.length) for (const a of va) { a.clearUpdateRanges(); a.addUpdateRange(0, vs.length * 4); a.needsUpdate = true; }
-    return { roots: trees.filter(q => q.m.visible).map(q => q.m.geometry.drawRange.count / 3), vines: vs.length, busy };
+    down.geometry.instanceCount = n; down.visible = n > 0;
+    if (n) for (const a of da) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; }
+    return { patches: slots.filter(q => q.id != null && q.n).length, cells, dying, vines: vs.length, busy };
   }
-  async function warm(eye, pass) {    // its shaders and its tree, made before a match
-    build(); for (const o of group.children) o.visible = true;
-    trees[0].m.geometry.setDrawRange(0, 12); vines.geometry.instanceCount = 1;
-    try { R.initTexture(U.uWeb.value); R.initTexture(map); await R.compileAsync(group, eye, scene); if (pass) await pass(); } catch (e) {}
-    trees[0].m.geometry.setDrawRange(0, 0); vines.geometry.instanceCount = 0; for (const o of group.children) o.visible = false;
+  async function warm(eye, pass) {    // its shaders and its pictures, made before a match
+    build(); for (const o of group.children) o.visible = true; down.geometry.instanceCount = 1;
+    try { for (const t of [U.uFelt.value, U.uThr.value, U.uTuft.value, map]) R.initTexture(t); await R.compileAsync(group, eye, scene); if (pass) await pass(); } catch (e) {}
+    down.geometry.instanceCount = 0; for (const o of group.children) o.visible = false;
   }
-  return { draw, warm, group, get tris() { return G0 ? G0.far.length * 4 : 0; } };
+  return { draw, warm, group, get tris() { return built ? 2 + GX * GY * 2 : 0; } };
 }

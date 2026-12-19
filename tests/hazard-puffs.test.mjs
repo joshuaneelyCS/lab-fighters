@@ -7,7 +7,7 @@
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
 import { levelOne } from './level-one.mjs';
-import { many, WANT } from './strokes.mjs';
+import { many, pairs, WANT } from './strokes.mjs';
 import path from 'path';
 import os from 'os';
 import fs from 'fs';
@@ -114,6 +114,14 @@ if (want(1)) {
   const share = Object.fromEntries(seen.map(([k, a]) => [k, +(a.filter(c => c === 'puffs').length / a.length).toFixed(3)]));
   check('600 hurried Ps by hand (stem first, bowl first, open, squashed, slanted, small and tall): 97 in 100 or more are one', share.pee >= 0.97, share.pee);
   check('...and next to no other shape drawn by hand is', Object.entries(share).every(([k, v]) => k === 'pee' || v <= 0.01), share);
+  // P and X, never one for the other (the owner, 2026-12-19: "p and x get mixed up sometimes still"): an X drawn without lifting the finger used to come out as a P or a C, and a P drawn as a stem and then a bowl as a Croaker
+  const two = await E(t.page, o => Object.fromEntries(Object.entries(o).map(([k, L]) => [k, L.map(([a, b]) => { LF.G.xp.p = null; const f = LF.readMark('p', a); if (f.card) return f.card; const g = LF.readMark('p', b); return g.card || (g.pend ? 'waits' : 'none'); })])), { ex2: pairs('ex2', 400), pee2: pairs('pee2', 400) });
+  const part2 = (a, k) => +(a.filter(c => c === k).length / a.length).toFixed(3), ex = seen.find(([k]) => k === 'ex')[1];
+  check('300 Xs drawn without lifting the finger: 96 in 100 or more are a crawler, and none is a P', part2(ex, 'crawler') >= 0.96 && part2(ex, 'puffs') === 0, [part2(ex, 'crawler'), part2(ex, 'puffs')]);
+  check('400 Xs in two strokes: a crawler, never a P', part2(two.ex2, 'crawler') >= 0.98 && part2(two.ex2, 'puffs') === 0, [part2(two.ex2, 'crawler'), part2(two.ex2, 'puffs')]);
+  check('400 Ps drawn as a stem and then a bowl: the puffs, never a crawler or a frog', part2(two.pee2, 'puffs') >= 0.98 && part2(two.pee2, 'crawler') === 0, [part2(two.pee2, 'puffs'), part2(two.pee2, 'crawler'), part2(two.pee2, 'frog')]);
+  const late = await E(t.page, ([a, b]) => { const q = {}; LF.G.xp.p = null; LF.readMark('p', a); LF.G.xp.p.on = true; LF.G.xp.p.t -= 1.6; q.slow = LF.readMark('p', b).card; LF.readMark('p', a); LF.G.xp.p.t -= 1.6; q.stale = LF.readMark('p', b).card; return q; }, pairs('pee2', 1)[0]);
+  check('...and a second stroke begun in time counts however slowly it is drawn', late.slow === 'puffs' && late.stale !== 'puffs', late);
   // (an O drawn twice over is a bomb only about half the time, with or without the P: tests/strokes.mjs, and no P either, which is checked above)
   const kept = Object.fromEntries(seen.filter(([k]) => WANT[k] && k !== 'pee' && k !== 'twice').map(([k, a]) => [k, +(a.filter(c => c === WANT[k]).length / a.length).toFixed(3)]));
   check('...and the others still read as themselves', Object.values(kept).every(v => v >= 0.9), kept);

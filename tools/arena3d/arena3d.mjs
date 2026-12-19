@@ -1315,7 +1315,7 @@ MADE.phones = {
     neonCol(I.root.userData.ring, t.col || [1, 0.25, 0.8], 0.6 + 0.9 * (t.k || 0));
   },
 };
-const SEAM = { crawler: [0.55, 0.95, 0.12], bear: [0.5, 0.88, 1.0], fungus: [0.25, 1.0, 0.5] };
+const SEAM = { crawler: [0.55, 0.95, 0.12], bear: [0.5, 0.88, 1.0], fungus: [1.0, 0.60, 0.48] };
 
 // ---------------------------------------------------------------- how each model's surface looks (over what its GLB says)
 // glossy, deep colours that pop: a lacquered rubber hand that glows a little through, a salt star of shining crystal facets
@@ -1347,7 +1347,7 @@ function wetSkin(m) {                 // the Croaker: its own paint, wet and glo
   p.customProgramCacheKey = () => 'frogskin';
   return p;
 }
-function mushroom(m) {                // the Foxfire Fungus: soft, velvety flesh with light coming through it (pink at its thin edges), its orbs and foot glowing (_em)
+function mushroom(m) {                // the Foxfire Fungus: soft, velvety flesh with light coming through it (pink at its thin edges), its foot glowing a little (_em)
   const p = physical(m, { roughness: 0.55, metalness: 0, clearcoat: 0.22, clearcoatRoughness: 0.35, sheen: 0.25, sheenRoughness: 0.5, sheenColor: new Color().setRGB(1, 0.55, 0.65, SRGBColorSpace), envMapIntensity: 0.6 });
   p.side = DoubleSide; p.userData.seam = { value: new Color(0, 0, 0) };
   p.onBeforeCompile = function (sh) {
