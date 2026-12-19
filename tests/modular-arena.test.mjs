@@ -111,7 +111,7 @@ const K = globalThis.LFArenaKit, A = globalThis.LFArenaAssets.assets;
   const sq = await floor(1024, 1024).then(() => 'imported', e => e.message);
   check('...and a square one is refused, saying what shape a floor is', /twice|2 times as long/.test(sq), sq);
   const page = fs.readFileSync(path.join(BASE, 'index.html'), 'utf8'), list = fs.readFileSync(path.join(BASE, 'js/arena-floors.js'), 'utf8'), P = pack();
-  const ids = [...list.matchAll(/"id":"([a-z0-9-]+)"/g)].map(m => m[1]);
+  const ids = [...list.split('addGrounds')[0].matchAll(/"id":"([a-z0-9-]+)"/g)].map(m => m[1]);
   check('the painted floors in the game are the ones in arena-assets/floors, each with its picture, and the page asks for this list', !P.errors.length && ids.join() === Object.keys(P.floors).join() && ids.every(id => fs.existsSync(path.join(BASE, 'js/arena-floors', id + '.js')))
     && page.includes(`js/arena-floors.js?v=${crypto.createHash('sha256').update(list).digest('hex').slice(0, 10)}"`), ids);
   vm.runInThisContext(list, { filename: 'js/arena-floors.js' });
@@ -261,6 +261,19 @@ async function shaken(page, E, room) {
   check('...and its animated beacons turning', s.stats.animated === 2, s.stats);
   const mv = await E(() => { LF.step(0.1); const sh = LFArena3D.room.info().shadows; let moving = 0; LFArena3D.room.dbg.ROOM.live.traverse(o => { if (o.userData.moves) moving++; }); return { sh, moving }; });
   check('...props that move keep casting their shadows live, the rest of the room once', mv.moving === 2 && mv.sh.live > 0 && mv.sh.baked > 0, mv);
+  // the ground round the arena as pictures: the yard's concrete, laid over and over, and one big picture on top, lined up with the arena
+  const gr = await E(async () => {
+    const D = LFArenaKit.CATALOG.decks['yard-concrete'], A = LFArenaKit.AROUND, cfg = LFArenaKit.preset('graffiti'), seen = (x, y) => { const q = LF.cam.project(x, y), f = document.getElementById('cv0'), k = f.width / f.clientWidth; return [...LF.pixels(Math.round(q.x * k) - 1, Math.round(q.y * k) - 1, 3, 3)].slice(0, 3); };
+    await LF.arenaSet(cfg); LF.step(0.1); const a = LFArena3D.room.info(), plain = seen(200, -40);
+    const c = document.createElement('canvas'); c.width = A.w / 2; c.height = A.h / 2; const g = c.getContext('2d'), u = c.width / (400 + 2 * A.side);   // see-through, but for a green box in the middle past the far end and a blue one past yours
+    g.fillStyle = '#00d040'; g.fillRect((A.side + 150) * u, (A.far - 60) * u, 100 * u, 40 * u); g.fillStyle = '#1040ff'; g.fillRect((A.side + 150) * u, (A.far + A.board + 20) * u, 100 * u, 40 * u);
+    D.around = { id: 'test-around', img: c.toDataURL() }; await LF.arenaSet(Object.assign({}, cfg, { name: 'again' })); LF.step(0.1);
+    const b = LFArena3D.room.info(), H = LF.H, r = { ground: a.ground, none: a.around, around: b.around, calls: b.stats.calls - a.stats.calls, plain, far: seen(200, -40), near: seen(200, H + 40), beside: seen(120, -40), foot: seen(120, H + 14) };
+    delete D.around; return r;
+  });
+  check('the yard\'s ground is a picture, plain grey concrete', gr.ground && gr.ground[0] === gr.ground[1] && !gr.none && Math.max(...gr.plain) - Math.min(...gr.plain) < 22 && gr.plain[0] > 25 && gr.plain[0] < 110, gr);
+  check('one big picture can be laid round the arena on top: one draw, past both ends where it was drawn, the concrete where it is see-through', gr.around && gr.calls === 1 && gr.far[1] > gr.far[0] + 60 && gr.near[2] > gr.near[0] + 60 && gr.beside.every((v, i) => Math.abs(v - gr.plain[i]) < 30), gr);
+  check('the arena throws a soft shadow on the ground it stands on', gr.foot.reduce((a, b) => a + b) < gr.beside.reduce((a, b) => a + b) * 0.75 && gr.foot.every(v => v > 0), [gr.foot, gr.beside]);
   // once the start wall has sunk: its tape on the middle line, or with the disco's lights the line of light (no yellow there)
   const midline = l => E(l => LF.arenaSet(Object.assign(LFArenaKit.preset('lab'), { floor: 'concrete-pad', lights: l })).then(() => {
     LF.G.gate = 0; LF.G.gdown = 5; LF.step(0.1); let yel = 0, neon = 0;

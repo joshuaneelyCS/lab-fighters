@@ -376,6 +376,8 @@ function rects(list, z) {               // flat rectangles [x0, x1, y0, y1] on t
 // come out within a few levels of the picture's), so its picture is darkened by that first, and made less rich by as much as POP makes
 // everything richer. Other lighting moods then tint and dim it as they do the rest of the room.
 const PAINTED = 0.6;
+const GROUNDED = 0.7;   // the ground round it, if it is a picture: a shade darker than it was drawn, so the playfield stands out
+const SHADE = [[-3, 0.78], [3, 0.6], [9, 0.4], [18, 0.2], [30, 0.07], [44, 0]];   // the arena's shadow on it
 const asDrawn = sh => {
   sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
 { float pl = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(vec3(pl), diffuseColor.rgb, ${(1 / POP).toFixed(4)}); }`);
@@ -508,6 +510,8 @@ export function makeRoom(o = {}) {
   const litFn = m => (o.lit || (x => x))(dim(m));
   const templates = new Map();          // asset id + its metadata: the loaded model
   let layoutPic = null, layoutTex = null; // a painted floor's picture, loaded (null: none, or it can't be had), and its texture
+  let groundPic = null, groundTex = null; // the same for the ground round it (LFArenaKit addGrounds)
+  let aroundPic = null, aroundTex = null; // and for the one big picture laid on it
   let spec = null, W = 400, H = 800, Q = null, made = [], ticks = [], counts = null, glow = null, pool = null, errors = [], version = 0;
   // the playfield's lights as its materials read them (FLOORLIT): set with each room (setLights)
   const none = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); none.needsUpdate = true;
@@ -527,7 +531,7 @@ export function makeRoom(o = {}) {
   function clear() {
     for (const g of [bake, live]) while (g.children.length) g.remove(g.children[0]);
     for (const x of own.splice(0)) if (x.dispose) x.dispose();
-    made = []; ticks = []; glow = pool = layoutTex = null; U.uLfPool.value = none;
+    made = []; ticks = []; glow = pool = layoutTex = groundTex = aroundTex = null; U.uLfPool.value = none;
   }
 
   // ------------------------------------------------ the playfield's floor, its markings, its decals (the bake group)
@@ -721,15 +725,52 @@ export function makeRoom(o = {}) {
 
   // ------------------------------------------------ the deck, the back wall, the bench
   function buildDeck() {
-    const d = spec.deck, { map, normal, glow } = floorMaps(d, Q), rep = d.tex.rep, K = WORLD().curb, Y0 = WORLD().wallY - 10, Y1 = H + 320, X0 = -420, X1 = W + 420;
+    const d = spec.deck;
+    if (d.pic && groundPic) {               // a picture: one seamless square laid over and over
+      const t = groundTex = keep(new CanvasTexture(groundPic));
+      t.colorSpace = SRGBColorSpace; t.wrapS = t.wrapT = RepeatWrapping; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 8;
+    }
+    const { map, normal, glow } = groundTex ? { map: groundTex } : floorMaps(d, Q), rep = groundTex ? d.pic.rep : d.tex.rep, K = WORLD().curb, Y0 = WORLD().wallY - 10, Y1 = H + 320, X0 = -420, X1 = W + 420;
     const mat = std({ base: '#ffffff', rough: d.rough, metal: d.metal, env: d.env == null ? 0.38 : d.env },
-      glow ? { map, normalMap: normal, emissive: srgb(d.glow.col), emissiveMap: glow, emissiveIntensity: d.glow.k } : { map, normalMap: normal });
+      glow ? { map, normalMap: normal, emissive: srgb(d.glow.col), emissiveMap: glow, emissiveIntensity: d.glow.k } : Object.assign({ map, normalMap: normal }, groundTex ? { color: new Color(GROUNDED, GROUNDED * 0.97, GROUNDED * 0.9) } : null));
     if (glow) ticks.push(t => { mat.emissiveIntensity = d.glow.k * (0.84 + 0.16 * Math.sin(t * 1.3)); });   // (molten: it breathes)
     const uv = (x, y) => [x / rep, -y / rep];
     for (const [x0, x1, y0, y1] of [[X0, -K.side, Y0, Y1], [W + K.side, X1, Y0, Y1], [-K.side, W + K.side, Y0, -K.far], [-K.side, W + K.side, H + K.near, Y1]]) {
       const m = new Mesh(keep(floorQuad(x0, x1, y0, y1, 0, uv)), mat); m.receiveShadow = true; m.name = 'deck'; live.add(m);
     }
     if (glow) mat.userData.breathes = true;   // (rebuild marks what it is drawn with as moving, once merged)
+  }
+  // one big picture laid on the ground round the arena, once: over the concrete, under everything that stands on it. What is past the far
+  // end and past yours keeps its size, and only what is beside the board stretches with it; its rim fades into the ground
+  function buildAround() {
+    if (!aroundPic) return;
+    const A = o.around, K = WORLD().curb, F = 24, x0 = -A.side, x1 = W + A.side, y0 = -A.far, y1 = H + A.near, tw = 400 + 2 * A.side, th = A.far + A.board + A.near;
+    const X = [x0, x0 + F, -K.side, W + K.side, x1 - F, x1], Y = [y0, y0 + F, -K.far, 0, H, H + K.near, y1 - F, y1], P = [], N = [], T = [], C = [], I = [];
+    const row = y => (y <= 0 ? A.far + y : y < H ? A.far + y / H * A.board : A.far + A.board + y - H) / th;
+    for (const y of Y) for (const x of X) { P.push(x, 0.1, y); N.push(0, 1, 0); T.push((x - x0) / tw, 1 - row(y)); C.push(1, 1, 1, x === x0 || x === x1 || y === y0 || y === y1 ? 0 : 1); }
+    for (let j = 0; j < Y.length - 1; j++) for (let i = 0; i < X.length - 1; i++) {
+      if (i === 2 && j >= 2 && j <= 4) continue;   // (the playfield's own floor is there)
+      const a = j * X.length + i, b = a + X.length; I.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+    const g = keep(new BufferGeometry()); g.setIndex(I);
+    for (const [n, v, k] of [['position', P, 3], ['normal', N, 3], ['uv', T, 2], ['color', C, 4]]) g.setAttribute(n, new BufferAttribute(new Float32Array(v), k));
+    const k = Math.min(1, PAINTED / (spec.lighting.room == null ? 1 : spec.lighting.room));   // (as it was drawn, as a painted floor is, in lights that dim the room a little too)
+    const t = aroundTex = keep(new CanvasTexture(aroundPic));
+    t.colorSpace = SRGBColorSpace; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 8;
+    const m = new Mesh(g, std({ base: '#ffffff', rough: 0.86, metal: 0.02, env: 0.38 }, { map: t, color: new Color(k, k, k), vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    m.receiveShadow = true; m.renderOrder = -1; m.name = 'around'; live.add(m);
+  }
+  // the arena's own soft shadow on a ground that is a picture, over whatever is laid on it: it stands on the ground then, and isn't
+  // a drawing on it. [how far out from the curb, how dark], the curb's own edge first
+  function buildShade() {
+    if (!groundTex) return;
+    const K = WORLD().curb, R = SHADE, P = [], C = [], I = [];
+    for (const [d, k] of R) for (const [x, y] of [[-K.side - d, -K.far - d], [W + K.side + d, -K.far - d], [W + K.side + d, H + K.near + d], [-K.side - d, H + K.near + d]]) { P.push(x, 0.2, y); C.push(0, 0, 0, k); }
+    for (let r = 0; r < R.length - 1; r++) for (let i = 0; i < 4; i++) { const a = r * 4 + i, b = r * 4 + (i + 1) % 4, c = a + 4, d = b + 4; I.push(a, b, c, b, d, c); }
+    const g = keep(new BufferGeometry()); g.setIndex(I);
+    for (const [n, v, k] of [['position', P, 3], ['color', C, 4]]) g.setAttribute(n, new BufferAttribute(new Float32Array(v), k));
+    const m = new Mesh(g, keep(new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })));
+    m.renderOrder = -0.5; m.name = 'shade'; live.add(m);
   }
   function buildWalls() {
     const w = spec.walls; if (!w.col) return;
@@ -854,7 +895,7 @@ export function makeRoom(o = {}) {
     merge(live, { keep, drop: x => x.geometry.dispose() });
     // a glowing deck keeps breathing in a battle too: drawn live (one draw, its sides merged), not in the room's still picture
     for (const x of live.children) if (x.material && x.material.userData && x.material.userData.breathes) x.userData.moves = true;
-    buildDecals(); buildBanners(); placeProps(); buildLight();
+    buildAround(); buildShade(); buildDecals(); buildBanners(); placeProps(); buildLight();
     counts = count();
   }
   function count() {                      // what drawing it costs: draws and triangles, live and in the floor's picture
@@ -876,8 +917,8 @@ export function makeRoom(o = {}) {
     get version() { return version; },   // how many times it has been built (its meshes are new each time)
     // spec: LFArenaKit.resolve's; o: {W, H, quality: LFArenaKit.QUALITY[...], assets: the pack's assets (id: {glb, ...})}
     async set(s, opt = {}) {
-      const pic = s.floor.layout ? await loadLayout(s.floor.layout) : null;   // (first, so the floor and its picture always change together)
-      spec = s; layoutPic = pic; W = opt.W || 400; H = opt.H || H; Q = opt.quality || Q || { shadows: true, glows: true, anim: true, tex: 1024, maxProps: 14, pools: true, normals: true };
+      const [pic, ground, around] = await Promise.all([s.floor.layout, s.deck.pic, s.deck.around].map(l => l ? loadLayout(l) : null));   // (first, so the floor and its picture always change together)
+      spec = s; layoutPic = pic; groundPic = ground; aroundPic = o.around ? around : null; W = opt.W || 400; H = opt.H || H; Q = opt.quality || Q || { shadows: true, glows: true, anim: true, tex: 1024, maxProps: 14, pools: true, normals: true };
       await Promise.all([loadProps(opt.assets || {}), ...[...s.decals, ...s.banners].map(d => d.art && d.art.art === 'image' && d.art.img).filter(Boolean).map(loadImage)]);
       rebuild();
       return counts;
@@ -890,7 +931,9 @@ export function makeRoom(o = {}) {
     },
     stats() { return counts; },
     get painted() { return layoutPic ? [layoutPic.naturalWidth, layoutPic.naturalHeight] : null; },   // a painted floor's picture, in pixels
-    rest() { if (layoutTex) layoutTex.dispose(); },   // in a battle the floor is drawn once: its picture needn't stay on the GPU (it goes up again if it's drawn again)
+    get ground() { return groundTex ? [groundPic.naturalWidth, groundPic.naturalHeight] : null; },   // the ground's, if it is one
+    get around() { return aroundTex ? [aroundPic.naturalWidth, aroundPic.naturalHeight] : null; },   // and the big picture's on it
+    rest() { for (const t of [layoutTex, groundTex, aroundTex]) if (t) t.dispose(); },   // in a battle the floor is drawn once: its picture needn't stay on the GPU (it goes up again if it's drawn again)
     lamps: () => lamps.slice(),
     dispose() { clear(); templates.clear(); },
     at

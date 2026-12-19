@@ -234,8 +234,8 @@ const LAB = () => ({ v: 8, step: 'done', got: true, won: 5, opened: 5, chest: 0,
 const panelInfo = page => E(page, () => {
   const R = e => { if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
   const $ = id => document.getElementById(id), sc = $('dpSc'), pg = [...sc.querySelectorAll('.dp-page')], box = document.querySelector('.dp-box'), tx = e => e ? e.innerText.replace(/\s+/g, ' ').trim() : null;
-  return { dp: R($('dp')), box: R(box), nav: R($('nav')), hero: R($('dpHero').firstElementChild), art: R($('dpArt')), artHidden: $('dpArt').classList.contains('hide'), clones: document.querySelectorAll('.flyhex').length,
-    gold: getComputedStyle($('dpArt'), '::before').backgroundImage, drop: !!$('dpDrop') || !!document.querySelector('#dp .dp-drop'),
+  return { dp: R($('dp')), box: R(box), nav: R($('nav')), hero: R($('dpHero').firstElementChild), art: R($('dpArt')), artHidden: $('dpArt').classList.contains('hide'),
+    ring: getComputedStyle($('dpArt'), '::before').content, frame1: [$('dpArt').querySelector('.hx').className, getComputedStyle($('dpArt').querySelector('.hx')).getPropertyValue('--rc')], drop: !!$('dpDrop') || !!document.querySelector('#dp .dp-drop'),
     bar: $('dpBar').hidden ? null : { r: R($('dpBar')), t: $('dpBar').textContent, ready: $('dpBar').classList.contains('ready'), arrow: !!$('dpBar').querySelector('svg'), w: $('dpBar').querySelector('i').style.width },
     name: $('dpName').textContent, nameR: R($('dpName')), lv: $('dpLv').textContent, lvR: R($('dpLv')), chips: [...$('dpChips').children].map(tx), chipR: [...$('dpChips').children].map(R),
     x: R($('dpX')), xBg: getComputedStyle($('dpX')).backgroundImage, frame: R(document.querySelector('.dp-pg')), foot: tx($('dpFoot')), footR: R($('dpFoot')),
@@ -309,13 +309,13 @@ if (want(3)) {
   // open the Salt Ninja Star
   await tap(t, '.hcell[data-k="spear"] .hex');
   await sleep(60);
-  const fly = await E(t.page, () => ({ clone: document.querySelectorAll('.flyhex').length, lifted: document.querySelector('.hcell[data-k="spear"]').classList.contains('lifted'), wrap: !document.getElementById('dpWrap').hidden, blur: getComputedStyle(document.getElementById('dpDim')).backdropFilter }));
-  check('tapping a card lifts it and grows it into the panel over a dimmed, blurred Lab', fly.clone === 1 && fly.lifted && fly.wrap && /blur/.test(fly.blur), fly);
+  const pop = await E(t.page, () => { const q = s => document.querySelector(s), own = e => getComputedStyle(e); return { stay: own(q('.hcell[data-k="spear"]')).opacity, art: own(q('#dpArt .hx')).visibility, loose: [...document.body.children].filter(e => e.querySelector(':scope > .hx')).length, wrap: !q('#dpWrap').hidden, blur: own(q('#dpDim')).backdropFilter }; });
+  check('tapping a card: the panel pops up with the card in it, over a dimmed, blurred Lab; nothing flies, and the card in the Lab stays', pop.stay === '1' && pop.art === 'visible' && pop.loose === 0 && pop.wrap && /blur/.test(pop.blur), pop);
   await sleep(450);
   let pan = await panelInfo(t.page);
-  check('the panel fits on one screen above the bar: nothing in it scrolls', pan.dp.t >= 0 && pan.box.b <= pan.nav.t + 0.5 && pan.boxOver <= 0 && pan.over.every(o => o <= 0) && pan.clones === 0 && !pan.artHidden, pan);
+  check('the panel fits on one screen above the bar: nothing in it scrolls', pan.dp.t >= 0 && pan.box.b <= pan.nav.t + 0.5 && pan.boxOver <= 0 && pan.over.every(o => o <= 0) && !pan.artHidden, pan);
   check('the construct stands over the panel\'s top edge, centred', pan.hero.t < pan.box.t && pan.hero.b > pan.box.t && Math.abs(pan.hero.l + pan.hero.w / 2 - (pan.box.l + pan.box.w / 2)) < 2, { hero: pan.hero, box: pan.box });
-  check('top left: the card in a hexagon of its rarity\'s colour (a Standard\'s white), with no cooldown drop on it', pan.art.l - pan.box.l < 30 && pan.art.t - pan.box.t < 40 && !pan.drop && /243, 246, 255|color\(srgb 0\.95\d* 0\.96\d* 1/.test(pan.gold), pan);
+  check('top left: the card as the Lab shows it, its frame in its rarity\'s colour (a Standard\'s white), no ring round it and no cooldown drop on it', pan.art.l - pan.box.l < 30 && pan.art.t - pan.box.t < 40 && !pan.drop && pan.ring === 'none' && /\brar\b/.test(pan.frame1[0]) && pan.frame1[1].trim() === '#f3f6ff', pan);
   check('under the card: its copies toward the next level, 3/10 and still blue', pan.bar && pan.bar.t === '3/10' && !pan.bar.ready && !pan.bar.arrow && /^30(\.0)?%$/.test(pan.bar.w) && pan.bar.r.t >= pan.art.b - 1 && Math.abs(pan.bar.r.l + pan.bar.r.w / 2 - (pan.art.l + pan.art.w / 2)) < 3, pan.bar);
   check('top right: the big name, "Level 3" under it, then Rarity and Type side by side', pan.name === 'Salt Ninja Star' && pan.nameR.l > pan.art.r && pan.lv === 'Level 3' && pan.lvR.t >= pan.nameR.b - 2 && JSON.stringify(pan.chips) === '["RARITY Standard","TYPE Projectile"]' && Math.abs(pan.chipR[0].t - pan.chipR[1].t) < 1 && pan.chipR[0].r <= pan.chipR[1].l && pan.chipR[0].t >= pan.lvR.b - 1, pan);
   check('a red ✕ at the panel\'s top right', pan.x.r > pan.box.r - 20 && pan.x.t < pan.box.t + 10 && /224, 40, 58/.test(pan.xBg), pan.x);
@@ -353,13 +353,13 @@ if (want(3)) {
   await sleep(900);
   await shot(t, '03d-panel-level-4');
 
-  // close: back into its place
+  // close: the panel goes, and the Lab is as it was
   await tap(t, '#dpX'); await sleep(60);
-  const cl = await E(t.page, () => ({ closing: document.getElementById('dpWrap').className, clone: document.querySelectorAll('.flyhex').length }));
+  const cl = await E(t.page, () => ({ closing: document.getElementById('dpWrap').className, stay: getComputedStyle(document.querySelector('.hcell[data-k="spear"]')).opacity }));
   await sleep(400);
   sp = await cardOf(t.page, 'spear');
-  const cl2 = await E(t.page, () => ({ hidden: document.getElementById('dpWrap').hidden, lifted: document.querySelectorAll('.hcell.lifted').length }));
-  check('closing flies the card back into the honeycomb, now Lv 4 with no Max bar', cl.closing === 'closing' && cl.clone === 1 && cl2.hidden && cl2.lifted === 0 && sp.lv === 'Lv 4' && !/max/.test(sp.cls) && sp.t === '10/20' && sp.atoms.length === 0, { cl, cl2, sp });
+  const cl2 = await E(t.page, () => ({ hidden: document.getElementById('dpWrap').hidden }));
+  check('closing: the panel goes, the card in the Lab never left, now Lv 4 with no Max bar', cl.closing === 'closing' && cl.stay === '1' && cl2.hidden && sp.lv === 'Lv 4' && !/max/.test(sp.cls) && sp.t === '10/20' && sp.atoms.length === 0, { cl, cl2, sp });
 
   // atoms are shared: upgrading the Rubber Hand spends Hydrogen, and the crawler's copies shrink with it. A Variant: ten cards for the first
   // upgrade, three levels at once, and six recipes of atoms (30 C, 48 H) for each card that is missing

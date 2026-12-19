@@ -268,7 +268,7 @@ export function instance(T, o = {}) {
 // A painted floor's picture (LFArenaKit addFloors: {id, src or img}). src is a script that sets LFFloorPics[id] to the picture (a script,
 // not an image file, so it can be drawn in WebGL from file:// and in the app alike), fetched the first time the floor is put on. Only
 // the last few are kept, so trying on one floor after another doesn't fill the phone's memory. null: it can't be had (tried again next time).
-const FLOORPICS = new Map(), FLOORPICS_KEPT = 3;
+const FLOORPICS = new Map(), FLOORPICS_KEPT = 4;
 export function loadLayout(l) {
   if (!l || typeof Image === 'undefined') return Promise.resolve(null);
   const k = l.src || l.id + '|' + String(l.img).length + String(l.img).slice(-40);

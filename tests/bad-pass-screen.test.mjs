@@ -53,6 +53,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   check('the Bad lane costs its price, once, and not a buck less', poor === false && rich === true && again === false && p.bucks === 5 && p.pass.own);
   P.claim(p, inv, 'b', 1, 1);
   check('its first reward is a robot colour, yours to keep', p.skins.includes(C.tiers[0][1].skin) && LFSave.clean(JSON.parse(JSON.stringify(p))).skins.includes(C.tiers[0][1].skin));
+  const held = LFSave.clean(Object.assign(LFSave.fresh(), { skins: ['rubber'], pass: { id: C.id, v: 2, xp: 19 * C.need, own: true, got: { f1: 1, b1: 1 } } }));
+  check('the gift for buying the pass is the Quantum Graffiti suit with its arena, on tier 1', C.tiers[0][1].skin === 'graffiti' && C.tiers[0][1].arena === 'quantum-graffiti' && C.tiers[19][1].skin === 'rubber', C.tiers[0]);
+  check('whoever claimed tier 1 when it held Rubber has the suit waiting there, once; and Rubber, theirs already, isn\'t handed over twice', P.stateOf(held, 'b', 1) === 'ready' && P.stateOf(held, 'b', 20) === 'claimed' && P.claim(held, inv, 'b', 1, 1).skin.id === 'graffiti' && held.skins.join() === 'rubber,graffiti' && P.stateOf(held, 'b', 1) === 'claimed' && P.claim(held, inv, 'b', 1, 1) === null && P.claim(held, inv, 'b', 20, 1) === null, held.skins);
   p.pass.xp = 1e9; const all = LFSave.clean(JSON.parse(JSON.stringify(p))); let n = 0;
   for (let t = 1; t <= 30; t++) for (const l of ['f', 'b']) if (P.claim(all, inv, l, t, 1)) n++;
   all.bucks = 999; check('at the last tier all that is left can be claimed, and it is full: no more goes in, nor can be bought', P.at(all).max && n === 58 && P.ready(all) === 0 && P.earn(all, W).gained === 0 && P.fillCost(all) === 0 && P.fill(all) === null && all.bucks === 999, n);
@@ -127,7 +130,7 @@ const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfi
   check('a Bad one asks to unlock the pass; its X changes nothing', await page.evaluate(() => { const s = document.querySelector('.sh'), ok = /Unlock the Bad Pass/.test(s.textContent) && /300/.test(s.textContent) && !/Not now/.test(s.textContent); s.querySelector('.x').click(); return ok; }) && !(await pro(page)).pass.own);
   await sleep(350); const hit = await tap(page, '[data-buy]'); await sleep(350);
   const od = await page.evaluate(() => ({ n: document.querySelectorAll('.sh .bp-trio img').length, tiles: document.querySelectorAll('.sh .bp-all > span').length, shown: getComputedStyle(document.querySelector('.sh .od')).visibility, keys: [...document.querySelectorAll('.sh button')].map(b => b.getAttribute('aria-label')) }));
-  check('before you pay: its robots, what is in it and the price; an X, no Not now, and a small i for the odds', od.n === 4 && od.tiles === 4 && od.shown === 'hidden' && od.keys.length === 3 && od.keys[0] === 'Close' && od.keys[2] === 'Case odds', od);
+  check('before you pay: its robots on their arena, what is in it and the price; an X, no Not now, and a small i for the odds', od.n === 5 && od.tiles === 4 && od.shown === 'hidden' && od.keys.length === 3 && od.keys[0] === 'Close' && od.keys[2] === 'Case odds', od);
   await tap(page, '.sh .oi'); await sleep(260);
   const oo = await page.evaluate(() => { const K = LF_CONFIG.cases, L = LF_CONFIG.pass.tiers.map(t => t[1].case).filter(Boolean); return { seen: getComputedStyle(document.querySelector('.sh .od')).visibility, robots: getComputedStyle(document.querySelector('.sh .bp-trio')).visibility, says: document.querySelector('.od p').textContent, got: [...document.querySelectorAll('.od [data-in="bucks"]')].map(c => c.dataset.case + ' ' + c.querySelector('b').textContent).join(), want: Object.keys(K).filter(k => L.includes(k)).map(k => `${k} ${+(K[k].bucks.p * 100).toFixed(1)}%`).join(), own: LFProgress.pro.pass.own }; });
   check('the i: the odds of every case in it, a row each, in place of the robots', oo.seen === 'visible' && oo.robots === 'hidden' && oo.says === 'Odds per case' && oo.got === oo.want && !oo.own, oo);
@@ -138,6 +141,16 @@ const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfi
   check('the green button unlocks it for its price', hit && u.pass.own && u.bucks === b0 - 300 && (await saved(page)).pass.own, { hit, own: u.pass.own, bucks: u.bucks });
   check('the gold says UNLOCKED, the button is gone and the Bad ones are ready', w.words === 1 && !w.buy && w.ready === 5, w);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'unlocked.png') });
+  // ---- the gift for buying it: the suit, then its arena ----
+  const gift = () => page.evaluate(() => { const s = document.querySelector('.sh'); return s && { t: s.querySelector('h2').textContent, keys: [...s.querySelectorAll('button')].map(b => b.textContent).join(), land: !!s.querySelector('.land img'), fits: (r => r.top >= 0 && r.bottom <= innerHeight)(s.querySelector('.card').getBoundingClientRect()) }; });
+  await page.waitForSelector('.sh .bp-new', { timeout: 8000 }); await sleep(500); const g1 = await gift(), gs = await saved(page);
+  check('the suit is handed over at once, saved before it is shown', g1.t === 'Quantum Graffiti' && g1.keys === 'Later,Wear it' && g1.fits && gs.skins.includes('graffiti') && gs.pass.got.b1 === 1, g1);
+  await tap(page, '.sh [data-v="1"]'); await page.waitForSelector('.sh .land', { timeout: 8000 }); await sleep(700); const g2 = await gift(), h0 = await page.evaluate(() => [LFArenaKit.chosen(), LFCosmetics.item('floor:' + LF_CONFIG.pass.tiers[0][1].arena).unlock.skin, LFCosmetics.owned('floor:quantum-graffiti')]);
+  check('then the arena that comes with it, not put on until you say so', g2.t === 'Quantum Graffiti Arena' && g2.keys === 'Later,Use it' && g2.land && g2.fits && (await pro(page)).skin === 'graffiti' && !h0[0] && h0[1] === 'graffiti' && h0[2], [g2, h0]);
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'gift-arena.png') });
+  await tap(page, '.sh [data-v="1"]'); await sleep(500);
+  const h1 = await page.evaluate(() => { const c = LFArenaKit.home(); return { on: LFArenaKit.chosen(), all: [c.floor, c.markings, c.railing.style, c.lights, c.deck].join(), sheet: !!document.querySelector('.sh') }; });
+  check('a tap and it is the arena you fight in, all of it', h1.on && h1.all === 'quantum-graffiti,spray-tape,pipe-rail,spray,yard-concrete' && !h1.sheet, h1);
   // ---- the next tier, for Platinum Credits ----
   await page.evaluate(() => LFUI.badpass.render()); await sleep(200); const q0 = await pro(page), at0 = await page.evaluate(() => LFPass.at(LFProgress.pro));
   const line = await page.evaluate(() => { const b = document.querySelector('[data-fill]'), r = b.closest('.bpr'), g = document.querySelector('.bp-line').getBoundingClientRect(), me = document.querySelector('.bpr.at').getBoundingClientRect(); return { n: document.querySelectorAll('[data-fill]').length, t: +r.dataset.t, cost: +b.textContent, want: LFPass.fillCost(LFProgress.pro), gap: Math.round(g.top - me.bottom) }; });
@@ -158,8 +171,8 @@ const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfi
   await page.evaluate(() => { document.getElementById('bpB').scrollTop = 0; });
 
   await sleep(2400); check('then it is the Bad Pass again', (await page.evaluate(() => LFUI.pass.state().words)) === 0);
-  await tap(page, '.bpc.b[data-n="1"]'); await sleep(500); await tap(page, '.sh [data-v="1"]'); await sleep(400);
-  const k = await pro(page); check('a colour is won and worn', k.skins.includes('rubber') && k.skin === 'rubber' && !(await page.evaluate(() => !!document.querySelector('.sh'))), [k.skins, k.skin]);
+  await tap(page, '.bpc.b[data-n="1"]'); await sleep(400);
+  const k = await pro(page); check('the suit is won and worn, its tier marked as claimed', k.skins.includes('graffiti') && k.skin === 'graffiti' && await page.evaluate(() => !document.querySelector('.sh') && document.querySelector('.bpc.b[data-n="1"]').classList.contains('claimed')), [k.skins, k.skin]);
 
   // ---- back ----
   await tap(page, '#bpS [data-back]');
@@ -170,7 +183,7 @@ const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfi
   await page.evaluate(() => LF.prog.HOST.page('home')); check('and Home has its hand', await page.waitForFunction(() => { const s = LFUI.pass.state(); return s.at === 'home' && s.shown && Math.abs(s.slide) < 0.05; }, null, { timeout: 5000 }).then(() => true, () => false));
   check('no errors', !errors.length, errors);
   await page.reload(); await page.waitForFunction(() => window.LF && window.LF.G); const re = await pro(page);
-  check('it is all still there after a restart', re.pass.own && re.pass.xp === 250 && re.pass.got.b1 === 1 && re.skin === 'rubber', re.pass);
+  check('it is all still there after a restart', re.pass.own && re.pass.xp === 250 && re.pass.got.b1 === 1 && re.skin === 'graffiti', re.pass);
   await context.close();
 }
 // ---------- 3. not enough bucks: the Shop's Platinum Credits ----------

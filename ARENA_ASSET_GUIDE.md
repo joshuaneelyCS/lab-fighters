@@ -460,18 +460,22 @@ Polished, colourful mobile-game style, even lighting. No shadows, glare, vignett
 text, logos, rounded corners, or margin around the floor.
 ```
 
-## 21. The ground round the arena (the Quantum Graffiti yard)
+## 21. The ground round the arena
 
-The Bad Pass's Quantum Graffiti suit (tier 20) brings an arena of its own: theme `graffiti`. Its parts are the floor `quantum-graffiti`, the tape and middle line `spray-tape`, the railing `pipe-rail`, the lights `spray` and the setting `yard`. The floor's `set` in `js/arena-kit.js` puts all of them on in one tap. `WITH` in `js/core/cosmetics.js` ties them to the suit, so the test unlock doesn't open them. The tape, the line and the pipes' paint are drawn by `tools/arena3d/spray.mjs`.
+The Bad Pass's Quantum Graffiti suit (the gift for buying the pass, tier 1) brings an arena of its own: theme `graffiti`. Its parts are the floor `quantum-graffiti`, the tape and middle line `spray-tape`, the railing `pipe-rail`, the lights `spray` and the setting `yard`. The floor's `set` in `js/arena-kit.js` puts all of them on in one tap. `WITH` in `js/core/cosmetics.js` ties them to the suit, so the test unlock doesn't open them. The tape, the line and the pipes' paint are drawn by `tools/arena3d/spray.mjs`.
 
-The yard is plain concrete until its art is made. It takes three flat pictures, drawn the way the battle camera sees them:
+The ground round an arena (its deck) can be pictures, in two layers:
 
-| Picture | Size | Where it goes | What a phone shows of it |
+| Layer | Size | How it lies | Add it with |
 |---|---|---|---|
-| Top | 1536×512 (3:1) | Its bottom edge meets the back of the far railing; as wide as the screen | The bottom three quarters |
-| Bottom | 1536×512 (3:1) | Its top edge meets the front of the near railing | The top 60% |
-| Ground | 1024×1024, seamless | Everywhere else: 4×4 slabs, 400×400 units a tile | A thin strip down each side |
+| The ground | 1024×1024, seamless | Laid over and over, 400×400 board units each | `import.mjs tile.png --kind ground --id yard-concrete` |
+| One big picture on top | **1024×2048** (1:2, as a painted floor) | Once, round the arena, which stands on the middle of it | `import.mjs design.png --kind around --id yard-concrete` |
 
-`arena-assets/guides/` has the two size guides (what is covered, what is free) and `PASTE-THIS.md`, the message for the chat that makes the pictures.
+Then `node tools/arena-kit/pack.mjs`, and commit `arena-assets/grounds/`, `js/arena-floors.js`, `js/arena-floors/` and `index.html`. `--id` is the deck's (`DECKS` in `js/arena-kit.js`). To take one away, delete its file from `arena-assets/grounds/` and pack again.
+
+- The yard's ground is plain concrete, made from the bare part of the Quantum Graffiti floor. It has no big picture yet.
+- **The big picture** may be a whole ground, or a design on a see-through background (PNG): the concrete shows through. It reaches 70 units past the arena at the sides, 165 past the far end and 115 past yours (`AROUND` in `js/arena-kit.js`), which is more than any iPhone shows, and its rim fades out. On a longer or shorter board only what is beside the board stretches.
+- Two things make it look wrong, both seen on 2026-12-18: paint drawn bigger than the floor's (1024 pixels are 540 units here and 400 on a floor, so draw it about three quarters the size), and a picture drawn at an angle (the battle camera tilts it again). The arena's own soft shadow on the ground is the game's (`SHADE` in `tools/arena3d/room.mjs`), on any ground that is a picture.
+- `arena-assets/guides/around-template.png` shows where the arena stands on it and what the phone's buttons cover. `PASTE-THIS.md` beside it is the message for the chat that makes the picture. The template is made by `tools/arena-kit/around_template.py`.
 
 For a small picture from another part of the floor in Edit Lab, `import.mjs` takes `--thumbAt` (0 = the far end, 1 = your end; the middle if left out).

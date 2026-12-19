@@ -6,6 +6,7 @@
 //
 // Painted floors (arena-assets/floors/) go apart, since the game must know them from the start but only needs the picture of the
 // one that is on: js/arena-floors.js lists them (name, rarity, small picture), and js/arena-floors/<id>.js holds each picture.
+// The grounds that are pictures (arena-assets/grounds/<deck>.webp, and <deck>-around.webp for one big picture laid on it) go the same way, into js/arena-floors/ground-<deck>.js.
 // index.html's link to the list is stamped with its contents, so browsers fetch it again when a floor is added.
 //
 //   node tools/arena-kit/pack.mjs          check and write js/arena-assets.js, js/arena-floors.js and js/arena-floors/
@@ -14,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { all, measure, kit } from './import.mjs';
+import { all, measure, kit, ASSETS } from './import.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.join(ROOT, 'js/arena-assets.js');
@@ -63,11 +64,13 @@ function main() {
   fs.writeFileSync(OUT, body);
   console.log(`-> js/arena-assets.js (${(body.length / 1024).toFixed(0)} KB)`);
   const made = '// Made by tools/arena-kit/pack.mjs from arena-assets/floors/: do not edit (import with tools/arena-kit/import.mjs, then pack again).\n';
+  const gd = path.join(ASSETS, 'grounds'), grounds = (fs.existsSync(gd) ? fs.readdirSync(gd) : []).filter(f => f.endsWith('.webp')).sort().map(f => { const b = fs.readFileSync(path.join(gd, f)); return { id: f.slice(0, -5), v: sha(b), img: `data:image/webp;base64,${b.toString('base64')}` }; });
   const list = fl.map(f => ({ id: f.meta.id, name: f.meta.name, desc: f.meta.desc, rarity: f.meta.rarity, rough: f.meta.rough, metal: f.meta.metal, gloss: f.meta.gloss, col: f.meta.col, v: f.v, thumb: f.meta.thumb }));
-  const fbody = made + `LFArenaKit.addFloors([${list.map(m => '\n  ' + JSON.stringify(m)).join(',')}${list.length ? '\n' : ''}]);\n`;
+  const fbody = made + `LFArenaKit.addFloors([${list.map(m => '\n  ' + JSON.stringify(m)).join(',')}${list.length ? '\n' : ''}]);\n` + (grounds.length ? `LFArenaKit.addGrounds(${JSON.stringify([...new Set(grounds.map(g => g.id.replace(/-around$/, '')))].map(id => ({ id, v: (grounds.find(g => g.id === id) || {}).v, around: (grounds.find(g => g.id === id + '-around') || {}).v })))});\n` : '');
   fs.writeFileSync(FLOORS, fbody);
   fs.rmSync(PICS, { recursive: true, force: true });
-  if (fl.length) fs.mkdirSync(PICS, { recursive: true });
+  if (fl.length || grounds.length) fs.mkdirSync(PICS, { recursive: true });
+  for (const g of grounds) fs.writeFileSync(path.join(PICS, 'ground-' + g.id + '.js'), made + `(window.LFFloorPics = window.LFFloorPics || {})[${JSON.stringify('ground-' + g.id)}] = ${JSON.stringify(g.img)};\n`);
   for (const f of fl) fs.writeFileSync(path.join(PICS, f.meta.id + '.js'), made + `(window.LFFloorPics = window.LFFloorPics || {})[${JSON.stringify(f.meta.id)}] = ${JSON.stringify(f.img)};\n`);
   const page = fs.readFileSync(PAGE, 'utf8'), tag = /(<script src="js\/arena-floors\.js\?v=)[^"]*(")/;
   if (!tag.test(page)) throw new Error('index.html: no <script src="js/arena-floors.js?v=..."> to stamp');

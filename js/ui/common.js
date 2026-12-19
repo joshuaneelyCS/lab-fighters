@@ -29,7 +29,7 @@ window.LFUI = (() => {
   U.chemx = n => `<span class="chemx">${U.ic('chemx')}<b>${U.fmt(n)}</b></span>`;
   // what a clearance opens is a secret (mystery in LF_CONFIG.labs: Construct X) until you are there, and for as long as there is no card for it: a ? in its place
   U.secret = lab => !!lab.mystery && (LFProgress.pro.labMax < lab.n || !lab.cards.length);
-  U.secretCard = '<span class="card-ic secret"><svg viewBox="0 0 100 112" aria-hidden="true"><path d="M50 4 95 30v52L50 108 5 82V30z"/><path d="M50 12 88 34v44L50 100 12 78V34z"/><text x="50" y="80" text-anchor="middle">?</text></svg></span>';
+  U.secretCard = `<span class="card-ic secret" style="--rc:${LFBalance.RARITIES.Secret.col}"><svg viewBox="0 0 100 112" aria-hidden="true"><path d="M50 4 95 30v52L50 108 5 82V30z"/><path d="M50 12 88 34v44L50 100 12 78V34z"/><text x="50" y="80" text-anchor="middle">?</text></svg></span>`;
   U.labVars = lab => `--lt:${lab.tint};--lg:${lab.glow}`;
   U.BUCKS = ['#ffffff', '#e6eeff', '#ffc2ea', '#d9ccff'];    // a Platinum Credit's sparkles: white, ice, and the pink and violet its facets catch
   U.CREDIT = ['#ffffff', '#ffe9de', '#ffbfa3', '#f2957a'];   // a credit's sparkles: its rose gold, and the light on it
@@ -192,7 +192,7 @@ window.LFUI = (() => {
   // a glossy key's face (css/steel.css): its colour, what it says; and a price: in credits, in Platinum Credits
   U.key = (tone, html, cls = '') => `<span class="key ${tone} ${cls}">${html}</span>`;
   U.price = (kind, n) => `${U.ic(kind === 'bucks' ? 'bucks' : 'coin', kind === 'bucks' ? 'bk' : 'cr')}<b>${U.fmt(n)}</b>`;
-  U.cdi = (k, st) => `<span class="cdi">${st ? U.H.hexCard(k).replace(/st-\w+/, 'st-' + st) : U.H.hexCard(k)}</span>`;   // a construct's card, small
+  U.cdi = (k, st) => `<span class="cdi">${U.H.hexCard(k, st)}</span>`;   // a construct's card as the Lab shows it, in its rarity's frame ('own': as one you have, whatever it is to you)
   // The small i on every pop-up that sells a case (the App Store asks for the odds of anything drawn at random to be shown before it is
   // paid for): it puts what a case can hold for you, and how likely, where the picture is, and the picture back. From LFRewards.caseOdds,
   // the numbers the cases themselves are drawn from: the cards rarity by rarity (none you have no construct of yet), and the credits at your

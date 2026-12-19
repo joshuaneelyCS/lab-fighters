@@ -41,7 +41,7 @@ LFUI.add('send', (() => {
     A.sync().then(() => { if (A.info.state === 'saved' && s) s.took(id); });
   }
   const img = (src, cls = '') => `<img class="${cls}" src="${src}" alt="" draggable="false" decoding="async">`;
-  const PIC = {coins: 'media/shop/cr-m.webp?v=1', bucks: 'media/shop/pc-stack.webp?v=1', skin: id => `media/social/bot-${id}.webp?v=2`, card: k => `media/shop/k-${k}.webp?v=1`, kase: t => `media/shop/c-${t}.webp?v=1`, song: 'media/vinyl/record.webp?v=1'};
+  const PIC = {coins: 'media/shop/cr-m.webp?v=1', bucks: 'media/shop/pc-stack.webp?v=1', skin: id => `media/social/bot-${id}.webp?v=2`, kase: t => `media/shop/c-${t}.webp?v=1`, song: 'media/vinyl/record.webp?v=1'};
   const nameOf = {
     skin: id => (LF_CONFIG.skins.find(s => s.id === id) || {}).name || id,
     song: id => ((LF_CONFIG.songs || []).find(s => s.id === id) || {}).name || id,
@@ -58,7 +58,7 @@ LFUI.add('send', (() => {
     for (const id of g.skins || []) o.push(tile(img(PIC.skin(id), 'hd'), '', nameOf.skin(id), 'sk'));
     for (const id of g.songs || []) o.push(tile(img(PIC.song), '', nameOf.song(id), 'song'));
     for (const [t, n] of Object.entries(g.cases || {})) o.push(tile(img(PIC.kase(t)), '×' + n, `${n} ${nameOf.kase(t)}`));
-    for (const [k, n] of Object.entries(g.cards || {})) o.push(tile(img(PIC.card(k)), '×' + n, `${n} ${nameOf.card(k)}`));
+    for (const [k, n] of Object.entries(g.cards || {})) o.push(tile(U.cdi(k, 'own'), '×' + n, `${n} ${nameOf.card(k)}`));
     return o.join('');
   }
   function show(q) {
@@ -104,7 +104,7 @@ LFUI.add('send', (() => {
       .concat(G().cases().map(t => btn('cases', t, img(PIC.kase(t)), nameOf.kase(t))))
       .concat(G().skins().map(s => btn('skins', s.id, img(PIC.skin(s.id), 'hd'), s.name, 'sk')))
       .concat(G().songs().map(s => btn('songs', s.id, img(PIC.song), s.name, 'song')))
-      .concat(G().cards().map(k => btn('cards', k, img(PIC.card(k)), nameOf.card(k))));
+      .concat(G().cards().map(k => btn('cards', k, U.cdi(k, 'own'), nameOf.card(k))));
     const sh = U.sheet(`<h2>${U.esc(name)}</h2><div class="gf-g">${all.join('')}</div>
       <div class="ka2 one gf-go"><button class="key g" type="button" data-v="send" disabled>${U.ic('gift')}Send</button></div>`, {mid: true, cls: 'shsh dusk soc-sh gf-sh gf-out'});
     const go = sh.el.querySelector('[data-v="send"]');

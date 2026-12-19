@@ -121,7 +121,7 @@ function build() {
   scene.environment = env; scene.environmentIntensity = 0.85;   // and brighter reflections: glossy things shine
   FX = makeFx(R, scene, eye, LIT.lamp, TIME);   // the light effects: beams, lightning, liquids, a battery's charge, the particles
   clubBuild();
-  ROOM = makeRoom({ lit: m => shadeRoom(lit(m)), env: () => scene.environment, fit: h => LFArenaKit.layoutFit(h), cam: h => LFArenaKit.camFor(h), world: () => Object.assign({ animated: window.LFArenaKit ? LFArenaKit.BUDGET.animated : 8 }, window.LFArenaKit && LFArenaKit.WORLD) });
+  ROOM = makeRoom({ lit: m => shadeRoom(lit(m)), env: () => scene.environment, fit: h => LFArenaKit.layoutFit(h), around: LFArenaKit.AROUND, cam: h => LFArenaKit.camFor(h), world: () => Object.assign({ animated: window.LFArenaKit ? LFArenaKit.BUDGET.animated : 8 }, window.LFArenaKit && LFArenaKit.WORLD) });
   ROOM.group.visible = false; ROOM.bake.visible = false;   // (the playfield's floor is drawn into the floor's picture, never live: roomBake)
   scene.add(ROOM.group);
 }
@@ -1873,7 +1873,7 @@ function roomBake(o) {                // the playfield's floor (W x H board unit
 }
 function roomInfo() {
   if (!ROOM) return null;
-  return { on: roomOn, id: ROOM.spec && ROOM.spec.id, H: ROOM.H, stats: ROOM.stats(), painted: ROOM.painted, errors: ROOM.errors.slice(), err: roomErr, made: ROOM.made.map(m => m.kind + ':' + (m.obj.name || '')),
+  return { on: roomOn, id: ROOM.spec && ROOM.spec.id, H: ROOM.H, stats: ROOM.stats(), painted: ROOM.painted, ground: ROOM.ground, around: ROOM.around, errors: ROOM.errors.slice(), err: roomErr, made: ROOM.made.map(m => m.kind + ':' + (m.obj.name || '')),
     shadows: { baked: rsCast.length, live: (() => { let n = 0; ROOM.live.traverse(o => { if (o.isMesh && o.castShadow) n++; }); return n; })(), map: RS.on.value === 1 }, still: { on: SNAP.on, drawn: SNAP.n, live: ROOM.live.children.filter(o => o.visible).length },
     light: roomOn ? { sun: +sun.intensity.toFixed(2), hemi: +hemi.intensity.toFixed(2), exposure: R.toneMappingExposure, sunK: LIT.k.value } : null };
 }

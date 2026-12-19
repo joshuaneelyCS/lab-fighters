@@ -9,7 +9,7 @@
 .cchip svg{width:24px;height:24px}
 /* an amount of Chemical X: its barrel and the number */
 .card-ic.secret svg{display:block;width:100%;height:100%}
-.card-ic.secret path{fill:#fff;stroke:#04141b;stroke-width:5;stroke-linejoin:round}
+.card-ic.secret path{fill:var(--rc,#fff);stroke:#04141b;stroke-width:5;stroke-linejoin:round}
 .card-ic.secret path+path{fill:#0b0a14;stroke:none}
 .card-ic.secret text{fill:#fff;font:800 66px/1 'Barlow Condensed',system-ui,sans-serif}   /* what a clearance keeps secret (Construct X) */
 .chemx{display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}

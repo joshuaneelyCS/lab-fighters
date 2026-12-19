@@ -1,4 +1,4 @@
-# The Shop's things, standing on the owner's concrete floor (js/ui/shop.js, css/shop.css): the constructs, the cases, the credits by the
+# The Shop's things, standing on the owner's concrete floor (js/ui/shop.js, css/shop.css): the cases, the credits by the
 # pile, the key art of the offer at the top, and the keys you buy with. Everything is lit for that floor: white from the front, magenta
 # from behind, as in the owner's picture of it (source_assets/shop/floor).
 #   CYCLES_METAL_DISABLE_BINARY_ARCHIVES=1 Blender -b --factory-startup -P tools/shop/floor.py -- <source_assets/shop/robots> <out dir> <what> [samples] [scale]
@@ -42,25 +42,6 @@ def take(name, key, gr, spp=None):
         for x in things: x.hide_render = False
     cy.samples = s; m[0] = gl; vis(things, True)
 def wipe(keep=()): [bpy.data.objects.remove(o) for o in list(sc.objects) if o not in keep]
-
-# ---------- the constructs ----------
-POSE = {                                                                               # the arena's own models: (model, size, turn, lean, height off the floor, stretched up)
-    'spear': ('star', 2.5, 16, (70, 8), 0.10, 1), 'wall': ('ridge', 3.05, -30, (0, 0), 0, 1.35), 'ball': ('bomb', 2.35, 14, (0, 0), 0, 1), 'laser': ('cannon', 3.0, 214, (0, 0), 0, 1),
-    'mirror': ('mirror', 2.35, 24, (0, 0), 0, 1), 'bear': ('bear', 2.35, 206, (0, 0), 0, 1), 'battery': ('battery', 2.35, 2, (0, 9), 0, 1), 'crawler': ('crawler', 3.1, 214, (0, 0), 0, 1), 'hand': ('hand', 2.5, 8, (78, 6), 0.0, 1)}
-def stand(e):                                                                          # down onto the floor, whatever way it leans
-    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); lo = 1e9
-    for o in e.children_recursive:
-        if o.type == 'MESH': ev = o.evaluated_get(dg); me = ev.to_mesh(); n = len(me.vertices); v = np.empty(n * 3, np.float32); me.vertices.foreach_get('co', v); M = np.array(ev.matrix_world); lo = min(lo, float((v.reshape(-1, 3) @ M[2, :3]).min() + M[2, 3])); ev.to_mesh_clear()
-    e.location.z -= lo
-def constructs(which=None):
-    for k, (m, s, t, lean, up, zk) in POSE.items():
-        if which and k not in which: continue
-        wipe(); dusk(); g = ground(); e = glb(m, (0, 0, 0), s, t, lean); e.scale.z = zk
-        if m == 'mirror':
-            for o in e.children_recursive:
-                for q in (o.data.materials if o.type == 'MESH' else []): print('MAT', o.name, q.name, [round(q.node_tree.nodes['Principled BSDF'].inputs[i].default_value, 2) for i in ('Metallic', 'Roughness')])
-        stand(e); e.location.z += up; view(120, 140); take('k-' + k, 'k', g)
-def one(): constructs(os.environ['ONLY'].split(','))
 
 # ---------- the cases ----------
 def cases():

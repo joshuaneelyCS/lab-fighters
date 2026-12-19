@@ -386,7 +386,6 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 .comb{position:relative;isolation:isolate;width:100%;--cw:110px}
 .hcell{position:absolute}   /* (no shadow or filter of its own: its badge has to stand over the cards of the next row) */
 .hs{position:absolute;inset:0;display:block;filter:drop-shadow(0 8px 12px #12324a40);transition:transform .16s cubic-bezier(.3,.7,.4,1)}
-.hcell.lifted{opacity:0}
 .hcell.slid{z-index:2}   /* changing places */
 .hcell.held{z-index:4;will-change:transform}   /* held: it comes up under your finger and follows it (AR) */
 .hcell.held .hex{transform:scale(1.12)}
@@ -484,10 +483,8 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 .dp-x:active{transform:translateY(2px)}
 .dp-head{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start}
 .dp-por{position:relative;display:grid;justify-items:center;gap:7px;width:clamp(92px,27vw,116px)}
-.dp-art{--rc:#f3f6ff;position:relative;width:100%;aspect-ratio:100/115.47;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--rc) 55%,#0000)) drop-shadow(0 6px 10px #0009)}
-.dp-art::before{content:"";position:absolute;inset:-5%;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(160deg,color-mix(in srgb,var(--rc) 30%,#fff),var(--rc) 30%,color-mix(in srgb,var(--rc) 58%,#000) 55%,color-mix(in srgb,var(--rc) 60%,#fff) 75%,color-mix(in srgb,var(--rc) 50%,#000))}   /* the frame round it, in its rarity's colour */
+.dp-art{position:relative;width:100%;aspect-ratio:100/115.47;filter:drop-shadow(0 6px 10px #0009)}
 .dp-art.hide .hx{visibility:hidden}
-.dp-art .hx{z-index:1}
 /* under the card: its level, and its copies (the recipes your atoms make) toward the next level, green with an arrow once it is enough */
 .dp-prog{position:relative;width:100%;height:20px;border-radius:6px;background:#1a2333;box-shadow:inset 0 0 0 1.5px #0c121c,0 1px 0 #ffffff26;overflow:hidden;font:900 14px/20px var(--num);text-align:center}
 .dp-prog i{position:absolute;inset:2px auto 2px 2px;max-width:calc(100% - 4px);border-radius:4px;background:linear-gradient(#7fd6ff,#2f8fe0);transition:width .55s cubic-bezier(.2,.8,.2,1)}
@@ -605,8 +602,6 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 .need-row{display:flex;flex-wrap:wrap;gap:12px}
 .need-row>span{display:inline-flex;align-items:center;gap:6px;font:900 19px/1 var(--num);color:var(--dim)}
 .need-row .atile{width:34px}
-.flyhex{position:fixed;z-index:40;transform-origin:0 0;pointer-events:none;filter:drop-shadow(0 12px 22px #06202c59)}
-.flyhex .hx{position:absolute;inset:0}
 .dp-art.absorb{animation:absorb .45s cubic-bezier(.2,1.5,.4,1)}
 @keyframes absorb{40%{transform:scale(1.07);filter:drop-shadow(0 0 16px #56e4f6) drop-shadow(0 8px 14px #12324a52)}}
 .dp-art.lvup{animation:lvup .9s cubic-bezier(.2,1.2,.4,1)}
@@ -675,13 +670,13 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 @keyframes btShake{0%,100%{transform:none}25%{transform:translate(-6px,4px)}50%{transform:translate(5px,-4px)}75%{transform:translate(-3px,2px)}}
 @media (prefers-reduced-motion:reduce){.bt-logo.go,.bt-logo.go #btChem,.bt-logo.go::before{animation:none}}
 </style>
-<link rel="stylesheet" href="css/progression.css?v=21">
+<link rel="stylesheet" href="css/progression.css?v=22">
 <link rel="stylesheet" href="css/steel.css?v=10">
-<link rel="stylesheet" href="css/shop.css?v=16">
+<link rel="stylesheet" href="css/shop.css?v=17">
 <link rel="stylesheet" href="css/level.css?v=6">
 <link rel="stylesheet" href="css/playtest.css?v=3">
 <link rel="stylesheet" href="css/social.css?v=8">
-<link rel="stylesheet" href="css/send.css?v=1">
+<link rel="stylesheet" href="css/send.css?v=2">
 <link rel="stylesheet" href="css/sandbox.css?v=2">
 <link rel="stylesheet" href="css/customize.css?v=9">
 <link rel="stylesheet" href="css/look.css?v=11">
@@ -692,7 +687,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/station.css?v=15">
 <link rel="stylesheet" href="css/looks.css?v=1">
 <link rel="stylesheet" href="css/pass.css?v=3">
-<link rel="stylesheet" href="css/badpass.css?v=10">
+<link rel="stylesheet" href="css/badpass.css?v=11">
 <link rel="stylesheet" href="css/exhibits.css?v=5">
 <link rel="stylesheet" href="css/assistant.css?v=1">
 <link rel="stylesheet" href="css/ranktube.css?v=3">
@@ -1519,7 +1514,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=41"></script>
+<script src="js/config.js?v=42"></script>
 <script src="js/balance.js?v=3"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=2"></script>
@@ -1528,7 +1523,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/rating.js?v=4"></script>
 <script src="js/core/cosmetics.js?v=6"></script>
 <script src="js/core/looks.js?v=1"></script>
-<script src="js/core/pass.js?v=5"></script>
+<script src="js/core/pass.js?v=6"></script>
 <script src="js/core/daily.js?v=2"></script>
 <script src="js/core/heap.js?v=1"></script>
 <script src="js/core/save.js?v=17"></script>
@@ -1557,13 +1552,13 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/cine-room.js?v=1"></script>
 <script src="js/cine.js?v=11"></script>
 <script src="js/cine-wins.js?v=6"></script>
-<script src="js/ui/common.js?v=21"></script>
+<script src="js/ui/common.js?v=22"></script>
 <script src="js/ui/credits-gl.js?v=2"></script>
 <script src="js/ui/credits.js?v=5"></script>
 <script src="js/ui/level.js?v=4"></script>
 <script src="js/ui/hub.js?v=25"></script>
 <script src="js/ui/assistant.js?v=7"></script>
-<script src="js/ui/badpass.js?v=13"></script>
+<script src="js/ui/badpass.js?v=14"></script>
 <script src="js/ui/pass.js?v=15"></script>
 <script src="js/ui/ranktube.js?v=11"></script>
 <script src="js/ui/pour.js?v=7"></script>
@@ -1575,10 +1570,10 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/match.js?v=14"></script>
 <script src="js/ui/results.js?v=22"></script>
 <script src="js/ui/daily.js?v=8"></script>
-<script src="js/ui/shop.js?v=15"></script>
+<script src="js/ui/shop.js?v=16"></script>
 <script src="js/ui/sandbox.js?v=5"></script>
 <script src="js/ui/social.js?v=9"></script>
-<script src="js/ui/send.js?v=1"></script>
+<script src="js/ui/send.js?v=2"></script>
 <script src="js/ui/talk.js?v=1"></script>
 <script src="js/ui/profile.js?v=16"></script>
 <script src="js/ui/account.js?v=4"></script>
@@ -1586,8 +1581,8 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/dev.js?v=14"></script>
 <script src="js/music.js?v=1" async onload="window.dispatchEvent(new Event('lf-music'))"></script>
 <script src="js/camera.js?v=1"></script>
-<script src="js/arena-kit.js?v=9"></script>
-<script src="js/arena-floors.js?v=1732336072"></script>
+<script src="js/arena-kit.js?v=10"></script>
+<script src="js/arena-floors.js?v=045c08425c"></script>
 <script src="js/core/mylab.js?v=5"></script>
 <script src="js/ui/customize.js?v=7"></script>
 <script src="js/ui/station-rig.js?v=2"></script>
@@ -5808,7 +5803,7 @@ function slotUI(force) {           // each slot: the card cooling in it, dark, i
       if (!force && e.key === key) return;
       e.key = key;
       e.sp.className = 'slot' + (o ? ' on ' + o.card : '') + (no ? ' no' : '');
-      if (o && e.card !== o.card) { e.art.innerHTML = hexFace(o.card); e.dim.innerHTML = hexFace(o.card); e.card = o.card; }   // the bright card, and a dark copy the sweep uncovers
+      if (o && e.card !== o.card) { e.art.innerHTML = e.dim.innerHTML = hexCard(o.card, 'own'); e.card = o.card; }   // the bright card, and a dark copy the sweep uncovers
       setText(e.n, o ? sec : '');
       e.sp.style.setProperty('--p', p);
       e.sp.title = o ? CARDS[o.card].short + ': ' + sec + ' s' : 'Open slot';
@@ -9405,7 +9400,7 @@ function modFloor() {              // the playfield's floor as the modular arena
 const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'climb', 'feed', 'chew', 'gnaw', 'held', 'fly']);   // the crawler states it is seen in (a model in each)
 let engine = null;
 function engine3d() {              // the 3D engine and its models (window.LFArena3D, LFArenaModels): fetched once, for whoever asks first (the arena, the progression cases); asked again if it couldn't be
-  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=46'), loadJs('js/arena-models.js?v=9')]).catch(e => { engine = null; throw e; }));
+  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=47'), loadJs('js/arena-models.js?v=9')]).catch(e => { engine = null; throw e; }));
 }
 function arena3d() {              // fetch the 3D arena, once: the engine, then the models; it takes over as soon as they're ready
   if (A3.want) return; A3.want = true;
@@ -11671,7 +11666,7 @@ function drawMove() {               // the move being taught, drawn over and ove
   return {x: tip.x, y: tip.y, a};
 }
 
-const cardIcon = (card, cls = '') => `<span class="card-ic ${card} ${cls}">${hexFace(card)}</span>`;   // a tiny copy of the card's hexagon face
+const cardIcon = (card, cls = '') => `<span class="card-ic ${card} ${cls}">${hexCard(card, 'own')}</span>`;   // a small copy of the card, in its rarity's frame as the Lab shows it
 function goHome() {
   if (net.role && net.mode !== 'online') return;   // never out of a live duel (an online ranked one is settled, then left)
   if (RK) {                         // leaving a ranked match some other way: settled now (a match that hadn't finished counts as a defeat)
@@ -12460,7 +12455,7 @@ function forgeHit(a) {             // an atom into the card: a flash in its colo
 function forgeBurst() {            // full: a white flash, the blueprint gone, the card in its colours, sparks everywhere
   FG.burst = true; FG.hits = FG.atoms.length; FG.fill = 1;
   for (const a of FG.atoms) { a.hit = true; a.el.style.visibility = 'hidden'; }
-  FG.hx.classList.replace('st-bp', 'st-own'); for (const e of FG.bpEls) e.remove(); FG.seam.remove(); FG.card.classList.add('made');
+  FG.hx.classList.replace('st-bp', 'st-own'); FG.hx.classList.add('rar'); FG.hx.style.setProperty('--rc', rarOf(FG.k).col); for (const e of FG.bpEls) e.remove(); FG.seam.remove(); FG.card.classList.add('made');
   const L = FG.L, p = FG.pose || {x: L.cx, y: L.cy}, S = KIT.spr, B = (n, o) => sparkBurst(FG.parts, n, p.x, p.y, o);
   sfx('kitPop'); sfx('kitNew'); buzz([25, 40, 90]);
   FG.shakes.push({t: FG.t, a: 12, k: 7}); FG.flashes.push({t: FG.t, a: 0.95, k: 6.5});
@@ -12956,7 +12951,6 @@ function cardsUI() {
   $('cardsL').innerHTML = combSlots().map(k => k ? cellHTML(k) : `<div class="hcell soon" aria-hidden="true">${SOON}</div>`).join('');
   combLayout(); sc.scrollTop = top;   // rebuilt in place: the list stays where you had scrolled it
   if (g) cellOf(g.k).classList.add('guide');
-  if (P.k && !$('dpWrap').hidden) { const c = cellOf(P.k); if (c) c.classList.add('lifted'); }
 }
 function buildUI() {
   cardsUI();
@@ -13129,7 +13123,6 @@ function renderPanel(o = {}) {
   const k = P.k; if (!k) return;
   const cd = CARDS[k], st = stOf(k), lv = ob.lvl[k], max = atTop(k), own = st === 'own';
   if (!o.keepArt) $('dpArt').innerHTML = hexCard(k, st);
-  $('dpArt').style.setProperty('--rc', rarOf(k).col);
   $('dpHero').className = 'dp-hero st-' + st; $('dpHero').innerHTML = sprite(k);
   $('dpName').textContent = cd.name;
   const L = $('dpLv'); L.className = 'dp-lv' + (own ? max ? ' max' : '' : st === 'bp' ? ' bp' : ' lk');
@@ -13161,46 +13154,30 @@ function needUI() {                  // the recipe beside Craft Construct (what 
   if ($('dpMake')) { $('dpMake').classList.toggle('off', short || P.busy); $('dpMake').classList.toggle('pulse', !!g && g.k === k); }
   if ($('dpUp')) $('dpUp').classList.toggle('pulse', !!g && g.k === k && g.act === 'up');
 }
-function flyHex(src, a, b, ms) {    // a copy of a card's hexagon, flown from rect a to rect b
-  const c = document.createElement('div'); c.className = 'flyhex'; c.innerHTML = src.outerHTML;
-  Object.assign(c.style, {left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px'});
-  document.body.appendChild(c);
-  const an = c.animate([{transform: 'translate(0,0) scale(1)'}, {transform: `translate(${b.left - a.left}px,${b.top - a.top}px) scale(${b.width / a.width})`}], {duration: ms, easing: 'cubic-bezier(.2,.85,.25,1)', fill: 'forwards'});
-  an.onfinish = an.oncancel = () => c.remove();
-  return an;
-}
-const inView = (el, box) => { const r = el.getBoundingClientRect(), s = box.getBoundingClientRect(); return r.bottom > s.top + 8 && r.top < s.bottom - 8; };
-function openPanel(k, o = {}) {     // the card lifts out of the honeycomb and grows into the panel, over the dimmed Lab
+function openPanel(k, o = {}) {     // the panel pops up with the card in it, over the dimmed Lab (the card in the Lab stays where it is)
   if (!CARDS[k]) return;
   if (scr !== 'build') showScr('build', {instant: true});
   if (dpDone) dpDone();
   if (P.k) panelClose(true);
-  for (const e of document.querySelectorAll('.flyhex')) e.remove();
   const g = guide();
   Object.assign(P, {k, busy: false, pg: o.page ?? 0});
   renderPanel();
-  const wrap = $('dpWrap'), cell = cellOf(k), art = $('dpArt');
+  const wrap = $('dpWrap');
   wrap.hidden = false; wrap.className = '';
   dpPage(P.pg, true); actPlay();
-  const to = art.getBoundingClientRect();
   void wrap.offsetWidth; wrap.className = 'opening';
   clearTimeout(dpT); dpT = setTimeout(() => wrap.classList.remove('opening'), 400);
-  const hx = cell && cell.querySelector('.hx');
-  if (cell) cell.classList.add('lifted');
-  if (hx && !reduce && !o.instant) { art.classList.add('hide'); flyHex(hx, hx.getBoundingClientRect(), to, 340).addEventListener('finish', () => art.classList.remove('hide')); }
   buzz(10); navUI();
   try { $('dpX').focus({preventScroll: true}); } catch (err) {}
 }
-function panelClose(instant) {      // back into its place in the honeycomb, which hasn't scrolled
+function panelClose(instant) {
   const k = P.k; if (!k) return;
   clearTimeout(P.timer); clearTimeout(dpT); clipStop();
   Object.assign(P, {k: null, busy: false});
   const wrap = $('dpWrap'), art = $('dpArt'), cell = cellOf(k);
-  dpDone = () => { dpDone = null; clearTimeout(dpT); wrap.hidden = true; wrap.className = ''; art.classList.remove('hide'); const c = cellOf(k); if (c) c.classList.remove('lifted'); };
+  dpDone = () => { dpDone = null; clearTimeout(dpT); wrap.hidden = true; wrap.className = ''; art.classList.remove('hide'); };
   if (instant || reduce || wrap.hidden) { dpDone(); navUI(); return; }
-  const hx = art.querySelector('.hx');
   wrap.className = 'closing';
-  if (hx && cell && inView(cell, $('paneCards'))) { const an = flyHex(hx, hx.getBoundingClientRect(), cell.getBoundingClientRect(), 300); art.classList.add('hide'); an.addEventListener('finish', () => dpDone && dpDone()); }
   dpT = setTimeout(() => dpDone && dpDone(), 320);
   navUI();
   try { if (cell) cell.querySelector('.hex').focus({preventScroll: true}); } catch (err) {}
@@ -13418,7 +13395,7 @@ const HOST = {
   buf: k => { const S = SMP[k]; if (S && !S.buf) smpLoad(S); return S && S.buf || null; },   // ...or just the recording, for one who plays it their own way (js/ui/credits.js); null, and on its way, the first time
   song: {demo: songDemo, load: songLoad, beat: () => auxBeat(), mine: () => myPick()},                                                                            // a song tried out (js/ui/station.js), and where its beat is
   audio: () => !muted && AC && AC.state === 'running' && master && nbuf ? {ac: AC, out: master, noise: nbuf} : null,   // the sound graph for the victory cinematics' own sounds (js/cine.js)
-  atile, cardIcon, hexCard: k => hexCard(k, stOf(k)), stOf, deckHTML, DECKMANY, canUp, prog, upHave, upCost, upCoins, stat,
+  atile, cardIcon, hexCard: (k, st = stOf(k)) => hexCard(k, st), stOf, deckHTML, DECKMANY, canUp, prog, upHave, upCost, upCoins, stat,
   caseIcon: tier => CASEICON[tier] || KITPIC, homePic: () => HOMEPIC, kitOn: () => KIT.on,
   reveal: (ch, o, done) => kitPlay(ch, o.sub, done, o), warmCase: kitWarm,
   startRanked, practice, sandbox, page: n => showScr(n), goHome, renderHome, navUI,
