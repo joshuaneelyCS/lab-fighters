@@ -1515,7 +1515,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=42"></script>
-<script src="js/balance.js?v=3"></script>
+<script src="js/balance.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=2"></script>
 <script src="js/core/level.js?v=6"></script>
@@ -1616,11 +1616,13 @@ const C = {
   lLegs: 0.3, lStraight: 0.13, lAngle: 25,              // L (Laser Cannon): its shorter leg against its longer, how straight each leg must be, how far from upright and level they may lean (degrees)
   mDip: 0.35,                                          // M (Mirror): how deep the dip between its two peaks must be, against their height
   ringTurn: 290, ringGap: 0.45, ringAspect: 0.45,
-  eightTurn: 200, eightNet: 220, eightGap: 0.5, eightThin: 0.22,   // 8 (Gravity 8 Ball): how far each loop must turn, how far apart the two loops' turning may be (degrees), how near its ends must meet unless it crosses itself twice, how thin it may be (fractions of its size)      // O (Bouncy Bomb): how far round it must turn (degrees), how near its ends must meet and how round it must be (fractions of its size)
+  eightTurn: 95, eightLoop: 185, eightOpen: 215, eightGap: 0.62, eightThin: 0.14, eightArea: 0.025, eightMax: 0.95,   // 8 (Gravity 8 Ball): how far it must turn each way, how far round its fuller loop must go in one sweep, and how far when it never crosses itself (degrees); how near
+                                                      // its ends must come then, how thin it may be (fractions of its size), how much room the loop it crosses itself with must have (of its size squared), and how big (fraction of width: an 8 is a tall thing to draw)
+  // O (Bouncy Bomb): how far round it must turn (degrees), how near its ends must meet and how round it must be (fractions of its size)
   xMin: 0.07, xBend: 0.2, xWait: 0.8,                  // X (Acid Crawler): each stroke's length (fraction of width), how far it may curve, how long (s) the first stroke waits for the second
   boltLeg: 38, boltJog: 40, boltLegs: 0.35, boltStraight: 0.16,   // lightning bolt (Lithium Battery): how steep its two long strokes must be and how flat the jog between them (degrees from level), its shorter long stroke against its longer, how straight each stroke must be
-  cTilt: 40, cGap: 0.45, cBow: 0.3, cLong: 4,          // C (Croaker): how far from upright the line between its ends may lean (degrees), how far apart its ends must be (fraction of its size: nearer is an O),
-                                                      // how far it must bow out to one side (fraction of the line between its ends), and how long it may be (the same)
+  cTilt: 40, cSide: 0.27, cGap: 0.2, cBow: 0.3, cLong: 4,   // C (Croaker): how far from upright the line between its ends may lean (degrees), unless both its ends are to one side of it (ceeish: at least this much); how far apart its ends must be
+                                                      // (fraction of its size: nearer is an O), how far it must bow out to one side (fraction of the line between its ends), and how long it may be (its sizes)
   pudMax: 1500,                                        // the most puddles kept
   gate: 5, gateT: 14, gateH: 21,                       // the striped wall across the middle as a match starts: seconds it stands while both sides set up (the last three beep), its thickness and height
   aspectMin: 0.4, aspectMax: 0.75,
@@ -1834,8 +1836,9 @@ function resample(pts, n) {      // n points evenly spaced along the stroke
 // One continuous stroke per cast, judged when the finger lifts: a ^ (up to a single peak, then down) throws a spear,
 // a sideways swipe raises a wall. Both are measured against the line joining the stroke's two ends, so either drawing
 // direction, a tilt, a rounded or off-centre peak and uneven legs all read the same.
-function figure8(raw) {           // a figure 8 (or ∞) in one stroke: {x, y, size} at its middle, or null. It turns one way round one loop and the other way round
-  // the other (C.eightTurn degrees each at least), crosses itself between them and ends near where it began, or comes back across its middle (C.eightGap)
+function figure8(raw) {           // a figure 8 (or ∞) in one stroke: {x, y, size} at its middle, or null. Any 8 a hand makes in a hurry will do: it goes round one loop one way and the
+  // other the other way (C.eightTurn degrees each at least, the fuller of them C.eightLoop), and crosses itself. Its ends needn't meet. One left so open that it
+  // never crosses itself is still an 8 if its fuller loop is nearly closed (C.eightOpen) and its ends come near each other (C.eightGap)
   const P = resample(raw, 56), n = P.length, bb = bbox(P), dO = Math.max(bb.w, bb.h);
   if (dO < C.spearMin * C.W || Math.min(bb.w, bb.h) < C.eightThin * dO) return null;
   const da = []; let pa = null;
@@ -1843,14 +1846,24 @@ function figure8(raw) {           // a figure 8 (or ∞) in one stroke: {x, y, s
     const dx = P[i].x - P[i - 1].x, dy = P[i].y - P[i - 1].y; if (Math.hypot(dx, dy) < 0.5) continue;
     const a2 = Math.atan2(dy, dx); if (pa != null) { let d = a2 - pa; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; da.push(d); } pa = a2;
   }
-  const sm = da.map((d, i) => (d + (da[i - 1] != null ? da[i - 1] : d) + (da[i + 1] != null ? da[i + 1] : d)) / 3);   // a hand's jitter smoothed out
-  let pos = 0, neg = 0; for (const d of sm) if (d > 0) pos += d; else neg -= d;
-  if (Math.min(pos, neg) < C.eightTurn * DEG || Math.abs(pos - neg) > C.eightNet * DEG) return null;
+  const sm = da.slice(1, -1).map((d, i) => (da[i] + d + da[i + 2]) / 3);   // a hand's jitter smoothed out (its first and last turns left out: a finger flicks as it lands and lifts)
+  let pos = 0, neg = 0, run = 0, back = 0;   // pos, neg: the furthest it goes round each way in one sweep (a wobble of 20 degrees doesn't end one)
+  for (const d of sm) {
+    if (!run || d * run > 0) { run += d; back = 0; } else { back += d; if (Math.abs(back) > 20 * DEG) { run = back; back = 0; } }
+    if (run > 0) pos = Math.max(pos, run); else neg = Math.max(neg, -run);
+  }
+  const sweep = Math.max(pos, neg);
+  if (Math.min(pos, neg) < C.eightTurn * DEG || sweep < C.eightLoop * DEG) return null;
   const X = (a, b, c, d) => { const r = (b.x - a.x) * (d.y - c.y) - (b.y - a.y) * (d.x - c.x); if (Math.abs(r) < 1e-9) return false; const t = ((c.x - a.x) * (d.y - c.y) - (c.y - a.y) * (d.x - c.x)) / r, u = ((c.x - a.x) * (b.y - a.y) - (c.y - a.y) * (b.x - a.x)) / r; return t > 0 && t < 1 && u > 0 && u < 1; };
-  let cross = 0; for (let i = 0; i < n - 1; i++) for (let j = i + 2; j < n - 1; j++) if (!(i === 0 && j === n - 2) && X(P[i], P[i + 1], P[j], P[j + 1])) cross++;
-  const gap = dist(P[0], P[n - 1]);
-  if (!cross || (gap > C.eightGap * dO && cross < 2)) return null;
+  const area = (i, j) => { let A = 0; for (let k = i; k <= j; k++) { const a = P[k], b = k < j ? P[k + 1] : P[i]; A += a.x * b.y - b.x * a.y; } return Math.abs(A) / 2; };
+  let cross = false; for (let i = 0; i < n - 1 && !cross; i++) for (let j = i + 2; j < n - 1 && !cross; j++) cross = !(i === 0 && j === n - 2) && X(P[i], P[i + 1], P[j], P[j + 1]) && area(i + 1, j) > C.eightArea * dO * dO;   // (a loop with room in it: a bolt's strokes may cross too, at its corners)
+  if (!cross && (sweep < C.eightOpen * DEG || dist(P[0], P[n - 1]) > C.eightGap * dO)) return null;
   return {x: bb.x0 + bb.w / 2, y: bb.y0 + bb.h / 2, size: dO};
+}
+function ceeish(pts) {            // a C's ends are both on one side of it, and its jaws run across; a U's are one on each side, and its arms run up and down. How much this is a C: 0 not at all, about 1 a plain one
+  const bb = bbox(pts), n = pts.length, x = q => (q.x - bb.x0) / Math.max(bb.w, 1e-6), a = x(pts[0]), b = x(pts[n - 1]);
+  const across = (p, q) => Math.abs(q.x - p.x) / Math.max(dist(p, q), 1e-6), k = Math.max(2, Math.round(n * 0.12));
+  return Math.max(Math.min(a, b), 1 - Math.max(a, b)) + 0.35 * (Math.max(across(pts[0], pts[k]), across(pts[n - 1], pts[n - 1 - k])) - 0.5);
 }
 function gesture(raw, s) {
   if (!raw || raw.length < 2) return {bad: null};
@@ -1870,7 +1883,7 @@ function gesture(raw, s) {
   const out = p => ({x: p.x, y: p.y * up}), size = Math.max(c, top);
   {                               // 8 : two loops turning opposite ways, crossing itself between them (a Gravity 8 Ball), set at its middle; on its side (∞) too
     const g8 = figure8(raw);
-    if (g8) { if (g8.size > C.spearMax * C.W) return {bad: 'Too big'}; return {card: 'well', x: g8.x, y: g8.y}; }
+    if (g8) { if (g8.size > C.eightMax * C.W) return {bad: 'Too big'}; return {card: 'well', x: g8.x, y: g8.y}; }
   }
   {                               // O : a loop that comes round to meet itself (a Bouncy Bomb)
     const bb = bbox(pts), dO = Math.max(bb.w, bb.h);
@@ -1950,12 +1963,13 @@ function gesture(raw, s) {
       const bb = bbox(pts), p = out({x: bb.x0 + bb.w / 2, y: bb.y0 + bb.h / 2}); return {card: 'bear', x: p.x, y: p.y};
     }
   }
-  {                               // C : a curve bowed out to one side, its ends one above the other (a Croaker), either way round or drawn from the bottom up, set at its middle
+  const cee = ceeish(pts) >= C.cSide;
+  {                               // C : a curve bowed out to one side, its ends one above the other or both off to that side (a Croaker), either way round or drawn from the bottom up, set at its middle
     const bb = bbox(pts), A = pts[0], B = pts[pts.length - 1], ch = Math.max(dist(A, B), 1e-6), cx = (B.x - A.x) / ch, cy = (B.y - A.y) / ch, sz = Math.max(bb.w, bb.h);
     const off = pts.map(p => (p.x - A.x) * cy - (p.y - A.y) * cx);   // each point's distance off the line between its ends, to one side or the other
     let kf = 0; for (let i = 1; i < off.length; i++) if (Math.abs(off[i]) > Math.abs(off[kf])) kf = i;
     const far = off[kf], sg = Math.sign(far) || 1, wrong = Math.max(0, ...off.map(v => -v * sg));
-    if (Math.atan2(Math.abs(cy), Math.abs(cx)) / DEG >= 90 - C.cTilt && ch >= C.cGap * sz && Math.abs(far) >= C.cBow * ch && wrong <= 0.15 * Math.abs(far) && L <= C.cLong * ch && sz >= C.spearMin * C.W && kf > 2 && kf < pts.length - 3) {
+    if ((cee || Math.atan2(Math.abs(cy), Math.abs(cx)) / DEG >= 90 - C.cTilt) && ch >= C.cGap * sz && Math.abs(far) >= C.cBow * ch && wrong <= 0.15 * Math.abs(far) && L <= C.cLong * sz && sz >= C.spearMin * C.W && kf > 2 && kf < pts.length - 3) {
       let ok = true;
       m = -Infinity; for (let i = 0; i <= kf && ok; i++) { m = Math.max(m, off[i] * sg); if (m - off[i] * sg > 0.25 * Math.abs(far)) ok = false; }   // out once...
       m = -Infinity; for (let i = off.length - 1; i >= kf && ok; i--) { m = Math.max(m, off[i] * sg); if (m - off[i] * sg > 0.25 * Math.abs(far)) ok = false; }   // ...and back once (not an S)
@@ -1968,7 +1982,7 @@ function gesture(raw, s) {
   // U : one dip away from the enemy, a cup that opens toward them
   let j = 0; for (let i = 1; i < hs.length; i++) if (hs[i] < hs[j]) j = i;
   const dip = -hs[j], usz = Math.max(dip, c);
-  if (dip >= C.peak * c && usz >= C.spearMin * C.W && c >= 0.25 * dip && top <= 0.3 * dip && tilt <= C.spearTilt && back <= 0.35 * usz) {
+  if (!cee && dip >= C.peak * c && usz >= C.spearMin * C.W && c >= 0.25 * dip && top <= 0.3 * dip && tilt <= C.spearTilt && back <= 0.35 * usz) {
     if (usz > C.spearMax * C.W) return {bad: 'Too big'};
     const tj = (ts[j] - t0) / Math.max(t1 - t0, 1e-6);
     let ok = tj > 0.04 && tj < 0.96;
@@ -2752,16 +2766,17 @@ function fxFrogGone(x, y, how, o) {   // 0: a star, bomb, beam or shock broke it
   if (!how) burst('spear', x, y - 6, 8, 120);
   say(x, y + (how && y < H / 2 ? 24 : -26), how ? 'Too full!' : 'Squashed!', EL.frog.dark, 16); sfx('splash');
 }
-// ---------- Gravity 8 Ball: a ball of black glass holding an artificial singularity. The figure 8 sets it down, but it waits there only a moment (CARDS.well.pLife): it must
-// be flicked. It rolls the way you flick it, as far as the flick was long (its path shows as you drag), coming off the arena's sides and off whatever stands in its way, and
-// from a moment after it leaves your hand (arm) until it implodes (life, or its charge used up) its field pulls everything near it, either side's, rolling or stopped (the owner,
-// 2026-12-18): stars and bombs in flight bend toward it (each keeps its own momentum, so a fast one gets away or slingshots round it), beams bend, walking crawlers and water bears
-// drift off their way (a crawler steers back for where it was going), and what stands on the floor slides to it: walls, cannons, mirrors, batteries, hands and whatever is waiting to
-// be thrown (heavyStep). Only the robots, puddles and acid stay put. How hard it pulls goes by its level, less for each level a thing is above it. It hurts nothing itself, but a
-// rubber hand of the other side's that tries to catch it is crushed. When it implodes or is broken its pull is gone at once, and whatever it pulled flies or walks on the way it was
-// going, or stays where it was dragged. The other side's stars and bombs meet the ball itself, a beam burns it and a battery's shock breaks it ----------
-const WST = ['idle', 'roll', 'open'];   // an 8 Ball's states, in the order the duel sends them (gone ones aren't sent)
-const WGONE = ['out', 'fizzle', 'broke', 'beam', 'shock', 'scrap'];   // how one goes: its life over (it implodes), never flicked, a star or bomb broke it, a beam, a battery's shock, double-tapped away
+// ---------- Gravity 8 Ball: a ball of black glass holding an artificial singularity. It pulls from the moment the figure 8 sets it down (the owner, 2026-12-18) until it implodes
+// (life, or its charge used up), and everything near it, either side's, ends up in one clump round it. Any time before then you can flick it, once: it rolls the way you flick it, as
+// far as the flick was long (its path shows as you drag), coming off the arena's sides and off whatever stands in its way, and what it has gathered comes after it. Stars and bombs in
+// flight are caught: the field takes their speed, and they go round close in, harmless to the ball (gravShot); only one thrown straight at the ball flies into it. Walking crawlers and
+// water bears are drawn in and held at its edge, and what stands on the floor slides to it: walls, cannons, mirrors, batteries, hands and whatever is waiting to be thrown (heavyStep).
+// Beams bend. Only the robots, puddles and acid stay put. How hard it pulls goes by its level, less for each level a thing is above it. It hurts nothing itself, but what it brings
+// together meets as it always would, and a rubber hand of the other side's that tries to catch it is crushed. When it implodes or is broken its pull is gone at once: the stars and bombs
+// it held fly on the way they were going as it caught them, walkers walk on, the rest stays where it was dragged. The other side's stars and bombs meet the ball itself, a beam burns it
+// and a battery's shock breaks it ----------
+const WST = ['idle', 'roll', 'open'];   // an 8 Ball's states (idle: where it was drawn, pulling, not flicked yet), in the order the duel sends them (gone ones aren't sent)
+const WGONE = ['out', 'fizzle', 'broke', 'beam', 'shock', 'scrap'];   // how one goes: its life over (it implodes), never flicked (until 2026-12-18), a star or bomb broke it, a beam, a battery's shock, double-tapped away
 const wellStrength = (lv, gap = 0) => LFBalance.RULES.pull(CARDS.well, lv, gap, CARDS.well.start);   // its strength against a thing gap levels above it: each level takes some off
 const wellPeak = lv => H * CARDS.well.force * wellStrength(clamp(lv | 0, 1, MAXLV));   // how hard a level's 8 Ball pulls things of its own level, at the edge of its core (arena units a second²)
 function wellGrip(w, o, what) {   // how much of that it has on o (of card what): by the level between them
@@ -2774,11 +2789,11 @@ function wellShape(u) {           // its pull at u (how far from its middle, aga
   const K = CARDS.well, c = K.core;
   if (!(u < 1)) return 0;
   if (u <= c) return u / c;       // inside its core it lets up again: nothing runs away to infinite speed at the middle
-  const g = ((c + K.soft) / (u + K.soft)) ** 2, e = clamp((1 - u) / 0.3, 0, 1);
+  const g = ((c + K.soft) / (u + K.soft)) ** 2, e = clamp((1 - u) / 0.15, 0, 1);
   return g * e * e * (3 - 2 * e);
 }
-function wellOn(w) {              // how much of its pull it has now (0..1): none waiting or arming, coming on over its ramp, then all of it until it implodes
-  if (w.st !== 'roll' && w.st !== 'open') return 0;
+function wellOn(w) {              // how much of its pull it has now (0..1): it comes on over its ramp as it is set down, then all of it until it implodes
+  if (w.st === 'gone') return 0;
   const K = CARDS.well, a = w.t - K.arm;
   return a <= 0 ? 0 : clamp(Math.min(K.ramp > 0 ? a / K.ramp : 1, wellLeft(w) / 0.05 + 1), 0, 1);   // (on a guest's phone, a moment past its life: none, as on the host's)
 }
@@ -2801,18 +2816,45 @@ function wellHold(o, deep, dt) {  // nothing orbits for ever: after hold s deep 
   if (deep > 0.15) o.gin = Math.min(K.hold + K.fade + 0.5, (o.gin || 0) + dt); else if (o.gin) o.gin = Math.max(0, o.gin - 2 * dt);
   return o.gin > K.hold ? clamp(1 - (o.gin - K.hold) / K.fade, 0, 1) : 1;
 }
-function gravShot(d, dt) {        // a star or bomb in flight through fields: pulled toward their middles as a force (its velocity changes, its momentum carries it), its speed kept between slack and fast times its own
-  if (!G.wells.length || d.staged || d.held != null || d.dead) return;
-  const [ax, ay, deep] = wellPull(d.x, d.y, d, d.el), hk = wellHold(d, deep, dt);
-  if (!(ax || ay) || !hk) return;
-  const K = CARDS.well, v0 = shotV(d), vx0 = d.vx || 0, vy0 = d.vy || 0;
+function letGo(d, on) {           // a caught star or bomb is free again. on: its 8 Ball is gone, so it flies on the way it was going as it was caught; else it got away, and keeps the way it has now
+  if (on) { d.ux = d.hx; d.uy = d.hy; d.gk = 1; setVel(d); }
+  d.caught = 0; d.gin = 0;
+}
+function gravShot(d, dt) {        // a star or bomb in flight through fields. One thrown straight at an 8 Ball of the other side's is only drawn into it. Any other is caught: pulled toward the middle, its speed
+  // soaked up (cling, between slack and fast times its own), until it goes round and round close to the ball with everything else in there
+  if (d.staged || d.held != null || d.dead || !G.wells.length && !d.caught && !(d.gk < 1)) return;
+  const K = CARDS.well, R = d.el === 'ball' ? CARDS.ball.r : C.shotR, [ax, ay, deep] = wellPull(d.x, d.y, d, d.el), hk = wellHold(d, deep, dt);
+  let w = null, wd = Infinity;     // the field it is deepest in
+  for (const q of G.wells) if (wellOn(q) > 0) { const u = Math.hypot(q.x - d.x, q.y - d.y) / q.R; if (u < 1 && u < wd) { wd = u; w = q; } }
+  if (d.caught && !(w && w.id === d.caught)) { const q = G.wells.find(o => o.id === d.caught); if (!w || !q) letGo(d, !q || !(wellOn(q) > 0)); }
+  if (!w || !hk) {
+    d.gw = 0; if (d.gk !== 1 && d.gk != null) { d.gk += (1 - d.gk) * Math.min(1, dt * 4); if (Math.abs(d.gk - 1) < 0.01) d.gk = 1; setVel(d); }   // clear of them all: up to its own speed again
+    return;
+  }
+  const v0 = shotV(d), vx0 = d.vx || 0, vy0 = d.vy || 0, dx = w.x - d.x, dy = w.y - d.y, D = Math.hypot(dx, dy) || 1e-6, V = Math.hypot(vx0, vy0) || 1e-6;
+  if (d.gw !== w.id) { d.gw = w.id; d.aim8 = w.own !== d.own && vx0 * dx + vy0 * dy > 0 && Math.abs(vx0 * dy - vy0 * dx) / V <= K.r + R; }   // just in it: is it on its way straight to the ball?
+  else if (d.aim8 && vx0 * dx + vy0 * dy <= 0) d.aim8 = false;   // (the ball rolled out of its way)
   let vx = vx0 + ax * hk * dt, vy = vy0 + ay * hk * dt;
+  if (!d.aim8) {
+    if (!d.caught) { d.hx = d.ux; d.hy = d.uy; d.cv = null; }   // (a curving star's bend is over)
+    d.caught = w.id;
+    const k = Math.exp(-K.cling * clamp(deep * 2, 0, 1) * dt); vx *= k; vy *= k;
+    const ring = K.r + R + 3, nx = -dx / D, ny = -dy / D, side = nx * vy - ny * vx >= 0 ? 1 : -1;
+    if (D < ring) {                // against the ball: round it, never into it
+      const r = vx * nx + vy * ny; if (r < 0) { vx -= nx * r; vy -= ny * r; }
+      const out = Math.min(ring - D, 90 * dt); d.x += nx * out; d.y += ny * out;
+      vx += -ny * side * 0.5; vy += nx * side * 0.5;   // (one that fell straight in starts round it)
+    }
+    const y0 = C.base + R + 2, y1 = H - C.base - R - 2;   // and it stays in the arena while it is held
+    if (d.x < R + 1 && vx < 0 || d.x > C.W - R - 1 && vx > 0) { vx *= -0.6; d.x = clamp(d.x, R + 1, C.W - R - 1); }
+    if (d.y < y0 && vy < 0 || d.y > y1 && vy > 0) { vy *= -0.6; d.y = clamp(d.y, y0, y1); }
+  }
   const v = Math.hypot(vx, vy) || 1e-6, vk = clamp(v, K.slack * v0, K.fast * v0);
   vx *= vk / v; vy *= vk / v;
   if (d.cv) { let da = Math.atan2(vy, vx) - Math.atan2(vy0, vx0); while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; d.gb = (d.gb || 0) + da; }   // a curving star keeps its bend, turned as far as it was pulled
   d.vx = vx; d.vy = vy; d.ux = vx / vk; d.uy = vy / vk; d.gk = vk / v0; d.pulled = G.t;
 }
-function gravWalk(o, dt, walk, r) {   // a walking crawler or water bear in fields: it drifts toward their middles (its feet only grip so much) and walks on as it was; clear of them, the drift dies away on the floor
+function gravWalk(o, dt, walk, r) {   // a walking crawler or water bear in fields: it is dragged toward their middles faster than it can walk away (drift), and held at the ball's edge, still walking; clear of them, the drift dies away on the floor
   if (!G.wells.length && !o.gx && !o.gy) return;
   const K = CARDS.well, [ax, ay, deep] = wellPull(o.x, o.y, o, o.kind), hk = wellHold(o, deep, dt), k = Math.exp(-K.slip * dt);
   o.gx = ((o.gx || 0) + ax * K.grip * hk * dt) * k; o.gy = ((o.gy || 0) + ay * K.grip * hk * dt) * k;
@@ -2840,7 +2882,7 @@ function crawlSteer(c, dt) {      // a crawler pulled off its way steers back fo
   const t = CARDS.well.steer * dt, a = a0 + clamp(da, -t, t);
   c.ux = Math.cos(a); c.uy = Math.sin(a);
 }
-function eightBall(f, x, y) {     // the figure 8 sets it down where it was drawn: it waits a moment for a flick to roll it
+function eightBall(f, x, y) {     // the figure 8 sets it down where it was drawn, and it pulls from then on; a flick rolls it
   const [lo, hi] = half(f), K = CARDS.well, lv = f.lv.well || 1;
   x = clamp(x, 16, C.W - 16); y = clamp(y, lo + 12, hi - 8);
   ({x, y} = room([0, 0, 0, 0, K.r + 1], x, y, [16, C.W - 16, lo + 12, hi - 8]));
@@ -2853,11 +2895,11 @@ function eightBall(f, x, y) {     // the figure 8 sets it down where it was draw
 const newestWell = f => G.wells.reduce((m, w) => w.own === f.side && w.st === 'idle' && (!m || w.born >= m.born) ? w : m, null);
 const rollDist = c => { const K = CARDS.well, a = C.throwMin * C.W; return H * lerp(K.roll0, K.roll1, clamp((c - a) / (K.reach - a), 0, 1)); };   // how far a flick c long rolls it
 const rollV = D => Math.sqrt(2 * CARDS.well.slow * H * Math.max(0, D));   // the speed that rolls it D before the floor stops it
-function rollWell(f, ux, uy, D, w = newestWell(f)) {   // a flick from it: it rolls that way (any way at all), D before the floor stops it, and its field comes on
+function rollWell(f, ux, uy, D, w = newestWell(f)) {   // a flick from it: it rolls that way (any way at all), D before the floor stops it, out of whatever it has gathered (clump), which comes after it
   const L = Math.hypot(ux, uy);
   if (!w || w.st !== 'idle' || !L || G.phase !== 'play') return false;
   D = clamp(D, CARDS.well.roll0 * H, CARDS.well.roll1 * H); const v = rollV(D);   // (however long the flick, or whatever a phone sends)
-  w.vx = ux / L * v; w.vy = uy / L * v; w.st = 'roll'; w.staged = false; w.t = 0; w.D = D;
+  w.vx = ux / L * v; w.vy = uy / L * v; w.st = 'roll'; w.staged = false; w.D = D; w.clump = true;
   log('roll', {own: f.side, id: w.id, x: +w.x.toFixed(1), y: +w.y.toFixed(1), ux: r3(ux / L), uy: r3(uy / L), dist: +D.toFixed(1)}); netEv('8r', f.side, r1(w.x), r1(w.y), Math.round(ux / L * 1000), Math.round(uy / L * 1000), Math.round(D / H * 1000));
   fxRoll(w, f.side);
   return true;
@@ -2883,7 +2925,8 @@ function wellRoll(w, dt) {        // it rolls on, the floor slowing it, pulled b
     if (x < r) { x = r; w.vx = Math.abs(w.vx) * K.side; hit = hit || 'edge'; } else if (x > C.W - r) { x = C.W - r; w.vx = -Math.abs(w.vx) * K.side; hit = hit || 'edge'; }
     const y0 = C.base + r + 2, y1 = H - C.base - r - 2;
     if (y < y0) { y = y0; w.vy = Math.abs(w.vy) * K.bounce; hit = hit || 'end'; } else if (y > y1) { y = y1; w.vy = -Math.abs(w.vy) * K.bounce; hit = hit || 'end'; }
-    const b = wellBump(w, x, y, foot);
+    let b = wellBump(w, x, y, foot);
+    if (w.clump) { if (b) b = null; else w.clump = false; }   // just flicked: it comes out through what was against it, and only then meets what stands in its way
     if (b) {                      // into something standing: out of it, and off it as a ball comes off a wall, slower
       x -= b.nx * b.gap; y -= b.ny * b.gap;
       const k = w.vx * b.nx + w.vy * b.ny;
@@ -2903,11 +2946,10 @@ function wellRest(w) {            // the floor has stopped it: it sits where it 
   log('rest', {own: w.own, id: w.id, x: +w.x.toFixed(1), y: +w.y.toFixed(1), t: +w.t.toFixed(2)});
   if (net.role !== 'guest') netEv('8o', w.own, r1(w.x), r1(w.y));
 }
-function wellStep(w, dt, live) {  // waiting, rolling, pulling: what it does each moment. Its time, and what it meets, the host decides
+function wellStep(w, dt, live) {  // pulling where it was drawn, rolling, stopped: what it does each moment. Its time, and what it meets, the host decides
   if (w.st === 'gone') return;
   const K = CARDS.well;
   w.t += dt;
-  if (w.st === 'idle') { if (live && net.role !== 'guest' && K.pOn && !lifeOff() && w.t >= K.pLife - 1e-6) wellGone(w, 'fizzle'); return; }   // never flicked: it fizzles out, having pulled nothing
   if (w.st === 'roll') wellRoll(w, net.role === 'guest' ? dt * netPace(w, w.vx, w.vy, dt) : dt);   // (on a guest's phone: what it is off by, worked off as it rolls)
   if (live && w.t > K.arm && w.pow != null) w.pow = Math.max(0, w.pow - K.use * dt);   // its pull runs on its charge
   if (net.role === 'guest' || !live) return;
@@ -2946,11 +2988,11 @@ function shift(e, dx, dy) {       // a standing thing is moved, and with it what
   } else if (e.k === 'laser') { for (const c of G.crawlers) if (c.st === 'gnaw' && c.lid === o.id) on(c); }
   else if (e.k === 'battery') { for (const c of G.crawlers) if (c.st === 'cell' && c.cid === o.id) on(c); }
 }
-function nearWell(e) {            // where on a standing thing the pull takes hold: the part of it nearest a pulling 8 Ball (a wall is long: its near end is pulled, not only its middle)
+function nearWell(e) {            // where on a standing thing the pull takes hold: the part of it nearest a pulling 8 Ball (a wall is long: its near end is pulled, not only its middle), how far that is, and that ball
   let best = null;
   for (const w of G.wells) if (wellOn(w) > 0) {
     const [x1, y1, x2, y2] = printAt(e.shape, e.x, e.y), dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy, t = L ? clamp(((w.x - x1) * dx + (w.y - y1) * dy) / L, 0, 1) : 0, x = x1 + dx * t, y = y1 + dy * t, d = Math.hypot(w.x - x, w.y - y);
-    if (!best || d < best[2]) best = [x, y, d];
+    if (!best || d < best[2]) best = [x, y, d, w];
   }
   return best || [e.x, e.y];
 }
@@ -2962,7 +3004,10 @@ function heavyStep(dt) {          // on the host
   for (const s of ['p', 'b']) fixed.push([C.W / 2, standY(s), C.W / 2, standY(s), STAND.pr]);
   for (const w of G.wells) if (w.st === 'roll' || w.st === 'open') fixed.push([w.x, w.y, w.x, w.y, K.r + 1]);
   all.forEach((e, i) => {
-    const o = e.o, [px, py] = pull ? nearWell(e) : [0, 0], [ax, ay] = pull ? wellPull(px, py, o, e.k) : [0, 0], top = K.heavyTop * H, a = Math.hypot(ax, ay), v = Math.min(a * K.heavyK, top), f = 1 - Math.exp(-dt * 6);
+    const o = e.o, [px, py, , nw] = pull ? nearWell(e) : [0, 0]; let [ax, ay] = pull ? wellPull(px, py, o, e.k) : [0, 0];
+    const top = K.heavyTop * H, a = Math.hypot(ax, ay), mx = nw ? nw.x - e.x : 0, my = nw ? nw.y - e.y : 0, M = Math.hypot(mx, my);
+    if (a && M > 4 && e.m > 20) { const x = ax / a + mx / M, y = ay / a + my / M, L = Math.hypot(x, y); if (L > 0.1) { ax = a * x / L; ay = a * y / L; } }   // (a long thing comes with its middle to the ball, not only its near end)
+    const v = Math.min(a * K.heavyK, top), f = 1 - Math.exp(-dt * 6);
     o.hvx = (o.hvx || 0) + ((a ? ax / a * v : 0) - (o.hvx || 0)) * f; o.hvy = (o.hvy || 0) + ((a ? ay / a * v : 0) - (o.hvy || 0)) * f;
     if (Math.hypot(o.hvx, o.hvy) < 0.3) { o.hvx = o.hvy = 0; return; }
     G.dragged = true;
@@ -3236,7 +3281,7 @@ function beamHits(x0, y0, ux, uy, len, hw, skip, self) {   // everything a beam 
 }
 // An 8 Ball bends light (the owner, 2026-12-18): through its field a beam goes in short steps, turned toward the ball a little at each, as a
 // very fast star would be. Outside every field it goes straight, all in one step
-const BEND = {step: 9, k: 2.6e-5, most: 0.16};   // how long a step is (arena units); how far a pull turns it (radians for each unit it goes, per unit of pull), and the most it turns in one step
+const BEND = {step: 9, k: 1.7e-5, most: 0.16};   // how long a step is (arena units); how far a pull turns it (radians for each unit it goes, per unit of pull), and the most it turns in one step
 const bending = () => CARDS.well.bend > 0 && G.wells.some(w => wellOn(w) > 0);
 function beamLeap(x, y, ux, uy) {   // how far a beam from here may go straight: to the edge of the next field in its way (a step inside one; as far as it likes with none)
   let far = beamReach();
@@ -4044,7 +4089,7 @@ function fling(d, h) {            // off the loop the way it was going (one of t
   const K = CARDS.hand, sw = d.sw, s = sw ? sw.own : h ? h.own : d.own, mine = d.own === s;
   d.passes = (d.passes || 0) + 1;   // hand to hand, the boost stacks: ×1.2, ×1.44, ×1.73…
   d.held = null; d.sw = null; d.own = s; d.from = sw ? sw.hid : h ? h.id : null; d.fast = K.speed; d.slow = 1; const was = d.dmg; d.dmg = Math.round((d.base || d.dmg) * K.power ** d.passes); if (d.el !== 'ball') { const g = d.dmg / (was || 1); d.hp = (d.hp == null ? was : d.hp) * g; if (d.max) d.max *= g; }   // a star's health goes up with its damage (a bomb's is its own)
-  d.ux = sw ? sw.ux : 0; d.uy = sw ? sw.uy : s === 'p' ? -1 : 1; d.cv = sw && sw.cv && d.el !== 'ball' ? sw.cv : null; d.born = G.t; d.gk = 1; d.gb = 0; d.gin = 0; setVel(d);
+  d.ux = sw ? sw.ux : 0; d.uy = sw ? sw.uy : s === 'p' ? -1 : 1; d.cv = sw && sw.cv && d.el !== 'ball' ? sw.cv : null; d.born = G.t; d.gk = 1; d.gb = 0; d.gin = 0; d.gw = 0; d.caught = 0; setVel(d);
   d.noticed = false; d.seen = s === 'p' ? G.t + botReact() : Infinity;
   log('fling', {hand: d.from, own: s, id: d.id, mine, dmg: d.dmg, passes: d.passes, x: +d.x.toFixed(1), y: +d.y.toFixed(1), ux: r3(d.ux), uy: r3(d.uy), curve: !!d.cv}); netEv('t', s, r1(d.x), r1(d.y), mine ? 1 : 0, d.passes);
   fxFling(d.x, d.y, s, mine, d.passes);
@@ -4142,7 +4187,7 @@ function fxKnock(x, y, glass) {   // a thump, dust off the floor (a mirror rings
 // ---------- how long things last (the owner's almanac, 2026-12-18). Two clocks, never both at once: what waits on the board to be sent has its placement time (pLife), which
 // stops for good the moment it is sent; from then on, or from the start for what works where it stands, it has its lifetime (life). Each can be switched off for a card
 // (pOn, lifeOn). Out of time it is simply gone, with a puff: nothing goes off, spills, shocks or hurts. A thing in a hand's grip or in the air waits, and so does a hand
-// while it holds something; a cannon finishes its beam, and so does the battery it burns on. The host keeps the time; a guest's phone runs each clock on between its words. Never in the lessons ----------
+// while it holds something; a Croaker's tongue comes home first; a cannon finishes its beam, and so does the battery it burns on. The host keeps the time; a guest's phone runs each clock on between its words. Never in the lessons ----------
 const lifeOff = () => !!T.mode && !tMatch();
 const waiting = (k, o) => k === 'spear' || k === 'ball' ? !!o.staged : o.st === 'idle' && !(k === 'frog' && o.sent);   // (a Croaker that has been sent once, and is back where it was, isn't waiting to be deployed any more)
 function things() {               // every construct on the board: [its card, it]
@@ -4152,7 +4197,7 @@ function things() {               // every construct on the board: [its card, it
   return out;
 }
 function lifeFull(k, p) { const K = CARDS[k]; return lifeOff() ? 0 : p ? (K.pOn ? K.pLife : 0) : K.lifeOn ? K.life : 0; }   // seconds a thing of card k has, waiting (p) or at work (0: for as long as it likes)
-const ONSPOT = {wall: 1, mirror: 1, battery: 1, hand: 1};   // these work from the moment they are set down
+const ONSPOT = {wall: 1, mirror: 1, battery: 1, hand: 1, well: 1};   // these work from the moment they are set down
 function lifeStep(dt, live) {     // o.tl: the seconds it has left on the clock it is on, o.tp: is that its placement time (1) or its lifetime (0)
   const guest = net.role === 'guest';
   for (const [k, o] of things()) {
@@ -4160,13 +4205,13 @@ function lifeStep(dt, live) {     // o.tl: the seconds it has left on the clock 
     if (k === 'laser' && p && !CARDS.laser.pOn) p = 0;   // (with no placement time, a cannon's lifetime runs from when it was set down)
     const full = lifeFull(k, p);
     if (!full) { o.tl = null; continue; }
-    if (k === 'well') { o.tl = Math.max(0, p ? full - o.t : Math.min(full, wellLeft(o))); o.tp = p; continue; }   // (its own clock: wellStep)
+    if (k === 'well') { o.tl = Math.max(0, Math.min(full, wellLeft(o))); o.tp = 0; continue; }   // (its own clock: wellStep)
     if (k === 'bear' && !p) { o.tl = Math.max(0, full - o.t); o.tp = 0; continue; }   // (and a water bear's, as it walks: bearStep)
     if (guest && (o.tl == null || o.tp !== p)) { o.tl = null; continue; }   // (the host starts every clock)
     if (o.tl == null || o.tp !== p) { o.tl = full; o.tp = p; }   // set down, or just sent
     if (aloft(o) || o.held != null || !live) continue;
     o.tl = Math.max(0, o.tl - dt);
-    if (o.tl > 1e-6 || guest || k === 'hand' && handBusy(o) || k === 'laser' && o.st === 'fire' || k === 'battery' && G.lasers.some(c => c.st === 'fire' && c.cell === o.id)) continue;
+    if (o.tl > 1e-6 || guest || k === 'hand' && handBusy(o) || k === 'laser' && o.st === 'fire' || k === 'frog' && o.st !== 'idle' || k === 'battery' && G.lasers.some(c => c.st === 'fire' && c.cell === o.id)) continue;
     expire(k, o);
   }
 }
@@ -4271,8 +4316,7 @@ const WELLPOP = 0.28;              // seconds it takes to swell into being where
 function wellLook(w) {             // how it looks now: s its size (it swells into being), on how much pull it has, the field's reach drawn, its window's light, how far it has turned
   const t = G.t - (w.born || 0), on = wellOn(w), K = CARDS.well, hurt = w.hitT != null && G.t - w.hitT < 0.3 ? 1 - (G.t - w.hitT) / 0.3 : 0;
   const s = clamp(t / WELLPOP, 0, 1), pop = s < 1 ? 1 - (1 - s) ** 3 + 0.12 * Math.sin(s * Math.PI) : 1;
-  const wait = w.st === 'idle' && K.pOn ? clamp((K.pLife - w.t) / K.pLife, 0, 1) : 1;   // waiting: its light running down until it fizzles
-  return {s: pop, t, on, R: w.R || CARDS.well.lv[0], light: (0.55 + 0.35 * wait + 1.4 * on + 0.25 * Math.sin(G.t * 6 + (w.seed || 0)) * on + 1.5 * hurt) * pop, hurt, wait};
+  return {s: pop, t, on, R: w.R || K.lv[0], light: (0.9 + 1.4 * on + 0.25 * Math.sin(G.t * 6 + (w.seed || 0)) * on + 1.5 * hurt) * pop, hurt};
 }
 function fxWell(x, y, s) {         // the figure 8 drawn: the ball swells out of a point of darkness, the air round it shimmering in
   castAct(s, 'ball', x, y);
@@ -4280,11 +4324,11 @@ function fxWell(x, y, s) {         // the figure 8 drawn: the ball swells out of
   for (let i = 0; i < 10; i++) { const a = fr(0, 6.28), r = fr(18, 34); spawn({kind: 'mote', x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, vx: -Math.cos(a) * r * 2.2, vy: -Math.sin(a) * r * 2.2, drag: 1, life: fr(0.3, 0.45), size: fr(1.4, 2.4)}); }
   sfx('well');
 }
-function fxRoll(w, s) {            // flicked: off it rolls, its robot bowling it, and its singularity wakes
+function fxRoll(w, s) {            // flicked: off it rolls, its robot bowling it
   const L = Math.hypot(w.vx, w.vy) || 1;
   throwAct(s, 'lob', w.vx / L, w.vy / L, 'ball');
   ring(w.x, w.y, EL.well.main, 6, 26, 0.3, 2.5);
-  sfx('roll8');
+  wellRollSnd(s);
 }
 function fxWellBump(x, y, v) {     // it comes off something as it rolls: a knock and a puff off the floor
   if (v < 20) return;
@@ -4359,7 +4403,6 @@ function wellLens(q) {             // the floor round a pulling 8 Ball, bent tow
 const LENS = {c: null, n: 14, pinch: 0.12, turn: 0.22};   // rings, how much smaller the floor at its middle is drawn, how far it is turned there (radians)
 function well3d(w, t) {            // its field as light (fx3d): the floor darkening toward its middle, dark violet arms winding in, its edge; motes of light spiralling in; its core's glow
   const L = wellLook(w), on = L.on, R = L.R, V = FXC.well, sd = ((+w.id || 0) * 0.618) % 1;
-  if (w.st === 'idle') { fq(FXK.pool, w.x, w.y, 0, 22 * L.s, V, 0.35 * L.wait * L.s); return; }   // waiting: a faint glow under it
   if (on <= 0.01) return;
   fq(FXK.vortex, w.x, w.y, 0.06, R, V, 0.95, -t * 0.6 - sd * 6, sd, on, CARDS.well.core);
   fq(FXK.orb, w.x, w.y, CARDS.well.r * L.s, 22 * L.s, V, 0.26 * on + 0.1 * Math.sin(t * 6 + sd * 9));
@@ -5503,8 +5546,8 @@ function sweepBox(x0, y0, ex, ey, bx0, by0, bx1, by1) {   // first moment (0..1)
   }
   return {t: t0, nx, ny};
 }
-function firstSurface(x, y, ex, ey, own, R, last, live, el) {   // the first wall, edge or end a star or ball of own's meets moving from (x, y) by (ex, ey); last: the surface it just came off. el (in flight): batteries too, and for a bomb cannons
-  const foe = own === 'p' ? G.b : G.p, me = G[own], fwd = own === 'p' ? ey < 0 : ey > 0, back = own === 'p' ? ey > 0 : ey < 0;
+function firstSurface(x, y, ex, ey, own, R, last, live, el, caught) {   // the first wall, edge or end a star or ball of own's meets moving from (x, y) by (ex, ey); last: the surface it just came off. el (in flight): batteries too, and for a bomb cannons. caught: going round in an 8 Ball's field, it meets nothing of its own side's, nor the arena's edges
+  const foe = own === 'p' ? G.b : G.p, me = G[own], fwd = own === 'p' ? ey < 0 : ey > 0, back = !caught && (own === 'p' ? ey > 0 : ey < 0);
   let o = {t: Infinity, k: null};
   const put = (t, k, nx, ny, key, w) => { if (t < o.t && key !== last) o = {t, k, nx, ny, key, w}; };
   const disc = (q, k, r, key) => { const t = circIn(x, y, ex, ey, q.x, q.y, r + R); if (!(t <= 1)) return; const px = x + ex * t - q.x, py = y + ey * t - q.y, L = Math.hypot(px, py); put(t, k, L ? px / L : 0, L ? py / L : 0, key, q); };   // round, off its side
@@ -5518,8 +5561,8 @@ function firstSurface(x, y, ex, ey, own, R, last, live, el) {   // the first wal
     if (q) put(q.t, 'mirror', q.nx * o0.c - q.ny * o0.s, q.nx * o0.s + q.ny * o0.c, 'm' + m.id, m);
   }
   if (G.gate > 0 && fwd) { const g = C.gateT / 2 + R, q = sweepBox(x, y, ex, ey, -1e4, H / 2 - g, C.W + 1e4, H / 2 + g); if (q) put(q.t, 'gate', q.nx, q.ny, 'gate'); }   // the striped wall while it stands: a wall like any other, that nothing breaks
-  if (ex < 0 && x + ex < R) put(Math.max(0, (x - R) / -ex), 'edge', 1, 0, 'L');   // the arena's sides
-  if (ex > 0 && x + ex > C.W - R) put(Math.max(0, (C.W - R - x) / ex), 'edge', -1, 0, 'R');
+  if (!caught && ex < 0 && x + ex < R) put(Math.max(0, (x - R) / -ex), 'edge', 1, 0, 'L');   // the arena's sides
+  if (!caught && ex > 0 && x + ex > C.W - R) put(Math.max(0, (C.W - R - x) / ex), 'edge', -1, 0, 'R');
   const fy = barrierY(foe), hy = barrierY(me);
   if (fwd && live) put(ey < 0 ? entry(y, y + ey, -1e9, fy) : entry(y, y + ey, fy, 1e9), 'end', 0, 0, 'end');   // the far end: that player
   if (back) put(ey > 0 ? entry(y, y + ey, hy, 1e9) : entry(y, y + ey, -1e9, hy), 'home', 0, ey > 0 ? -1 : 1, 'home');   // its own end
@@ -5531,7 +5574,7 @@ function fly(d, dt, live, on) {  // move one star or ball: the first thing in it
   if (!on) gravShot(d, dt);       // any 8 Ball's field it is in pulls it (a force: its momentum carries it on)
   if (d.cv && !on) curveStep(d, Math.hypot(d.vx, d.vy) * dt);
   const ball = d.el === 'ball', R = ball ? CARDS.ball.r : C.shotR, ex = d.vx * dt, ey = d.vy * dt, L2 = ex * ex + ey * ey, foe = d.own === 'p' ? G.b : G.p;
-  const s = firstSurface(d.x, d.y, ex, ey, d.own, R, d.last, live, d.el), RC = R + CARDS.crawler.size;
+  const s = firstSurface(d.x, d.y, ex, ey, d.own, R, d.last, live, d.el, !!d.caught), RC = R + CARDS.crawler.size;
   let tt = s.t, what = s.k, hc = null, hh = null, hb = null, hf = null;
   for (const c of G.crawlers) {   // a crawler, walking or eating (not one in the air)
     if (c.own === d.own || c.st === 'gone' || aloft(c)) continue;
@@ -5550,7 +5593,7 @@ function fly(d, dt, live, on) {  // move one star or ball: the first thing in it
   }
   let hw = null;
   for (const w of G.wells) {      // the other side's 8 Ball, waiting, rolling or pulling: the ball itself (its own side's stars and bombs go over it)
-    if (w.own === d.own || w.st === 'gone') continue;
+    if (w.own === d.own || w.st === 'gone' || d.caught) continue;   // (one it has caught goes round it)
     if (Math.hypot(d.x - w.x, d.y - w.y) <= CARDS.well.r + R && ex * (w.x - d.x) + ey * (w.y - d.y) <= 0) continue;   // coming away off it already (a bomb it turned)
     const t = circIn(d.x, d.y, ex, ey, w.x, w.y, CARDS.well.r + R);
     if (t < tt) { tt = t; what = 'well'; hw = w; }
@@ -6023,7 +6066,7 @@ function netLick(ux, uy, o) {     // the guest's swipe from its croaker: its ton
 function netRoll(ux, uy, D, w) {  // the guest's flick of its 8 Ball: it rolls here at once; the host rolls the same one for real
   if (!w || w.st !== 'idle' || G.phase !== 'play') return false;
   const v = rollV(clamp(D, 0, H));
-  w.st = 'roll'; w.staged = false; w.vx = ux * v; w.vy = uy * v; w.t = 0; w.D = D; w.lt = G.t; w.cn = net.cseq + 1; fxRoll(w, 'p');
+  w.st = 'roll'; w.staged = false; w.vx = ux * v; w.vy = uy * v; w.D = D; w.clump = true; w.lt = G.t; w.cn = net.cseq + 1; fxRoll(w, 'p');
   net.out.push([++net.cseq, KINDS.indexOf('well'), 1, Math.round(ux * 1000), Math.round(uy * 1000), r1(w.x), r1(w.y), Math.round(D / H * 1000)]);
   if (net.out.length > 10) net.out.shift();
   net.dirty = true;
@@ -6432,7 +6475,7 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     const id = num(q[0], 0), own = q[1] ? 'p' : 'b', x = clamp(num(q[2], C.W / 2), 0, C.W), y = mapY(num(q[3], Hs / 2), Hs, H), st = FST[num(q[4], 0) | 0] || 'idle';
     let o = oldF.get(id);
     if (!o) o = {id, own, kind: 'frog', st, staged: st === 'idle', t: 0, ux: 0, uy: own === 'p' ? -1 : 1, len: 0, born: G.t, meals: 0, prey: null, at: null, x, y, seed: fr(0, 9)};
-    o.max = 100; o.hp = clamp(num(q[9], 100), 0, 100); o.meals = clamp(num(q[10], 0) | 0, 0, 9); o.gutMax = clamp(num(q[17], 0), 0, 99999); o.gut = clamp(num(q[16], 0), 0, o.gutMax); tlIn(o, q[18]);
+    o.max = 100; o.hp = clamp(num(q[9], 100), 0, 100); o.meals = clamp(num(q[10], 0) | 0, 0, 9); o.gutMax = clamp(num(q[17], 0), 0, 99999); o.gut = clamp(num(q[16], 0), 0, o.gutMax); if (num(q[18], 0) > 0) o.sent = true; tlIn(o, q[18]);   // (on its lifetime: it has been sent)
     if (st === 'idle' && o.st === 'lick' && unheard(o, g)) { nextF.push(o); continue; }   // sent here a moment ago: the host hasn't heard yet
     const t = clamp(num(q[7], 0), 0, 60), len = clamp(num(q[8], 0), 0, H);
     if (o.st !== st || Math.abs(o.t - t) > 0.15) o.t = t;
@@ -7652,6 +7695,21 @@ function rollSnd() {               // each frame: a rolling bomb's sound goes on
     ROLLS.splice(i, 1);
   }
 }
+const WELLSND = [];                // 8 Balls rolling, heard: {s: whose, at, me}
+function wellRollSnd(s) {          // an 8 Ball flicked: the bomb's roll, slower and deeper, until a recording of its own comes
+  if (muted || !AC || AC.state !== 'running') return;
+  const me = smpPlay(SMP.roll, 0.72); if (me) { WELLSND.push({s, at: AC.currentTime, me}); WELLSND.n = (WELLSND.n || 0) + 1; }
+}
+function wellSnd() {               // each frame: it is heard only while it rolls. It fades as the ball comes to a stop, and is cut short if the ball is gone, or the match is over or left
+  if (!WELLSND.length || !AC) return;
+  const now = AC.currentTime;
+  for (let i = WELLSND.length - 1; i >= 0; i--) {
+    const o = WELLSND[i], mine = G.wells.filter(w => w.own === o.s && w.st !== 'gone'), off = muted || scr !== 'arena' || !(G.phase === 'play' || G.phase === 'ko');
+    const rolls = mine.some(w => w.st === 'roll') || mine.length && now - o.at < 0.3;   // (a duel's guest hears of the flick a moment before it has the ball rolling)
+    if (!off && rolls && now - o.at < o.me.s.buffer.duration / 0.72 + 0.1) continue;
+    smpFade(o.me, off || !mine.length ? 0.03 : 0.1); WELLSND.splice(i, 1);
+  }
+}
 function bombSnd(k) {              // a bomb's recorded sound (SMP.bounce: coming off something; SMP.bboom: going off, its blast BOOMAT s on), or the old beep till it's decoded
   if (muted || !AC || AC.state !== 'running') return;
   const S = SMP[k], now = performance.now();
@@ -7663,7 +7721,7 @@ function bombSnd(k) {              // a bomb's recorded sound (SMP.bounce: comin
 // chirps, whooshes: SOUNDS_TO_MAKE.md); the owner had them all taken out, so such a moment is silent until its recording comes. Each
 // sfx('name') in the game is still the place for that sound: when the owner's recording of it comes, it goes in SMP and SFXREC.
 // A name with no recording is no sound of a button's own either: the button's click plays instead (tapSoon).
-const SFXREC = {roll8: ['roll', 0.72]};   // name: [its recording in SMP, at what speed]. roll8: an 8 Ball rolling off
+const SFXREC = {};                 // name: [its recording in SMP, at what speed]
 function sfx(n, v = 0) {
   if (n === 'tick') { if (!muted) { sfxAt = performance.now(); clickSnd(); } return; }   // a button acting: its click
   const r = SFXREC[n];
@@ -10738,7 +10796,7 @@ function frame(now) {
   if (!manual && !paused && !holdSim && !RESUME.hold && !RESUME.wait && !foeWait && !(!net.role && scr !== 'arena')) tick(PT.on ? rdt * PT.slow : rdt);   // the bot waits while you're in the menus
   if (net.role && !RESUME.wait) netTick(now);
   waitUI(foeWait || !!(net.role && RESUME.wait && !RESUME.hold));   // (back in, the board shown, the server not answering yet)
-  laserSnd(); deploySnd(); rollSnd(); crawlSnd(); auxTick();
+  laserSnd(); deploySnd(); rollSnd(); wellSnd(); crawlSnd(); auxTick();
   if (scr === 'arena' && !document.body.classList.contains('scov')) { render(); slotUI(); } else shakeScreen(0, scr === 'arena' ? STILL : '');   // (not under a scene that fills the screen, a victory film or the results: LFUI.cover)
   clockUI(); LFUI.talk.tick(now);
   resumeTick(now);
@@ -12795,7 +12853,7 @@ const BLURB = {                                          // a line or two each, 
   bear: () => `Walks wherever you swipe it, over walls, leaving puddles that last ${secs(CARDS.bear.pud)}. A star’s salt ionizes it and its water.`,
   frog: () => `Shoots its tongue the way you swipe and eats specimens: each one’s health comes off its stomach, and when that is used up it bursts. A bomb goes off in its mouth.${CARDS.frog.spring ? ' It springs into walls and machines.' : ''}`,
   battery: () => `Powers your cannons from its charge. When ionized water touches its radius it lets all of it go through that water, chaining on. Walls never conduct.`,
-  well: () => `Roll it out and it drags everything toward it: shots, creatures, walls, cannons, even beams. Higher level things are harder to pull. It crushes a rubber hand that tries to catch it.`
+  well: () => `It pulls everything near it into one clump the moment you draw it: shots, creatures, walls, cannons. Swipe to roll it. Higher level things are harder to pull.`
 };
 // An element with a model (ATOMS) is drawn as the model wherever it shows: its picture in place of the tile (with its symbol on a
 // little chip), and out of a chest as a ball that falls and rolls. The picture is sized so the ball fills its box (bumps and flakes
@@ -13335,7 +13393,7 @@ window.LF = {
   get deploySnds() { return {n: SMP.deploy.n, at: SMP.deploy.at0, playing: DEPLOYSND.size, cut: SMP.deploy.cut, buf: SMP.deploy.buf}; }, things3d: () => things3d(), fxKinds: () => { const o = {}; for (let i = 0; i < FXQ.n; i++) { const k = FXQ.q[i * 16 + 8]; o[k] = (o[k] || 0) + 1; } return o; },   // this frame's particles of light, by kind (FXK)
    capAt: h => capAt(h), handRise: t => handRise(t), FORM, forming: d => forming(d), CRAWLLOOP, CRAWLPAT, EATEND, eatLeft: c => eatLeft(c), MUNCH, mealOf: c => MEALS.get(c) || null, get crawlSnds() { const a = [...CRAWLSND.values()], q = AC ? AC.currentTime : 0; return {walks: a.filter(o => o.walk).length, eats: a.filter(o => o.eat).map(o => +(q - o.eat.at).toFixed(3)), rate: a.filter(o => o.walk).map(o => o.walk.s.playbackRate.value), ears: a.map(o => o.ear), n: [SMP.cwalk.n, SMP.ceat.n], ate: CRAWLSND.ate || 0, off: CRAWLSND.off, put: CRAWLSND.put || 0}; },
    HATCH, HATCHLAND, HATCHOVER, HATCHTICKS, hatchLook: q => hatchLook(q), hatchOf: c => hatchOf(c), crawlLook: c => crawlLook(c), get hatches() { return {n: SMP.hatch.n, at0: SMP.hatch.at0}; }, get crawlDies() { return {die: SMP.cdie.n, pop: SMP.csac1.n, mid: SMP.csac2.n, full: SMP.csac3.n}; },
-   BALLUP, BALLPOP, BALLSNAP, ballUp, shotLook: d => shotLook(d), get ballSnds() { return {playing: BALLSND.length, cut: BALLSND.cut || 0}; }, BALLFULL, ROLLVOICE, BALLLINES, get ballRolls() { return {n: ROLLS.n || 0, playing: ROLLS.length, cut: ROLLS.cut || 0, off: ROLLS.off || 0, said: (ROLLS.said || []).slice(), bound: ROLLS.map(o => !!o.d), due: ROLLS.map(o => o.due), voice: ROLLS.map(o => o.v && {at: o.v.at, pan: o.v.pn ? +o.v.pn.pan.value.toFixed(3) : null, gain: +o.v.g.gain.value.toFixed(3), top: Math.round(o.v.lp.frequency.value), low: o.v.hp.frequency.value}), bounces: SMP.bounce.n, booms: SMP.bboom.n, boomIn: SMP.bboom.at0}; },
+   BALLUP, BALLPOP, BALLSNAP, ballUp, shotLook: d => shotLook(d), get ballSnds() { return {playing: BALLSND.length, cut: BALLSND.cut || 0}; }, BALLFULL, ROLLVOICE, BALLLINES, get wellRolls() { return {n: WELLSND.n || 0, playing: WELLSND.length}; }, get ballRolls() { return {n: ROLLS.n || 0, playing: ROLLS.length, cut: ROLLS.cut || 0, off: ROLLS.off || 0, said: (ROLLS.said || []).slice(), bound: ROLLS.map(o => !!o.d), due: ROLLS.map(o => o.due), voice: ROLLS.map(o => o.v && {at: o.v.at, pan: o.v.pn ? +o.v.pn.pan.value.toFixed(3) : null, gain: +o.v.g.gain.value.toFixed(3), top: Math.round(o.v.lp.frequency.value), low: o.v.hp.frequency.value}), bounces: SMP.bounce.n, booms: SMP.bboom.n, boomIn: SMP.bboom.at0}; },
   BOOMAT, BOOMATK, BOOMLIFE, boomLook: q => boomLook(q),
   smpEnv: async (k, w = 0.002) => {   // a recorded sound as it decodes (for the tests): how loud it is every w s, and how often it crosses zero (how high it sounds)
     const S = SMP[k], b = atob(S.d.src.slice(S.d.src.indexOf(',') + 1)), u = new Uint8Array(b.length);
@@ -13364,7 +13422,7 @@ window.LF = {
   dummy: () => ({state: A3.dummy || null, has: !!(window.LFArena3D && LFArena3D.has && LFArena3D.has('dummy')), hits: DUMMYHITS.length, last: DUMMYHITS.length ? Object.assign({}, DUMMYHITS[DUMMYHITS.length - 1]) : null, tilt: dummyTilt(performance.now() / 1000)}), dummyTilt, dummyThing,   // the Sandbox's test dummy   // ...its pose now ({p, base: without its gesture, fx})
   gapTo(o, x, y) { const q = G.cells.includes(o) ? PRINT.cell() : G.lasers.includes(o) ? PRINT.laser(...laserFace(o)) : PRINT.hand(o.own === 'p' ? -1 : 1); return capNear(x, y, [o.x + q[0], o.y + q[1], o.x + q[2], o.y + q[3], q[4]]).d - q[4]; },   // how far (x, y) is from a battery's, cannon's or hand's footprint, edge to it
   perf: {get on() { return PERF.on; }, set: perfSet, sum: perfSum, last: () => PERF.sg.map(a => +a[PERF.n % 240].toFixed(1))},   // frame times, for the tests
-  step(sec, fps = 60) { const n = Math.round(sec * fps); for (let i = 0; i < n; i++) tick(1 / fps); laserSnd(); deploySnd(); rollSnd(); crawlSnd(); render(); slotUI(); },
+  step(sec, fps = 60) { const n = Math.round(sec * fps); for (let i = 0; i < n; i++) tick(1 / fps); laserSnd(); deploySnd(); rollSnd(); wellSnd(); crawlSnd(); render(); slotUI(); },
   toScreen,
   get cam() { return cam; }, get camMode() { return camMode; }, get pt() { return PT; }, get arenaPic() { return !!ARENA.img; }, get room() { return ARENA.name; }, clubLights: () => clubLights(),   // which room the board is in (lab, club) and the club's lights this frame
   arena3d: () => ({want: A3.want, on: A3.on, drawn: ar3(), err: A3.err, info: window.LFArena3D ? LFArena3D.info() : null}),   // the 3D arena, for the tests

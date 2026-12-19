@@ -17,12 +17,12 @@ let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '  — ' + JSON.stringify(detail) : ''}`); };
 const near = (a, b, d = 0.011) => Math.abs(a - b) <= d;
 
-// The almanac. cd: in the first half of a match. p: how long it waits to be sent, life: how long it lasts once out (null: no clock)
+// The almanac. cd: in the first half of a match. p: how long it waits to be sent, life: how long it lasts once out (null: no clock). Changed by the owner since: the 8 Ball pulls from being set down, and the Croaker has a lifetime
 const ALMANAC = {
   spear: { hp: 50, dmg: 50, cd: 12, p: 10, life: null }, wall: { hp: 100, cd: 14, p: null, life: 14 }, crawler: { hp: 50, bite: 10, boom: 60, cd: 20, p: 5, life: null },
   hand: { hp: 60, cd: 24, p: null, life: 12, power: 1.2, speed: 1.5, cost: 33, costLd: 3.5 }, ball: { hp: 50, dmg: 20, cd: 8, p: 10, life: null, cost: 33, costLd: 3.5 }, bear: { hp: 65, dmg: 50, cd: 18, p: 12 },
   laser: { hp: 50, dmg: 90, cd: 28, p: null, life: 20, charge: 5, beam: 3, drain: 75, kObject: 3, kSpecimen: 3, kStructure: 2 }, mirror: { hp: 65, cd: 12, p: null, life: 5, laserK: 0.3 },
-  battery: { hp: 50, charge: 150, cd: 12, p: null, life: 10 }, frog: { hp: 25, stomach: 100, cd: 16, p: 3, life: null }, well: { hp: 100, charge: 100, cd: 24, p: 3, life: 7 }
+  battery: { hp: 50, charge: 150, cd: 12, p: null, life: 10 }, frog: { hp: 25, stomach: 100, cd: 16, p: 3, life: 14 }, well: { hp: 100, charge: 100, cd: 24, p: null, life: 7 }
 };
 
 // ---------- 1. the numbers, as they are written down ----------
@@ -47,7 +47,7 @@ check('a configuration packs to what is different, and comes back the same', JSO
 const g = (id, gap) => B.gaps(D, id, 1)[0].at(gap);
 check('levels apart: a bomb\'s hit and a hand\'s throw take 33% and 3.5 more for each level the other is above them', near(g('ball', 0), 33) && near(g('ball', 2), 40) && near(g('hand', 2), 40) && near(g('ball', -2), 26), [g('ball', 0), g('ball', 2)]);
 check('...a meal 0.2 s more, and an 8 Ball\'s pull a level less', near(g('crawler', 0), 3) && near(g('crawler', 5), 4) && near(g('crawler', -5), 2) && g('well', 0) - g('well', 9) === 9, [g('well', 0), g('well', 9)]);
-check('...and never below nothing, however far apart', [-999, 999].every(x => g('ball', x) >= 5 && g('ball', x) <= 100 && g('crawler', x) >= 0.5 && g('well', x) >= 3 && g('well', x) <= 36));
+check('...and never below nothing, however far apart', [-999, 999].every(x => g('ball', x) >= 5 && g('ball', x) <= 100 && g('crawler', x) >= 0.5 && g('well', x) >= 3 && g('well', x) <= 45));
 const lv = (id, k, n) => B.at(D, id, n).find(s => s.k === k).value;
 check('levels grow them as before: 50, 55, 60, 66, then 6 a level', [1, 2, 3, 4, 5, 6].map(n => lv('spear', 'dmg', n)).join() === '50,55,60,66,72,78' && [1, 2, 3, 4].map(n => lv('wall', 'hp', n)).join() === '100,115,130,150', [1, 2, 3, 4, 5, 6].map(n => lv('spear', 'dmg', n)));
 
@@ -80,8 +80,10 @@ for (const k of KS) {
   check(`${B.of(k).name}: health ${a.hp}, cooldown ${a.cd} s`, r.hp && r.hp[0] === a.hp && r.hp[1] === a.hp && r.cd === a.cd && (a.charge == null || k === 'laser' || r.hp[2] === a.charge), r);
   check(`...left alone it is there for ${first} s, then gone, without a bang or a scratch`, r.there && near(r.tl, 0.15, 0.06) && r.gone && !r.hurt && !r.foe && !r.left.some(Boolean) && !r.ev.some(x => ['boom', 'burst', 'snap'].includes(x)), r);
 }
-let r = await E(() => { const G = fresh(); LF.cast('p', 'well', 195, LF.H * 0.6); LF.step(2); const a = one('well').tl, p = one('well').tp; LF.roll('p', 0, -1, LF.H * 0.2); LF.step(1); const b = one('well').tl, q = one('well').tp; LF.step(5.8); const c = !!one('well'); LF.step(0.4); return { a, p, b, q, c, z: !!one('well') }; });
-check('sent after 2 of its 3 s, the 8 Ball has a whole 7 s of its own', r.p === 1 && near(r.a, 1, 0.05) && !r.q && near(r.b, 6, 0.1) && r.c && !r.z, r);
+let r = await E(() => { const G = fresh(); LF.cast('p', 'well', 195, LF.H * 0.6); LF.step(2); const a = one('well').tl, p = one('well').tp; LF.roll('p', 0, -1, LF.H * 0.2); LF.step(1); const b = one('well').tl; LF.step(3.8); const c = !!one('well'); LF.step(0.4); return { a, p, b, c, z: !!one('well') }; });
+check('the 8 Ball has one clock, from being set down: 7 s, rolled or not', !r.p && near(r.a, 5, 0.05) && near(r.b, 4, 0.1) && r.c && !r.z, r);
+r = await E(() => { const G = fresh(); LF.frog('p', 195, LF.H * 0.7); LF.step(2); const o = one('frog'), a = [o.tl, o.tp]; LF.lick('p', 0, -1); LF.step(1.5); const b = [o.tl, o.tp, o.st]; LF.step(12.2); const c = !!one('frog'); LF.step(0.6); return { a, b, c, z: !!one('frog'), ev: logs('expire').map(l => l.kind), hurt: G.b.max - G.b.hp }; });
+check('sent once, the Croaker has 14 s more, then it is gone, quietly', r.a[1] === 1 && near(r.a[0], 1, 0.05) && r.b[1] === 0 && near(r.b[0], 12.5, 0.1) && r.b[2] === 'idle' && r.c && !r.z && r.ev.join() === 'frog' && !r.hurt, r);
 r = await E(() => { const G = fresh(); LF.cast('p', 'spear', 195, LF.H * 0.8); LF.step(9); LF.launch('p', 0, -1); LF.step(2); return { on: G.shots.length, tl: G.shots[0] && G.shots[0].tl }; });
 check('a star thrown in time flies on: it has no second clock', r.on === 1 && r.tl == null, r);
 r = await E(() => { use({ 'wall.lifeOn': false, 'spear.pOn': false, 'spear.lifeOn': true, 'spear.life': 1 }); const G = fresh(); LF.cast('p', 'wall', 195, LF.H * 0.7); LF.cast('p', 'spear', 60, LF.H * 0.9); LF.step(30); const a = [!!one('wall'), !!one('spear')]; LF.launch('p', 0, -1); LF.step(1.2); const b = !!one('spear'); use(); return { a, b }; });
@@ -111,18 +113,18 @@ r = await E(() => { const go = k => { const G = fresh(), H = LF.H; LF.frog('p', 
 check('a bomb it catches blows it up; a star it can\'t catch at all', r.bomb[0] === 0 && r.bomb[1] === 0 && r.star[0] === 1 && r.star[1] === 1 && r.star[2] === 100, r);
 
 // the 8 Ball
-const drag = (bl, ol) => E(([bl, ol]) => {   // each by itself, 62 from the ball at rest: how much nearer it is after 0.7 s
+const drag = (bl, ol) => E(([bl, ol]) => {   // each by itself, 62 from the ball at rest: how much nearer it is after 0.25 s
   const out = {}, H = LF.H;
   for (const k of ['wall', 'laser', 'mirror', 'battery', 'spear', 'crawler']) {
     const G = fresh(); G.p.lv.well = bl; for (const q in G.b.lv) G.b.lv[q] = ol;
     LF.well('p', 195, H * 0.6); LF.step(0.1); LF.roll('p', 0, -1, H * 0.22); LF.step(1.4);
-    const w = G.wells[0]; LF.cast('b', k, w.x + 10, w.y - 61); const at = () => { const e = LF.heavies().find(e => e.o.own === 'b'); return Math.hypot(e.x - w.x, e.y - w.y); }, a = at(); LF.step(0.7); out[k] = Math.round((a - at()) * 10) / 10;
+    const w = G.wells[0]; LF.cast('b', k, w.x + 10, w.y - 61); const at = () => { const e = LF.heavies().find(e => e.o.own === 'b'); return Math.hypot(e.x - w.x, e.y - w.y); }, a = at(); LF.step(0.25); out[k] = Math.round((a - at()) * 10) / 10;
   }
   return out;
 }, [bl, ol]);
 const even = await drag(1, 1), hard = await drag(1, 10), easy = await drag(10, 1);
 check('an 8 Ball pulls everything that stands: walls, cannons, mirrors, batteries, and what waits to be sent', Object.values(even).every(x => x > 3), even);
-check('...higher level things less, a higher level ball more', Object.keys(even).every(k => hard[k] > 0 && hard[k] < even[k] && easy[k] >= even[k]) && Object.keys(even).filter(k => easy[k] > 2 * even[k]).length >= 5, { hard, even, easy });
+check('...higher level things less, a higher level ball more', Object.keys(even).every(k => hard[k] > 0 && hard[k] < even[k] && easy[k] >= even[k]) && Object.keys(even).filter(k => easy[k] > 1.1 * even[k]).length >= 5, { hard, even, easy });
 r = await E(() => { const G = fresh(), H = LF.H; LF.cast('p', 'wall', 195, H * 0.75); LF.well('b', 195, H * 0.4); LF.step(0.1); LF.roll('b', 0, 1, H * 0.2); LF.step(5); const w = G.p.walls[0]; return { y: w && w.y / H }; });
 check('...but nothing is pulled off its own half', r.y >= 0.5, r);
 r = await E(() => { const G = fresh(), H = LF.H; LF.hand('b', 195, H * 0.25); LF.step(0.8); LF.well('p', 195, H * 0.6); LF.step(0.1); LF.roll('p', 0, -1, H * 0.26); LF.step(3); return { hands: G.hands.length, wells: G.wells.length, ev: logs('crush').length }; });

@@ -8,6 +8,7 @@
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
 import { levelOne } from './level-one.mjs';
+import { many as drawn } from './strokes.mjs';
 import path from 'path';
 import os from 'os';
 import { noClocks } from './no-clocks.mjs';
@@ -121,6 +122,9 @@ if (want(1)) {
   const many = await E(t.page, Cs => Cs.map(p => { const g = LF.gesture(p, 'p'); return g.card || g.bad || 'none'; }), Cs);
   const nC = many.filter(c => c === 'frog').length;
   check('60 varied Cs (sizes, gaps, slants, wobbles, both ways round): nearly all read as the Croaker, none as another card', nC >= 54 && many.every(c => c === 'frog' || !KS.includes(c)), { frog: nC, other: many.filter(c => c !== 'frog') });
+  const hand = await E(t.page, list => list.map(a => { const n = {}; for (const p of a) { const g = LF.gesture(p, 'p'), k = g.card || 'none'; n[k] = (n[k] || 0) + 1; } return n; }), [drawn('cee', 500), drawn('you', 500)]);
+  check('500 Cs by hand, many starting near their top and hooked up at the end: 9 in 10 or more are the Croaker, hardly any the Rubber Hand', hand[0].frog >= 450 && (hand[0].hand || 0) <= 12, hand[0]);
+  check('...and of 500 Us none to speak of is a Croaker', (hand[1].frog || 0) <= 2 && hand[1].hand >= 450, hand[1]);
   const Os = [];
   for (let i = 0; i < 30; i++) Os.push(circle(200, 620, rr(30, 55)).map(p => ({ x: p.x + rr(-1.5, 1.5), y: p.y + rr(-1.5, 1.5) })));
   const os_ = await E(t.page, Os => Os.map(p => LF.gesture(p, 'p').card || 'none'), Os);
