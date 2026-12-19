@@ -44,7 +44,7 @@ LFUI.add('social', (() => {
   let linkT = 0;
   function takeLink(n) {
     clearTimeout(linkT); linkT = 0;
-    const L = window.LF_LINKS || (window.LF_LINKS = []);
+    const L = window.LF_LINKS || (window.LF_LINKS = []); if (window.LFBalanceNet) LFBalanceNet.links();   // (a link to the Balance Lab's testing numbers isn't a friend's)
     let c = null, app = false;
     try { c = F().norm(new URLSearchParams(location.search).get('friend')); } catch (err) {}
     if (!F().isCode(c)) { while (L.length && !F().isCode(c)) c = ofLink(L.shift()); app = true; }
