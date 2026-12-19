@@ -385,14 +385,19 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 .hcell{position:absolute}   /* (no shadow or filter of its own: its badge has to stand over the cards of the next row) */
 .hs{position:absolute;inset:0;display:block;filter:drop-shadow(0 8px 12px #12324a40);transition:transform .16s cubic-bezier(.3,.7,.4,1)}
 .hcell.lifted{opacity:0}
+.hcell.slid{z-index:2}   /* changing places */
+.hcell.held{z-index:4;will-change:transform}   /* held: it comes up under your finger and follows it (AR) */
+.hcell.held .hex{transform:scale(1.12)}
+.hcell.held .hs{transform:none!important;filter:drop-shadow(0 18px 16px #12324a73)}
 .hcell:focus-within .hs{filter:drop-shadow(0 0 3px #0fb2d8) drop-shadow(0 0 3px #0fb2d8)}
-.hex{position:absolute;inset:0;display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;pointer-events:none}   /* a tap counts on the hexagon or its badge, not on the box round them: the boxes of two rows overlap */
+.hex{position:absolute;inset:0;display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;pointer-events:none;transition:transform .18s cubic-bezier(.3,.7,.3,1.3)}   /* a tap counts on the hexagon or its badge, not on the box round them: the boxes of two rows overlap */
 .hex .hx,.hex .hb{pointer-events:auto}
 .hex:active .hs{transform:scale(.92)}
 .hex:focus-visible{outline:none}
 .hx{position:absolute;inset:0;display:block;overflow:hidden;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
 .hx-face{position:absolute;inset:0;display:block}
 .hx-svg,.hx-pic{position:absolute;inset:0;width:100%;height:100%}
+.hex img{-webkit-user-drag:none}
 /* a card's rarity is the colour of its frame (--rc: LFBalance.RARITIES; the owner's: white, green, yellow, pink): the tint lies on the frame alone, never on the picture */
 .hx.rar::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(155deg,color-mix(in srgb,var(--rc) 55%,#fff),var(--rc) 38%,color-mix(in srgb,var(--rc) 70%,#000) 62%,var(--rc) 84%);mix-blend-mode:hard-light;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 115.47' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23000'%3E%3Cpath d='M46.0 5.1Q50.0 2.8 54.0 5.1L93.6 27.9Q97.6 30.3 97.6 34.9L97.6 80.6Q97.6 85.2 93.6 87.5L54.0 110.4Q50.0 112.7 46.0 110.4L6.4 87.5Q2.4 85.2 2.4 80.6L2.4 34.9Q2.4 30.3 6.4 27.9Z' stroke-width='4.8'/%3E%3Cpath d='M47.2 8.5Q50.0 6.9 52.8 8.5L91.2 30.7Q94.0 32.3 94.0 35.5L94.0 80.0Q94.0 83.1 91.2 84.7L52.8 107.0Q50.0 108.5 47.3 107.0L8.8 84.7Q6.0 83.1 6.0 80.0L6.0 35.5Q6.0 32.3 8.7 30.7Z' stroke-width='2.6' stroke-opacity='.75'/%3E%3C/g%3E%3C/svg%3E") 0 0/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 115.47' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23000'%3E%3Cpath d='M46.0 5.1Q50.0 2.8 54.0 5.1L93.6 27.9Q97.6 30.3 97.6 34.9L97.6 80.6Q97.6 85.2 93.6 87.5L54.0 110.4Q50.0 112.7 46.0 110.4L6.4 87.5Q2.4 85.2 2.4 80.6L2.4 34.9Q2.4 30.3 6.4 27.9Z' stroke-width='4.8'/%3E%3Cpath d='M47.2 8.5Q50.0 6.9 52.8 8.5L91.2 30.7Q94.0 32.3 94.0 35.5L94.0 80.0Q94.0 83.1 91.2 84.7L52.8 107.0Q50.0 108.5 47.3 107.0L8.8 84.7Q6.0 83.1 6.0 80.0L6.0 35.5Q6.0 32.3 8.7 30.7Z' stroke-width='2.6' stroke-opacity='.75'/%3E%3C/g%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
 .hx-art{position:absolute;left:21%;top:24%;width:58%;height:52%;display:grid;place-items:center}
@@ -1710,7 +1715,7 @@ let H = 640, S = 1, dpr = 1, floor = null, G = null, manual = false, botOn = tru
 let SB = null;                                          // the Sandbox's settings ({bot, cd, sk}: sandbox()) while its board is kept, in it or away on another tab; null once another battle takes the arena
 let rec = {w: 0, l: 0}, muted = false, myName = '';
 // your profile: where you are in the first run, the chest, materials (a card's copies are its atoms), levels and cards (saved in localStorage)
-const ob0 = () => ({v: 9, step: 'spear', got: false, won: 0, opened: 0, chest: 0, mats: {Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0, Li: 0}, lvl: LFRarity.starts(CRAFT), own: {spear: 1, wall: 1, crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0, frog: 0, well: 0}, bp: {crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0, frog: 0, well: 0}, cards: Object.fromEntries(CRAFT.map(k => [k, 0])), old: false, cp: 0, clr: 1, les: {}});   // cards: your spare cards of each construct, toward its next level (from cases and deals; still v 9, so an older app can read the save); cp: the training chests whose coins are paid; clr: saved since clearances open the cards; les: the later cards' lessons you've finished
+const ob0 = () => ({v: 9, step: 'spear', got: false, won: 0, opened: 0, chest: 0, mats: {Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0, Li: 0}, lvl: LFRarity.starts(CRAFT), own: {spear: 1, wall: 1, crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0, frog: 0, well: 0}, comb: [], bp: {crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0, frog: 0, well: 0}, cards: Object.fromEntries(CRAFT.map(k => [k, 0])), old: false, cp: 0, clr: 1, les: {}});   // cards: your spare cards of each construct, toward its next level (from cases and deals; still v 9, so an older app can read the save); cp: the training chests whose coins are paid; clr: saved since clearances open the cards; les: the later cards' lessons you've finished
 let ob = ob0(), scr = 'arena';
 const T = {mode: null, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, botNext: 0, fire: 0, slow: 1, idle: 0, quiet: 0, hold: 0, endAct: null, thrown: false, replay: false};
 const STEPS = ['spear', 'curve', 'wall', 'match', 'chest', 'upgrade', 'create', 'crawl', 'match2', 'done'];
@@ -1765,6 +1770,7 @@ function loadOb(o) {             // only known steps and sane counts, so a damag
     if (ball) n.bp.ball = 1;   // a ball made in v34's training stays yours
   }
   if (o.cards && typeof o.cards === 'object') for (const k in n.cards) { n.cards[k] = cnt(o.cards[k]); }
+  if (Array.isArray(o.comb)) n.comb = o.comb.slice(0, 99).map(k => CRAFT.includes(k) ? k : null);   // how you arranged the Lab: a construct in each space (null: an empty one), checked as it is laid out (combSlots)
   for (const k in n.bp) if (!n.bp[k]) { n.own[k] = 0; copies[k] = 0; n.lvl[k] = LFRarity.of(k).start; n.cards[k] = 0; }
   if (o.v < 8) for (const k in copies) for (const m in CARDS[k].need) n.mats[m] = cnt(n.mats[m] + copies[k] * CARDS[k].need[m]);   // a card's copies are its atoms now: each crafted copy turns back into its recipe
   n.got = n.won > 0; n.chest = n.won - n.opened;
@@ -4739,7 +4745,7 @@ function fxScrap(x, y) {            // a puff where it stood
 }
 cv.addEventListener('contextmenu', e => e.preventDefault());
 const canScroll = el => { for (; el && el !== document.body; el = el.parentElement) { const c = getComputedStyle(el), sc = o => o === 'auto' || o === 'scroll'; if (sc(c.overflowY) && el.scrollHeight > el.clientHeight + 1 || sc(c.overflowX) && el.scrollWidth > el.clientWidth + 1) return true; } return false; };
-document.addEventListener('touchmove', e => { if (!canScroll(e.target)) e.preventDefault(); }, {passive: false});   // no page bounce, except inside a list long enough to scroll (the Lab) or a pager (a card's panel)
+document.addEventListener('touchmove', e => { if (AR.on || !canScroll(e.target)) e.preventDefault(); }, {passive: false});   // no page bounce, except inside a list long enough to scroll (the Lab, unless you are carrying one of its cards) or a pager (a card's panel)
 document.addEventListener('gesturestart', e => e.preventDefault());
 
 const tMatch = () => /^match/.test(T.step || '');   // a training match, not a lesson
@@ -12806,10 +12812,85 @@ function cellHTML(k) {              // one hexagon: the art, its state, and a ba
   const say = off ? `level ${lv}, switched off for now` : st === 'own' ? `level ${lv}${max ? ', max level' : `, ${have} of ${cost} cards to level ${upTo(k)}`}${up ? ', upgrade available' : ''}` : st === 'bp' ? `blueprint${mk ? ', ready to manufacture' : ''}` : clrOf(k) ? `opens at Clearance ${clrOf(k)}` : 'locked';
   return `<div class="hcell s-${st}${off ? ' off' : ''}" data-k="${k}"><button class="hex" type="button" data-k="${k}" aria-label="${cd.name}: ${say}"><span class="hs">${hexCard(k, st)}</span>${badge}</button></div>`;
 }
+// Arranging the Lab: hold a construct and it comes up under your finger. Carried over another space, the two change places as you watch, and
+// letting go keeps it so (ob.comb). A quick tap still opens it, and so does a slow one that never moved (TAP).
+function combSlots() {              // what stands in each space, as you left it: a construct, or null for MORE SOON. One you never placed (a new one) takes the first empty space
+  const seen = new Set(), out = ob.comb.map(k => ORDER.includes(k) && !seen.has(k) ? (seen.add(k), k) : null);
+  for (const k of ORDER) if (!seen.has(k)) { const i = out.indexOf(null); if (i < 0) out.push(k); else out[i] = k; }
+  while (out.at(-1) === null) out.pop();
+  let total = 0, row = 0; while (total < out.length) total += row++ % 2 ? 2 : 3;   // complete the last row with empty frames
+  while (out.length < total) out.push(null);
+  return out;
+}
+const ARHOLD = 330, AR = {id: null, on: false, k: null, cell: null, cells: [], at: [], from: 0, to: 0, x0: 0, y0: 0, x: 0, y: 0, s0: 0, far: false, t: 0, raf: 0, last: 0, ate: -1e9};   // cells, at: the spaces' elements, and where each space is; from, to: the space it came from, and the one it is over; far: it has been moved; ate: when it was let go
+$('cardsL').addEventListener('pointerdown', e => {
+  const b = e.target.closest('button.hex');
+  if (!b || AR.id != null || !e.isPrimary || e.button > 0 || P.k || scr !== 'build' || TAP.glide || LFUI.guide && LFUI.guide.on) return;
+  Object.assign(AR, {id: e.pointerId, k: b.dataset.k, cell: b.parentElement, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, far: false, t: setTimeout(arUp, ARHOLD)});
+});
+function arUp() {                   // held long enough: it comes up
+  if (!AR.cell.isConnected || P.k || scr !== 'build') return arOff();
+  const cells = [...$('cardsL').children]; SW.dead = true;   // (and the page doesn't swipe away under it)
+  Object.assign(AR, {on: true, cells, at: cells.map(c => [c.offsetLeft, c.offsetTop]), from: cells.indexOf(AR.cell), x0: AR.x, y0: AR.y, s0: $('paneCards').scrollTop, last: performance.now()});
+  AR.to = AR.from; AR.cell.classList.add('held'); buzz(12);
+  AR.raf = requestAnimationFrame(arRoll);
+}
+function arSlide(c, put, k = 1) {   // whatever put() does to its place, it slides there from where you see it now (k: from how large)
+  const a = c.getBoundingClientRect(); for (const q of c.getAnimations()) q.cancel();
+  c.style.transform = ''; put(); const b = c.getBoundingClientRect(), dx = a.left + a.width / 2 - b.left - b.width / 2, dy = a.top + a.height / 2 - b.top - b.height / 2;
+  if (!b.width || Math.abs(dx) + Math.abs(dy) < 0.5) return;
+  c.classList.add('slid');
+  const an = c.animate([{transform: `translate(${dx}px,${dy}px) scale(${k})`}, {transform: 'none'}], {duration: reduce ? 1 : 230, easing: 'cubic-bezier(.25,.8,.3,1)'});
+  an.onfinish = () => c.classList.remove('slid');
+}
+const arPut = (c, i) => arSlide(c, () => Object.assign(c.style, {left: AR.at[i][0] + 'px', top: AR.at[i][1] + 'px'}));
+function arMove() {                 // it follows the finger, and the card in the space it is over goes to the space it left
+  const dx = AR.x - AR.x0, dy = AR.y - AR.y0 + $('paneCards').scrollTop - AR.s0, w = AR.cell.offsetWidth, [hx, hy] = AR.at[AR.from];
+  AR.cell.style.transform = `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px)`;
+  const d = i => Math.hypot(AR.at[i][0] - hx - dx, AR.at[i][1] - hy - dy);
+  let to = AR.to; AR.at.forEach((_, i) => { if (d(i) < d(to) - (to === AR.to ? w * 0.08 : 0)) to = i; });   // (a little past the middle, so that it doesn't waver between two)
+  if (d(to) > w) to = AR.from;        // carried right off the board: nothing changes places
+  if (to === AR.to) return;
+  if (AR.to !== AR.from) arPut(AR.cells[AR.to], AR.to);
+  AR.to = to; if (to !== AR.from) { arPut(AR.cells[to], AR.from); buzz(5); }
+}
+function arRoll(now) {              // near the top or the bottom, the list scrolls on by itself
+  if (!AR.on) return;
+  const sc = $('paneCards'), r = sc.getBoundingClientRect(), z = 64, up = (r.top + z - AR.y) / z, dn = (AR.y - Math.min(r.bottom, $('nav').getBoundingClientRect().top) + z) / z, v = AR.far ? clamp(dn, 0, 1) - clamp(up, 0, 1) : 0, was = sc.scrollTop;
+  if (v) { sc.scrollTop = was + v * 0.62 * Math.min(40, now - AR.last); if (sc.scrollTop !== was) arMove(); }
+  AR.last = now; AR.raf = requestAnimationFrame(arRoll);
+}
+function arOff() {                  // nothing is held any more, and nothing has changed places
+  clearTimeout(AR.t); cancelAnimationFrame(AR.raf); const was = AR.on; AR.id = null; AR.on = false;
+  if (was) { AR.cell.classList.remove('held'); arPut(AR.cell, AR.from); if (AR.to !== AR.from) arPut(AR.cells[AR.to], AR.to); }
+}
+addEventListener('pointermove', e => {
+  if (e.pointerId !== AR.id) return;
+  AR.x = e.clientX; AR.y = e.clientY;
+  const far = Math.hypot(AR.x - AR.x0, AR.y - AR.y0);
+  if (!AR.on) { if (far > 10) arOff(); return; }   // moved before it came up: a scroll, or a swipe to the next page
+  if (far > 12) AR.far = true;
+  arMove();
+});
+function arDrop(e) {
+  if (e.pointerId !== AR.id) return;
+  if (!AR.on) return arOff();
+  const {from, to, cell, cells} = AR, other = cells[to];
+  if (AR.far || performance.now() - TAP.t >= 800) AR.ate = performance.now();   // (what Safari or Chrome may still call a click doesn't open it)
+  if (e.type !== 'pointerup' || to === from) return arOff();
+  clearTimeout(AR.t); cancelAnimationFrame(AR.raf); AR.id = null; AR.on = false; cell.classList.remove('held');
+  ob.comb = combSlots(); [ob.comb[from], ob.comb[to]] = [ob.comb[to], ob.comb[from]]; save();
+  const gap = document.createComment(''), list = $('cardsL');   // the two change places in the list as well, so that it lays out, and is read out, in your order
+  arSlide(other, () => arSlide(cell, () => { list.replaceChild(gap, cell); list.replaceChild(cell, other); list.replaceChild(other, gap); combLayout(); }, 1.12));
+  buzz(8); if (!muted) smpPlay(SMP.lcard, cardRate());
+}
+addEventListener('pointerup', arDrop); addEventListener('pointercancel', arDrop);
+$('cardsL').addEventListener('click', e => { if (AR.on || performance.now() - AR.ate < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
+for (const n of ['contextmenu', 'dragstart']) $('cardsL').addEventListener(n, e => e.preventDefault());   // a held finger means this, not the browser's own menu or drag
 function cardsUI() {
+  arOff();
   const sc = $('paneCards'), top = sc.scrollTop, g = guide();
-  let total = 0, row = 0; while (total < ORDER.length) total += row++ % 2 ? 2 : 3;   // complete the last row with an empty frame
-  $('cardsL').innerHTML = ORDER.map(cellHTML).join('') + `<div class="hcell soon" aria-hidden="true">${SOON}</div>`.repeat(total - ORDER.length);
+  $('cardsL').innerHTML = combSlots().map(k => k ? cellHTML(k) : `<div class="hcell soon" aria-hidden="true">${SOON}</div>`).join('');
   combLayout(); sc.scrollTop = top;   // rebuilt in place: the list stays where you had scrolled it
   if (g) cellOf(g.k).classList.add('guide');
   if (P.k && !$('dpWrap').hidden) { const c = cellOf(P.k); if (c) c.classList.add('lifted'); }

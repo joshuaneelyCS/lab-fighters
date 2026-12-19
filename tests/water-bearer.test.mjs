@@ -4,6 +4,7 @@
 // Usage: node tests/water-bearer.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=2,3 runs just those sections; PLAYWRIGHT_CORE=… points at playwright-core)
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
+import { levelOne } from './level-one.mjs';
 import path from 'path';
 import os from 'os';
 import { noClocks } from './no-clocks.mjs';
@@ -52,6 +53,7 @@ const PEERS = {}, LINKED = new Map();
 
 async function open(ob, { viewport = { width: 390, height: 844 }, query = '', peer = false } = {}) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: 2, isMobile: viewport.width < 700, hasTouch: true });
+  await context.addInitScript(levelOne);
   await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());   // offline: no web fonts, no PeerJS
   if (peer) {
     await context.exposeBinding('__bridge', async ({ page }, type, a, b) => {
