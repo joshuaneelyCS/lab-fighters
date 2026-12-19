@@ -38,7 +38,7 @@ const good = (l, want) => l.length > 0 && l.every(c => c.ok) && (want || []).eve
 // the Lab, and the preview
 await page.evaluate(() => LF.showScr('build')); await sleep(400);
 let c = await page.evaluate(() => [...document.querySelectorAll('.hcell.s-own')].flatMap(e => cardsIn(e)));
-check('the Lab: every card you have, in its rarity\'s frame', c.length === 11 && good(c, ['spear', 'frog', 'laser', 'fungus', 'tree']), c);
+check('the Lab: every card you have, in its rarity\'s frame', c.length === 12 && good(c, ['spear', 'frog', 'laser', 'fungus', 'tree']), c);
 await page.evaluate(() => LF.openSheet('frog')); await sleep(500);
 check('its preview: the same card, and no second ring round it', good(await look('#dpArt'), ['frog']) && await page.evaluate(() => getComputedStyle(document.getElementById('dpArt'), '::before').content === 'none'), await look('#dpArt'));
 await page.evaluate(() => document.getElementById('dpX').click()); await sleep(400);
