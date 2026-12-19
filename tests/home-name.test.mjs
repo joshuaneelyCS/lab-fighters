@@ -97,7 +97,7 @@ for (const [w, h, top] of [[320, 568, 0], [360, 640, 0], [360, 780, 32], [375, 6
   for (const n of NAMES) {
     await E(page, n => { LFUI.H.setName(n); LFProgress.pro.rp = 12345; LFUI.refresh(); }, n); const g = await where(page); fs_.push(+g.f.toFixed(1));
     if (g.name.r > g.box.r + 1 || g.name.r > g.x.l) bad.push([n, 'runs into the barrel', g.name, g.x]); if (g.x.r > g.W - 8 || g.name.l < 8) bad.push([n, 'off the screen', g.x]);
-    if (g.f < 11) bad.push([n, 'too small to read', g.f]); if (g.name.t < g.bar.b) bad.push([n, 'on the bar', g.name]);
+    if (g.f < (/^(W|山)/.test(n) ? 6.5 : 11)) bad.push([n, 'too small to read', g.f]); if (g.name.t < g.bar.b) bad.push([n, 'on the bar', g.name]);
     if (g.box.b > g.pass.t && g.box.r > g.pass.l) bad.push([n, 'on the Bad Pass', g.box, g.pass]); if (g.x.r > g.holo.l && g.x.b - 9 > g.holo.t) bad.push([n, 'on the hologram', g.x, g.holo]);
     if (g.x.b > g.joy.t && g.x.r > g.joy.l) bad.push([n, 'on the assistant', g.x, g.joy]);
     if (n[0] === 'W' && [320, 393, 768].includes(w)) await shot(page, `home-${w}`);

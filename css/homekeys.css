@@ -13,3 +13,8 @@
 @media (max-width:379px){#homeKeys .hk-n .ico{display:none}}
 @media (max-width:339px){#homeKeys{gap:4px}#homeKeys button{min-width:38px;padding:0 8px;font-size:15px}}
 @media (min-width:430px){#homeKeys{gap:8px}#homeKeys button{min-width:44px;padding:0 12px;font-size:18px}#homeKeys .ico{width:20px;height:20px}}
+/* until the badge hangs there: the plain name with its barrel, on the keys' own line and clear of them */
+#homeName:has(.nm-x){--kw:138px;top:calc(max(12px,env(safe-area-inset-top)) + 32px + 10.5*min(.254vw,1.06px));padding-right:calc(max(14px,env(safe-area-inset-right)) + var(--kw))}
+@media (max-width:379px){#homeName:has(.nm-x){--kw:112px}#homeName .nm-x{padding:0 2px;font-size:17px}}
+@media (max-width:339px){#homeName:has(.nm-x){--kw:102px}#homeName .nm-x{font-size:15px}}
+@media (min-width:430px){#homeName:has(.nm-x){--kw:160px}}

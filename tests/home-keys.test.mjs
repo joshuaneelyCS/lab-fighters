@@ -77,9 +77,9 @@ const gone = page => until(page, () => !document.querySelector('.sh'));
 // ---------- 4. every phone ----------
 for (const [w, h, top] of [[320, 568, 0], [360, 640, 0], [360, 780, 32], [375, 667, 20], [375, 812, 50], [390, 844, 47], [393, 852, 59], [402, 874, 62], [420, 912, 68], [440, 956, 62], [768, 1024, 24]]) {
   const { context, page, errors } = await open(w, h, top);
-  const g = await page.evaluate(() => { const R = q => { const r = document.querySelector(q).getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; }; return { n: R('.hk-n'), s: R('.hk-s'), badge: R('#homeName .nm-n'), bar: R('#resbar .tube.bk'), holo: R('.la-plane'), W: innerWidth, u: document.querySelector('#homeName .nm-n').getBoundingClientRect().width / 236 }; });
-  const top_ = g.badge.t + 10.5 * g.u, bad = [];
-  if (g.n.l < g.badge.r + 2) bad.push('on the badge'); if (g.s.l < g.n.r) bad.push('on each other'); if (Math.abs(g.s.r - g.bar.r) > 1) bad.push('not under the end of the bar'); if (g.n.t + 5 < g.bar.b + 4) bad.push('on the bar');
+  const g = await page.evaluate(() => { const R = q => { const r = document.querySelector(q).getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; }; return { n: R('.hk-n'), s: R('.hk-s'), badge: R('#homeName .nm-n'), x: document.querySelector('#homeName .nm-x') && R('#homeName .nm-x'), bar: R('#resbar .tube.bk'), holo: R('.la-plane'), W: innerWidth, u: document.querySelector('#homeName .nm-n').getBoundingClientRect().width / 236 }; });
+  const top_ = g.x ? g.badge.t + 5 : g.badge.t + 10.5 * g.u, bad = [];      // (the badge's card; or the plain name with its barrel, g.x, whose row is the keys' own)
+  if (g.n.l < (g.x || g.badge).r + 2) bad.push('on the badge'); if (g.s.l < g.n.r) bad.push('on each other'); if (Math.abs(g.s.r - g.bar.r) > 1) bad.push('not under the end of the bar'); if (g.n.t + 5 < g.bar.b + 4) bad.push('on the bar');
   if (Math.abs(g.n.t + 5 - top_) > 2) bad.push('not level with the badge'); if (Math.min(g.n.b - g.n.t, g.s.b - g.s.t) < 41.9 || Math.min(g.n.r - g.n.l, g.s.r - g.s.l) < 38) bad.push('too small for a thumb'); if (g.holo.t < g.n.b - 5) bad.push('on the hologram');
   check(`${w}x${h}: beside the badge, level with it, clear of the bar and the hologram`, !bad.length && !errors.length, bad.length ? { bad, g } : ''); await shot(page, `keys-${w}x${h}`); await context.close();
 }
