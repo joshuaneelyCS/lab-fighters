@@ -73,7 +73,12 @@ check('no atom kit sells a card for less than the daily deals do: those are the 
 // ---------- 3c. a case is worth opening, and worth its Platinum Credits (tools/case-worth.mjs) ----------
 { const V = worth(w, { players: 16 }), mean = k => sum(V.map(r => r[k])) / V.length, low = V.filter(r => r.share.small[0] < 0.1 || r.share.small[1] < 0.15 || r.share.large[1] < 0.45 || r.share.advanced[1] < 1.3).map(r => [r.lab, r.share]);
   check('at every clearance a bad briefcase is a tenth of an upgrade or more, a usual toolbox about half of one, a usual crate well over one', !low.length, low);
-  check('Platinum Credits go about as far in briefcases as in credits, further in toolboxes, and not absurdly far', mean('small') > 0.9 && mean('large') > mean('small') * 1.08 && V.every(r => r.small > 0.7 && r.large < 2.8), V.map(r => [r.lab, +r.small.toFixed(2), +r.large.toFixed(2)])); }
+  check('Platinum Credits go about as far in briefcases as in credits, further in toolboxes, and not absurdly far', mean('small') > 0.9 && mean('large') > mean('small') * 1.08 && V.every(r => r.small > 0.7 && r.large < 2.8), V.map(r => [r.lab, +r.small.toFixed(2), +r.large.toFixed(2)]));
+  // the bundles for money: what a dollar gets you in them, against the same dollar as Platinum Credits spent on Large Cases
+  const usd = p => +p.price.slice(1), big = C.shop.find(i => i.case === 'large').price, plat = C.packs.filter(p => p.bucks && !p.cases), near = p => plat.reduce((a, b) => Math.abs(usd(b) - usd(p)) < Math.abs(usd(a) - usd(p)) ? b : a);
+  const more = C.packs.filter(p => p.cases).map(p => { const q = near(p), got = r => sum(Object.entries(p.cases).map(([k, n]) => n * r.share[k][1])) / usd(p), same = r => q.bucks / usd(q) / big * r.share.large[1]; return [p.name, +(sum(V.map(r => got(r) / same(r))) / V.length).toFixed(2), !!p.tag]; });
+  console.log('     a dollar in each bundle, against Platinum Credits:', more.map(m => m[0] + ' ' + m[1]).join(', '));
+  check('a case bundle for money beats Platinum Credits for the same money, by a quarter at least and not absurdly, and the one that says so is the best of them', more.length === 2 && more.every(m => m[1] > 1.25 && m[1] < 2.5) && more.find(m => m[2])[1] === Math.max(...more.map(m => m[1])), more); }
 
 // ---------- 4. the whole climb: the rarities rise together, and the bots are about where the players are ----------
 const runs = Array.from({ length: 48 }, () => play(w)), avg = (lab, f) => { const a = runs.map(r => r.find(s => s.lab === lab)).filter(Boolean).map(f).filter(x => x != null); return sum(a) / a.length; };

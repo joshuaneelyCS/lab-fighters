@@ -7,7 +7,7 @@
 // Its sounds are the owner's (2026-12-17): their purchase sound for anything bought, and the plain button click for everything else
 // (what you tap, the free deal, too little to pay with, a lock).
 LFUI.add('shop', (() => {
-  const U = LFUI, PV = 6, pic = n => `media/shop/${n}.webp?v=${PV}`, P = () => LFProgress.pro, C = LF_CONFIG;
+  const U = LFUI, PV = 7, pic = n => `media/shop/${n}.webp?v=${PV}`, P = () => LFProgress.pro, C = LF_CONFIG;
   let el = null;
 
   function init() {
@@ -34,7 +34,7 @@ LFUI.add('shop', (() => {
   const img = (n, cls = 'pic') => `<img class="${cls}" src="${pic(n)}" alt="" draggable="false" decoding="async">`;   // a thing with its own shade and reflection: it stands on whatever floor is behind it
   const card = k => `<span class="pic crd" style="--rc:${LFRarity.of(k).col}">${U.cdi(k, 'own')}<span class="rf">${U.cdi(k, 'own')}</span></span>`;   // a construct's card, the one the Lab has, standing on the floor like everything else: its light and its reflection there (.rf) are css/shop.css's
   const gets = it => U.fmt(it.coins);    // the credits an exchange gives: the same at every level
-  const casePic = (tier, n = 1) => n > 2 && tier === 'small' ? 'c-trio' : n > 1 && tier === 'large' ? 'c-duo' : 'c-' + tier;
+  const casePic = (tier, n = 1) => 'c-' + tier + (tier === 'advanced' && n > 1 ? Math.min(n, 3) : '');
   const counts = mats => `<span class="qs n${Object.keys(mats).length}">${Object.values(mats).map(n => `<b>${n}</b>`).join('')}</span>`;   // how many of each atom, under it
   const glint = '<i class="gl"></i>', name = k => U.H.CARDS[k].name, fit = t => t.length > 12 ? ' sm' : '';
   const priceLabel = (st, pr) => ({ok: pr, loading: '···', web: 'In the app', old: 'Update app'}[st] || 'Soon');
@@ -134,7 +134,7 @@ LFUI.add('shop', (() => {
   // sells cases (their odds are behind the small i)}; resolves true when its key is pressed
   function sheet(o) {
     return new Promise(res => {
-      const s = U.sheet(`<div class="stg">${o.card ? card(o.card) : img(o.art, 'pic' + (/^c-(trio|duo)/.test(o.art) ? ' wide' : ''))}${o.n ? `<b class="n">${o.n}</b>` : ''}</div>
+      const s = U.sheet(`<div class="stg">${o.card ? card(o.card) : img(o.art, 'pic' + (/^c-\w+\d$/.test(o.art) ? ' wide' : ''))}${o.n ? `<b class="n">${o.n}</b>` : ''}</div>
         <div class="ka2 one"><button class="key ${o.tone || 'v'}" type="button" data-v="1" data-buy>${glint}${o.yes}</button></div>`, {mid: true, cls: 'shsh dusk buy', onClose: v => res(!!v)});
       if (o.cases) U.odds(s, s.el.querySelector('.stg'), o.cases);
       s.el.setAttribute('aria-label', o.title); s.el.querySelector('[data-v]').addEventListener('click', () => s.close(true));
