@@ -1,25 +1,51 @@
-// Your flask of Chemical X on Home: a glass flask under the Bad Pass, held by a clamp on an arm out of the left wall. How full it is,
+// Your Chemical X on Home, under the Bad Pass. Its showcase on top: a barrel of it in a lit glass case on an arm out of the left wall, and how much
+// you have on the plaque under it (amount(v) while a barrel still pours it in, js/ui/pour.js). Under that your flask, held by a clamp. How full it is,
 // is how far you are toward your next lab clearance (LFLabs.progress: LF_CONFIG.labs, each with its `liquid` colour). Win and it
 // rises; reach the next clearance and it fills to the top, flashes, and starts again in the new colour. A tap opens your
 // clearances and their rewards (js/ui/exhibits.js).
 //   Round the glass, a ring of light at the mark the next reward takes, and beside it the reward (LFMilestones.next; a clearance
 //   shows the card it opens). The liquid reaches it, it pops, and the next one takes its place. On the cap, how many wait to be
 //   claimed or opened. In the last clearance the top of the glass is the last reward there is.
-//   It is live (its own small WebGL canvas, with two pictures in it: the cap and the clamp, media/ranktube, tools/rank_tube). The glass
+//   It is live (its own small WebGL canvas, with two pictures in it: the cap and the clamp, media/ranktube, tools/rank_tube; the showcase is a picture of its own, painted once in the liquid's colour). The glass
 //   is worked out for every pixel: it bends the painting behind it, reflects the lab's lamps, and is thick at its round bottom. The
 //   liquid has a surface you see from above, as the painting's camera sees everything. The flask swings a little in its clamp, and the
 //   liquid with it.
 //   FIGHT, Customize     the arm draws it back into the wall, and holds it out again when Home is yours.
 //   What a match won     is poured in by a barrel (js/ui/pour.js): until it does, the flask stays as it was. Its cap flips open, the stream
 //                        falls through the glass into what is there, and it rises for just as long as the stream runs.
+//   Both lights are your clearance's colour, and both are one thing to the rest of Home: they come, go and are pressed together.
 // Units: 1 = the glass's radius. x from its axis, y down from where the glass starts, under the cap.
 LFUI.add('ranktube', (() => {
   const U = LFUI;
   const R = 44, CAP = [-58, -56, 116, 68], CLAMP = [-240, 0, 332, 60];   // the glass's radius and the cap's and the clamp's pictures (left, top, size), in the painting's px (tools/rank_tube/metal.py: WIN)
+  const CASE = [-300, -178, 400, 186], HIGH = 172 / R, HALL = [1.15, 0.72], BIG = 1.15;   // the showcase's picture, from the foot of its plaque; how high it stands; the room under it (the cap flips open there) and over it, at most; and how much bigger than the clamp it is drawn where there is room for it
   const LID = 49.2, ROUND = 0.94, SIDE = 1.95, OVER = 2.8, UNDER = 1.95, PAST = 0.4;   // how high the cap stands over the glass (the painting's px); how deep the round bottom is; how far the canvas runs: to the right of the axis, over where the glass starts, past its bottom's middle, and past the screen's left edge
   const PIN = 29 / R, GRIP = 1.1, HINGE = [-1.16, -0.16], WIDE_OPEN = 1.92;   // where the cap's hinge is, and how far over it goes (rad); the middle of the clamp, which the flask swings on, and its lower edge
-  const FULL = 1.36, DRY = 0.30, MARKS = 20, FALL = 17;             // where the surface is when full (from the top) and when empty (past the round bottom's middle: there is always a little in it); the marks up its side; how fast a stream falls through it, a second
+  const FULL = 1.36, DRY = 0.30, MARKS = 20;                        // where the surface is when full (from the top) and when empty (past the round bottom's middle: there is always a little in it); the marks up its side
   const EYE = [583.6, 2024];                                        // the painting's camera: its horizon, and how far off things are (in the painting's px)
+  // What is poured falls as one stream, drawn by two canvases: in the air by js/ui/pour.js, and in here through the glass. So how it falls, how thick it is and how
+  // it looks is said once, for both (JS and GLSL side by side). j: {x, y} the lip it runs over (from the middle of the mouth); V, c: how it leaves it sideways, and how soon that is spent;
+  // v, g: how it falls; w: half its width; t: the clock, from when it starts to run; D: for how long it runs; l: how far it has come round the lip. An age a is how long ago a bit of it left the lip: it did so at t - a
+  const DRIPS = [[.050, .150], [.115, .125], [.205, .100]];         // the last drops off the lip: how long after the rest, and how big
+  const J = {
+    x: (j, a) => j.x - j.V * (a > 0 ? (1 - Math.exp(-j.c * a)) / j.c : a), y: (j, a) => j.y + (a > 0 ? j.v * a + j.g * a * a / 2 : 0), age: (j, y) => y <= j.y ? 0 : (Math.sqrt(j.v * j.v + 2 * j.g * (y - j.y)) - j.v) / j.g,
+    half(j, a) {                                                    // half its width: thinner the faster it falls, a fat drop at its head, drawn out to a thread at its end
+      const e = j.t - a, v = j.v + j.g * Math.max(a, 0) + j.V * Math.exp(-j.c * Math.max(a, 0)), ss = (p, q, x) => { const k = Math.min(1, Math.max(0, (x - p) / (q - p))); return k * k * (3 - 2 * k); }; if (e <= 0 || e >= j.D) return 0;
+      let h = j.w * (1 / Math.sqrt(1 + Math.max(a, 0) * 6) + .30 * Math.exp(-Math.max(a, 0) * 26)) * Math.sqrt((.42 + .58 * ss(0, .16, e)) * (1 - .80 * ss(j.D - .46, j.D, e))) * (1 + .42 * Math.exp(-((e / .020) ** 2)));
+      h *= 1 + Math.min(Math.max(a, 0) * 5, 1) * (.060 * Math.sin(e * 61) + .045 * Math.sin(e * 103 + 1.3)); const p = Math.min(1, e * v / (h * 1.5)), q = Math.min(1, (j.D - e) * v / (j.w * 9));
+      return h * Math.sqrt(p * (2 - p)) * Math.pow(q * (2 - q), .8);
+    }};
+  const LIQUID = `
+float sq(float v) { return v * v; }
+// the stream's skin. x: across it (-1..1), e: when this bit of it left the lip, s: half its width in pixels (a thread of it shows no finer lines than there are pixels for). Clear, coloured, round: dark where it turns away, the lamp on its left, and that lamp's light gathered inside it on the other side
+vec3 jet(float x, float e, float s, vec3 A, vec3 B, vec3 C) {
+  float z = sqrt(max(1.0 - x * x, 0.0)), n1 = noise(vec2(x * 0.9 + 2.0, e * 15.0)), n2 = noise(vec2(x * 1.9 - 4.0, e * 34.0 + 7.0)), b = x + ((n1 - 0.5) * 0.62 + (n2 - 0.5) * 0.26) * z;
+  vec3 c = mix(A, B, 0.30 + 0.70 * smoothstep(0.05, 0.72, z)); c = mix(c, A, 0.42 * exp(-sq((b + 0.08) / 0.17)) * z);
+  c = mix(c, C, 0.78 * exp(-sq((b - 0.40) / 0.20)) + 0.22 * smoothstep(0.58, 0.85, n2) * z);
+  float w = 0.7 / max(s, 0.5); c += vec3(0.94, 0.97, 1.0) * smoothstep(0.17 + w, 0.05, abs(b + 0.50)) * (0.50 + 0.60 * n1) * 0.17 / (0.17 + w * 0.7) + C * 0.34 * smoothstep(0.09 + w, 0.0, abs(x - 0.82)) * 0.09 / (0.09 + w * 0.7);
+  return min(c, 1.0); }
+// a drop of it. q: from its middle, 1 at its edge
+vec3 bead(vec2 q, vec3 A, vec3 B, vec3 C) { float d = length(q); vec3 c = mix(B, A, 0.75 * smoothstep(0.45, 1.0, d)); c = mix(c, C, 0.75 * smoothstep(0.75, 0.05, length(q - vec2(0.26, 0.36)))); return min(c + vec3(0.94, 0.97, 1.0) * smoothstep(0.36, 0.14, length(q + vec2(0.34, 0.38))), 1.0); }`;
   const VS = 'attribute vec2 aQ; uniform vec4 uBox; varying vec2 vP; void main() { vP = uBox.xy + vec2(aQ.x, 1.0 - aQ.y) * uBox.zw; gl_Position = vec4(aQ * 2.0 - 1.0, 0.0, 1.0); }';
   const FS = `
 precision highp float;
@@ -30,7 +56,8 @@ uniform vec2 uTurn;                    // how far the flask has swung in its cla
 uniform vec3 uA, uB, uC;               // the liquid: in its depths, its own colour, where it is brightest
 uniform vec2 uT;                       // how steeply the camera looks down, at y 0 and for each 1 down
 uniform vec4 uLid;                     // the cap, flipped open on its hinge at the left (cos, sin), how open it is (0..1), and the light out of the mouth
-uniform vec3 uRun;                     // what is being poured in: half its width, and from where down to where it falls
+uniform vec4 uJa, uJb;                 // what is being poured in (J, above): its lip and how it leaves it sideways (x, y, V, c), and how it falls, its clock and for how long it runs (v, g, t, D)
+uniform vec4 uHit;                     // half the stream's width; where it lands, how hard, and how much is foaming there
 uniform float uPx, uL, uLevel, uTilt, uStir, uTime, uFlash, uPic1;   // a pixel; the round bottom's middle; the surface, its slant and its chop; a flash; is the painting there?
 const float RI = 0.885, RB = ${ROUND.toFixed(3)};
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -38,8 +65,15 @@ float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * 
 float fbm(vec2 p) { return 0.55 * noise(p) + 0.29 * noise(p * 2.03 + 7.1) + 0.16 * noise(p * 4.1 + 3.7); }
 float line(float d, float w) { return clamp(0.5 + (w - abs(d)) / uPx, 0.0, 1.0); }
 float band(float x, float c, float w, float s) { return 1.0 - smoothstep(w, w + s, abs(x - c)); }
-// the liquid's surface at x, w away from you: how far down it is
-float top(float x, float w) { return uLevel + uTilt * x + 0.014 * sin(x * 3.1 + uTime * 1.7) + 0.012 * sin(w * 3.7 - uTime * 1.25 + x * 2.0) + uStir * (0.075 * sin(x * 5.2 + uTime * 8.0) + 0.05 * sin(w * 6.1 - uTime * 9.3 + x * 2.6)); }
+${LIQUID}
+float ss(float a, float b, float x) { float k = clamp((x - a) / (b - a), 0.0, 1.0); return k * k * (3.0 - 2.0 * k); }
+float jetY(float a) { return uJa.y + uJb.x * a + uJb.y * a * a * 0.5; }
+float jetX(float a) { return uJa.x - uJa.z * (1.0 - exp(-uJa.w * a)) / uJa.w; }
+float jetHalf(float a) { float e = uJb.z - a, v = uJb.x + uJb.y * a + uJa.z * exp(-uJa.w * a); if (e <= 0.0 || e >= uJb.w) return 0.0;
+  float h = uHit.x * (inversesqrt(1.0 + a * 6.0) + 0.30 * exp(-a * 26.0)) * sqrt((0.42 + 0.58 * ss(0.0, 0.16, e)) * (1.0 - 0.80 * ss(uJb.w - 0.46, uJb.w, e))) * (1.0 + 0.42 * exp(-sq(e / 0.020)));
+  h *= 1.0 + min(a * 5.0, 1.0) * (0.060 * sin(e * 61.0) + 0.045 * sin(e * 103.0 + 1.3)); float p = min(1.0, e * v / (h * 1.5)), q = min(1.0, (uJb.w - e) * v / (uHit.x * 9.0)); return h * sqrt(p * (2.0 - p)) * pow(q * (2.0 - q), 0.8); }
+// the liquid's surface at x, w away from you: how far down it is. (Pushed in where the stream lands, with rings running out from there)
+float top(float x, float w) { float d = length(vec2(x - uHit.y, w)); return uHit.z * (0.085 * exp(-d * d * 14.0) + 0.042 * sin(d * 11.0 - uTime * 24.0) * exp(-d * 1.1)) + uLevel + uTilt * x + 0.014 * sin(x * 3.1 + uTime * 1.7) + 0.012 * sin(w * 3.7 - uTime * 1.25 + x * 2.0) + uStir * (0.075 * sin(x * 5.2 + uTime * 8.0) + 0.05 * sin(w * 6.1 - uTime * 9.3 + x * 2.6)); }
 // bubbles: one to a cell of a grid that rises, some cells empty. x: their bright edge and glint; y: the dark inside
 vec2 bubbles(vec2 p, float n, float up, float seed, float many) {
   vec2 g = vec2(p.x, p.y + uTime * up) * n, c = floor(g), o = vec2(0.0); float h = hash(c + seed); if (h > many) return o;
@@ -80,18 +114,30 @@ void main() {
     vec2 b1 = bubbles(p + vec2(0.2, 0.0), 1.9, 0.34, 1.0, 0.46), b2 = bubbles(p * 1.0 + vec2(0.7, 0.3), 3.3, 0.52, 5.0, 0.36 + 0.5 * uStir), b3 = bubbles(p + 0.4, 5.6, 0.78, 8.0, 0.26 + 0.6 * uStir);
     float bf = smoothstep(0.0, 0.22, df) * smoothstep(0.05, 0.5, path);
     l = mix(l, l * 0.80 + uA * 0.12, bf * max(b1.y, b2.y)); l += (uC * 0.85 + 0.12) * bf * (b1.x * 0.80 + b2.x * 0.70 + b3.x * 0.55);
+    if (uHit.z + uHit.w > 0.0) {                                                                                      // ---- under where the stream lands: it goes on down, full of air, and that comes up again
+      float pd = p.y - uLevel, wide = 0.17 + 0.26 * max(pd, 0.0), pl = exp(-sq((p.x - uHit.y * exp(-max(pd, 0.0))) / wide)) * exp(-max(pd, 0.0) * 0.95) * smoothstep(0.0, 0.16, df) * max(uHit.z, uHit.w * 0.75), pn = fbm(vec2((p.x - uHit.y) * 3.0 + 3.0, p.y * 1.6 - uTime * 4.6));
+      l = mix(l, mix(uB, uC, 0.25 + 1.1 * pn), pl * (0.30 + 0.70 * smoothstep(0.34, 0.66, pn)));
+      vec2 b4 = bubbles(p + vec2(0.31, 0.13), 4.4, 1.15, 12.0, 0.85), b5 = bubbles(p + vec2(0.77, 0.43), 7.0, 1.7, 17.0, 0.80); float air = min(1.0, exp(-sq((p.x - uHit.y * 0.5) / (wide + 0.22))) * exp(-max(pd, 0.0) * 0.62) * uHit.w * 1.5) * smoothstep(0.02, 0.2, df);
+      l = mix(l, l * 0.82 + uA * 0.10, air * b4.y); l += (uC * 0.85 + 0.15) * air * (b4.x * 0.80 + b5.x * 0.40); }
     l *= pulse; l += uC * uFlash * 0.5;
     // its surface, seen from above: w is how far away this spot of it is
     float w = clamp((top(p.x, 0.0) - p.y) / t, -ci, ci), edge = length(vec2(p.x, w)) / RI;
     vec3 s = mix(uB * 0.72 + uA * 0.2, uC, 0.30 + 0.30 * smoothstep(0.55, 1.0, edge)) * (0.86 + 0.28 * noise(vec2(p.x * 3.0 + uTime * 0.6, w * 2.6 - uTime * 0.4)));
     s += vec3(0.75, 0.9, 1.0) * 0.34 * smoothstep(0.55, 0.05, length(vec2(p.x + 0.36, (w - 0.25) * 0.8)));
     s = s * pulse + uC * 0.6 * band(edge, 0.97, 0.015, 0.05);
+    if (uHit.z + uHit.w > 0.0) { float d = length(vec2(p.x - uHit.y, w)), ring = fract(uTime * 2.3), r2 = fract(uTime * 2.3 + 0.5);      // (foam round where the stream goes in, and rings running out)
+      s += (uC * 0.7 + 0.35) * (uHit.w * smoothstep(0.15, 0.0, abs(d - 0.27 - 0.05 * noise(vec2(atan(w, p.x - uHit.y) * 2.0, uTime * 9.0)))) * (0.5 + 0.5 * noise(vec2(p.x, w) * 9.0 + uTime * 5.0)) + uHit.z * 0.55 * ((1.0 - ring) * smoothstep(0.10, 0.0, abs(d - 0.24 - ring * 0.8)) + (1.0 - r2) * smoothstep(0.10, 0.0, abs(d - 0.24 - r2 * 0.8)))); }
     g = mix(g, s, open * in1);
-    if (uRun.x > 0.0) {                                                                                               // ---- the stream, down its middle into it
-      float at = min(uRun.z, uLevel + 0.05), hw = uRun.x * (1.0 + 0.10 * sin(p.y * 4.3 - uTime * 23.0) + 0.06 * sin(p.y * 9.1 - uTime * 37.0)), x = (p.x - 0.045 * sin(p.y * 1.7 - uTime * 6.0)) / hw, on = clamp((1.0 - abs(x)) * hw / uPx + 0.5, 0.0, 1.0) * smoothstep(uRun.y - 0.02, uRun.y + 0.10, p.y) * (1.0 - smoothstep(at - 0.06, at + 0.02, p.y)), z = sqrt(max(1.0 - x * x, 0.0));
-      g += uB * 0.42 * exp(-max(abs(p.x) - uRun.x, 0.0) * 4.5) * step(uRun.y, p.y) * step(p.y, at);                      // its light on the glass round it
-      vec3 q = mix(mix(uB, uA, 0.35), uB, z); q = mix(q, uC, 0.20 + 0.55 * noise(vec2(x * 2.0, p.y * 1.5 - uTime * 15.0)) * z); q += 0.75 * smoothstep(0.22, 0.02, abs(x + 0.42)); g = mix(g, min(q, 1.0), on);
-      float hit = step(uLevel - 0.05, uRun.z) * exp(-pow((p.y - uLevel) / 0.13, 2.0)), ring = fract(uTime * 2.6); g += (uC * 0.9 + 0.25) * hit * (exp(-p.x * p.x / 0.10) + 0.55 * (1.0 - ring) * smoothstep(0.16, 0.0, abs(abs(p.x) - 0.2 - ring * 0.6))); }
+    if (uHit.x > 0.0) {                                                                                               // ---- the stream, falling through the glass into it
+      float a0 = (sqrt(max(uJb.x * uJb.x + 2.0 * uJb.y * max(p.y - uJa.y, 0.0), 0.0)) - uJb.x) / uJb.y, e = uJb.z - a0, hw = max(jetHalf(a0), 0.0001), x = (p.x - jetX(a0)) / hw, z = sqrt(max(1.0 - x * x, 0.0)), foot = uLevel + 0.06 * uHit.z + hw * z * t;
+      float run = step(0.0, e) * step(e, uJb.w) * step(p.y, uLevel + 0.1), on = clamp((1.0 - abs(x)) * hw / uPx + 0.5, 0.0, 1.0) * min(1.0, hw / uPx) * clamp(0.5 + (foot - p.y) / uPx, 0.0, 1.0) * run;
+      g += uB * (0.34 * exp(-max(abs(p.x - jetX(a0)) - hw, 0.0) * 4.5) * run + 0.50 * uHit.z * exp(-abs(p.y - uLevel) * 3.2) * step(p.y, uLevel + 0.4));      // its light on the glass round it, and from where it lands
+      g = mix(g, jet(clamp(x, -1.0, 1.0), e, hw / uPx, uA, uB, uC), on * 0.95);
+      for (int i = 0; i < 3; i++) { vec2 k = i == 0 ? vec2(${DRIPS[0].join(', ')}) : i == 1 ? vec2(${DRIPS[1].join(', ')}) : vec2(${DRIPS[2].join(', ')}); float ad = uJb.z - uJb.w - k.x; if (ad > 0.0) { vec2 q = (p - vec2(jetX(ad), jetY(ad))) / vec2(k.y * 0.9, k.y * 1.2); g = mix(g, bead(q, uA, uB, uC), clamp((1.0 - length(q)) * k.y / uPx + 0.5, 0.0, 1.0) * step(p.y, uLevel + 0.05)); } }
+    }
+    if (uHit.w > 0.0) for (int i = 0; i < 6; i++) {                                                                   // ---- what splashes up, and falls back in
+      float f = float(i), u = uTime * (1.9 + 0.23 * f) + f * 0.37, k = fract(u), h1 = hash(vec2(floor(u), f + 3.0)), h2 = hash(vec2(f + 11.0, floor(u))), dr = 0.050 + 0.040 * h2; vec2 q = (p - vec2(uHit.y + (h1 - 0.5) * (0.5 + 0.9 * k), uLevel + 0.05 - (0.30 + 0.75 * h2) * 4.0 * k * (1.0 - k))) / dr;
+      g = mix(g, bead(q, uA, uB, uC), clamp((1.0 - length(q)) * dr / uPx + 0.5, 0.0, 1.0) * smoothstep(0.35, 0.8, uHit.w)); }
     g = mix(g, l, body * in1);
     g += (uC * 0.85 + 0.15) * in1 * (band(df, 0.012, 0.012, 0.03) * 0.95 + 0.45 * band(db, 0.0, 0.006, 0.022) * (1.0 - body)) * pulse;   // where it meets the glass, all round
     // ---- the thick glass round it, full of its light where it is wet
@@ -139,13 +185,14 @@ void main() {
   gl_FragColor = vec4(min(c, vec3(max(a, 0.0001))), a);
 }`;
 
-  let el = null, cv, btn, mk, num, G = null, loading = null, raf = 0, last = 0, t = 3, frames = 0, odd = false;
-  let here = false, gone = true, going = false, r = 22, L = 7, X0 = -3, cw = 0, ch = 0, map = null, far = -200; const timers = new Set();
+  let el = null, cv, btn, mk, num, box, kase, kn, K = null, held = null, G = null, loading = null, raf = 0, last = 0, t = 3, frames = 0, odd = false;
+  let here = false, gone = true, going = false, r = 22, cu = .5, L = 7, X0 = -3, cw = 0, ch = 0, map = null, far = -200; const timers = new Set();
   const spring = (k, c, x = 0) => ({x, v: 0, to: x, k, c}), go = (s, dt) => { s.v += (s.k * (s.to - s.x) - s.c * s.v) * dt; s.x += s.v * dt; };
   const M = {x: spring(80, 17), turn: spring(120, 3.4), size: spring(230, 15, 1), tilt: spring(150, 4.2), lid: spring(210, 15)};   // how far out the arm is (CSS px), how the flask hangs in the clamp, the size of it all; the liquid's slant; how open the cap is
-  const S = {level: 0, stir: 0, flash: 0, col: null, down: false, pour: 0, run: [0, 0, 0]};   // what it shows: how full (0..1), how choppy, a flash, its colour; is it being poured into, and the stream in it (its half width, from where down to where)
+  const S = {level: 0, stir: 0, flash: 0, col: null, down: false, pour: 0, jet: null, run: [0, 0, 0], hit: [0, 0, 0], wet: false};   // what it shows: how full (0..1), how choppy, a flash, its colour; is it being poured into, the stream (J) and what of it is in the glass (its half width, from where down to where), and where it lands, how hard, and how it foams there
   let next = null, size = 0, waiting = 0;                           // the reward it points at, and how big its bubble is; how many wait
   let shown = null, legs = [];                                      // the clearance and how far, as last shown; what it has still to do to get there: [{to, ms, col, flash}]
+  let said = '', lit = '';                                          // what the showcase says, and the size and the colour it was painted in. (K: its picture; held: the Chemical X it says while that is still being poured)
   const reduce = () => U.reduce(), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
   // ---------- its colour ----------
@@ -162,7 +209,7 @@ void main() {
     const [cap, clamp] = await Promise.all(['cap.webp?v=2', 'clamp.webp?v=1'].map(f => pic('media/ranktube/' + f))), gl = cv.getContext('webgl', {alpha: true, antialias: false, depth: false, premultipliedAlpha: true}); if (!gl) throw new Error('no WebGL');
     const p = gl.createProgram();
     for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
-    gl.linkProgram(p); gl.useProgram(p); const at = {}; for (const n of ['uBox', 'uPic', 'uCap', 'uClamp', 'uMap', 'uCapBox', 'uClampBox', 'uTurn', 'uA', 'uB', 'uC', 'uT', 'uPx', 'uL', 'uLevel', 'uTilt', 'uStir', 'uTime', 'uFlash', 'uPic1', 'uLid', 'uRun']) at[n] = gl.getUniformLocation(p, n);
+    gl.linkProgram(p); gl.useProgram(p); const at = {}; for (const n of ['uBox', 'uPic', 'uCap', 'uClamp', 'uMap', 'uCapBox', 'uClampBox', 'uTurn', 'uA', 'uB', 'uC', 'uT', 'uPx', 'uL', 'uLevel', 'uTilt', 'uStir', 'uTime', 'uFlash', 'uPic1', 'uLid', 'uJa', 'uJb', 'uHit']) at[n] = gl.getUniformLocation(p, n);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); const q = gl.getAttribLocation(p, 'aQ'); gl.enableVertexAttribArray(q); gl.vertexAttribPointer(q, 2, gl.FLOAT, false, 0, 0);
     const tex = i => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); for (const k of ['TEXTURE_WRAP_S', 'TEXTURE_WRAP_T']) gl.texParameteri(gl.TEXTURE_2D, gl[k], gl.CLAMP_TO_EDGE); for (const k of ['TEXTURE_MIN_FILTER', 'TEXTURE_MAG_FILTER']) gl.texParameteri(gl.TEXTURE_2D, gl[k], gl.LINEAR); };
     const put = im => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
@@ -185,20 +232,22 @@ void main() {
     gl.uniform4f(at.uBox, X0, -OVER, SIDE - X0, L + OVER + UNDER); const a = clamp(M.turn.x, -0.07, 0.07); gl.uniform2f(at.uTurn, Math.cos(a), Math.sin(a)); gl.uniform4f(at.uMap, ...map.v); gl.uniform1f(at.uPic1, map.on); gl.uniform2f(at.uT, ...map.t);
     gl.uniform3f(at.uA, ...mix(B, [0.02, 0.0, 0.10], 0.74)); gl.uniform3f(at.uB, ...B); gl.uniform3f(at.uC, ...mix(B, [1, 0.93, 1], 0.52));
     gl.uniform1f(at.uPx, (SIDE - X0) / cv.width); gl.uniform1f(at.uL, L); gl.uniform1f(at.uLevel, y); gl.uniform1f(at.uTilt, clamp(M.tilt.x, -0.42, 0.42)); gl.uniform1f(at.uStir, clamp(S.stir, 0, 1)); gl.uniform1f(at.uTime, t % 600); gl.uniform1f(at.uFlash, S.flash);
-    const o = clamp(M.lid.x, 0, 1.15), w = o * WIDE_OPEN; gl.uniform4f(at.uLid, Math.cos(w), Math.sin(w), clamp(o * 3, 0, 1), S.pour); gl.uniform3f(at.uRun, ...S.run);
+    const o = clamp(M.lid.x, 0, 1.15), w = o * WIDE_OPEN; gl.uniform4f(at.uLid, Math.cos(w), Math.sin(w), clamp(o * 3, 0, 1), S.pour); const j = S.jet; gl.uniform4f(at.uJa, ...j ? [j.x, j.y, j.V, j.c] : [0, 0, 0, 1]); gl.uniform4f(at.uJb, ...j ? [j.v, j.g, j.t, j.D] : [0, 1, 0, 0]); gl.uniform4f(at.uHit, j ? j.w : 0, S.hit[0], S.hit[1], S.hit[2]);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); frames++;
     el.style.transform = `translate3d(${M.x.x.toFixed(2)}px,0,0) scale(${M.size.x.toFixed(4)})`;
   }
 
   // ---------- how it moves ----------
+  const dry = () => { S.jet = null; S.run = [0, 0, 0]; S.hit = [0, 0, 0]; S.wet = false; };
   function move(dt) {
     t += dt; const v0 = M.x.v;
     M.turn.to = 0.007 * Math.sin(t * 0.9); M.size.to = S.down ? 0.97 : 1;
     for (const k of ['x', 'turn', 'size']) go(M[k], dt);
     const lv = M.lid.v; go(M.lid, dt); if (M.lid.x < 0) { M.lid.x = 0; M.lid.v = 0; if (lv < -2) { M.size.v += 0.7; M.turn.v += 0.16; } }      // (it shuts with a knock)
-    S.pour += ((S.on ? 1 : 0) - S.pour) * Math.min(1, dt * 12); const R0 = S.run, foot = deep(S.level) + 0.05;
-    if (S.on) { R0[1] = -0.1; R0[2] = Math.min(foot, R0[2] + dt * FALL); R0[0] += (0.25 - R0[0]) * Math.min(1, dt * 14); S.stir = Math.max(S.stir, R0[2] >= foot ? 0.62 : 0); M.tilt.v += (Math.sin(t * 9.1) + Math.sin(t * 14.3)) * dt * 1.6; }
-    else if (R0[0]) { R0[1] += dt * FALL; R0[0] = Math.max(0.05, R0[0] - dt * 0.5); if (R0[1] > foot) { R0[0] = R0[1] = R0[2] = 0; M.tilt.v += 0.7; } }
+    S.pour += ((S.on ? 1 : 0) - S.pour) * Math.min(1, dt * 12);
+    const lands = S.jet && S.run[0] > 0 && S.run[2] >= deep(S.level) - 0.01, [, hit, foam] = S.hit;                   // the stream is landing in it
+    S.hit[1] = Math.max(0, hit + ((lands ? Math.min(1, S.run[0] / 0.2) : 0) - hit) * Math.min(1, dt * 11) - (lands ? 0 : dt * 0.02)); S.hit[2] = Math.max(0, foam + ((lands ? 1 : 0) - foam) * Math.min(1, dt * (lands ? 9 : 2.6)) - (lands ? 0 : dt * 0.06));
+    if (lands) { S.stir = Math.max(S.stir, 0.34 * hit); M.tilt.v += (Math.sin(t * 9.1) + Math.sin(t * 14.3)) * dt * 0.9 * hit; if (!S.wet) { S.wet = true; M.tilt.v -= 1.1; M.size.v += 0.12; } } else if (S.wet) { S.wet = false; M.tilt.v += 0.8; }
     M.turn.v += (M.x.v - v0) / r * 0.022;                             // the arm moves, and the flask hangs back
     M.tilt.v += (M.x.v - v0) / r * 0.42; go(M.tilt, dt);              // pushed one way, the liquid piles up on the other side
     S.stir += (Math.min(Math.abs(M.tilt.v) * 0.10, 0.6) - S.stir) * Math.min(1, dt * 2.2); S.flash = Math.max(0, S.flash - dt * 1.6);
@@ -208,7 +257,7 @@ void main() {
     S.stir = Math.max(S.stir, 0.55 * Math.sin(Math.PI * k) * Math.min(1, Math.abs(g.to - g.from) * 5)); if (k >= 1) { legs.shift(); M.tilt.v += 0.5; if (!legs.length) point(); }
   }
   function step(dt) { const n = Math.max(1, Math.ceil(dt / 0.008)); for (let i = 0; i < n; i++) move(dt / n); }
-  const calm = () => !legs.length && !S.down && !S.on && !S.run[0] && S.pour < 0.01 && !M.lid.x && S.flash < 0.01 && S.stir < 0.08 && Math.abs(M.x.v) < 2 && Math.abs(M.size.x - 1) < 0.004;
+  const calm = () => !legs.length && !S.down && !S.on && !S.hit[2] && S.pour < 0.01 && !M.lid.x && S.flash < 0.01 && S.stir < 0.08 && Math.abs(M.x.v) < 2 && Math.abs(M.size.x - 1) < 0.004;
   const seen = () => here && !document.hidden && !U.$('shell').hidden && (U.$('pgHome').classList.contains('on') || U.$('pgHome').classList.contains('peek'));
   function frame(at) {
     raf = 0; if (!G || !seen()) return; raf = requestAnimationFrame(frame);
@@ -236,6 +285,23 @@ void main() {
   const sum = l => l.reduce((a, g) => a + g.ms, 0);
   function takes(d) { const a = now(d.from), b = now(d.to), l = way(a, b, a.k); return clamp(sum(l), l.length > 1 ? 2300 : 1150 + 4 * Math.min(d.to - d.from, 200), 3200); }   // how long it runs, ms
   function pour(ms) { const p = now(), was = shown || p; shown = p; legs = way(was, p, S.level); const k = ms / sum(legs); for (const g of legs) g.ms *= k; wake(); }
+
+  // ---------- the showcase ----------
+  const light = (p, q, k) => p.map((v, i) => Math.round((v + (q[i] - v) * k) * 255)).join();
+  function paint() {                                                // its picture, and over it its light in your clearance's colour; the arm goes on to the screen's edge, however far that is
+    if (!cw || !K) return; const B = now(held == null ? undefined : held).col, d = Math.min(devicePixelRatio || 1, 3), k = cu * d, W = Math.round((-X0 * r + (CASE[0] + CASE[2]) * cu) * d), H = Math.round(CASE[3] * k), key = [W, H, B].join(); if (key === lit) return; lit = key;
+    const c = kase.getContext('2d'), w = K.naturalWidth / 2, h = K.naturalHeight, x = W - CASE[2] * k; kase.width = W; kase.height = H; const o = document.createElement('canvas'); o.width = W; o.height = H; const g = o.getContext('2d');
+    for (const [t, sx] of [[c, 0], [g, w]]) { t.imageSmoothingQuality = 'high'; if (x > 0) t.drawImage(K, sx + 1, 0, 1, h, 0, 0, x + 1, H); t.drawImage(K, sx, 0, w, h, x, 0, CASE[2] * k, H); }
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = `rgb(${light(B, [1, 1, 1], .22)})`; g.fillRect(0, 0, W, H); c.globalCompositeOperation = 'lighter'; c.drawImage(o, 0, 0); o.width = o.height = 1;
+    box.style.setProperty('--lq', `rgb(${light(B, [1, 1, 1], .25)})`);
+  }
+  function tell() {                                                 // how much: as big as it goes, smaller past five figures
+    const v = U.fmt(held == null ? LFProgress.pro.rp : held); if (v !== said) { said = v; kn.textContent = v; kn.parentElement.setAttribute('aria-label', `Chemical X: ${v}. Your lab clearances`); kn.style.setProperty('--k', Math.min(1, 4.4 / (v.length - .55 * (v.match(/\D/g) || []).length)).toFixed(3)); } paint();
+  }
+  function amount(v) {                                              // so much of it so far, or (null) what you have
+    if (v === held) return; const up = v != null && held != null && v > held; held = v; if (!kn) return; tell();
+    if (up && !reduce() && !kn.getAnimations().length) kn.animate([{transform: 'none'}, {transform: 'scale(1.16)', offset: .35}, {transform: 'none'}], {duration: 190, easing: 'ease-out'});
+  }
 
   // ---------- the next reward ----------
   const picture = r => {                                            // what it is, as small as it goes: a clearance is the card it opens, or its robot
@@ -274,15 +340,14 @@ void main() {
   }
 
   // ---------- where it is ----------
-  // Down Home's left side, under the Bad Pass: the cap's top is where the neon rank frame's top once was (on the owner's word: level with
-  // your robot's face), and it stands where the middle of that was. WIDE, TALL: the frame's size, at most and at least; SHAPE: its shape
-  const RIGHT = 346, WIDE = [136, 240], SHAPE = 560 / 179, MARGIN = 10, FACE = [622, 690], SPACE = [12, 80], LONG = 8, GLASS = 35, THIN = [13.5, 33];   // (the painting's px, but for 136, 12, MARGIN and THIN, the screen's; LONG: the flask's height in radii; GLASS: its radius, THIN: at least and at most. Its size is these two)
-  function spot(g) {                  // g: HOMEBOT.geo(). In Home's px: the flask's middle, its top and bottom, its radius
+  // Down Home's left side: under the Bad Pass the showcase, then the flask, its cap with room to flip open; what is left over is under it, over
+  // FIGHT. Both stand where the middle of the neon rank frame once was. WIDE: that frame's size, at most and at least
+  const RIGHT = 346, WIDE = [136, 240], MARGIN = 10, LONG = 8, GLASS = 35, THIN = [13.5, 33];   // (the painting's px, but for 136, MARGIN and THIN, the screen's; LONG: the flask's height in radii; GLASS: its radius, THIN: at least and at most. The size of it all is these two)
+  function spot(g) {                  // g: HOMEBOT.geo(). In Home's px: the flask's middle, its top and bottom, its radius; and the showcase's top and foot
     const pg = U.$('pgHome'), f = pg.querySelector('.hbattle'), foot = U.pass && U.pass.foot(); if (!f || foot == null) return null;
-    const right = g.ox + RIGHT * g.s, w = Math.min(Math.max(WIDE[0], WIDE[1] * g.s), right - MARGIN), h = w / SHAPE, r = clamp(GLASS * g.s, ...THIN);
-    const floor = f.getBoundingClientRect().top - pg.getBoundingClientRect().top, gap = clamp((floor - foot - h - LONG * r) / 3, SPACE[0], SPACE[1] * g.s);
-    const top = clamp(foot + gap, g.oy + FACE[0] * g.s - h / 2, g.oy + FACE[1] * g.s - h / 2);
-    return {x: right - w / 2, top, bottom: Math.min(floor - SPACE[0], top + LONG * r), r};
+    const right = g.ox + RIGHT * g.s, w = Math.min(Math.max(WIDE[0], WIDE[1] * g.s), right - MARGIN), r = clamp(GLASS * g.s, ...THIN);
+    const floor = f.getBoundingClientRect().top - pg.getBoundingClientRect().top, big = clamp((floor - foot - LONG * r - 26) / (HIGH * r), 0.9, BIG), tall = HIGH * r * big, room = floor - foot - tall - LONG * r, over = clamp(room * 0.2, 4, HALL[1] * r), under = clamp(room * 0.3, 7, HALL[0] * r);
+    const high = foot + over, low = high + tall, top = low + under; return {x: right - w / 2, top, bottom: top + LONG * r, r, high, low, u: r / R * big};
   }
   function place() {
     const g = typeof HOMEBOT !== 'undefined' && HOMEBOT.geo ? HOMEBOT.geo() : null, c = g && spot(g); if (!c) return false;
@@ -292,26 +357,28 @@ void main() {
     Object.assign(el.style, {left: (-PAST * r).toFixed(2) + 'px', top: (top - OVER * r).toFixed(2) + 'px', width: cw.toFixed(2) + 'px', height: ch.toFixed(2) + 'px', transformOrigin: `${(PAST * r).toFixed(1)}px ${((OVER + PIN) * r).toFixed(1)}px`});
     const b = Math.max(1.35 * r, 23);                                  // (half the button's width: never too thin for a finger)
     Object.assign(btn.style, {left: (-X0 * r - b).toFixed(1) + 'px', right: (SIDE * r - b).toFixed(1) + 'px', top: ((OVER - 1.2) * r).toFixed(1) + 'px', bottom: ((UNDER - 1.2) * r).toFixed(1) + 'px'});
+    const u = cu = c.u, a = -X0 * r, fy = c.low - top + OVER * r, p = v => v.toFixed(2) + 'px';   // (the plaque's foot, and the flask's middle, in this element's px)
+    Object.assign(box.style, {left: 0, top: p(fy + CASE[1] * u), width: p(a + (CASE[0] + CASE[2]) * u), height: p(CASE[3] * u)}); box.style.setProperty('--u', u.toFixed(4) + 'px'); tell();
     behind(g, c.x, top); const y0 = (top - g.oy) / g.s; map.t = [Math.max((y0 - EYE[0]) / EYE[1], 0.02), r / g.s / EYE[1]];
     aim(); return true;
   }
   const after = (ms, f) => { const i = setTimeout(() => { timers.delete(i); f(); }, ms); timers.add(i); };
   const stop = () => { timers.forEach(clearTimeout); timers.clear(); };
-  const load = () => loading || (loading = Promise.all([renderer(), (i => i && i.decode ? i.decode().catch(() => {}) : 0)(document.getElementById('hmBg'))]).then(([g]) => { G = g; cv.hidden = false; el.querySelector('.rt-p')?.remove(); }).catch(e => { G = plain(); console.warn('Chemical X flask: ' + (e && e.message || 'its picture did not load')); }));
+  const load = () => loading || (loading = Promise.all([renderer(), pic('media/ranktube/case.webp?v=1').then(i => i.decode().catch(() => {}).then(() => { K = i; }), () => box.classList.add('bare')), (i => i && i.decode ? i.decode().catch(() => {}) : 0)(document.getElementById('hmBg'))]).then(([g]) => { G = g; cv.hidden = false; el.querySelector('.rt-p')?.remove(); }).catch(e => { G = plain(); console.warn('Chemical X flask: ' + (e && e.message || 'its picture did not load')); }));
   function plain() { cv.hidden = true; const i = U.el('<i class="rt-p" aria-hidden="true"></i>'); el.querySelector('.rt-p')?.remove(); cv.after(i); return {plain: i}; }      // (its glass can't be drawn here: a plain one, for the only way to what Chemical X gives you)
   function come() {
     if (here && !gone) return; if (!btn) return;
     if (!G) { load().then(() => { if (G) sync(); }); return; }
-    const turning = here; here = true; gone = going = false; stop(); el.hidden = false; btn.disabled = false;
+    const turning = here; here = true; gone = going = false; stop(); el.hidden = false; btn.disabled = kn.parentElement.disabled = false;
     if (!place()) { here = false; gone = true; el.hidden = true; return; }
-    if (!turning) { for (const k in M) { M[k].x = k === 'size' ? 1 : 0; M[k].v = 0; } S.down = S.on = false; S.stir = S.pour = 0; S.run = [0, 0, 0]; if (!reduce()) M.x.x = far; }
+    if (!turning) { for (const k in M) { M[k].x = k === 'size' ? 1 : 0; M[k].v = 0; } S.down = S.on = false; S.stir = S.pour = 0; dry(); if (!reduce()) M.x.x = far; }
     M.x.to = 0; M.x.k = 80; M.x.c = 17; fill(); draw(); wake();
   }
   function leave() {
-    if (!here || gone) return; gone = true; btn.disabled = true; stop(); if (reduce() || !seen()) return hide();
+    if (!here || gone) return; gone = true; btn.disabled = kn.parentElement.disabled = true; stop(); if (reduce() || !seen()) return hide();
     M.x.to = far * 1.6; M.x.k = 70; M.x.c = 6; after(800, () => { if (gone) hide(); }); wake();
   }
-  function hide() { stop(); here = false; gone = true; going = false; el.hidden = true; cancelAnimationFrame(raf); raf = 0; cv.width = cv.height = 1; cw = 0; S.on = false; S.pour = 0; S.run = [0, 0, 0]; M.lid.x = M.lid.v = M.lid.to = 0; if (legs.length) { const l = legs[legs.length - 1]; S.level = l.to; S.col = now().col; legs = []; point(); } }   // (its canvas's memory goes back)
+  function hide() { stop(); here = false; gone = true; going = false; el.hidden = true; cancelAnimationFrame(raf); raf = 0; cv.width = cv.height = kase.width = kase.height = 1; lit = ''; cw = 0; S.on = false; S.pour = 0; dry(); M.lid.x = M.lid.v = M.lid.to = 0; if (legs.length) { const l = legs[legs.length - 1]; S.level = l.to; S.col = now().col; legs = []; point(); } }   // (its canvas's memory goes back)
 
   // ---------- the button ----------
   const opens = () => U.exhibits.open();                            // the progression screen (js/ui/exhibits.js)
@@ -326,14 +393,14 @@ void main() {
     if (!el || !btn) return;
     if (U.$('shell').hidden || !LFProgress.tutorialDone() || U.$('hub').hidden) { if (here) hide(); return; }
     if (document.getElementById('mm') || U.station && U.station.busy) return leave();
+    tell();
     if (ready()) { come(); if (here && !gone) fill(); }
     wake();
   }
   function init() {
     const pg = U.$('pgHome'); if (!pg) return;
-    el = U.el('<div id="rankTube" hidden><canvas aria-hidden="true"></canvas><div class="rt-mk" aria-hidden="true" hidden><svg><path/><path/><path/></svg><span class="rt-b"></span></div><b class="rt-n" aria-hidden="true" hidden></b><button type="button"></button></div>'); pg.appendChild(el); cv = el.querySelector('canvas'); btn = el.querySelector('button'); mk = el.querySelector('.rt-mk'); num = el.querySelector('.rt-n'); count(waiting);
-    btn.addEventListener('click', open);
-    const down = v => () => { S.down = v; }; btn.addEventListener('pointerdown', down(true)); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(e, down(false));
+    el = U.el('<div id="rankTube" hidden><canvas aria-hidden="true"></canvas><div class="rt-mk" aria-hidden="true" hidden><svg><path/><path/><path/></svg><span class="rt-b"></span></div><b class="rt-n" aria-hidden="true" hidden></b><button type="button"></button><div class="rt-case"><canvas aria-hidden="true"></canvas><button type="button" class="rt-x"><b></b></button></div></div>'); pg.appendChild(el); cv = el.querySelector('canvas'); btn = el.querySelector('button'); mk = el.querySelector('.rt-mk'); num = el.querySelector('.rt-n'); box = el.querySelector('.rt-case'); kase = box.querySelector('canvas'); kn = box.querySelector('b'); kn.before(U.el(`<i aria-hidden="true">${U.ic('chemx')}</i>`)); tell(); count(waiting);
+    const down = v => () => { S.down = v; }; for (const b of [btn, kn.parentElement]) { b.addEventListener('click', open); b.addEventListener('pointerdown', down(true)); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(e, down(false)); }
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); G = null; loading = null; if (here) hide(); }); cv.addEventListener('webglcontextrestored', sync);
     new ResizeObserver(() => { if (here && place()) draw(); }).observe(pg);
     const eyes = new MutationObserver(sync);
@@ -341,12 +408,16 @@ void main() {
     new MutationObserver(l => { if (l.some(m => [...m.addedNodes, ...m.removedNodes].some(n => n.id === 'mm'))) sync(); }).observe(document.body, {childList: true});
     document.addEventListener('visibilitychange', wake); sync();
   }
-  return {init, refresh: sync, count, open, leave, pour, takes,
+  return {init, refresh: sync, count, amount, open, leave, pour, takes,
     mouth: () => here && !gone && cw && G && !G.plain ? {x: (-X0 - PAST) * r, y: parseFloat(el.style.top) + OVER * r, r} : null,   // where its mouth is, in Home's px
     settled: () => here && !gone && !!cw && !going && !legs.length && Math.abs(M.x.x) < 2 && Math.abs(M.x.v) < 30, color: () => S.col,
-    lid(v) { if (!cw && v) return; M.lid.to = v ? 1 : 0; M.lid.k = v ? 210 : 260; M.lid.c = v ? 13 : 18; wake(); }, stream(v) { if (!!v === !!S.on) return; S.on = !!v; if (v) S.run = [0.06, -0.1, -0.1]; wake(); },
+    lid(v) { if (!cw && v) return; el.classList.toggle('pours', !!v); M.lid.to = v ? 1 : 0; M.lid.k = v ? 210 : 260; M.lid.c = v ? 13 : 18; wake(); },
+    // what a barrel pours in, as it is now (J, above), in the glass's radii from the middle of its mouth; null once the last of it has landed. (S.run: what of it is in the glass)
+    stream(j) {
+      S.on = !!j && J.y(j, j.t) > 0; S.jet = j ? {...j} : null; const y = deep(S.level); if (!S.on) S.run = [0, 0, 0]; else { const a1 = J.age(j, y), a0 = Math.max(0, j.t - j.D), end = Math.min(a1, j.t); S.run = [J.half(j, Math.max(a0, end - .012)), Math.max(0, J.y(j, a0)), Math.min(y, J.y(j, Math.max(0, j.t)))]; if (a0 >= a1) S.run[0] = 0; S.hit[0] = J.x(j, a1); } wake();
+    }, jet: J, liquid: LIQUID, drips: DRIPS, depth: () => deep(S.level),
     moved() { if (here && place()) draw(); },
     // for the tests: what it is doing, and time stepped by hand
-    state: () => ({here, gone, ready: !!G, plain: !!(G && G.plain), shown: !!el && !el.hidden, running: !!raf, frames, level: S.level, color: S.col && S.col.slice(), legs: legs.length, lab: shown && shown.n, x: M.x.x, tilt: M.tilt.x, turn: M.turn.x, r, long: L, axis: -X0 * r, over: OVER, lid: M.lid.x, run: S.run.slice(), next: next && next.id, waiting, mark: next && cw ? (OVER + deep(high(next))) * r : null}),
+    state: () => ({here, gone, ready: !!G, plain: !!(G && G.plain), shown: !!el && !el.hidden, running: !!raf, frames, level: S.level, color: S.col && S.col.slice(), legs: legs.length, lab: shown && shown.n, x: M.x.x, tilt: M.tilt.x, turn: M.turn.x, r, long: L, axis: -X0 * r, over: OVER, lid: M.lid.x, run: S.run.slice(), hit: S.hit.slice(), next: next && next.id, waiting, mark: next && cw ? (OVER + deep(high(next))) * r : null}),
     step(dt) { step(dt); draw(); }, place, spot, set(o) { Object.assign(S, o); draw(); }, pause() { cancelAnimationFrame(raf); raf = -1; }, resume() { raf = 0; wake(); }};
 })());
