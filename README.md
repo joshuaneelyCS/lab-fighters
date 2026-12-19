@@ -252,7 +252,7 @@ Every construct has a rarity (the owner, 2026-12-18), and it decides the level t
 | Rarity | Starts at level | An upgrade gives | Frame | Worth | Constructs today |
 |---|---|---|---|---|---|
 | Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery |
-| Variant | 3 | 3 levels | green | 6 | Rubber Hand, Croaker |
+| Variant | 3 | 3 levels | blue | 6 | Rubber Hand, Croaker |
 | Prime | 7 | 5 levels | yellow | 25 | Laser Cannon, Gravity 8 Ball |
 | Hyper | 10 | 10 levels | pink | 100 | none yet |
 | Secret | 10 | 10 levels | purple | 100 | Construct X, not out yet: its numbers are Hyper's until the owner decides |
