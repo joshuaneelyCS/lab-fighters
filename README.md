@@ -253,8 +253,8 @@ Every construct has a rarity (the owner, 2026-12-18), and it decides the level t
 |---|---|---|---|---|---|
 | Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery |
 | Variant | 3 | 3 levels | green | 6 | Rubber Hand, Croaker |
-| Prime | 7 | 5 levels | yellow | 25 | Laser Cannon, Gravity 8 Ball |
-| Hyper | 10 | 10 levels | pink | 100 | none yet |
+| Prime | 7 | 5 levels | yellow | 25 | Laser Cannon |
+| Hyper | 10 | 10 levels | pink | 100 | Gravity 8 Ball |
 | Secret | 10 | 10 levels | purple | 100 | Construct X, not out yet: its numbers are Hyper's until the owner decides |
 
 **The card in that frame is the card, wherever it shows** (the owner, 2026-12-18): in the Lab and its preview, out of a case, crafted, in the Shop and its deals, in gifts, at your clearances and cooling down in a match. Never draw a construct's card any other way: `hexCard` in `index.html`, `cardIcon` (small) or `U.cdi` (`js/ui/common.js`). A blueprint or a locked card has no rarity colour yet; a crafted one takes it on as it is made. `node tests/card-everywhere.test.mjs` checks it.

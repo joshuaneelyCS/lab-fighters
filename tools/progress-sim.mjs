@@ -24,10 +24,10 @@ export function play(w, {win = 0.55, perDay = 8, rnd = Math.random, maxMatches =
   const have = k => { const n = R.atoms(k), need = cards[k].need; return inv.spare[k] + Math.min(...Object.keys(need).map(m => Math.floor(inv.mats[m] / (need[m] * n)))); };
   const open = () => { while (pro.cases.length) { const g = LFRewards.openCase(pro, inv, pro.cases[0].id, pro.labMax); got[g.case.tier]++; for (const k in g.cards) cardsOf[B.of(k).rarity] += g.cards[k]; } };
   const make = () => { for (const k of I.open(inv, pro.labMax)) { inv.own[k] = 1; for (const m in cards[k].need) inv.mats[m] -= cards[k].need[m]; } };   // (a blueprint and its atoms: made at once)
-  const buys = () => {                  // upgrades, the lowest card first; a player waits for the one they can nearly pay
+  const buys = () => {                  // upgrades, the one that leads to the lowest level first; a player saves up for it if they can't pay it yet (a Hyper's ten levels cost a lot at once)
     for (;;) {
       const ok = craft.filter(k => inv.own[k] && have(k) >= R.need(k, inv.lvl[k])).sort((a, b) => R.next(a, inv.lvl[a]) - R.next(b, inv.lvl[b]));
-      const k = ok.find(k => R.coins(k, inv.lvl[k]) <= pro.coins); if (!k) return ok.length;
+      const k = ok[0]; if (!k || R.coins(k, inv.lvl[k]) > pro.coins) return ok.length;
       const lv = inv.lvl[k], need = R.need(k, lv), own = Math.min(need, inv.spare[k]), n = R.atoms(k);
       pro.coins -= R.coins(k, lv); spent += R.coins(k, lv); inv.spare[k] -= own; for (const m in cards[k].need) inv.mats[m] -= cards[k].need[m] * n * (need - own);
       pro.xp += R.rp(k, lv); inv.lvl[k] = R.next(k, lv);
@@ -56,6 +56,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const avg = (lab, f) => { const a = runs.map(r => r.find(s => s.lab === lab)).filter(Boolean).map(f).filter(x => x != null); return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; }, f = (x, d = 1) => x == null ? '—' : x.toFixed(d);
   console.log(`${N} players, ${win * 100}% of matches won, ${perDay} a day`);
   console.table(w.LF_CONFIG.labs.map(l => ({clearance: l.n, matches: f(avg(l.n, s => s.matches), 0), level: f(avg(l.n, s => s.level)), health: f(avg(l.n, s => s.hp), 0),
-    ...Object.fromEntries(['Standard', 'Variant', 'Prime'].map(r => [r, f(avg(l.n, s => s.lv[r]))])), 'cases S/L/A': ['small', 'large', 'advanced'].map(t => f(avg(l.n, s => s.got[t]), 0)).join('/'),
-    'cards S/V/P': ['Standard', 'Variant', 'Prime'].map(r => f(avg(l.n, s => s.cards[r]), 0)).join('/'), credits: f(avg(l.n, s => s.coins), 0), 'a win pays': f(avg(l.n, s => s.win), 0), 'held by credits': f(100 * avg(l.n, s => s.short), 0) + '%'})));
+    ...Object.fromEntries(['Standard', 'Variant', 'Prime', 'Hyper'].map(r => [r, f(avg(l.n, s => s.lv[r]))])), 'cases S/L/A': ['small', 'large', 'advanced'].map(t => f(avg(l.n, s => s.got[t]), 0)).join('/'),
+    'cards S/V/P/H': ['Standard', 'Variant', 'Prime', 'Hyper'].map(r => f(avg(l.n, s => s.cards[r]), 0)).join('/'), credits: f(avg(l.n, s => s.coins), 0), 'a win pays': f(avg(l.n, s => s.win), 0), 'held by credits': f(100 * avg(l.n, s => s.short), 0) + '%'})));
 }

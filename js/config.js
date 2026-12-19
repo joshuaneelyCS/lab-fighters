@@ -86,8 +86,10 @@ window.LF_CONFIG = (() => {
   // what opens new ones, so no case holds or promises one, and a rarity you have nothing of yet is left out, in the odds too.
   // bucks: the rare chance (p) of some Platinum Credits, and how many [min, max].
   // The rarities rise together when, over all the cases, each construct gets 1 / worth of a Standard one's cards (its worth in RARITIES).
-  // Today that is 7 Standards to 2 Variants (worth 6) and 2 Primes (worth 25): 100 Standard cards to about 5 Variants and 1.2 Primes. They hold
-  // more than that of the rarer ones (10 and 4): those are what makes a case worth opening, and a construct that joins late catches up sooner.
+  // Today that is 7 Standards to 2 Variants (worth 6), a Prime (worth 25) and a Hyper (worth 100): 100 Standard cards to about 5 Variants, 0.6 Primes
+  // and 0.15 Hypers. They hold more than that of the rarer ones (10, 4 and 0.6): those are what makes a case worth opening, and a construct that joins
+  // late catches up sooner. (The Hyper's chances went up from 3, 10 and 35% as it got its first card, the Gravity 8 Ball, 2026-12-18: at those it
+  // stayed at the level it starts at until Clearance 9. Now its first upgrade comes around Clearance 8, when the rest are at 20 too.)
   // How this was set (2026-12-18, after Clash Royale: research in reports/): Platinum Credits spent on a case take you at least as far as the
   // same spent on credits and cards in the Market, at every stage; the toolbox about a quarter further. node tools/case-worth.mjs measures it.
   // Look at them again when a construct joins: node tools/progress-sim.mjs plays the whole climb and prints every card's level.
@@ -95,11 +97,11 @@ window.LF_CONFIG = (() => {
   // Each tier is its own case: small the briefcase, large the toolbox, advanced the crate (the biggest, with the most in it).
   const cases = {
     small: {name: 'Small Specimen Case', short: 'Small Case', coins: [60, 90], elements: [8, 12], bucks: {p: 0.08, n: [5, 10]}, tint: '#9fe8ff',
-      cards: {Standard: {n: [10, 14], kinds: 2}, Variant: {n: [1, 2]}, Prime: {p: 0.25, n: [1, 1]}, Hyper: {p: 0.03, n: [1, 1]}}},
+      cards: {Standard: {n: [10, 14], kinds: 2}, Variant: {n: [1, 2]}, Prime: {p: 0.25, n: [1, 1]}, Hyper: {p: 0.05, n: [1, 1]}}},
     large: {name: 'Large Specimen Case', short: 'Large Case', coins: [180, 270], elements: [20, 30], bucks: {p: 0.15, n: [10, 25]}, tint: '#ffd88a',
-      cards: {Standard: {n: [30, 40], kinds: 3}, Variant: {n: [2, 4]}, Prime: {n: [1, 2]}, Hyper: {p: 0.1, n: [1, 1]}}},
+      cards: {Standard: {n: [30, 40], kinds: 3}, Variant: {n: [2, 4]}, Prime: {n: [1, 2]}, Hyper: {p: 0.2, n: [1, 1]}}},
     advanced: {name: 'Advanced Specimen Case', short: 'Advanced Case', coins: [500, 700], elements: [60, 80], bucks: {p: 0.35, n: [20, 50]}, tint: '#d6b8ff',
-      cards: {Standard: {n: [90, 110], kinds: 4}, Variant: {n: [8, 11], kinds: 2}, Prime: {n: [4, 5]}, Hyper: {p: 0.35, n: [1, 1]}}}
+      cards: {Standard: {n: [90, 110], kinds: 4}, Variant: {n: [8, 11], kinds: 2}, Prime: {n: [4, 5]}, Hyper: {p: 0.6, n: [1, 1]}}}
   };
   const bundles = {elements: 20, big: 32, small: 10};         // element bundles: how many elements each holds (small: the daily gift's)
 
