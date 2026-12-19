@@ -84,8 +84,8 @@ const errs = [];
   const film = async (got, o = {}) => { await E(page, ([got, o]) => LFUI.H.reveal(got, Object.assign({ title: 'Briefcase', tier: 'small' }, o), () => { window.OUT = (window.OUT || 0) + 1; }), [got, o]); await page.waitForFunction(() => LF.kit.K.on && LF.kit.K.ready); await E(page, () => { const K = LF.kit.K; K.hold = true; for (let i = 0; i < 5000 && !K.shown; i++) LF.kit.step(1 / 30); LF.kit.step(1.5); }); await sleep(500); };
   await E(page, () => { LFUI.credits.can = () => false; LF.showScr('shop'); LFProgress.pro.bucks += 5; LFProgress.save(); });
   await film({ coins: 0, bucks: 5, cards: { laser: 2, ball: 12 }, mats: { H: 6, O: 4 }, bp: [] });
-  const spots = await E(page, () => [...document.querySelectorAll('#kitLoot .hx')].map(e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }));
-  await E(page, () => document.querySelector('#kitGo').click()); await up(page);
+  const spots = await E(page, () => { const at = [...document.querySelectorAll('#kitLoot .hx')].map(e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); document.querySelector('#kitGo').click(); return at; });      // (measured as it is pressed: they sway a little)
+  await up(page);
   const a = await E(page, () => { const C = LFUI.haul.cur; return { h: HL(), at: C.piles.filter(p => p.kind === 'card').map(p => [p.x, p.y]), bk: document.querySelector('#resbar [data-bucks] b').textContent, own: LFProgress.bucks() }; });
   check('Collect: cards and atoms go from where they stand to the Laboratory', a.h.kinds.map(k => k.join(':')).sort().join() === 'atom:H:6:6,atom:O:4:4,card:ball:12:12,card:laser:2:2' && a.h.to.lab === 'build' && a.at.length === 2 && a.at.every(p => spots.some(s => Math.hypot(s[0] - p[0], s[1] - p[1]) < 3)), [a, spots]);
   check('...and the Platinum Credits to their balance, which counts up as they land', a.own === 905 && a.bk === '900', a);
