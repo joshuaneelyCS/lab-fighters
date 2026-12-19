@@ -267,12 +267,12 @@ LFUI.add('station', (() => {
     const mover = A.mover(() => LFAvatar.place(HOMEBOT.rig(), 0, 0, HOMEBOT.geo().turn), {face: .1}); mover.go(null, 0);
     function move(id, long, at) {
       if ((B.mv && B.mv.id) === (id || null) && long !== true && !long || !id && !B.mv) return;
-      B.mv = id ? {id, till: long === true ? 1e9 : since + (long || 2), heard: at || 0, pull: 0} : null; mover.go(id, since, {at: at || 0});
+      B.mv = id ? {id, till: long === true ? 1e9 : since + (long || 2), heard: at || 0, pull: 0, says: still ? null : LFPresent.hear(id)} : null; mover.go(id, since, {at: at || 0});
     }
-    function feet() {                                         // it lands from a jump: its boots on the platform
+    function feet() {                                         // it lands from a jump: its boots on the platform (and what the move says, if it has a voice: the YUH's)
       const m = B.mv; if (!m) return; const a = mover.time(since);
       for (const l of A.landings(m.id, m.heard, a)) if (a - l.t < .1) H.play('land', {vol: cl(.45 + l.high * .055, 0, 1), rate: rnd(.95, 1.05)});
-      m.heard = a;
+      m.heard = a; if (m.says && leaving < 0) m.says(a);
     }
     const botPose = () => LFAvatar.place(mover.pose(since), 0, 0, -B.turn);
     // the dance kept on the song's beat (m: where that is): it starts where the song is, and then a hair faster or slower is all it takes,

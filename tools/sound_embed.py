@@ -82,6 +82,9 @@
 #   python3 tools/sound_embed.py source_assets/sounds/purchase.mp3 --name BUYSND --keep 2.4 --fade 0.5 --vol 0.6   # something bought: the price pressed, and it's yours
 #   python3 tools/sound_embed.py source_assets/sounds/credit-hits.wav --name CREDITHITS --keep 6.9 --fade 0.02 --vol 1   # credits falling into their pile: 23 hits in a
 #     row, all made out of the owner's one click by tools/credit_clicks.py, and cut apart again by js/ui/credits.js (which sets how loud each is)
+#   python3 tools/sound_embed.py source_assets/sounds/yuh-1.wav --name YUHSND1 --keep 0.56 --fade 0.18 --vol 0.92   # the YUH's two shouts, out of the owner's own
+#   python3 tools/sound_embed.py source_assets/sounds/yuh-2.wav --name YUHSND2 --keep 0.56 --fade 0.18 --vol 0.72   #    video of the dance (IMG_1368.MOV), with: ffmpeg -ss 4.455
+#     (then 5.455) -t 0.60 -i IMG_1368.MOV -map 0:a:0 -ac 1 -ar 44100 -af "highpass=f=95:p=2,afade=t=in:d=0.006,afade=t=out:st=0.38:d=0.22" yuh-1.wav (yuh-2.wav)
 #   a case opening, from the owner's Batch 12:17 (index.html: KSND has where each one's moment is, and which case plays what)
 #   python3 tools/sound_embed.py source_assets/sounds/case-chime.mp3 --name CASECHIME --keep 3.0 --fade 0.4 --vol 0.32   # the light coming up, for every case
 #   python3 tools/sound_embed.py source_assets/sounds/case-land-briefcase.wav --name CASEBRIEF --keep 0.56 --fade 0.1 --vol 1.1   # landing: the briefcase,
@@ -175,6 +178,7 @@ WHAT = {'TAPSND': "every swipe, and every tap that isn't on a button", 'FIGHTSND
         "COUNTTICK": "a reward's amount counting up, higher and higher; the owner's Count Tick", "RAREBUILD": "before a rare reward (a new card, a blueprint, Platinum Credits): the case strains again, until it lands; the end of the owner's Rare Reward Build Up Sound",
         "CASEDONE": "everything out of a case, back together; the owner's Chest Done",
         "CREDITHITS": "credits falling into their pile: 23 hits at one pitch, one after another, out of the owner's one click (tools/credit_clicks.py); js/ui/credits.js cuts them apart and picks",
+        "YUHSND1": "the YUH, as its right knee comes up (js/moves.js); a shout out of the owner's video of the dance, 18 December 2026", "YUHSND2": "the YUH, as its left knee comes up; the second shout of that video",
         "VSSND": "VS slamming down, with the knockout's impact under it; the owner's VS Sound"}
 
 LOOPTAIL = 0.15

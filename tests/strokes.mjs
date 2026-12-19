@@ -1,0 +1,56 @@
+// Made-up hands: every gesture as people really draw it (sizes, slants, wobbles, where they start, which way round, ends that don't meet),
+// sampled as a finger on a phone is. The same strokes every time (rng). Used by gravity-well.test.mjs (8s) and croaker.test.mjs (Cs and Us).
+// many(k, n): n strokes of shape k. The arena is 400 wide; each stroke is drawn round (200, 600)
+export function rng(seed) { let s = seed >>> 0; const r = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; r.u = (a, b) => a + (b - a) * r(); r.g = () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(6.2832 * r()); r.pick = a => a[Math.floor(r() * a.length)]; return r; }
+function smooth(ctrl, n = 400) {   // Catmull-Rom through control points
+  const P = [ctrl[0], ...ctrl, ctrl[ctrl.length - 1]], out = [], m = ctrl.length - 1;
+  for (let i = 0; i <= n; i++) { const u = i / n * m, k = Math.min(m - 1, Math.floor(u)), t = u - k, [a, b, c, d] = [P[k], P[k + 1], P[k + 2], P[k + 3]]; const f = j => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3); out.push([f(0), f(1)]); }
+  return out;
+}
+function hand(r, pts, w, h, tilt, wob = 1) {   // unit shape (0..1 both ways) to a drawn one: sized, tilted, wobbled, sampled
+  const ca = Math.cos(tilt), sa = Math.sin(tilt), f1 = r.u(1, 3), f2 = r.u(1, 3), p1 = r.u(0, 6.28), p2 = r.u(0, 6.28), A = wob * 0.018 * Math.max(w, h) * r.u(0, 1.6), rev = r() < 0.15;
+  let q = pts.map(([x, y], i) => { const t = i / pts.length, X = (x - 0.5) * w + A * Math.sin(6.28 * f1 * t + p1), Y = (y - 0.5) * h + A * Math.sin(6.28 * f2 * t + p2); return [200 + X * ca - Y * sa, 600 + X * sa + Y * ca]; });
+  const step = r.u(3, 13), out = [q[0]]; let acc = 0;
+  for (let i = 1; i < q.length; i++) { acc += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]); if (acc >= step) { out.push(q[i]); acc = 0; } }
+  out.push(q[q.length - 1]);
+  if (r() < 0.25) out.push([out[out.length - 1][0] + r.g() * 2, out[out.length - 1][1] + r.g() * 2]);
+  return out.map(([x, y]) => ({x: x + r.g() * 0.5, y: y + r.g() * 0.5}));
+}
+const part = (p, a, b) => p.slice(Math.floor(p.length * a), Math.max(Math.floor(p.length * a) + 2, Math.ceil(p.length * b)));
+export const SHAPES = {
+  eight(r, mess = 1) {
+    const style = r.pick(['S', 'S', 'S', 'mid', 'side', 'sharp', 'inf']), up = r.u(0.7, 1.05), lo = r.u(0.85, 1.15), m = r.u(0.4, 0.56), over = mess * r.u(-0.16, 0.06);
+    let c;
+    if (style === 'mid') c = [[.5, m], [.5 + .4 * up, m * .5], [.5, 0], [.5 - .4 * up, m * .5], [.5, m], [.5 + .48 * lo, (1 + m) / 2], [.5, 1], [.5 - .48 * lo, (1 + m) / 2], [.5, m]];
+    else if (style === 'side') c = [[.5 + .4 * up, m * .5], [.5, 0], [.5 - .4 * up, m * .5], [.5, m], [.5 + .48 * lo, (1 + m) / 2], [.5, 1], [.5 - .48 * lo, (1 + m) / 2], [.5, m], [.5 + .4 * up, m * .5]];
+    else if (style === 'sharp') c = [[.5 + .42 * up, .06], [.5, 0], [.5 - .4 * up, m * .45], [.5, m], [.5 + .48 * lo, (1 + m) / 2], [.5, 1], [.5 - .46 * lo, .84], [.5, m + .02], [.5 + .42 * up, .08]];
+    else c = [[.5 + .3 * up, .04], [.5, 0], [.5 - .4 * up, m * .5], [.5, m], [.5 + .48 * lo, (1 + m) / 2], [.5, 1], [.5 - .48 * lo, (1 + m) / 2], [.5, m], [.5 + .4 * up, m * .5], [.5 + .25 * up, .03]];
+    let p = smooth(c); if (over < 0) p = part(p, 0, 1 + over); if (r() < 0.3) p = part(p, r.u(0, 0.06) * mess, 1);
+    if (r() < 0.5) p = p.map(([x, y]) => [1 - x, y]); if (r() < 0.25) p = p.map(([x, y]) => [x, 1 - y]);
+    if (r() < 0.12) p = p.slice().reverse();
+    const h = r.u(70, 330), w = h * r.u(0.32, 0.8), t = style === 'inf' ? Math.PI / 2 + r.g() * 0.15 : r.g() * 0.2;
+    return hand(r, p, w, h, t, 1 + 0.6 * mess);
+  },
+  cee(r) {   // a C: from the top, round to the left, to the bottom; its jaws at odd places
+    const a0 = r.u(-125, -25), a1 = r.u(5, 85), n = 120, flat = r.u(0.85, 1.15), p = [];
+    for (let i = 0; i <= n; i++) { const a = (a0 - (a0 + 360 - a1) * i / n) * Math.PI / 180; p.push([.5 + .5 * flat * Math.cos(a), .5 + .5 * Math.sin(a)]); }
+    let q = p; if (r() < 0.3) q = q.map(([x, y]) => [1 - x, y]); if (r() < 0.2) q = q.slice().reverse();
+    const h = r.u(60, 240); return hand(r, q, h * r.u(0.6, 1.05), h, r.g() * 0.12);
+  },
+  you(r) {   // a U: down, round, up; arms straight, flared or curled in, one shorter
+    const l = r.u(0, .28), rr = r.u(0, .28), fl = r.u(-.1, .12), d = r.u(.25, .5), c = [[0 - fl, l], [.0, .5], [.12, 1 - d * .35], [.5, 1], [.88, 1 - d * .35], [1, .5], [1 + fl, rr]];
+    let q = smooth(c); if (r() < 0.35) q = q.slice().reverse();
+    const h = r.u(50, 220); return hand(r, q, h * r.u(0.55, 1.5), h, r.g() * 0.12);
+  },
+  oh(r) { const a0 = r.u(0, 360), full = r.u(335, 400), s = r() < .5 ? 1 : -1, p = []; for (let i = 0; i <= 140; i++) { const a = (a0 + s * full * i / 140) * Math.PI / 180, k = 1 + (i / 140 - .5) * r.u(-.08, .08); p.push([.5 + .5 * k * Math.cos(a), .5 + .5 * k * Math.sin(a)]); } const h = r.u(50, 230); return hand(r, p, h * r.u(.7, 1.25), h, 0); },
+  hat(r) { const k = r.u(.3, .7); const line = (a, b, n) => Array.from({length: n}, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); let p = r() < .5 ? [...line([0, 1], [k, 0], 60), ...line([k, 0], [1, r.u(.75, 1.2)], 60), [1, 1]] : smooth([[0, 1], [k * .6, .35], [k, 0], [k + (1 - k) * .4, .35], [1, r.u(.8, 1.15)]]); if (r() < .4) p = p.slice().reverse(); const w = r.u(50, 220); return hand(r, p, w, w * r.u(.5, 1.5), r.g() * .15); },
+  em(r) { let p = smooth([[0, 1], [.14, .3], [.25, r.u(0, .12)], [.38, .35], [.5, r.u(.5, .95)], [.62, .35], [.75, r.u(0, .12)], [.87, .3], [1, 1]]); if (r() < .4) p = p.slice().reverse(); const w = r.u(80, 240); return hand(r, p, w, w * r.u(.5, 1), r.g() * .1); },
+  dub(r) { return SHAPES.em(r).map(q => ({x: q.x, y: 1200 - q.y})); },
+  bolt(r) { const j = r.u(.45, .58), c = [[r.u(.55, .8), 0], [r.u(.08, .25), j], [r.u(.72, .95), j - r.u(-.03, .1)], [r.u(.15, .4), 1]], line = (a, b, n) => Array.from({length: n}, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); let p = [...line(c[0], c[1], 60), ...line(c[1], c[2], 40), ...line(c[2], c[3], 60), c[3]]; if (r() < .4) p = p.map(([x, y]) => [1 - x, y]); if (r() < .25) p = p.slice().reverse(); const h = r.u(80, 240); return hand(r, p, h * r.u(.4, .75), h, r.g() * .06, .5); },
+  ell(r) { const line = (a, b, n) => Array.from({length: n}, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); let p = [...line([0, 0], [0, 1], 60), ...line([0, 1], [1, 1], 60), [1, 1]]; if (r() < .3) p = p.map(([x, y]) => [1 - x, y]); if (r() < .3) p = p.slice().reverse(); const h = r.u(70, 220); return hand(r, p, h * r.u(.45, 1.1), h, r.g() * .08, .5); },
+  swipe(r) { const b = r.u(-.1, .1); let p = smooth([[0, .5], [.5, .5 + b], [1, .5]]); if (r() < .5) p = p.slice().reverse(); const w = r.u(60, 260); return hand(r, p, w, w, r.g() * .12, .6); },
+  ess(r) { let p = smooth([[.95, .12], [.5, 0], [.06, .24], [.5, .5], [.95, .76], [.5, 1], [.05, .88]]); if (r() < .4) p = p.map(([x, y]) => [1 - x, y]); const h = r.u(70, 240); return hand(r, p, h * r.u(.5, .8), h, r.g() * .12); },
+  zed(r) { const line = (a, b, n) => Array.from({length: n}, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); let p = [...line([0, 0], [1, 0], 50), ...line([1, 0], [0, 1], 70), ...line([0, 1], [1, 1], 50), [1, 1]]; const h = r.u(70, 220); return hand(r, p, h * r.u(.6, 1), h, r.g() * .1); }
+};
+export const WANT = {eight: 'well', cee: 'frog', you: 'hand', oh: 'ball', hat: 'spear', em: 'mirror', dub: 'bear', bolt: 'battery', ell: 'laser', swipe: 'wall', ess: null, zed: null};
+export const many = (k, n, seed = 77) => { const r = rng(seed); return Array.from({ length: n }, () => SHAPES[k](r)); };

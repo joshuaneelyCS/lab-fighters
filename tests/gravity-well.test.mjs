@@ -1,11 +1,12 @@
-// Headless checks for the Gravity 8 Ball: its figure 8 (and nothing else read as one), its life (it waits, is rolled, pulls while it rolls
-// and where it stops, implodes), its pull (a force: momentum kept, nothing trapped, overlapping fields capped, gone at once when it goes),
-// what it does to every construct (stars and bombs bend, crawlers are pulled off and steer back, bears drift, what stands is dragged along,
-// a beam destroys it), exploits, the bot playing it, the Lab's card, and a live duel. Chrome headless shell, no windows.
+// Headless checks for the Gravity 8 Ball: its figure 8 (however sloppy, and nothing else read as one), its life (it pulls from the moment it is
+// drawn, can be rolled, implodes), its pull (everything near it ends up in one clump round it, overlapping fields capped, gone at once when it
+// goes, and what it caught goes on as it was), what it does to every construct, exploits, the bot playing it, the Lab's card, a live duel, its
+// light, and its sound (only while it rolls). Chrome headless shell, no windows.
 // Usage: node tests/gravity-well.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=1,3 runs just those sections)
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
 import { levelOne } from './level-one.mjs';
+import { many, WANT } from './strokes.mjs';
 import path from 'path';
 import os from 'os';
 import fs from 'fs';
@@ -19,7 +20,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 let pass = 0, fail = 0;
 const ONLY = (process.env.ONLY || '').split(',').filter(Boolean).map(Number), want = n => !ONLY.length || ONLY.includes(n);
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
-const browser = await chromium.launch({ executablePath: EXE, headless: true });
+const browser = await chromium.launch({ executablePath: process.env.CHROME_SHELL || EXE, headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'well'];
@@ -38,7 +39,7 @@ const FAKE_PEER = () => {
 };
 const PEERS = {}, LINKED = new Map();
 
-async function open(ob, { viewport = { width: 390, height: 844 }, query = '', peer = false } = {}) {
+async function open(ob, { viewport = { width: 390, height: 844 }, query = '', peer = false, muted = true } = {}) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: 2, isMobile: viewport.width < 700, hasTouch: true });
   await context.addInitScript(levelOne);
   await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());   // offline: no web fonts, no PeerJS
@@ -60,7 +61,7 @@ async function open(ob, { viewport = { width: 390, height: 844 }, query = '', pe
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
-  if (ob !== undefined) await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); if (s) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob: s, sv: 2, pro: s.step === 'done' ? { tutorial: true, tutorialPaid: true, labMax: 1, coins: 5000, claimed: { lab1: 1 } } : undefined })); else localStorage.removeItem('labfighters'); } }, ob);
+  if (ob !== undefined) await page.addInitScript(([s, muted]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); if (s) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted, name: '', ob: s, sv: 2, pro: s.step === 'done' ? { tutorial: true, tutorialPaid: true, labMax: 1, coins: 5000, claimed: { lab1: 1 } } : undefined })); else localStorage.removeItem('labfighters'); } }, [ob, muted]);
   await page.goto(pathToFileURL(FILE).href + query);
   await page.waitForFunction(() => window.LF && window.LF.G);
   await sleep(250);
@@ -115,7 +116,7 @@ if (want(1)) {
     for (let i = 0; i < 60; i++) { const s = (0.12 + 0.18 * (i % 7) / 6) * W; eights.push(read(at(LF.botEight(s), 200, 400), i % 2 ? 'p' : 'b')); }
     const P = LF.parts, kinds = { ball: () => LF.botO(0.14 * W), bear: () => LF.botW(0.145 * W), mirror: () => LF.botM(0.145 * W), hand: () => LF.botU(0.14 * W), laser: () => LF.botL(0.14 * W), battery: () => P.botBolt(0.11 * W), spear: () => P.botSpear(0, 0, 0.13 * W), wall: () => P.botSwipe(0.3 * W) };
     for (const [k, f] of Object.entries(kinds)) { others[k] = []; for (let i = 0; i < 30; i++) { const st = at(f(), 200, 400); others[k].push(st.length === 1 ? read(st, 'b') : st.map(q => LF.gesture(q.pts, 'b').card || 'x').join('+')); } }
-    const tiny = read(at(LF.botEight(0.02 * W), 200, 400), 'p'), huge = read(at(LF.botEight(0.9 * W), 200, 400), 'p');
+    const tiny = read(at(LF.botEight(0.02 * W), 200, 400), 'p'), huge = read(at(LF.botEight(1.3 * W), 200, 400), 'p');
     return { eights, others, tiny, huge };
   });
   const bad8 = r.eights.filter(c => c !== 'well');
@@ -123,6 +124,10 @@ if (want(1)) {
   const wrong = Object.entries(r.others).map(([k, a]) => [k, a.filter(c => c === 'well').length]).filter(([, n]) => n);
   check('no O, W, M, U, L, bolt, ^ or swipe is ever read as an 8', wrong.length === 0, wrong);
   check('...and they still read as themselves', ['ball', 'bear', 'mirror', 'hand', 'laser', 'battery'].every(k => r.others[k].filter(c => c === k).length >= 27), Object.fromEntries(Object.entries(r.others).map(([k, a]) => [k, a.filter(c => c === k).length])));
+  const seen = await E(t.page, list => list.map(([k, strokes]) => [k, strokes.map(p => { const g = LF.gesture(p, 'p'); return g.card || g.bad || 'none'; })]), ['eight', ...Object.keys(WANT).filter(k => k !== 'eight')].map(k => [k, many(k, k === 'eight' ? 600 : 300)]));
+  const share = Object.fromEntries(seen.map(([k, a]) => [k, +(a.filter(c => c === 'well').length / a.length).toFixed(3)]));
+  check('600 hurried 8s by hand (ends that don\'t meet, lopsided, slanted, thin, small and tall): 98 in 100 or more are an 8 Ball', share.eight >= 0.98, share.eight);
+  check('...and no other shape drawn by hand is, not even an S or a Z', Object.entries(share).every(([k, v]) => k === 'eight' || v <= 0.004), share);
   check('a tiny 8 is nothing; a huge one is "Too big"', r.tiny !== 'well' && r.huge === 'Too big', { tiny: r.tiny, huge: r.huge });
   check('no page errors (figure 8)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
@@ -133,13 +138,13 @@ if (want(2)) {
   const t = await open(OWNED());
   await setup(t);
   const a = await E(t.page, () => {
-    const K = LF.CARDS.well, w = T8.well('p', 200, LF.H * 0.75), idle = { st: w.st, on: LF.wellOn(w), pull: LF.wellPull(w.x + 30, w.y)[0] };
-    LF.step(K.pLife - 0.2); const still = LF.G.wells.includes(w);
-    LF.step(0.4); const gone = T8.logs('wellgone').map(e => e.how);
-    return { idle, still, gone, left: LF.G.wells.length };
+    const K = LF.CARDS.well, G = LF.G, w = T8.well('p', 200, LF.H * 0.75); LF.step(0.1); const early = LF.wellOn(w); LF.step(0.2);
+    const on = { st: w.st, on: LF.wellOn(w), pull: LF.wellPull(w.x + 30, w.y)[0], tl: w.tl };
+    LF.step(K.life - 0.5); const still = G.wells.includes(w);
+    LF.step(0.4); return { early, on, still, gone: T8.logs('wellgone').map(e => e.how), left: G.wells.length, life: K.life };
   });
-  check('drawn, it waits and pulls nothing', a.idle.st === 'idle' && a.idle.on === 0 && a.idle.pull === 0, a.idle);
-  check(`never rolled, it fizzles out after its ${'wait'} (a short one)`, a.still && a.gone.join() === 'fizzle' && a.left === 0, a);
+  check('it pulls from the moment it is drawn: some of it within a tenth of a second, all of it within a third', a.early > 0.2 && a.on.st === 'idle' && a.on.on === 1 && a.on.pull < -100, a);
+  check('never rolled, it pulls where it is for its whole life, then implodes', a.still && a.gone.join() === 'out' && a.left === 0 && a.life === 7, a);
   await setup(t);
   const b = await E(t.page, () => {
     const K = LF.CARDS.well, H = LF.H, w = T8.well('p', 200, H * 0.8), y0 = w.y;
@@ -155,11 +160,21 @@ if (want(2)) {
     const g = T8.logs('wellgone');
     return { D: K.roll1 * H, seen, gone: g.map(e => [e.how, e.t]), left: LF.G.wells.length, life: K.life, after: LF.wellPull(200, H * 0.4) };
   });
-  check('rolled, it pulls while still rolling', b.seen.rollOn > 0.9, b.seen);
+  check('rolled, it pulls as it rolls', b.seen.rollOn > 0.9, b.seen);
   check('...rolls as far as the flick said, then sits there', b.seen.rest && Math.abs(b.seen.rest.went - b.D) < 0.06 * b.D, { D: b.D, rest: b.seen.rest });
   check('...and implodes when its life is up, its pull gone everywhere', b.gone.length === 1 && b.gone[0][0] === 'out' && Math.abs(b.gone[0][1] - b.life) < 0.05 && b.left === 0 && b.after[0] === 0 && b.after[1] === 0, b);
   await setup(t);
   const c = await E(t.page, () => { const K = LF.CARDS.well, H = LF.H; T8.well('p', 200, H * 0.8); LF.roll('p', 0, -1, 50 * H); T8.well('p', 120, H * 0.8); LF.roll('p', 0, -1, 0); return T8.logs('roll').map(e => +(e.dist / H).toFixed(3)).concat([K.roll0, K.roll1]); });
+  await setup(t);
+  const late = await E(t.page, () => { const K = LF.CARDS.well, G = LF.G, w = T8.well('p', 200, LF.H * 0.8); LF.step(3); LF.roll('p', 0, -1, 0.2 * LF.H); LF.step(K.life - 3.2); const a = G.wells.includes(w); LF.step(0.4); return [a, G.wells.includes(w)]; });
+  check('its one life runs from being set down, flicked early or late', late[0] && !late[1], late);
+  await setup(t);
+  const out = await E(t.page, () => {
+    const G = LF.G, H = LF.H; T8.free(); LF.castWall('p', 'wall', 200, H * 0.66); T8.free(); LF.battery('p', 160, H * 0.78); LF.step(1.2); const w = T8.well('p', 200, H * 0.75); LF.step(1.8);
+    const at = () => [G.p.walls[0], G.cells[0]].map(o => Math.round(Math.hypot((o.x1 == null ? o.x : (o.x1 + o.x2) / 2) - w.x, o.y - w.y))), y0 = w.y, near = at(); LF.roll('p', 0, -1, 0.2 * H); LF.step(1.5);
+    return { near, went: (y0 - w.y) / H, bumps: T8.logs('wellbump').length };
+  });
+  check('flicked out of what it has gathered, it isn\'t held back by it: it rolls all the way', out.near.every(v => v < 32) && Math.abs(out.went - 0.2) < 0.01 && out.bumps === 0, out);
   check('no flick rolls it further than its longest roll, or less than its shortest', c[0] === c[3] && c[1] === c[2], c);
   check('no page errors (life)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
@@ -190,42 +205,34 @@ if (want(3)) {
   await t.context.close();
 }
 
-// ---------- 4. stars: bent, never trapped, momentum kept, and the 8 Ball takes their hits ----------
+// ---------- 4. stars: caught and held close in, let go as it implodes; one thrown straight at it hits it ----------
 if (want(4)) {
   const t = await open(OWNED());
   await setup(t);
   const r = await E(t.page, () => {
     const K = LF.CARDS.well, H = LF.H, G = LF.G;
     const fly = (d, until) => { const tr = []; let n = 0; while (G.shots.includes(d) && n < 60 * 8 && !until(d)) { LF.step(1 / 60, 60); n++; tr.push([d.x, d.y, Math.hypot(d.vx, d.vy)]); } return tr; };
-    // a star of yours past your own 8 Ball: it bends toward it, passes over it, and leaves at the speed it came
-    const w = T8.open('p', 200, H * 0.5), d = T8.star('p', 150, H * 0.85, 0, -1), v0 = Math.hypot(d.vx, d.vy);
-    const tr = fly(d, q => q.y < H * 0.15);
-    const vs = tr.map(p => p[2] / v0), bent = Math.max(...tr.map(p => p[0])) - 150, hit = T8.logs('wellhit').length;
-    const after = tr.slice(-20), straight = after.every((p, i) => !i || Math.abs((p[0] - after[i - 1][0]) - (after[1][0] - after[0][0])) < 0.05);
-    // the singularity goes mid-pull: the star keeps exactly the way it was going
-    G.shots = []; G.wells = []; const w2 = T8.open('p', 200, H * 0.5), d2 = T8.star('p', 160, H * 0.75, 0, -1);
-    fly(d2, q => q.y < H * 0.55);
-    const vb = [d2.vx, d2.vy]; w2.t = K.life - 1e-4; LF.step(1 / 60, 60); const gone = !G.wells.includes(w2), va = [d2.vx, d2.vy];
-    LF.step(0.3); const vc = [d2.vx, d2.vy];
-    // nothing orbits: a star sent round it at its slowest, where it pulls hardest, gets away
-    G.shots = []; G.wells = []; const w3 = T8.open('p', 200, H * 0.5), d3 = T8.star('p', 200 + w3.R * 0.3, H * 0.5, 0, -1);
-    const sp = Math.hypot(d3.vx, d3.vy) * K.slack; d3.vx = 0; d3.vy = -sp;
-    let inside = 0, n = 0; while (G.shots.includes(d3) && n < 60 * 4.5) { LF.step(1 / 60, 60); n++; if (Math.hypot(d3.x - w3.x, d3.y - w3.y) < w3.R) inside += 1 / 60; else break; }
-    const free3 = !G.shots.includes(d3) || Math.hypot(d3.x - w3.x, d3.y - w3.y) >= w3.R;
+    // stars past it, near and far, either side's: every one ends up going round close to the ball, harming nothing, until it implodes; then each flies on the way it was going
+    const held = [];
+    for (const s of ['p', 'b']) for (const off of [-85, -50, -25, 30, 60, 90]) {
+      G.shots = []; G.wells = []; const n0 = G.log.length, w = T8.open('p', 200, H * 0.5), dir = s === 'p' ? -1 : 1, d = T8.star(s, 200 + off, H * (0.5 - dir * 0.2), 0, dir), v0 = Math.hypot(d.vx, d.vy);
+      let lo = 9, hi = 0; const step = t => { for (let i = 0; i < t * 60; i++) { LF.step(1 / 60, 60); const v = Math.hypot(d.vx, d.vy) / v0; lo = Math.min(lo, v); hi = Math.max(hi, v); } };
+      step(3.5); let far = 0; for (let i = 0; i < 90; i++) { LF.step(1 / 60, 60); far = Math.max(far, Math.hypot(d.x - w.x, d.y - w.y)); }
+      const on = G.shots.includes(d), hurt = T8.logs('wellhit', n0).length; w.t = K.life - 1e-4; LF.step(1 / 60, 60); LF.step(1 / 60, 60);
+      const gone = !G.wells.includes(w), free = [d.vx / v0, d.vy / v0 * dir]; held.push({ s, off, far: Math.round(far), on, hurt, lo: +lo.toFixed(2), hi: +hi.toFixed(2), gone, free: free.map(v => +v.toFixed(2)) });
+    }
     // the other side's star into it: it takes the star's hit and stands; the next one breaks it
     G.shots = []; G.wells = []; const n4 = G.log.length, w4 = T8.open('p', 200, H * 0.5), hp0 = w4.hp;
     const e1 = T8.star('b', 200, H * 0.2, 0, 1); fly(e1, () => T8.logs('wellhit').length > 0);
     const h1 = T8.logs('wellhit')[0], stood = G.wells.includes(w4) && w4.st !== 'gone';
     const e2 = T8.star('b', 200, H * 0.2, 0, 1); fly(e2, () => T8.logs('wellhit').length > 1);
     const h2 = T8.logs('wellhit')[1], how = T8.logs('wellgone', n4).map(e => e.how);
-    return { bent, hit, vmin: Math.min(...vs), vmax: Math.max(...vs), vend: vs[vs.length - 1], straight, gone, vb, va, vc, inside: +inside.toFixed(2), free3, hold: K.hold + K.fade,
+    return { held,
       hp0, h1: h1 && { dmg: h1.dmg, hp: h1.hp, broke: h1.broke }, stood, h2: h2 && { broke: h2.broke }, how, slack: K.slack, fast: K.fast };
   });
-  check('a star passing your 8 Ball bends toward it (and passes over your own)', r.bent > 15 && r.hit === 0, { bent: r.bent, hit: r.hit });
-  check('...its speed held between the slowest and fastest a pull allows, and out at the speed it came in', r.vmin >= r.slack - 0.01 && r.vmax <= r.fast + 0.01 && Math.abs(r.vend - 1) < 0.02, r);
-  check('...and clear of the field it flies straight on', r.straight, r.straight);
-  check('when the 8 Ball implodes mid-pull, the star keeps exactly the way it was going', r.gone && Math.abs(r.vb[0] - r.va[0]) < 8 && Math.abs(r.vb[1] - r.va[1]) < 8 && r.va[0] === r.vc[0] && r.va[1] === r.vc[1], { vb: r.vb, va: r.va, vc: r.vc });
-  check('nothing is caught in orbit: a slow star where it pulls hardest still gets away', r.free3 && r.inside < r.hold + 1, { inside: r.inside, hold: r.hold });
+  check('a star passing anywhere near, either side\'s, is caught: it ends up close round the ball and stays there', r.held.every(q => q.on && q.far <= 26), r.held);
+  check('...doing the ball no harm, its speed between the slowest and the fastest a pull allows', r.held.every(q => !q.hurt && q.lo >= r.slack - 0.01 && q.hi <= r.fast + 0.01), r.held);
+  check('when the 8 Ball implodes, each flies on the way it was going as it was caught, at its own speed', r.held.every(q => q.gone && Math.abs(q.free[0]) < 0.01 && Math.abs(q.free[1] - 1) < 0.01), r.held);
   check('the other side\'s star hits it for its damage, and it stands one of its own level', r.h1 && r.h1.dmg === 50 && !r.h1.broke && r.stood, r);
   check('...the next one breaks it, and it collapses', r.h2 && r.h2.broke && r.how.join() === 'broke', r);
   check('no page errors (stars)', t.errors.length === 0, t.errors.join(' | '));
@@ -239,34 +246,34 @@ if (want(5)) {
   const bomb = await E(t.page, () => {
     const H = LF.H, path = withWell => { LF.reset(3); const G = LF.G; G.bot.sk = null; LF.manual(true); LF.bot(false); G.wait = 0; G.phase = 'play';
       if (withWell) T8.open('p', 200, H * 0.5);
-      const d = T8.bomb('p', 150, H * 0.85, 0, -1); let n = 0, mx = 0; while (G.shots.includes(d) && n < 60 * 6) { LF.step(1 / 60, 60); n++; mx = Math.max(mx, Math.abs(d.x - 150)); }
+      const d = T8.bomb('p', 150, H * 0.85, 0, -1); let n = 0, mx = 0; while (G.shots.includes(d) && n < 60 * 14) { LF.step(1 / 60, 60); n++; mx = Math.max(mx, Math.abs(d.x - 150)); }
       return { mx: +mx.toFixed(1), ev: G.log.filter(e => ['rebound', 'boom'].includes(e.type)).map(e => e.type + ':' + e.on) }; };
     return { plain: path(false), pulled: path(true) };
   });
-  check('a bomb\'s path is bent by the field, and it still bounces and goes off as ever', bomb.plain.mx < 0.5 && bomb.pulled.mx > 10 && bomb.pulled.ev.some(e => e.startsWith('boom')), bomb);
+  check('a bomb is caught too, and once it is let go it still flies on and goes off as ever', bomb.plain.mx < 0.5 && bomb.pulled.mx > 10 && bomb.pulled.ev.some(e => e.startsWith('boom')), bomb);
   await setup(t);
   const hitb = await E(t.page, () => { const H = LF.H, w = T8.open('p', 200, H * 0.5), d = T8.bomb('b', 200, H * 0.2, 0, 1); let n = 0; while (LF.G.shots.includes(d) && n < 300 && !T8.logs('rebound').length) { LF.step(1 / 60, 60); n++; } return T8.logs('rebound').map(e => e.on); });
   check('the other side\'s bomb comes off the 8 Ball like a wall', hitb[0] === 'well', hitb);
   await setup(t);
   const crawl = await E(t.page, () => {
     const H = LF.H, run = withWell => { LF.reset(3); const G = LF.G; G.bot.sk = null; LF.manual(true); LF.bot(false); G.wait = 0; G.phase = 'play';
-      T8.free(); LF.castWall('b', 'wall', 120, H * 0.28); LF.step(1.2);
-      const wl = G.b.walls[0], w = withWell ? T8.open('b', 188, H * 0.55) : null;
+      LF.CARDS.wall.lifeOn = false; T8.free(); LF.castWall('b', 'wall', 120, H * 0.28); LF.step(1.2);
+      const wl = G.b.walls[0], w = withWell ? T8.open('b', 188, H * 0.6) : null;
       T8.free(); LF.crawl('p', 120, H * 0.82, [0, -1]); const c = G.crawlers[G.crawlers.length - 1];
-      let n = 0, mx = 0; while (n < 60 * 9 && c.st === 'crawl') { LF.step(1 / 60, 60); n++; mx = Math.max(mx, Math.abs(c.x - 120)); if (w && w.st !== 'gone') w.t = Math.min(w.t, LF.CARDS.well.life - 0.5); }
-      return { mx: +mx.toFixed(1), st: c.st, wid: c.wid, wall: wl.id, near: w ? Math.min(...[0]) : null }; };
+      let n = 0, mx = 0, near = 0; while (n < 60 * 16 && c.st === 'crawl') { LF.step(1 / 60, 60); n++; mx = Math.max(mx, Math.abs(c.x - 120)); if (w && w.st !== 'gone' && w.t > LF.CARDS.well.life - 1.5) near = Math.max(near, Math.hypot(c.x - w.x, c.y - w.y)); }
+      return { mx: +mx.toFixed(1), st: c.st, wid: c.wid, wall: wl.id, near: Math.round(near) }; };
     return { plain: run(false), pulled: run(true) };
   });
-  check('a crawler is pulled off its way by the field...', crawl.plain.mx < 0.5 && crawl.pulled.mx > 4, crawl);
-  check('...but steers back and still reaches the wall it was sent at', crawl.pulled.wid === crawl.pulled.wall && crawl.pulled.st !== 'crawl', crawl.pulled);
+  check('a crawler is dragged in and held there, walking but going nowhere', crawl.plain.mx < 0.5 && crawl.pulled.mx > 40 && crawl.pulled.near > 0 && crawl.pulled.near < 60, crawl);
+  check('...and once it is let go it steers back and still reaches the wall it was sent at', crawl.pulled.wid === crawl.pulled.wall && crawl.pulled.st !== 'crawl', crawl.pulled);
   await setup(t);
   const bear = await E(t.page, () => {
-    const H = LF.H, G = LF.G, K = LF.CARDS.well, w = T8.open('b', 180, H * 0.55);
+    const H = LF.H, G = LF.G, K = LF.CARDS.well, w = T8.open('b', 180, H * 0.7);
     T8.free(); LF.bear('p', 120, H * 0.82); LF.send('p', 0, -1); const b = G.bears[G.bears.length - 1];
     let n = 0, mx = 0, close = 1e9; while (n < 60 * 4 && b.st === 'walk') { LF.step(1 / 60, 60); n++; mx = Math.max(mx, Math.abs(b.x - 120)); if (G.wells.includes(w)) close = Math.min(close, Math.hypot(b.x - w.x, b.y - w.y)); w.t = Math.min(w.t, K.life - 0.5); }
-    return { mx: +mx.toFixed(1), st: b.st, close: +close.toFixed(1), need: K.r + LF.CARDS.bear.size * 0.8 * 0.7 };
+    return { mx: +mx.toFixed(1), st: b.st, end: Math.round(Math.hypot(b.x - w.x, b.y - w.y)), close: +close.toFixed(1), need: K.r + LF.CARDS.bear.size * 0.8 * 0.7 };
   });
-  check('a water bear drifts toward it as it walks, and never onto the ball itself', bear.mx > 4 && bear.close >= bear.need - 0.5, bear);
+  check('a water bear is dragged in to it and held, and never onto the ball itself', bear.mx > 4 && bear.end < 40 && bear.close >= bear.need - 0.5, bear);
   await setup(t);
   const still = await E(t.page, () => {
     const H = LF.H, G = LF.G, K = LF.CARDS.well, pos = () => JSON.stringify([G.p.walls, G.b.walls, G.mirrors, G.cells, G.lasers, G.hands].map(a => a.map(o => [o.x, o.y, o.x1, o.x2].map(v => v == null ? null : +v.toFixed(2)))).concat([G.shots.filter(d => d.staged).map(d => [d.x, d.y]), G.crawlers.map(c => [c.x, c.y]), G.bears.map(b => [b.x, b.y])]));
@@ -335,7 +342,7 @@ if (want(7)) {
     const L = LF.G.log;
     return { casts: L.filter(e => e.type === 'botcast' && e.kind === 'well').length, wells: L.filter(e => e.type === 'well' && e.own === 'b').length, rolls: L.filter(e => e.type === 'roll' && e.own === 'b').length, fizz: L.filter(e => e.type === 'wellgone' && e.own === 'b' && e.how === 'fizzle').length, miss: L.filter(e => e.type === 'botmiss').map(e => e.bad) };
   });
-  check('the bot draws 8s that the recognizer takes, and rolls them out (none left to fizzle)', r.casts >= 1 && r.wells >= 1 && r.rolls >= r.wells - 1 && r.fizz === 0, r);
+  check('the bot draws 8s that the recognizer takes, and rolls them out', r.casts >= 1 && r.wells >= 1 && r.rolls >= r.wells - 1 && r.fizz === 0, r);
   check('no page errors (bot)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
@@ -424,6 +431,44 @@ if (want(10)) {
   check('in the 3D arena its field is light on the floor (no drawn circle), the ball a model', f1.gl && f1.fx.flats >= f0.flats + 1 && f1.fx.quads > f0.quads, { f0, f1 });
   check('...and it implodes in light', f2.imp >= 1 && f2.fx.flats >= 1, f2);
   check('no page errors (3D: its shaders compile)', t.errors.length === 0, t.errors.join(' | '));
+  await t.context.close();
+}
+
+// ---------- 11. the clump: everything near it, at once, ends up in one heap round it ----------
+if (want(11)) {
+  const t = await open(OWNED());
+  await setup(t);
+  const r = await E(t.page, () => {
+    const out = [], H = LF.H, G0 = LF.G;
+    for (const [bl, ol] of [[1, 1], [7, 12]]) for (const k of ['wall', 'laser', 'mirror', 'battery', 'spear', 'ball', 'crawler', 'bear', 'frog']) for (const [dx, dy] of [[-70, -40], [20, -85]]) {
+      LF.reset(3); const G = LF.G; G.bot.sk = null; LF.manual(true); LF.bot(false); G.wait = 0; G.phase = 'play'; G.p.lv.well = bl; for (const q in G.b.lv) G.b.lv[q] = ol; for (const q of Object.values(LF.CARDS)) q.lifeOn = q.pOn = q === LF.CARDS.well;
+      T8.free(); LF.cast('b', k, 200 + dx, H * 0.43 + dy); LF.step(0.6); const w = T8.well('p', 200, H * 0.52); w.y = H * 0.43;
+      const e = () => LF.heavies().find(e => e.o.own === 'b'), d = () => { const q = e(); return q ? Math.round(Math.hypot(q.x - w.x, q.y - w.y)) : null; }, a = d(); LF.step(5); out.push([k, bl + 'v' + ol, a, d()]);
+    }
+    return out;
+  });
+  const loose = r.filter(([, , a, z]) => z == null || z > 46 || z >= a);
+  check('walls, cannons, mirrors, batteries, stars, bombs, crawlers, bears and croakers set down in its field all end up against it, from levels above its own too', loose.length === 0, { loose, all: r.map(q => q.join(' ')).join(', ') });
+  check('no page errors (clump)', t.errors.length === 0, t.errors.join(' | '));
+  await t.context.close();
+}
+
+// ---------- 12. its sound: heard while it rolls, and no longer ----------
+if (want(12)) {
+  const t = await open(OWNED(), { muted: false });
+  await t.page.waitForFunction(() => LF.sounds().roll, null, { timeout: 15000 });   // (wakes the audio, as a touch would)
+  await setup(t); await E(t.page, () => LF.showScr('arena'));
+  const r = await E(t.page, async () => {
+    const H = LF.H, G = LF.G, K = LF.CARDS.well, p = () => LF.wellRolls.playing, wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
+    T8.well('p', 200, H * 0.8); LF.step(0.5); out.placed = p(); LF.roll('p', 0, -1, 0.4 * H); LF.step(0.1); out.rolling = p(); await wait(400); LF.step(0.1); out.still = p();
+    LF.step(2); out.st = G.wells[0].st; out.stopped = p();
+    G.wells = []; T8.well('p', 200, H * 0.8); LF.roll('p', 0, -1, 0.4 * H); LF.step(0.1); out.again = p(); G.wells[0].t = K.life - 0.01; LF.step(0.05); out.left = G.wells.length; out.gone = p(); out.n = LF.wellRolls.n;
+    return out;
+  });
+  check('set down it makes no rolling sound; flicked, it does, as long as it rolls', r.placed === 0 && r.rolling === 1 && r.still === 1 && r.n === 2, r);
+  check('...and the sound ends as it stops', r.st === 'open' && r.stopped === 0, r);
+  check('...and at once if the ball is gone', r.again === 1 && r.left === 0 && r.gone === 0, r);
+  check('no page errors (sound)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
 

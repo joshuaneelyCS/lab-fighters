@@ -21,7 +21,7 @@ LFUI.add('looks', (() => {
   function live(l, P) {
     const me = LFProgress.pro.skin, song = l.kind === 'song' && LF_CONFIG.songs.find(s => s.id === l.id), skin = l.kind === 'skin' ? l.id : me, dpr = Math.min(2, devicePixelRatio || 1);
     const el = U.el(`<span class="lkx lkx-${l.kind}" aria-hidden="true">${song ? `<span class="lkx-rec">${record(song.cover)}</span>` : `${l.kind === 'card' ? '<canvas class="lkx-art"></canvas>' : ''}<img class="lkx-pic" src="media/social/stand-${skin}.webp?v=2" alt="" draggable="false">`}</span>`);
-    let st = null, on = false, gone = false, shown = null;
+    let st = null, on = false, gone = false, shown = null, hear = null;
     if (l.kind === 'card' && window.LFCards) {
       const art = el.querySelector('.lkx-art'), paint = () => { if (gone) return; const s = LFCards.paint(LFCards.get(l.id), Math.round(P * .92 * dpr), Math.round(P * 1.12 * dpr), {focus: [.5, .52], ink: false, tile: true}); art.width = s.width; art.height = s.height; art.getContext('2d').drawImage(s, 0, 0); };
       paint(); if (!LFCards.loaded([l.id])) LFCards.ready([l.id]).then(paint);
@@ -29,7 +29,8 @@ LFUI.add('looks', (() => {
     if (!song && A()) {
       const AV = A(), cv = document.createElement('canvas'); cv.className = 'lkx-bot'; st = AV.stage(cv, {size: [Math.round(P * W * dpr), Math.round(P * H * dpr)]});
       if (st) {
-        const mv = moveOf(l), c = rgb(l).split(',').map(v => v / 255), cam = AV.orbit([0, 0, MID], SEES, -.28, .12, 28), suit = AV.suit(skin);
+        const mv = moveOf(l), says = window.LFPresent && !U.reduce() ? LFPresent.hear(mv) : null, c = rgb(l).split(',').map(v => v / 255), cam = AV.orbit([0, 0, MID], SEES, -.28, .12, 28), suit = AV.suit(skin);
+        hear = t => { if (says && l.kind === 'dance') says(t - .2); };   // (a dance with a voice: the YUH's)
         // it spins out of the case, and is at it as it lands
         shown = t => { const k = U.reduce() ? 1 : Math.min(1, Math.max(0, t) / .72), yaw = 2 * Math.PI * (1 - k) ** 3 * (mv === 'wiggle' ? 0 : 1);
           return {views: [{cam, floor: [{at: [0, 0], r: 22, col: [...c, .34], ring: .45}], figs: [{pose: AV.place(AV.pose(mv, U.reduce() ? 1.2 : Math.max(0, t - .2)), 0, 0, yaw), suit, lit: 1.1, rim: c.map(v => v * .42)}]}]}; };
@@ -39,7 +40,7 @@ LFUI.add('looks', (() => {
     }
     if (song && U.H.song && U.H.song.load) U.H.song.load(l.id);      // (its file, so that it is there as the record lands)
     return {el, look: l,
-      draw(t) { if (st && st.live && el.classList.contains('live')) st.draw(shown(t)); },
+      draw(t) { if (st && st.live && el.classList.contains('live')) { st.draw(shown(t)); if (hear && on) hear(t); } },
       start() { if (on || gone) return; on = true; el.classList.add('on'); if (song && U.H.song) U.H.song.demo(l.id); },
       still() {                        // a picture of it as it is now, in its place, and the rest let go
         const b = el.querySelector('.lkx-bot'); if (b && st && st.live) { const c = document.createElement('canvas'); c.className = 'lkx-bot'; c.width = b.width; c.height = b.height; st.draw(shown(1.2)); c.getContext('2d').drawImage(b, 0, 0); b.replaceWith(c); }
