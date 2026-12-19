@@ -125,6 +125,10 @@ const shown = page => page.waitForFunction(() => { const s = LFUI.assistant.stat
   check('on another page it sleeps', !b.running && a.frames === b.frames, { a: a.frames, b: b.frames });
   await page.evaluate(() => document.querySelector('.nv[data-go="home"]').click()); await sleep(900);
   const c = await S(page); check('and is there again on Home', c.running && c.shown && c.out, c);
+  check('its video goes on from where it was', await page.waitForFunction(() => { const v = document.querySelector('.la-tv video'); return v && !v.paused; }, null, { timeout: 3000 }).then(() => true, () => false));
+  // a slow phone: a play that ends while the panel is still turning over doesn't leave it standing there
+  await page.evaluate(() => { const v = document.querySelector('.la-tv video'); v.currentTime = v.duration; }); const n0 = (await S(page)).play;
+  check('a play that is over, however it got there: the next one', await page.waitForFunction(p => { const s = LFUI.assistant.state(); return s.play !== p || s.on === 'board'; }, n0, { timeout: 3000 }).then(() => true, () => false));
   await page.evaluate(() => { document.getElementById('shell').hidden = true; }); await sleep(60);
   check('in a battle it is put away', !(await S(page)).shown);
   await page.evaluate(() => { document.getElementById('shell').hidden = false; });

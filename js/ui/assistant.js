@@ -113,7 +113,7 @@ LFUI.add('assistant', (() => {
   // a word on the glass: its left end (or its right one: a) and baseline, its size, and how wide it runs (below zero: at most)
   const T = (x, y, n, w, s, c = '', a = '') => `<b class="la-w ${c}" data-x="${x}" data-y="${y}" data-n="${n}" data-w="${w}"${a && ' data-a="r"'}>${s}</b>`;
   const P = (x, y, w, h, c = '') => `<i class="la-p ${c}" data-x="${x}" data-y="${y}" data-w="${w}" data-h="${h}"></i>`;
-  const V = {on: 'board', left: CF.board, turning: false, i: -1, n: 0, t: 0, still: false, went: false, cued: -1, again: false};      // on: which of the two is up; i: the play; n: how many of them this time; t: seconds into it; still: its picture, where a phone won't play it
+  const V = {on: 'board', left: CF.board, turning: false, i: -1, n: 0, t: 0, still: false, went: false, cued: -1, again: false, hung: 0};      // on: which of the two is up; i: the play; n: how many of them this time; t: seconds into it; still: its picture, where a phone won't play it; hung: seconds its video has stood still
   let tv, go, vid = null, top = null, topT = 0, asking = false;
   const has = () => !!(top && top.top.length);
   function lines() {                                              // who is on it: the best, and you (last, with your place, if you aren't one of them)
@@ -146,7 +146,7 @@ LFUI.add('assistant', (() => {
     if (vid) return vid;
     vid = document.createElement('video'); vid.muted = vid.defaultMuted = true; vid.playsInline = true; vid.preload = 'auto';
     for (const a of ['muted', 'playsinline', 'webkit-playsinline', 'disablepictureinpicture', 'disableremoteplayback']) vid.setAttribute(a, '');
-    vid.addEventListener('playing', () => { V.went = true; tv.classList.add('run'); }); vid.addEventListener('ended', () => { if (V.on === 'plays' && !V.turning) next(); });
+    vid.addEventListener('playing', () => { V.went = true; tv.classList.add('run'); });
     vid.addEventListener('error', () => { if (vid && vid.getAttribute('src')) V.still = true; });
     tv.appendChild(vid); return vid;
   }
@@ -161,7 +161,7 @@ LFUI.add('assistant', (() => {
   const after1 = i => HL().length ? (i < 0 ? Math.floor(Math.random() * HL().length) : (i + 1) % HL().length) : -1;
   let soonI = -1; const coming = () => soonI < 0 ? (soonI = after1(V.i)) : soonI;
   function roll() {                                               // the next play, from its start
-    const i = coming(), h = HL()[i]; if (!h) return; soonI = -1; V.i = i; V.n++; V.t = 0; V.again = false; cue(i); plane.querySelector('.la-plays').classList.remove('again');
+    const i = coming(), h = HL()[i]; if (!h) return; soonI = -1; V.i = i; V.n++; V.t = V.hung = 0; V.again = false; cue(i); plane.querySelector('.la-plays').classList.remove('again');
     const nm = plane.querySelector('.la-play'); nm.textContent = h.name; type(); say();
     if (!reduce()) go1();
   }
@@ -182,7 +182,10 @@ LFUI.add('assistant', (() => {
     if (V.turning || !el.classList.contains('open') || !plane.dataset.on) return;
     if (V.on === 'board') { if (!has()) return turn('plays'); V.left -= dt; if (V.left < 3 && HL().length) cue(coming()); if (V.left <= 0 && HL().length) turn('plays'); return; }
     const h = HL()[V.i]; if (!h) return;
-    if (V.went && !V.still) V.t = vid.currentTime; else { V.t += dt; if (!V.still && V.t > 4) V.still = true; if (V.still && V.t > 3.4) return next(); }
+    if (V.went && !V.still) {                                     // (looked at on every frame rather than told by its events: one that comes while the panel turns over would be missed, and it would stand there for good)
+      if (vid.ended) return next();
+      V.hung = vid.currentTime === V.t ? V.hung + dt : 0; V.t = vid.currentTime; if (V.hung > 4) return next(); if (vid.paused && V.hung > .3) go1();      // (held while Home was out of sight, or by the phone: on it goes)
+    } else { V.t += dt; if (!V.still && V.t > 4) V.still = true; if (V.still && V.t > 3.4) return next(); }
     const again = V.went && h.replay != null && V.t >= h.replay; if (again !== V.again) { V.again = again; plane.querySelector('.la-plays').classList.toggle('again', again); if (again) { S.wowTo = 1; S.aim = 20; S.look = 1.6; after(620, () => { S.wowTo = 0; S.grinTo = 1; }); after(1900, () => { S.grinTo = 0; }); } }
   }
   function rest() { if (vid && !vid.paused) vid.pause(); }        // out of sight: the play holds where it is
@@ -252,7 +255,7 @@ LFUI.add('assistant', (() => {
     if (now - drawn > 38 || busyFly) { drawn = now; draw(); }     // (its flame flickers at 24 a second; it glides at the screen's own rate)
     raf = requestAnimationFrame(frame);
   }
-  function wake() { if (!showing()) rest(); if (raf || !pic || !showing()) return; if (V.on === 'plays' && V.went && vid && vid.paused && !vid.ended) go1(); if (reduce()) { draw(); return; } last = performance.now(); raf = requestAnimationFrame(frame); }
+  function wake() { if (!showing()) rest(); if (raf || !pic || !showing()) return; if (reduce()) { draw(); return; } last = performance.now(); raf = requestAnimationFrame(frame); }
 
   // ---------- coming and going ----------
   const stop = () => { for (const a of anims) a.cancel(); anims = []; for (const i of timers) clearTimeout(i); timers = []; };
