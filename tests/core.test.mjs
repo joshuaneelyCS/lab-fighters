@@ -96,7 +96,7 @@ eq(LFRewards.openCase(P, inv, r3.case.id, 2), null, 'a case opens only once');
 }
 eq(JSON.stringify(LFRewards.rollCase('large', inv, 1, 'same')), JSON.stringify(LFRewards.rollCase('large', inv, 1, 'same')), 'same case, same contents');
 // Platinum Credits in cases: rare, in range, and rolled last, so the rest of every case is what it would have been without them
-for (const [tier, lo, hi] of [['small', 0.025, 0.055], ['large', 0.08, 0.12], ['advanced', 0.22, 0.28]]) {
+for (const [tier, lo, hi] of ['small', 'large', 'advanced'].map(t => [t, LF_CONFIG.cases[t].bucks.p - 0.02, LF_CONFIG.cases[t].bucks.p + 0.02])) {
   const K = LF_CONFIG.cases[tier], gs = Array.from({length: 4000}, (_, i) => LFRewards.rollCase(tier, inv, 1, tier + i)), hit = gs.filter(g => g.bucks);
   ok(hit.length / gs.length >= lo && hit.length / gs.length <= hi, `${tier} case: bucks in ${(hit.length / 40).toFixed(1)}% of cases, about ${K.bucks.p * 100}%`);
   ok(hit.every(g => g.bucks >= K.bucks.n[0] && g.bucks <= K.bucks.n[1]), `${tier} case: ${K.bucks.n[0]}–${K.bucks.n[1]} bucks when there are some`);
@@ -109,7 +109,7 @@ for (const [tier, lo, hi] of [['small', 0.025, 0.055], ['large', 0.08, 0.12], ['
   const Pb = LFSave.fresh(); K.bucks = {p: 1, n: [9, 9]};
   const cb = LFRewards.addCase(Pb, 'large', 't'), gb = LFRewards.openCase(Pb, inv, cb.id, 1); K.bucks = keep;
   eq([gb.bucks, Pb.bucks, Pb.opened[0].bucks], [9, 9, 9], 'bucks out of a case go into your balance and its history');
-  ok(LFMilestones.describe({case: 'small'}).lines.includes('A 4% chance of 3–8 Platinum Credits'), 'a case says its chance of bucks (the odds shown before buying)');
+  ok(LFMilestones.describe({case: 'small'}).lines.includes(`A ${Math.round(LF_CONFIG.cases.small.bucks.p * 100)}% chance of ${LF_CONFIG.cases.small.bucks.n.join('–')} Platinum Credits`), 'a case says its chance of bucks (the odds shown before buying)');
 }
 
 // daily deals: one free and the rest for credits, each once; the same all day, new ones at midnight

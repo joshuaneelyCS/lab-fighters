@@ -39,6 +39,7 @@ async function open(o = {}) {
 }
 const row = p => p.evaluate(() => ({ t: [...document.querySelectorAll('.gb-t')].map(e => e.matches('.done') ? 'done' : e.matches('.wait') ? 'wait' : e.matches('button') ? 'claim' : 'later').join(' '), left: document.querySelector('.gb-t.wait .key b')?.textContent || '', way: document.querySelectorAll('.gb-a.on').length,
   coins: LFProgress.pro.coins, chip: document.querySelector('#resbar [data-coin] b')?.textContent, n: LFProgress.pro.daily.n, saved: JSON.parse(localStorage.getItem(LF_CONFIG.save.key)).pro.daily.n, busy: LFUI.daily.state().busy }));
+const FIRST = 40;                  // the first gift's credits (LF_CONFIG.daily), at level 1
 const is = (...a) => a.concat(Array(9 - a.length).fill('later')).join(' '), done = n => Array(n).fill('done');
 const until = (p, f, ms = 4000) => p.waitForFunction(f, null, { timeout: ms }).then(() => true, () => false);
 const tap = async (p, q) => { const b = await p.locator(q).boundingBox(); await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); };
@@ -77,10 +78,10 @@ for (const size of [[320, 568], [375, 667], [360, 780], [402, 874], [440, 956], 
   const a = await row(page); check('a tap on it opens the box over Home: today\'s gift is there to claim, the first of nine', a.t === is('claim') && a.way === 0 && await page.evaluate(() => LF.scr === 'home' && document.getElementById('nav').inert), a);
   check('small ones first, the big one last', await page.evaluate(() => { const G = LF_CONFIG.daily.gifts, c = G.map((g, i) => [i, g.coins]).filter(x => x[1]).map(x => x[1]); return G.length === 9 && G[0].coins > 0 && c.every((v, i) => !i || v > c[i - 1]) && G[8].case === 'advanced' && document.querySelectorAll('.gb-t.end').length === 1 && document.querySelectorAll('.gb-t')[8].matches('.end'); }));
   await tap(page, '[data-daily]'); await sleep(60); await page.evaluate(() => { LFUI.daily.claim(); LFUI.daily.claim(); });
-  const b = await row(page); check('tapped: yours and saved at once, however many taps; the balance waits for the credits', b.coins === a.coins + 20 && b.n === 1 && b.saved === 1 && b.chip === String(a.coins), b);
+  const b = await row(page); check('tapped: yours and saved at once, however many taps; the balance waits for the credits', b.coins === a.coins + FIRST && b.n === 1 && b.saved === 1 && b.chip === String(a.coins), b);
   await page.evaluate(() => LFUI.refresh());                      // (drawn again while it bursts)
   check('...and then it counts up', await until(page, () => !LFUI.daily.state().busy && document.querySelector('#resbar [data-coin] b').textContent === String(LFProgress.coins()), 15000), await row(page));   // (once they have fallen: credits-fall.test.mjs)
-  const c = await row(page); check('then it is ticked, the way to the next is lit, and that one waits with the hours left', c.t === is('done', 'wait') && c.left === '12h' && c.way === 1 && c.coins === a.coins + 20, c);
+  const c = await row(page); check('then it is ticked, the way to the next is lit, and that one waits with the hours left', c.t === is('done', 'wait') && c.left === '12h' && c.way === 1 && c.coins === a.coins + FIRST, c);
   check('the present counts nothing more today', await badge(page) === 0 && await page.evaluate(() => document.querySelector('#homeGift button').getAttribute('aria-label') === 'Daily gifts'));
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'daily-waiting.png') });
   await page.reload(); await ready(page); await page.evaluate(() => LF.goHome()); await box(page);

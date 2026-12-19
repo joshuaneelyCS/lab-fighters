@@ -14,7 +14,7 @@ window.LFDeals = (() => {
     for (const d of o.list.slice(0, 12)) {
       if (!d || typeof d !== 'object') return fresh();
       const e = {price: int(d.price)}; if (d.was) e.was = int(d.was);
-      if (d.cards && typeof d.cards === 'object') { const k = Object.keys(d.cards)[0]; if (!/^[a-z]{2,16}$/.test(k || '')) return fresh(); e.cards = {[k]: int(d.cards[k], 99)}; }
+      if (d.cards && typeof d.cards === 'object') { const k = Object.keys(d.cards)[0]; if (!/^[a-z]{2,16}$/.test(k || '')) return fresh(); e.cards = {[k]: int(d.cards[k], 999)}; }
       else if (LF_CONFIG.bundles[d.bundle]) e.bundle = d.bundle;
       else if (d.coins > 0) e.coins = int(d.coins, 999);
       else return fresh();
@@ -27,7 +27,7 @@ window.LFDeals = (() => {
     const r = I.rng(seed), D = C(), out = [Object.assign({price: 0}, D.free[Math.floor(r() * D.free.length)])];
     const kinds = Object.keys(I.rollCards(D.cards.length, D.cards.length, inv, r));   // a different construct in each, while there are enough
     if (kinds.length) D.cards.forEach((c, i) => {   // c: how many Standard cards, or as many of a rarer one as they are worth (at least one), at that price
-      const k = kinds[i % kinds.length], worth = LFRarity.of(k).worth, n = Math.max(1, Math.round(c / worth)), at = LFLevel.price, was = at(n * worth * D.card, xp), price = at(n * worth * D.card * (1 - (D.off[i] || 0)), xp);
+      const k = kinds[i % kinds.length], worth = LFRarity.of(k).worth, n = LFLevel.cards(c / worth, xp), at = LFLevel.price, was = at(n * worth * D.card, xp), price = at(n * worth * D.card * (1 - (D.off[i] || 0)), xp);
       out.push(Object.assign({cards: {[k]: n}, price}, price < was ? {was} : {}));
     });
     return out;
@@ -49,7 +49,7 @@ window.LFDeals = (() => {
     const out = {deal: d, i};
     if (d.cards) out.got = {coins: 0, cards: d.cards, mats: {}, bp: []};
     else if (d.coins) out.got = {coins: LFLevel.credits(d.coins, pro.xp), mats: {}, bp: []};
-    else if (d.bundle) out.got = {coins: 0, mats: I.rollElements(LF_CONFIG.bundles[d.bundle], inv, labN, I.rng(`${pro.id}:deal${r.day}:${i}`)), bp: []};
+    else if (d.bundle) out.got = {coins: 0, mats: I.rollElements(LFRewards.atomsIn(d.bundle, pro.xp), inv, labN, I.rng(`${pro.id}:deal${r.day}:${i}`)), bp: []};
     if (out.got) I.grant(pro, inv, out.got);
     return out;
   }

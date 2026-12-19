@@ -42,6 +42,11 @@ window.LFLevel = (() => {
   const grown = (n, xp, k) => { const x = (+n || 0) * (1 + k * (of(xp).level - 1)), q = x < 100 ? 1 : x < 1000 ? 5 : 10; return Math.round(x / q) * q; };
   const credits = (n, xp) => grown(n, xp, P().payPerLevel);
   const price = (n, xp) => grown(n, xp, P().costPerLevel);   // and what the shop asks in credits, which climbs more slowly than they do
+  // how many cards (or atoms) an amount comes to at a level: each level adds cardsPerLevel of it, as an upgrade takes more of them by then
+  // (2026-12-18: they stayed the same at every level before, and by level 29 a briefcase held a sixteenth of an upgrade). Never none
+  const cards = (n, xp) => n > 0 ? Math.max(1, Math.round(n * (1 + P().cardsPerLevel * (of(xp).level - 1)))) : 0;
+  // and how many of a shop kit's sets of atoms come at once: one more every kitLevels levels (as whole sets, so the atoms always make whole cards)
+  const sets = xp => 1 + Math.floor(of(xp).level / P().kitLevels);
   // a ranked bot's level: what a player with this much Chemical X usually has (LF_CONFIG.matchmaking.botLevels), whatever yours is
   function botLevel(rp) {
     const M = LF_CONFIG.matchmaking, lab = LFLabs.of(rp), nx = LFLabs.next(lab), [lo, hi] = M.botLevels[lab.n] || [1, 1], d = M.botLevelVary || [0];
@@ -59,5 +64,5 @@ window.LFLevel = (() => {
     }
     return out;
   }
-  return {of, need, hp, at, maxHp, onward, forUpgrade, fromCards, credits, price, payK, botLevel, botCards, get top() { return top(); }};
+  return {of, need, hp, at, maxHp, onward, forUpgrade, fromCards, credits, price, cards, sets, payK, botLevel, botCards, get top() { return top(); }};
 })();

@@ -69,7 +69,7 @@ async function pays(page, name, q, n, go, pic) {
 {
   const { context, page, errors } = await open();
   await E(page, () => { LFProgress.pro.rp = LFProgress.pro.best = 60; LFProgress.save(); LF.goHome(); LFUI.daily.open(); }); await sleep(900);
-  await pays(page, 'the daily gift', '#resbar [data-coin]', 20, () => page.click('[data-daily]'), 'daily');
+  await pays(page, 'the daily gift', '#resbar [data-coin]', 40, () => page.click('[data-daily]'), 'daily');
   await E(page, () => { LFUI.daily.close(true); LFUI.exhibits.open(); }); await until(page, () => document.querySelector('button.xb-rw[data-v="50"]')); await sleep(900);
   await pays(page, 'a reward for your Chemical X', '.xb-bal [data-coin]', 50, () => page.click('button.xb-rw[data-v="50"]'), 'chemical-x'); await E(page, () => LFUI.exhibits.close()); await sleep(500);
   await E(page, () => LFUI.H.page('shop')); await sleep(900);
@@ -153,7 +153,7 @@ async function pays(page, name, q, n, go, pic) {
   check('a phone that can\'t keep up: yours at once, and the small ones from then on', r.t === 1 && !r.can && r.chip === '1,030' && !errors.length, r); await context.close();
 }
 for (const [name, o] of [['a phone set to less motion', { reduce: true }], ['a phone that can\'t draw it', { nogl: true }]]) {
-  const { context, page, errors } = await open({ ...o, live: true }); await E(page, () => LFUI.daily.open()); await sleep(900); await page.click('[data-daily]'); const ok = await until(page, () => document.querySelector('#resbar [data-coin] b').textContent === '1,020', 6000);
+  const { context, page, errors } = await open({ ...o, live: true }); await E(page, () => LFUI.daily.open()); await sleep(900); await page.click('[data-daily]'); const ok = await until(page, () => document.querySelector('#resbar [data-coin] b').textContent === '1,040', 6000);
   check(`${name}: paid all the same, without it`, ok && !(await E(page, () => !!LFUI.credits.cur || LFUI.credits.can())) && !errors.length, errors); await context.close();
 }
 // ---- 8. what you hear: the owner's click, made into many ----
