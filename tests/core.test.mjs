@@ -120,7 +120,7 @@ for (const [tier, lo, hi] of [['small', 0.025, 0.055], ['large', 0.08, 0.12], ['
   const list = JSON.parse(JSON.stringify(D.deals.list)), cards = list.filter(d => d.cards);
   eq([list.filter(d => !d.price).length, list[0].price, cards.length, list.length, list.some(d => d.case)], [1, 0, C.cards.length, C.cards.length + 1, false], 'one free, then cards; never a case');
   eq(cards.map(d => Object.entries(d.cards)[0]).map(([k, n]) => n), cards.map((d, i) => Math.max(1, Math.round(C.cards[i] / LFRarity.of(Object.keys(d.cards)[0]).worth))), 'as many Standard cards as the settings say, or as many of a rarer one as they are worth');
-  ok(cards.every(d => { const [k, n] = Object.entries(d.cards)[0]; return (d.was || d.price) === n * LFRarity.of(k).worth * C.card; }), 'a card costs what it is worth');
+  ok(cards.every(d => { const [k, n] = Object.entries(d.cards)[0]; return (d.was || d.price) === LFLevel.price(n * LFRarity.of(k).worth * C.card, D.xp); }), 'a card costs what it is worth, at your level');
   ok(new Set(cards.map(d => Object.keys(d.cards)[0])).size === cards.length && cards.every(d => I.own[Object.keys(d.cards)[0]]), 'a different construct in each, all of them yours');
   ok(list.filter(d => d.was).every(d => d.price < d.was), 'a discount is a discount');
   ok(LFDeals.free(D), 'the free one waits');

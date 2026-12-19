@@ -368,9 +368,9 @@ for (const [name, prices, want] of [['rupiah, as long as they come', ['Rp 19.000
   await t.page.waitForSelector('.sh [data-v="1"]');
   await t.page.click('.sh [data-v="1"]'); await sleep(600); await t.page.waitForFunction(() => !LFUI.credits.cur, null, { timeout: 20000 }); await sleep(300);   // (they fall, then fly up)
   const q2 = await pro(t.page);
-  const cr = await E(t.page, () => ({ lv: LFProgress.level().level, n: LFProgress.pays(550), tile: document.querySelector('[data-cx="cr-550"] .nm').textContent }));
-  check('250 bucks buy 550 credits, and 75% more for each level past the first, as its tile says', cr.n === Math.round(550 * (1 + 0.75 * (cr.lv - 1)) / 5) * 5 && cr.tile === cr.n.toLocaleString('en-US') && q2.bucks === 700 && q2.coins === left + cr.n, { bucks: q2.bucks, coins: q2.coins, cr });
-  check('the Shop\'s balances follow', (await chips()) === `${(left + cr.n).toLocaleString('en-US')},700`, await chips());
+  const start = 260, cr = await E(t.page, () => ({ lv: LFProgress.level().level, n: LFProgress.pays(550), tile: document.querySelector('[data-cx="cr-550"] .nm').textContent }));
+  check('250 bucks buy 550 credits, and 75% more for each level past the first, as its tile says', cr.n === Math.round(550 * (1 + 0.75 * (cr.lv - 1)) / 5) * 5 && cr.tile === cr.n.toLocaleString('en-US') && q2.bucks === 700 && q2.coins === start + cr.n, { bucks: q2.bucks, coins: q2.coins, cr });
+  check('the Shop\'s balances follow', (await chips()) === `${(start + cr.n).toLocaleString('en-US')},700`, await chips());
   const back = await E(t.page, () => { LFProgress.pro.coins = 99999; LFProgress.pro.bucks = 75; const r = LF_CONFIG.exchange.map(o => LFProgress.exchange(o.id)); return { r, bucks: LFProgress.pro.bucks, offers: LF_CONFIG.exchange.every(o => o.coins > 0 && o.bucks > 0), packs: LF_CONFIG.shop.every(i => !i.bucks) }; });
   check('credits never buy bucks: every offer costs bucks, and nothing sold for credits holds bucks', back.offers && back.packs && back.r.slice(1).every(x => x === null) && back.bucks === 25, back);
   await E(t.page, product => { LFUI.refresh(); __store.cfg.next = null; __store.listeners.purchase({ tx: '8001', product }); }, PID + 'small'); await sleep(400);
