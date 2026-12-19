@@ -1,0 +1,37 @@
+/* What you collect, going where it is kept (js/ui/haul.js): over everything but the falling credits */
+.hl{position:fixed;inset:0;z-index:118;overflow:hidden;pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.hl.deal{pointer-events:auto;touch-action:none}
+.hl.deal:is(.go,.out){pointer-events:none}                                          /* on their way in: the game is yours again */
+.hl-bg{position:absolute;inset:0;background:radial-gradient(110% 62% at 50% 44%,rgba(10,8,30,.9),rgba(5,4,18,.95));opacity:0;transition:opacity .18s ease-out}
+.hl.deal .hl-bg{-webkit-mask-image:linear-gradient(#000 calc(100% - var(--navsp) - 40px),#0000 calc(100% - var(--navsp) + 8px));mask-image:linear-gradient(#000 calc(100% - var(--navsp) - 40px),#0000 calc(100% - var(--navsp) + 8px))}   /* the bar they go to stays lit */
+.hl.deal.on .hl-bg{opacity:1}
+.hl.deal:is(.go,.out) .hl-bg{opacity:0;transition-duration:.5s}
+.hl-cv{position:absolute;left:0;top:0;width:100%;height:100%}
+.hl-n{position:absolute;width:0;height:0;display:grid;place-items:center;opacity:0;font-style:normal}
+.hl-n.on{opacity:1}
+.hl-n .gfx{font-size:var(--z);transform:rotate(-4deg)}
+.hl:is(.go,.out) .hl-n{opacity:0;transition:opacity .16s}
+
+/* how many have gone in, over their tile */
+.hl-p{position:absolute;transform:translate(-50%,-100%);display:grid;gap:5px;padding:6px 14px 6px 9px;border-radius:17px;background:#120a2aeb;box-shadow:0 0 0 1.5px #b48cff9c,0 6px 16px #000a;opacity:0;transition:opacity .12s}
+.hl-p.on{opacity:1}
+.hl-p>span{display:flex;align-items:center;gap:8px;opacity:0}
+.hl-p>.on{opacity:1}
+.hl-p span>i{position:relative;display:block;width:27px}
+.hl-p .cdi{width:27px}
+.hl-p .atile{width:25px}
+.hl-p .atile em{display:none}
+.hl-p .gfx{font-size:24px}
+
+/* a tile of its own at the foot of the screen, where the bar's is out of sight */
+.hl-dock{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);display:flex;justify-content:center;gap:18px}
+.hl-dock.up{justify-content:flex-end;right:14px}                                  /* (over the bar: to the right, clear of what goes into the Laboratory) */
+.hl-d{display:grid;justify-items:center;align-content:center;gap:4px;width:92px;height:92px;border-radius:18px;background:linear-gradient(#2c1d52f2,#130b2cf2);box-shadow:0 0 0 1.5px #b48cff9c,inset 0 1px 0 #ffffff38,0 10px 26px #000a}
+.hl-d :is(svg,img){width:54px;height:54px;object-fit:contain}
+.hl-d b{color:#f1e9ff;font:800 12px/1 var(--text);letter-spacing:.02em}
+
+.hl.out{opacity:0;transition:opacity .22s}
+
+/* a balance that comes in at the top, where none is in sight */
+.hl-bal{position:fixed;z-index:117;left:0;right:0;top:calc(max(12px,env(safe-area-inset-top)) + 4px);display:flex;justify-content:center;pointer-events:none;opacity:0;transform:translateY(-46px);transition:transform .22s cubic-bezier(.2,.9,.3,1.15),opacity .16s}
+.hl-bal.on{opacity:1;transform:none}

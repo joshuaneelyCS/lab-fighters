@@ -23,7 +23,7 @@ LFUI.add('shop', (() => {
       if (what === 'buying') return waiting();
       if (what === 'arrived' && out) {            // a purchase finished outside the shop (on launch, or a parent approved it)
         U.H.play('buy'); U.H.toast(`Your ${out.item.name} arrived${out.bucks ? `: ${U.fmt(out.bucks)} ${LF_CONFIG.premium}` : ''}.`);
-        refresh(); U.H.navUI(); U.openLeft();
+        const n = out.bucks || 0; if (n && on()) U.hold(0, n); refresh(); U.H.navUI(); if (n && on()) flyTo('bucks', {x: innerWidth / 2, y: innerHeight * 0.45}, n); U.openLeft();
       }
     });
     setInterval(tick, 1000);
@@ -148,6 +148,7 @@ LFUI.add('shop', (() => {
   const paid = () => U.H.play('buy', {own: true});   // the price pressed, and it's yours
   const gold = (at, colors = U.CREDIT) => { if (at) U.burst(at.x, at.y, {n: 22, colors}); };
 
+  const atoms = mats => Object.entries(mats).map(([k, n]) => ({kind: 'atom', k, n}));   // into the Laboratory (js/ui/haul.js), as a deal's cards do
   async function askDeal(i) {
     const H = U.H, x = LFProgress.deals()[i]; if (!x || x.gone) return;
     const d = x.deal, k = d.cards && Object.keys(d.cards)[0], sel = `[data-deal="${i}"]`;
@@ -161,8 +162,7 @@ LFUI.add('shop', (() => {
     H.buzz(15);
     if (d.coins) { U.hold(out.got.coins); render(); H.navUI(); return flyTo('coin', at, out.got.coins); }
     render(); H.navUI(); gold(at);
-    if (k) U.gain([{ic: U.cdi(k, 'own'), n: d.cards[k]}], at);
-    else U.gain(Object.entries(out.got.mats).map(([m, n]) => ({ic: H.atile(m), n})), at);
+    U.haul.deal(k ? [{kind: 'card', k, n: d.cards[k]}] : atoms(out.got.mats));
   }
 
   async function ask(id) {
@@ -178,7 +178,7 @@ LFUI.add('shop', (() => {
     paid(); H.buzz(15); render(); H.navUI();
     if (out.case) return opened([out.case]);
     gold(at, plat ? U.BUCKS : U.CREDIT);
-    if (out.mats) U.gain(Object.entries(out.mats).map(([m, n]) => ({ic: H.atile(m), n})), at);
+    if (out.mats) U.haul.deal(atoms(out.mats));
   }
 
   // credits for Platinum Credits: never the other way round

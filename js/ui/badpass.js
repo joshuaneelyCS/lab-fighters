@@ -133,8 +133,13 @@ LFUI.add('badpass', (() => {
     U.H.sfx('promo'); U.confetti();
     for (const b of sh.el.querySelectorAll('[data-v]')) b.addEventListener('click', () => {
       if (b.dataset.v === '1' && LFProgress.setSkin(s.id)) { U.H.sfx('tick'); U.H.buzz(10); if (typeof HOMEBOT !== 'undefined') HOMEBOT.draw(); }
+      else keep(pic('bot-' + s.id), box, 'style');
       sh.close();
     });
+  }
+  function keep(src, box, to) {         // not now: it goes where it is kept (js/ui/haul.js)
+    const i = new Image(), at = box.getBoundingClientRect(), w = Math.min(at.width, at.height) * 0.8; i.src = src;
+    i.decode().then(() => U.haul.send([{kind: 'look', to, pic: i, at: new DOMRect(at.left + (at.width - w) / 2, at.top + (at.height - w) / 2, w, w)}]), () => {});
   }
   function ground(s, id) {              // the arena that comes with it, and a button to fight in it from now on (its floor puts the whole of it on: js/core/mylab.js)
     const sh = U.sheet(`<div class="bp-new land" style="--sk:${s.col}"><span class="rays"></span><img src="${pic('arena-' + id)}" alt=""></div><h2>${U.esc(s.name)} Arena</h2>
@@ -142,6 +147,7 @@ LFUI.add('badpass', (() => {
     U.H.sfx('promo'); U.confetti();
     for (const b of sh.el.querySelectorAll('[data-v]')) b.addEventListener('click', () => {
       if (b.dataset.v === '1') { const E = LFMyLab.session(LFArenaKit.home()); if (E.equip('floor:' + id).ok) { LFMyLab.commit(E.out()); U.H.lab.battle(); U.H.lab.done(); U.H.sfx('tick'); U.H.buzz(10); } }
+      else keep(pic('arena-' + id), sh.el.querySelector('.bp-new'), 'arena');
       sh.close();
     });
   }

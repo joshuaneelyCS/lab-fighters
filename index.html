@@ -698,6 +698,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/gift.css?v=4">
 <link rel="stylesheet" href="css/daily.css?v=3">
 <link rel="stylesheet" href="css/credits.css?v=1">
+<link rel="stylesheet" href="css/haul.css?v=1">
 <link rel="stylesheet" href="css/account.css?v=3">
 <link rel="stylesheet" href="css/talk.css?v=2">
 <link rel="stylesheet" href="css/type.css?v=6">
@@ -1563,6 +1564,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/common.js?v=23"></script>
 <script src="js/ui/credits-gl.js?v=2"></script>
 <script src="js/ui/credits.js?v=5"></script>
+<script src="js/ui/haul.js?v=1"></script>
 <script src="js/ui/level.js?v=4"></script>
 <script src="js/ui/hub.js?v=26"></script>
 <script src="js/ui/news.js?v=1"></script>
@@ -12153,7 +12155,8 @@ function kitBuild(it) {            // something rare is next: the case strains a
 function kitRain(it) {             // credits: they burst up out of the case, and fall, one by one, in a heap in front of it (js/ui/credits.js). The case waits, as it is, until they are yours
   const S = KIT.seq, t = KIT.t, m = kitMouth(); it.tint = kitTint(it.rgb = KLIGHT.coin); it.t0 = t; it.ta = t; it.hEnd = Infinity; it.rain = true; S.cur = it; KIT.kicks.push(t); if (KIT.kicks.length > 4) KIT.kicks.shift();
   smpNamed('kfly'); buzz(12); kitBurst(34, m.x, m.y, {spread: 0.5, v0: 420, v1: 1050, g: 420, l0: 0.4, l1: 0.9, s0: 8, s1: 22, img: it.tint.spark});
-  it.fall = LFUI.credits.drop(it.n, {away: () => smpNamed('kfly'), done: () => { KIT.still = false; it.hEnd = KIT.t; S.done.push(it); it.tHome = KIT.t; for (const c of it.cs) c.classList.add('on'); }});
+  const base = Math.max(0, LFProgress.coins() - it.n), P = KIT.purse = LFUI.haul.purse('coin', {over: true, host: $('kit')}); LFUI.setText(P.chip.querySelector('b'), LFUI.fmt(base));   // (your balance comes in over them, as it was, and they land on it)
+  it.fall = LFUI.credits.drop(it.n, {chip: P.chip, base, away: () => smpNamed('kfly'), done: () => { P.bye(700); KIT.purse = null; KIT.still = false; it.hEnd = KIT.t; S.done.push(it); it.tHome = KIT.t; for (const c of it.cs) c.classList.add('on'); }});
   setTimeout(() => { if (KIT.on && S.cur === it && it.hEnd === Infinity) KIT.still = true; }, 450);   // (once the dark is over it, it needn't be drawn)
 }
 function kitArrive(it) {           // a beat lands on the stage: a pop of light in its own colour, sparks flying off it
@@ -12437,6 +12440,21 @@ function kitPlay(ch, sub, done, o = {}) {  // the reveal of what a case held (ch
   cancelAnimationFrame(KIT.raf); KIT.raf = requestAnimationFrame(kitFrame);
 }
 function kitLetGo() { for (const v of KIT.lives) v.stop(); KIT.lives = []; KIT.seen = null; }   // the looks' live pictures, and a song that plays
+// Collect: everything in front of you goes where it is kept (js/ui/haul.js), cards and atoms into the Laboratory, something to wear or do to
+// Customize, Platinum Credits onto their balance. (The credits are there already: they fell onto it.)
+function kitBank() {
+  if (!KIT.on || !KIT.shown || KIT.closing || reduce) return;
+  const V = LFUI.haul, R = e => e && e.getBoundingClientRect(), list = []; kitLooks(); let bk = null;
+  for (const it of KIT.seq.done) {
+    const c = it.cs[0]; if (!c) continue;
+    if (it.kind === 'card' || it.kind === 'bp') list.push({kind: 'card', k: it.k, n: it.n, bp: it.kind === 'bp', at: R(c.querySelector('.hx'))});
+    else if (it.kind === 'atoms') it.list.forEach(([k, n], i) => { if (it.cs[i]) list.push({kind: 'atom', k, n, at: R(it.cs[i].querySelector('.ab'))}); });
+    else if (it.kind === 'look') { const h = c.querySelector('.lkxh'), pic = V.snap(h); if (pic) list.push({kind: 'look', pic, at: R(h)}); }
+    else if (it.kind === 'bucks') bk = {n: it.n, r: R(c)};
+  }
+  V.send(list, null, {over: KIT.more});
+  if (bk) { const P = V.purse('bucks', {over: KIT.more}), done = () => { LFUI.hold(0); LFUI.chips(); P.bye(); }, base = Math.max(0, LFProgress.bucks() - bk.n); LFUI.hold(0, bk.n); LFUI.chips(); LFUI.flyCoins({x: bk.r.left + bk.r.width / 2, y: bk.r.top + bk.r.height / 2}, P.chip, bk.n, {n: Math.min(10, bk.n), bucks: true, base, done}); }
+}
 function kitClose() {
   if (!KIT.on || KIT.closing) return;
   KIT.closing = true; kitHush(); $('kit').classList.add(KIT.more ? 'next' : 'out');   // (another to open: the room goes dark between them, and the menu isn't seen)
@@ -12450,7 +12468,7 @@ function kitClose() {
   }, 360);
 }
 $('kit').addEventListener('pointerdown', e => { if (!e.target.closest('button')) kitSkip(); });
-$('kitGo').addEventListener('click', () => { unlockAudio(); kitClose(); });
+$('kitGo').addEventListener('click', () => { unlockAudio(); kitBank(); kitClose(); });
 // ---------- a new card, made: its blueprint and its atoms come together ----------
 // Craft Construct opens this over the Lab. The lab goes dark and the blueprint lifts out of the panel into the middle of the
 // screen, in a cold blue light. The recipe's atoms fly out of the recipe and round it, circling it like electrons round a
@@ -13508,6 +13526,7 @@ const HOST = {
   audio: () => !muted && AC && AC.state === 'running' && master && nbuf ? {ac: AC, out: master, noise: nbuf} : null,   // the sound graph for the victory cinematics' own sounds (js/cine.js)
   atile, cardIcon, hexCard: (k, st = stOf(k)) => hexCard(k, st), stOf, deckHTML, DECKMANY, canUp, prog, upHave, upCost, upCoins, stat,
   caseIcon: tier => CASEICON[tier] || KITPIC, homePic: () => HOMEPIC, kitOn: () => KIT.on,
+  atom: m => ATOMS[m] || null, light: m => KLIGHT[m] || KLIGHT.atoms,   // an atom's picture, and the colour of its light, 'r,g,b' (js/ui/haul.js)
   reveal: (ch, o, done) => kitPlay(ch, o.sub, done, o), warmCase: kitWarm,
   startRanked, practice, sandbox, page: n => showScr(n), goHome, renderHome, navUI,
   friendly: (room, foe) => startFriendly(room, foe), busy: socBusy, site: () => (window.LF_APP && LF_APP.site) || location.origin + location.pathname,

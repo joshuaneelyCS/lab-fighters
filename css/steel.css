@@ -42,10 +42,4 @@ u.pc{margin:0 1px;font:800 .86em/1 'Barlow Condensed','Arial Narrow',system-ui,s
 :where(.stl,.shsh,.stx) .ka2 .key{--kh:54px;width:100%}
 :where(.stl,.shsh,.stx) .ka2.one{grid-template-columns:1fr}
 
-/* ---------- what you just got, all of it at once: up in front of you, then off to the Lab ---------- */
-.gain{position:fixed;z-index:70;inset:0;display:flex;align-items:center;justify-content:center;gap:14px;pointer-events:none}
-.gain .gb{position:absolute;inset:0;background:radial-gradient(circle,#0d0a26f5 20%,#0a0719c2 70%)}
-.gain .gi{position:relative;display:grid;justify-items:center;gap:8px;will-change:transform}
-.gain .gi>span{position:relative;display:block}.gain .atile{width:64px;font-size:20px}.gain .cdi{width:104px}
-.gain b{color:#fff;font:900 30px/1 var(--num);text-shadow:0 2.5px 0 #04141b}
 @media (prefers-reduced-motion:reduce){:where(.stl,.shsh,.stx) .key .gl{display:none}}

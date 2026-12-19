@@ -153,8 +153,9 @@ LFUI.add('results', (() => {
     el.querySelector('[data-act="go"]').addEventListener('click', () => {
       if (gone) return; gone = true; H.unlock();
       for (const t of ts) clearTimeout(t);
+      const got = [...el.querySelectorAll('.cds .hx')].map((e, i) => ({kind: 'card', k: cards[i], n: 1, at: e.getBoundingClientRect()}));
       U.uncover(el); el.classList.add('out'); setTimeout(() => el.remove(), 300);
-      U.refresh();
+      U.refresh(); if (!o.preview) U.haul.send(got);      // (into the Laboratory, where you are about to be: js/ui/haul.js)
       if (done) done();
       if (cards.length && !o.preview) setTimeout(() => { if (H.scr === 'home' && ![...document.querySelectorAll('#promo')].some(e => e !== el)) H.page('build'); }, U.reduce() ? 0 : 320);   // to the Lab, where their blueprints wait
     });
