@@ -151,7 +151,8 @@ LFAnim.define('everything', {
   head: {nod: -8, tilt: 5, turn: -20},
   left: 'hip',                                       // a named place, with its elbow, palm and hand shape
   right: {on: 'vee', at: [14.6, 2, 33], hand: 'point'},   // a named place, changed
-  feet: {at: [1.6, 0], turn: 8},                     // both; or leftFoot and rightFoot: at [out, forward, up], turn, heel, knee
+  feet: {at: [1.6, 0], turn: 8},                     // both; or leftFoot and rightFoot: at [out, forward, up], turn, heel, knee,
+                                                     // air: 1 for a foot lifted along with the hips (a knee up, a kick: see 'yuh')
   visor: 0.5, balance: 0.5
 });
 ```

@@ -142,7 +142,7 @@ window.LF_CONFIG = (() => {
   const looks = {
     kinds: {
       skin: {name: 'Colour', base: 'classic', pool: ['red', 'blue', 'green', 'yellow', 'black']},
-      dance: {name: 'Dance', base: 'flex', pool: ['wiggle', 'dance', 'gangnam', 'fistpump', 'leap', 'cheerup', 'wave', 'crossed']},
+      dance: {name: 'Dance', base: 'flex', pool: ['wiggle', 'dance', 'gangnam', 'yuh', 'fistpump', 'leap', 'cheerup', 'wave', 'crossed']},
       song: {name: 'Record', base: 'bass-house', pool: ['bass-battle', 'concrete-veil']},
       card: {name: 'Title Card', base: 'concrete', pool: ['comic', 'manga']},
       entrance: {name: 'Entrance', base: 'guard', pool: ['point', 'beckon', 'flex']},
@@ -344,7 +344,7 @@ window.LF_CONFIG = (() => {
     present: {defaults: {you: {card: 'concrete', entrance: 'guard'}, foe: {card: 'concrete', entrance: 'point'}},
       botCards: ['concrete', 'concrete', 'concrete', 'concrete', 'concrete', 'concrete', 'comic', 'manga'],   // what bots wear: mostly that too
       botEntrances: ['point', 'beckon', 'guard', 'flex']},
-    celebrations: [{id: 'flex', name: 'Flex'}, {id: 'wiggle', name: 'Wiggle'}, {id: 'dance', name: 'Dance'}, {id: 'gangnam', name: 'Gangnam'},
+    celebrations: [{id: 'flex', name: 'Flex'}, {id: 'wiggle', name: 'Wiggle'}, {id: 'dance', name: 'Dance'}, {id: 'gangnam', name: 'Gangnam'}, {id: 'yuh', name: 'YUH'},
       {id: 'fistpump', name: 'Fist pump'}, {id: 'leap', name: 'Jump'}, {id: 'cheerup', name: 'Hooray'}, {id: 'wave', name: 'Wave'}, {id: 'crossed', name: 'Crossed'}],
     // the victory cinematics (js/cine.js, js/cine-wins.js): the winner's short film between a ranked knockout and the results.
     // on: whether they play at all; onLoss: whether you see the winner's when you lose (theirs, as their phone picked it)
