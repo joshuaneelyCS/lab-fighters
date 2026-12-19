@@ -216,7 +216,8 @@ void main() { float k = vC.x;
   function add(rec) {                                                  // (its own net: three matches in a row are one pour)
     if (U.passfill) U.passfill.add(rec); const a = due ? due.from : rec.rp.before; due = {from: a, get to() { return CX(); }}; const up = due.to > due.from && !U.reduce() && tries < 2; U.hub.count(up ? due.from : null);   // (its picture is made back on Home, not now: the results and the film are when a phone is shortest of memory)
   }
-  return {add, go, stop, load, fits, hold(ms) { held = performance.now() + ms; }, get due() { return due && due.to > due.from && !U.reduce() ? due : null; }, get on() { return !!S; },
+  function drop() { if (due && !S && due.to <= due.from && home() && performance.now() >= held) due = null; }   // Home showed the flask go down: that is seen, and the next win pours all it gives (not while Home is only passed through)
+  return {add, go, stop, drop, load, fits, hold(ms) { held = performance.now() + ms; }, get due() { return due && due.to > due.from && !U.reduce() ? due : null; }, get on() { return !!S; },
     // for the tests: a moment of it, drawn and standing still
     at(t) { if (!S) return null; cancelAnimationFrame(S.raf); while (S.t < t - 1e-6) step(Math.min(1 / 60, t - S.t)); draw(); return {t: S.t, end: S.end, lip: S.lip, mouth: S.P.M, box: S.P.box, w: {x: S.w.x, y: S.w.y, s: S.w.s, q: S.w.q}, text: S.n.textContent}; }, state: () => S && {t: S.t, end: S.end, flow0: S.flow0, frames: S.frames, did: Object.keys(S.did), box: S.P.box, mouth: S.P.M, num: S.num}, T};
 })());

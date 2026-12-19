@@ -43,8 +43,7 @@ window.LF_CONFIG = (() => {
 
   // ---------- Chemical X (pro.rp): what a match is worth ----------
   const rating = {
-    win: 30, loss: -15, draw: 0,
-    beginnerMatches: 5, beginnerWin: 30, beginnerLoss: -5,   // the first five matches cost less to lose
+    win: 30, draw: 0,                                         // a loss takes exactly what a win gives, from the first match on (the owner, 2026-12-18)
     floorAtLab: true,                                         // a clearance, once open, is never lost: you can't drop below its minimum
     abandonIsLoss: true                                       // a ranked match left unfinished (leaving, closing the page) counts as a defeat
   };

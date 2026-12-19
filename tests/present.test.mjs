@@ -44,7 +44,7 @@ async function open(opts = {}) {
 // the results as after a match (nothing saved); o: {result, promoted, show (results.show's options)}
 const results = (page, o) => page.evaluate(o => {
   const q = LFProgress.pro, n = LFLabs.of(q.rp).n, opp = LFMatchmaking.makeOpponent(LFProgress.findRequest());
-  const d = o.result === 'win' ? 30 : o.result === 'loss' ? -15 : 0, c = o.result === 'win' ? 30 : 10;
+  const d = o.result === 'win' ? 30 : o.result === 'loss' ? -30 : 0, c = o.result === 'win' ? 30 : 10;
   LFUI.results.show({ id: 'test', t: Date.now(), result: o.result, abandoned: false, opp, rp: { before: q.rp, after: q.rp + d, delta: d },
     coins: { earned: c, promo: 0, after: q.coins + c }, promoted: o.promoted || [], reached: o.reached || [], lab: { before: n, after: n } }, o.show || {});
 }, o);
@@ -150,7 +150,7 @@ const chips = page => page.evaluate(() => ({ on: [...document.querySelectorAll('
   await results(page, { result: 'loss', promoted: [] });
   await page.waitForSelector('#res'); await sleep(300);
   const C = await chips(page), D = await page.evaluate(() => ({ skip: document.getElementById('res').classList.contains('px-skip'), h1: document.querySelector('#res h1').textContent.trim(), them: document.querySelector('#res .px-word.bot').textContent.trim(), word: getComputedStyle(document.querySelector('#res .px-word.top')).opacity }));
-  check('reduced motion: the rewards already counted', C.on.every(Boolean) && C.rp === '−15' && C.co === '10', C);
+  check('reduced motion: the rewards already counted', C.on.every(Boolean) && C.rp === '−30' && C.co === '10', C);
   check('...DEFEAT for you, on top, VICTORY for them, no animations', D.skip && D.h1 === 'DEFEAT' && D.them === 'VICTORY' && D.word === '1', D);
   await shot(page, 'pr4-results-reduced');
   await page.evaluate(() => LFUI.results.close(true));

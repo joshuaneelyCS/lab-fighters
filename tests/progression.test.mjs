@@ -162,22 +162,23 @@ async function resultsHome(page) {
   await reload(page);
   p = await pro(page);
   check('a reload never settles a match twice', p.rp === 30 && p.coins === 130 && p.stats.matches === 1);
-  // a loss in the first five: −5
+  // a loss takes what a win gives, from the first match on
+  await page.evaluate(() => { LFProgress.pro.rp = 70; LFProgress.save(); });
   await intoRanked(page); await finish(page, 'loss');
   p = await pro(page);
-  check('a loss in your first five ranked matches costs only 5 RP; +10 coins', p.rp === 25 && p.coins === 140 && p.stats.losses === 1, `rp ${p.rp} coins ${p.coins}`);
+  check('a loss costs the 30 a win gives, in your first matches too; +10 coins', p.rp === 40 && p.coins === 140 && p.stats.losses === 1, `rp ${p.rp} coins ${p.coins}`);
   await shot(page, 'p07-results-loss');
   await resultsHome(page);
   // a draw: 0 RP, 15 coins
   await intoRanked(page); await finish(page, 'draw');
   p = await pro(page);
-  check('a draw: no RP change, +15 coins', p.rp === 25 && p.coins === 155 && p.stats.draws === 1, `rp ${p.rp} coins ${p.coins}`);
+  check('a draw: no RP change, +15 coins', p.rp === 40 && p.coins === 155 && p.stats.draws === 1, `rp ${p.rp} coins ${p.coins}`);
   await resultsHome(page);
-  // after five matches a loss costs 15, and never below 0
+  // after more matches it is the same, and never below 0
   await page.evaluate(() => { LFProgress.pro.stats.matches = 5; LFProgress.save(); });
   await intoRanked(page); await finish(page, 'loss');
   p = await pro(page);
-  check('after five matches a loss costs 15 RP', p.rp === 10, 'rp ' + p.rp);
+  check('after five matches a loss costs the same 30', p.rp === 10, 'rp ' + p.rp);
   await resultsHome(page);
   await intoRanked(page); await finish(page, 'loss');
   p = await pro(page);
@@ -251,7 +252,7 @@ async function resultsHome(page) {
   check('promotion pays once, even after a reload', p.coins === 280 && !(await page.evaluate(() => !!document.getElementById('promo'))));
   await intoRanked(page); await finish(page, 'loss');
   p = await pro(page);
-  check('a loss can\'t take Clearance 2 away', p.rp === 305, 'rp ' + p.rp);
+  check('a loss can\'t take Clearance 2 away', p.rp === 300, 'rp ' + p.rp);
   await resultsHome(page);
   await intoRanked(page); await finish(page, 'loss');
   p = await pro(page);

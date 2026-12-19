@@ -225,6 +225,7 @@ void main() {
     const p = now(), due = U.pour && U.pour.due; say(p);
     if (due) { if (!shown || !legs.length && !S.on) { shown = now(due.from); S.level = shown.k; S.col = shown.col; if (!next) point(due.from); } return U.pour.go(); }   // (a barrel is on its way with it: as it was, till then)
     if (U.passfill && U.passfill.due && !U.passfill.on) U.pour.go();      // (you lost as much as you won: no barrel, but the Bad Pass kept what you won)
+    if (U.pour) U.pour.drop();
     if (shown && shown.n === p.n && shown.k === p.k) { if (!legs.length) point(); return; }
     const was = shown; shown = p;
     if (reduce()) { legs = []; S.level = p.k; S.col = p.col; point(); return draw(); }

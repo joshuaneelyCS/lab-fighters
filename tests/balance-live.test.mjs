@@ -76,6 +76,17 @@ try {
   await change('wall.on'); check('a card switched off is off in the match', await till(() => !LF.cardOn('wall')) && await P(() => !LF.castWall || !LF.cast('p', 'wall', 200, LF.H * 0.7) && /Silica Wall: off/.test(document.getElementById('tuned').textContent)));
   await lab.click('#undo'); await till(() => LF.cardOn('wall'));
 
+  // the last minute: how much shorter the cooldowns get, and whether they do, as it is being played
+  await P(() => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.G.clock0 = 120; LF.G.clock = 50; LF.G.gdown = 0; LF.step(0.5); window.slot = () => { const o = LF.G.p.slots[0]; return [+(o.t / o.dur).toFixed(2), +o.dur.toFixed(2)]; }; LF.G.p.slots[0] = { card: 'wall', t: 7, dur: 14 }; });
+  const base = await P(() => LF.CARDS.wall.cd), tuned = () => P(() => document.getElementById('tuned').textContent);
+  r = await P(() => [LF.late(), !!LF.G.fast, LF.cdOf('wall'), LF.CARDS.wall.cd, LF.G.phase, LF.G.clock, LF.G.gdown, LF.G.gate]); check('the last minute is on, with half cooldowns', r[0] && r[1] && r[2] === r[3] / 2, r); await P(() => { const o = LF.G.p.slots[0]; o.dur = LF.cdOf('wall'); o.t = o.dur / 2; });
+  await change('match.cdLate', 0.25); await till(() => LF.C.cdLate === 0.25); r = [await P(() => slot()), await tuned()]; check('its multiplier changed: the ones running too, at once', r[0].join() === `0.5,${base / 4}` && r[1] === 'Match: late cooldowns 0.25×', r);
+  await change('match.lateOn'); await till(() => LF.C.lateOn === false); r = [await P(() => slot()), await tuned(), await P(() => LF.late())]; check('switched off: cooldowns are what they are at the start', r[0].join() === `0.5,${base}` && r[1] === 'Match: late cooldowns off' && !r[2], r);
+  await change('match.lateOn'); await till(() => LF.C.lateOn === true); r = await P(() => { const a = slot(); LF.step(0.02); LF.step(0.02); return [a, slot()]; }); check('...and on again: short once more, and only once', r[0][1] === base / 4 && r[1][1] === base / 4, r);
+  await change('match.late', 30); await till(() => LF.C.late === 30); r = await P(() => { const a = [slot()[1], LF.late(), LF.G.fast]; LF.G.clock = 30.02; LF.step(0.05); LF.step(0.05); return [...a, slot()[1], LF.late()]; }); check('moved to 30 seconds left: back to the start\'s until then, and short from there', r[0] === base && !r[1] && !r[2] && r[3] === base / 4 && r[4], r);
+  r = await lab.evaluate(() => [...document.querySelectorAll('#cools th')].map(x => x.textContent).join('|') + ' ' + [...document.querySelectorAll('#cools tbody tr')].map(x => x.textContent).find(x => /Salt/.test(x))); check('the Lab says what it makes of every card\'s cooldown', /\|At the start\|After 90 s\|Players Salt Ninja Star12 s3 s12 → 6/.test(r), r);
+  for (let i = 0; i < 4; i++) await lab.click('#undo'); await till(() => LF.C.cdLate === 0.5 && LF.C.late === 60); await P(() => { LF.G.clock0 = 0; LF.G.fast = false; });
+
   // ranked has what players have
   r = await P(() => { const R = LF.BALS; return { test: R.test.cfg.cards.spear.dmg, live: R.live.cfg.cards.spear.dmg }; });
   check('the numbers for ranked matches and duels are not touched', r.test === 90 && r.live !== 90, r);
