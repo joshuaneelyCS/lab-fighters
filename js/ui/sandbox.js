@@ -1,10 +1,11 @@
 // The Sandbox: a ready arena. Its tab goes straight into it (index.html: sandbox()), with every card, on either half: what you
 // draw on the far half is made for the other side. One options menu in its top right sets the bot (off, easy or hard), the
-// cooldowns (normal, fast or none), the bot's level (so its health), and the damage numbers and the list of hits on or off; those
+// cooldowns (normal, fast or none), whether things run out of time (Lifetime: off, what you set down stays, so you can set
+// things up), the bot's level (so its health), and the damage numbers and the list of hits on or off; those
 // choices are kept for next time (localStorage 'lf.sandbox'). Nobody gets knocked out and nothing is
 // won or lost. Its page only shows for a moment, as a swipe carries you into the arena.
 LFUI.add('sandbox', (() => {
-  const U = LFUI, KEY = 'lf.sandbox', BOTS = ['off', 'easy', 'hard'], CDS = ['normal', 'fast', 'none'], TOGS = ['nums', 'list'];
+  const U = LFUI, KEY = 'lf.sandbox', BOTS = ['off', 'easy', 'hard'], CDS = ['normal', 'fast', 'none'], TOGS = ['nums', 'list', 'life'];
   let cfg = null;
   function load() {                    // an easy bot and fast cooldowns, unless you chose otherwise
     const d = {bot: 'easy', cd: 'fast'};

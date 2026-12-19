@@ -1,8 +1,8 @@
 /* Bad Chemistry: what the Sandbox puts over its arena (the pieces are in index.html; what they do: sbUI and sbMenu there, and
    js/ui/sandbox.js), in the Shop's look: its glossy keys (media/shop/cap-*, tools/shop/floor.py) and its dark violet.
    #sbEdit: Edit Lab, top middle, where it hides neither the speakers nor the DJ · #sbOpt: the options, in the top right corner (the
-   owner, 2026-12-14: "consolidate it in one options menu up in the top right corner") · #sbMenu: the bot, the cooldowns, the bot's
-   level (so its health), the damage numbers and the list of hits on or off, and Clear · #sbHits: the last hits, down the side ·
+   owner, 2026-12-14: "consolidate it in one options menu up in the top right corner") · #sbMenu: the bot, the cooldowns, lifetimes,
+   the bot's level (so its health), the damage numbers and the list of hits on or off, and Clear · #sbHits: the last hits, down the side ·
    .sb-peek: the page a swipe shows on its way into the arena */
 #app.sb #foeH>.fplate,#app.sb #slotsBot{display:none}
 #sbEdit,#sbOpt,#sbMenu,#sbHits,.sb-peek{}
@@ -40,6 +40,16 @@
 .sbsw[aria-checked="true"]::after{background:linear-gradient(#fff,#dcd2ea);box-shadow:0 2px 4px #0a3a0a99;transform:translateX(26px)}
 #sbClear{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;margin-top:14px;padding:0 0 5px;border-image:url(../media/shop/cap-v.webp?v=1) 0 66 fill/0 26px;background:url(../media/shop/cap-v-m.webp?v=1) 50%/calc(100% - 47px) 100% no-repeat;font-size:23px}
 #sbClear:active{transform:translateY(2px) scale(.98)}
+@media (max-height:600px){   /* a very small phone: all of it above your slots */
+  #sbMenu{padding:4px 12px 10px 14px}
+  .sbrow{gap:4px 8px;min-height:41px;padding:2px 0}
+  .sbrow>b{font-size:17px}
+  .sbseg,.sblv{height:34px}
+  .sbseg button{height:28px;padding:0 6px 1px;font-size:14px}
+  .sblv button{height:28px}
+  .sbsw{height:32px}.sbsw::after{width:24px;height:24px}
+  #sbClear{height:44px;margin-top:8px;font-size:20px}
+}
 
 /* ---------- the last hits, newest on top ---------- */
 #sbHits{display:none;position:absolute;z-index:3;left:max(10px,env(safe-area-inset-left));top:50%;transform:translateY(-50%);flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}
