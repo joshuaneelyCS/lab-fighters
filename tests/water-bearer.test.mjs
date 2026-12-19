@@ -1,4 +1,4 @@
-// Headless checks for the Water Bearer: the W, walking where it is sent, puddles, climbing walls, walking round crawlers and through acid,
+// Headless checks for the Water Bear: the W, walking where it is sent, puddles, climbing walls, walking round crawlers and through acid,
 // the star trade, a star cutting through crawlers, the laser, the bot, saves and the Lab, and a live duel between two headless phones.
 // Chrome headless shell, real touch events, no windows.
 // Usage: node tests/water-bearer.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=2,3 runs just those sections; PLAYWRIGHT_CORE=… points at playwright-core)
@@ -107,12 +107,12 @@ const mPts = (cx, cy, w, h, v, rot, j, flip) => wPts(cx, cy, w, -h, v, rot, j, f
 // a rounder, hand-drawn W: two cosine dips
 const wRound = (cx, cy, w, h) => Array.from({ length: 41 }, (_, i) => { const s = i / 40; return { x: cx - w / 2 + w * s, y: cy - Math.cos(4 * Math.PI * s) * h / 2 }; });
 
-// ---------- 1. the W: read as a Water Bearer, nothing else changed ----------
+// ---------- 1. the W: read as a Water Bear, nothing else changed ----------
 if (want(1)) {
   const t = await open(OWNED());
   const one = await E(t.page, ([w, m, r, v, hat, swipe]) => ({ w: LF.gesture(w, 'p'), m: LF.gesture(m, 'p'), r: LF.gesture(r, 'p'), v: LF.gesture(v, 'p'), hat: LF.gesture(hat, 'p'), swipe: LF.gesture(swipe, 'p'), wb: LF.gesture(m, 'b'), mb: LF.gesture(w, 'b') }),
     [wPts(200, 600, 100, 60), mPts(200, 600, 100, 60), wRound(200, 600, 110, 55), poly([{ x: 160, y: 560 }, { x: 200, y: 620 }, { x: 240, y: 560 }]), poly([{ x: 160, y: 620 }, { x: 200, y: 560 }, { x: 240, y: 620 }]), poly([{ x: 120, y: 600 }, { x: 280, y: 604 }])]);
-  check('a W reads as the Water Bearer, set at its middle', one.w.card === 'bear' && Math.abs(one.w.x - 200) < 3 && Math.abs(one.w.y - 600) < 6, one.w);
+  check('a W reads as the Water Bear, set at its middle', one.w.card === 'bear' && Math.abs(one.w.x - 200) < 3 && Math.abs(one.w.y - 600) < 6, one.w);
   check('a rounded, hand-drawn W reads too', one.r.card === 'bear', one.r);
   check('an M is still the Mirror', one.m.card === 'mirror', one.m);
   check('a V is still the Rubber Hand, a ^ still a star, a swipe still a wall', one.v.card === 'hand' && one.hat.card === 'spear' && one.swipe.card === 'wall', { v: one.v, hat: one.hat, swipe: one.swipe });
@@ -125,7 +125,7 @@ if (want(1)) {
   }
   const many = await E(t.page, ([Ws, Ms]) => ({ w: Ws.map(p => LF.gesture(p, 'p').card || LF.gesture(p, 'p').bad), m: Ms.map(p => LF.gesture(p, 'p').card || LF.gesture(p, 'p').bad) }), [Ws, Ms]);
   const nW = many.w.filter(c => c === 'bear').length, nM = many.m.filter(c => c === 'mirror').length;
-  check('60 varied Ws: nearly all read as the Water Bearer, none as another card', nW >= 54 && many.w.every(c => c === 'bear' || !KS.includes(c)), { bear: nW, other: many.w.filter(c => c !== 'bear') });
+  check('60 varied Ws: nearly all read as the Water Bear, none as another card', nW >= 54 && many.w.every(c => c === 'bear' || !KS.includes(c)), { bear: nW, other: many.w.filter(c => c !== 'bear') });
   check('60 varied Ms: still read as the Mirror, never as a bear', nM >= 54 && !many.m.includes('bear'), { mirror: nM, other: many.m.filter(c => c !== 'mirror') });
   const bot = await E(t.page, () => { const out = []; for (let i = 0; i < 40; i++) { const s = LF.botW(0.145 * LF.C.W)[0].pts.map(p => ({ x: p.x + 200, y: p.y + 200 })); out.push(LF.gesture(s, 'b').card || 'none'); } return out; });
   check('the bot\'s own W (botW) always reads as a bear for it', bot.every(c => c === 'bear'), bot.filter(c => c !== 'bear'));
@@ -352,7 +352,7 @@ if (want(5)) {
   await stroke(t, W, 320);
   await sleep(50);
   const drawn = await E(t.page, () => ({ bears: LF.G.bears.map(b => ({ own: b.own, st: b.st, x: +b.x.toFixed(0), y: +(b.y / LF.H).toFixed(3) })), slots: LF.G.p.slots.filter(Boolean).map(o => o.card), rej: LF.G.log.filter(e => e.type === 'reject').map(e => e.msg) }));
-  check('drawing a W with a finger sets a Water Bearer down where it was drawn', drawn.bears.length === 1 && drawn.bears[0].own === 'p' && drawn.bears[0].st === 'idle' && Math.abs(drawn.bears[0].x - 200) < 6 && Math.abs(drawn.bears[0].y - 0.74) < 0.03 && drawn.slots.join() === 'bear', drawn);
+  check('drawing a W with a finger sets a Water Bear down where it was drawn', drawn.bears.length === 1 && drawn.bears[0].own === 'p' && drawn.bears[0].st === 'idle' && Math.abs(drawn.bears[0].x - 200) < 6 && Math.abs(drawn.bears[0].y - 0.74) < 0.03 && drawn.slots.join() === 'bear', drawn);
   const b0 = await E(t.page, () => { const b = LF.G.bears[0]; return { x: b.x, y: b.y }; });
   const from = await scr(b0.x, b0.y - 10), to = await scr(b0.x + 45, b0.y - 90);
   await stroke(t, Array.from({ length: 9 }, (_, i) => ({ x: from.x + (to.x - from.x) * i / 8, y: from.y + (to.y - from.y) * i / 8 })), 160, false);
@@ -387,7 +387,7 @@ if (want(5)) {
   const S2 = await E(u.page, () => { const a = LF.toScreen(0, 0), b = LF.toScreen(LF.C.W, LF.H); return { x0: a.x, y0: a.y, sx: (b.x - a.x) / LF.C.W, sy: (b.y - a.y) / LF.H, H: LF.H }; });
   await stroke(u, wPts(200, S2.H * 0.74, 100, 55).map(p => ({ x: S2.x0 + p.x * S2.sx, y: S2.y0 + p.y * S2.sy })), 300); await sleep(50);
   const nb = await E(u.page, () => ({ bears: LF.G.bears.length, rej: LF.G.log.filter(e => e.type === 'reject').map(e => e.msg) }));
-  check('with only its blueprint, a W says to create it in the Lab first', nb.bears === 0 && nb.rej.join() === 'Create the Bearer in the Lab first', nb);
+  check('with only its blueprint, a W says to create it in the Lab first', nb.bears === 0 && nb.rej.join() === 'Create the Bear in the Lab first', nb);
   await u.context.close();
 }
 
@@ -457,7 +457,7 @@ if (want(7)) {
   const m = await E(t.page, () => ({ v: LF.ob.v, bp: LF.ob.bp.bear, own: LF.ob.own.bear, H: LF.ob.mats.H, O: LF.ob.mats.O, lv: LF.ob.lvl.bear, copies: LF.ob.copies }));
   // its 20 H and 12 O, the bear's 2 H + 1 O, and (v8: a card's copies are its atoms) the atoms of its crafted copies: 2 crawlers (1 H each), 2 hands (8 H each), 1 wall (2 O)
   const H0 = 20 + 2 + 2 * 1 + 2 * 8, O0 = 12 + 1 + 1 * 2;
-  check('a finished v5 save gets the Water Bearer\'s blueprint and its 2 H + 1 O', m.v === 9 && m.bp === 1 && !m.own && m.H === H0 && m.O === O0 && m.lv === 1 && m.copies === undefined, m);
+  check('a finished v5 save gets the Water Bear\'s blueprint and its 2 H + 1 O', m.v === 9 && m.bp === 1 && !m.own && m.H === H0 && m.O === O0 && m.lv === 1 && m.copies === undefined, m);
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
   const cell = await E(t.page, () => { const c = document.querySelector('.hcell[data-k="bear"]'); return c && { cls: c.className, img: !!c.querySelector('img,canvas,.hx') }; });
   check('the Lab shows it as a blueprint', cell && /s-bp/.test(cell.cls), cell);
@@ -477,7 +477,7 @@ if (want(7)) {
   await tap(t, '.nv[data-go="home"]'); await sleep(300);
   await tap(t, '.nv[data-go="social"]'); await sleep(400); await tap(t, '#socS [data-act="practice"]'); await sleep(300);
   const ban = await E(t.page, () => ({ text: document.getElementById('banner').innerText.replace(/\s+/g, ' ').trim(), go: document.getElementById('banner').classList.contains('go') }));
-  check('a battle starts with no title, card names or drawing hints over the arena', !ban.go && !/Bad Chemistry|Bearer|W, aim|flick/.test(ban.text), ban);
+  check('a battle starts with no title, card names or drawing hints over the arena', !ban.go && !/Bad Chemistry|Water Bear|W, aim|flick/.test(ban.text), ban);
   check('no errors (saves)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 
@@ -485,7 +485,7 @@ if (want(7)) {
   const mid = await E(t.page, () => ({ v: LF.ob.v, bp: LF.ob.bp.bear, H: LF.ob.mats.H, O: LF.ob.mats.O }));
   check('a v5 save partway through the old training: no gift, no blueprint yet', mid.v === 9 && !mid.bp && mid.H === 10 && mid.O === 4, mid);
   const ch = await E(t.page, () => { LFProgress.dev.setLab(4); return { n: LFLabs.withCard('bear').n, bp: LF.ob.bp.bear, H: LF.ob.mats.H, O: LF.ob.mats.O }; });
-  check('Clearance 4 opens the Water Bearer', ch.n === 4 && ch.bp === 1, ch);
+  check('Clearance 4 opens the Water Bear', ch.n === 4 && ch.bp === 1, ch);
   await t.context.close();
 }
 
