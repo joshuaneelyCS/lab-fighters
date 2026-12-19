@@ -180,9 +180,9 @@ What you win from other players is **Chemical X** (a win is 30, `LF_CONFIG.ratin
 | 2 Chain Reaction | 300 | Rubber Hand, Bouncy Bomb |
 | 3 Ricochet | 700 | Lithium Battery, Laser Cannon, Mirror |
 | 4 High Voltage | 1200 | Water Bear |
-| 5 Quantum | 1800 | Croaker |
+| 5 Quantum | 1800 | Croaker, Gravity 8 Ball |
 | 6 Volatile | 2500 | none yet |
-| 7 Critical Mass | 3200 | none yet |
+| 7 Critical Mass | 3200 | Tree Wall |
 | 8 Meltdown | 4000 | none yet |
 | 9 Singularity | 5000 | none yet |
 | 10 Construct X | 6000 | a secret: there is no card for it yet |
@@ -253,8 +253,8 @@ Every construct has a rarity (the owner, 2026-12-18), and it decides the level t
 |---|---|---|---|---|---|
 | Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery |
 | Variant | 3 | 3 levels | blue | 6 | Rubber Hand, Croaker |
-| Prime | 7 | 5 levels | yellow | 25 | Laser Cannon, Gravity 8 Ball |
-| Hyper | 10 | 10 levels | pink | 100 | none yet |
+| Prime | 7 | 5 levels | yellow | 25 | Laser Cannon |
+| Hyper | 10 | 10 levels | pink | 100 | Gravity 8 Ball, Tree Wall |
 | Secret | 10 | 10 levels | purple | 100 | Construct X, not out yet: its numbers are Hyper's until the owner decides |
 
 **The card in that frame is the card, wherever it shows** (the owner, 2026-12-18): in the Lab and its preview, out of a case, crafted, in the Shop and its deals, in gifts, at your clearances and cooling down in a match. Never draw a construct's card any other way: `hexCard` in `index.html`, `cardIcon` (small) or `U.cdi` (`js/ui/common.js`). A blueprint or a locked card has no rarity colour yet; a crafted one takes it on as it is made. `node tests/card-everywhere.test.mjs` checks it.
@@ -273,14 +273,27 @@ It is all one table, `LFBalance.RARITIES` in `js/balance.js`; each construct's o
 
 Hold a construct in the Lab and it comes up under your finger. Carried over another space, the two change places, and letting go keeps it so. Locked ones and MORE SOON can be swapped with as well. A tap still opens the card, near the top or the bottom the list scrolls on by itself, and during training, while something is pointed at, nothing can be moved. The order is saved as `ob.comb` (a construct in each space, `null` for an empty one), and a construct that is new since then takes the first empty space (`combSlots` and `AR` in `index.html`, `tests/lab-order.test.mjs`).
 
+## The Tree Wall
+
+A Hyper Structure (2026-12-19, the owner's design and painting), opened at Clearance 7. A zigzag, like treetops, plants a sapling, and it is an investment: worth little at first, and the best wall there is if it is kept alive. Its numbers are in `js/balance.js`, like every construct's.
+
+- **Growing:** a sapling is narrower and weaker than a Silica Wall. Over 18 seconds its health goes up and it spreads to both sides until it is wider than one, and from then on it heals all the time. Something in its way, or the arena's side, and it spreads the other way. One tree a side, and its roots hold it: nothing moves it.
+- **Water** touching it (a puddle, or a Water Bear on it or right beside it, anyone's) makes it grow and heal faster, and puts it out sooner.
+- **Fire** (their bomb hitting it, any bomb going off on it or close by, a laser's beam) burns it, and while it burns it neither grows nor heals. A card with fire of its own only has to call `treeFire(w, own, by)` in `index.html` for a wall `w` where `isTree(w)`.
+- **Acid** on it takes its health faster than it can heal.
+- **An Acid Crawler** eats it from end to end, which takes longer the more of it there is. Killed before it is done, what it ate grows back.
+- **Code:** it is a wall in `walls` whose `el` is `'tree'`, so everything that meets a wall meets it. Its rules are by `treeStep` in `index.html`; the 3D tree is grown in code, `tools/arena3d/tree.mjs` (its bark is woven from the painting: `tools/tree/bark.py`), and `node tools/tree/sprite.mjs` takes its picture for the Lab.
+- **In a duel** the host grows it and sends its width, growth and fire (`tw` in the snapshot).
+- **Tests:** `node tests/tree-wall.test.mjs`.
+
 ## The Shop
 
-Open once training is done. From the top: the offer (the Large Case Bundle), the **Daily Deals**, the cases, atoms, credits, Platinum Credits, and the **Market**, locked until there is something to sell there: arenas, skins, dances, songs, backgrounds and arena props.
+Open once training is done. From the top: the offer (the Advanced Case Trio), the **Daily Deals**, the cases, atoms, credits, Platinum Credits, and the **Market**, locked until there is something to sell there: arenas, skins, dances, songs, backgrounds and arena props.
 
 Everything stands on one dark concrete floor with a magenta light behind it, after the owner's floor and concept pictures (`source_assets/shop/floor`, not in git). There are no cards round things: each has its own shade and reflection, so it belongs to whatever floor is behind it, and its price is a key under it. The keys: **violet** costs credits, **pink** costs Platinum Credits, **lime** is free or real money, dark means claimed, locked or not now.
 
 - **Cards and atoms.** An upgrade takes a number of that construct's own cards, and credits. Atoms are wild cards: one whole recipe of a construct's atoms (an NaCl for the Salt Ninja Star) stands in for one of its cards, for any construct that uses them. Its own cards are always spent first, and atoms fill in what is missing (`js/core/inventory.js`). Training still crafts from blueprints.
-- **Cases cost Platinum Credits, never credits** (`pay: 'bucks'` in `LF_CONFIG.shop`; the bundles cost money). 50 for a Small Case, 125 for a Large one. They give construct cards by rarity, some atoms and credits, and now and then Platinum Credits: `LF_CONFIG.cases` in `js/config.js`, rolled by `js/core/rewards.js`. Set on 2026-12-18 after how Clash Royale does it: a case is sized by what it does for your next upgrade (a usual briefcase a sixth of one at the very least, a toolbox half, a crate one and a half), never by a number of cards, and Platinum Credits go at least as far in a case as in credits. The kits are dearer per card than the daily deals, which are the bargain and run out.
+- **Cases cost Platinum Credits, never credits** (`pay: 'bucks'` in `LF_CONFIG.shop`). 50 for a Small Case, 125 for a Large one. Advanced Cases are sold only for money, two for $3.99 and three for $4.99 (`LF_CONFIG.packs`). They give construct cards by rarity, some atoms and credits, and now and then Platinum Credits: `LF_CONFIG.cases` in `js/config.js`, rolled by `js/core/rewards.js`. Set on 2026-12-18 after how Clash Royale does it: a case is sized by what it does for your next upgrade (a usual briefcase a sixth of one at the very least, a toolbox half, a crate one and a half), never by a number of cards, and Platinum Credits go at least as far in a case as in credits. The kits are dearer per card than the daily deals, which are the bargain and run out.
 - **Tapping something shows its picture, how many of it, and its price**, nothing else: no name, no list (the owner, 2026-12-17). The X or a tap outside puts it away. What sells a case, here and on the Bad Pass, has a small **i** opposite the X: it shows the odds where the picture was (`U.odds` in `js/ui/common.js`, from `LFRewards.caseOdds`: each rarity, the atoms, the credits at your level, the Platinum Credits, and something to wear or do from `looks.chance`, for what you have), because the App Store's rule 3.1.1 asks for them to be shown before a paid case is bought. Keep it on anything new that sells cases.
 - **A case opens the moment it is bought**, with nothing asked and nothing kept for later (`U.openCases` in `js/ui/common.js`); the cases of a bundle open one after another. Any that are left (a parent approved the purchase later, or the app was closed between two) open by themselves the next time you are on a menu, all of a kind in one go (`U.openLeft`).
 - **Daily Deals**: six, new at midnight on the phone's own clock, each sold once. The first is free (a dot on the Shop's button says so); then cards for constructs you own (the Lab's own cards), as many as are worth 5 to 40 Standard ones, the last two at a lower price. Never a case. `LF_CONFIG.deals`, `js/core/deals.js`, saved as `pro.deals`.

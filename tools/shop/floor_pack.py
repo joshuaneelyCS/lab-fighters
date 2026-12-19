@@ -67,8 +67,7 @@ def thing(n, key, to=None, size=None, refl=1.0, shade=1.0, pad=0, hz0=.36, q=88,
     out = np.dstack([C, A]); save(to or 'shop/' + n, out, size, q)
 J = {}
 for k in ('small', 'large', 'advanced'): J['c-' + k] = lambda k=k: thing('c-' + k, 'c', size=(540, 504), hz0=.42, k=1.9)
-J['c-trio'] = lambda: thing('c-trio', 'c3', size=(1110, 504), hz0=.42, k=1.9)
-J['c-duo'] = lambda: thing('c-duo', 'c2', size=(1110, 504), hz0=.42, k=1.9)
+for n in (2, 3): J['c-advanced%d' % n] = lambda n=n: thing('c-advanced%d' % n, 'c%d' % n, size=(1110, 504), hz0=.42, k=1.9)          # the bundles for real money
 for k, w in (('s', 32), ('m', 48), ('l', 62)):
     J[f'cr-{k}'] = lambda k=k, w=w: thing(f'cr-{k}', f'm{w}', size=(360, 420), k=2.9)
 for k, b in (('stack', 1.3), ('rack', 1.35), ('tray', 1.5), ('case', 1.7), ('pallet', 1.4), ('vault', 1.6)): J['pc-' + k] = lambda k=k, b=b: thing('pc-' + k, 'pc-' + k, size=(360, 420), hz0=.10, k=b)      # the Platinum Credits packs (tools/shop/packs.py), seen from higher up

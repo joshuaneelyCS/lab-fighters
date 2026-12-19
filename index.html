@@ -1523,8 +1523,8 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=47"></script>
-<script src="js/balance.js?v=5"></script>
+<script src="js/config.js?v=50"></script>
+<script src="js/balance.js?v=7"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=2"></script>
 <script src="js/core/level.js?v=7"></script>
@@ -1541,9 +1541,9 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/rewards.js?v=7"></script>
 <script src="js/core/deals.js?v=5"></script>
 <script src="js/core/botskill.js?v=3"></script>
-<script src="js/core/matchmaking.js?v=11"></script>
+<script src="js/core/matchmaking.js?v=12"></script>
 <script src="js/core/store.js?v=3"></script>
-<script src="js/net/online.js?v=15"></script>
+<script src="js/net/online.js?v=16"></script>
 <script src="js/core/friends.js?v=2"></script>
 <script src="js/core/gifts.js?v=3"></script>
 <script src="js/net/account.js?v=2"></script>
@@ -1555,7 +1555,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/progress.js?v=22"></script>
 <script src="js/anim.js?v=4"></script>
 <script src="js/dances.js?v=3"></script>
-<script src="js/moves.js?v=8"></script>
+<script src="js/moves.js?v=9"></script>
 <script src="js/bot-skin.js?v=1"></script>
 <script src="js/avatar.js?v=20"></script>
 <script src="js/present-cards.js?v=6"></script>
@@ -1579,10 +1579,10 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/gift.js?v=5"></script>
 <script src="js/ui/tube.js?v=6"></script>
 <script src="js/ui/launch.js?v=8"></script>
-<script src="js/ui/match.js?v=14"></script>
+<script src="js/ui/match.js?v=15"></script>
 <script src="js/ui/results.js?v=22"></script>
 <script src="js/ui/daily.js?v=9"></script>
-<script src="js/ui/shop.js?v=18"></script>
+<script src="js/ui/shop.js?v=19"></script>
 <script src="js/ui/sandbox.js?v=7"></script>
 <script src="js/ui/social.js?v=9"></script>
 <script src="js/ui/send.js?v=3"></script>
@@ -9771,7 +9771,7 @@ function modFloor() {              // the playfield's floor as the modular arena
 const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'climb', 'feed', 'chew', 'gnaw', 'held', 'fly']);   // the crawler states it is seen in (a model in each)
 let engine = null;
 function engine3d() {              // the 3D engine and its models (window.LFArena3D, LFArenaModels): fetched once, for whoever asks first (the arena, the progression cases); asked again if it couldn't be
-  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=48'), loadJs('js/arena-models.js?v=9')]).catch(e => { engine = null; throw e; }));
+  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=49'), loadJs('js/arena-models.js?v=9')]).catch(e => { engine = null; throw e; }));
 }
 function arena3d() {              // fetch the 3D arena, once: the engine, then the models; it takes over as soon as they're ready
   if (A3.want) return; A3.want = true;

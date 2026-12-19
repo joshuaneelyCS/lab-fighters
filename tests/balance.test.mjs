@@ -22,7 +22,8 @@ const ALMANAC = {
   spear: { hp: 50, dmg: 50, cd: 12, p: 10, life: null }, wall: { hp: 100, cd: 14, p: null, life: 14 }, crawler: { hp: 50, bite: 10, boom: 60, cd: 20, p: 5, life: null },
   hand: { hp: 60, cd: 24, p: null, life: 12, power: 1.2, speed: 1.5, cost: 33, costLd: 3.5 }, ball: { hp: 50, dmg: 20, cd: 8, p: 10, life: null, cost: 33, costLd: 3.5 }, bear: { hp: 65, dmg: 50, cd: 18, p: 12 },
   laser: { hp: 50, dmg: 90, cd: 28, p: null, life: 20, charge: 5, beam: 3, drain: 75, kObject: 3, kSpecimen: 3, kStructure: 2 }, mirror: { hp: 65, cd: 12, p: null, life: 5, laserK: 0.3 },
-  battery: { hp: 50, charge: 150, cd: 12, p: null, life: 10 }, frog: { hp: 25, stomach: 100, cd: 16, p: 3, life: 14 }, well: { hp: 100, charge: 100, cd: 24, p: null, life: 7 }
+  battery: { hp: 50, charge: 150, cd: 12, p: null, life: 10 }, frog: { hp: 25, stomach: 100, cd: 16, p: 3, life: 14 }, well: { hp: 100, charge: 100, cd: 24, p: null, life: 7 },
+  tree: { hp: 240, cd: 40, p: null, life: 75 }
 };
 
 // ---------- 1. the numbers, as they are written down ----------

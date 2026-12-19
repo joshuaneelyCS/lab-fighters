@@ -84,17 +84,17 @@ h = await tap('[data-soon]'); check('something coming soon, its lock rattling: o
 
 // ---------- 3. for money: the purchase sound, then Apple's sheet ----------
 await shop();
-h = await tap('[data-pack="pack-large2"]'); await sheet(); check('a bundle tapped: the click', h === 'click', h);
+h = await tap('[data-pack="pack-advanced3"]'); await sheet(); check('a bundle tapped: the click', h === 'click', h);
 h = await tap(PRICE, 500); let lead = await page.evaluate(() => { const B = LF.sounds(), s = __snd.find(s => s.b === B.buy); return s && __buys[0] ? Math.round(__buys[0] - s.now) : null; });
 check('its price pressed: the purchase sound first, then Apple\'s sheet, about half a second in', h === 'buy' && lead >= 400 && lead < 800, { h, lead });
 await page.waitForFunction(() => LF.kit.K.on, null, { timeout: 5000 }); await sleep(200); h = await heard();
-check('...once it has gone through: the first of the two cases opens, and it isn\'t played again', once(h) && await page.evaluate(() => LFProgress.pro.cases.length === 1 && LF.kit.K.title.join(' ') === 'Large Specimen Case 1/2'), h);
+check('...once it has gone through: the first of the three cases opens, and it isn\'t played again', once(h) && await page.evaluate(() => LFProgress.pro.cases.length === 2 && LF.kit.K.title.join(' ') === 'Advanced Specimen Case 1/3'), h);
 await collect(); await settle();
 for (const [status, what] of [['cancelled', 'called off in Apple\'s sheet: nothing more is heard'], ['failed', 'it didn\'t go through: only a click as it says so']]) {
   await page.evaluate(s => { window.__next = { status: s }; }, status);
-  await tap('[data-pack="pack-large2"]'); await sheet(); h = await tap(PRICE, 1500); check(what, h === (status === 'failed' ? 'buy click' : 'buy'), h);
+  await tap('[data-pack="pack-advanced3"]'); await sheet(); h = await tap(PRICE, 1500); check(what, h === (status === 'failed' ? 'buy click' : 'buy'), h);
 }
-check('...and it can be bought again', await page.evaluate(() => !LFStore.busy && !document.querySelector('[data-pack="pack-large2"]').disabled));
+check('...and it can be bought again', await page.evaluate(() => !LFStore.busy && !document.querySelector('[data-pack="pack-advanced3"]').disabled));
 await page.evaluate(() => { window.__next = null; });
 
 // ---------- 4. the Bad Pass ----------

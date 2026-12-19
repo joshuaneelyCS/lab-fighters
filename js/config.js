@@ -87,8 +87,11 @@ window.LF_CONFIG = (() => {
   // what opens new ones, so no case holds or promises one, and a rarity you have nothing of yet is left out, in the odds too.
   // bucks: the rare chance (p) of some Platinum Credits, and how many [min, max].
   // The rarities rise together when, over all the cases, each construct gets 1 / worth of a Standard one's cards (its worth in RARITIES).
-  // Today that is 7 Standards to 2 Variants (worth 6) and 2 Primes (worth 25): 100 Standard cards to about 5 Variants and 1.2 Primes. They hold
-  // more than that of the rarer ones (10 and 4): those are what makes a case worth opening, and a construct that joins late catches up sooner.
+  // Today that is 7 Standards to 2 Variants (worth 6), a Prime (worth 25) and two Hypers (worth 100): 100 Standard cards to about 5 Variants, 0.6 Primes
+  // and 0.3 Hypers. They hold more than that of the rarer ones (10, 4 and 0.75): those are what makes a case worth opening, and a construct that joins
+  // late catches up sooner. (The Hyper's chances went up from 3, 10 and 35% as it got its first card, the Gravity 8 Ball, 2026-12-18: at those it
+  // stayed at the level it starts at until Clearance 9. Now its first upgrade comes around Clearance 8, when the rest are at 20 too.
+  // Up a little more, from 5, 20 and 60%, as the Tree Wall came to share them, 2026-12-19.)
   // How this was set (2026-12-18, after Clash Royale: research in reports/): Platinum Credits spent on a case take you at least as far as the
   // same spent on credits and cards in the Market, at every stage; the toolbox about a quarter further. node tools/case-worth.mjs measures it.
   // Look at them again when a construct joins: node tools/progress-sim.mjs plays the whole climb and prints every card's level.
@@ -96,11 +99,11 @@ window.LF_CONFIG = (() => {
   // Each tier is its own case: small the briefcase, large the toolbox, advanced the crate (the biggest, with the most in it).
   const cases = {
     small: {name: 'Small Specimen Case', short: 'Small Case', coins: [60, 90], elements: [8, 12], bucks: {p: 0.08, n: [5, 10]}, tint: '#9fe8ff',
-      cards: {Standard: {n: [10, 14], kinds: 2}, Variant: {n: [1, 2]}, Prime: {p: 0.25, n: [1, 1]}, Hyper: {p: 0.03, n: [1, 1]}}},
+      cards: {Standard: {n: [10, 14], kinds: 2}, Variant: {n: [1, 2]}, Prime: {p: 0.25, n: [1, 1]}, Hyper: {p: 0.06, n: [1, 1]}}},
     large: {name: 'Large Specimen Case', short: 'Large Case', coins: [180, 270], elements: [20, 30], bucks: {p: 0.15, n: [10, 25]}, tint: '#ffd88a',
-      cards: {Standard: {n: [30, 40], kinds: 3}, Variant: {n: [2, 4]}, Prime: {n: [1, 2]}, Hyper: {p: 0.1, n: [1, 1]}}},
+      cards: {Standard: {n: [30, 40], kinds: 3}, Variant: {n: [2, 4]}, Prime: {n: [1, 2]}, Hyper: {p: 0.25, n: [1, 1]}}},
     advanced: {name: 'Advanced Specimen Case', short: 'Advanced Case', coins: [500, 700], elements: [60, 80], bucks: {p: 0.35, n: [20, 50]}, tint: '#d6b8ff',
-      cards: {Standard: {n: [90, 110], kinds: 4}, Variant: {n: [8, 11], kinds: 2}, Prime: {n: [4, 5]}, Hyper: {p: 0.35, n: [1, 1]}}}
+      cards: {Standard: {n: [90, 110], kinds: 4}, Variant: {n: [8, 11], kinds: 2}, Prime: {n: [4, 5]}, Hyper: {p: 0.75, n: [1, 1]}}}
   };
   const bundles = {elements: 20, big: 32, small: 10};         // element bundles: how many elements each holds (small: the daily gift's)
 
@@ -173,8 +176,10 @@ window.LF_CONFIG = (() => {
   // tag: a ribbon on the card. hero: the offer at the top of the Shop, with its key art (media/shop/hero). pic: its picture (media/shop).
   // js/core/store.js sells them; LFProgress.grantPack hands them out, once per purchase.
   const packs = [
-    {id: 'pack-small3', product: 'com.joshuaneely.labfighters.cases.small3', name: 'Small Case Bundle', cases: {small: 3}, price: '$3.99'},
-    {id: 'pack-large2', product: 'com.joshuaneely.labfighters.cases.large2', name: 'Large Case Bundle', cases: {large: 2}, price: '$4.99', tag: 'Best value', hero: true},
+    // Advanced Cases, which the Shop sells nowhere else. A case of them is worth about 375 Platinum Credits (three Large ones), so a dollar
+    // goes about half as far again here as on Platinum Credits. (Their product ids are from when they held 3 Small and 2 Large cases; nobody sees them.)
+    {id: 'pack-advanced2', product: 'com.joshuaneely.labfighters.cases.small3', name: 'Advanced Case Duo', cases: {advanced: 2}, price: '$3.99'},
+    {id: 'pack-advanced3', product: 'com.joshuaneely.labfighters.cases.large2', name: 'Advanced Case Trio', cases: {advanced: 3}, price: '$4.99', tag: 'Best value', hero: true},
     // Platinum Credits, smallest to largest: what each pack is in one line (its product, what it gives, its name, its price in the US, its
     // picture: tools/shop/packs.py). The product ids name a size, not an amount or a thing, so both can change without a new product.
     {id: 'pack-bucks-s', product: 'com.joshuaneely.labfighters.bucks.small', name: 'Stack', bucks: 100, price: '$0.99', pic: 'pc-stack'},
