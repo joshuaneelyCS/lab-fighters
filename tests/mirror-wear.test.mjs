@@ -5,6 +5,7 @@
 // real touch events, no windows. Usage: node tests/mirror-wear.test.mjs   (ONLY=2,3 runs just those sections)
 import { createRequire } from 'module';
 import { fileURLToPath, pathToFileURL } from 'url';
+import { levelOne } from './level-one.mjs';
 import path from 'path';
 import os from 'os';
 import { noClocks } from './no-clocks.mjs';
@@ -36,6 +37,7 @@ const PEERS = {}, LINKED = new Map();
 const browser = await chromium.launch({ executablePath: EXE, headless: true });
 async function phone(query = '') {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await context.addInitScript(levelOne);
   await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
   await context.exposeBinding('__bridge', async ({ page }, type, a, b) => {
     if (type === 'reg') { PEERS[a] = page; return; }

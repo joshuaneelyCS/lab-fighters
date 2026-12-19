@@ -118,7 +118,7 @@ const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => (b 
 function profile(p) {               // what a phone may say about its player, and no more
   p = p && typeof p === 'object' ? p : {};
   const levels = {}, deck = {};
-  if (p.levels && typeof p.levels === 'object') for (const [k, v] of Object.entries(p.levels).slice(0, 16)) if (/^[a-z]{1,12}$/.test(k)) levels[k] = int(v, 1, 20, 1);
+  if (p.levels && typeof p.levels === 'object') for (const [k, v] of Object.entries(p.levels).slice(0, 16)) if (/^[a-z]{1,12}$/.test(k)) levels[k] = int(v, 1, 999, 1);
   if (p.deck && typeof p.deck === 'object') for (const [k, v] of Object.entries(p.deck).slice(0, 16)) if (/^[a-z]{1,12}$/.test(k)) deck[k] = !!v;
   return {name: clean(p.name) || 'Researcher', icon: /^[a-z0-9_-]{1,24}$/i.test(String(p.icon || '')) ? String(p.icon) : '', rp: int(p.rp, 0, 99999, 0), lab: int(p.lab, 1, 99, 1), levels, deck,
     cele: /^[a-z]{1,16}$/.test(String(p.cele || '')) ? String(p.cele) : '',

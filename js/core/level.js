@@ -28,14 +28,20 @@ window.LFLevel = (() => {
     const n = a.length - 1, k = i - n;
     return k <= 0 ? a[Math.max(0, i)] || 0 : a[n] + k * (a[n] - a[n - 1]) + step * k * (k + 1) / 2;
   }
-  // RP for upgrading a card to level lv
+  // RP for a card's way up to level lv from the one under it (an upgrade that gives several earns for each: LFRarity.rp)
   const forUpgrade = lv => onward(P().upgradeXp, P().upgradeXpStep, (lv | 0) - 2);
-  // every upgrade cards at these levels have had: the RP they're worth (an older save gets its RP back from this)
+  // every upgrade cards at these levels have had: the RP they're worth (an older save gets its RP back from this). The level a card starts at earned none
   function fromCards(lvl) {
     let n = 0;
-    for (const k in lvl || {}) for (let l = 2; l <= (lvl[k] | 0); l++) n += forUpgrade(l);
+    for (const k in lvl || {}) for (let l = LFRarity.of(k).start + 1; l <= (lvl[k] | 0); l++) n += forUpgrade(l);
     return n;
   }
+  // what the credits in a reward come to for a player with this much RP: every amount in js/config.js is for level 1, and each level adds
+  // payPerLevel of it, as upgrades cost more by then (the owner, 2026-12-18). n: credits as configured
+  const payK = xp => 1 + P().payPerLevel * (of(xp).level - 1);
+  const grown = (n, xp, k) => { const x = (+n || 0) * (1 + k * (of(xp).level - 1)), q = x < 100 ? 1 : x < 1000 ? 5 : 10; return Math.round(x / q) * q; };
+  const credits = (n, xp) => grown(n, xp, P().payPerLevel);
+  const price = (n, xp) => grown(n, xp, P().costPerLevel);   // and what the shop asks in credits, which climbs more slowly than they do
   // a ranked bot's level: what a player with this much Chemical X usually has (LF_CONFIG.matchmaking.botLevels), whatever yours is
   function botLevel(rp) {
     const M = LF_CONFIG.matchmaking, lab = LFLabs.of(rp), nx = LFLabs.next(lab), [lo, hi] = M.botLevels[lab.n] || [1, 1], d = M.botLevelVary || [0];
@@ -45,14 +51,13 @@ window.LFLevel = (() => {
   // the levels of its cards: the upgrades whose RP add up to its level, shared out over the cards it has (mostly the less upgraded ones, so no one card runs far ahead)
   function botCards(level, cards) {
     let from = 0; for (let n = 1; n < level; n++) from += need(n);
-    const out = {}, any = () => cards[Math.floor(Math.random() * cards.length)];
-    for (const k of cards) out[k] = 1;
+    const out = LFRarity.starts(cards), any = () => cards[Math.floor(Math.random() * cards.length)];
     for (let rp = from + Math.random() * need(level); cards.length;) {
-      const k = [any(), any(), any()].sort((a, b) => out[a] - out[b])[0], cost = forUpgrade(out[k] + 1);
+      const k = [any(), any(), any()].sort((a, b) => LFRarity.next(a, out[a]) - LFRarity.next(b, out[b]))[0], cost = LFRarity.rp(k, out[k]);   // (by the level an upgrade would take it to: the rarer ones start ahead, and wait for the rest)
       if (cost > rp) break;
-      rp -= cost; out[k]++;
+      rp -= cost; out[k] = LFRarity.next(k, out[k]);
     }
     return out;
   }
-  return {of, need, hp, at, maxHp, onward, forUpgrade, fromCards, botLevel, botCards, get top() { return top(); }};
+  return {of, need, hp, at, maxHp, onward, forUpgrade, fromCards, credits, price, payK, botLevel, botCards, get top() { return top(); }};
 })();

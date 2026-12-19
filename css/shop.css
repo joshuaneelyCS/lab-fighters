@@ -121,7 +121,7 @@
 .sh.buy .stg{box-shadow:0 0 0 1.5px #d9b8ff2e}
 .sh.buy .x{top:18px;right:18px}
 .sh.buy .oi{top:16px;left:16px}
-.sh.buy .od{--oh:56px;padding-bottom:6px;background:#0d0718b8}
+.sh.buy .od{--oh:52px;padding-bottom:8px;background:#0d0718b8}
 .sh.buy .odds>.pic{transition:opacity .16s}
 .sh.buy .stg>.n{bottom:9%;font-size:42px}
 .dusk .ka2 .key{--kh:54px;width:100%}.dusk .ka2 .key.d{font-size:20px}

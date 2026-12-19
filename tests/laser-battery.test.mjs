@@ -5,6 +5,7 @@
 // Usage: node tests/laser-battery.test.mjs [path/to/index.html]   (PLAYWRIGHT_CORE=… points at playwright-core)
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
+import { levelOne } from './level-one.mjs';
 import path from 'path';
 import os from 'os';
 import { noClocks } from './no-clocks.mjs';
@@ -25,6 +26,7 @@ const OWNED = () => ({ v: 8, step: 'done', got: true, won: 5, opened: 5, chest: 
 
 async function open(ob, still = false) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await context.addInitScript(levelOne);
   await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
   const page = await context.newPage();
   const errors = [];

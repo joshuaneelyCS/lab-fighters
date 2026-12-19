@@ -72,7 +72,10 @@
     'lab-tile': {name: 'Lab Tile', theme: 'lab', rough: 0.66, metal: 0.04, gloss: 0.3,
       tex: {gen: 'tiles', rep: 100, base: '#c5c2cd', tint: '#bcb8c5', joint: '#d3cfd9', seam: '#76717f', bolt: '#847f8d', grain: 0.05}},
     'concrete-pad': {name: 'Concrete', theme: 'rooftop', rough: 0.8, metal: 0.02, gloss: 0.9,
-      tex: {gen: 'concrete', rep: 100, base: '#d3d0c9', tint: '#c9c6bf', joint: '#aeaba4', seam: '#98958e', grain: 0.07}}
+      tex: {gen: 'concrete', rep: 100, base: '#d3d0c9', tint: '#c9c6bf', joint: '#aeaba4', seam: '#98958e', grain: 0.07}},
+    // set: the parts that go on with it in My Lab (js/core/mylab.js): this floor is a whole arena, and each part can be changed after
+    'quantum-graffiti': {name: 'Quantum Graffiti', theme: 'graffiti', rough: 0.8, metal: 0.02, gloss: 0.4, set: {setting: 'yard', markings: 'spray-tape', railing: 'pipe-rail', lights: 'spray'},
+      tex: {gen: 'concrete', rep: 100, base: '#50515b', tint: '#494a54', joint: '#3b3c45', seam: '#33343c', grain: 0.07}}
   };
   // A painted floor is one picture of the whole playfield (its far end at the top), not a pattern that repeats: the entry has a
   // layout, {id, src (the script that holds the picture, fetched when the floor is put on) or img (the picture itself)}. Its tex is
@@ -94,7 +97,7 @@
     for (const m of Array.isArray(list) ? list : []) {
       if (!m || slug(m.id) !== m.id || !m.id) { if (G.console) G.console.warn('[arena] floor left out (its id is missing or not plain):', m && m.id); continue; }
       const col = isHex(m.col) ? m.col : '#c5c2cd', was = FLOORS[m.id];
-      FLOORS[m.id] = {name: m.name || m.id, theme: was ? was.theme : null, rough: num(m.rough, 0.62), metal: num(m.metal, 0.02), desc: m.desc || 'A painted floor.', rarity: m.rarity || 'rare', gloss: Math.max(0, Math.min(1, num(m.gloss, 0.3))), thumb: m.thumb || null,
+      FLOORS[m.id] = {name: m.name || m.id, theme: was ? was.theme : null, rough: num(m.rough, 0.62), metal: num(m.metal, 0.02), desc: m.desc || 'A painted floor.', rarity: m.rarity || 'rare', gloss: Math.max(0, Math.min(1, num(m.gloss, 0.3))), thumb: m.thumb || null, set: was && was.set || null,
         tex: {gen: 'concrete', rep: 100, base: col, tint: col, joint: col, seam: col, grain: 0.03},
         layout: m.img ? {id: m.id, img: m.img} : {id: m.id, src: HERE + 'arena-floors/' + m.id + '.js?v=' + (m.v || 1)}};
     }
@@ -106,6 +109,8 @@
     'dark-deck': {name: 'Dark Deck', theme: 'night-shift', rough: 0.55, metal: 0.3, tex: {gen: 'panels', rep: 160, base: '#3a4250', tint: '#333b48', joint: '#262c36', seam: '#1e232b', grain: 0.05}},
     'toxic-deck': {name: 'Toxic Deck', theme: 'toxic', rough: 0.6, metal: 0.2, tex: {gen: 'panels', rep: 160, base: '#34402f', tint: '#2e3a2a', joint: '#20291d', seam: '#171e15', grain: 0.05}},
     'roof-concrete': {name: 'Rooftop', theme: 'rooftop', rough: 0.88, metal: 0.02, tex: {gen: 'concrete', rep: 160, base: '#a9a69f', tint: '#9e9b94', joint: '#85827b', seam: '#76736d', grain: 0.08}},
+    'yard-concrete': {name: 'Yard Concrete', theme: 'graffiti', bare: true,   // (bare: the lab's props don't stand here)
+      rough: 0.86, metal: 0.02, tex: {gen: 'concrete', rep: 200, base: '#5d5e6a', tint: '#555661', joint: '#3c3d47', seam: '#2c2d35', grain: 0.08}},
     'cave-rock': {name: 'Cave Floor', theme: 'cave', rough: 0.92, metal: 0.02, tex: {gen: 'rock', rep: 160, base: '#5b4f46', tint: '#6f6155', joint: '#231c18', seam: '#231c18', grain: 0.08}},
     'parquet': {name: 'Parquet', theme: 'mansion', rough: 0.42, metal: 0.02, env: 0.5, tex: {gen: 'parquet', rep: 120, base: '#80522d', tint: '#9c6638', joint: '#3f2513', seam: '#3f2513', grain: 0.04}},
     // glow: its picture's bright parts shine by themselves (col, k: how strongly; they breathe slowly)
@@ -121,9 +126,13 @@
   };
   // the walls round the playfield, on the curb: glass panels between posts, or metal bars. The lights on them are a part of their own
   // (LIGHTS, below), so any wall goes with any lights
+  // pipes: a spray-painted pipe along each side, held by steel clamps with a light in each, between corner posts; a low steel beam across each end
+  // (r: how thick the pipe is, from its middle; sprays: the paint on it)
+  const SPRAY = ['#16cbe0', '#f52bb6', '#b4f011', '#7d2fd6'];   // the paint of the Quantum Graffiti floor (cyan, pink, lime, violet), after its picture
   const RAILINGS = {
     'glass-rail': {name: 'Glass', theme: 'lab', style: 'glass', h: 30, post: '#3a424d', glass: '#58cdb6', glassA: 0.2, spacing: 110},
-    'bar-rail': {name: 'Bars', theme: 'lab', style: 'bars', h: 26, post: '#343b46', glass: '#000000', glassA: 0, spacing: 110}
+    'bar-rail': {name: 'Bars', theme: 'lab', style: 'bars', h: 26, post: '#343b46', glass: '#000000', glassA: 0, spacing: 110},
+    'pipe-rail': {name: 'Spray Pipes', theme: 'graffiti', style: 'pipes', h: 26, r: 5.4, post: '#5f6370', glass: '#000000', glassA: 0, spacing: 140, sprays: SPRAY}
   };
   // walls there used to be (until 2026-12-15), and the one a lab saved with them has now
   const RAILWAS = {'neon-glass': 'glass-rail', 'ember-glass': 'glass-rail', 'brass-bars': 'bar-rail', none: 'glass-rail'};
@@ -150,7 +159,9 @@
         {at: [0.13, 0.05], len: 0.22, w: 34, halo: 60, col: ROSE, k: 0.2, soft: 0.8, lit: 1.2}, {at: [0.14, 0.59], len: 0.15, w: 20, halo: 58, col: ROSE, k: 0.36, soft: 0.6, lit: 1.3},
         {at: [0.82, 0.57], len: 0.14, w: 11, halo: 50, col: SKY, k: 0.45, soft: 0.45, lit: 1.1}, {at: [0.1, 0.92], len: 0.08, w: 20, halo: 48, col: ROSE, k: 0.32, soft: 0.6, lit: 1.2},
         {at: [0.93, 0.84], len: 0.1, w: 26, halo: 56, col: PINK, k: 0.2, soft: 0.7, lit: 1.1}, {at: [0.22, 0.95], len: 0.04, w: 24, halo: 46, col: BLUE, k: 0.12, soft: 0.7, lit: 0.9},
-        {at: [0.42, 0.28], len: 0.12, w: 40, halo: 90, col: BLUE, k: 0.05, soft: 1, lit: 0.6}, {at: [0.72, 0.74], len: 0.1, w: 40, halo: 90, col: BLUE, k: 0.05, soft: 1, lit: 0.6}]}
+        {at: [0.42, 0.28], len: 0.12, w: 40, halo: 90, col: BLUE, k: 0.05, soft: 1, lit: 0.6}, {at: [0.72, 0.74], len: 0.1, w: 40, halo: 90, col: BLUE, k: 0.05, soft: 1, lit: 0.6}]},
+    spray: {name: 'Spray Neon', theme: 'graffiti', tubes: ['#19dcf5', '#ff2fc4'], fill: 0.8, corner: '#ff2fc4', glow: 1.15, pools: 0.5, mid: null, wash: null, over: [],
+      house: {key: 1, hemi: 1, env: 0.9, room: 0.62, sun: false}}
   };
   // the room round it all: the back wall beyond the far end (with the lab bench in front of it) and the walls at the sides.
   // gen: how its picture is drawn ('wall' panels by default, 'rock', 'wainscot', 'concrete'), tint: its second colour; trim: the
@@ -193,6 +204,8 @@
     'none': {name: 'No Lines', theme: null, ends: null, center: null, drains: []},
     'clean': {name: 'Clean Floor', theme: null, ends: 'line', endCol: '#7a8592', center: 'line', centerCol: '#ffffff', drains: []},
     'neon-lines': {name: 'Neon Lines', theme: 'night-shift', ends: 'hazard', endCol: '#36e0ff', center: 'dashed', centerCol: '#9ef5ff', drains: []},
+    // painted with a brush, each piece a picture of its own (room.mjs: sprayTape, sprayLine). sprays: the stripes' colours, in turn
+    'spray-tape': {name: 'Spray Tape', theme: 'graffiti', ends: 'spray', endCol: SPRAY[1], sprays: SPRAY, center: 'spray', centerCol: SPRAY[2], dots: SPRAY[3], drains: []},
     'toxic-lines': {name: 'Toxic Lines', theme: 'toxic', ends: 'hazard', endCol: '#7dff3a', center: 'dashed', centerCol: '#dcffc8', drains: []}
   };
   // decals: flat pictures on the floor (the playfield's or the deck's) or a wall. art: how room.mjs draws it (or an imported
@@ -245,6 +258,7 @@
     underground: {name: 'Underground Lab', deck: 'lab-deck', walls: 'lab-panels', lighting: 'lab-day', platform: 'lab-steel'},
     'night-lab': {name: 'Night Shift', deck: 'dark-deck', walls: 'dark-panels', lighting: 'night-shift', platform: 'night-chrome'},
     'toxic-lab': {name: 'Toxic Lab', deck: 'toxic-deck', walls: 'toxic-panels', lighting: 'toxic-alert', platform: 'toxic-dais'},
+    yard: {name: 'Paint Yard', deck: 'yard-concrete', walls: 'dark-panels', lighting: 'lab-day', platform: 'night-chrome'},   // (the Quantum Graffiti arena's: what stands round it is still to come)
     rooftop: {name: 'Rooftop', deck: 'roof-concrete', walls: 'parapet', lighting: 'daylight', platform: 'concrete-dais'},
     cave: {name: 'Crystal Cave', deck: 'cave-rock', walls: 'cave-wall', lighting: 'crystal', platform: 'stone-dais'},
     mansion: {name: 'Mansion', deck: 'parquet', walls: 'mansion-wall', lighting: 'chandelier', platform: 'brass-dais'},
@@ -293,7 +307,10 @@
       walls: 'toxic-panels', lighting: {preset: 'toxic-alert'}, platform: 'toxic-dais', top: {dj: 'black', speakers: 'black'}, audio: {music: null, ambience: 'night-vent'},
       props: [{asset: 'chem-drum', slot: 'corner-fl'}, {asset: 'chem-drum', slot: 'corner-fr'}, {asset: 'bottle-rack', slot: 'bench-c'}, {asset: 'gas-cylinders', slot: 'side-l1'}, {asset: 'beacon-pole', slot: 'side-r2'}],
       decals: [{decal: 'radiation', on: 'floor', at: [42, 52], from: 'far', size: 58, rot: 0}, {decal: 'splat-green', on: 'floor', at: [360, -58], from: 'near', size: 72, rot: 60}],
-      banners: [{banner: 'neon-toxic', slot: 'wall-c'}, {banner: 'high-voltage', slot: 'rail-fc'}]}
+      banners: [{banner: 'neon-toxic', slot: 'wall-c'}, {banner: 'high-voltage', slot: 'rail-fc'}]},
+    // the Bad Pass's arena, won with the Quantum Graffiti suit (js/core/cosmetics.js: WITH). What stands in the yard round it is still to come: bare concrete for now
+    graffiti: {name: 'Quantum Graffiti', floor: 'quantum-graffiti', markings: 'spray-tape', deck: 'yard-concrete', curb: 'black-steel', railing: {style: 'pipe-rail'}, lights: 'spray',
+      walls: 'dark-panels', lighting: {preset: 'lab-day'}, platform: 'night-chrome', top: {dj: 'black', speakers: 'black'}, audio: {music: null, ambience: 'night-vent'}, props: [], decals: [], banners: []}
   };
 
   const CATALOG = {floors: FLOORS, decks: DECKS, curbs: CURBS, railings: RAILINGS, lights: LIGHTS, walls: WALLS, lighting: LIGHTING, markings: MARKINGS, decals: DECALS, banners: BANNERS, ambience: AMBIENCE,
@@ -509,7 +526,7 @@
       deck: Object.assign({id: c.deck}, DECKS[c.deck]), curb: Object.assign({id: c.curb}, CURBS[c.curb]), railing: rail, lights: Lt,
       walls: Object.assign({id: c.walls}, WALLS[c.walls]), lighting: light, audio: c.audio, platform: Object.assign({id: c.platform}, PLATFORMS[c.platform]),
       top: {dj: Object.assign({id: c.top.dj}, BOOTHS[c.top.dj]), speakers: Object.assign({id: c.top.speakers}, BOOTHS[c.top.speakers])},
-      props: c.props.filter(p => A[p.asset]).map(slotted).map(p => Object.assign({meta: A[p.asset]}, p)),
+      props: (DECKS[c.deck].bare ? [] : c.props).filter(p => A[p.asset]).map(slotted).map(p => Object.assign({meta: A[p.asset]}, p)),
       decals: c.decals.filter(d => !(FLOORS[c.floor].layout && d.on === 'floor')).map(slotted).map(d => Object.assign({art: DECALS[d.decal] || {name: d.decal, art: 'image', img: A[d.decal] && A[d.decal].img}}, d)),
       banners: c.banners.map(slotted).map(b => Object.assign({art: BANNERS[b.banner] || Object.assign({art: 'image', w: 100, h: 30}, A[b.banner] || {})}, b)),
       errors: v.errors, warnings: v.warnings

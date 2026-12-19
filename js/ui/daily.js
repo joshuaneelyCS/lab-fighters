@@ -65,7 +65,7 @@ LFUI.add('daily', (() => {
     const H = U.H, out = LFProgress.claimDaily(), rw = out && out.reward;
     H.sfx('tick'); if (!out) return draw();
     busy = true; was = false;
-    U.hold(rw.coins || 0, rw.bucks || 0); U.chips();              // your balance shows the old number until it lands
+    U.hold(rw.coins ? out.got.coins : 0, rw.bucks || 0); U.chips();              // your balance shows the old number until it lands
     H.buzz(12);
     const b = S && S.in.querySelector('[data-daily]'), p = b && b.querySelector('.it');
     if (!p || U.reduce()) return land(out);
@@ -89,7 +89,7 @@ LFUI.add('daily', (() => {
       if (a && a.classList.contains('on')) a.animate([{opacity: 0, transform: 'scale(.5)'}, {opacity: 1, transform: 'scale(1.5)', offset: 0.5}, {opacity: 1, transform: 'none'}], {duration: 420, delay: 360, fill: 'backwards', easing: 'ease-out'});
     }
     if (rw.coins || rw.bucks) {
-      const bk = !rw.coins, v = rw.coins || rw.bucks, chip = document.querySelector(`#resbar [data-${bk ? 'bucks' : 'coin'}]`);
+      const bk = !rw.coins, v = bk ? rw.bucks : out.got.coins, chip = document.querySelector(`#resbar [data-${bk ? 'bucks' : 'coin'}]`);
       if (!chip || U.reduce()) return quiet();
       U.flyCoins(at, chip, v, {n: bk ? 5 : 8, bucks: bk, base: (bk ? LFProgress.bucks() : LFProgress.coins()) - v, done: quiet});
     } else if (rw.bundle) H.reveal({mats: out.got.mats, bp: [], coins: 0}, {title: 'Daily gift'}, () => { U.refresh(); H.navUI(); });

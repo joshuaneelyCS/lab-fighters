@@ -2,7 +2,7 @@
 // once. New ones at midnight where you are.
 // The record is pro.deals {day: the day they are for (LFDaily.day), list: today's deals, got: the places in the list already taken}.
 // The list is kept, not worked out again: upgrading a construct halfway through the day doesn't change what is on offer.
-// A deal: {coins | bundle | cards: {construct: how many}}, price in credits (0: free), was (its price before the discount). Never a
+// A deal: {coins (before your level's share: LFLevel.credits) | bundle | cards: {construct: how many}}, price in credits (0: free; it grows with your level: LFLevel.price), was (its price before the discount). Never a
 // case: those take Platinum Credits (a day's record from before 2026-12-17 that still holds one is made again).
 // Nothing here touches the screen or saves: LFProgress does that, and js/ui/shop.js shows it. Every `now` is for tests.
 window.LFDeals = (() => {
@@ -23,12 +23,12 @@ window.LFDeals = (() => {
     n.day = int(o.day); n.got = Array.isArray(o.got) ? [...new Set(o.got.map(x => int(x, 99)))].filter(i => i < n.list.length) : [];
     return n;
   }
-  function roll(seed, inv, labN) {
+  function roll(seed, inv, labN, xp) {
     const r = I.rng(seed), D = C(), out = [Object.assign({price: 0}, D.free[Math.floor(r() * D.free.length)])];
     const kinds = Object.keys(I.rollCards(D.cards.length, D.cards.length, inv, r));   // a different construct in each, while there are enough
-    if (kinds.length) D.cards.forEach((n, i) => {
-      const was = n * D.card, price = Math.round(was * (1 - (D.off[i] || 0)));
-      out.push(Object.assign({cards: {[kinds[i % kinds.length]]: n}, price}, price < was ? {was} : {}));
+    if (kinds.length) D.cards.forEach((c, i) => {   // c: how many Standard cards, or as many of a rarer one as they are worth (at least one), at that price
+      const k = kinds[i % kinds.length], worth = LFRarity.of(k).worth, n = Math.max(1, Math.round(c / worth)), at = LFLevel.price, was = at(n * worth * D.card, xp), price = at(n * worth * D.card * (1 - (D.off[i] || 0)), xp);
+      out.push(Object.assign({cards: {[k]: n}, price}, price < was ? {was} : {}));
     });
     return out;
   }
@@ -37,7 +37,7 @@ window.LFDeals = (() => {
   function today(pro, inv, labN, now) {
     const d = LFDaily.day(now), r = pro.deals || (pro.deals = fresh());
     if (r.list.length && r.day >= d && r.day <= d + 1) return false;
-    pro.deals = {day: d, list: roll(pro.id + ':deals' + d, inv, labN), got: []};
+    pro.deals = {day: d, list: roll(pro.id + ':deals' + d, inv, labN, pro.xp), got: []};
     return true;
   }
   const left = (now = new Date()) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now;   // ms until the next ones
@@ -48,7 +48,7 @@ window.LFDeals = (() => {
     pro.coins -= d.price; r.got.push(i);
     const out = {deal: d, i};
     if (d.cards) out.got = {coins: 0, cards: d.cards, mats: {}, bp: []};
-    else if (d.coins) out.got = {coins: d.coins, mats: {}, bp: []};
+    else if (d.coins) out.got = {coins: LFLevel.credits(d.coins, pro.xp), mats: {}, bp: []};
     else if (d.bundle) out.got = {coins: 0, mats: I.rollElements(LF_CONFIG.bundles[d.bundle], inv, labN, I.rng(`${pro.id}:deal${r.day}:${i}`)), bp: []};
     if (out.got) I.grant(pro, inv, out.got);
     return out;

@@ -131,14 +131,15 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   await t.page.waitForSelector('.sh [data-v="1"]');
   await t.page.click('.sh [data-v="1"]');
   await sleep(300);
-  check('website: a Salt Kit still costs 40 coins', (await pro(t.page)).coins === 220);
+  const kit = await E(t.page, () => ({ lv: LFProgress.level().level, n: LFLevel.price(40, LFProgress.pro.xp) })), left = (await pro(t.page)).coins;
+  check('website: a Salt Kit costs 40 credits, and 30% more for each level past the first', left === 260 - kit.n && kit.n === Math.round(40 * (1 + 0.3 * (kit.lv - 1))), { left, kit });
   await t.page.click('[data-item="case-small"]');
   await t.page.waitForSelector('.sh [data-v="1"]');
   const cs = await sheetOf(t.page); check('a case\'s sheet is the same, with a small i: no odds until it is tapped', plain(cs, true) && cs.says === 'Small Specimen Case' && cs.buy === '90', cs);
   const before = JSON.stringify(await pro(t.page)), od = async () => { await sleep(260); return E(t.page, () => { const s = document.querySelector('.sh.buy'), V = q => { const e = s.querySelector(q); return !!e && getComputedStyle(e).visibility === 'visible' && +getComputedStyle(e).opacity === 1; }, i = s.querySelector('.oi').getBoundingClientRect(), x = s.querySelector('.x').getBoundingClientRect();
-    return { odds: V('.od'), pic: V('.stg>.pic'), on: s.querySelector('.oi').getAttribute('aria-expanded'), says: s.querySelector('.od p').textContent, cells: [...s.querySelectorAll('.od [data-case="small"] [data-in]')].map(e => [...e.children].map(c => c.textContent).join(' ')).join(), price: s.querySelector('[data-v]').textContent.trim(), big: i.width >= 44 && i.height >= 44, level: Math.abs(i.top + i.height / 2 - x.top - x.height / 2) < 1.5 }; }); };
+    return { odds: V('.od'), pic: V('.stg>.pic'), on: s.querySelector('.oi').getAttribute('aria-expanded'), says: s.querySelector('.od p').textContent, cells: [...s.querySelectorAll('.od [data-case="small"][data-in]')].map(e => [e.dataset.in, e.querySelector('b').textContent, e.querySelector('small').textContent].join(' ')).join(), price: s.querySelector('[data-v]').textContent.trim(), big: i.width >= 44 && i.height >= 44, level: Math.abs(i.top + i.height / 2 - x.top - x.height / 2) < 1.5 }; }); };
   await sleep(500); const o0 = await od(); await t.page.click('.sh .oi'); const o1 = await od(); await shot(t.page, 'sheet-odds'); await t.page.click('.sh .oi'); const o2 = await od();
-  const K = await E(t.page, () => { const c = LF_CONFIG.cases.small, f = ([a, b]) => `${a}–${b}`; return [`100% ${f(c.cards)}`, `100% ${f(c.elements)}`, `100% ${f(c.coins)}`, `${+(c.bucks.p * 100).toFixed(1)}% ${f(c.bucks.n)}`].concat(LFUI.looks.odds({ small: 1 }) ? [`${LFUI.looks.odds({ small: 1 }).small * 100}% 1`] : []).join(); });
+  const K = await E(t.page, () => { const c = LF_CONFIG.cases.small, f = ([a, b]) => a === b ? `${a}` : `${a}–${b}`, pc = p => `${+(p * 100).toFixed(1)}%`, has = r => Object.keys(LF.ob.own).some(k => LF.ob.own[k] && LFBalance.of(k).rarity === r); return [...Object.entries(c.cards).filter(([r]) => has(r)).map(([r, d]) => `${r} ${pc(d.p ?? 1)} ${f(d.n)}`), `elements 100% ${f(c.elements)}`, `coins 100% ${f(c.coins.map(LFProgress.pays))}`, `bucks ${pc(c.bucks.p)} ${f(c.bucks.n)}`].concat(LFUI.looks.odds({ small: 1 }) ? [`look ${pc(LFUI.looks.odds({ small: 1 }).small)} 1`] : []).join(); });
   check('the i shows the odds where the picture was, as the cases are really drawn, with the price still there; tapped again, the picture is back', !o0.odds && o0.pic && o1.odds && !o1.pic && o1.on === 'true' && o1.says === 'Case odds' && o1.cells === K && o1.price === '90' && !o2.odds && o2.pic && o2.on === 'false' && o1.big && o1.level, { o0, o1, o2, K });
   check('looking at the odds buys nothing', JSON.stringify(await pro(t.page)) === before);
   await t.page.click('.sh [data-v="1"]');
@@ -367,8 +368,9 @@ for (const [name, prices, want] of [['rupiah, as long as they come', ['Rp 19.000
   await t.page.waitForSelector('.sh [data-v="1"]');
   await t.page.click('.sh [data-v="1"]'); await sleep(600); await t.page.waitForFunction(() => !LFUI.credits.cur, null, { timeout: 20000 }); await sleep(300);   // (they fall, then fly up)
   const q2 = await pro(t.page);
-  check('250 bucks buy 550 credits', q2.bucks === 700 && q2.coins === 810, { bucks: q2.bucks, coins: q2.coins });
-  check('the Shop\'s balances follow', (await chips()) === '810,700', await chips());
+  const start = 260, cr = await E(t.page, () => ({ lv: LFProgress.level().level, n: LFProgress.pays(550), tile: document.querySelector('[data-cx="cr-550"] .nm').textContent }));
+  check('250 bucks buy 550 credits, times your level, as its tile says', cr.n === 550 * cr.lv && cr.tile === cr.n.toLocaleString('en-US') && q2.bucks === 700 && q2.coins === start + cr.n, { bucks: q2.bucks, coins: q2.coins, cr });
+  check('the Shop\'s balances follow', (await chips()) === `${(start + cr.n).toLocaleString('en-US')},700`, await chips());
   const back = await E(t.page, () => { LFProgress.pro.coins = 99999; LFProgress.pro.bucks = 75; const r = LF_CONFIG.exchange.map(o => LFProgress.exchange(o.id)); return { r, bucks: LFProgress.pro.bucks, offers: LF_CONFIG.exchange.every(o => o.coins > 0 && o.bucks > 0), packs: LF_CONFIG.shop.every(i => !i.bucks) }; });
   check('credits never buy bucks: every offer costs bucks, and nothing sold for credits holds bucks', back.offers && back.packs && back.r.slice(1).every(x => x === null) && back.bucks === 25, back);
   await E(t.page, product => { LFUI.refresh(); __store.cfg.next = null; __store.listeners.purchase({ tx: '8001', product }); }, PID + 'small'); await sleep(400);

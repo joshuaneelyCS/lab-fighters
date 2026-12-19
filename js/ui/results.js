@@ -140,7 +140,7 @@ LFUI.add('results', (() => {
           <span class="no" id="prNo" aria-label="Lab clearance ${n}">${n}</span>
           <span class="nm">${U.esc(L.name)}</span>
           ${U.secret(L) ? `<div class="cds"><span class="cd">${U.secretCard}</span></div>` : cards.length ? `<div class="cds">${cards.map(k => `<span class="cd">${H.cardIcon(k)}<b>${U.esc(H.CARDS[k].name)}</b></span>`).join('')}</div>` : `<span class="art"><img src="${H.homePic()}" alt=""></span>`}
-          <span class="gets"><span>${U.ic('coin')}+${LF_CONFIG.coins.promotion} credits</span>${o.preview ? '<span>Preview only: nothing was changed</span>' : ''}</span>
+          <span class="gets"><span>${U.ic('coin')}+${U.fmt((LFProgress.pro.claimed['lab' + n] || {}).coins || LFProgress.pays(LF_CONFIG.coins.promotion))} credits</span>${o.preview ? '<span>Preview only: nothing was changed</span>' : ''}</span>
         </div>
         <div class="foot"><button class="pbtn orange" type="button" data-act="go" style="width:100%;min-height:58px;font-size:25px">${cards.length > 1 ? 'GET YOUR CARDS' : cards.length ? 'GET YOUR CARD' : 'CONTINUE'}</button></div>
       </div></div>`);

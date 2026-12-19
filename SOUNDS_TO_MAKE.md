@@ -59,16 +59,16 @@ When a chat adds one of these, it ticks it off here.
 | Mirror Hit | something strikes it | silent |
 | Mirror Shatter | it breaks | silent |
 
-### Water Bearer (none of yours yet)
+### Water Bear (none of yours yet)
 
 | Export as | Plays when | Now |
 |---|---|---|
-| Water Bearer Deploy | it stands up out of a splash | silent |
-| Water Bearer Send | it's swiped off | silent |
-| Water Bearer Gone | it's taken out, or soaks into the floor | silent |
+| Water Bear Deploy | it stands up out of a splash | silent |
+| Water Bear Send | it's swiped off | silent |
+| Water Bear Gone | it's taken out, or soaks into the floor | silent |
 | Water Steam | its water meets acid: a hiss of steam | silent |
 | Water Ionize | a Salt Star dissolves in its water and the water lights up | silent |
-| Water Bearer Walk (loop) | a squelch while it walks | silent |
+| Water Bear Walk (loop) | a squelch while it walks | silent |
 
 ### Lithium Battery (none of yours yet)
 
@@ -318,4 +318,4 @@ Times are from the tap, or from the pick.
 
 **Count:** 128 sounds left to make: 108 replace a beep (now silent, apart from the victory films) or an MP3 and 20 are new. Your new cards also need their sounds, in the same pattern: Deploy, Throw or Action, Impact or Break.
 
-**Where to start:** the four cards with none of yours (Mirror, Water Bearer, Battery, Croaker), then Victory and Defeat. You hear those in every match.
+**Where to start:** the four cards with none of yours (Mirror, Water Bear, Battery, Croaker), then Victory and Defeat. You hear those in every match.

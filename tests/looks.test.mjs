@@ -17,14 +17,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // ---------- 1. the rules ----------
 {
   globalThis.window = globalThis;
-  for (const f of ['js/config.js', 'js/core/labs.js', 'js/core/level.js', 'js/core/rating.js', 'js/core/cosmetics.js', 'js/core/looks.js', 'js/core/pass.js', 'js/core/save.js', 'js/core/inventory.js', 'js/core/milestones.js', 'js/core/rewards.js', 'js/core/gifts.js']) vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f });
+  for (const f of ['js/config.js', 'js/core/labs.js', 'js/core/level.js', 'js/balance.js', 'js/core/rarity.js', 'js/core/rating.js', 'js/core/cosmetics.js', 'js/core/looks.js', 'js/core/pass.js', 'js/core/save.js', 'js/core/inventory.js', 'js/core/milestones.js', 'js/core/rewards.js', 'js/core/gifts.js']) vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f });
   const C = LF_CONFIG.looks, K = LFLooks, all = p => K.KINDS.map(k => [k, ...C.kinds[k].pool.filter(id => K.has(k, id, p))].length - 1), total = K.KINDS.reduce((n, k) => n + C.kinds[k].pool.length, 0);
   const round = p => LFSave.clean ? LFSave.clean(JSON.parse(JSON.stringify(p))) : null;
   check('every kind has one that is everyone\'s, outside its pool', K.KINDS.length === 6 && K.KINDS.every(k => C.kinds[k].base && !C.kinds[k].pool.includes(C.kinds[k].base)));
   check('colours and songs in the pools are ones the game has, and none is a clearance\'s, the pass\'s or the maker\'s', C.kinds.skin.pool.every(id => { const s = LF_CONFIG.skins.find(x => x.id === id); return s && !s.lab && !s.pass && !s.dev; }) && C.kinds.song.pool.every(id => LF_CONFIG.songs.some(s => s.id === id && !s.starter)) && C.kinds.dance.pool.every(id => LF_CONFIG.celebrations.some(c => c.id === id)));
   const p = LFSave.fresh(); p.id = 'test';
   check('a new player has only the first of each', all(p).every(n => n === 0) && p.skin === 'classic' && p.cele === 'flex' && K.has('skin', 'classic', p) && !K.has('skin', 'red', p) && K.left(p).length === total, all(p));
-  const bag = { mats: { Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0 }, bp: {}, own: { spear: 1, wall: 1 }, lvl: {}, cards: { spear: 0, wall: 0 }, recipes: {}, craft: ['spear', 'wall'] };
   const got = C.first.map((k, i) => { const l = K.roll(p, 'small', 'first:' + i); K.win(p, l); return l && l.kind; });
   check('the first ones are certain, and of the kinds they should be', got.join() === C.first.join() && p.looks.first === C.first.length && p.looks.fresh.length === 3, got);
   check('the same case always holds the same', JSON.stringify(K.roll(p, 'advanced', 'x:7')) === JSON.stringify(K.roll(p, 'advanced', 'x:7')));

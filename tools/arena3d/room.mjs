@@ -5,7 +5,7 @@
 //   floor     the playfield's own floor: a material (its picture drawn here, repeating every rep units, lined up with the middle
 //             line) or a painted floor (one picture over the whole playfield: LFArenaKit addFloors), the markings on it (the stripes at each end, the middle line, the drains) and the decals on it
 //   curb      the steel lip round the playfield, lamps let into its top
-//   railing   the walls round it: glass panels or bars, on posts, with corner posts
+//   railing   the walls round it: glass panels or bars, on posts, with corner posts; or spray-painted pipes in lit clamps (buildPipes)
 //   lights    the light tubes along the walls' foot, the corner lamps, the line across the middle and the lamps overhead, and all of it
 //             shining in the playfield's floor (FLOORLIT), by how glossy that is
 //   deck      the floor outside the playfield
@@ -20,13 +20,14 @@
 // The room's parts that don't move cast their shadows once in a battle too (arena3d.mjs: roomShadows), not every frame; a prop
 // that moves is marked (userData.moves) and keeps casting live.
 import {
-  Group, Mesh, Points, Vector4, BoxGeometry, CylinderGeometry, BufferGeometry, BufferAttribute, PlaneGeometry, InstancedMesh, Matrix4, Vector3,
+  Group, Mesh, Points, Vector4, BoxGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, BufferGeometry, BufferAttribute, PlaneGeometry, InstancedMesh, Matrix4, Vector3,
   Quaternion, Euler, Color, MeshStandardMaterial, MeshBasicMaterial, ShaderMaterial, CanvasTexture, DataTexture, SRGBColorSpace,
   NoColorSpace, RepeatWrapping, ClampToEdgeWrapping, LinearFilter, LinearMipmapLinearFilter, CustomBlending, AddEquation, OneFactor, OneMinusSrcAlphaFactor,
   ZeroFactor, DoubleSide, FrontSide, RGBAFormat, HalfFloatType, DataUtils
 } from 'three';
 import { load as loadAsset, instance as assetInstance, imageTexture, loadImage, loadLayout, merge } from './assets.mjs';
 import { POP } from './look.mjs';
+import { sprayTape, sprayLine, sprayPipe } from './spray.mjs';
 
 const D2R = Math.PI / 180;
 const ADDB = { blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor };   // light added onto what is under it
@@ -546,7 +547,8 @@ export function makeRoom(o = {}) {
     }
     const m = new Mesh(keep(floorQuad(0, W, 0, H, 0, uv)), mat); m.receiveShadow = true; m.name = 'floor'; bake.add(m);
     // the markings, drawn over the whole playfield at 2 px a unit
-    const mk = spec.markings; if (!mk.ends && !mk.center && !(mk.drains || []).length) return;   // (no lines)
+    const mk = spec.markings; if (mk.ends === 'spray') return buildSpray(mk, env);
+    if (!mk.ends && !mk.center && !(mk.drains || []).length) return;   // (no lines)
     const k = 2, cw = Math.round(W * k), chh = Math.round(H * k), c = cvs(cw, chh), g = c.getContext('2d');
     g.scale(k, k);
     const band = 12;
@@ -573,6 +575,17 @@ export function makeRoom(o = {}) {
     const mt = new CanvasTexture(c); mt.colorSpace = SRGBColorSpace; mt.anisotropy = 8; keep(mt);
     const mm = std({ base: '#ffffff', rough: f.rough, metal: f.metal * 0.5, env: f.env == null ? 0.38 : f.env }, Object.assign({ map: mt, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }, floorLit(U)));
     const marks = new Mesh(keep(floorQuad(0, W, 0, H, 0.05, (x, y) => [x / W, 1 - y / H])), mm); marks.receiveShadow = true; marks.renderOrder = 1; marks.name = 'markings'; bake.add(marks);
+  }
+  const TAPE = 16;                        // how deep the painted tape across each end is (your line is drawn 22 from the end, past it)
+  function buildSpray(mk, env) {          // painted tape across each end and a painted line across the middle: each a picture of its own, sharper than the whole playfield's could be
+    const px = Math.min(4.8, Q.tex / 214), lie = (name, y0, h, draw, clear) => {
+      const map = texture(['spray', name, mk.id, px, Math.round(h)].join('|'), draw, { clamp: true });
+      const mat = std({ base: '#ffffff', rough: 0.72, metal: 0.04, env }, Object.assign({ map, color: new Color(PAINTED, PAINTED, PAINTED), transparent: !!clear, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }, floorLit(U, true)));
+      const m = new Mesh(keep(floorQuad(0, W, y0, y0 + h, 0.05, (x, y) => [x / W, 1 - (y - y0) / h])), mat);
+      m.receiveShadow = true; m.renderOrder = 1; m.name = 'markings'; bake.add(m);
+    };
+    lie('far', 0, TAPE, () => sprayTape(W, TAPE, px, mk.sprays, 11, false)); lie('near', H - TAPE, TAPE, () => sprayTape(W, TAPE, px, mk.sprays, 29, true));
+    if (mk.center) lie('mid', H / 2 - 8, 16, () => sprayLine(W, 16, px, mk.centerCol, mk.dots, 7), true);
   }
   function decalMesh(d, i) {
     const art = d.art || {}, s = d.size;
@@ -606,6 +619,7 @@ export function makeRoom(o = {}) {
       (lit[col] = lit[col] || []).push([x, y, z + 0.6, down ? 3 : len, 1.2, down ? len : 3]);
       tubes.push([x, y, z + 1.3, col, len / 2, down, 15]); lamps.push([x, y, z + 1, col, 78, 0, down ? 0 : len / 2, down ? len / 2 : 0]);
     };
+    if (r.style === 'pipes') return buildPipes(r, K, N, L);
     const h = r.h, z0 = K.h, px = -K.side + 4, qx = W + K.side - 4, fy = -K.far + 4, ny = H + K.near - 4;
     const n = Math.max(2, Math.round((H + K.far + K.near) / r.spacing)), step = (ny - fy) / n;
     for (let i = 1; i < n; i++) { const y = fy + i * step; posts.push([px, y, z0 + (h + 3) / 2, 4.5, h + 3, 4.5], [qx, y, z0 + (h + 3) / 2, 4.5, h + 3, 4.5]); }
@@ -655,6 +669,53 @@ export function makeRoom(o = {}) {
       const dark = std({ col: '#1b2029', rough: 0.4, metal: 0.6 }), end = hue(1);
       for (const x of [-5, W + 5]) { add(live, boxAt(x - 5, x + 5, y - 10, y + 10, K.h, K.h + 5, dark)).name = 'mid:end'; tubes.push([x, y, K.h + 6.2, end, 5.5, 1, 15]); }
       add(live, instanced(unit, lamp(mix(end, '#ffffff', 0.42), 1.25), [-5, W + 5].map(x => [x, y, K.h + 5.3, 3, 1.2, 12])), false).name = 'curb:lights';
+    }
+  }
+
+  // The spray-painted pipes: one down each side on the curb, held by steel clamps with a light let into each (the lights' colours in turn),
+  // running into a post at each corner with a lifting eye on it and a ring of light round it; and a low steel beam across each end. Plain
+  // meshes: the pieces of each material become one draw (merge, in rebuild).
+  function buildPipes(r, K, N, L) {
+    const R = r.r, x0 = -K.side / 2, x1 = W + K.side / 2, yf = -K.far / 2, yn = H + K.near / 2, z = K.h + 1.4 + R, round = 2 * Math.PI * R, rep = 400, acc = N.corner;
+    const key = ['pipe', R, (r.sprays || []).join()].join('|'), pic = (mode, data) => texture(key + '|' + mode, () => sprayPipe(round, rep, 192, Math.min(1536, Q.tex * 1.5), r.sprays, mode, 5), { data });
+    const orm = pic('orm', true), painted = std({ col: '#ffffff', rough: 1, metal: 1 }, { map: pic('col'), roughnessMap: orm, metalnessMap: orm });
+    const steel = std({ col: r.post, rough: 0.36, metal: 0.72 }), dark = std({ col: mix(r.post, '#000000', 0.62), rough: 0.5, metal: 0.6 });
+    const put = (geo, mat, x, y, zz, rot, name, cast = true) => { const m = new Mesh(keep(geo), mat); m.position.set(x, zz, y); if (rot) m.rotation.set(...rot); m.name = name; return add(live, m, cast); };
+    const along = [Math.PI / 2, 0, 0], box = (w, d, h) => new BoxGeometry(w, h, d), glowing = {};
+    const shine = col => glowing[col] = glowing[col] || lamp(mix(col, '#ffffff', 0.4), 1.25);
+    const n = Math.max(3, Math.round((H + K.far + K.near) / r.spacing)), step = (yn - yf) / n;
+    for (const [x, s] of [[x0, 1], [x1, -1]]) {        // s: which way the playfield is
+      const len = yn - yf, pipe = new CylinderGeometry(R, R, len, 22, 1, true), uv = pipe.attributes.uv;   // (the middle of the paint's picture is the top of the pipe)
+      for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * len / rep + (s > 0 ? 0 : 0.47));   // (each side its own stretch of the paint)
+      put(pipe, painted, x, (yf + yn) / 2, z, along, 'rail:pipe');
+      for (let i = 1; i < n; i++) {
+        const y = yf + i * step, col = N.tubes[(i - 1) % N.tubes.length], a = s * 0.3, up = R + 2.1;   // a: how far the light leans toward the playfield
+        put(box(K.side - 0.6, 17, 3.4), dark, x, y, K.h + 1.7, null, 'rail:clamp');
+        put(new CylinderGeometry(R + 1.2, R + 1.2, 21, 22), dark, x, y, z, along, 'rail:clamp');
+        for (const d of [-9.4, 9.4]) {
+          put(new CylinderGeometry(R + 2.4, R + 2.4, 3.2, 22), steel, x, y + d, z, along, 'rail:clamp');
+          put(new CylinderGeometry(1.1, 1.1, 1.2, 8), dark, x, y + d, z + R + 2.7, null, 'rail:clamp');
+        }
+        put(box(5.8, 15.4, 1.8), steel, x + Math.sin(a) * (up - 0.5), y, z + Math.cos(a) * (up - 0.5), [0, 0, -a], 'rail:clamp');
+        const lx = x + Math.sin(a) * (up + 0.6), lz = z + Math.cos(a) * (up + 0.6);
+        put(box(2.5, 12.6, 1.3), shine(col), lx, y, lz, [0, 0, -a], 'rail:lamps', false);
+        tubes.push([lx, y, lz + 1, col, 6.3, 1, 11]); lamps.push([x + s * 5, y, 1, col, 66, 0, 0, 7]);
+      }
+    }
+    for (const [x, y] of [[x0, yf], [x1, yf], [x0, yn], [x1, yn]]) {
+      const far = y < H / 2, foot = far ? K.h : K.hNear, h = far ? r.h : r.h * 0.7, top = foot + h, s = x < W / 2 ? 1 : -1, lean = far ? 0.62 : 0.3;   // lean: the eye tipped back, so it is seen as a ring from the battle's camera
+      put(box(K.side + 2, K.side + 2, 3), dark, x, y, foot + 1.5, null, 'rail:post');
+      put(new CylinderGeometry(R + 1.5, R + 2.2, h, 22), steel, x, y, foot + h / 2, null, 'rail:post');
+      put(new SphereGeometry(R + 1.5, 22, 8, 0, 2 * Math.PI, 0, Math.PI / 2), steel, x, y, top, null, 'rail:post');
+      put(new TorusGeometry(5.2, 2.3, 10, 24), steel, x, y - 1, top + 5.4, [-Math.PI / 2 + lean, 0, 0], 'rail:post');
+      put(new TorusGeometry(R + 2.1, 0.95, 8, 28), shine(acc), x, y, foot + h * 0.66, [Math.PI / 2, 0, 0], 'rail:lamps', false);
+      lamps.push([x + s * 4, y + (far ? 6 : -6), foot + h * 0.66, acc, 44, 30]);
+    }
+    for (const [y, far] of [[yf, 1], [yn, 0]]) {       // across each end: a low beam behind the tape, a lip in front of it
+      const foot = far ? K.h : K.hNear, s = far ? 1 : -1;
+      put(box(W - 4, 5.6, 5), steel, W / 2, y - s * 1.6, foot + 2.5, null, 'rail:beam');
+      put(box(W - 4, 1.6, 1.4), dark, W / 2, y + s * 4.4, foot + 0.7, null, 'rail:beam');
+      for (const x of [9, W - 9]) { put(box(15, 7.2, 6.4), dark, x, y - s * 1.6, foot + 3.2, null, 'rail:beam'); for (const d of [-4, 4]) put(new CylinderGeometry(1.1, 1.1, 1, 8), steel, x + d, y - s * 1.6, foot + 6.8, null, 'rail:beam'); }
     }
   }
 

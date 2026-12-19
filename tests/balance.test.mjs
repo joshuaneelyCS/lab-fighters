@@ -4,6 +4,7 @@
 // Usage: node tests/balance.test.mjs [index.html]   (PLAYWRIGHT_CORE / CHROME_SHELL as in the other tests)
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
+import { levelOne } from './level-one.mjs';
 import path from 'path';
 import os from 'os';
 import '../js/balance.js';
@@ -54,6 +55,7 @@ check('levels grow them as before: 50, 55, 60, 66, then 6 a level', [1, 2, 3, 4,
 const KS = Object.keys(ALMANAC), all = v => Object.fromEntries(KS.map(k => [k, v]));
 const browser = await chromium.launch({ executablePath: EXE, headless: true });
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await ctx.addInitScript(levelOne);
 await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
 const page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(String(e.stack || e.message).slice(0, 300)));
 const ob = { v: 9, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false, clr: 1, mats: {}, lvl: all(1), own: all(1), bp: all(1) };

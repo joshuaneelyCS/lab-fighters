@@ -1,0 +1,97 @@
+// Checks of the card rarities (the owner, 2026-12-18): the level each starts at, the levels an upgrade gives, that they rise together, what the
+// specimen cases hold of each, and credits that keep up with what upgrades cost. First the rules alone (js/balance.js, js/core/rarity.js), then in the game.
+// Usage: node tests/rarity.test.mjs [index.html]   (PLAYWRIGHT_CORE / CHROME_SHELL as in the other tests)
+import { createRequire } from 'module';
+import { pathToFileURL } from 'url';
+import path from 'path';
+import os from 'os';
+import { rules, play } from '../tools/progress-sim.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core'));
+const EXE = process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell');
+const FILE = path.resolve(process.argv[2] || new URL('../index.html', import.meta.url).pathname);
+let pass = 0, fail = 0;
+const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '  — ' + JSON.stringify(detail) : ''}`); };
+const sleep = ms => new Promise(r => setTimeout(r, ms)), sum = a => a.reduce((x, y) => x + y, 0);
+
+// ---------- 1. the rules ----------
+const w = rules(), { LFBalance: B, LFRarity: R, LFLevel: L, LFRewards: W, LF_CONFIG: C } = w, RR = B.RARITIES, list = Object.values(RR);
+const of = r => B.ids().find(k => B.of(k).rarity === r);
+check('four rarities and a secret one, from the commonest to the rarest', Object.keys(RR).join() === 'Standard,Variant,Prime,Hyper,Secret' && list.every((r, i) => r.rank === i) && list.filter(r => r.secret).length === 1);
+check('they start at levels 1, 3, 7 and 10, and an upgrade gives 1, 3, 5 and 10 levels', JSON.stringify(['Standard', 'Variant', 'Prime', 'Hyper'].map(r => [RR[r].start, RR[r].step])) === '[[1,1],[3,3],[7,5],[10,10]]');
+check('every construct has one of them; the Water Bear is a Standard', B.ids().every(k => RR[B.of(k).rarity]) && B.of('bear').rarity === 'Standard', B.ids().map(k => [k, B.of(k).rarity]));
+check('white, green, yellow and pink', new Set(list.map(r => r.col)).size === 5 && list.every(r => /^#[0-9a-f]{6}$/.test(r.col) && /^\d+,\d+,\d+$/.test(r.rgb)));
+const V = of('Variant'), P = of('Prime'), S = of('Standard');
+check('their levels: 1 2 3, 3 6 9, 7 12 17', JSON.stringify([S, V, P].map(k => { const a = [RR[B.of(k).rarity].start]; while (a.length < 3) a.push(R.next(k, a.at(-1))); return a; })) === '[[1,2,3],[3,6,9],[7,12,17]]');
+check('a level from before goes up to the next one its rarity has, never down', JSON.stringify([[V, 1], [V, 4], [V, 6], [P, 2], [P, 8], [P, 12], [S, 5], [P, 'x'], [V, null]].map(([k, l]) => R.fit(k, l))) === '[3,6,6,7,12,12,5,7,3]');
+// cards: the same levels take as many Standard cards as rarer ones times their worth
+const std = (a, b) => { let n = 0; for (let l = a; l < b; l++) n += R.need(S, l); return n; }, off = [];
+for (const r of ['Variant', 'Prime', 'Hyper']) for (let i = 0, lv = RR[r].start; i < 4; i++, lv += RR[r].step) { const n = L.onward(RR[r].need, 0, i), want = std(lv, lv + RR[r].step) / RR[r].worth; if (Math.abs(n - want) > 1 + want * 0.2) off.push([r, lv, n, +want.toFixed(1)]); }
+check('an upgrade takes as many cards as its levels are worth: more each time, fewer the rarer the card', !off.length && list.every(r => r.need.every((n, i) => !i || n > r.need[i - 1])), off);
+check('it costs credits for every level it gives, and earns RP for every one', R.coins(P, 7) === sum([7, 8, 9, 10, 11].map(l => R.coins(S, l))) && R.rp(V, 3) === sum([3, 4, 5].map(l => R.rp(S, l))) && R.rp(S, 1) === 10, [R.coins(P, 7), R.rp(V, 3)]);
+check('the level a card starts at earned nothing', L.fromCards({ [P]: 7, [V]: 3, [S]: 1 }) === 0 && L.fromCards({ [P]: 12 }) === R.rp(P, 7));
+// strength: level for level the same growth, whatever the rarity; sizes start where the almanac has them
+const cards = {}; B.build(B.defaults(), cards, {});
+check('a Prime arrives with the strength of level 7, and a size at the almanac\'s', cards.laser.hp[6] > cards.laser.hp[0] && cards.laser.hp[0] === B.defaults().cards.laser.hp && cards.hand.lv[2] === cards.hand.lv[0] && cards.hand.lv[5] > cards.hand.lv[2], [cards.laser.hp.slice(0, 8), cards.hand.lv.slice(0, 7)]);
+
+// ---------- 2. credits ----------
+const xpAt = lv => { let x = 0; for (let l = 1; l < lv; l++) x += L.need(l); return x; }, pay = (n, lv) => L.credits(n, xpAt(lv));
+check('credits grow with your level: as written at level 1, 30 times at level 30', pay(100, 1) === 100 && pay(100, 11) === 1100 && pay(100, 30) === 3000 && pay(0, 30) === 0, [1, 11, 30].map(l => pay(100, l)));
+check('a briefcase holds well over a thousand at level 30, a crate over ten', pay(C.cases.small.coins[0], 30) >= 1200 && pay(C.cases.advanced.coins[1], 30) >= 10000, [pay(C.cases.small.coins[0], 30), pay(C.cases.advanced.coins[1], 30)]);
+check('the shop\'s prices in credits grow too, but more slowly', L.price(40, 0) === 40 && L.price(100, xpAt(11)) === 400 && [2, 5, 10, 20, 30].every(l => L.price(1000, xpAt(l)) < pay(1000, l) && L.price(1000, xpAt(l)) > L.price(1000, xpAt(l - 1))));
+
+// ---------- 3. cases ----------
+const own = ks => ({ mats: Object.fromEntries(['Na', 'Cl', 'Si', 'O', 'H', 'F', 'C', 'Ag', 'Li'].map(m => [m, 0])), spare: {}, lvl: R.starts(B.ids()), bp: {}, own: Object.fromEntries(ks.map(k => [k, 1])), cards, craft: B.ids() });
+const all = own(B.ids()), N = 4000, got = {};
+for (const t of ['small', 'large', 'advanced']) {
+  const K = C.cases[t], G = Array.from({ length: N }, (_, i) => W.rollCase(t, all, 9, t + i)), n = (g, r) => sum(Object.entries(g.cards).filter(([k]) => B.of(k).rarity === r).map(c => c[1])), bad = [];
+  got[t] = {};
+  for (const o of W.caseOdds(t, all)) {
+    const v = G.map(g => RR[o.id] ? n(g, o.id) : o.id === 'elements' ? sum(Object.values(g.mats)) : g[o.id] || 0), hit = v.filter(Boolean);
+    if (Math.abs(hit.length / N - o.p) > 0.03 || hit.some(x => x < o.n[0] || x > o.n[1])) bad.push([o, hit.length / N, Math.min(...hit), Math.max(...hit)]);
+    got[t][o.id] = sum(v) / N;
+  }
+  check(`${K.name}: what the odds say is what comes out, rarity by rarity`, !bad.length && G.every(g => Object.keys(g.cards).every(k => RR[B.of(k).rarity].rank < 3)), bad);
+}
+check('each case is a good deal better than the one before, in everything', ['Standard', 'Variant', 'Prime', 'elements', 'coins', 'bucks'].every(x => got.large[x] > 1.9 * got.small[x] && got.advanced[x] > 1.9 * got.large[x]), got);
+check('a rarity you have nothing of is left out, and its odds aren\'t shown', JSON.stringify(W.caseOdds('advanced', own(['spear', 'wall'])).map(o => o.id)) === '["Standard","elements","coins","bucks"]' && Array.from({ length: 300 }, (_, i) => W.rollCase('advanced', own(['spear', 'wall']), 1, 'x' + i)).every(g => Object.keys(g.cards).every(k => k === 'spear' || k === 'wall')));
+
+// ---------- 4. the whole climb: the rarities rise together, and the bots are about where the players are ----------
+const runs = Array.from({ length: 24 }, () => play(w)), avg = (lab, f) => { const a = runs.map(r => r.find(s => s.lab === lab)).filter(Boolean).map(f).filter(x => x != null); return sum(a) / a.length; };
+const far = []; for (let lab = 6; lab <= 10; lab++) { const a = ['Standard', 'Variant', 'Prime'].map(r => avg(lab, s => s.lv[r])); if (Math.max(...a) - Math.min(...a) > 4) far.push([lab, a.map(x => +x.toFixed(1))]); }
+check('played through, the rarities stay within four levels of each other from Clearance 6 to 10 (at 5 two new ones have just joined, at the level they start at)', !far.length, far);
+const good = Array.from({ length: 24 }, () => play(w, { win: 0.62 })), lvAt = (rs, lab) => { const a = rs.map(r => r.find(s => s.lab === lab)).filter(Boolean).map(s => s.level); return sum(a) / a.length; };
+const bots = []; for (let lab = 2; lab <= 10; lab++) { const l = (lvAt(runs, lab) + lvAt(good, lab)) / 2, [lo, hi] = C.matchmaking.botLevels[lab]; if (l < lo - 1.5 || l > hi + 1.5) bots.push([lab, +l.toFixed(1), lo, hi]); }
+check('a clearance\'s bots are about the level players who win 55% to 62% reach it at', !bots.length, bots);
+
+// ---------- 5. in the game ----------
+const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--allow-file-access-from-files'] });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+const page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(String(e.stack || e.message).slice(0, 300)));
+const KS = B.ids(), each = v => Object.fromEntries(KS.map(k => [k, v])), E = (f, a) => page.evaluate(f, a);
+// a save from before the rarities: every card at level 2, ten spare cards of each
+const ob = { v: 9, step: 'done', got: true, won: 2, opened: 2, chest: 0, old: false, clr: 1, mats: {}, lvl: each(2), cards: each(10), own: each(1), bp: each(1), les: { hand: 1, laser: 1, mirror: 1, battery: 1 } };
+await page.addInitScript(ob => { if (!localStorage.getItem('labfighters')) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 5, rp: 1500, best: 1500, coins: 90000, bucks: 500, xp: 110 } })); }, ob);
+await page.goto(pathToFileURL(FILE).href); await page.waitForFunction(() => window.LF && LF.G && LFProgress.pro);
+let r = await E(() => ({ lvl: LF.ob.lvl, cards: LF.ob.cards, xp: LFProgress.pro.xp }));
+check('an old save: every card at its rarity\'s next level, its spare cards and your RP kept', KS.every(k => r.lvl[k] === R.fit(k, 2) && r.cards[k] === 10) && r.xp === 110, r);
+await E(() => { LF.showScr('build'); }); await sleep(400);
+r = await E(() => [...document.querySelectorAll('#cardsL .hcell:not(.soon)')].map(c => { const h = c.querySelector('.hx'); return { k: c.dataset.k, rc: h.style.getPropertyValue('--rc'), tag: c.querySelector('.hb').textContent, mask: getComputedStyle(h, '::before').maskImage.length > 50 }; }));
+check('in the Lab every card\'s frame is its rarity\'s colour, the picture left alone', r.length === KS.length && r.every(c => c.rc === R.of(c.k).col && c.mask), r.slice(0, 3));
+check('...and says its level and its cards towards the next', r.every(c => c.tag.startsWith(`Lv ${R.fit(c.k, 2)}10/${R.need(c.k, R.fit(c.k, 2))}`)), r.map(c => c.tag));
+for (const [k, up] of [['wall', 1], ['hand', 3], ['laser', 5]]) {
+  const want = { to: R.next(k, R.fit(k, 2)), coins: R.coins(k, R.fit(k, 2)), need: R.need(k, R.fit(k, 2)), rp: R.rp(k, R.fit(k, 2)) };
+  const a = await E(([k, n]) => { LF.ob.cards[k] = n; LFProgress.save(); LF.openSheet(k); return { lv: LF.ob.lvl[k], coins: LFProgress.coins(), xp: LFProgress.pro.xp, rar: document.querySelector('#dpChips .dpc span').textContent, price: document.querySelector('#dpUp small').textContent.trim(), why: document.querySelector('#dpFoot').textContent }; }, [k, want.need]);
+  await sleep(500); await page.click('#dpUp'); await sleep(300);
+  const b = await E(k => ({ lv: LF.ob.lvl[k], left: LF.ob.cards[k], coins: LFProgress.coins(), xp: LFProgress.pro.xp }), k);
+  check(`upgrading a ${R.of(k).name} card gives ${up} level${up > 1 ? 's' : ''}, for its cards and the credits it says`, b.lv - a.lv === up && b.lv === want.to && b.left === 0 && a.coins - b.coins === want.coins && b.xp - a.xp === want.rp && a.rar === R.of(k).name && a.price === want.coins.toLocaleString('en-US') && a.why.includes(`Level ${want.to} is ready!`), { a, b, want });
+  await E(() => { LF.closeSheet(); document.querySelectorAll('.lvrib').forEach(e => e.remove()); }); await sleep(500);
+}
+// what a case shows: the commonest first, the rarest last, each with its rarity under its name
+r = await E(() => { LFUI.credits.can = () => false; LF.kit.play({ cards: { laser: 1, spear: 9, hand: 2, wall: 4 }, mats: {}, coins: 50 }, '', () => {}, { tier: 'small' }); return LF.kit.K.seq.q.map(b => [b.k, !!b.big]); });
+check('a case shows its Standard cards first and its Prime last, as something rare', JSON.stringify(r) === '[["coin",false],["wall",false],["spear",false],["hand",false],["laser",true]]', r);
+check('no page errors', !errors.length, errors);
+await browser.close();
+console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -47,21 +47,24 @@
 .sh .oi[aria-expanded="true"] b{background:#eadcff;color:#2b1260}
 .sh .oi:active b{transform:scale(.92)}
 .od{--oh:36px;position:absolute;inset:0;z-index:2;display:grid;grid-template-columns:minmax(0,1fr);align-content:space-evenly;padding:var(--oh) 8px 0;border-radius:inherit;color:#fff;text-align:center;opacity:0;visibility:hidden;transition:opacity .16s,visibility .16s}
+.odds{aspect-ratio:auto!important}   /* (it keeps the height U.odds gives it) */
 .odds>.od{opacity:1;visibility:visible}
 .odds>:not(.od){opacity:0;visibility:hidden}
 .sh .od p{position:absolute;inset:0 0 auto;display:grid;place-items:center;height:var(--oh);margin:0;color:#fff;font:800 19px/1 var(--text)}
-.od-r{display:grid;grid-template-columns:repeat(var(--oc,4),minmax(0,1fr));align-items:center}
-.rows>.od-r{grid-template-columns:.9fr repeat(var(--oc,4),minmax(0,1fr))}
-.rows>.od-r:not(.od-h){padding:7px 0;border-top:1.5px solid #ffffff21}
-.od-r>span{display:grid;justify-items:center;gap:4px;min-width:0}
-.od-h>span{place-items:center;height:36px}
-.od .od-h .cdi{width:31px}.od .od-h .atile{width:34px;aspect-ratio:1;font-size:11px}.od .od-h .ico{width:44px;height:26px}.od .od-h img{width:36px;height:36px}
-.od-r img{display:block;width:100%;max-width:50px;height:40px;object-fit:contain}
-.od-r b{font:900 24px/1 var(--num);font-variant-numeric:tabular-nums;text-shadow:0 2px 0 var(--ol)}
-.od-r small{font:700 14px/1 var(--text);font-variant-numeric:tabular-nums;white-space:nowrap;color:#d8c8f2}
-.od5 b{font-size:20px}.od5 .od-h .ico{width:38px}.od.rows b{font-size:20px}.od5.rows b{font-size:16px}.od5.rows small{font-size:11.5px}.od5.rows>.od-r{grid-template-columns:.7fr .95fr .95fr 1.25fr .95fr .8fr}.od.rows small{font-size:12.5px}
-@media (max-width:350px){.od{padding-inline:0}.od.rows b{font-size:16px}.od.rows small{font-size:11px}.od5 b{font-size:17px}.od5.rows b{font-size:13.5px}.od5.rows small{font-size:10px}}
-@media (max-height:620px){.od-h>span{height:27px}.od-r>span{gap:2px}.od .od-h .cdi{width:24px}.od .od-h .atile{width:25px}.od-r b{font-size:21px}.rows>.od-r:not(.od-h){padding:4px 0}.od-r img{height:32px}}
+.od-r{display:grid;grid-template-columns:repeat(var(--oc,3),minmax(0,1fr));align-items:center;row-gap:7px}
+.od-r>span{display:grid;justify-items:center;gap:3px;min-width:0}
+.od-i{display:grid;place-items:center;height:24px;min-width:0}
+.od-i em{font:800 16px/1 var(--text);font-style:normal;text-shadow:0 1.5px 0 var(--ol)}   /* (a rarity is its word, in its colour) */
+.od .od-i .atile{width:24px;aspect-ratio:1;font-size:9px}.od .od-i .ico{width:40px;height:24px}.od .od-i img{display:block;width:27px;height:27px;object-fit:contain}
+.od-r b{font:900 19px/1 var(--num);font-variant-numeric:tabular-nums;text-shadow:0 2px 0 var(--ol)}
+.od-r small{font:700 13px/1 var(--text);font-variant-numeric:tabular-nums;white-space:nowrap;color:#d8c8f2}
+.four .od-r{column-gap:2px}.four .od-i em{font-size:14px}.four .od-r small{font-size:11.5px;letter-spacing:-.01em}   /* (four side by side, once there are four rarities) */
+.cols>.od-r{grid-template-columns:.8fr repeat(var(--oc),minmax(0,1fr))}
+.cols>.od-r:not(.od-h){padding:4px 0;border-top:1.5px solid #ffffff21}
+.cols .od-i em{font-size:14px}.cols b{font-size:16px}.cols small{font-size:12px}
+.od-h img{display:block;width:100%;max-width:46px;height:34px;object-fit:contain}
+@media (max-width:350px){.od{padding-inline:0}.od-r b{font-size:18px}.od-r small,.cols small{font-size:11.5px}.od-i em{font-size:14px}.cols .od-i em{font-size:12px}}
+@media (max-height:620px){.od-r{row-gap:5px}.od-i{height:21px}.od .od-i .atile{width:21px}.od-r b{font-size:17px}.od-r small{font-size:12px}.od-i em{font-size:14px}.cols>.od-r:not(.od-h){padding:2px 0}.od-h img{height:26px}}
 @media (prefers-reduced-motion:reduce){.od,.sh .oi b{transition:none}}
 .dev :is(select,input){background:#07030f;color:#fff}
 
