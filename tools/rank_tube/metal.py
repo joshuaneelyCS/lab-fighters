@@ -1,16 +1,18 @@
 # The rank flask's metal (js/ui/ranktube.js): its cap, modelled here after the stepped caps of the owner's Meshy "Cyan Calibration
 # Tube", and the clamp that holds it, on an arm that comes out of the left wall. The rest is glass, and the game draws that live.
-#   Blender -b --factory-startup -P tools/rank_tube/metal.py -- <out dir> [samples]      (headless, on the CPU, seconds)
+# And the showcase over it, where a barrel of Chemical X stands, how much you have on the plaque under it: a glass case on an arm of its own.
+#   Blender -b --factory-startup -P tools/rank_tube/metal.py -- <out dir> [samples] [cap,clamp,case] [x_barrel.blend]      (headless, on the CPU, seconds)
 # Seen by the home painting's own camera, almost straight on. Each is rendered three times: in the lab's light, and lit only by the
 # liquid and by the rings of light (both white: the game gives them the liquid's colour). tools/rank_tube/pack.py puts them together.
 # Units: 1 = a pixel of the home painting (U of them to a Blender unit); x from the glass's axis, z up from where the glass starts.
 import bpy, bmesh, math, sys, os
 from mathutils import Vector
 arg = sys.argv[sys.argv.index('--') + 1:]; OUT = arg[0]; SPP = int(arg[1]) if len(arg) > 1 else 160
+WHAT = arg[2].split(',') if len(arg) > 2 else ['cap', 'clamp', 'case']; BARREL = os.path.abspath(arg[3] if len(arg) > 3 else 'source_assets/chemx/x_barrel.blend')      # (the owner's Meshy model)
 U, F, HORIZON, PX = 20.0, 2024.0, 583.6, 4.0                       # (PX: pixels rendered for each of the painting's)
 R = 44.0                                                           # the glass
 YABS = 650.0                                                       # where in the painting the glass starts, about
-WIN = {'cap': (-58, -56, 58, 12), 'clamp': (-240, 0, 92, 60)}      # each picture's box: x, y from there (y down)
+WIN = {'cap': (-58, -56, 58, 12), 'clamp': (-240, 0, 92, 60), 'case': (-300, -178, 100, 8)}      # each picture's box: x, y from there (y down); the case's from the foot of its plaque, which the game hangs where there is room
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene; sc.render.engine = 'CYCLES'; cy = sc.cycles; cy.device = 'CPU'; cy.samples = SPP; cy.use_denoising = True; cy.max_bounces = 6; cy.sample_clamp_indirect = 4
@@ -54,6 +56,7 @@ DARK = mat('dark', (0.060, 0.066, 0.085), 0.6, 0.42, wear=0.55)
 STEEL = mat('steel', (0.56, 0.60, 0.66), 1.0, 0.27, grain=0.03)
 RUB = mat('rubber', (0.012, 0.012, 0.015), 0.0, 0.62)
 PAINT = mat('paint', (1.0, 0.30, 0.004), 0.0, 0.30, wear=0.35, deep=True); PAINT.node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value = (1.0, 0.24, 0.0, 1)
+SCREEN = mat('screen', (0.006, 0.009, 0.028), 0.0, 0.16, grain=0.0)
 CAST = mat('cast', (0.33, 0.37, 0.46), 0.80, 0.33, wear=1.2, deep=True)            # the clamp's: lighter, as most of it is flat and faces you
 PIT = mat('pit', (0.085, 0.095, 0.125), 0.5, 0.40, wear=0.8, deep=True)
 
@@ -118,6 +121,32 @@ def clamp():                                        # round the neck, under the 
     rod((68, -2, M), (82, -2, M), 15, PAINT, 144, 2.0, 12); rod((80, -2, M), (84.5, -2, M), 8, STEEL, 64, 1.2)
     return lamp(eye, 'eye')
 
+def glass(name, back):                              # the case's: back: the half behind the barrel, dark, so that the white barrel stands out; the front only shines
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; N, L = nt.nodes, nt.links; N.clear(); out = N.new('ShaderNodeOutputMaterial'); mx = N.new('ShaderNodeMixShader'); L.new(mx.outputs[0], out.inputs[0]); tr = N.new('ShaderNodeBsdfTransparent')
+    if back: b = N.new('ShaderNodeBsdfPrincipled'); b.inputs['Base Color'].default_value = (0.016, 0.026, 0.07, 1); b.inputs['Roughness'].default_value = 0.35; mx.inputs[0].default_value = 0.90; L.new(tr.outputs[0], mx.inputs[1]); L.new(b.outputs[0], mx.inputs[2]); return m
+    g = N.new('ShaderNodeBsdfGlossy'); g.inputs['Roughness'].default_value = 0.09; f = N.new('ShaderNodeLayerWeight'); f.inputs['Blend'].default_value = 0.42; k = N.new('ShaderNodeMath'); k.operation = 'MULTIPLY_ADD'; L.new(f.outputs['Facing'], k.inputs[0]); k.inputs[1].default_value = 0.42; k.inputs[2].default_value = 0.05
+    L.new(k.outputs[0], mx.inputs[0]); L.new(tr.outputs[0], mx.inputs[1]); L.new(g.outputs[0], mx.inputs[2]); return m
+def half(r, z0, z1, m, front):                      # half a tube: the half toward you, or the one behind
+    bm = bmesh.new(); n = 96; rows = []
+    for z in (z0, z1): rows.append([bm.verts.new((r * math.cos(a) / U, (-1 if front else 1) * r * math.sin(a) / U, z / U)) for a in [math.pi * i / n for i in range(n + 1)]])
+    for i in range(n): bm.faces.new((rows[0][i], rows[0][i + 1], rows[1][i + 1], rows[1][i]))
+    o = put(bm, 'half', m); o.visible_shadow = False; return o
+def case():                                         # the showcase. z from the foot of its plaque: the plaque to 62, the stage to 75, the barrel to 149, the roof to 172
+    M, z0 = 30, 62
+    block((-84, 84), (-62, -8), (0, z0), CAST, 6); block((-77, 77), (-65, -40), (4.5, z0 - 4.5), RUB, 5); block((-74.5, 74.5), (-66, -40), (7, z0 - 7), SCREEN, 3.8)          # the plaque, and its dark glass
+    for k in (-1, 1): block((k * 88 - 6, k * 88 + 6), (-50, -14), (M - 16, M + 16), PAINT, 2.4)
+    block((-420, -90), (-18, 18), (M - 14, M + 14), PIT, 1.6); block((-112, -93), (-30, 26), (M - 22, M + 22), CAST, 2.6)                                              # the arm, out of the wall, as the clamp's
+    for k in (1, -1): block((-420, -108), (-22, 19), (M + k * 14.5 - 4, M + k * 14.5 + 4), CAST, 1.6)
+    rod((-420, -20, M), (-108, -20, M), 5.2, STEEL, 48, 0.5)
+    hoop = lambda p, m: ring([(r, z0 + z) for r, z in p], m)
+    hoop([(49, -2), (50, -1), (50, 4), (48.5, 5.5)], GUN); hoop([(45, 5), (45, 10)], DARK); hoop([(47.5, 9.4), (48.5, 10.2), (48.5, 12.6), (47, 13.6), (39, 13.6)], STEEL)          # the stage, a light round it
+    hoop([(45, 88.4), (47.5, 89), (48.5, 90), (48.5, 92), (47.5, 93)], STEEL); hoop([(45, 92.6), (45, 97)], DARK); hoop([(47, 96.6), (48.5, 98), (48.5, 103), (46, 105.4)], GUN); hoop([(36, 105), (37, 106), (37, 109), (35, 110.6), (4, 110.6)], DARK)      # the roof, and one round that
+    half(43, z0 + 12, z0 + 89, glass('back', True), False).visible_glossy = False; half(44.5, z0 + 13, z0 + 89, glass('front', False), True)
+    with bpy.data.libraries.load(BARREL) as (src, dst): dst.objects = [n for n in src.objects]
+    b = [o for o in dst.objects if o and o.type == 'MESH'][0]; sc.collection.objects.link(b); z = [v.co.z for v in b.data.vertices]; k = 74 / U / (max(z) - min(z)); b.scale = (k, k, k); b.rotation_euler = (0, 0, 0); b.location = (0, 0, (z0 + 13.4) / U - min(z) * k)
+    down = ring([(37, z0 + 86.8), (37, z0 + 87.6)], RUB)                                               # (and one that shines down on the barrel out of the roof)
+    return [lamp(hoop([(47.2, 5.6), (47.8, 6.2), (47.8, 8.8), (47.2, 9.4)], RUB), 'stage'), lamp(hoop([(47.2, 93.2), (47.8, 93.8), (47.8, 95.8), (47.2, 96.4)], RUB), 'roof'), lamp(down, 'down')]
+
 # ---------- the light ----------
 lab, front = [], []
 def area(p, size, col, e, aim=(0, 0, 0), shape=None):
@@ -127,7 +156,7 @@ def area(p, size, col, e, aim=(0, 0, 0), shape=None):
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']
 def light(z):                                                       # the lab's, round a piece z up
     for o in lab: bpy.data.objects.remove(o)
-    lab.clear()
+    lab.clear(); front.clear()
     at = lambda x, y, dz: (x, y, z + dz)
     area(at(-190, -330, 260), 170, (0.80, 0.92, 1.0), 1176, at(0, 0, 0), 240)        # a big cool light, high on the left
     area(at(330, -220, 110), 70, (1.0, 0.62, 0.26), 399, at(0, 0, 0), 260)          # the door's orange lamp
@@ -137,20 +166,26 @@ def light(z):                                                       # the lab's,
     area(at(40, -420, 20), 60, (0.82, 0.92, 1.0), 231, at(0, 0, 0), 420)            # a tall soft window, straight ahead, for the metal to reflect
     front.append(area(at(-150, -420, 250), 200, (0.82, 0.92, 1.0), 3400, at(-60, 0, -29), 160))      # and one for the clamp alone, whose flat sides face you
 
-def camera(x0, y0, x1, y1):
+def camera(x0, y0, x1, y1, YABS=YABS):
     W, H = x1 - x0, y1 - y0; m = max(W, H); c = bpy.data.cameras.new('c'); o = bpy.data.objects.new('c', c); sc.collection.objects.link(o); sc.camera = o
     c.sensor_fit = 'AUTO'; c.sensor_width = 36; c.lens = 36 * F / m; c.clip_end = 1000; o.rotation_euler = (math.pi / 2, 0, 0)
     o.location = (0, -F / U, (YABS - HORIZON) / U); c.shift_x = (x0 + x1) / 2 / m; c.shift_y = -(YABS + (y0 + y1) / 2 - HORIZON) / m      # (the cap is at the origin: the camera is lifted instead)
     sc.render.resolution_x, sc.render.resolution_y = round(W * PX), round(H * PX)
 ringlight = cap(); caps = list(sc.collection.objects); eye = clamp(); clamps = [o for o in sc.collection.objects if o not in caps]
+was = set(sc.collection.objects); shine = case() if 'case' in WHAT else []; cases = [o for o in sc.collection.objects if o not in was]
 core = ring([(R - 2, -230), (R - 2, 0)], RUB); liquid = lamp(core, 'core'); light(0)                                # (the flask, as a light: never seen itself)
 def shoot(what, name, world, rings, liq, lamps):
-    camera(*WIN[what]); core.visible_camera = False
-    for o in caps: o.visible_camera = what == 'cap'
-    for o in clamps: o.visible_camera = what == 'clamp'; o.hide_render = what == 'cap'                               # (each casts its shadow on the other, but the cap turns with the glass, so none of the clamp's is on it)
+    camera(*WIN[what], 800 if what == 'case' else YABS); core.visible_camera = False                                # (the case is seen from a little higher: the top of its stage shows)
+    for o in caps: o.visible_camera = what == 'cap'; o.hide_render = what == 'case'
+    for o in clamps: o.visible_camera = what == 'clamp'; o.hide_render = what != 'clamp'                             # (each casts its shadow on the other, but the cap turns with the glass, so none of the clamp's is on it)
+    for o in cases: o.hide_render = what != 'case'
     bg.inputs[0].default_value = (0.035, 0.065, 0.125, 1); bg.inputs[1].default_value = world; liquid.inputs['Strength'].default_value = liq
     PAINT.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 0.34 if lamps else 0.0       # (bright, as the painting's orange is)
+    if what == 'case' and lamps: area((-70, -330, 190), 120, (1.0, 0.98, 0.95), 620, (0, 0, 112), 120)                # (a lamp for the barrel: it is white)
     for e in (ringlight, eye): e.inputs['Strength'].default_value = rings
+    for e, k in zip(shine, (1.6, 1.6, 3.0)): e.inputs['Strength'].default_value = rings * k
     for o in lab: o.hide_render = not lamps or what == 'cap' and o in front
     sc.render.filepath = os.path.join(OUT, f'{what}-{name}.png'); bpy.ops.render.render(write_still=True)
-for what in WIN: shoot(what, 'lab', 1.0, 0.0, 0.0, True); shoot(what, 'ring', 0.0, 1.0, 0.0, False); shoot(what, 'spill', 0.0, 0.0, 5.0, False)
+for what in WHAT:
+    light(80 if what == 'case' else 0); shoot(what, 'lab', 1.0, 0.0, 0.0, True); shoot(what, 'ring', 0.0, 1.0, 0.0, False)
+    if what != 'case': shoot(what, 'spill', 0.0, 0.0, 5.0, False)

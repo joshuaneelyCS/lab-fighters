@@ -1,5 +1,5 @@
 // Headless checks for the top of Home (js/ui/hub.js): your level, credits and Platinum Credits along the top exactly as over the Lab and
-// the Shop; under them your name, and next to it your Chemical X by its barrel. What they say, what a tap on each opens, that they make
+// the Shop; under them your researcher badge: your robot in its colour, and your name. What it says, what a tap opens, that it hangs and makes
 // way for FIGHT and Customize, and that every name fits on every phone, clear of everything else on Home. Chrome's headless shell.
 // Usage: node tests/home-name.test.mjs [screenshotDir]
 //   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
@@ -36,11 +36,11 @@ async function open(w = 393, h = 852, top = 59, o = {}) {
 }
 // Home as it stands once everything has come in: the Bad Pass's hand and the Lab Assistant's hologram too
 const up = page => until(page, () => { const p = LFUI.pass.state(), n = document.getElementById('homeName'); return n.getBoundingClientRect().height > 0 && +getComputedStyle(n).opacity === 1 && !n.getAnimations().length && p.shown && !p.away && Math.abs(p.slide) < .03 && !!document.querySelector('#labAst.open') && document.fonts.status === 'loaded'; }, null, 15000);
-const words = page => E(page, () => { const t = q => document.querySelector('#homeName ' + q), x = t('.nm-x'); return { name: t('.nm-n').textContent, x: x.textContent, drop: !!x.querySelector('use[href="#i-chemx"]'), label: x.getAttribute('aria-label'), all: document.getElementById('homeName').textContent.trim().replace(/\s+/g, ' ') }; });
+const words = page => E(page, () => { const t = q => document.querySelector('#homeName ' + q), i = t('.nm-bot img'); return { name: t('.nm-n').textContent.trim(), photo: i.getAttribute('src').replace(/.*bot-|\.webp.*/g, ''), seen: i.complete && i.naturalWidth > 0, label: t('.nm-n').getAttribute('aria-label'), all: document.getElementById('homeName').textContent.trim().replace(/\s+/g, ' ') }; });
 const tubes = page => E(page, () => ['lv', 'cr', 'bk'].map(c => { const e = document.querySelector('#resbar .tube.' + c), r = e.getBoundingClientRect(), s = getComputedStyle(e); return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), seen: s.visibility === 'visible' && +s.opacity === 1 }; }));
 const where = page => E(page, () => {
   const R = q => { const r = document.querySelector(q).getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; }, n = document.querySelector('#homeName .nm-n span'), a = document.createRange(); a.selectNodeContents(n); const q = a.getBoundingClientRect(), ink = { l: q.left, t: q.top, r: q.right, b: q.bottom };   // (the letters themselves, not their box)
-  return { W: innerWidth, name: ink, box: R('#homeName .nm-n'), x: R('#homeName .nm-x'), bar: R('#resbar .tube.cr'), pass: R('#passHand button'), joy: R('.la-tap'), holo: R('.la-plane'), f: parseFloat(getComputedStyle(n).fontSize) };
+  return { W: innerWidth, name: ink, box: R('#homeName .nm-n'), line: R('#homeName .nm-n b'), photo: R('#homeName .nm-bot'), u: parseFloat(getComputedStyle(document.querySelector('#homeName .nm-n')).width) / 236, bar: R('#resbar .tube.cr'), pass: R('#passHand button'), joy: R('.la-tap'), holo: R('.la-plane'), f: parseFloat(getComputedStyle(n).fontSize) };
 });
 const shut = page => E(page, () => document.querySelectorAll('.ov,.sh').forEach(e => e.remove()));
 
@@ -48,11 +48,15 @@ const shut = page => E(page, () => document.querySelectorAll('.ov,.sh').forEach(
 {
   const { context, page, errors } = await open();
   const w = await words(page);
-  check('your name, and next to it your Chemical X by its barrel; nothing else', w.name === 'SynthZed' && w.x === '140' && w.drop && w.all === 'SynthZed 140' && /Chemical X: 140/.test(w.label), w);
+  check('your badge: your robot and your name; nothing else', w.name === 'SynthZed' && w.photo === 'classic' && w.seen && w.all === 'SynthZed' && w.label === 'SynthZed. Your profile', w);
+  check('your Chemical X is not on it: it stands over the flask', await E(page, () => !document.querySelector('#homeName .nm-x') && document.querySelector('#rankTube .rt-x b').textContent === '140'));
+  check('the card itself is there, from behind the bar', await E(page, async () => { const n = document.querySelector('#homeName .nm-n'), m = getComputedStyle(n, '::before').backgroundImage.match(/url\("(.*?)"\)/); const i = new Image(); i.src = m[1]; await i.decode(); return i.naturalWidth === 1008 && i.naturalHeight === 440 && +getComputedStyle(document.getElementById('homeName')).zIndex < +getComputedStyle(document.getElementById('resbar')).zIndex; }));
   check('the hologram is gone', await E(page, () => !document.getElementById('homePlate') && !LFUI.plate));
   await shot(page, 'home');
-  await E(page, () => { LFUI.H.setName('<b>&"Zed'); LFProgress.pro.rp = 1234; LFUI.refresh(); });
-  const n = await words(page); check('it follows a new name and more Chemical X; a name is only ever text', n.name === '<b>&"Zed' && n.x === '1,234' && await E(page, () => !document.querySelector('#homeName .nm-n b')), n);
+  await E(page, () => { LFUI.H.setName('<i>&"Zed'); LFUI.refresh(); });
+  const n = await words(page); check('it follows a new name; a name is only ever text', n.name === '<i>&"Zed' && await E(page, () => !document.querySelector('#homeName .nm-n span i')), n);
+  await E(page, () => { LFUI.H.setName('SynthZed'); const id = LF_CONFIG.skins.find(x => x.id !== 'classic').id; LFProgress.pro.skins.push(id); LFProgress.setSkin(id); });
+  const q = await words(page); check('a new colour of robot: a new photo, at once', q.photo === await E(page, () => LFProgress.pro.skin) && q.photo !== 'classic', q); await E(page, () => LFProgress.setSkin('classic'));
   await E(page, () => { LFUI.H.setName(''); LFUI.refresh(); }); check('no name yet: Researcher', (await words(page)).name === 'Researcher');
   await E(page, () => { LFUI.H.setName('SynthZed'); LFProgress.pro.rp = 140; LFUI.refresh(); });
 
@@ -65,7 +69,7 @@ const shut = page => E(page, () => document.querySelectorAll('.ov,.sh').forEach(
   const g = await where(page), mid = q => [(q.l + q.r) / 2, (q.t + q.b) / 2];
   const hit = (x, y) => E(page, ([x, y]) => { const e = document.elementFromPoint(x, y); return (e.closest('#passHand,#homeName,#labAst,#resbar') || e).id; }, [x, y]);
   check('the Bad Pass, the Lab Assistant and the credits keep their own taps', await hit(...mid(g.pass)) === 'passHand' && await hit(...mid(g.joy)) === 'labAst' && await hit(...mid(g.bar)) === 'resbar');
-  check('both are big enough for a thumb', g.box.b - g.box.t >= 40 && g.x.b - g.x.t >= 40 && g.x.r - g.x.l >= 40);
+  check('it is big enough for a thumb', g.box.b - g.box.t >= 44 && g.box.r - g.box.l >= 120);
   const profile = () => until(page, () => !!document.getElementById('pfName'));
   await page.touchscreen.tap(...mid(g.name)); check('tapping your name opens your profile', await profile()); await shut(page); await sleep(200);
   await page.click('#resbar .tube.lv'); check('so does your level', await profile());
@@ -84,8 +88,7 @@ const shut = page => E(page, () => document.querySelectorAll('.ov,.sh').forEach(
   check('no page errors', errors.length === 0, errors.join(' | ')); await context.close();
 }
 {
-  const { context, page, errors } = await open(), g = await where(page);
-  await page.touchscreen.tap((g.x.l + g.x.r) / 2, (g.x.t + g.x.b) / 2); check('tapping the barrel opens your lab clearances', await until(page, () => LF.scr !== 'home' || !!document.querySelector('.xb-rate'), null, 8000)); await shot(page, 'clearances');
+  const { context, page, errors } = await open(393, 852, 59, { reduce: true }); check('less motion: it just hangs there', await E(page, () => !document.querySelector('#homeName .nm-n').classList.contains('in')) && (await words(page)).seen);
   check('no page errors there', errors.length === 0, errors.join(' | ')); await context.close();
   const t = await open(393, 852, 59, { training: true }); await sleep(600); check('in training it is not there yet', await E(t.page, () => !document.getElementById('homeName').getBoundingClientRect().height)); await t.context.close();
 }
@@ -96,13 +99,13 @@ for (const [w, h, top] of [[320, 568, 0], [360, 640, 0], [360, 780, 32], [375, 6
   const { context, page, errors } = await open(w, h, top), bad = [], fs_ = []; await sleep(1600);   // (the hologram has finished unfolding)
   for (const n of NAMES) {
     await E(page, n => { LFUI.H.setName(n); LFProgress.pro.rp = 12345; LFUI.refresh(); }, n); const g = await where(page); fs_.push(+g.f.toFixed(1));
-    if (g.name.r > g.box.r + 1 || g.name.r > g.x.l) bad.push([n, 'runs into the barrel', g.name, g.x]); if (g.x.r > g.W - 8 || g.name.l < 8) bad.push([n, 'off the screen', g.x]);
-    if (g.f < 11) bad.push([n, 'too small to read', g.f]); if (g.name.t < g.bar.b) bad.push([n, 'on the bar', g.name]);
-    if (g.box.b > g.pass.t && g.box.r > g.pass.l) bad.push([n, 'on the Bad Pass', g.box, g.pass]); if (g.x.r > g.holo.l && g.x.b - 9 > g.holo.t) bad.push([n, 'on the hologram', g.x, g.holo]);
-    if (g.x.b > g.joy.t && g.x.r > g.joy.l) bad.push([n, 'on the assistant', g.x, g.joy]);
+    if (g.name.l < g.line.l - 1 || g.name.r > g.line.r + 1 || g.name.l < g.photo.r) bad.push([n, 'off its line', g.name, g.line]); if (g.box.r > g.W - 8 || g.box.l < 8) bad.push([n, 'off the screen', g.box]);
+    if (g.f < 8.5) bad.push([n, 'too small to read', g.f]); if (g.name.t < g.bar.b) bad.push([n, 'on the bar', g.name]); if (g.box.t < g.bar.b - 2 || g.box.t > g.bar.b + 4) bad.push([n, 'not hanging from the bar', g.box, g.bar]);
+    if (g.box.b > g.pass.t && g.box.r > g.pass.l) bad.push([n, 'on the Bad Pass', g.box, g.pass]); if (g.box.r + 2 * g.u > g.holo.l && g.box.b > g.holo.t) bad.push([n, 'on the hologram', g.box, g.holo]);
+    if (g.box.b > g.joy.t + 6 && g.box.r > g.joy.l) bad.push([n, 'on the assistant', g.box, g.joy]);
     if (n[0] === 'W' && [320, 393, 768].includes(w)) await shot(page, `home-${w}`);
   }
-  check(`${w}x${h}: every name fits, next to its barrel, clear of the bar, the Bad Pass and the assistant`, !bad.length && !errors.length, bad.length ? bad.slice(0, 3) : 'sizes ' + fs_.join(' '));
+  check(`${w}x${h}: every name fits its badge, which hangs from the bar, clear of the Bad Pass and the assistant`, !bad.length && !errors.length, bad.length ? bad.slice(0, 3) : 'sizes ' + fs_.join(' '));
   await context.close();
 }
 await browser.close();
