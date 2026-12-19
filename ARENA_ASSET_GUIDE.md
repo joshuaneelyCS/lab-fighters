@@ -475,6 +475,7 @@ Then `node tools/arena-kit/pack.mjs`, and commit `arena-assets/grounds/`, `js/ar
 
 - The yard's ground is plain concrete, made from the bare part of the Quantum Graffiti floor. It has no big picture yet.
 - **The big picture** may be a whole ground, or a design on a see-through background (PNG): the concrete shows through. It reaches 70 units past the arena at the sides, 165 past the far end and 115 past yours (`AROUND` in `js/arena-kit.js`), which is more than any iPhone shows, and its rim fades out. On a longer or shorter board only what is beside the board stretches.
+- Two things make it look wrong, both seen on 2026-12-18: paint drawn bigger than the floor's (1024 pixels are 540 units here and 400 on a floor, so draw it about three quarters the size), and a picture drawn at an angle (the battle camera tilts it again). The arena's own soft shadow on the ground is the game's (`SHADE` in `tools/arena3d/room.mjs`), on any ground that is a picture.
 - `arena-assets/guides/around-template.png` shows where the arena stands on it and what the phone's buttons cover. `PASTE-THIS.md` beside it is the message for the chat that makes the picture. The template is made by `tools/arena-kit/around_template.py`.
 
 For a small picture from another part of the floor in Edit Lab, `import.mjs` takes `--thumbAt` (0 = the far end, 1 = your end; the middle if left out).

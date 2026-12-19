@@ -377,6 +377,7 @@ function rects(list, z) {               // flat rectangles [x0, x1, y0, y1] on t
 // everything richer. Other lighting moods then tint and dim it as they do the rest of the room.
 const PAINTED = 0.6;
 const GROUNDED = 0.7;   // the ground round it, if it is a picture: a shade darker than it was drawn, so the playfield stands out
+const SHADE = [[-3, 0.78], [3, 0.6], [9, 0.4], [18, 0.2], [30, 0.07], [44, 0]];   // the arena's shadow on it
 const asDrawn = sh => {
   sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
 { float pl = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(vec3(pl), diffuseColor.rgb, ${(1 / POP).toFixed(4)}); }`);
@@ -759,6 +760,18 @@ export function makeRoom(o = {}) {
     const m = new Mesh(g, std({ base: '#ffffff', rough: 0.86, metal: 0.02, env: 0.38 }, { map: t, color: new Color(k, k, k), vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     m.receiveShadow = true; m.renderOrder = -1; m.name = 'around'; live.add(m);
   }
+  // the arena's own soft shadow on a ground that is a picture, over whatever is laid on it: it stands on the ground then, and isn't
+  // a drawing on it. [how far out from the curb, how dark], the curb's own edge first
+  function buildShade() {
+    if (!groundTex) return;
+    const K = WORLD().curb, R = SHADE, P = [], C = [], I = [];
+    for (const [d, k] of R) for (const [x, y] of [[-K.side - d, -K.far - d], [W + K.side + d, -K.far - d], [W + K.side + d, H + K.near + d], [-K.side - d, H + K.near + d]]) { P.push(x, 0.2, y); C.push(0, 0, 0, k); }
+    for (let r = 0; r < R.length - 1; r++) for (let i = 0; i < 4; i++) { const a = r * 4 + i, b = r * 4 + (i + 1) % 4, c = a + 4, d = b + 4; I.push(a, b, c, b, d, c); }
+    const g = keep(new BufferGeometry()); g.setIndex(I);
+    for (const [n, v, k] of [['position', P, 3], ['color', C, 4]]) g.setAttribute(n, new BufferAttribute(new Float32Array(v), k));
+    const m = new Mesh(g, keep(new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })));
+    m.renderOrder = -0.5; m.name = 'shade'; live.add(m);
+  }
   function buildWalls() {
     const w = spec.walls; if (!w.col) return;
     const Wy = WORLD().wallY, By = WORLD().benchY, Bz = WORLD().benchZ, gen = w.gen || 'wall';
@@ -882,7 +895,7 @@ export function makeRoom(o = {}) {
     merge(live, { keep, drop: x => x.geometry.dispose() });
     // a glowing deck keeps breathing in a battle too: drawn live (one draw, its sides merged), not in the room's still picture
     for (const x of live.children) if (x.material && x.material.userData && x.material.userData.breathes) x.userData.moves = true;
-    buildAround(); buildDecals(); buildBanners(); placeProps(); buildLight();
+    buildAround(); buildShade(); buildDecals(); buildBanners(); placeProps(); buildLight();
     counts = count();
   }
   function count() {                      // what drawing it costs: draws and triangles, live and in the floor's picture
