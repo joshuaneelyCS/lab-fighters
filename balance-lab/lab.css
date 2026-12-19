@@ -121,7 +121,7 @@ tr.g td { background: #0f0919; padding-top: 14px; font-weight: 800; }
 #game { position: absolute; left: 50%; top: 0; width: 440px; height: 876px; border: 0; transform-origin: 0 0; border-radius: 24px; }
 #wait { position: absolute; inset: 0; display: grid; place-items: center; color: var(--dim); }
 #puts .b { flex: 1; padding: 7px 4px; font-size: 13px; }
-#playing { color: var(--dim); font-size: 12.5px; min-height: 1.35em; } #playing.old { color: var(--warn); }
+#playing { color: var(--dim); font-size: 12.5px; min-height: 1.35em; }
 
 dialog { width: min(640px, 92vw); max-height: 86vh; overflow: auto; background: var(--panel); color: var(--text); border: 1px solid #4a3480; border-radius: 18px; padding: 24px; }
 dialog::backdrop { background: #05030bcc; }
