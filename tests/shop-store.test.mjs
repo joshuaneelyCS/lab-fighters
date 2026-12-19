@@ -393,7 +393,7 @@ for (const [name, prices, want] of [['rupiah, as long as they come', ['Rp 19.000
   const got = () => E(t.page, () => ({ coins: LFProgress.pro.coins, atoms: Object.values(LF.ob.mats).reduce((a, b) => a + b, 0), cards: Object.assign({}, LF.ob.cards) }));
   const g0 = await got();
   await E(t.page, () => { LFUI.haul.hold = true; }); await t.page.click('[data-deal="0"]'); await sleep(900);
-  const all = await E(t.page, () => { const V = LFUI.haul, C = V.cur; if (!C) return 0; V.step(0.5); const n = C.piles.filter(p => p.kind === 'atom' && p.in > 0).length; V.hold = false; C.finish(); return n; });      // (they come down in front of you: js/ui/haul.js)
+  const all = await E(t.page, () => { const V = LFUI.haul, C = V.cur; if (!C) { V.hold = false; return 0; } V.step(0.5); const n = C.piles.filter(p => p.kind === 'atom' && p.in > 0).length; V.hold = false; C.finish(); return n; });      // (they come down in front of you: js/ui/haul.js)
   await sleep(1600);
   const g1 = await got(), kinds = await E(t.page, () => LFProgress.pro.deals.list[0].coins ? 0 : 1);
   check('the free deal is yours in one tap, atoms all at once, and is then ticked off', (g1.coins > g0.coins || g1.atoms > g0.atoms) && (!kinds || all >= 2) && (await deals())[0].gone, { g0: [g0.coins, g0.atoms], g1: [g1.coins, g1.atoms], all });

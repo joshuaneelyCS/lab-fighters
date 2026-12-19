@@ -108,6 +108,7 @@ LFUI.add('haul', (() => {
     settle(C); schedule(C);
     if (mode === 'deal') el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); hurry(C); });
     el.addEventListener('click', e => e.stopPropagation()); requestAnimationFrame(() => el.classList.add('on'));
+    setTimeout(() => { if (!hold) end(C); }, 9000);            // (whatever goes wrong, it never stays up: it lies over the whole screen)
     const d = C.dpr; Promise.all(C.piles.map(async p => { p.pic = p.kind === 'card' ? await card(p.t.k, p.w * d, p.t.bp) : p.kind === 'atom' ? await atom(p.t.k, p.s * d) : p.t.pic; p.glow = glow(p.rgb); C.pics.push(p.pic.getContext ? p.pic : null, p.glow); }))
       .then(() => { if (C.over) return drop(C); C.white = glow('255,255,255'); C.pics.push(C.white); C.ready = true; if (!hold) C.raf = requestAnimationFrame(t => frame(C, t)); }, () => end(C));
     return {finish: C.finish, el};
