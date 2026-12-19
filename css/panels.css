@@ -178,7 +178,7 @@
 #promo .plab .cl,#tdone .tk{color:#e9d4ff;letter-spacing:.16em;font-size:18px;text-shadow:0 2px 0 var(--ol)}
 #promo .plab .nm{letter-spacing:.04em;text-shadow:0 3px 0 var(--ol)}
 #promo .plab .no{text-shadow:0 5px 0 var(--ol),0 0 44px color-mix(in srgb,var(--lg,#c98bff) 75%,transparent)}
-#promo .cds{width:min(100vw,520px);margin:2px -18px;padding:28px 12px 44px;background:url(../media/shop/row1.webp?v=1) 50% 0/100% 100%}
+#promo .cds{width:min(100vw,520px);margin:2px -18px;padding:28px 12px 44px;background:url(../media/shop/row1.webp?v=2) 50% 0/100% 100%}
 #promo.open .scanl{animation-fill-mode:backwards}   /* (its light goes out at the bottom, not stays there) */
 #promo .cd b{font-size:17px;text-shadow:0 2px 0 var(--ol)}
 #promo .art{box-shadow:0 0 0 1.5px #d9b8ff66,0 0 0 4px #07030f,0 0 70px -6px #a63bff8c}

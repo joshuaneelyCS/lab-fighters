@@ -49,8 +49,8 @@ window.LF_CONFIG = (() => {
   };
 
   // ---------- coins ----------
-  // Every amount of credits that is given out, here and below (matches, cases, milestones, the daily gift, the Bad Pass, the free deal, and
-  // what Platinum Credits buy), is for a level 1 player: it grows with your level (player.payPerLevel), as upgrades do.
+  // Every amount of credits that is given out, here and below (matches, cases, milestones, the daily gift, the Bad Pass, the free deal), is
+  // for a level 1 player: it grows with your level (player.payPerLevel), as upgrades do. Only what Platinum Credits buy (exchange) stays as written.
   const coins = {tutorial: 100, win: 30, loss: 10, draw: 15, promotion: 150};
   // credits for a card's way from level n to n+1 (index 0: 1→2); an upgrade that gives several levels costs all of theirs (a Prime's 7 to 12:
   // 1025 + 1300 + 1600 + 1925 + 2275). Cards have no top level: past the end of the list the price goes on climbing as it was, each rise
@@ -176,11 +176,12 @@ window.LF_CONFIG = (() => {
     {id: 'pack-bucks-xxl', product: 'com.joshuaneely.labfighters.bucks.xxlarge', name: 'Lab Vault', bucks: 8000, price: '$49.99', pic: 'pc-vault'}
   ];
   // ---------- Platinum Credits buy credits (never the other way round) ----------
-  // coins: the credits you get (at level 1: they grow with your level too, player.payPerLevel); bucks: the Platinum Credits they cost. Those come from the packs above and, rarely, from specimen cases.
+  // coins: the credits you get, the same at every level (the owner's numbers, 2026-12-18: 50 buy 2,500, and the bigger ones more than that
+  // for their price: 10% and 20% more here); bucks: the Platinum Credits they cost. Those come from the packs above and, rarely, from specimen cases.
   const exchange = [
-    {id: 'cr-100', coins: 100, bucks: 50, pic: 'cr-s'},
-    {id: 'cr-550', coins: 550, bucks: 250, pic: 'cr-m'},
-    {id: 'cr-1200', coins: 1200, bucks: 500, tag: 'Best value', pic: 'cr-l'}
+    {id: 'cr-small', coins: 2500, bucks: 50, pic: 'cr-s'},
+    {id: 'cr-medium', coins: 13750, bucks: 250, pic: 'cr-m'},
+    {id: 'cr-large', coins: 30000, bucks: 500, tag: 'Best value', pic: 'cr-l'}
   ];
 
   // ---------- the Bad Pass (the battle pass): js/core/pass.js, its screen js/ui/badpass.js ----------

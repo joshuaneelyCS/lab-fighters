@@ -323,7 +323,7 @@ for (const [name, prices, want] of [['rupiah, as long as they come', ['Rp 19.000
   check('a pack that isn\'t sold can\'t be bought: it says so', /isn't selling this/.test(await toastText(t.page)) && !(await E(t.page, () => __store.calls.some(c => c[0] === 'buy') || !!document.querySelector('.sh'))));
   const art = await E(t.page, () => LF_CONFIG.exchange.map(o => { const i = document.querySelector(`[data-cx="${o.id}"] .pic`); return i && i.naturalWidth > 0 ? i.src.match(/([\w-]+)\.webp/)[1] : '?'; }));
   check('credits offers: a bigger pile of credits for each, every picture loaded', art.join() === 'cr-s,cr-m,cr-l', art);
-  await t.page.click('[data-cx="cr-100"]'); await sleep(300);
+  await t.page.click('[data-cx="cr-small"]'); await sleep(300);
   check('without bucks, a credits offer says how many more you need and sells nothing', /50 more Platinum Credits/.test(await toastText(t.page)) && (await pro(t.page)).coins === 260 && !(await E(t.page, () => !!document.querySelector('.sh'))));
 
   const chips = () => E(t.page, () => [...document.querySelectorAll('#resbar .tube:is(.cr,.bk) b')].map(b => b.textContent).join()), bucks = async () => (await pro(t.page)).bucks;
@@ -364,12 +364,12 @@ for (const [name, prices, want] of [['rupiah, as long as they come', ['Rp 19.000
   await t.page.waitForFunction(() => LFStore.busy, null, { timeout: 2000, polling: 5 }); await E(t.page, product => __store.listeners.purchase({ tx: '8101', product }), PID + 'small'); await idle(); await sleep(2400);
   check('a purchase whose answer got lost, but which went through, arrives all the same, and nothing says it failed', (await bucks()) === 950 && (await chips()) === '260,950' && !/weren't/.test(await toastText(t.page)), { bucks: await bucks(), says: await toastText(t.page) });
 
-  await t.page.click('[data-cx="cr-550"]');
+  await t.page.click('[data-cx="cr-medium"]');
   await t.page.waitForSelector('.sh [data-v="1"]');
   await t.page.click('.sh [data-v="1"]'); await sleep(600); await t.page.waitForFunction(() => !LFUI.credits.cur, null, { timeout: 20000 }); await sleep(300);   // (they fall, then fly up)
   const q2 = await pro(t.page);
-  const start = 260, cr = await E(t.page, () => ({ lv: LFProgress.level().level, n: LFProgress.pays(550), tile: document.querySelector('[data-cx="cr-550"] .nm').textContent }));
-  check('250 bucks buy 550 credits, times your level, as its tile says', cr.n === 550 * cr.lv && cr.tile === cr.n.toLocaleString('en-US') && q2.bucks === 700 && q2.coins === start + cr.n, { bucks: q2.bucks, coins: q2.coins, cr });
+  const start = 260, cr = await E(t.page, () => ({ lv: LFProgress.level().level, n: LF_CONFIG.exchange[1].coins, tile: document.querySelector('[data-cx="cr-medium"] .nm').textContent }));
+  check('250 bucks buy 13,750 credits, whatever your level, as its tile says', cr.lv > 1 && cr.n === 13750 && cr.tile === cr.n.toLocaleString('en-US') && q2.bucks === 700 && q2.coins === start + cr.n, { bucks: q2.bucks, coins: q2.coins, cr });
   check('the Shop\'s balances follow', (await chips()) === `${(start + cr.n).toLocaleString('en-US')},700`, await chips());
   const back = await E(t.page, () => { LFProgress.pro.coins = 99999; LFProgress.pro.bucks = 75; const r = LF_CONFIG.exchange.map(o => LFProgress.exchange(o.id)); return { r, bucks: LFProgress.pro.bucks, offers: LF_CONFIG.exchange.every(o => o.coins > 0 && o.bucks > 0), packs: LF_CONFIG.shop.every(i => !i.bucks) }; });
   check('credits never buy bucks: every offer costs bucks, and nothing sold for credits holds bucks', back.offers && back.packs && back.r.slice(1).every(x => x === null) && back.bucks === 25, back);

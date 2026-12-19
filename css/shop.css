@@ -32,12 +32,19 @@
 /* ---------- a stretch of floor, and what stands on it ---------- */
 .dusk .bay{--w:min(100vw,520px);position:relative;display:grid;align-content:start;gap:6px;min-height:calc(var(--w)*214/390);padding:2px 10px 16px;background:50% 0/100% auto no-repeat}   /* (never shorter than its floor: that goes into the dark at its own end) */
 .dusk .bay+.bay{margin-top:-4px}
-.dusk .bay.r3{grid-template-columns:repeat(3,minmax(0,1fr));background-image:url(../media/shop/row3.webp?v=1)}
-.dusk .bay.r2{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-height:calc(var(--w)*250/390);padding:6px 12px 18px;background-image:url(../media/shop/row2.webp?v=1)}
-.dusk .bay.r1{min-height:calc(var(--w)*230/390);padding:2px 10px 18px;background-image:url(../media/shop/row1.webp?v=1)}
+.dusk .bay.r3{grid-template-columns:repeat(3,minmax(0,1fr));background-image:url(../media/shop/row3.webp?v=2)}
+.dusk .bay.r2{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-height:calc(var(--w)*250/390);padding:6px 12px 18px;background-image:url(../media/shop/row2.webp?v=2)}
+.dusk .bay.r1{min-height:calc(var(--w)*230/390);padding:2px 10px 18px;background-image:url(../media/shop/row1.webp?v=2)}
 .dusk .tl{position:relative;display:block;width:100%;min-width:0;margin:0;padding:0 0 4px;border:0;background:none;color:#fff;text-align:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .dusk .pic{display:block;width:100%;aspect-ratio:120/140;pointer-events:none;transition:transform .13s}
-.dusk .pic.crd{display:grid;place-items:center;padding:0 0 13%}.dusk .crd .cdi{width:76%;filter:drop-shadow(0 7px 9px #000c)}
+/* a construct's card belongs to the floor too: it stands on its point in a pool of its rarity's light, with its reflection under it, and the floor's magenta comes up its lower half */
+.dusk .dl,.dusk .stg{isolation:isolate}
+.dusk .pic.crd{position:relative;z-index:-1;display:grid;place-items:center;padding:0 0 13%}   /* (behind its own words, like any picture) */
+.dusk .crd>.cdi{z-index:1;width:76%}
+.dusk .crd::before{content:"";position:absolute;left:-6%;right:-6%;top:58%;height:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--rc) 62%,#d02ff0),#0000);opacity:.5}
+.dusk .crd>.cdi::after{content:"";position:absolute;inset:0;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(#fff0 52%,#b92fe04d 84%,#2a0a3db3)}
+.dusk .crd>.rf{position:absolute;left:12%;top:83%;width:76%;height:34%;overflow:hidden;opacity:.5;filter:blur(1.2px);-webkit-mask:linear-gradient(#000,#0000 88%);mask:linear-gradient(#000,#0000 88%);pointer-events:none}
+.dusk .crd>.rf .cdi{display:block;width:100%;transform:scaleY(-1)}
 .dusk .sc .pic{aspect-ratio:180/168}.dusk .pk .pic{aspect-ratio:370/168}
 .dusk .tl:active .pic{transform:translateY(-3px) scale(1.04)}
 .dusk .tl:active .key{transform:translateY(2px) scale(.98)}
@@ -114,7 +121,8 @@
 .sh.dusk .card{gap:12px;background:linear-gradient(var(--pg) 190px,#1d1231);box-shadow:0 0 0 1.5px #d9b8ff40,0 0 0 4px #07030f,0 22px 70px 6px #000c,0 0 90px -10px #a63bff59}
 .dusk .stg{position:relative;aspect-ratio:340/190;border-radius:18px;background:url(../media/shop/stage.webp?v=1) 50% 0/100% 100%}
 .dusk .stg>.pic{position:absolute;inset:-3% 0 auto;margin:0 auto;width:auto;height:103%;aspect-ratio:auto}
-.dusk .stg>.pic.crd{inset:5% 0 7%;height:auto;padding:0}.dusk .stg>.crd .cdi{width:auto;height:100%}
+.dusk .stg>.pic.crd{position:absolute;inset:4% 0 20%;height:auto;padding:0}.dusk .stg>.crd>.cdi{width:auto;height:100%}
+.dusk .stg>.crd::before{left:14%;right:14%;top:54%;height:70%}.dusk .stg>.crd>.rf{left:50%;top:100%;width:auto;height:30%;transform:translateX(-50%);aspect-ratio:1/.346}
 .dusk .stg>.pic.wide{top:13%;width:100%;height:auto;aspect-ratio:370/168}
 .dusk .stg>.n{position:absolute;right:8%;bottom:16%;font-size:38px}
 /* something to buy: the picture fills the panel, rounded like it all the way round, and its price stands under it */
