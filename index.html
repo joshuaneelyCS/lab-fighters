@@ -1547,6 +1547,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/net/balance.js?v=3"></script>
 <script src="js/plays.js?v=7"></script>
 <script src="js/highlights.js?v=1"></script>
+<script src="js/sounds.js?v=1"></script>
 <script src="js/core/ranked.js?v=9"></script>
 <script src="js/progress.js?v=21"></script>
 <script src="js/anim.js?v=4"></script>
@@ -2413,7 +2414,7 @@ function fxMirrorHit(x, y, gone) {   // a glass ring where it was hit (its healt
   if (gone) return;
   ring(x, y, '#ffffff', 4, gone ? 46 : 30, 0.35, 3);
   if (gone) for (let i = 0; i < 12; i++) { const a = fr(0, 6.28), v = fr(50, 170); spawn({kind: 'drop', col: i % 3 ? EL.mirror.main : '#ffffff', x: x + fr(-12, 12), y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 3.5, life: fr(0.3, 0.55), size: fr(1.4, 2.6)}); }
-  sfx('glass');
+  sfx('mirror-hit');
 }
 function mloc(m, x, y) {            // (x, y) in a mirror's own frame: u along its face, v across it (it may be turned: m.a, radians from level)
   const a = m.a || 0, c = Math.cos(a), s = Math.sin(a), dx = x - m.x, dy = y - m.y;
@@ -2486,7 +2487,7 @@ function sendBear(f, ux, uy, b = newestBear(f)) {   // a swipe from it: off it w
   if (!b || b.st !== 'idle' || !L || G.phase !== 'play') return false;
   b.ux = ux / L; b.uy = uy / L; b.st = 'walk'; b.staged = false; b.t = 0;
   log('send', {own: f.side, id: b.id, ux: r3(b.ux), uy: r3(b.uy)}); netEv('E', f.side, r1(b.x), r1(b.y), Math.round(b.ux * 1000), Math.round(b.uy * 1000));
-  sfx('splash'); throwAct(f.side, 'send', b.ux, b.uy, 'bear');
+  sfx('bear-send'); throwAct(f.side, 'send', b.ux, b.uy, 'bear');
   return true;
 }
 function wallUnder(x, y, r) {     // a wall (either side's) whose footprint, grown by r, is under (x, y)
@@ -2742,23 +2743,23 @@ function fxFrog(x, y, s) {        // a purple splash, and a croaker squats where
   castAct(s, 'frog', x, y);
   ring(x, y, SIDE[s].main, 4, 24, 0.3, 2.5); ring(x, y, EL.frog.main, 6, 32, 0.4, 3);
   for (let i = 0; i < 10; i++) { const a = fr(0, 6.28), v = fr(40, 110); spawn({kind: 'drop', col: i % 3 ? EL.frog.main : '#e9d2ff', x, y: y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, drag: 3.5, life: fr(0.3, 0.55), size: fr(1.4, 2.6)}); }
-  sfx('croak');
+  sfx('frog-deploy');
 }
-function fxLick() { sfx('lick'); }   // its tongue shoots out
+function fxLick() { sfx('frog-tongue'); }   // its tongue shoots out
 function fxSnatch(x, y) {         // its tongue slaps onto something it can eat: it's the frog's
   ring(x, y, '#ff7eb6', 3, 22, 0.22, 2.5); spawn({kind: 'flash', x, y, size: 46, life: 0.12, el: 'frog'});
   for (let i = 0; i < 6; i++) { const a = fr(0, 6.28), v = fr(40, 110); spawn({kind: 'drop', col: '#ff7eb6', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 4, life: fr(0.2, 0.4), size: fr(1.2, 2.2)}); }
-  say(x, y + (y < H / 2 ? 26 : -26), 'Snatched!', EL.frog.dark, 15); sfx('chomp');
+  say(x, y + (y < H / 2 ? 26 : -26), 'Snatched!', EL.frog.dark, 15); sfx('frog-snatch');
 }
-function fxSwallow(o) { ring(o.x, o.y - 6, EL.frog.main, 4, 20, 0.25, 2); sfx('gulp'); }   // down it goes
-function fxStick(x, y) { ring(x, y, '#ff7eb6', 3, 18, 0.25, 2.5); sfx('boing'); }   // stuck fast: it pulls, and it won't come
-function fxSpring() { sfx('lick'); }   // its tongue springs back, and takes it along
+function fxSwallow(o) { ring(o.x, o.y - 6, EL.frog.main, 4, 20, 0.25, 2); sfx('frog-gulp'); }   // down it goes
+function fxStick(x, y) { ring(x, y, '#ff7eb6', 3, 18, 0.25, 2.5); sfx('frog-stick'); }   // stuck fast: it pulls, and it won't come
+function fxSpring() { sfx('frog-spring'); }   // its tongue springs back, and takes it along
 function fxSmash(x, y, o, r) {    // it flies into what its tongue stuck to: a thwack, and a splat of acid where it hit
   ring(x, y, EL.frog.main, 6, 46, 0.38, 4); ring(x, y, EL.acid.main, 4, r * 1.6, 0.45, 3);
   spawn({kind: 'flash', x, y, size: 90, life: 0.18, el: 'frog'});
   for (let i = 0; i < 14; i++) { const a = fr(0, 6.28), v = fr(60, 180); spawn({kind: 'drop', col: i % 2 ? EL.acid.main : EL.frog.main, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 3.5, life: fr(0.3, 0.55), size: fr(1.5, 3)}); }
   say(x, y + (y < H / 2 ? 30 : -30), 'Splat!', EL.frog.dark, 17);
-  G.shake = Math.max(G.shake, 4); sfx('hit'); sfx('hiss');
+  G.shake = Math.max(G.shake, 4); sfx('frog-splat');
 }
 function fxFrogHit(x, y, dmg, o, ball) {   // a star shatters (or a bomb goes off) on a croaker that stands it: it jolts (its health bar shows what it lost). o: which one (unknown on the other phone: the nearest)
   if (!o) o = G.frogs.filter(q => q.st !== 'gone').map(q => [q, Math.hypot(q.x - x, q.y - 6 - y)]).filter(q => q[1] < 40).sort((p, q) => p[1] - q[1]).map(q => q[0])[0];
@@ -2773,7 +2774,7 @@ function fxFrogGone(x, y, how, o) {   // 0: a star, bomb, beam or shock broke it
   ring(x, y, EL.frog.main, 4, how ? 44 : 36, 0.35, 3);
   for (let i = 0; i < (how ? 22 : 14); i++) { const a = fr(0, 6.28), v = fr(50, how ? 210 : 170); spawn({kind: 'drop', col: how && i % 4 === 0 ? '#e9d2ff' : EL.frog.main, x, y: y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 3.5, life: fr(0.3, 0.6), size: fr(1.4, how ? 3.6 : 3)}); }
   if (!how) burst('spear', x, y - 6, 8, 120);
-  say(x, y + (how && y < H / 2 ? 24 : -26), how ? 'Too full!' : 'Squashed!', EL.frog.dark, 16); sfx('splash');
+  say(x, y + (how && y < H / 2 ? 24 : -26), how ? 'Too full!' : 'Squashed!', EL.frog.dark, 16); sfx(how ? 'frog-burst' : 'frog-squashed');
 }
 // ---------- Gravity 8 Ball: a ball of black glass holding an artificial singularity. It pulls from the moment the figure 8 sets it down (the owner, 2026-12-18) until it implodes
 // (life, or its charge used up), and everything near it, either side's, ends up in one clump round it. Any time before then you can flick it, once: it rolls the way you flick it, as
@@ -3215,7 +3216,7 @@ function powerCell(c) {             // the battery a cannon draws on: the one it
 function cellOut(b, how) {          // a battery is out of charge, or broken: it goes dark and is gone
   G.cells = G.cells.filter(o => o !== b);
   log('cellout', {own: b.own, id: b.id, how, x: +b.x.toFixed(1), y: +b.y.toFixed(1)});
-  if (how !== 'discharge') { netEv('K', b.own, r1(b.x), r1(b.y), 1); fxShort(b.x, b.y, ''); say(b.x, b.y - 30, how === 'hit' ? 'Broken' : 'Empty', EL.battery.dark, 15); }   // run dry, or hit till it breaks: a fizzle (a discharge has its own flash)
+  if (how !== 'discharge') { netEv('K', b.own, r1(b.x), r1(b.y), 1); fxShort(b.x, b.y, ''); sfx('battery-empty'); say(b.x, b.y - 30, how === 'hit' ? 'Broken' : 'Empty', EL.battery.dark, 15); }   // run dry, or hit till it breaks: a fizzle (a discharge has its own flash)
 }
 function cellHit(b, dmg, d) {       // a star or a bomb's hit takes dmg off a battery's health; with none left it is gone (true), and its charge with it
   const had = b.hp;
@@ -3805,7 +3806,7 @@ function munched(c, L, full) {    // a crawler finishes a laser cannon: the cann
   const K = CARDS.crawler, p = crawlPos(c);
   L.st = 'gone'; G.lasers = G.lasers.filter(o => o !== L);
   log('munched', {own: c.own, id: c.id, cannon: L.id, of: L.own, charge: r3(c.charge), full}); netEv('v', L.own, r1(L.x), r1(L.y), ZK.indexOf('laser'));
-  fxVapor(L.x, L.y, 'laser', L); say(L.x, L.y - 24, 'Cannon eaten!', EL.crawler.dark, 15);
+  fxVapor(L.x, L.y, 'laser', L, true); say(L.x, L.y - 24, 'Cannon eaten!', EL.crawler.dark, 15);
   if (!full) { c.x = p.x; c.y = p.y; c.st = 'crawl'; c.t = 0; c.lid = null; return; }
   c.st = 'gone';
   const a = {id: G.nid++, own: c.own, x: p.x, y: p.y, sx: p.x, sy: p.y, t: 0, fly: 0, zone: K.zone, r: K.radius, landed: true, crawl: true};
@@ -4162,7 +4163,7 @@ function airStep(o, dt) {         // thrown: up over walls and all, and down whe
 function fxLand(x, y) {           // a thrown crawler or bear hits the floor
   ring(x, y, EL.hand.main, 4, 26, 0.3, 2.5);
   for (let i = 0; i < 6; i++) spawn({kind: 'dust', x: x + fr(-8, 8), y: y + fr(-3, 3), vx: fr(-50, 50), vy: fr(-25, 25), drag: 2.5, life: fr(0.35, 0.6), size: fr(6, 11)});
-  sfx('boing');
+  sfx('thrown-landing');
 }
 const bncOf = d => d.max ? Math.max(0, usesLeft(d, CARDS.ball) - 1) : d.bnc || 0;   // the bounces it has left in it (its health, in hits, less the one that sets it off)
 const bombGap = (d, what, w) => w ? levelGap(d, 'ball', w, {own: 'wall', cannon: 'laser', cell: 'battery', staged: w.el}[what] || what) : 0;   // how much higher than it what it hit is (an edge, an end, the striped wall: its own level)
@@ -4191,7 +4192,7 @@ function knock(o, px, py, kind) { // a bomb's hit knocks a battery, cannon or mi
 }
 function fxKnock(x, y, glass) {   // a thump, dust off the floor (a mirror rings)
   for (let i = 0; i < 6; i++) spawn({kind: 'dust', x: x + fr(-8, 8), y: y + fr(-3, 3), vx: fr(-50, 50), vy: fr(-30, 30), drag: 2.5, life: fr(0.35, 0.6), size: fr(6, 11)});
-  G.shake = Math.max(G.shake, 2.5); sfx(glass ? 'glass' : 'wall');
+  G.shake = Math.max(G.shake, 2.5); sfx(glass ? 'mirror-hit' : 'knock-over');
 }
 // ---------- how long things last (the owner's almanac, 2026-12-18). Two clocks, never both at once: what waits on the board to be sent has its placement time (pLife), which
 // stops for good the moment it is sent; from then on, or from the start for what works where it stands, it has its lifetime (life). Each can be switched off for a card
@@ -4333,7 +4334,7 @@ function fxWell(x, y, s) {         // the figure 8 drawn: the ball swells out of
   castAct(s, 'ball', x, y);
   ring(x, y, EL.well.main, 30, 4, 0.35, 3); ring(x, y, SIDE[s].main, 4, 22, 0.3, 2.5);
   for (let i = 0; i < 10; i++) { const a = fr(0, 6.28), r = fr(18, 34); spawn({kind: 'mote', x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, vx: -Math.cos(a) * r * 2.2, vy: -Math.sin(a) * r * 2.2, drag: 1, life: fr(0.3, 0.45), size: fr(1.4, 2.4)}); }
-  sfx('well');
+  sfx('ball8-deploy');
 }
 function fxRoll(w, s) {            // flicked: off it rolls, its robot bowling it
   const L = Math.hypot(w.vx, w.vy) || 1;
@@ -4344,13 +4345,13 @@ function fxRoll(w, s) {            // flicked: off it rolls, its robot bowling i
 function fxWellBump(x, y, v) {     // it comes off something as it rolls: a knock and a puff off the floor
   if (v < 20) return;
   for (let i = 0; i < 3; i++) spawn({kind: 'dust', x: x + fr(-5, 5), y: y + fr(-2, 2), vx: fr(-30, 30), vy: fr(-20, 20), drag: 2.5, life: fr(0.3, 0.5), size: fr(4, 7)});
-  sfx('knock8', clamp(v / 150, 0.2, 1));
+  sfx('ball8-knock', clamp(v / 150, 0.2, 1));
 }
 function fxWellHit(x, y, dmg, w) { // a star hits it and it stands: the glass rings, and its light flares (its health bar shows what it lost)
   if (w) w.hitT = G.t;
   ring(x, y, EL.well.main, 4, 30, 0.3, 3); spawn({kind: 'flash', x, y, size: 46, life: 0.15, el: 'spear'});
   say(x, y - 30, '−' + Math.round(dmg), EL.well.dark, 16);
-  G.shake = Math.max(G.shake, 2); sfx('glass');
+  G.shake = Math.max(G.shake, 2); sfx('ball8-hit');
 }
 function fxWellGone(x, y, how, w) {   // it implodes: its whole field rushes in to its middle and is gone, with a thump you feel (never flicked: it just fizzles out)
   const R = w && w.R ? w.R : CARDS.well.lv[0], small = how === 'fizzle' || how === 'scrap';
@@ -4358,7 +4359,7 @@ function fxWellGone(x, y, how, w) {   // it implodes: its whole field rushes in 
   spawn({kind: 'flash', x, y, size: small ? 40 : 90, life: small ? 0.15 : 0.22, el: 'well'});
   for (let i = 0; i < (small ? 6 : 16); i++) { const a = fr(0, 6.28), r = fr(0.5, 1) * (small ? 24 : R * 0.8); spawn({kind: 'mote', x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, vx: -Math.cos(a) * r * 3, vy: -Math.sin(a) * r * 3, drag: 0.5, life: fr(0.22, 0.34), size: fr(1.6, 2.8)}); }
   if (!small) { G.shake = Math.max(G.shake, 4); buzz(30); }
-  sfx(small ? 'fizz' : 'implode');
+  sfx(small ? 'ball8-fizzle' : 'ball8-implode');
 }
 function drawWellField(w) {        // its field on the floor, when it isn't light in the 3D scene: darkening toward its middle in dark violet, its edge faint
   const L = wellLook(w); if (!(L.on > 0.01)) return;
@@ -4429,7 +4430,7 @@ function fxBear(x, y, s) {        // a splash, and a cub of water stands up out 
   castAct(s, 'bear', x, y);
   ring(x, y, SIDE[s].main, 4, 24, 0.3, 2.5); ring(x, y, EL.bear.main, 6, 32, 0.4, 3);
   for (let i = 0; i < 12; i++) { const a = fr(0, 6.28), v = fr(40, 120); spawn({kind: 'drop', col: i % 3 ? EL.bear.main : '#bfe6ff', x, y: y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, drag: 3.5, life: fr(0.3, 0.55), size: fr(1.4, 2.8)}); }
-  sfx('splash');
+  sfx('bear-deploy');
 }
 function fxNeutral(x, y, r, what) {   // (only an older host's phone still sends this: there water fizzes away acid pools and crawlers.) A hiss of steam, and nothing left of it
   ring(x, y, '#ffffff', 4, Math.max(26, r * 1.1), 0.45, 4); ring(x, y, EL.bear.main, 3, Math.max(18, r * 0.8), 0.4, 2.5);
@@ -4446,7 +4447,7 @@ function fxBearHit(x, y, dmg, b, ball) {   // a star shatters (or a bomb goes of
   if (!ball) { spawn({kind: 'flash', x, y, size: 60, life: 0.16, el: 'spear'}); burst('spear', x, y, 10, 160); }
   for (let i = 0; i < 12; i++) { const a = fr(0, 6.28), v = fr(60, 170); spawn({kind: 'drop', col: i % 3 ? EL.bear.main : '#bfe6ff', x, y: y - 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 4, life: fr(0.25, 0.5), size: fr(1.3, 2.8)}); }
   say(x, y + (ball && y > H / 2 ? 34 : -42), '−' + Math.round(dmg), EL.bear.dark, 17);
-  G.shake = Math.max(G.shake, 2.5); sfx('splash');
+  G.shake = Math.max(G.shake, 2.5); sfx('bear-hit');
 }
 const bearJolt = b => b.hitT != null && G.t >= b.hitT ? Math.exp(-(G.t - b.hitT) * 7) * Math.sin((G.t - b.hitT) * 38) : 0;   // just hit: it wobbles like the water it is
 function fxBearGone(x, y, how, b) {  // 0: a star or bomb broke it; 1: it reached an end and melts into its trail; 2: it soaked into the floor
@@ -4455,19 +4456,19 @@ function fxBearGone(x, y, how, b) {  // 0: a star or bomb broke it; 1: it reache
   for (let i = 0; i < (how === 2 ? 6 : how === 1 ? 10 : 16); i++) { const a = fr(0, 6.28), v = fr(50, how === 2 ? 70 : 170); spawn({kind: 'drop', col: i % 3 ? EL.bear.main : '#bfe6ff', x, y: y - 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 3.5, life: fr(0.3, 0.55), size: fr(1.4, 3)}); }
   if (!how) { burst('spear', x, y - 8, 8, 120); say(x, y - 26, 'Splashed!', EL.bear.dark, 16); }
   else if (how === 1) say(x, y + (y < H / 2 ? 24 : -24), 'Melted into its trail', EL.bear.dark, 14);
-  sfx('splash');
+  sfx('bear-gone');
 }
 function fxCell(x, y, s) {        // a battery set down: a click, a spark and a hum
   castAct(s, 'battery', x, y);
   ring(x, y, SIDE[s].main, 4, 26, 0.3, 2.5); ring(x, y, EL.battery.main, 8, CARDS.battery.radius, 0.45, 2);
   for (let i = 0; i < 6; i++) spawn({kind: 'spark', x: x + fr(-10, 10), y: y - fr(4, 22), life: fr(0.12, 0.25), size: fr(4, 7), rot: fr(0, 6.28), col: EL.battery.main});
-  sfx('cell');
+  sfx('battery-deploy');
 }
 function fxIonize(body, x, y) {     // the last of the salt goes into the water: a flash, and the water lights up with sparks
   ring(x, y, EL.ion.main, 4, 42, 0.45, 3); spawn({kind: 'flash', x, y, size: 76, life: 0.3, el: 'ion'});
   burst('spear', x, y, 6, 70);
   let i = 0; for (const q of body) if (i++ % 3 === 0) spawn({kind: 'spark', x: q.x + fr(-4, 4), y: q.y + fr(-3, 3), life: fr(0.15, 0.4), size: fr(3, 7), rot: fr(0, 6.28), col: i % 2 ? EL.ion.main : EL.battery.main});
-  say(x, y - 24, 'Ionized!', EL.ion.dark, 18); sfx('ion');
+  say(x, y - 24, 'Ionized!', EL.ion.dark, 18); sfx('water-ionize');
 }
 function ionFx(dt) {                // ionized water crackles: little sparks over it here and there, and round an ionized bear
   if (reduce) return;
@@ -4511,17 +4512,17 @@ function fxDischarge(c, W, pts, ends) {   // the shock: a bolt from the battery 
   for (const e of ends) bolt(e.from.x, e.from.y, e.x, barrierY(e.f), at(e.from.dep || 0) + 0.05 * ((e.from.hop || 0) + 1), 3.4);
   spawn({kind: 'flash', x: c.x, y: c.y - 10, size: 120, life: 0.28, el: 'battery'}); ring(c.x, c.y, EL.battery.main, 6, c.r || CARDS.battery.radius, 0.35, 4);
   c.zt = G.t; G.shake = Math.max(G.shake, 7);
-  say(c.x, c.y - 34, 'Discharge!', EL.battery.dark, 20); sfx('shock'); buzz(60);
+  say(c.x, c.y - 34, 'Discharge!', EL.battery.dark, 20); sfx('battery-discharge'); buzz(60);
 }
-function fxMirrorUp(x, y, s) { castAct(s, 'mirror', x, y); ring(x, y, '#ffffff', 4, 34, 0.3, 3); ring(x, y, EL.mirror.dark, 3, 22, 0.25, 1.5); sfx('mirror'); }
-function fxVapor(x, y, kind, o) { // burnt away by the beam
+function fxMirrorUp(x, y, s) { castAct(s, 'mirror', x, y); ring(x, y, '#ffffff', 4, 34, 0.3, 3); ring(x, y, EL.mirror.dark, 3, 22, 0.25, 1.5); sfx('mirror-deploy'); }
+function fxVapor(x, y, kind, o, eaten) { // burnt away by the beam
   ring(x, y, EL.laser.main, 3, kind === 'wall' ? 40 : 22, 0.3, 3); spawn({kind: 'flash', x, y, size: kind === 'wall' ? 90 : 50, life: 0.18, el: 'spear'});
   if (kind === 'wall') { wallSndEnd(x, o && o.y != null ? o.y : y); burst('wall', x, y, 14, 160); for (let i = 0; i < 6; i++) spawn({kind: 'dust', x: x + fr(-30, 30), y: y + fr(-4, 4), vx: fr(-20, 20), vy: fr(-40, -10), drag: 2, life: fr(0.5, 0.9), size: fr(7, 13)}); say(x, y - 22, 'Vaporized', EL.laser.dark, 15); }
   else if (kind === 'bear') { for (let i = 0; i < 10; i++) spawn({kind: 'steam', x: x + fr(-8, 8), y: y + fr(-8, 6), vx: fr(-20, 20), vy: fr(-50, -15), drag: 1.4, life: fr(0.5, 0.9), size: fr(5, 10)}); say(x, y - 22, 'Boiled away', EL.laser.dark, 15); }
   else if (kind === 'crawler' || kind === 'frog') { for (let i = 0; i < 10; i++) spawn({kind: 'dust', x: x + fr(-8, 8), y: y + fr(-8, 8), vx: fr(-40, 40), vy: fr(-50, 10), drag: 2, life: fr(0.4, 0.8), size: fr(6, 12)}); say(x, y - 22, 'Vaporized', EL.laser.dark, 15); }
   else for (let i = 0; i < 6; i++) { const a = fr(0, 6.28), v = fr(40, 110); spawn({kind: 'drop', col: kind === 'laser' ? EL.laser.main : '#ffffff', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 4, life: fr(0.2, 0.35), size: fr(1.4, 2.4)}); }
   if (kind === 'crawler') crawlDie(x, y);
-  sfx('fizz');
+  if (kind !== 'crawler' && !eaten) sfx('laser-burn');   // (a crawler has its own dying sound; so does one's meal)
 }
 function beamFx(own, segs, stop) {   // the beam: drawn for a moment (it does nothing more), with a flash where it turned back and where it ended
   const K = CARDS.laser;
@@ -4541,7 +4542,7 @@ function beamFx(own, segs, stop) {   // the beam: drawn for a moment (it does no
 function fxSpent(x, y) {          // the shot is over: it thuds and stops
   ring(x, y, EL.ball.main, 4, 20, 0.3, 2.5);
   for (let i = 0; i < 5; i++) spawn({kind: 'dust', x: x + fr(-4, 4), y: y + fr(-4, 4), vx: fr(-30, 30), vy: fr(-30, 30), drag: 3, life: fr(0.3, 0.5), size: fr(5, 9)});
-  say(x, y - 18, 'Out of bounce', '#334155', 13); sfx('flat');
+  say(x, y - 18, 'Out of bounce', '#334155', 13); sfx('bomb-dud');
 }
 // A Bouncy Bomb going off. In the 3D arena all of it is light (fx3d, boom3d, js/arena3d.js): as it hits, it swells and its shell splits, light
 // pouring out between the pieces, for a split moment (BOOMAT s); then it blows: a white flash, its light on the models round it (a real light
@@ -4617,7 +4618,7 @@ function boom3d(q) {              // a bomb going off, as light (fx3d): see fxBo
 }
 function fxBlocked(x, y) {         // ionized water stops at a wall: a crackle along its face, and a word
   for (let i = 0; i < 10; i++) { const g = fr(0, 6.283), v = fr(40, 120); spawn({kind: 'spark', col: i % 2 ? '#fff6b0' : '#8fe3ff', x: x + fr(-14, 14), y: y + fr(-3, 3), vx: Math.cos(g) * v, vy: Math.sin(g) * v, drag: 4, life: fr(0.2, 0.42), size: fr(4, 7), rot: fr(0, 6.28)}); }
-  ring(x, y, '#8fe3ff', 3, 22, 0.3, 2); say(x, y - 16, 'Blocked', EL.wall.dark, 14); sfx('fizz');
+  ring(x, y, '#8fe3ff', 3, 22, 0.3, 2); say(x, y - 16, 'Blocked', EL.wall.dark, 14); sfx('wall-block');
 }
 function fxShatter(x, y, a, w) {   // a mirror's glass bursts into shards along its pane
   const dx = Math.cos(a), dy = Math.sin(a);
@@ -4626,7 +4627,7 @@ function fxShatter(x, y, a, w) {   // a mirror's glass bursts into shards along 
     spawn({kind: 'drop', col: ['#ffffff', '#dbe6f2', '#a9bacb', '#eef4fb'][i % 4], x: x + dx * k, y: y + dy * k, vx: Math.cos(g) * v, vy: Math.sin(g) * v - 40, drag: 2.6, life: fr(0.35, 0.7), size: fr(1.6, 3.4)});
   }
   ring(x, y, '#ffffff', 4, w * 0.6, 0.28, 3); ring(x, y, EL.mirror.dark, 3, w * 0.45, 0.22, 1.5);
-  say(x, y - 22, 'Shattered!', EL.mirror.dark, 16); sfx('glass'); sfx('block'); buzz(18);
+  say(x, y - 22, 'Shattered!', EL.mirror.dark, 16); sfx('mirror-shatter'); buzz(18);
 }
 function fxCrack(x, y) { ring(x, y, EL.spear.main, 4, 30, 0.3, 3); burst('spear', x, y, 10, 150); say(x, y - 20, 'Shattered', '#334155', 15); salt('hit'); }
 function touches(a, w) {         // does a circle (a splash) reach a wall's footprint?
@@ -4759,13 +4760,13 @@ function turnDrag(d) {             // the mirror follows the finger round: from 
   if (!G.mirrors.includes(m) || Math.hypot(dx, dy) < 8) return;
   const g = Math.atan2(dy, dx);
   turnMirror(m, d.far ? d.a0 + (g - d.g0) : g);
-  if (Math.abs(m.a - (d.tick ?? d.a0)) > 9 * DEG) { d.tick = m.a; sfx('notch'); }   // a click every few degrees
+  if (Math.abs(m.a - (d.tick ?? d.a0)) > 9 * DEG) { d.tick = m.a; sfx('mirror-tick'); }   // a click every few degrees
 }
 function turnEnd(d) {              // let go: where it points now is where beams bounce, for good (a mirror turns once)
   const m = d.turn;
   if (!G.mirrors.includes(m) || Math.abs((m.a || 0) - d.a0) < 1e-3) return;
   m.set = true;
-  ring(m.x, m.y, '#ffffff', 6, m.w * 0.55, 0.3, 2); sfx('notch');
+  ring(m.x, m.y, '#ffffff', 6, m.w * 0.55, 0.3, 2); sfx('mirror-lock');
   log('turn', {own: 'p', id: m.id, a: +(m.a / DEG).toFixed(1)});
   if (net.role === 'guest') netTurn(m);
   if (T.mode) tutCast('turn', m);
@@ -4831,7 +4832,7 @@ function scrap(e) {                 // a construct taken away (double-tapped): g
 function fxScrap(x, y) {            // a puff where it stood
   ring(x, y, '#ffffff', 4, 26, 0.3, 2);
   for (let i = 0; i < 8; i++) spawn({kind: 'dust', x: x + fr(-10, 10), y: y + fr(-6, 6), vx: fr(-40, 40), vy: fr(-50, -10), drag: 2, life: fr(0.35, 0.6), size: fr(5, 10)});
-  sfx('crumble'); buzz(12);
+  sfx('construct-removed'); buzz(12);
 }
 cv.addEventListener('contextmenu', e => e.preventDefault());
 const canScroll = el => { for (; el && el !== document.body; el = el.parentElement) { const c = getComputedStyle(el), sc = o => o === 'auto' || o === 'scroll'; if (sc(c.overflowY) && el.scrollHeight > el.clientHeight + 1 || sc(c.overflowX) && el.scrollWidth > el.clientWidth + 1) return true; } return false; };
@@ -5365,7 +5366,7 @@ function countSnd(n) {             // n landing (3, 2, 1, or 0 for FIGHT!): its 
   smpPlay(SMP['ann' + n]);
   if (!n) sfx('gdrop');            // and the wall dropping into the floor under it
 }
-function countLoad() { if (AC) for (const k of ['cbeep', 'chorn', 'ann3', 'ann2', 'ann1', 'ann0']) smpLoad(SMP[k]); }   // the countdown's sounds, ready before it starts
+function countLoad() { if (AC) for (const k of ['cbeep', 'chorn', 'ann3', 'ann2', 'ann1', 'ann0']) smpLoad(SMP[k]); if (AC) for (const S of Object.values(SMP)) if (S.match) smpLoad(S); }   // the countdown's sounds and the match's own, ready before it starts
 function countFx(n) {              // n: 3, 2, 1, or 0 for FIGHT!, setting off (it lands COUNT.land s from now)
   const box = $('count'), art = countArt(); if (!box || !art || !art[n] || PT.on) return;
   countClear();
@@ -6057,7 +6058,7 @@ function netAim(ux, uy, c) {      // the guest's aim: its cannon starts charging
 }
 function netSend(ux, uy, b) {     // the guest's swipe from its water bear: it sets off here at once; the host sends the same one for real
   if (!b || b.st !== 'idle' || G.phase !== 'play') return false;
-  b.st = 'walk'; b.staged = false; b.ux = ux; b.uy = uy; b.t = 0; b.lt = G.t; b.cn = net.cseq + 1; sfx('splash'); throwAct('p', 'send', ux, uy, 'bear');
+  b.st = 'walk'; b.staged = false; b.ux = ux; b.uy = uy; b.t = 0; b.lt = G.t; b.cn = net.cseq + 1; sfx('bear-send'); throwAct('p', 'send', ux, uy, 'bear');
   net.out.push([++net.cseq, KINDS.indexOf('bear'), 1, Math.round(ux * 1000), Math.round(uy * 1000), r1(b.x), r1(b.y)]);
   if (net.out.length > 10) net.out.shift();
   net.dirty = true;
@@ -6241,7 +6242,7 @@ function playEv(e, Hs) {          // guest: the host's hits and casts, as effect
   else if (e[1] === 'j' && s === 'b') { laserSnd(); throwAct('b', 'send', num(e[5], 0) / 1000, -num(e[6], 1000) / 1000, 'laser'); }   // their cannon aimed: its sound follows it (laserSnd), their robot points its shot
   else if (e[1] === 'y' && s === 'b') fxMirrorUp(X(3), Y(4), 'b');
   else if (e[1] === 'e' && s === 'b') fxBear(X(3), Y(4), 'b');
-  else if (e[1] === 'E' && s === 'b') { sfx('splash'); throwAct('b', 'send', num(e[5], 0) / 1000, -num(e[6], 1000) / 1000, 'bear'); }
+  else if (e[1] === 'E' && s === 'b') { sfx('bear-send'); throwAct('b', 'send', num(e[5], 0) / 1000, -num(e[6], 1000) / 1000, 'bear'); }
   else if (e[1] === 'r') fxNeutral(X(3), Y(4), clamp(num(e[6], 20), 5, 300), e[5] ? 'acid' : 'crawler');
   else if (e[1] === 'x') {          // a bear gone: its water splashes down here too (this phone's own bear, nearest, goes with it)
     const how = clamp(num(e[5], 1) | 0, 0, 2), x = X(3), y = Y(4), lb = G.bears.filter(o => o.own === s && o.st !== 'gone' && Math.hypot(o.x - x, o.y - y) < 40).sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y))[0];
@@ -6257,7 +6258,7 @@ function playEv(e, Hs) {          // guest: the host's hits and casts, as effect
     fxWellGone(x, y, WGONE[num(e[5], 0) | 0] || 'out', lw);
   }
   else if (e[1] === 'C') fxCharged(X(3), Y(4), s);   // a crawler ate a battery
-  else if (e[1] === 'K') fxShort(X(3), Y(4), e[5] ? '' : 'Short circuit!');   // a charged crawler shorted out: into an end, or caught by a star
+  else if (e[1] === 'K') { fxShort(X(3), Y(4), e[5] ? '' : 'Short circuit!'); if (e[5] && G.cells.some(o => Math.hypot(o.x - X(3), o.y - Y(4)) < 30)) sfx('battery-empty'); }   // a charged crawler shorted out: into an end, or caught by a star
   else if (e[1] === 'I') { const W = ionize(X(3), Y(4), 24, e[5] == null ? null : num(e[5], -1)); if (e[5] != null) { salt('hit'); if (!W) fxIonize([], X(3), Y(4)); } }   // a star dissolved (or hit a bear): this phone's own copy of that water turns ionized
   else if (e[1] === 'G') { fxShatter(X(3), Y(4), -num(e[5], 0) / 1000, clamp(num(e[6], CARDS.mirror.lv[0]), 20, 200)); if (e[7]) salt('hit'); }   // a star through a mirror
   else if (e[1] === 'Z') {          // a battery discharged: the shock through this phone's ionized water, out to what the host says it destroyed
@@ -6957,7 +6958,7 @@ function unlockAudio() {
       nbuf = AC.createBuffer(1, AC.sampleRate * 0.6 | 0, AC.sampleRate);
       const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       AC.onstatechange = () => { musicSync(); smpLate(); };
-      for (const S of Object.values(SMP)) smpLoad(S);
+      for (const S of Object.values(SMP)) if (!S.lazy) smpLoad(S);
     }
     if (AC.state !== 'running' && !document.hidden) AC.resume().catch(() => {});   // (put away, it stays off: audioQuiet)
     musicSync();
@@ -7264,6 +7265,9 @@ const SMP = {tap: {d: TAPSND}, fight: {d: FIGHTSND}, lab: {d: LABSND}, shop: {d:
   kchime: {d: CASECHIME}, kbrief: {d: CASEBRIEF}, ktool: {d: CASETOOL}, kcrate: {d: CASECRATE}, klatch: {d: CASELATCH}, kopen: {d: CASEOPEN, poly: true}, kcopen: {d: CRATEOPEN, poly: true},
   kfly: {d: REWARDFLY, poly: true}, kland: {d: REWARDLAND, poly: true}, katoms: {d: ATOMSLAND, poly: true}, ktick: {d: COUNTTICK}, kbuild: {d: RAREBUILD}, kdone: {d: CASEDONE},
   credit: {d: CREDITHITS}};   // credits falling into their pile: a set of hits, cut apart by js/ui/credits.js
+// the owner's picks of the sounds made with ElevenLabs (js/sounds.js), by the names sfx() has for them. Each is decoded the first time it is
+// wanted (the match's as a match starts: countLoad), not all at once, to spare the phone's memory
+for (const [k, d] of Object.entries(window.LFSounds || {})) SMP[k] = {d, lazy: true, match: !!d.match};
 for (const S of Object.values(SMP)) Object.assign(S, {buf: null, loading: false, want: 0, wantRate: 1, n: 0, cut: 0, last: null});
 let sfxAt = 0;                      // when a sound of a button's own last played (sfx)
 function smpLoad(S) {
@@ -7440,6 +7444,7 @@ function robotSnd() {
 }
 function smpLate() {
   if (!AC || AC.state !== 'running') return;
+  for (const S of Object.values(SMP)) if (S.ask && S.buf) { const [n, v, at] = S.ask; S.ask = null; if (performance.now() - at < 350) sfx(n, v); }   // (sfx's, decoded only now)
   for (const S of Object.values(SMP)) if (S.want && S.buf) { const ok = performance.now() - S.want < 600; S.want = 0; if (ok) smpPlay(S, S.wantRate, Math.max(0, (S.wantAt - performance.now()) / 1000)); }
 }
 const TAPNOTES = [-5, -3, 0, 2, 4];  // semitones from the recorded pitch: a pentatonic handful, so any order sounds fine
@@ -7731,17 +7736,28 @@ function bombSnd(k) {              // a bomb's recorded sound (SMP.bounce: comin
   if (now - (S.at || -1e9) < 60) return;   // (the same one twice at once sounds once)
   S.at = now; smpPlay(S, 1, k === 'bboom' ? BOOMAT - BOOMATK : 0);
 }
-// The game's sounds are the owner's recordings (SMP). Until 2026-12-18 a moment without one yet had a stand-in made here in code (beeps,
-// chirps, whooshes: SOUNDS_TO_MAKE.md); the owner had them all taken out, so such a moment is silent until its recording comes. Each
-// sfx('name') in the game is still the place for that sound: when the owner's recording of it comes, it goes in SMP and SFXREC.
-// A name with no recording is no sound of a button's own either: the button's click plays instead (tapSoon).
-const SFXREC = {};                 // name: [its recording in SMP, at what speed]
+// The game's sounds are the owner's recordings (SMP) and, for moments without one, sounds made with ElevenLabs that the owner has listened to
+// and picked (js/sounds.js, tools/sfx/README.md). Nothing is made up in code any more (beeps, chirps, whooshes: the owner had them all taken
+// out, 2026-12-18), so a moment with neither is silent. Each sfx('name') in the game is still the place for that sound.
+// A name with no sound is no sound of a button's own either: the button's click plays instead (tapSoon).
+const SFXREC = {bad: 'not-allowed', up: 'card-upgrade', craft: 'card-create', kitRise: 'forge-rise', kitPop: 'forge-burst', promo: 'level-up', scan: 'clearance-scan', versus: 'clearance-slam',
+  pxThud: 'defeat-thud', pxWhoosh: 'panel-whoosh', pxReward: 'reward-pop', kitCount: 'reward-count', pxToBattle: 'into-arena',
+  cxIn: 'barrel-in', cxFly: 'barrel-fly', cxCap: 'flask-cap', cxPop: 'barrel-pop', cxPour: 'chemx-pour', cxDrops: 'pass-drops', cxFill: 'pass-fill', cxTier: 'pass-tier'};   // older names for some of them (a sound's own name works too)
+// how some are played, by the number sfx is given: r its speed, k its loudness (of its own), T cut to this many seconds, gap: no sooner than this after the last (s)
+const SFXHOW = {'ball8-knock': v => ({k: 0.35 + 0.65 * v, r: 1.04 - 0.08 * v}), pxWhoosh: v => ({r: 1 + 0.04 * Math.min(v, 5)}), pxReward: v => ({r: 2 ** (Math.min(v, 7) * 1.5 / 12)}),
+  kitCount: v => ({r: 2 ** (9 * v / 12), gap: 0.05}), cxPour: v => ({T: v || 3.2}), cxFill: v => ({T: v || 1.9}), 'mirror-tick': () => ({gap: 0.04, r: 0.97 + Math.random() * 0.06})};
 function sfx(n, v = 0) {
   if (n === 'tick') { if (!muted) { sfxAt = performance.now(); clickSnd(); } return; }   // a button acting: its click
-  const r = SFXREC[n];
-  if (!r || !AC || muted || AC.state !== 'running') return;
-  sfxAt = performance.now();
-  smpPlay(SMP[r[0]], r[1]);
+  const S = SMP[SFXREC[n]] || (window.LFSounds && LFSounds[n] ? SMP[n] : null), now = performance.now();
+  if (!S || !AC || muted || AC.state !== 'running') return;
+  sfxAt = now;
+  if (!S.buf) { S.ask = [n, v, now]; smpLoad(S); return; }   // (the first time: as soon as it is decoded, smpLate)
+  const o = SFXHOW[n] ? SFXHOW[n](v) : {};
+  if (S.lazy && now - (S.at || -1e9) < (o.gap || 0.06) * 1000) return;   // (two effects for one thing: it sounds once)
+  S.at = now;
+  const me = smpPlay(S, o.r || (S.match ? 0.97 + Math.random() * 0.06 : 1)); if (!me) return;   // (in a match, never quite the same twice)
+  if (o.k) me.g.gain.value = S.d.vol * o.k;
+  if (o.T && o.T < S.buf.duration) { const t = AC.currentTime + o.T; me.g.gain.setValueAtTime(S.d.vol, Math.max(AC.currentTime, t - 0.25)); me.g.gain.linearRampToValueAtTime(0, t); try { me.s.stop(t + 0.02); } catch (err) {} }
 }
 function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (err) {} }
 function rumble(ms) {                // a real buzz lasting ms, not buzz()'s single tap: in the iPhone app the Taptic Engine hums (js/app/native.js)
@@ -12580,7 +12596,7 @@ function forgeTick(dt) {
   if (!FG.charged && t >= FG.tc0 && !FG.burst) { FG.charged = true; sfx('kitCharge'); }
   if (!FG.burst && t >= FG.tb) forgeBurst();
   if (FG.burst && !FG.texted && t >= FG.tb + FT.text) forgeText();
-  if (!FG.lit && t >= FT.fly && !reduce) { FG.lit = true; FG.hx.classList.add('shine'); sfx('kitOut'); }   // in the middle: a band of light runs down the blueprint
+  if (!FG.lit && t >= FT.fly && !reduce) { FG.lit = true; FG.hx.classList.add('shine'); sfx('card-whoosh'); }   // in the middle: a band of light runs down the blueprint
   if (FG.burst && !FG.shown && t >= FG.tb + FT.tap) { FG.shown = true; $('fgTap').classList.add('on'); }
   const goal = FG.burst ? 1 : FG.hits / Math.max(1, FG.atoms.length);
   FG.fill += (goal - FG.fill) * (1 - Math.exp(-dt * (reduce ? 40 : 11)));
@@ -12681,7 +12697,7 @@ function forgeClose() {            // the card goes back down into its place in 
   FG.backTo = r && r.width ? {x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width} : null;
   for (const e of [$('fgT'), $('fgN')]) FG.anims.push(e.animate([{opacity: 1}, {opacity: 0}], {duration: 220, fill: 'forwards'}));
   if (!FG.backTo) FG.card.animate([{opacity: 1}, {opacity: 0}], {duration: 300, fill: 'forwards'});
-  sfx('kitOut');
+  sfx('card-whoosh');
 }
 function forgeEnd() {
   cancelAnimationFrame(FG.raf); FG.on = false; FG.closing = false;
@@ -13436,7 +13452,9 @@ window.LF = {
     const buf = await new OfflineAudioContext(1, 44100, 44100).decodeAudioData(u.buffer), a = buf.getChannelData(0), n = buf.sampleRate * w | 0, rms = [], zc = [];
     for (let i = 0; i + n <= a.length; i += n) { let e = 0, z = 0; for (let j = i; j < i + n; j++) { e += a[j] * a[j]; if (j > i && (a[j] > 0) !== (a[j - 1] > 0)) z++; } rms.push(+Math.sqrt(e / n).toFixed(5)); zc.push(Math.round(z / 2 / w)); }
     return {dt: n / buf.sampleRate, rms, zc, dur: buf.duration};
-  }, sounds: () => (unlockAudio(), Object.fromEntries(Object.entries(SMP).map(([k, S]) => [k, S.buf]))), get tapNote() { return tapNote; }, get G() { return G; }, get H() { return H; }, get S() { return S; },
+  }, sounds: () => (unlockAudio(), Object.fromEntries(Object.entries(SMP).filter(([, S]) => !S.lazy || S.buf).map(([k, S]) => [k, S.buf]))),   // (the lazy ones once they are unpacked)
+  moments: () => ({SMP, smpLoad, sfx, mute: v => { const was = muted; muted = v; return was; }, fxKnock, fxSpent, fxMirrorUp, fxBear, fxBearHit, fxBearGone, fxIonize, fxCell, fxFrog, fxLick, fxSnatch, fxStick, fxSpring, fxFrogGone, fxWell, fxWellGone, fxLand, fxVapor, beamFx, fxCharged, fxShort, fxSnap, goFx}),   // what happens in a match, for tests/picked-sounds
+  get tapNote() { return tapNote; }, get G() { return G; }, get H() { return H; }, get S() { return S; },
   cast: (s, card, x, y) => cast(G[s], card, x, y), castShot: (s, el, x, y) => cast(G[s], 'spear', x, y), castWall: (s, el, cx, y) => cast(G[s], 'wall', cx, y),
   addMark: (s, pts) => { const g = gesture(pts, s); return g.card ? cast(G[s], g.card, g.x, g.y) : g; },
   get RG() { return RG; }, wallUp, touches, mineAt: (x, y, s = 'p') => { const e = mineAt({x, y}, [G[s]]); return e && {kind: e.kind, id: e.o.id}; }, get TAP2() { return TAP2; },

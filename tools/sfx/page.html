@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sounds to review</title>
-<meta name="claude:search" content="A listening list of new sound effects for the game Bad Chemistry. Each sound has two takes to play, a tick to choose one, and a Redo with a note; four victory films play with their new sounds in place. Lime and deep violet, like the game. Also: sound board, SFX review sheet, audition list.">
+<meta name="claude:search" content="A listening list of new sound effects for the game Bad Chemistry. Each sound has takes to play, a tick to choose one, and a Redo with a note; the sounds already in the game can be taken out; four victory films play with their new sounds in place. Lime and deep violet, like the game. Also: sound board, SFX review sheet, audition list.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo:ital,wght@0,500;0,700;1,900&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#1b0f3a;--row:#271750;--key:#3a2478;--ink:#fff;--soft:#cabfea;--lime:#b6f23c;--dark:#150a2e;--pink:#ff5fb0}
@@ -31,6 +31,7 @@ nav{display:flex;gap:6px;overflow-x:auto;padding-block:8px;scrollbar-width:none}
 nav a{flex:none;color:var(--soft);text-decoration:none;padding:10px 10px;border-radius:10px;font-weight:700;font-size:15px}
 nav a.on{background:var(--key);color:#fff}
 h2{font:italic 900 26px/1.1 Exo,system-ui,sans-serif;margin:34px 0 10px}
+.live{font:italic 900 clamp(30px,7vw,40px)/1 Exo,system-ui,sans-serif;margin:56px 0 0;padding-top:28px;border-top:4px solid var(--lime)}
 .s{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;background:var(--row);border-radius:16px;padding:12px 14px;margin-bottom:8px}
 .s.now{outline:2px solid var(--lime)}
 .s b{display:block;font-size:17px}.s small{display:block;color:var(--soft);font-size:15px}
@@ -41,14 +42,17 @@ h2{font:italic 900 26px/1.1 Exo,system-ui,sans-serif;margin:34px 0 10px}
 .t.set button{border-radius:0;min-width:52px;padding:0 10px}.t.set button:first-child{border-radius:12px 0 0 12px}.t.set button:last-child{border-radius:0 12px 12px 0}
 button[data-play].on{background:var(--ink);color:var(--dark)}
 button[data-pick][aria-pressed=true]{background:var(--lime);color:var(--dark)}
-button[data-pick=redo]{padding:0 14px}
-button[data-pick=redo][aria-pressed=true]{background:var(--pink)}
+button[data-pick=redo],button[data-pick=out]{padding:0 14px}
+button[data-pick=redo][aria-pressed=true],button[data-pick=out][aria-pressed=true]{background:var(--pink)}
+.t.one button{border-radius:12px!important;background:var(--key);color:#fff}.t.one button.on{background:#fff;color:var(--dark)}
 .n{grid-column:1/-1;display:block}
 .n input{width:100%;min-height:44px;font-size:16px;border:0;border-radius:12px;padding:0 14px;background:var(--dark)}
 .n input::placeholder{color:#a497cc}
 #say{position:fixed;inset:auto 16px 16px;margin:auto;max-width:420px;background:var(--pink);color:var(--dark);font-weight:700;padding:12px 16px;border-radius:12px;z-index:9}
 footer{padding-block:24px 48px;color:var(--soft)}
-@media(max-width:700px){.s{grid-template-columns:minmax(0,1fr)}.k{gap:8px}.t{flex:1}.t button:first-child{flex:1}}
+@media(max-width:700px){.s{grid-template-columns:minmax(0,1fr)}.k{gap:8px}.t{flex:1}.t button:first-child{flex:1}
+.s.three{position:relative}.s.three>div:first-child{padding-right:84px}.s.three [data-pick=redo]{position:absolute;top:12px;right:14px}
+.s.three .t button:first-child{min-width:0;padding:0 4px}}
 </style></head><body>
 <header><div class="in">
 <h1>Sounds to review</h1>
@@ -66,12 +70,14 @@ const D=JSON.parse(document.getElementById('data').textContent),$=i=>document.ge
 const all=D.sections.flatMap(s=>s.list),by=Object.fromEntries(all.map(s=>[s.id,s])),picks={};
 $('films').innerHTML=D.films.map(f=>`<figure><video controls playsinline preload="none" poster="films/${f.id}.jpg" src="films/${f.id}.mp4"></video><figcaption>${esc(f.name)}</figcaption></figure>`).join('');
 $('nav').innerHTML=D.sections.map((s,i)=>`<a href="#g${i}">${esc(s.name)}</a>`).join('');
+const ask=all.filter(s=>!s.live);
 const row=s=>{
   const P=(f,i)=>`<button type="button" data-play="${f}" aria-label="Play ${esc(s.name)}, take ${i+1}">▶ ${i+1}</button>`,K=(k,l)=>`<button type="button" data-pick="${k}" aria-pressed="false" aria-label="${l}">✓</button>`;
-  return `<div class="s" id="s-${s.id}" data-id="${s.id}"><div><b>${esc(s.name)}</b><small>${esc(s.when)}</small></div><div class="k">${
-    s.takes.length>2?`<span class="t set">${s.takes.map(P).join('')}${K('all','Keep all of them')}</span>`:s.takes.map((f,i)=>`<span class="t">${P(f,i)}${K('ab'[i],'Keep take '+(i+1))}</span>`).join('')
-  }<button type="button" data-pick="redo" aria-pressed="false">Redo</button></div><label class="n" hidden><input id="n-${s.id}" aria-label="What to change in ${esc(s.name)}" placeholder="What should change?" maxlength="300" autocomplete="off"></label></div>`};
-$('list').innerHTML=D.sections.map((s,i)=>`<section id="g${i}"><h2>${esc(s.name)}</h2>${s.list.map(row).join('')}</section>`).join('');
+  return `<div class="s${!s.set&&s.takes.length===3?' three':''}" id="s-${s.id}" data-id="${s.id}"><div><b>${esc(s.name)}</b><small>${esc(s.when)}</small></div><div class="k">${
+    s.live?`<span class="t one"><button type="button" data-play="${s.takes[0]}" aria-label="Play ${esc(s.name)}">▶ Play</button></span>`:s.set?`<span class="t set">${s.takes.map(P).join('')}${K('all','Keep all of them')}</span>`:s.takes.map((f,i)=>`<span class="t">${P(f,i)}${K('abc'[i],'Keep take '+(i+1))}</span>`).join('')
+  }${s.live?'<button type="button" data-pick="out" aria-pressed="false">Take out</button>':''}<button type="button" data-pick="redo" aria-pressed="false">Redo</button></div><label class="n" hidden><input id="n-${s.id}" aria-label="What to change in ${esc(s.name)}" placeholder="What should change?" maxlength="300" autocomplete="off"></label></div>`};
+const first=D.sections.findIndex(s=>s.live);
+$('list').innerHTML=D.sections.map((s,i)=>`<section id="g${i}">${i===first?'<div class="live">In the game now</div>':''}<h2>${esc(s.name)}</h2>${s.list.map(row).join('')}</section>`).join('');
 // ---- playing: one sound at a time; Play all goes down the list
 const A=new Audio();let line=[],cur=null;
 const mark=()=>{document.querySelectorAll('button[data-play].on,.s.now').forEach(e=>e.classList.remove('on','now'));if(cur){const b=document.querySelector(`button[data-play="${cur}"]`);b.classList.add('on');b.closest('.s').classList.add('now')}$('all').textContent=line.length||A.going?'■ Stop':'▶ Play all'};
@@ -87,8 +93,8 @@ const say=t=>{$('say').textContent=t;$('say').hidden=false;clearTimeout(sayT);sa
 const save=async id=>{if(busy[id]){again[id]=1;return}busy[id]=1;try{const db=await ready,p=picks[id];if(!db)say('Not saved: open this page signed in to Claude.');else if(p)await db.doc('picks/'+id).set({pick:p.pick,note:p.note||'',takes:by[id].takes});else await db.doc('picks/'+id).delete()}catch(e){say('Not saved. Check your connection and tap it again.')}busy[id]=0;if(again[id]){again[id]=0;save(id)}};
 const show=id=>{const e=$('s-'+id),p=picks[id];if(!e)return;e.querySelectorAll('[data-pick]').forEach(b=>b.setAttribute('aria-pressed',String(!!p&&p.pick===b.dataset.pick)));e.querySelector('.n').hidden=!p||p.pick!=='redo';const i=$('n-'+id);if(p&&document.activeElement!==i&&!noteT[id])i.value=p.note||''};
 const only=()=>$('left').getAttribute('aria-pressed')==='true';
-const tally=()=>{const n=all.filter(s=>picks[s.id]).length,r=all.filter(s=>picks[s.id]?.pick==='redo').length;$('count').textContent=`${n} of ${all.length}`+(r?`, ${r} to redo`:'')};
-const filter=()=>{const o=only();document.querySelectorAll('.s').forEach(e=>e.hidden=o&&!!picks[e.dataset.id]);document.querySelectorAll('section').forEach(s=>s.hidden=!s.querySelector('.s:not([hidden])'));$('foot').textContent=o&&all.every(s=>picks[s.id])?'All picked. Tell Claude you are done.':'Your picks save by themselves. When you are done, tell Claude.'};
+const tally=()=>{const n=ask.filter(s=>picks[s.id]).length,r=all.filter(s=>picks[s.id]?.pick==='redo').length,o=all.filter(s=>picks[s.id]?.pick==='out').length;$('count').textContent=`${n} of ${ask.length}`+(r?`, ${r} to redo`:'')+(o?`, ${o} out`:'')};
+const filter=()=>{const o=only();document.querySelectorAll('.s').forEach(e=>e.hidden=o&&(!!picks[e.dataset.id]||by[e.dataset.id].live));document.querySelectorAll('section').forEach(s=>s.hidden=!s.querySelector('.s:not([hidden])'));$('foot').textContent=o&&ask.every(s=>picks[s.id])?'All picked. Tell Claude you are done.':'Your picks save by themselves. When you are done, tell Claude.'};
 $('left').onclick=()=>{$('left').setAttribute('aria-pressed',String(!only()));filter()};
 $('list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('.s').dataset.id;
   if(b.dataset.play){const same=cur===b.dataset.play&&!A.paused;line=[];A.going=false;if(same)return stop();document.querySelectorAll('video').forEach(v=>v.pause());return play(b.dataset.play)}
