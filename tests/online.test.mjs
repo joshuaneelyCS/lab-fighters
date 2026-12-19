@@ -70,8 +70,8 @@ try {
   const A = await phone('Alice'), B = await phone('Bob');
   await A.page.waitForFunction(() => LFOnline.up && LFOnline.stat.online >= 2, null, { timeout: 5000 });
   check('both phones are online, each sees the other', await A.page.evaluate(() => LFOnline.stat.online) >= 2);
-  await A.page.evaluate(() => { LFProgress.pro.xp = 60; LFProgress.setCele('wiggle'); LFProgress.setLook('card', 'comic'); LFProgress.setLook('entrance', 'beckon'); if (window.LFCine) LFCine.wear(['punk']); LFProgress.save(); });   // Alice level 3 (280 health), Bob level 2 (265); her wins play the Punk
-  await B.page.evaluate(() => { LFProgress.pro.xp = 20; LFProgress.setCele('dance'); LFProgress.setLook('card', 'manga'); LFProgress.save(); });
+  await A.page.evaluate(() => { LFLooks.all(LFProgress.pro); LFProgress.pro.xp = 60; LFProgress.setCele('wiggle'); LFProgress.setLook('card', 'comic'); LFProgress.setLook('entrance', 'beckon'); if (window.LFCine) LFCine.wear(['punk']); LFProgress.save(); });   // Alice level 3 (280 health), Bob level 2 (265); her wins play the Punk
+  await B.page.evaluate(() => { LFLooks.all(LFProgress.pro); LFProgress.pro.xp = 20; LFProgress.setCele('dance'); LFProgress.setLook('card', 'manga'); LFProgress.save(); });
   await battle(A);
   await shot(A.page, 'o01-search');
   check('a phone on a menu is told someone is looking for a fight', await B.page.waitForFunction(() => /looking for a fight/.test(document.getElementById('toast').textContent) && document.getElementById('toast').classList.contains('on'), null, { timeout: 5000 }).then(() => true, () => false));
