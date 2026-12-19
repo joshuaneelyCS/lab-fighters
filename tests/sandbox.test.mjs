@@ -159,7 +159,7 @@ for (const query of ['', '?a3']) {
   await opt(t, '#sbClear');
   await stroke(t, caret(W * 0.5, H * 0.75));
   s = await S(t);
-  const full = await t.E(() => LF.CARDS.spear.cd);
+  const full = await t.E(() => LF.cdOf('spear'));
   check(`${mode}: then Normal: the star's whole cooldown`, s.sb.cd === 'normal' && s.cdLabel === 'Normal' && s.p.length === 1 && Math.abs(s.p[0][1] - full) < 0.01, { s, full });
   await opt(t, '[data-sbcd="fast"]');
   s = await S(t);

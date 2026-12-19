@@ -67,7 +67,7 @@
     ...ups.map((u, i) => st('level', k + 'Up' + (i + 2), `${label}, level ${i + 2}`, u, 0, 400, 0.5, '%', i === 2 ? 'each level after this adds the same step again' : '', {up: k, n: i + 2}))];
   const STEADY = [10, 20, 32];                         // the usual growth: a star's damage and everything's health (50, 55, 60, 66, then 6 a level)
   const health = (def, note = '') => grows('basics', 'hp', 'Health', def, 1, 5000, 1, '', note, STEADY);
-  const cool = def => st('basics', 'cd', 'Cooldown', def, 0.5, 120, 0.5, 's', 'in the first half of a match; the match settings speed it up after that');
+  const cool = def => st('basics', 'cd', 'Cooldown', def, 0.5, 120, 0.5, 's', 'before the Match page\u2019s multipliers: all cooldowns, then the start\u2019s or the late one');
   // The two lifetimes. p: seconds it may wait where it was drawn before it's sent (null: never waits). life: seconds once it is out. A negative number: off, with that many seconds ready for when it's switched on.
   const lives = (p, life, note = '') => [
     ...(p == null ? [] : [
@@ -77,7 +77,7 @@
     st('life', 'life', 'Lifetime', Math.abs(life), 0.5, 180, 0.5, 's', p == null ? 'from being set down' : 'from being sent')];
 
   // ---- the constructs ----
-  // The numbers are the owner's almanac (2026-12-18), its cooldowns doubled; what it leaves blank is as it was.
+  // The numbers are the owner's almanac (2026-12-18), its cooldowns doubled (then a quarter off them all: match.cdAll); what it leaves blank is as it was.
   /** @type {Construct[]} */
   const CONSTRUCTS = [
     {id: 'spear', name: 'Salt Ninja Star', short: 'Salt Star', also: 'Salt Shuriken', formula: 'NaCl', need: {Na: 1, Cl: 1}, stat: 'Damage', rarity: 'Standard', type: 'Projectile', stats: [
@@ -321,11 +321,13 @@
 
   // ---- the match ----
   /** @type {Stat[]} */
+  // cdAll is the one to turn for every card at once (the owner, 2026-12-19: a quarter off them all). The start's and the late one work on what it leaves
   const MATCH = [
+    st('basics', 'cdAll', 'All cooldowns', 0.75, 0.05, 10, 0.05, '×', 'every card, all match. 0.75: a quarter shorter'),
     st('basics', 'clock', 'A match lasts', 120, 20, 900, 5, 's', 'then both health bars drain', {c: 'clock'}),
-    st('basics', 'cdEarly', 'Cooldowns at the start', 1, 0.05, 10, 0.05, '×', 'of each card\u2019s own'),
+    st('basics', 'cdEarly', 'Cooldowns at the start', 1, 0.05, 10, 0.05, '×', 'on top of All cooldowns'),
     onoff('basics', 'lateOn', 'Late cooldowns on', true, 'off: cooldowns stay as they are at the start, all match'),
-    st('basics', 'cdLate', 'Late cooldowns', 0.5, 0.05, 10, 0.05, '×', 'of each card\u2019s own. 0.5: half as long'),
+    st('basics', 'cdLate', 'Late cooldowns', 0.5, 0.05, 10, 0.05, '×', 'on top of All cooldowns. 0.5: half as long'),
     st('basics', 'late', 'Late cooldowns start with', 60, 0, 900, 5, 's left'),
     st('react', 'robot', 'A hit on the robot itself', 2, 0, 10, 0.1, '×', 'against the wall beside it'),
     st('level', 'costMin', 'Least health a hit or throw takes', 5, 1, 100, 1, '%', 'however much lower the other\u2019s level is', {pct: true}),

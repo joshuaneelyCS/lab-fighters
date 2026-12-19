@@ -29,10 +29,10 @@
   // Starting points: none of these has ever been in the game. Standard Balance is the owner's almanac, as built in; the others are first guesses to be tried and changed
   const speeds = k => Object.fromEntries(B.CONSTRUCTS.flatMap(c => B.stats(c.id).filter(s => s.k === 'speed' && s.group === 'move').map(s => [c.id + '.speed', B.fit(s, s.def * k)])));
   const STARTERS = [
-    ['Standard Balance', 'The almanac, with doubled cooldowns and the fast second half', {}],
-    ['Faster Gameplay', 'Everything moves a quarter faster and cools down a quarter sooner', () => ({...speeds(1.25), 'match.cdEarly': 0.75, 'match.cdLate': 0.4})],
+    ['Standard Balance', 'The almanac, with cooldowns half as long again and the fast second half', {}],
+    ['Faster Gameplay', 'Everything moves a quarter faster and cools down a quarter sooner', () => ({...speeds(1.25), 'match.cdAll': 0.56})],
     ['Experimental Physics', 'A heavier 8 Ball, harder knocks, livelier bounces', {'well.force': 0.045, 'well.heavyK': 0.4, 'well.heavyTop': 0.32, 'well.bend': 2, 'well.bounce': 0.7, 'ball.knock': 300, 'ball.speed': 1.35, 'hand.speed': 1.8}],
-    ['Reduced Cooldowns', 'The almanac\u2019s cooldowns, not doubled', {'match.cdEarly': 0.5, 'match.cdLate': 0.25}],
+    ['Reduced Cooldowns', 'The almanac\u2019s cooldowns, not doubled', {'match.cdAll': 0.5}],
     ['Tournament Balance', 'Levels change nothing: every card plays as level 1', () => Object.fromEntries(B.CONSTRUCTS.flatMap(c => B.stats(c.id).filter(s => s.up || ['costLd', 'eatLd', 'strengthUp', 'strengthLd'].includes(s.k)).map(s => [c.id + '.' + s.k, 0])))]
   ].map(([name, note, p]) => ({name, note, cfg: B.unpack(typeof p === 'function' ? p() : p, name)}));
 
@@ -166,7 +166,7 @@
   }
   function cools() {                   // the Match page: every card's cooldown in seconds, at the start and once the late ones are on
     const box = $('cools'); if (!box) return;
-    const of = (cfg, id) => { const m = cfg.match, s = cfg.cards[id].cd; return [s * m.cdEarly, s * (m.lateOn ? m.cdLate : m.cdEarly)].map(x => Math.round(x * 100) / 100); };
+    const of = (cfg, id) => { const m = cfg.match, s = cfg.cards[id].cd * m.cdAll; return [s * m.cdEarly, s * (m.lateOn ? m.cdLate : m.cdEarly)].map(x => Math.round(x * 100) / 100); };
     const when = m => !m.lateOn ? 'Late: off' : m.late >= m.clock ? 'Late: all match' : `After ${num(m.clock - m.late)} s`;
     box.innerHTML = `<table><thead><tr><th></th><th>At the start</th><th>${when(S.cfg.match)}</th><th>Players</th></tr></thead><tbody>${B.CONSTRUCTS.filter(c => S.cfg.cards[c.id].on).map(c => { const a = of(S.cfg, c.id), b = of(LIVE, c.id);
       return `<tr><td>${esc(c.name)}</td><td class="${a[0] !== b[0] ? 'hi' : 'z'}">${num(a[0])} s</td><td class="${a[1] !== b[1] ? 'hi' : 'z'}">${num(a[1])} s</td><td class="a">${num(b[0])} → ${num(b[1])}</td></tr>`; }).join('')}</tbody></table>`;

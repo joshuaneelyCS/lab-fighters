@@ -1532,7 +1532,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=52"></script>
-<script src="js/balance.js?v=9"></script>
+<script src="js/balance.js?v=10"></script>
 <script src="js/mycelium.js?v=1"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=2"></script>
@@ -2328,10 +2328,10 @@ const freeSlot = f => f.slots.findIndex(o => !o);
 const cooling = (f, card) => f.slots.find(o => o && o.card === card);   // one of each card at a time: a card waits out its own cooldown before it can be used again
 const locks = () => true;          // ...in the lessons too (the owner, 2026-12-17: three stars at once taught the wrong game): a try that misses is taken back instead (tutAgain)
 const sbCool = (f, cd) => !SB || f.side !== 'p' ? cd : SB.cd === 'none' ? 0 : SB.cd === 'fast' ? Math.min(cd, 1) : cd;   // the Sandbox's cooldowns for what you make (on either half): the usual, a second at most, or none. Its bot keeps the usual ones
-// The last part of a match is quicker (the owner, 2026-12-18): once the clock is down to C.late, every cooldown is C.cdLate of the card's own, and the ones already running are cut
-// the same. Before that they are C.cdEarly of it, and all match long with C.lateOn off. Nothing without a clock (the Sandbox, the lessons, practice on your own) ever gets there
+// The last part of a match is quicker (the owner, 2026-12-18): once the clock is down to C.late, every cooldown is C.cdLate of the usual, and the ones already running are cut
+// the same. Before that they are C.cdEarly of it, and all match long with C.lateOn off. The usual: the card's own times C.cdAll, the one number that makes every cooldown shorter or longer. Nothing without a clock (the Sandbox, the lessons, practice on your own) ever gets there
 const late = () => C.lateOn && G.clock0 > 0 && G.gdown != null && G.clock <= C.late;
-const cdOf = card => CARDS[card].cd * (late() ? C.cdLate : C.cdEarly);
+const cdOf = card => CARDS[card].cd * C.cdAll * (late() ? C.cdLate : C.cdEarly);
 function lateStart() {
   const k = C.cdEarly > 0 ? C.cdLate / C.cdEarly : 1; if (k === 1) return;
   for (const f of net.role === 'guest' ? [G.p] : [G.p, G.b]) for (const o of f.slots) if (o) { o.t *= k; o.dur *= k; }   // (a guest hears the host's from the host)
@@ -14378,7 +14378,7 @@ let dpT = 0, dpDone = null;
 const DPG = ['In action', 'Statistics'];
 function statList(k) {              // [label, value now, what the next level adds (green)]
   const cd = CARDS[k], lv = ob.lvl[k], v = stat(k, lv), lx = upTo(k), nx = ob.own[k] && !atTop(k) ? stat(k, lx) : null, d = nx == null || nx === v ? '' : '+' + (nx - v);
-  const cool = ['Cooldown', secs(CARDS[k].cd * C.cdEarly), ''], cross = sp => ['Crosses in', secs(1 / sp), ''], hpRow = () => { const h = cd.hp[lv - 1]; return ['Health', h, nx == null || cd.hp[lx - 1] === h ? '' : '+' + (cd.hp[lx - 1] - h)]; };
+  const cool = ['Cooldown', secs(CARDS[k].cd * C.cdAll * C.cdEarly), ''], cross = sp => ['Crosses in', secs(1 / sp), ''], hpRow = () => { const h = cd.hp[lv - 1]; return ['Health', h, nx == null || cd.hp[lx - 1] === h ? '' : '+' + (cd.hp[lx - 1] - h)]; };
   const up = list => { const a = list[lv - 1], b = nx == null ? a : list[lx - 1]; return [a, b === a ? '' : '+' + Math.round((b - a) * 10) / 10]; };
   const waits = cd.pOn ? [['Waits', secs(cd.pLife), '']] : [], lasts = cd.lifeOn ? [['Lasts', secs(cd.life), '']] : [];   // (six rows fit the smallest phone)
   if (k === 'spear') return [['Damage', v, d], hpRow(), cool, ...waits, cross(C.shotSpeed)];
