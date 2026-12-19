@@ -58,8 +58,8 @@ const errs = [];
   check('...all forty, +40, and it is over in a few seconds', end.last.got[0] === 40 && end.last.up[0] === '+40' && !end.cur && mid[0] + down[0] + fly[0] + end.t < 4.5, [end, mid[0] + down[0] + fly[0] + end.t]);
   await sleep(500); check('...and it leaves nothing behind: no layer, no pictures in memory', await E(page, () => !document.querySelector('.hl,.hl-bal')) && end.cv === 1 && end.pics === 0 && end.n > 1, end);
 
-  await buy(40); const quick = await E(page, () => { document.querySelector('.hl').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); let t = till(C => C.phase !== 'deal'); document.querySelector('.hl').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); const ph = LFUI.haul.cur.phase; t += till(() => false); return [t, ph]; });
-  check('a tap hurries them, and another sends the pile in', quick[1] === 'go' && quick[0] < 2.4, quick);
+  await buy(40); const quick = await E(page, () => { const tap = () => document.querySelector('.hl').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); LFUI.haul.step(0.3); tap(); const t = till(C => C.phase !== 'deal'), n = LF.ob.cards.ball; tap(); return [t, !!LFUI.haul.cur, LF.ob.cards.ball === n, document.querySelector('.hl-p .on b, .hl-p b').textContent]; });
+  check('a tap hurries them, and the next skips the rest: all forty are in', quick[0] < 0.8 && !quick[1] && quick[2] && quick[3] === '+40', quick); await sleep(400);
   await buy(500); const many = await E(page, () => { const k = HL(); till(C => C.phase !== 'deal'); const lb = HL().lb[0]; let l; till(() => { l = HL(); return false; }); return [k.kinds[0], lb, l.up[0]]; });
   check('five hundred: no more than 48 drawn, and the numbers are right', many[0][2] === 500 && many[0][3] === 48 && many[1] === '×500' && many[2] === '+500', many);
 
@@ -71,9 +71,9 @@ const errs = [];
   const at = await E(page, () => { LFUI.haul.step(0.5); const a = HL(); till(C => C.phase !== 'deal'); const b = HL(); let l; till(() => { l = HL(); return false; }); return [a.in, b.lb, l.up, DONE]; });
   check('atoms: every kind at once, each with its number, and one count of them all', at[0].every(n => n > 0) && at[1].join() === '×9,×5,×7' && at[2].join() === '+21' && at[3] === 1, at);
 
-  // what it hears: the case's own sounds, none of them made in code
-  const heard = await E(page, async () => { const L = new Set(), p = LFUI.H.play; LFUI.H.play = (k, o) => { L.add(k); }; LFUI.haul.deal([{ kind: 'card', k: 'ball', n: 6 }]); while (!LFUI.haul.cur.ready) await new Promise(r => setTimeout(r, 20)); till(() => false); LFUI.H.play = p; return [...L].sort(); });
-  check('its sounds are the cases\' own: a tick for each, a landing, and away', heard.join() === 'kfly,kland,ktick', heard);
+  // what you hear: what is bought or claimed has its one sound already; out of a case, the case's own
+  const heard = await E(page, async () => { const L = new Set(), p = LFUI.H.play; LFUI.H.play = (k, o) => { L.add(k); }; const run = async f => { L.clear(); f(); while (!LFUI.haul.cur.ready) await new Promise(r => setTimeout(r, 20)); till(() => false); return [...L].sort().join(); }; const r = [await run(() => LFUI.haul.deal([{ kind: 'card', k: 'ball', n: 6 }])), await run(() => LFUI.haul.send([{ kind: 'card', k: 'ball', n: 6, at: new DOMRect(150, 200, 80, 92) }]))]; LFUI.H.play = p; return r; });
+  check('what is bought makes no sound of its own (the purchase sound plays alone); out of a case they tick and land like the case', heard[0] === '' && heard[1] === 'kfly,kland,ktick', heard);
 
   errs.push(...errors); await context.close();
 }

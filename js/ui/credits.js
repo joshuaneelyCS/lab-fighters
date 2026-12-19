@@ -6,7 +6,8 @@
 //   LFUI.credits.drop(n, {chip, base, done})    n credits. chip: the balance they fly to (none: they leave by the top), base: what it
 //                                           showed before; away: what they sound like as they go (a case has its own); done: once it all is there. Returns {finish()}: straight to the end
 //   .warm()                                 gets it ready ahead of time, without holding anything up; .likely(): can(), without waiting to be sure
-// A tap hurries the fall along; a tap on the heap lying there takes it at once. How they fall: js/core/heap.js; how they look:
+// A tap hurries them along (on the heap lying there: takes it), and the next one skips the rest, your balance right at once, and on to whatever
+// comes next (the owner, 2026-12-19: "if someone's quickly tapping, the next tap should skip the animation of the coins entirely"). How they fall: js/core/heap.js; how they look:
 // js/ui/credits-gl.js; what happens when, the sound and the taps in your hand: here. They sound like the owner's
 // click, made into many (knock()), all at one pitch: each blow is its own by how hard it was, what overlaps it, on the floor or on metal, left or right.
 LFUI.add('credits', (() => {
@@ -66,7 +67,7 @@ LFUI.add('credits', (() => {
     if (cur) cur.finish(); recorded(); n = Math.max(1, Math.round(n)); const m = Math.min(n, MOST), el = U.el(`<div class="ct" role="status" aria-label="${U.fmt(n)} Credits"><i class="ct-bg"></i></div>`);
     document.body.appendChild(el);
     if (!G().mount(el)) { el.remove(); if (o.done) o.done(); return {finish() {}}; }
-    const r = LFHeap.room(m), v = G().size(r.a, r.b), C = cur = {n, m, o, el, t: 0, last: 0, acc: 0, raf: 0, speed: 1, phase: 'fall', t1: 0, heap: LFHeap.make({n: m, a: r.a, b: r.b, top: v.top, seed: o.seed || 1 + Math.floor(Math.random() * 1e6)}), pop: 1, popV: 0, sy: 0, sv: 0, sx: 0, buzz: 0, rings: [], bits: [], stars: [], off: null, shown: 0, got: 0, over: false};
+    const r = LFHeap.room(m), v = G().size(r.a, r.b), C = cur = {n, m, o, el, t: 0, last: 0, acc: 0, raf: 0, speed: 1, phase: 'fall', t1: 0, heap: LFHeap.make({n: m, a: r.a, b: r.b, top: v.top, seed: o.seed || 1 + Math.floor(Math.random() * 1e6)}), pop: 1, popV: 0, sy: 0, sv: 0, sx: 0, buzz: 0, rings: [], bits: [], stars: [], off: null, shown: 0, got: 0, taps: 0, over: false};
     C.finish = () => end(C); requestAnimationFrame(() => el.classList.add('on'));
     el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); hurry(C); });
     el.addEventListener('click', e => e.stopPropagation());
@@ -74,7 +75,10 @@ LFUI.add('credits', (() => {
     return {finish: C.finish, el};
   }
   function hurry(C) {
-    if (C.over) return; if (C.phase === 'fall') { if (C.heap.landed < C.m) C.speed = T.hurry; else lift(C); } else if (C.phase === 'rest') lift(C); else C.speed = 2;
+    if (C.over) return; if (C.taps++) return cut(C); if (C.phase === 'fall') { if (C.heap.landed < C.m) C.speed = T.hurry; else lift(C); } else if (C.phase === 'rest') lift(C); else C.speed = 2;
+  }
+  function cut(C) {                                            // a second tap: they are in (its layer takes one more quick tap as it fades, so that none falls on what is under it)
+    C.el.classList.add('cut'); end(C); if (C.chip && C.chip.isConnected) { U.bump(C.chip); clink(); } if (U.H) U.H.buzz(15);
   }
   const count = (C, k) => k >= C.m ? C.n : Math.round(C.n * k / C.m);
   function hit(C, e) {                                         // a blow: heard, felt and seen, all by how hard it was

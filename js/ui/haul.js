@@ -3,9 +3,11 @@
 // everything. It just shows it collecting into your bank, into your whatever"). Cards pour down onto a pile one by one as their number
 // climbs, then fly into the Laboratory one by one; atoms the same, all kinds at once; something to wear or do goes to Customize, an arena to
 // the Sandbox. Credits have their own fall (js/ui/credits.js), and Platinum Credits fly to their balance (LFUI.flyCoins).
-//   LFUI.haul.deal(things, done)       bought or handed over: down onto a pile in front of you, and in. A tap hurries it
+//   LFUI.haul.deal(things, done)       bought or handed over: down onto a pile in front of you, and in. A tap hurries it, the next skips the rest
 //   LFUI.haul.send(things, done, o)    in front of you already: straight in from where each stands (its `at`: a DOMRect). It never holds you up.
-//                                      o.over: the menu's bar is out of sight (another case is about to open over it)
+//                                      o.over: the menu's bar is out of sight (another case is about to open over it); o.quiet: not a sound
+//       What deal() shows is bought or claimed, and those have their one sound already (the purchase, or the button's click: the owner, 2026-12-17), so
+//       it is only felt. send() sounds like the case it came out of: a tick for each, a landing.
 //       things: {kind: 'card', k: a construct, n, bp: still a blueprint} | {kind: 'atom', k: an element, n} | {kind: 'look', pic: its picture, to: 'style' | 'arena'}
 //       done(): they are in (at once on a phone set to less motion)
 //   LFUI.haul.snap(el)                 a picture of el as it is now (its canvases and images), for a look
@@ -97,7 +99,7 @@ LFUI.add('haul', (() => {
     things = (things || []).filter(t => t && (t.n == null || t.n > 0)); if (cur) end(cur);
     const no = () => { if (done) done(); return {finish() {}}; }; if (!things.length || U.reduce() || document.hidden || !U.H) return no();
     const el = U.el(`<div class="hl${mode === 'deal' ? ' deal' : ''}"><i class="hl-bg"></i><canvas class="hl-cv" aria-hidden="true"></canvas></div>`); document.body.appendChild(el);
-    const C = cur = {mode, o, done, el, cv: el.querySelector('canvas'), t: 0, last: 0, late: 0, raf: 0, speed: 1, phase: mode === 'deal' ? 'deal' : 'rest', t1: 0, to: {}, dock: null, piles: [], bits: [], rings: [], pics: [], snd: 0, buzz: 0, over: false, ready: false};
+    const C = cur = {mode, o, done, el, cv: el.querySelector('canvas'), t: 0, last: 0, late: 0, raf: 0, speed: 1, phase: mode === 'deal' ? 'deal' : 'rest', t1: 0, to: {}, dock: null, piles: [], bits: [], rings: [], pics: [], snd: 0, buzz: 0, taps: 0, over: false, ready: false};
     C.finish = () => end(C); C.dpr = Math.min(devicePixelRatio || 1, 2); size(C);
     const room = things.reduce((a, t) => a + (t.n || 1), 0);
     C.piles = things.map((t, j) => ({t, j, kind: t.kind, n: t.n || 1, m: t.kind === 'look' ? 1 : Math.min(t.n || 1, room <= MOST ? MOST : Math.max(3, Math.round((t.n || 1) / room * MOST)))}));
@@ -135,22 +137,26 @@ LFUI.add('haul', (() => {
     C.dealt = C.mode === 'deal' ? end_ : 0; C.hold = C.mode === 'deal' ? C.all === C.piles.length ? T.lone : T.hold : C.dock ? 0.16 : 0.04;
     for (const p of C.piles) p.gap = p.m > 1 ? Math.min(0.05, T.spread / p.m) : 0;
   }
-  function hurry(C) { if (C.over || !C.ready) return; if (C.phase === 'deal') C.speed = T.hurry; else if (C.phase === 'rest') go(C); else C.speed = 2; }
-  const play = (k, o) => U.H.play && U.H.play(k, o), tick = (C, f, vol = 1, low = 0) => { if (C.t - C.snd < 0.045 * C.speed) return; C.snd = C.t; play('ktick', {rate: 2 ** ((7 * f - low) / 12), vol}); }, tap = (C, ms) => { const n = performance.now(); if (n - C.buzz < 55) return; C.buzz = n; U.H.buzz(ms); };
+  function hurry(C) {                                          // a tap: faster; the next: they are in, and on to whatever is next (the owner, 2026-12-19, of the credits: js/ui/credits.js)
+    if (C.over) return;
+    if (C.taps++) { C.el.classList.add('cut'); play(C, 'kland', {vol: 0.7, rate: 2 ** (-3 / 12)}); U.H.buzz(20); for (const D of Object.values(C.to)) (D.card || D.el).animate({scale: [1, 1.16, 0.97, 1]}, {duration: 360, easing: 'ease-out'}); return end(C); }
+    if (C.phase === 'deal') C.speed = T.hurry; else if (C.phase === 'rest') go(C); else C.speed = 2;
+  }
+  const play = (C, k, o) => { if (C.mode !== 'deal' && !C.o.quiet && U.H.play) U.H.play(k, o); }, tick = (C, f, vol = 1, low = 0) => { if (C.t - C.snd < 0.045 * C.speed) return; C.snd = C.t; play(C, 'ktick', {rate: 2 ** ((7 * f - low) / 12), vol}); }, tap = (C, ms) => { const n = performance.now(); if (n - C.buzz < 55) return; C.buzz = n; U.H.buzz(ms); };
   function spark(C, x, y, n, p, v = 1) { for (let i = 0; i < n && C.bits.length < 150; i++) { const a = Math.random() * 6.283, s = rnd(60, 300) * v; C.bits.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60 * v, t: 0, life: rnd(0.25, 0.6), s: rnd(5, 14), g: Math.random() < 0.35 ? C.white : p.glow}); } }
   function landed(C, p, b) {                                   // one on its pile
     b.down = true; p.in++; const f = p.in / p.m; U.setText(p.lt, '×' + U.fmt(p.in >= p.m ? p.n : Math.max(1, Math.round(p.n * f)))); p.lb.classList.add('on'); p.sv += 190 * Math.min(1, 1.6 / Math.sqrt(p.in)); p.pop = 1;
     tick(C, f, 0.9); tap(C, 8); spark(C, p.x + b.x, p.y + b.y, p.m > 20 ? 1 : 3, p, 0.8);
-    if (p.in < p.m) return; C.rings.push({x: p.x, y: p.y, t: 0, r: p.w, p}); spark(C, p.x, p.y, 20, p, 1.5); p.sv += 260; play('kland', {vol: 0.9}); U.H.buzz(p.m > 4 ? 40 : 20);
+    if (p.in < p.m) return; C.rings.push({x: p.x, y: p.y, t: 0, r: p.w, p}); spark(C, p.x, p.y, 20, p, 1.5); p.sv += 260; play(C, 'kland', {vol: 0.9}); U.H.buzz(p.m > 4 ? 40 : 20);
     p.lt.animate([{transform: `scale(${C.piles.length > 3 ? 1.3 : C.piles.length > 1 ? 1.5 : 1.75}) rotate(-8deg)`}, {transform: 'scale(.9) rotate(-2deg)', offset: 0.5}, {transform: 'rotate(-4deg)'}], {duration: 340, easing: 'ease-out'});
   }
-  function go(C) { if (C.phase === 'go') return; C.phase = 'go'; C.t1 = C.t; C.speed = 1; C.el.classList.add('go'); play('kfly'); U.H.buzz(12); }
+  function go(C) { if (C.phase === 'go') return; C.phase = 'go'; C.t1 = C.t; C.speed = 1; C.el.classList.add('go'); play(C, 'kfly'); U.H.buzz(12); }
   function home(C, p, b) {                                     // one is in: its tile takes the knock, and counts it
     b.home = true; p.got++; const D = p.D, g = p.g, f = ++D.got / D.n, last = D.got === D.n; D.hot = Math.min(1.5, D.hot + (last ? 1 : 0.3)); D.rgb = p.glow;
     if (g) { const v = Math.round(p.n * p.got / p.m); g.got += v - (p.paid || 0); p.paid = v; U.setText(g.b, '+' + U.fmt(g.got)); g.b.parentElement.classList.add('on'); D.pill.classList.add('on'); }
     spark(C, D.x, D.y, last ? 18 : C.all > 24 ? 1 : 3, p, last ? 1.2 : 0.7); tick(C, f, 0.65, 5); tap(C, 6);
     if (last || C.t - D.tick > 0.09) { D.tick = C.t; (D.card || D.el).animate({scale: last ? [1, 1.16, 0.97, 1] : [1, 1.06, 1]}, {duration: last ? 360 : 130, easing: 'ease-out'}); }      // (the bar's tile: its card only, by `scale`. The button round it has light that is black until it is added up)
-    if (!last) return; C.rings.push({x: D.x, y: D.y, t: 0, r: 46, p}); play('kland', {vol: 0.7, rate: 2 ** (-3 / 12)}); U.H.buzz(26);
+    if (!last) return; C.rings.push({x: D.x, y: D.y, t: 0, r: 46, p}); play(C, 'kland', {vol: 0.7, rate: 2 ** (-3 / 12)}); U.H.buzz(26);
     if (D.pill) D.pill.animate([{transform: 'translate(-50%,-100%) scale(1)'}, {transform: 'translate(-50%,-100%) scale(1.22)', offset: 0.4}, {transform: 'translate(-50%,-100%) scale(1)'}], {duration: 320, easing: 'ease-out'});
   }
   function step(C, dt) {

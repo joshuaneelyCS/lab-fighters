@@ -139,7 +139,7 @@ LFUI.add('badpass', (() => {
   }
   function keep(src, box, to) {         // not now: it goes where it is kept (js/ui/haul.js)
     const i = new Image(), at = box.getBoundingClientRect(), w = Math.min(at.width, at.height) * 0.8; i.src = src;
-    i.decode().then(() => U.haul.send([{kind: 'look', to, pic: i, at: new DOMRect(at.left + (at.width - w) / 2, at.top + (at.height - w) / 2, w, w)}]), () => {});
+    i.decode().then(() => U.haul.send([{kind: 'look', to, pic: i, at: new DOMRect(at.left + (at.width - w) / 2, at.top + (at.height - w) / 2, w, w)}], null, {quiet: true}), () => {});
   }
   function ground(s, id) {              // the arena that comes with it, and a button to fight in it from now on (its floor puts the whole of it on: js/core/mylab.js)
     const sh = U.sheet(`<div class="bp-new land" style="--sk:${s.col}"><span class="rays"></span><img src="${pic('arena-' + id)}" alt=""></div><h2>${U.esc(s.name)} Arena</h2>
