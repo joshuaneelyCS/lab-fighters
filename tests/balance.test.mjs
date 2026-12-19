@@ -34,7 +34,7 @@ for (const [id, a] of Object.entries(ALMANAC)) {
   check(`${B.of(id).name}: the almanac's numbers`, !bad.length, bad);
 }
 check('a wall takes half of a laser\'s damage, a crawler eats in 3 s and 0.2 a level, its acid lasts 2 to 7 s', D.cards.wall.laserK === 0.5 && D.cards.crawler.feed === 3 && D.cards.crawler.eatLd === 0.2 && D.cards.crawler.zoneMin === 2 && D.cards.crawler.zone === 7);
-check('the second half of a match has half the cooldowns', D.match.clock === 120 && D.match.late === 60 && D.match.cdEarly === 1 && D.match.cdLate === 0.5);
+check('the second half of a match has half the cooldowns', D.match.clock === 120 && D.match.late === 60 && D.match.cdEarly === 1 && D.match.cdLate === 0.5 && D.match.lateOn === true);
 const odd = B.paths().filter(p => { const s = B.statOf(p), v = B.get(D, p); return s.type === 'bool' ? typeof v !== 'boolean' : !(Number.isFinite(v) && v >= s.min && v <= s.max && s.min < s.max && s.step > 0 && s.label && s.group in B.GROUPS); });
 check(`every number (${B.paths().length}) has a name, a place and sensible limits`, B.paths().length > 250 && !odd.length && new Set(B.paths()).size === B.paths().length, odd);
 // what comes from elsewhere is never trusted
@@ -88,6 +88,11 @@ check('each clock can be switched on and off by itself', r.a[0] && r.a[1] && !r.
 // the fast half
 r = await E(() => { const G = fresh(); G.gdown = 0; G.clock0 = 120; G.clock = 60.6; LF.cast('p', 'wall', 195, LF.H * 0.7); const a = G.p.slots.find(Boolean).dur; LF.step(0.3); const b = G.p.slots.find(Boolean), b0 = [b.t, b.dur]; LF.step(0.5); const c = [b.t, b.dur]; free('p'); LF.cast('p', 'spear', 60, LF.H * 0.7); return { a, b0, c, star: G.p.slots.find(Boolean).dur, said: logs('fast').length, late: LF.late() }; });
 check('with a minute left cooldowns are halved: the ones running too, and it is said once', r.a === 14 && r.b0[1] === 14 && r.c[1] === 7 && r.star === 6 && r.said === 1 && r.late, r);
+
+r = await E(() => { const cfg = LFBalance.defaults(); LFBalance.set(cfg, 'match.lateOn', false); const G = fresh(); LF.useBalance(cfg); G.gdown = 0; G.clock0 = 120; G.clock = 60.3; LF.cast('p', 'wall', 195, LF.H * 0.7); LF.step(0.8); const b = G.p.slots.find(Boolean), out = [b.dur, LF.late(), logs('fast').length, G.clock < 60]; LF.useBalance(LFBalance.defaults()); return out; });
+check('...and with the late cooldowns switched off, nothing changes at the minute', r[0] === 14 && !r[1] && r[2] === 0 && r[3], r);
+r = await E(() => { const G = fresh(); G.gdown = 0; G.clock0 = 120; G.clock = 40; LF.step(0.1); const row = LF.statList('wall', 1).find(x => x[0] === 'Cooldown'); return [LF.late(), String(row && row[1])]; });
+check('a card\'s page gives its own cooldown, whatever the last match had come to', r[0] && r[1] === '14 s', r);
 
 // levels apart, in the fight
 r = await E(() => [1, 3].map(lv => { const G = fresh(); G.b.lv.wall = lv; LF.cast('b', 'wall', 195, LF.H * 0.3); LF.ball('p', 195, LF.H * 0.6); const d = G.shots[0]; for (let i = 0; i < 200 && d.hp === 50; i++) LF.step(1 / 60); return d.hp; }));

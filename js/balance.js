@@ -236,9 +236,10 @@
   /** @type {Stat[]} */
   const MATCH = [
     st('basics', 'clock', 'A match lasts', 120, 20, 900, 5, 's', 'then both health bars drain', {c: 'clock'}),
-    st('basics', 'late', 'The fast half starts with', 60, 0, 900, 5, 's left'),
-    st('basics', 'cdEarly', 'Cooldowns in the first half', 1, 0.05, 10, 0.05, '×'),
-    st('basics', 'cdLate', 'Cooldowns in the fast half', 0.5, 0.05, 10, 0.05, '×'),
+    st('basics', 'cdEarly', 'Cooldowns at the start', 1, 0.05, 10, 0.05, '×', 'of each card\u2019s own'),
+    onoff('basics', 'lateOn', 'Late cooldowns on', true, 'off: cooldowns stay as they are at the start, all match'),
+    st('basics', 'cdLate', 'Late cooldowns', 0.5, 0.05, 10, 0.05, '×', 'of each card\u2019s own. 0.5: half as long'),
+    st('basics', 'late', 'Late cooldowns start with', 60, 0, 900, 5, 's left'),
     st('react', 'robot', 'A hit on the robot itself', 2, 0, 10, 0.1, '×', 'against the wall beside it'),
     st('level', 'costMin', 'Least health a hit or throw takes', 5, 1, 100, 1, '%', 'however much lower the other\u2019s level is', {pct: true}),
     st('level', 'eatMin', 'Shortest meal', 0.5, 0.1, 10, 0.1, 's', 'however much lower the food\u2019s level is')
