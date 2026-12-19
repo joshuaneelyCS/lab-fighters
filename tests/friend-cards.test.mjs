@@ -103,7 +103,7 @@ const mine = (p, s) => E(p, s => ({ cells: LF.G.cells.filter(o => o.own === s).l
   const fresh = await E(guest.page, () => Object.keys(LF.ob.own).filter(k => LF.ob.own[k]));
   check('the guest is a first visit with only stars and walls', fresh.join() === 'spear,wall', fresh);
   await guest.page.waitForFunction(() => LF.net.state === 'link' && !document.getElementById('link').hidden, null, { timeout: 5000 });
-  await E(host.page, () => LFProgress.setSkin('blue')); await E(guest.page, () => LFProgress.setSkin('yellow'));
+  await E(host.page, () => { LFLooks.all(LFProgress.pro); LFProgress.setSkin('blue'); }); await E(guest.page, () => { LFLooks.all(LFProgress.pro); LFProgress.setSkin('yellow'); });
   await guest.page.fill('#lnName', 'Guesty'); await tap(guest, '#lnGo');
   let ok = true;
   try {

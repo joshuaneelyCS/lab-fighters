@@ -72,7 +72,7 @@ check('the tube\'s room is the painting too', can && await E(page, () => !!docum
 if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'tube.png') });
 await page.reload();
 await page.waitForFunction(() => window.LF && window.LF.G && typeof HOMEBOT !== 'undefined' && window.LFUI && LFUI.station);
-await E(page, () => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); LFProgress.pro.rp = 1900; LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove()); });
+await E(page, () => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); LFLooks.all(LFProgress.pro); LFProgress.pro.rp = 1900; LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove()); });
 await page.waitForFunction(() => HOMEBOT.state().shown, null, { timeout: 8000 }).catch(() => {});
 await E(page, () => LFUI.station.ready(true)); await page.waitForFunction(() => LFUI.station.state().out > 0.97, null, { timeout: 8000 });
 await E(page, () => document.getElementById('stArm').click());

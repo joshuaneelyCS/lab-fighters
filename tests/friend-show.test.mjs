@@ -37,7 +37,7 @@ async function phone(name, look, query = '') {
   page.on('pageerror', e => errs.push(name + ': ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_|net::|WebSocket|status of 4/.test(m.text())) errs.push(name + ': ' + m.text()); });
   await page.goto(URL_ + '?av' + query); await page.waitForFunction(() => window.LF && LF.G && window.LFProgress && LFProgress.pro);
-  await page.evaluate(([n, look]) => { LF.prog.HOST.setName(n); LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); Object.assign(LFProgress.pro.look = LFProgress.pro.look || {}, look.look); LFProgress.setSkin(look.skin);
+  await page.evaluate(([n, look]) => { LF.prog.HOST.setName(n); LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); LFLooks.all(LFProgress.pro); Object.assign(LFProgress.pro.look = LFProgress.pro.look || {}, look.look); LFProgress.setSkin(look.skin);
     const g = LFCine.grant; for (const id of look.look.wins || []) g(id, 'test'); LFCine.wear(look.look.wins); window.__poured = 0; const pa = LFUI.pour.add; LFUI.pour.add = r => { window.__poured++; return pa(r); }; const pl = LFCine.play; LFCine.play = o => { window.__film = o.id; return pl(o); }; LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove()); }, [name, look]);
   await page.waitForFunction(() => LF.scr === 'home');
   return { page, context, name };

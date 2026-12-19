@@ -110,7 +110,7 @@ try {
   const na = await rows(A, '.soc-near');
   check('Alice sees Bob nearby, ready to duel, and not Cara', na.length === 1 && na[0].name === 'Bob' && na[0].btn === 'Duel', na);
   // everyone near you shows as their own robot, in its colour
-  const red = await B.page.evaluate(() => { const ok = LFProgress.setSkin('red'); LFUI.refresh(); return LFProgress.pro.skin; });
+  const red = await B.page.evaluate(() => { LFLooks.win(LFProgress.pro, { kind: 'skin', id: 'red' }); const ok = LFProgress.setSkin('red'); LFUI.refresh(); return LFProgress.pro.skin; });
   await A.page.waitForFunction(() => [...document.querySelectorAll('#socS .soc-near .prow .who img')].some(i => /bot-red\.webp/.test(i.src) && i.complete && i.naturalWidth > 0), null, { timeout: 5000 }).catch(() => {});
   const looks = await A.page.evaluate(() => [...document.querySelectorAll('#socS .soc-near .prow .who img')].map(i => [i.src.split('/').pop(), i.complete && i.naturalWidth > 0]));
   check('Bob picks red, and Alice sees a red robot', red === 'red' && looks.length === 1 && /^bot-red\.webp/.test(looks[0][0]) && looks[0][1], looks);
@@ -128,7 +128,7 @@ try {
 
   // ---- 3. Alice challenges Bob; Bob accepts: a friendly live duel ----
   await B.page.evaluate(() => { LFProgress.pro.rp = 180; });   // (he outranks her)
-  await A.page.evaluate(() => { LFProgress.setSkin('green'); LFUI.refresh(); });   // (Bob wears red, from above)
+  await A.page.evaluate(() => { LFLooks.win(LFProgress.pro, { kind: 'skin', id: 'green' }); LFProgress.setSkin('green'); LFUI.refresh(); });   // (Bob wears red, from above)
   // first she thinks better of it: Cancel takes it back (the owner, 2026-12-17: it did nothing, nor did + beside it)
   await tap(A, '#socS .soc-near [data-ask]');
   await B.page.waitForSelector('#askIn:not([hidden])', { timeout: 4000 });
@@ -252,7 +252,7 @@ try {
   const F = await phone('Finn', { net: 'den&quiet=2500' }), G = await phone('Gus', { net: 'den' });
   await social(G);
   const finn = () => G.page.evaluate(() => [...document.querySelectorAll('#socS .soc-near .prow')].some(r => /Finn/.test(r.textContent)));
-  await F.page.evaluate(() => LFProgress.setSkin('blue'));   // (a word from him, and Gus sees him)
+  await F.page.evaluate(() => { LFLooks.win(LFProgress.pro, { kind: 'skin', id: 'blue' }); LFProgress.setSkin('blue'); });   // (a word from him, and Gus sees him)
   await G.page.waitForFunction(() => /Finn/.test(document.querySelector('#socS .soc-near').textContent), null, { timeout: 6000 }).catch(() => {});
   const seen = await finn();
   await G.page.waitForFunction(() => /Nobody nearby/.test(document.querySelector('#socS .soc-near').textContent), null, { timeout: 8000 }).catch(() => {});

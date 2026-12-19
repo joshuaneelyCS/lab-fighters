@@ -12115,7 +12115,7 @@ function kitItemStep(it, t, g, mo) {   // one beat on its way: up out of the cas
       if (v !== it.shown) { it.shown = v; setText(it.qt, it.sign + v); if (v < it.n && t - (S.tick || 0) > 0.045) { S.tick = t; kitTone(f); } }
       if (f >= 1) kitPunch(it);
     }
-    it.q.style.opacity = words; kPut(it.q, g.x, g.y + g.qy + wy, 1); it.nm.style.opacity = words; kPut(it.nm, g.x, g.y + g.ny + (it.kind === 'look' ? g.nz * 0.5 : 0) + wy * 0.7, 1);
+    it.q.style.opacity = words; kPut(it.q, g.x, g.y + g.qy + wy, 1); it.nm.style.opacity = words; kPut(it.nm, g.x, g.y + g.ny + (it.kind === 'look' && innerHeight > 740 ? g.nz * 0.5 : 0) + wy * 0.7, 1);
     if (it.bar) { it.bar.style.opacity = words; kPut(it.bar, g.x, g.y + g.by + wy * 0.5, 1); }
   }
   if (out >= 1) it.home = true;
@@ -12156,6 +12156,7 @@ function kitEnd() {                // all out: everything comes back up out of t
   $('kit').classList.remove('stage'); L.classList.add('sum');
   $('kitHead').classList.add('in'); $('kitSkip').hidden = true; $('kitLeft').hidden = true;
   const g = $('kitGo'); g.hidden = false; g.focus({preventScroll: true});
+  for (const h of L.querySelectorAll('.lkxh')) { const w = h.offsetWidth; h.style.setProperty('--rs', (w * 0.8 / 96).toFixed(3)); h.style.setProperty('--P', w + 'px'); }   // (a look's picture, at the size its place has here)
   const rs = cs.map(c => c.getBoundingClientRect()); if (rs.length) KIT.sumY = (Math.min(...rs.map(r => r.top)) + Math.max(...rs.map(r => r.bottom))) / 2;
   if (!reduce) cs.forEach((c, i) => {
     const b = rs[i]; if (!b.width) return; const dx = m.x - b.left - b.width / 2, dy = m.y - b.top - b.height / 2;

@@ -171,7 +171,7 @@ const chips = page => page.evaluate(() => ({ on: [...document.querySelectorAll('
 // ---- 4. choosing your Title Card and entrance on the profile ----
 {
   const { page, context, errors } = await open({ motion: true });
-  await page.evaluate(() => LFUI.profile.open());
+  await page.evaluate(() => { LFLooks.all(LFProgress.pro); LFUI.profile.open(); });
   await page.waitForSelector('.pf-tc'); await sleep(1200);   // (the cards' artwork loads a moment after the sheet)
   const P = await page.evaluate(() => ({ cards: [...document.querySelectorAll('.pf-tc [data-card]')].map(b => b.dataset.card + ':' + b.getAttribute('aria-checked')),
     ents: [...document.querySelectorAll('.pf-en [data-entrance]')].map(b => b.textContent.trim() + ':' + b.getAttribute('aria-checked')),
