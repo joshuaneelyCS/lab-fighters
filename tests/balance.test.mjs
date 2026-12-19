@@ -25,7 +25,8 @@ const ALMANAC = {
   laser: { hp: 50, dmg: 90, cd: 28, p: null, life: 20, charge: 5, beam: 3, drain: 75, kObject: 3, kSpecimen: 3, kStructure: 2 }, mirror: { hp: 65, cd: 12, p: null, life: 5, laserK: 0.3 },
   battery: { hp: 50, charge: 150, cd: 12, p: null, life: 10 }, frog: { hp: 25, stomach: 100, cd: 16, p: 3, life: 14 }, well: { hp: 100, charge: 100, cd: 24, p: null, life: 7 },
   fungus: { hp: 60, sprout: 40, cd: 30, p: null, life: 75 },   // sprout: it comes up with 40% of its health and gets the rest as it spreads
-  tree: { hp: 240, cd: 40, p: null, life: 75 }
+  tree: { hp: 240, cd: 40, p: null, life: 75 },
+  puffs: { hp: 60, dmg: 15, burst: 30, ammo: 3, reach: 0.55, cd: 28, p: 8, life: 14 }   // (not the almanac's: Claude's first numbers, 2026-12-19; its reach is the owner's)
 };
 
 // ---------- 1. the numbers, as they are written down ----------

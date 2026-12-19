@@ -82,6 +82,16 @@ When a chat adds one of these, it ticks it off here.
 | ~~Lithium Battery Empty~~ ✓ | a battery runs dry and fizzles | ElevenLabs, 2026-12-18 |
 | Lithium Battery Hum (loop) | while it stands charged | silent |
 
+### Hazard Puffs (none of yours yet, new 2026-12-19)
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Puffs Deploy | the P sets the bag down: foil crinkles, and 0.3 s in its top is torn off | silent |
+| Puffs Launch | a puff shoots out of the bag: a pop and a whoosh | silent |
+| Puffs Boom | a puff lands and blows up, crunchy | your Bouncy Bomb Explode, a little higher |
+| Puffs Burn (loop) | things burn after the blast | silent |
+| Puffs Burst | the bag is broken: foil bursts and crumbs scatter | silent |
+
 ### Croaker (none of yours yet, new 2026-12-18)
 
 | Export as | Plays when | Now |

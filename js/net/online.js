@@ -152,7 +152,7 @@ window.LFOnline = (() => {
   }
 
   // ---------- the matchmaking service (js/core/matchmaking.js): a real player if one is searching, else a bot ----------
-  const DECK = ['crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree'];
+  const DECK = ['crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs'];
   function profileOf(req) {
     const H = window.LFUI && LFUI.H, p = window.LFProgress && LFProgress.pro, ob = H && H.ob;
     const deck = {}; for (const k of DECK) deck[k] = !!(ob && ob.own && ob.own[k]);

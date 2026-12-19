@@ -11,5 +11,6 @@
   "frog": {"const": "FROGPIC", "art": "frog_card.webp", "hex": [627, 622, 462]},
   "well": {"const": "WELLPIC", "art": "well_card.webp", "hex": [628, 628, 462]},
   "fungus": {"const": "FUNGUSPIC", "art": "fungus_card.webp", "hex": [627, 640, 440]},
-  "tree": {"const": "TREEPIC", "art": "tree_card.webp", "hex": [612, 602, 520]}
+  "tree": {"const": "TREEPIC", "art": "tree_card.webp", "hex": [612, 602, 520]},
+  "puffs": {"const": "PUFFPIC", "art": "puffs_card.webp", "hex": [656, 621, 537]}
 }

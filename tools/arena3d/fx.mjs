@@ -26,7 +26,7 @@ import {
 } from 'three';
 
 export const QN = 16, LN = 8;
-export const Q = { ember: 1, crystal: 2, droplet: 3, acid: 4, steam: 5, bubble: 6, flare: 7, orb: 8, frost: 9, fire: 10, smoke: 11, dust: 12, pebble: 13, mist: 14, flake: 15, leaf: 16,
+export const Q = { ember: 1, crystal: 2, droplet: 3, acid: 4, steam: 5, bubble: 6, flare: 7, orb: 8, frost: 9, fire: 10, smoke: 11, dust: 12, pebble: 13, mist: 14, flake: 15, leaf: 16, flame: 17,
   ring: 20, field: 21, pool: 22, arc: 23, caustic: 24, ripple: 25, scorch: 26, rift: 27, vortex: 28, implode: 29 };
 export const RIB = { beam: 0, bolt: 1, spill: 2, trail: 3 };
 
@@ -196,6 +196,21 @@ void main() {
     float vein = exp(-abs(p.y) * 22.0), lit = 0.86 + 0.3 * (p.y > 0.0 ? 1.0 : -0.4) * flip + 0.14 * abs(flip);
     vec3 b = (flip > 0.0 ? col : mix(col, vec3(0.9, 0.95, 0.6), 0.28)) * lit; b = mix(b, b * 1.35, vein * 0.6);
     o = vec4(b * inside * a, inside * a);
+  } else if (k < 17.5) {              // a tongue of flame: wide and white-yellow at its foot, thinning and reddening to a tip that whips about and tears off
+                                      // (p0: how high it burns, 0-1; p1: its seed). Its foot is at the bottom of its square
+    float sd = vPar.y * 17.0, hi = max(0.15, vPar.x), tt = uTime * 2.4 + sd;
+    float h = (c.y + 0.92) / (1.84 * hi); if (h < 0.0 || h > 1.0) discard;
+    float sway = (lfF(vec2(c.y * 1.1 - tt * 1.2, sd)) - 0.44) * 1.5 * h + sin(tt * 2.1 - h * 4.0) * 0.1 * h;
+    float x = c.x - sway, n = lfF(vec2(c.x * 2.6 + sd, c.y * 1.9 - tt * 1.9));
+    float w = 0.58 * pow(1.0 - h, 0.75) * smoothstep(-0.12, 0.2, h) * (0.72 + 0.8 * n);
+    float body = (1.0 - smoothstep(0.45, 1.0, abs(x) / max(w, 1e-3))) * (1.0 - smoothstep(0.72, 1.0, h + (n - 0.4) * 0.6));
+    if (body <= 0.003) discard;
+    float heat = body * (1.35 - 1.0 * h) * (0.6 + 0.7 * n);
+    vec3 f = mix(vec3(0.75, 0.07, 0.01), vec3(1.0, 0.33, 0.03), smoothstep(0.08, 0.4, heat));
+    f = mix(f, vec3(1.0, 0.68, 0.14), smoothstep(0.4, 0.72, heat));
+    f = mix(f, vec3(1.0, 0.95, 0.72), smoothstep(0.78, 1.1, heat));
+    float ab = smoothstep(0.0, 0.35, body);
+    o = vec4(f * ab * 1.12 * a, ab * 0.8 * a);
   } else if (k < 20.5) {              // a shockwave on the floor: a ring of light swelling out
     float w = max(vPar.y, 0.004), e = d - vPar.x;
     float band = e > 0.0 ? exp(-e / (w * 0.6)) : exp(e / (w * 2.4)), core = exp(-pow(e / (w * 0.35), 2.0));

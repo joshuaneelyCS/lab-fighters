@@ -38,7 +38,7 @@ const browser = await chromium.launch({ executablePath: exe, headless: true });
 const context = await browser.newContext({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 await context.route(u => !/^(file:|data:|blob:)/.test(u.href), r => r.abort());   // nothing goes out
 const errors = []; let page = null;
-const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well'], all = v => Object.fromEntries(KS.map(k => [k, v]));
+const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'puffs'], all = v => Object.fromEntries(KS.map(k => [k, v]));
 async function open() {               // a fresh game for every play: one that ends in a knockout leaves the arena for the results
   if (page) await page.close();
   page = await context.newPage(); page.on('pageerror', e => errors.push(e.message));

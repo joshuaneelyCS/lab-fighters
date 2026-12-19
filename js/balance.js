@@ -287,7 +287,27 @@
       st('react', 'spark', 'A blast this near sets it alight', 22, 0, 200, 1, 'units'),
       st('react', 'acid', 'Acid damage', 8, 0, 100, 0.5, '% a second', 'of its health', {pct: true}),
       st('react', 'laserK', 'Laser damage taken', 1, 0, 5, 0.05, '×', 'on top of what a laser does to structures'),
-      st('react', 'regrow', 'What a crawler ate grows back', 4, 0, 100, 0.5, '% a second', 'of its health, once the crawler is gone, at any age', {pct: true})]}
+      st('react', 'regrow', 'What a crawler ate grows back', 4, 0, 100, 0.5, '% a second', 'of its health, once the crawler is gone, at any age', {pct: true})]},
+    // The bag of puffs: lobbed over walls, so the player's damage is kept below a star's, and it has to stand near the middle to reach them
+    {id: 'puffs', name: 'Hazard Puffs', short: 'Puffs', also: 'Volcanic Crunch', formula: 'C₆H₁₀O₅', need: {C: 6, H: 10, O: 5}, stat: 'Damage', rarity: 'Hyper', type: 'Object', stats: [
+      ...health(60, 'the bag\u2019s'),
+      ...grows('basics', 'dmg', 'Damage to the player', 15, 0, 5000, 1, '', 'a puff that lands at their end; double by their robot', STEADY, {to: 'lv'}),
+      ...grows('basics', 'burst', 'Damage to constructs', 30, 0, 5000, 1, '', 'to everything of theirs in the blast', STEADY),
+      st('basics', 'ammo', 'Puffs in a bag', 3, 1, 20, 1, '', '', {type: 'int'}),
+      cool(28), ...lives(8, 14, 'the bag, from its first puff'),
+      st('move', 'reach', 'Range', 0.55, 0.1, 1.2, 0.01, 'arena', 'from the bag to where it lands'),
+      st('move', 'near', 'Shortest shot', 0.12, 0.02, 1, 0.01, 'arena'),
+      st('move', 'fly0', 'In the air, shortest shot', 1.1, 0.1, 6, 0.05, 's'),
+      st('move', 'fly1', 'In the air, longest shot', 1.7, 0.1, 6, 0.05, 's'),
+      st('ability', 'radius', 'Blast radius', 40, 5, 200, 1, 'units'),
+      st('ability', 'load', 'Between puffs', 1.2, 0, 10, 0.05, 's'),
+      ...grows('ability', 'burn', 'Fire damage a second', 6, 0, 1000, 0.5, '', 'to constructs, never the player', STEADY),
+      st('ability', 'fire', 'Fire lasts', 4, 0, 30, 0.1, 's'),
+      st('ability', 'spread', 'Fire jumps', 26, 0, 200, 1, 'units', 'edge to edge'),
+      st('ability', 'catch', 'Fire jumps after', 0.9, 0.05, 10, 0.05, 's'),
+      onoff('react', 'both', 'Fire spreads to either side', true, 'off: only the other side\u2019s things catch it'),
+      onoff('react', 'bat', 'A rubber hand throws puffs back', true),
+      st('react', 'pull', '8 Balls bend its flight', 0.5, 0, 5, 0.05, '×', '0: not at all')]}
   ];
   // What the fight needs of a construct that is no balance: drawing, set sizes, the timing of its moves
   const FIXED = {

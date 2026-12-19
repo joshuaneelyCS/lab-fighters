@@ -1,5 +1,5 @@
 // Made-up hands: every gesture as people really draw it (sizes, slants, wobbles, where they start, which way round, ends that don't meet),
-// sampled as a finger on a phone is. The same strokes every time (rng). Used by gravity-well.test.mjs (8s) and croaker.test.mjs (Cs and Us).
+// sampled as a finger on a phone is. The same strokes every time (rng). Used by gravity-well.test.mjs (8s), croaker.test.mjs (Cs and Us) and hazard-puffs.test.mjs (Ps).
 // many(k, n): n strokes of shape k. The arena is 400 wide; each stroke is drawn round (200, 600)
 export function rng(seed) { let s = seed >>> 0; const r = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; r.u = (a, b) => a + (b - a) * r(); r.g = () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(6.2832 * r()); r.pick = a => a[Math.floor(r() * a.length)]; return r; }
 function smooth(ctrl, n = 400) {   // Catmull-Rom through control points
@@ -64,7 +64,13 @@ export const SHAPES = {
     const w = r.u(90, 330); return hand(r, p, w, w * r.u(.2, .55), r.g() * .12);
   },
   ess(r) { let p = smooth([[.95, .12], [.5, 0], [.06, .24], [.5, .5], [.95, .76], [.5, 1], [.05, .88]]); if (r() < .4) p = p.map(([x, y]) => [1 - x, y]); const h = r.u(70, 240); return hand(r, p, h * r.u(.5, .8), h, r.g() * .12); },
+  pee(r) {   // a P as hands draw it: up the stem and round; down the stem, back up it and round; or the bowl first, then down. The bowl big or small, round or squashed, shut or not quite, sometimes past the stem
+    const k = r.u(.42, .68), w = r.u(.75, 1.05), e = r.u(-.1, .22), lean = r.u(-.06, .06), top = r.u(-.02, .05), style = r.pick(['up', 'up', 'down', 'down', 'bowl']);
+    const bowl = [[0, top + .02], [.45 * w, r.u(-.03, .03)], [w, k * .5], [.5 * w, k], [e * w, k + r.u(-.05, .05)]], stem = (a, b, n) => Array.from({length: n}, (_, i) => [lean * (1 - i / n) * (a > b ? 1 : 0) + lean * (i / n) * (a > b ? 0 : 1) + r.g() * .002, a + (b - a) * i / n]);
+    let p = style === 'up' ? [...stem(1, top + .05, 90), ...smooth(bowl, 160)] : style === 'down' ? [...stem(r.u(0, .06), 1, 80), ...stem(1, top + .05, 80), ...smooth(bowl, 160)] : [...smooth(bowl.slice().reverse(), 160), ...stem(top + .05, 1, 90), [lean, 1]];
+    const h = r.u(60, 260); return hand(r, p, h * r.u(.45, .85), h, r.g() * .1, .8);
+  },
   zed(r) { const line = (a, b, n) => Array.from({length: n}, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); let p = [...line([0, 0], [1, 0], 50), ...line([1, 0], [0, 1], 70), ...line([0, 1], [1, 1], 50), [1, 1]]; const h = r.u(70, 220); return hand(r, p, h * r.u(.6, 1), h, r.g() * .1); }
 };
-export const WANT = {spiral: 'fungus', twice: 'ball', trees: 'tree', eight: 'well', cee: 'frog', you: 'hand', oh: 'ball', hat: 'spear', em: 'mirror', dub: 'bear', bolt: 'battery', ell: 'laser', swipe: 'wall', ess: null, zed: null};
+export const WANT = {spiral: 'fungus', twice: 'ball', trees: 'tree', pee: 'puffs', eight: 'well', cee: 'frog', you: 'hand', oh: 'ball', hat: 'spear', em: 'mirror', dub: 'bear', bolt: 'battery', ell: 'laser', swipe: 'wall', ess: null, zed: null};
 export const many = (k, n, seed = 77) => { const r = rng(seed); return Array.from({ length: n }, () => SHAPES[k](r)); };
