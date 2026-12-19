@@ -55,6 +55,14 @@ export const SHAPES = {
   bolt(r) { const j = r.u(.45, .58), c = [[r.u(.55, .8), 0], [r.u(.08, .25), j], [r.u(.72, .95), j - r.u(-.03, .1)], [r.u(.15, .4), 1]], line = (a, b, n) => Array.from({length: n}, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); let p = [...line(c[0], c[1], 60), ...line(c[1], c[2], 40), ...line(c[2], c[3], 60), c[3]]; if (r() < .4) p = p.map(([x, y]) => [1 - x, y]); if (r() < .25) p = p.slice().reverse(); const h = r.u(80, 240); return hand(r, p, h * r.u(.4, .75), h, r.g() * .06, .5); },
   ell(r) { const line = (a, b, n) => Array.from({length: n}, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); let p = [...line([0, 0], [0, 1], 60), ...line([0, 1], [1, 1], 60), [1, 1]]; if (r() < .3) p = p.map(([x, y]) => [1 - x, y]); if (r() < .3) p = p.slice().reverse(); const h = r.u(70, 220); return hand(r, p, h * r.u(.45, 1.1), h, r.g() * .08, .5); },
   swipe(r) { const b = r.u(-.1, .1); let p = smooth([[0, .5], [.5, .5 + b], [1, .5]]); if (r() < .5) p = p.slice().reverse(); const w = r.u(60, 260); return hand(r, p, w, w, r.g() * .12, .6); },
+  trees(r) {   // a row of treetops: three to five points in one zigzag, sharp or rounded, uneven, starting and ending low (or high); now and then only two and a half
+    const tops = r.pick([3, 3, 3, 3, 4, 4, 5]), low = r() < .8, n = 2 * tops, c = [], round = r() < .35; let x = 0;
+    for (let i = 0; i <= n; i++) { const up = (i % 2 === 1) === low; c.push([x, up ? r.u(0, .22) : r.u(.78, 1)]); x += r.u(.75, 1.25); }
+    for (const q of c) q[0] /= c[n][0]; if (r() < .3) c[r() < .5 ? 0 : n][1] = r.u(.45, 1);
+    const line = (a, b, m) => Array.from({length: m}, (_, i) => [a[0] + (b[0] - a[0]) * i / m, a[1] + (b[1] - a[1]) * i / m]);
+    let p = round ? smooth(c) : c.slice(1).flatMap((b, i) => line(c[i], b, 40)).concat([c[n]]); if (r() < .4) p = p.slice().reverse();
+    const w = r.u(90, 330); return hand(r, p, w, w * r.u(.2, .55), r.g() * .12);
+  },
   ess(r) { let p = smooth([[.95, .12], [.5, 0], [.06, .24], [.5, .5], [.95, .76], [.5, 1], [.05, .88]]); if (r() < .4) p = p.map(([x, y]) => [1 - x, y]); const h = r.u(70, 240); return hand(r, p, h * r.u(.5, .8), h, r.g() * .12); },
   pee(r) {   // a P as hands draw it: up the stem and round; down the stem, back up it and round; or the bowl first, then down. The bowl big or small, round or squashed, shut or not quite, sometimes past the stem
     const k = r.u(.42, .68), w = r.u(.75, 1.05), e = r.u(-.1, .22), lean = r.u(-.06, .06), top = r.u(-.02, .05), style = r.pick(['up', 'up', 'down', 'down', 'bowl']);
@@ -64,5 +72,5 @@ export const SHAPES = {
   },
   zed(r) { const line = (a, b, n) => Array.from({length: n}, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); let p = [...line([0, 0], [1, 0], 50), ...line([1, 0], [0, 1], 70), ...line([0, 1], [1, 1], 50), [1, 1]]; const h = r.u(70, 220); return hand(r, p, h * r.u(.6, 1), h, r.g() * .1); }
 };
-export const WANT = {pee: 'puffs', spiral: 'fungus', twice: 'ball', eight: 'well', cee: 'frog', you: 'hand', oh: 'ball', hat: 'spear', em: 'mirror', dub: 'bear', bolt: 'battery', ell: 'laser', swipe: 'wall', ess: null, zed: null};
+export const WANT = {spiral: 'fungus', twice: 'ball', trees: 'tree', pee: 'puffs', eight: 'well', cee: 'frog', you: 'hand', oh: 'ball', hat: 'spear', em: 'mirror', dub: 'bear', bolt: 'battery', ell: 'laser', swipe: 'wall', ess: null, zed: null};
 export const many = (k, n, seed = 77) => { const r = rng(seed); return Array.from({ length: n }, () => SHAPES[k](r)); };

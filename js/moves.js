@@ -524,6 +524,7 @@
   //   crawler  beckons it up, three times, palm up
   //   bear     scoops it up out of its splash with both hands, up onto its toes, and waves it on
   //   fungus   presses its palms into the floor, then coaxes the growth up and out with spread fingers
+  //   tree     plants a seed, pressing it into the floor, then grows up out of its knees with its arms for boughs, swaying in the wind
   //   puffs    pinches a bag at its chest, strains, and rips it open as the bag's top tears off (BAG.rip: from 0.3 s)
   //   throw    whips a star away, sidearm (a flick); lob: bowls a bomb, underarm; send: points a crawler, a bear or a cannon's
   //            aim the way it goes (its arm on that side)
@@ -612,6 +613,13 @@
       add: t => { const w = cl((t - 0.34) / 0.3, 0, 1) * cl((1.9 - t) / 0.4, 0, 1); return {drop: 0.7 * pulse(t, [0.16], 0.14), lu: 0.05 * w * Math.sin(t * 9), ru: -0.05 * w * Math.sin(t * 9 + 0.8), cs: 0.03 * w * Math.sin(t * 5)}; }, fx: t => Math.max(0.9 * pulse(t, [0.18], 0.3), 0.6 * pulse(t, [1.36], 0.35))});
   }
   {
+    const hold = C({hips: {drop: 2.6, bend: 8}, torso: {bend: 10, turn: -10}, head: {nod: -14}, right: {at: [12.2, 8.0, 24.0], elbow: [0.9, -0.5, -0.4], palm: 'down', hand: 'grip'}, left: REST, visor: 0.25});
+    const sow = C({hips: {drop: 5.6, bend: 24}, torso: {bend: 25, lean: -4, turn: 4}, head: {nod: -28}, right: {at: [10.6, 10.0, 11.2], with: 'floor', elbow: [1, -0.4, 0.2], palm: 'down', knuckles: [0, 1, 0.2], hand: 'flat'}, left: {at: [8.8, 8.6, 16.0], elbow: [1, -0.4, -0.2], palm: 'down', hand: 'open'}, visor: 0.3});
+    const sprout = C({hips: {drop: 3.4, bend: 6}, torso: {bend: 6}, head: {nod: -10}, both: {at: [9.0, 8.8, 22.6], elbow: [1, -0.2, -0.6], palm: 'up', hand: 'cup'}, visor: 0.45});
+    const boughs = C({hips: {drop: 0.5, bend: -3, fwd: 0.5}, torso: {bend: -10, puff: 0.8}, head: {nod: -17}, both: {at: [16.2, 2.8, 31.6], elbow: [1, -0.3, -0.4], palm: 'up', hand: 'spread', shrug: 4}, visor: 0.8});
+    cast('tree', {hits: [0.22], len: 2.3, fade: [0.12, 0.42], follow: {head: 0.06, wrists: 0.06}, keys: [[0, hold], [0.06, hold], [0.22, sow, 'in'], [0.5, sow], [0.95, sprout], [1.5, boughs, 'out'], [2.3, boughs]],
+      add: t => { const w = cl((t - 1.25) / 0.35, 0, 1) * cl((2.3 - t) / 0.3, 0, 1), a = Math.sin((t - 1.25) * 4.6); return {drop: 0.9 * pulse(t, [0.22], 0.12), cs: 0.06 * w * a, lo: 1.1 * w * a, ro: -1.1 * w * a, lu: 0.8 * w * Math.sin((t - 1.25) * 4.6 + 0.9), ru: -0.8 * w * Math.sin((t - 1.25) * 4.6 + 0.9)}; },
+      fx: t => Math.max(0.6 * pulse(t, [0.22], 0.25), 0.95 * pulse(t, [1.45], 0.4))});
     const F = 0.32, pinch = C({hips: {drop: 1.8, bend: 4}, torso: {bend: 10}, head: {nod: 6}, both: {at: [2.2, 9.8, 23.6], elbow: [1, -0.1, -0.5], palm: 'in', knuckles: [0, 0.8, 0.5], hand: 'grip'}, visor: 0.3});
     const rip = C({hips: {drop: 1.0, bend: -2, fwd: 0.4}, torso: {bend: -9, puff: 0.7}, head: {nod: -12}, both: {at: [16.2, 4.6, 26.2], elbow: [0.5, -0.5, -1], palm: 'fwd', hand: 'grip'}, visor: 0.8});
     cast('puffs', {hits: [F + 0.02], len: 1.1, fade: [0.1, 0.35], follow: {head: 0.05},
@@ -635,7 +643,7 @@
     return seq(t, [[0, wind], [0.04, wind], [0.13, plus(aim, {cb: 0.05, ct: 0.08}), 'in'], [0.3, aim, 'settle']]);
   }, fx: [[0.13, 0.6, 0.15]]});
 
-  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'puffs', 'throw', 'lob', 'send'];
+  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'tree', 'puffs', 'throw', 'lob', 'send'];
   const actLen = k => A.len('cast-' + k);
   function act(base, kind, t, o = {}) {
     const id = 'cast-' + kind, d = A.get(id); if (!d || !(t >= 0) || t >= d.len) return base;

@@ -182,7 +182,7 @@ What you win from other players is **Chemical X** (a win is 30, `LF_CONFIG.ratin
 | 4 High Voltage | 1200 | Water Bear |
 | 5 Quantum | 1800 | Croaker, Gravity 8 Ball |
 | 6 Volatile | 2500 | Foxfire Fungus, Hazard Puffs |
-| 7 Critical Mass | 3200 | none yet |
+| 7 Critical Mass | 3200 | Tree Wall |
 | 8 Meltdown | 4000 | none yet |
 | 9 Singularity | 5000 | none yet |
 | 10 Construct X | 6000 | a secret: there is no card for it yet |
@@ -263,7 +263,7 @@ Every construct has a rarity (the owner, 2026-12-18), and it decides the level t
 | Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery |
 | Variant | 3 | 3 levels | blue | 6 | Rubber Hand, Croaker, Foxfire Fungus |
 | Prime | 7 | 5 levels | yellow | 25 | Laser Cannon |
-| Hyper | 10 | 10 levels | pink | 100 | Gravity 8 Ball, Hazard Puffs |
+| Hyper | 10 | 10 levels | pink | 100 | Gravity 8 Ball, Tree Wall, Hazard Puffs |
 | Secret | 10 | 10 levels | purple | 100 | Construct X, not out yet: its numbers are Hyper's until the owner decides |
 
 **The card in that frame is the card, wherever it shows** (the owner, 2026-12-18): in the Lab and its preview, out of a case, crafted, in the Shop and its deals, in gifts, at your clearances and cooling down in a match. Never draw a construct's card any other way: `hexCard` in `index.html`, `cardIcon` (small) or `U.cdi` (`js/ui/common.js`). A blueprint or a locked card has no rarity colour yet; a crafted one takes it on as it is made. `node tests/card-everywhere.test.mjs` checks it.
@@ -281,6 +281,19 @@ It is all one table, `LFBalance.RARITIES` in `js/balance.js`; each construct's o
 ### Arranging the Lab
 
 Hold a construct in the Lab and it comes up under your finger. Carried over another space, the two change places, and letting go keeps it so. Locked ones and MORE SOON can be swapped with as well. A tap still opens the card, near the top or the bottom the list scrolls on by itself, and during training, while something is pointed at, nothing can be moved. The order is saved as `ob.comb` (a construct in each space, `null` for an empty one), and a construct that is new since then takes the first empty space (`combSlots` and `AR` in `index.html`, `tests/lab-order.test.mjs`).
+
+## The Tree Wall
+
+A Hyper Structure (2026-12-19, the owner's design and painting), opened at Clearance 7. A zigzag, like treetops, plants a sapling, and it is an investment: worth little at first, and the best wall there is if it is kept alive. Its numbers are in `js/balance.js`, like every construct's.
+
+- **Growing:** a sapling is narrower and weaker than a Silica Wall. Over 18 seconds its health goes up and it spreads to both sides until it is wider than one, and from then on it heals all the time. Something in its way, or the arena's side, and it spreads the other way. One tree a side, and its roots hold it: nothing moves it.
+- **Water** touching it (a puddle, or a Water Bear on it or right beside it, anyone's) makes it grow and heal faster, and puts it out sooner.
+- **Fire** (their bomb hitting it, any bomb going off on it or close by, a laser's beam) burns it, and while it burns it neither grows nor heals. A card with fire of its own only has to call `treeFire(w, own, by)` in `index.html` for a wall `w` where `isTree(w)`.
+- **Acid** on it takes its health faster than it can heal.
+- **An Acid Crawler** eats it from end to end, which takes longer the more of it there is. Killed before it is done, what it ate grows back.
+- **Code:** it is a wall in `walls` whose `el` is `'tree'`, so everything that meets a wall meets it. Its rules are by `treeStep` in `index.html`; the 3D tree is grown in code, `tools/arena3d/tree.mjs` (its bark is woven from the painting: `tools/tree/bark.py`), and `node tools/tree/sprite.mjs` takes its picture for the Lab.
+- **In a duel** the host grows it and sends its width, growth and fire (`tw` in the snapshot).
+- **Tests:** `node tests/tree-wall.test.mjs`.
 
 ## The Shop
 

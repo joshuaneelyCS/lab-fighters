@@ -113,7 +113,8 @@ if (want(1)) {
   const share = Object.fromEntries(seen.map(([k, a]) => [k, +(a.filter(c => c === 'puffs').length / a.length).toFixed(3)]));
   check('600 hurried Ps by hand (stem first, bowl first, open, squashed, slanted, small and tall): 97 in 100 or more are one', share.pee >= 0.97, share.pee);
   check('...and next to no other shape drawn by hand is', Object.entries(share).every(([k, v]) => k === 'pee' || v <= 0.01), share);
-  const kept = Object.fromEntries(seen.filter(([k]) => WANT[k] && k !== 'pee').map(([k, a]) => [k, +(a.filter(c => c === WANT[k]).length / a.length).toFixed(3)]));
+  // (an O drawn twice over is a bomb only about half the time, with or without the P: tests/strokes.mjs, and no P either, which is checked above)
+  const kept = Object.fromEntries(seen.filter(([k]) => WANT[k] && k !== 'pee' && k !== 'twice').map(([k, a]) => [k, +(a.filter(c => c === WANT[k]).length / a.length).toFixed(3)]));
   check('...and the others still read as themselves', Object.values(kept).every(v => v >= 0.9), kept);
   check('no page errors (P)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
@@ -256,6 +257,17 @@ if (want(5)) {
   });
   check('a puff burns a hole in a Foxfire Fungus\'s mycelium, hurts the mushroom in its blast and sets it alight', fu.n0 > 8 && fu.n1 < fu.n0 * 0.3 && fu.hp1 < fu.hp0 - 20 && fu.lit && fu.hp2 < fu.hp1 - 5, fu);
   check('...and a bag standing in their mycelium wears down like any construct', fu.under === 2 && fu.a1 < fu.a0 - 2, fu);
+  await setup(t);
+  const tr = await E(t.page, () => {
+    const H = LF.H, G = LF.G, K = LF.CARDS; TP.free(); LF.tree('b', 200, H * 0.3); LF.step(9); const w = LF.treeOf('b'), g0 = K.tree.grow; K.tree.grow = 1e6;   // (as tall as it is: no health put on while it is measured)
+    TP.put('b', 'battery', w.x2 + 14, H * 0.3); LF.step(0.7); const c = G.cells[0];
+    const o = TP.bag('p', 200, H * 0.56); LF.step(0.6); const hp0 = w.hp; LF.puffAt('p', w.x1 + 8, w.y, o); TP.land(); const hp1 = w.hp, lit = w.fire, own = !!w.flame, near0 = !!c.flame; LF.step(1.4); const hp2 = w.hp, jumped = !!c.flame;
+    LF.step(8); const out = w.fire, gone = !LF.treeOf('b'), still = !!w.flame; const p2 = TP.bag('p', 200, H * 0.56); LF.step(0.6); if (!gone) { w.hp = 10; LF.puffAt('p', 200, w.y, p2); TP.land(); }
+    K.tree.grow = g0; return { burst: K.puffs.burst[0], fire: K.tree.fire, hp0, hp1, hp2, lit, own, near0, jumped, out, still, gone, down: !LF.treeOf('b'), how: TP.logs('treegone').map(e => e.how) };
+  });
+  check('a puff sets a Tree Wall alight: the tree burns its own way, not twice over', Math.abs(tr.hp0 - tr.hp1 - tr.burst) < 4 && tr.lit > tr.fire - 0.3 && tr.own && tr.hp2 < tr.hp1 - 3 && tr.hp2 > tr.hp1 - 25, tr);
+  check('...its fire jumps on from the tree, and goes out with the tree\'s', !tr.near0 && tr.jumped && !tr.out && !tr.still && !tr.gone, tr);
+  check('...and a puff brings down a tree with little health left', tr.down && tr.how.join() === 'broken', tr);
   check('no page errors (fire)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }

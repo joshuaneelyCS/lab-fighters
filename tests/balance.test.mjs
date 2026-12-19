@@ -24,6 +24,7 @@ const ALMANAC = {
   laser: { hp: 50, dmg: 90, cd: 28, p: null, life: 20, charge: 5, beam: 3, drain: 75, kObject: 3, kSpecimen: 3, kStructure: 2 }, mirror: { hp: 65, cd: 12, p: null, life: 5, laserK: 0.3 },
   battery: { hp: 50, charge: 150, cd: 12, p: null, life: 10 }, frog: { hp: 25, stomach: 100, cd: 16, p: 3, life: 14 }, well: { hp: 100, charge: 100, cd: 24, p: null, life: 7 },
   fungus: { hp: 60, sprout: 40, cd: 30, p: null, life: 75 },   // sprout: it comes up with 40% of its health and gets the rest as it spreads
+  tree: { hp: 240, cd: 40, p: null, life: 75 },
   puffs: { hp: 60, dmg: 15, burst: 30, ammo: 3, reach: 0.55, cd: 28, p: 8, life: 14 }   // (not the almanac's: Claude's first numbers, 2026-12-19; its reach is the owner's)
 };
 
@@ -74,12 +75,12 @@ await E(() => {
 });
 
 for (const k of KS) {
-  const a = ALMANAC[k], first = a.p != null ? a.p : a.life;
+  const a = ALMANAC[k], first = a.p != null ? a.p : a.life, hp = k === 'tree' ? 60 : a.hp;   // (a tree starts as a sapling, with a quarter of it: tests/tree-wall.test.mjs)
   const r = await E(([k, T]) => {
     fresh(); const G = LF.G; LF.cast('p', k, 195, LF.H * 0.72); const o = one(k), hp = o && [o.hp, o.max, o.pow, o.cap], cd = G.p.slots.find(Boolean).dur, me = G.p.hp; LF.step(T - 0.15); const there = !!one(k), tl = there && one(k).tl; LF.step(0.35);
     return { hp, cd, there, tl, gone: !one(k), hurt: me - G.p.hp, foe: G.b.max - G.b.hp, left: [G.acids.length, G.shots.length, G.crawlers.length], ev: logs('expire', 'wellgone', 'boom', 'burst', 'snap').map(l => l.type) };
   }, [k, first]);
-  check(`${B.of(k).name}: health ${a.hp}, cooldown ${a.cd} s`, r.hp && r.hp[0] === a.hp * (a.sprout || 100) / 100 && r.hp[1] === a.hp * (a.sprout || 100) / 100 && r.cd === a.cd && (a.charge == null || k === 'laser' || r.hp[2] === a.charge), r);
+  check(`${B.of(k).name}: health ${hp}, cooldown ${a.cd} s`, r.hp && r.hp[0] === hp * (a.sprout || 100) / 100 && r.hp[1] === hp * (a.sprout || 100) / 100 && r.cd === a.cd && (a.charge == null || k === 'laser' || r.hp[2] === a.charge), r);
   check(`...left alone it is there for ${first} s, then gone, without a bang or a scratch`, r.there && near(r.tl, 0.15, 0.06) && r.gone && !r.hurt && !r.foe && !r.left.some(Boolean) && !r.ev.some(x => ['boom', 'burst', 'snap'].includes(x)), r);
 }
 let r = await E(() => { const G = fresh(); LF.cast('p', 'well', 195, LF.H * 0.6); LF.step(2); const a = one('well').tl, p = one('well').tp; LF.roll('p', 0, -1, LF.H * 0.2); LF.step(1); const b = one('well').tl; LF.step(3.8); const c = !!one('well'); LF.step(0.4); return { a, p, b, c, z: !!one('well') }; });

@@ -106,6 +106,17 @@ When a chat adds one of these, it ticks it off here.
 | ~~Croaker Splat~~ ✓ | it smashes into the wall, and the acid it leaves hisses | ElevenLabs, 2026-12-18 |
 | ~~Croaker Gone~~ ✓ | it's squashed, or hops off full after three meals | ElevenLabs, 2026-12-18 |
 
+### Tree Wall (none of yours yet, new 2026-12-19)
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Tree Plant | the zigzag plants it: a sapling pushes up out of the floor | silent |
+| Tree Grown | it is fully grown: creaking wood and a rush of leaves | silent |
+| Tree Fire | it catches fire | silent |
+| Tree Burnt | it has burnt down | silent |
+| Tree Break | a star or a bomb breaks it: splintering wood | silent |
+| Tree Wither | its time is up and it dries out | silent |
+
 ### Cards you've started (a few left)
 
 | Export as | Plays when | Now |

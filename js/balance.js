@@ -270,6 +270,24 @@
       st('feel', 'least', 'A piece lives on from', 8, 1, 200, 1, 'cells', 'smaller ones wither'),
       st('feel', 'wither', 'Withers over', 2.5, 0.1, 20, 0.1, 's'),
       st('feel', 'size', 'Hit radius', 13, 4, 40, 0.5, 'units')]},
+
+    {id: 'tree', name: 'Tree Wall', short: 'Tree', also: 'Living wall', formula: 'C₆H₁₀O₅', need: {C: 6, H: 10, O: 5}, stat: 'Health', rarity: 'Hyper', type: 'Structure', stats: [
+      ...grows('basics', 'hp', 'Health, mature', 240, 1, 9000, 1, '', 'once it is fully grown', [15, 30, 50], {also: 'lv'}),
+      st('basics', 'young', 'Health as a sapling', 25, 1, 100, 1, '%', 'of that: it gets the rest as it grows', {pct: true}),
+      cool(40), ...lives(null, 75, 'then it withers'),
+      st('ability', 'grow', 'Grows up in', 18, 0.5, 120, 0.5, 's', 'left alone, with no water'),
+      ...grows('ability', 'regen', 'Regeneration, mature', 2, 0, 500, 0.1, 'health/s', 'it never stops', [15, 30, 50]),
+      st('ability', 'w0', 'Width as a sapling', 0.14, 0.05, 1, 0.01, 'arena', 'a Silica Wall is 0.2'),
+      st('ability', 'w1', 'Width, mature', 0.36, 0.05, 1, 0.01, 'arena'),
+      st('react', 'wetK', 'With water on it, it grows', 2.5, 1, 20, 0.1, '×', 'anyone\u2019s: a puddle touching it, or a water bear'),
+      st('react', 'wetRegen', 'With water on it, it heals', 2, 1, 20, 0.1, '×'),
+      st('react', 'fire', 'Burns for', 6, 0, 60, 0.5, 's', 'a bomb or a laser sets it alight. It neither grows nor heals'),
+      st('react', 'burn', 'Fire damage', 4, 0, 100, 0.5, '% a second', 'of its health', {pct: true}),
+      st('react', 'douse', 'Water puts fire out', 3, 1, 20, 0.1, '×', 'faster'),
+      st('react', 'spark', 'A blast this near sets it alight', 22, 0, 200, 1, 'units'),
+      st('react', 'acid', 'Acid damage', 8, 0, 100, 0.5, '% a second', 'of its health', {pct: true}),
+      st('react', 'laserK', 'Laser damage taken', 1, 0, 5, 0.05, '×', 'on top of what a laser does to structures'),
+      st('react', 'regrow', 'What a crawler ate grows back', 4, 0, 100, 0.5, '% a second', 'of its health, once the crawler is gone, at any age', {pct: true})]},
     // The bag of puffs: lobbed over walls, so the player's damage is kept below a star's, and it has to stand near the middle to reach them
     {id: 'puffs', name: 'Hazard Puffs', short: 'Puffs', also: 'Volcanic Crunch', formula: 'C₆H₁₀O₅', need: {C: 6, H: 10, O: 5}, stat: 'Damage', rarity: 'Hyper', type: 'Object', stats: [
       ...health(60, 'the bag\u2019s'),
