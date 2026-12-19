@@ -98,7 +98,7 @@ try {
   check('the profile says so', /Account\s*Saved/i.test(await A.page.innerText('.pf-ac')), await A.page.innerText('.pf-ac'));
   await A.page.click('.pf-ac'); await shot(A, 'sheet'); check('in a browser: no Apple button', !await A.page.$('.ac-apple')); await A.page.click('.acsh .x'); await A.page.click('.sh .x'); await A.page.waitForFunction(() => !document.querySelector('.sh'));
 
-  const lead = await A.page.evaluate(() => { LFProgress.pro.stats.matches = 3; return LFAccount.sync({ look: true }); }).then(() => push(A)).then(() => A.page.evaluate(() => LFAccount.top()));
+  const lead = await A.page.evaluate(() => { const p = LFProgress.pro; p.stats.matches = p.stats.wins = Math.max(3, Math.ceil(p.rp / LF_CONFIG.rating.win)); return LFAccount.sync({ look: true }); }).then(() => push(A)).then(() => A.page.evaluate(() => LFAccount.top()));
   check('the leaderboard comes down, with your place', Array.isArray(lead && lead.top) && lead.me && lead.me.rp === (await game(A)).rp && lead.me.n >= 1, lead);
 
   // ---- 2. another phone, by a code ----

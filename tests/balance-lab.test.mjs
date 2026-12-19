@@ -50,7 +50,7 @@ try {
   const l = await E(() => [...document.querySelectorAll('.it')].map(b => [b.dataset.sel, b.querySelector('b').textContent, b.querySelector('small').textContent, !!b.querySelector('.pic img')]));
   check(`every construct (${ids.length}) is there by itself, with its card, name, rarity and type`, ids.every(id => l.some(x => x[0] === id && x[3] && / · /.test(x[2]))), l);
   await p.fill('#find', 'shuriken'); check('searched by any name it goes by', await E(() => [...document.querySelectorAll('.it')].map(b => b.dataset.sel).join()) === 'spear');
-  await p.fill('#find', 'prime'); check('...or its rarity', await E(() => [...document.querySelectorAll('.it')].map(b => b.dataset.sel).join()) === 'laser,well'); await p.fill('#find', '');
+  await p.fill('#find', 'prime'); check('...or its rarity', await E(() => [...document.querySelectorAll('.it')].map(b => b.dataset.sel).join()) === 'laser'); await p.fill('#find', 'hyper'); check('...the 8 Ball and Hazard Puffs are the Hypers', await E(() => [...document.querySelectorAll('.it')].map(b => b.dataset.sel).join()) === 'well,puffs'); await p.fill('#find', '');
   for (const id of ['match', ...ids]) { await p.click(`[data-sel="${id}"]`); const r = await E(id => [document.querySelectorAll('.row').length, LFBalance.stats(id).length], id); if (r[0] !== r[1]) check(`${id}: every number has its row`, false, r); }
   check('every number of every one can be changed', true);
 

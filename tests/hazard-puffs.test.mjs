@@ -305,7 +305,7 @@ if (want(8)) {
     check('its panel: Hyper, how to play it, its numbers', /Hyper/.test(p.text) && /Draw a P/.test(p.text) && ['Damage', 'Puffs 3', 'Range 55%', 'Fire a second'].every(s => p.stats.join('|').includes(s)) && /fly over walls/.test(p.desc), { stats: p.stats, text: p.text.slice(0, 200) });
   }
   const c = await E(t.page, () => ({ lab: LFLabs.withCard ? LFLabs.withCard('puffs') : null, rar: LFRarity.of('puffs').name, news: LF_CONFIG.home && LF_CONFIG.home.news ? LF_CONFIG.home.news[0].card : null }));
-  check('Clearance 6 opens it, and it is the first Hyper', c.lab && c.lab.n === 6 && c.rar === 'Hyper', { n: c.lab && c.lab.n, rar: c.rar });
+  check('Clearance 6 opens it, and it is a Hyper', c.lab && c.lab.n === 6 && c.rar === 'Hyper', { n: c.lab && c.lab.n, rar: c.rar });
   check('no page errors (Lab)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }

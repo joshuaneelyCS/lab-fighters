@@ -75,9 +75,9 @@ const collect = async (page, ms = 4000) => {
 // a purchase's sheet: a picture of the thing, how many of it, its price, and an X. No words, no list of what is in it; the odds of a case are behind a small i
 const sheetOf = page => E(page, () => { const s = document.querySelector('.sh.buy'), st = s.querySelector('.stg'), r = getComputedStyle(st), y = s.querySelector('[data-v]'), R = e => e.getBoundingClientRect(), x = R(s.querySelector('.x')), c = R(s.querySelector('.card')), p = R(st);
   return { says: s.getAttribute('aria-label'), n: (s.querySelector('.n') || {}).textContent || '', pic: s.querySelector('.pic').src.match(/([\w-]+)\.webp/)[1], buy: y.textContent.trim(), keys: [...s.querySelectorAll('button')].map(b => b.getAttribute('aria-label') || 'buy').join(),
-    round: ['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'].every(k => parseFloat(r['border' + k + 'Radius']) >= 14), even: Math.abs((p.left - c.left) - (c.right - p.right)) < 1.5 && p.left - c.left >= 6, x: s.querySelector('.x').offsetWidth >= 40 && x.right < c.right && x.top > c.top, extra: [...s.querySelectorAll('h2,p,li,.atile,.cdi,small')].filter(e => getComputedStyle(e).visibility !== 'hidden').length }; });
-const plain = (s, odds) => s.keys === (odds ? 'Close,buy,Case odds' : 'Close,buy') && s.round && s.even && s.x && s.extra === 0;
-const PRODUCTS = [{ id: 'com.joshuaneely.labfighters.cases.small3', price: '4,49 €', title: 'Small Case Bundle' }, { id: 'com.joshuaneely.labfighters.cases.large2', price: '5,49 €', title: 'Large Case Bundle' }];
+    round: ['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'].every(k => parseFloat(r['border' + k + 'Radius']) >= 14), even: Math.abs((p.left - c.left) - (c.right - p.right)) < 1.5 && p.left - c.left >= 6, inside: (i => i.offsetLeft >= -1 && i.offsetLeft + i.offsetWidth <= st.offsetWidth + 1)(s.querySelector('.pic')), x: s.querySelector('.x').offsetWidth >= 40 && x.right < c.right && x.top > c.top, extra: [...s.querySelectorAll('h2,p,li,.atile,.cdi,small')].filter(e => getComputedStyle(e).visibility !== 'hidden').length }; });
+const plain = (s, odds) => s.keys === (odds ? 'Close,buy,Case odds' : 'Close,buy') && s.round && s.even && s.inside && s.x && s.extra === 0;
+const PRODUCTS = [{ id: 'com.joshuaneely.labfighters.cases.small3', price: '4,49 €', title: 'Advanced Case Duo' }, { id: 'com.joshuaneely.labfighters.cases.large2', price: '5,49 €', title: 'Advanced Case Trio' }];
 
 // every tile holds its picture, its words and its price, whole: nothing cut off, nothing over anything else; and the sections, in order
 async function layout(page) {
@@ -117,7 +117,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   const lab = await E(t.page, () => [...document.querySelectorAll('#shopS .pk-buy')].map(b => b.textContent.trim()));
   check('website: every bundle and bucks pack says "In the app"', lab.length === 8 && lab.every(s => s === 'In the app'), lab);
   const p0 = await pro(t.page);
-  await t.page.click('[data-pack="pack-large2"]', { force: true });   // (aria-disabled: it can't be bought here, but a tap says why)
+  await t.page.click('[data-pack="pack-advanced3"]', { force: true });   // (aria-disabled: it can't be bought here, but a tap says why)
   await sleep(250);
   check('website: tapping a bundle says where to buy it, and opens nothing', /Sold in the iPhone app/.test(await toastText(t.page)) && !(await E(t.page, () => !!document.querySelector('.sh'))) && (await pro(t.page)).cases.length === p0.cases.length);
   // coin items still work as before
@@ -169,18 +169,18 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   await toShop(t.page);
   const lab = await E(t.page, () => [...document.querySelectorAll('#shopS .pk-buy')].map(b => b.textContent.trim()));
   check('dev tools: bundles and bucks packs show the config prices', lab.join() === '$4.99,$3.99,$0.99,$2.99,$4.99,$9.99,$19.99,$49.99', lab);
-  await t.page.click('[data-pack="pack-large2"]');
+  await t.page.click('[data-pack="pack-advanced3"]');
   await t.page.waitForSelector('.sh [data-v="1"]');
   const sh = await sheetOf(t.page);
-  check('the bundle\'s sheet: its picture, how many, and its price', plain(sh, true) && sh.says === 'Large Case Bundle' && sh.n === '×2' && sh.buy === '$4.99', sh);
+  check('the bundle\'s sheet: its picture, how many, and its price', plain(sh, true) && sh.says === 'Advanced Case Trio' && sh.n === '×3' && sh.pic === 'c-advanced3' && sh.buy === '$4.99', sh);
   await shot(t.page, 'sheet-bundle');
   await t.page.click('.sh [data-v="1"]');
   await t.page.waitForFunction(() => LF.kit.K.on, null, { timeout: 4000 });
   const q = await pro(t.page);
-  check('dev tools: buying the Large Case Bundle opens the first of its 2 cases at once, saved before its film', q.cases.length === 1 && q.cases[0].tier === 'large' && q.cases[0].src === 'store' && q.coins >= 260 && q.iap.length === 1, { cases: q.cases, coins: q.coins, iap: q.iap });
+  check('dev tools: buying the Advanced Case Trio opens the first of its 3 cases at once, saved before its film', q.cases.length === 2 && q.cases[0].tier === 'advanced' && q.cases[0].src === 'store' && q.coins >= 500 && q.iap.length === 1, { cases: q.cases, coins: q.coins, iap: q.iap });
   await shot(t.page, 'bundle-bought');
-  const two = await collect(t.page); await sleep(300); const q1 = await pro(t.page);
-  check('then the second, and that is all: nothing is left to open', two.join() === 'Large Specimen Case 1/2,Large Specimen Case 2/2' && q1.cases.length === 0 && q1.coins >= 260 + 150 && !(await E(t.page, () => !!document.querySelector('.sh'))), { two, coins: q1.coins });
+  const all = await collect(t.page); await sleep(300); const q1 = await pro(t.page);
+  check('then the others, and that is all: nothing is left to open', all.join() === [1, 2, 3].map(i => `Advanced Specimen Case ${i}/3`).join() && q1.cases.length === 0 && q1.coins >= 1500 && !(await E(t.page, () => !!document.querySelector('.sh'))), { all, coins: q1.coins });
   check('dev tools: no errors', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
@@ -193,38 +193,38 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   check('app: prices come from the App Store, in the player\'s currency; packs it doesn\'t sell yet say Soon', lab.join() === '5,49 €,4,49 €' + ',Soon'.repeat(6), lab);
   const calls = await E(t.page, () => __store.calls.map(c => c[0]));
   check('app: at start it asks for prices and for unfinished purchases', calls.includes('products') && calls.includes('pending'), calls);
-  await t.page.click('[data-pack="pack-small3"]');
+  await t.page.click('[data-pack="pack-advanced2"]');
   await t.page.waitForSelector('.sh [data-v="1"]');
   await t.page.click('.sh [data-v="1"]');
   await t.page.waitForFunction(() => __store.finished.length === 1, null, { timeout: 4000 });
   const f = await E(t.page, () => __store.finished[0]);
-  check('app: it was saved before the App Store was told it\'s done', f.saved && f.cases === 3, f);
-  const three = await collect(t.page); await sleep(300);
-  check('app: the 3 Small cases bought open one after another', three.length === 3 && three.every((s, i) => s === `Small Specimen Case ${i + 1}/3`) && (await pro(t.page)).cases.length === 0, three);
+  check('app: it was saved before the App Store was told it\'s done', f.saved && f.cases === 2, f);
+  const both = await collect(t.page); await sleep(300);
+  check('app: the 2 Advanced Cases bought open one after the other', both.length === 2 && both.every((s, i) => s === `Advanced Specimen Case ${i + 1}/2`) && (await pro(t.page)).cases.length === 0, both);
   // cancelled at the App Store's sheet: nothing changes, nothing complains
   await E(t.page, () => { __store.cfg.next = { status: 'cancelled' }; });
-  await t.page.click('[data-pack="pack-large2"]');
+  await t.page.click('[data-pack="pack-advanced3"]');
   await t.page.waitForSelector('.sh [data-v="1"]');
   await t.page.click('.sh [data-v="1"]');
   await sleep(500);
   check('app: cancelling at the App Store gives nothing and opens nothing', (await pro(t.page)).cases.length === 0 && !(await E(t.page, () => !!document.querySelector('.sh') || LF.kit.K.on)));
   // failed: says so, nothing given
   await E(t.page, () => { __store.cfg.next = { status: 'failed', message: 'network' }; });
-  await t.page.click('[data-pack="pack-large2"]');
+  await t.page.click('[data-pack="pack-advanced3"]');
   await t.page.waitForSelector('.sh [data-v="1"]');
   await t.page.click('.sh [data-v="1"]');
   await sleep(500);
   check('app: a failed purchase says you weren\'t charged and gives nothing', /weren't charged/.test(await toastText(t.page)) && (await pro(t.page)).cases.length === 0 && !(await E(t.page, () => LF.kit.K.on)));
   // Ask to Buy: pending now, approved later (a "purchase" event)
   await E(t.page, () => { __store.cfg.next = { status: 'pending' }; });
-  await t.page.click('[data-pack="pack-large2"]');
+  await t.page.click('[data-pack="pack-advanced3"]');
   await t.page.waitForSelector('.sh [data-v="1"]');
   await t.page.click('.sh [data-v="1"]');
   await sleep(500);
   check('app: Ask to Buy says it\'s waiting for approval', /approv/.test(await toastText(t.page)) && (await pro(t.page)).cases.length === 0);
   await E(t.page, () => { __store.cfg.next = null; __store.listeners.purchase({ tx: '7001', product: 'com.joshuaneely.labfighters.cases.large2' }); });
   await t.page.waitForFunction(() => LF.kit.K.on, null, { timeout: 4000 }); const says = await toastText(t.page), late = await collect(t.page);
-  check('app: once approved, the bundle arrives on its own, with a message, and its 2 Large cases open together by themselves', late.join() === '2 Large Cases' && (await pro(t.page)).cases.length === 0 && /arrived/.test(says) && (await E(t.page, () => __store.finished.some(x => x.tx === '7001' && x.saved))), { late, says });
+  check('app: once approved, the bundle arrives on its own, with a message, and its 3 Advanced Cases open together by themselves', late.join() === '3 Advanced Cases' && (await pro(t.page)).cases.length === 0 && /arrived/.test(says) && (await E(t.page, () => __store.finished.some(x => x.tx === '7001' && x.saved))), { late, says });
   await E(t.page, () => __store.listeners.purchase({ tx: '7001', product: 'com.joshuaneely.labfighters.cases.large2' }));
   await sleep(900);
   check('app: the same purchase delivered twice is handed out once', (await pro(t.page)).cases.length === 0 && !(await E(t.page, () => LF.kit.K.on)));
@@ -243,7 +243,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   await sleep(300);
   const q = await pro(t.page);
   const fin = await E(t.page, () => __store.finished.map(f => f.tx)), opens = await collect(t.page, 15000);
-  check('next launch: the unfinished purchase is handed out and then finished, and its 2 Large cases open by themselves', opens.join() === '2 Large Cases' && q.iap.includes('9001') && fin.includes('9001') && (await pro(t.page)).cases.length === 0, { opens, fin });
+  check('next launch: the unfinished purchase is handed out and then finished, and its 3 Advanced Cases open by themselves', opens.join() === '3 Advanced Cases' && q.iap.includes('9001') && fin.includes('9001') && (await pro(t.page)).cases.length === 0, { opens, fin });
   check('next launch: a purchase that isn\'t one of ours is left alone (not finished)', !fin.includes('9002'));
   // the App Store hands it back again anyway (say finish never reached it): still paid only once
   await E(t.page, () => { __store.cfg.pending = [{ tx: '9001', product: 'com.joshuaneely.labfighters.cases.large2' }]; __store.keep(); });
@@ -261,7 +261,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   await toShop(t.page);
   const lab = await E(t.page, () => [...document.querySelectorAll('#shopS .pk-buy')].map(b => b.textContent.trim()));
   check('an older app build says "Update app" and explains on tap', lab.every(s => s === 'Update app'));
-  await t.page.click('[data-pack="pack-small3"]', { force: true });
+  await t.page.click('[data-pack="pack-advanced2"]', { force: true });
   await sleep(250);
   check('an older app build: tapping says to update in TestFlight', /TestFlight/.test(await toastText(t.page)));
   await t.context.close();
@@ -273,11 +273,11 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   const rb = await E(t.page, () => { const a = LFProgress.grantPack('pack-bucks-s', 'b-1'), b = LFProgress.grantPack('pack-bucks-s', 'b-1'); return { a: a && a.bucks, cases: a && a.cases.length, dup: b && b.dup, bucks: LFProgress.pro.bucks }; });
   check('grantPack: a bucks pack gives its bucks once per transaction, and no cases', rb.a === 100 && rb.cases === 0 && rb.dup === true && rb.bucks === 100, rb);
   const r = await E(t.page, () => {
-    const a = LFProgress.grantPack('pack-small3', 'abc123'), b = LFProgress.grantPack('pack-small3', 'abc123'), c = LFProgress.grantPack('pack-nope', 'x1'), d = LFProgress.grantPack('pack-small3', '<bad id>');
+    const a = LFProgress.grantPack('pack-advanced2', 'abc123'), b = LFProgress.grantPack('pack-advanced2', 'abc123'), c = LFProgress.grantPack('pack-nope', 'x1'), d = LFProgress.grantPack('pack-advanced2', '<bad id>');
     const clean = LFSave.clean({ iap: ['ok-1', 42, '<script>', 'x'.repeat(80)], cases: Array.from({ length: 150 }, (_, i) => ({ id: 'c' + (i + 1), tier: 'small' })) });
     return { a: a && a.cases.length, bDup: b && b.dup, c, d, iap: clean.iap, kept: clean.cases.length };
   });
-  check('grantPack: once per transaction, nothing for an unknown bundle or a bad id', r.a === 3 && r.bDup === true && r.c === null && r.d === null, r);
+  check('grantPack: once per transaction, nothing for an unknown bundle or a bad id', r.a === 2 && r.bDup === true && r.c === null && r.d === null, r);
   check('the save keeps only sane transaction ids, and keeps a shelf of 150 cases whole', r.iap.join() === 'ok-1' && r.kept === 150, r);
   await t.context.close();
 }
