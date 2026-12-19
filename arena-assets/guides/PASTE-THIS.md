@@ -13,7 +13,7 @@ For all three:
 PICTURE 1: TOP. Follow "1-top-guide.png".
 - Size: 1536 x 512 (three times as wide as tall).
 - Its BOTTOM edge touches the back of the railing, so the concrete must run straight off the bottom edge.
-- In the green box, sitting near the bottom edge: the big glowing cyan and pink tank, with pipes, gas bottles and a neon tube beside it. Keep it all inside the box.
+- In the green box, sitting near the bottom edge: the big glowing cyan and pink tank, all of it inside the box. Pipes and a neon tube may run out of it to both sides.
 - Orange boxes: plain concrete, with at most light paint mist and small splats.
 - Far left and far right, between the boxes: bits of the skate ramp and the graffiti wall, running off the edges.
 - Red box: only more concrete.
@@ -21,9 +21,9 @@ PICTURE 1: TOP. Follow "1-top-guide.png".
 PICTURE 2: BOTTOM. Follow "2-bottom-guide.png".
 - Size: 1536 x 512.
 - Its TOP edge touches the front of the railing, so the concrete must run straight off the top edge.
-- Left green box: a concrete block with paint drips, a drain grate and a hose.
-- Right green box: the corner of a skate ramp with graffiti, paint splats and a spray can.
-- Orange box: plain concrete with light splats. Red box: only more concrete.
+- Right green box (the big one): a concrete block with paint drips, the corner of a skate ramp with graffiti, and paint splats.
+- Left green box (narrow): a drain grate and a bit of hose.
+- Orange boxes: plain concrete with light splats. Red box: only more concrete.
 
 PICTURE 3: GROUND. No guide.
 - Size: 1024 x 1024, a SEAMLESS TILE: the left edge must continue into the right edge, and the top into the bottom.
