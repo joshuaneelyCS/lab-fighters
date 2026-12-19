@@ -373,8 +373,8 @@ for (const [name, prices, want] of [['rupiah, as long as they come', ['Rp 19.000
   check('the Shop\'s balances follow', (await chips()) === `${(start + cr.n).toLocaleString('en-US')},700`, await chips());
   const back = await E(t.page, () => { LFProgress.pro.coins = 99999; LFProgress.pro.bucks = 75; const r = LF_CONFIG.exchange.map(o => LFProgress.exchange(o.id)); return { r, bucks: LFProgress.pro.bucks, offers: LF_CONFIG.exchange.every(o => o.coins > 0 && o.bucks > 0), packs: LF_CONFIG.shop.every(i => !i.bucks) }; });
   check('credits never buy bucks: every offer costs bucks, and nothing sold for credits holds bucks', back.offers && back.packs && back.r.slice(1).every(x => x === null) && back.bucks === 25, back);
-  await E(t.page, product => { LFUI.refresh(); __store.cfg.next = null; __store.listeners.purchase({ tx: '8001', product }); }, PID + 'small'); await sleep(400);
-  check('app: bucks bought outside the Shop (a parent approved) arrive with a message, and the balance shows them', (await bucks()) === 125 && /100 Platinum Credits/.test(await toastText(t.page)) && /,125$/.test(await chips()), await chips());
+  await E(t.page, product => { LFUI.refresh(); __store.cfg.next = null; __store.listeners.purchase({ tx: '8001', product }); }, PID + 'small'); await t.page.waitForFunction(() => LFProgress.bucks() === 125, null, { timeout: 4000 }); const before = await chips(), told = await toastText(t.page); await sleep(2400);
+  check('app: bucks bought outside the Shop (a parent approved) arrive with a message, and fly to the balance, which waits for them', (await bucks()) === 125 && /100 Platinum Credits/.test(told) && /,25$/.test(before) && /,125$/.test(await chips()), [before, await chips()]);
   check('bucks: no errors', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
@@ -392,9 +392,9 @@ for (const [name, prices, want] of [['rupiah, as long as they come', ['Rp 19.000
   check('the clock says when new ones come', /^(\d+h )?\d+m$|^(\d+m )?\d+s$/.test(await E(t.page, () => document.querySelector('[data-left]').textContent)));
   const got = () => E(t.page, () => ({ coins: LFProgress.pro.coins, atoms: Object.values(LF.ob.mats).reduce((a, b) => a + b, 0), cards: Object.assign({}, LF.ob.cards) }));
   const g0 = await got();
-  await t.page.click('[data-deal="0"]'); await sleep(500);
-  const all = await E(t.page, () => [...document.querySelectorAll('.gain .gi')].filter(e => +getComputedStyle(e).opacity > 0.9).length);
-  await sleep(2200);
+  await E(t.page, () => { LFUI.haul.hold = true; }); await t.page.click('[data-deal="0"]'); await sleep(900);
+  const all = await E(t.page, () => { const V = LFUI.haul, C = V.cur; if (!C) return 0; V.step(0.5); const n = C.piles.filter(p => p.kind === 'atom' && p.in > 0).length; V.hold = false; C.finish(); return n; });      // (they come down in front of you: js/ui/haul.js)
+  await sleep(1600);
   const g1 = await got(), kinds = await E(t.page, () => LFProgress.pro.deals.list[0].coins ? 0 : 1);
   check('the free deal is yours in one tap, atoms all at once, and is then ticked off', (g1.coins > g0.coins || g1.atoms > g0.atoms) && (!kinds || all >= 2) && (await deals())[0].gone, { g0: [g0.coins, g0.atoms], g1: [g1.coins, g1.atoms], all });
   check('taken twice, it gives nothing more', await E(t.page, () => { document.querySelector('[data-deal="0"]').click(); return LFProgress.takeDeal(0) === null; }));

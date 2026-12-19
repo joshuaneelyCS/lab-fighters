@@ -1,5 +1,5 @@
 // Headless checks that a construct's card is the same card everywhere (README, "Card levels and rarities"): the picture in its frame, the frame in its
-// rarity's colour, as the Lab shows it. Here: the Lab and its preview, out of a case, the Shop's deals, a gift, a clearance, a match, and crafted.
+// rarity's colour, as the Lab shows it. Here: the Lab and its preview, out of a case, the Shop's deals and as you get one, a gift, a clearance, a match, and crafted.
 // In Chrome's headless shell: no windows.
 // Usage: node tests/card-everywhere.test.mjs   (PLAYWRIGHT_CORE / CHROME_SHELL as in the other tests)
 import { createRequire } from 'module';
@@ -54,8 +54,12 @@ c = await look('.s-deals');
 check('the Shop: the deals are the cards themselves', good(c, ['spear', 'frog', 'laser']), c);
 await page.evaluate(() => [...document.querySelectorAll('[data-deal]')].find(b => /Laser Cannon/.test(b.getAttribute('aria-label'))).click()); await sleep(500);
 check('...and so is the one you tap', good(await look('.sh .stg'), ['laser']), await look('.sh .stg'));
-await page.evaluate(() => document.querySelector('.sh [data-buy]').click()); await page.waitForFunction(() => document.querySelector('.gain .hx-pic'), null, { timeout: 8000 });
-check('...and the one you get', good(await look('.gain'), ['laser']), await look('.gain')); await sleep(2600);
+await page.evaluate(() => { LFUI.haul.hold = true; document.querySelector('.sh [data-buy]').click(); }); await page.waitForFunction(() => LFUI.haul.cur && LFUI.haul.cur.ready, null, { timeout: 8000 });
+// (the one that lands in front of you is drawn on a canvas, js/ui/haul.js: its frame, halfway up its left side, must have the rarity's colour)
+const got = await page.evaluate(() => { const C = LFUI.haul.cur, p = C.piles[0], c = p.pic, d = c.getContext('2d').getImageData(Math.round(c.width * 0.045), Math.round(c.height * 0.5), 1, 1).data, hue = ([r, g, b]) => { const M = Math.max(r, g, b), m = Math.min(r, g, b), k = M - m || 1; return ((M === r ? (g - b) / k : M === g ? 2 + (b - r) / k : 4 + (r - g) / k) * 60 + 360) % 360; }, v = parseInt(LFRarity.of('laser').col.slice(1), 16), a = hue([v >> 16 & 255, v >> 8 & 255, v & 255]), b = hue(d);
+  const r = { k: p.t.k, n: p.n, piles: C.piles.length, off: Math.min(Math.abs(a - b), 360 - Math.abs(a - b)), a: d[3] }; return r; });
+check('...and the one you get', got.k === 'laser' && got.n === 1 && got.piles === 1 && got.a === 255 && got.off < 25, got);
+check('...and in the count over the Laboratory as it goes in', good(await look('.hl-p'), ['laser']), await look('.hl-p')); await page.evaluate(() => { LFUI.haul.cur.finish(); LFUI.haul.hold = false; }); await sleep(600);
 
 // out of a case: one at a time, then all of them
 await page.evaluate(() => { LF.goHome(); const q = LFProgress.grantCase('advanced', 'x'); LFUI.openCase(q.id); LF.kit.K.hold = true; }); await page.waitForFunction(() => LF.kit.K.on && LF.kit.K.ready, null, { timeout: 30000 });

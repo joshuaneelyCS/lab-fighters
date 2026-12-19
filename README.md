@@ -325,12 +325,23 @@ Everyone starts with one of each: the white robot, the Flex, Noxinity, the Concr
 
 ### Getting credits
 
-Wherever credits are won (a case, the daily gift, your Chemical X, the Bad Pass, the Shop, training), they fall: one solid plate of rose gold for each credit, up to 100 at once, onto a floor you can't see, every blow heard and felt. Then a light passes over the heap and it flies into your balance. A tap hurries them, and a tap on the heap takes it. Not after a match: there the number only counts up (the owner, 2026-12-17). How they fall is `js/core/heap.js`, how they look `js/ui/credits-gl.js`, and the timing and sound `js/ui/credits.js`. Every blow you hear is the owner's one click, made into 23 hits by `tools/credit_clicks.py`: the recording and nothing else, at its own pitch. They differ by how hard they land and how they overlap. A phone set to less motion, or one that can't draw them, gets the small credits flying to the balance, or just the new number.
+Wherever credits are won (a case, the daily gift, your Chemical X, the Bad Pass, the Shop, training), they fall: one solid plate of rose gold for each credit, up to 100 at once, onto a floor you can't see, every blow heard and felt. Then a light passes over the heap and it flies into your balance. A tap hurries them, and a tap on the heap takes it. Not after a match: there the number only counts up (the owner, 2026-12-17). How they fall is `js/core/heap.js`, how they look `js/ui/credits-gl.js`, and the timing and sound `js/ui/credits.js`. Every blow you hear is the owner's one click, made into 23 hits by `tools/credit_clicks.py`: the recording and nothing else, at its own pitch. They differ by how hard they land and how they overlap. A phone set to less motion, or one that can't draw them, gets the small credits flying to the balance, or just the new number. Out of a case they land on your balance too, which comes in at the top of the film as they fall.
 
 - **The film** is in `index.html` (`KIT`, `KT`, `KQ`, `kitBeats`): every moment follows from the seconds since it began, so it is smooth whatever the phone's frame rate, and the tests step through it.
 - **The 3D** is `tools/arena3d/kit.mjs`, built into `js/arena3d.js`. Its models are `js/case-models.js` (about 4 MB, fetched the first time a case may be opened): `tools/blender/case_glb.py` bakes each one from the owner's Meshy model, and `node tools/arena3d/embed.mjs <folder> --cases` packs them.
 - **There is only this one.** The stage is put away 25 s after an opening and made again for the next; if the phone takes its graphics back halfway, it is made again and the case goes on from where it was. Where no 3D can be had at all there is no case, only the light and what was in it.
 - **Test**: `node tests/chest-reveal.test.mjs [folder for pictures]`.
+
+### Collecting
+
+Whatever you get goes where it is kept, and you see it go (the owner, 2026-12-19): buy 40 Bouncy Bombs and 40 cards pour down onto a pile as the number climbs to ×40, then fly into the Laboratory one by one while it counts them in. All of it is `js/ui/haul.js`, drawn on one canvas, and it starts after the save has everything: ending it early loses nothing.
+
+- **Bought or handed over** (the Shop's deals, atom packs): `LFUI.haul.deal(things, done)`. They come down in front of you first. A tap hurries them. Atoms come all kinds at once.
+- **In front of you already** (Collect after a case, a gift, a new clearance's cards, Later on something new in the Bad Pass): `LFUI.haul.send(things, done)`. Each goes straight from where it stands, and it holds nothing up.
+- **Where things go**: cards, blueprints and atoms to the Laboratory's tile on the menu's bar, an arena to the Sandbox's, something to wear or do to the spray can on Home. Where that can't be seen (over the Bad Pass, the clearances, between two cases) a tile of its own comes up. Credits and Platinum Credits go to their balance, and `LFUI.haul.purse()` brings one in where there is none.
+- **More than 48**: 48 are drawn and the numbers still count every one. On a phone set to less motion, or too slow for it, they are simply yours. Not after a match, like the credits.
+- **Sounds**: the cases' own tick, landing and whoosh. It has no recording of its own yet.
+- **Test**: `node tests/collect.test.mjs [folder for pictures]`.
 
 ## The Lab Assistant
 
