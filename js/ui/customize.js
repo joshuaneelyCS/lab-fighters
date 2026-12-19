@@ -1,8 +1,9 @@
 // Customize Lab: your own laboratory in 3D, to make it yours. It opens from the Sandbox (its Edit Lab button) over everything: the lab you
 // fight in, built by the battle's own room builder and renderer (tools/arena3d/showroom.mjs, through LFArena3D.lab), with your
 // robot and theirs on their platforms and the DJ at the far end. One finger turns round it, two move and zoom, and the eye shows
-// it through the battle's own camera. The drawer at the bottom holds only what a match shows, in five tabs: the floor, the walls
-// (glass or bars, and the lights on them), the top (the DJ booth and speakers), the mood (the room's own light), and the setting (where the arena is). A tap puts an item on;
+// it through the battle's own camera. The drawer at the bottom holds only what a match shows, in six tabs that each change one thing: the floor
+// and its lines, the walls, the lights on them (their colour), the top (the DJ booth and speakers), the mood (day or night), and the setting
+// (where the arena is). A tap puts an item on;
 // every change can be undone. DONE puts the changes on the lab you fight in and goes straight back to the Sandbox, its board as you
 // left it, to try them; the X goes back without them. What you own and how it is kept:
 // js/core/cosmetics.js, js/core/mylab.js. Few words: pictures, a name, an action.
@@ -13,6 +14,7 @@ LFUI.add('customize', (() => {
   const SVG = {
     floors: P('M3 18l4-11h10l4 11z') + P('M9 7l-1.6 11M15 7l1.6 11M5 12.5h14'),
     walls: P('M3 9h18M3 14h18M5 6v13M12 6v13M19 6v13'),
+    lights: P('M8.5 14.5a6 6 0 1 1 7 0c-.8.7-1 1.4-1 2.5h-5c0-1.1-.2-1.8-1-2.5z') + P('M10 20.5h4'),
     top: '<rect x="3" y="11" width="18" height="9" rx="1.5"/><ellipse cx="8" cy="8" rx="3.6" ry="1.6"/><ellipse cx="16" cy="8" rx="3.6" ry="1.6"/>' + P('M6 15.5h12'),
     mood: '<circle cx="12" cy="12" r="4"/>' + P('M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8'),
     setting: P('M2 20l6.5-10 4 6 3-4.5L22 20z') + '<circle cx="17" cy="6" r="2.2"/>',
@@ -27,10 +29,17 @@ LFUI.add('customize', (() => {
   const FRAME = {
     floors: H => ({tx: 200, tz: H * 0.52, th: 0.32, ph: 0.8}),
     walls: H => ({tx: 200, tz: H * 0.3, th: -0.55, ph: 0.98, d: 1150}),
-    top: H => ({tx: 190, tz: -20, th: 0.12, ph: 1.02, d: 760}),
-    mood: H => ({tx: 200, tz: H * 0.45, th: 0.2, ph: 0.9}),
+    lights: H => ({tx: 250, tz: H * 0.28, th: 0.5, ph: 0.98, d: 1150}),
+    top: () => at('djdesk', 0, 520),   // (the DJ: where he stands)
+    mood: H => ({tx: 200, tz: H * 0.4, th: 0.2, ph: 0.98, d: 1700}),
     setting: H => ({tx: 200, tz: H * 0.42, th: 0.55, ph: 1.1, d: 2100})
   };
+  const ON = {dj: FRAME.top, speakers: () => at('speaker', -0.1, 480)};   // what the top tab's two rows are, as you put one on
+  function at(m, th, d) {             // close on one of the things at the top, as a battle places it
+    const T = U.H.lab.things(S.spec).filter(t => t.m === m); if (!T.length) return {tx: 200, tz: -50, th, ph: 1.05, d: 900};
+    const mean = k => T.reduce((a, t) => a + t[k], 0) / T.length;
+    return {tx: mean('x'), tz: mean('y') - 14, th, ph: 1.05, d};
+  }
   const S = {open: false, busy: false, closing: false, cat: 'floors', view: 'orbit', building: null, again: false, spec: null, tipT: 0, thumbQ: [], thumbBusy: false, err: null};
   const THUMBS = new Map();
   let el = null, lab = null, E = null;
@@ -199,7 +208,7 @@ LFUI.add('customize', (() => {
       const ok = b.querySelector('.ml-on'); if (on && !ok) b.insertAdjacentHTML('beforeend', `<i class="ml-on">${ic('check')}</i>`); else if (!on && ok) ok.remove();
     }
   }
-  // pictures: a floor from its own picture, a setting from its ground, walls and light, the rest drawn here
+  // pictures: a floor from its own picture, a setting from its ground, walls and sky, the rest drawn here
   function want(it) { if (!S.thumbQ.some(x => x.id === it.id)) S.thumbQ.push(it); pump(); }
   async function pump() {
     if (S.thumbBusy) return; S.thumbBusy = true;
@@ -214,11 +223,11 @@ LFUI.add('customize', (() => {
     } finally { S.thumbBusy = false; }
   }
   const img = src => new Promise(res => { if (!src) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
-  async function settingPic(it, px = 160) {   // the setting's ground with a light arena on it, its wall (or sky) behind, in its light
-    const C = K().CATALOG, st = C.settings[it.ref], L = C.lighting[st.lighting], Wl = C.walls[st.walls];
+  async function settingPic(it, px = 160) {   // the setting's ground with a light arena on it, its wall (or sky) behind, by day
+    const C = K().CATALOG, st = C.settings[it.ref], sky = st.sky[0], Wl = C.walls[st.walls], lit = Wl.glow ? Wl.trim : null;
     const [deck, wall] = await Promise.all([img(lab.thumb('deck', st.deck, px)), img(Wl && Wl.col ? lab.thumb('walls', st.walls, px) : null)]);
     const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d'), k = px / 128; g.scale(k, k);
-    const q = g.createLinearGradient(0, 0, 0, 64); q.addColorStop(0, mixc(L.void, '#000000', 0.3)); q.addColorStop(1, L.void); g.fillStyle = q; g.fillRect(0, 0, 128, 64);
+    const q = g.createLinearGradient(0, 0, 0, 64); q.addColorStop(0, mixc(sky, '#000000', 0.3)); q.addColorStop(1, sky); g.fillStyle = q; g.fillRect(0, 0, 128, 64);
     const wallTop = Wl && Wl.h < 60 ? 44 : 6;
     if (wall) g.drawImage(wall, 0, 0, px, px * (58 - wallTop) / 128, 0, wallTop, 128, 58 - wallTop);
     if (deck) g.drawImage(deck, 0, 0, px, px * 0.55, 0, 58, 128, 70);
@@ -226,10 +235,9 @@ LFUI.add('customize', (() => {
     g.fillStyle = '#e8ebf0'; g.beginPath(); g.moveTo(26, 128); g.lineTo(102, 128); g.lineTo(86, 74); g.lineTo(42, 74); g.closePath(); g.fill();   // the arena
     g.strokeStyle = '#7a8592'; g.lineWidth = 2.5; g.stroke();
     const glow = (x, y, r, col, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, col + '00'); g.globalAlpha = a; g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; };
-    glow(96, 20, 52, L.key.col, 0.55);
-    if (L.accent) { glow(30, 92, 30, L.accent, 0.45); glow(104, 100, 26, L.accent, 0.4); }
+    glow(96, 20, 52, '#fff6ea', 0.4);
+    if (lit) { glow(30, 92, 30, lit, 0.45); glow(104, 100, 26, lit, 0.4); }
     if (C.decks[st.deck].glow) glow(64, 116, 70, C.decks[st.deck].glow.col, 0.35);
-    g.globalCompositeOperation = 'multiply'; g.fillStyle = mixc(L.hemi.sky, '#ffffff', 0.35); g.fillRect(0, 0, 128, 128); g.globalCompositeOperation = 'source-over';
     return c.toDataURL('image/png');
   }
   function swatch(it, px = 128) {
@@ -239,11 +247,11 @@ LFUI.add('customize', (() => {
     const glow = (x, y, r, col, a = 1) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col); q.addColorStop(1, col + '00'); g.globalAlpha = a; g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; };
     if (it.part === 'markings') {
       const m = CAT.markings[it.ref]; bg('#dfe3e8', '#c9ced6');
-      if (!m.ends && !m.center) return c.toDataURL('image/png');   // (no lines: the bare floor)
       if (m.ends === 'hazard') { g.save(); g.beginPath(); g.rect(0, 8, 128, 22); g.rect(0, 98, 128, 22); g.clip(); g.fillStyle = '#1d232b'; g.fillRect(0, 0, 128, 128); g.fillStyle = m.endCol; for (let x = -40; x < 170; x += 18) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 9, 0); g.lineTo(x - 119, 128); g.lineTo(x - 128, 128); g.fill(); } g.restore(); }
       else { g.fillStyle = m.endCol; g.fillRect(0, 18, 128, 4); g.fillRect(0, 106, 128, 4); }
       g.fillStyle = m.centerCol === '#ffffff' ? '#8a96a3' : m.centerCol; g.strokeStyle = g.fillStyle; g.lineWidth = 4;
-      if (m.center === 'dashed') { g.setLineDash([12, 9]); g.beginPath(); g.moveTo(0, 64); g.lineTo(128, 64); g.stroke(); g.setLineDash([]); } else { g.fillRect(0, 62, 128, 4); }
+      if (m.center === 'light') { const n = 7, w = 128 / n; for (let i = 0; i < n; i++) { const col = m.cols[m.light[i]]; glow(w * (i + 0.5), 64, 17, col, 0.55); g.fillStyle = mixc(col, '#ffffff', 0.35); g.fillRect(i * w + 1, 61.5, w - 2, 5); } }
+      else if (m.center === 'dashed') { g.setLineDash([12, 9]); g.beginPath(); g.moveTo(0, 64); g.lineTo(128, 64); g.stroke(); g.setLineDash([]); } else { g.fillRect(0, 62, 128, 4); }
       if (/neon|toxic/.test(it.ref)) glow(64, 64, 60, m.endCol, 0.25);
     } else if (it.part === 'railing') {
       const r = CAT.railings[it.ref]; bg('#5d7c8c', '#2b4450');
@@ -252,9 +260,15 @@ LFUI.add('customize', (() => {
       for (const x of [6, 59, 112]) { g.fillStyle = r.post; g.fillRect(x, 24, 10, 76); g.fillStyle = '#ffffff30'; g.fillRect(x, 24, 2.5, 76); }
       g.fillStyle = '#1f242b'; g.fillRect(0, 96, 128, 14); g.fillStyle = '#ffffff22'; g.fillRect(0, 96, 128, 2);
     } else if (it.part === 'lighting') {
-      const L = CAT.lighting[it.ref]; bg(L.hemi.sky, L.hemi.ground);
-      glow(84, 36, 56, L.key.col, 0.95); g.fillStyle = L.void; g.globalAlpha = 0.55; g.fillRect(0, 96, 128, 32); g.globalAlpha = 1;
-      if (L.accent) glow(30, 98, 30, L.accent, 0.8);
+      const night = CAT.lighting[it.ref].dark;   // the sun, or the moon and a few stars
+      if (night) {
+        bg('#0c1030', '#3a2f72'); g.fillStyle = '#ffffff';
+        for (const [x, y, r] of [[22, 26, 1.8], [44, 60, 1.3], [26, 88, 1.6], [104, 22, 1.4], [108, 92, 1.8], [78, 104, 1.2]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+        glow(68, 60, 54, '#b9c4ff', 0.45); g.fillStyle = '#f3f0ff'; g.beginPath(); g.arc(68, 60, 28, 0.35, 5.0); g.bezierCurveTo(60, 42, 66, 70, 94.3, 69.6); g.fill();
+      } else {
+        bg('#4fb4ff', '#c9ecff'); glow(64, 60, 62, '#fff3b0', 0.95); g.fillStyle = '#ffd23e'; g.beginPath(); g.arc(64, 60, 24, 0, 7); g.fill();
+        g.strokeStyle = '#ffd23e'; g.lineWidth = 6; g.lineCap = 'round'; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.beginPath(); g.moveTo(64 + Math.cos(a) * 34, 60 + Math.sin(a) * 34); g.lineTo(64 + Math.cos(a) * 43, 60 + Math.sin(a) * 43); g.stroke(); }
+      }
     } else if (it.part === 'lights') {   // the tubes at the foot of a wall, shining in the floor in front of it
       const n = CAT.lights[it.ref].tubes, at = [n[0], n[1 % n.length]];
       bg('#141922', '#2b2d3c'); g.fillStyle = '#0c0f15'; g.fillRect(0, 34, 128, 20);
@@ -294,6 +308,7 @@ LFUI.add('customize', (() => {
     if (!CO().owned(id)) { deny('Locked'); info(it); return; }
     const was = E.equipped(id), r = E.equip(id);
     if (!r.ok) { deny(r.why); return; }
+    if (ON[it.part] && S.view === 'orbit') lab.fly(ON[it.part](H()), 600);   // (so you see what changes)
     if (!was) { sfx('tick'); buzz(it.part === 'setting' ? 14 : 8); pop(id); }
     info(it);
   }

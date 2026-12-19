@@ -2,8 +2,8 @@
 // customizing screen (js/ui/customize.js) changes. Nothing here draws.
 //
 // A player changes only what a match shows: the floor and its lines, the walls round it and the lights on them, the DJ booth and the
-// speakers at the top, the room's light, and the setting (where the arena is: the room round it, its light and the platforms, put on
-// together). The rest of the config (its theme's props, decals and signs) is kept as it is. A change is made to a draft (a
+// speakers at the top, the mood (day or night), and the setting (where the arena is: the room round it and the platforms, put on
+// together). Each of them changes one thing and leaves the rest as it is. The rest of the config (its theme's props, decals and signs) is kept as it is. A change is made to a draft (a
 // session): it can be undone and redone, and nothing reaches the lab you fight in until it is saved (commit).
 //
 // Kept on this device for now, as versioned data:
@@ -20,7 +20,6 @@
   const clone = o => JSON.parse(JSON.stringify(o));
 
   // ---------------------------------------------------------------- a config's parts, as items
-  // (the setting first: putting one on sets the light and the platforms too, which the parts after it may change again)
   const PARTS = ['setting', 'floor', 'markings', 'railing', 'lights', 'dj', 'speakers', 'lighting'];
   function partRef(cfg, part) {        // the catalogue id a config has for a part (null: none of the catalogue's)
     switch (part) {
@@ -36,14 +35,13 @@
       case 'railing': cfg.railing = Object.assign({}, cfg.railing, {style: ref}); break;
       case 'lighting': cfg.lighting = Object.assign({}, cfg.lighting, {preset: ref}); break;
       case 'dj': case 'speakers': cfg.top = Object.assign({}, cfg.top, {[part]: ref}); break;
-      case 'setting': {                // the room round the arena, its light and the platforms (the walls' lights stay as they are)
+      case 'setting': {                // the room round the arena and the platforms (the walls, their lights and the mood stay as they are)
         const S = K().CATALOG.settings[ref]; if (!S) break;
-        cfg.deck = S.deck; cfg.walls = S.walls; cfg.platform = S.platform; cfg.lighting = {preset: S.lighting};
+        cfg.deck = S.deck; cfg.walls = S.walls; cfg.platform = S.platform;
         break;
       }
-      case 'floor': {                  // a painted floor is the whole design: it goes on without lines (they can be put on after it)
+      case 'floor': {                  // (the lines stay as they are)
         const F = K().CATALOG.floors[ref]; cfg.floor = ref;
-        if (F && F.layout) cfg.markings = 'none';
         if (F && F.set) for (const [k, v] of Object.entries(F.set)) setPart(cfg, k, v);   // (a floor with an arena of its own brings its lines, walls and lights)
         break;
       }
