@@ -1,4 +1,4 @@
-// Headless checks for your flask of Chemical X on Home (js/ui/ranktube.js): the glass flask under the Bad Pass, as full as you are far toward your
+// Headless checks for your Chemical X on Home (js/ui/ranktube.js): its showcase under the Bad Pass, with how much you have; the glass flask under that, as full as you are far toward your
 // next lab clearance and in your clearance's colour; the clamp that holds it, and its place on every phone; what it does when your Chemical X moves; and where a tap goes. Chrome's headless shell, no windows. Usage: node tests/rank-flask.test.mjs [screenshotDir]
 //   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
 import { createRequire } from 'module';
@@ -57,6 +57,10 @@ const look = page => page.evaluate(() => {
   check('a clamp holds it, on an arm that reaches to the screen\'s edge', g.arm === 255 && g.clamp[0] === 255, [g.arm, g.clamp]);
   check('it is drawn at the screen\'s full sharpness', Math.abs(g.size[0] / g.css - 2) < 0.04, [g.size[0], g.css]);
   check('its button says what it is', await page.evaluate(() => document.querySelector('#rankTube button').getAttribute('aria-label')) === 'Lab clearance 1, 63% of the way to the next. Next reward: 100 credits, at 200 Chemical X');
+  // the showcase over it
+  const said = () => page.evaluate(() => { const b = document.querySelector('.rt-x'), c = document.querySelector('.rt-case canvas'), x = c.getContext('2d'), u = parseFloat(getComputedStyle(b.parentElement).getPropertyValue('--u')), k = c.width / c.clientWidth, px = (dx, up) => [...x.getImageData(Math.round((c.clientWidth - (100 - dx) * u) * k), Math.round((178 - up) * u * k), 1, 1).data]; return { text: b.textContent.trim(), label: b.getAttribute('aria-label'), barrel: px(-14, 112), stage: px(0, 67), arm: px(-160, 30), clear: px(70, 120)[3] }; });
+  let w = await said(); check('over it a barrel of Chemical X in its case, on an arm out of the wall, and how much you have', w.text === '190' && w.label === 'Chemical X: 190. Your lab clearances' && Math.min(...w.barrel.slice(0, 3)) > 150 && w.arm[3] === 255 && w.clear < 40, w);
+  check('...lit in the clearance\'s colour', w.stage[2] > 200 && w.stage[2] > w.stage[1] + 60, w.stage);
   // the next reward
   const mark = () => page.evaluate(() => { const R = e => e.getBoundingClientRect(), T = LFUI.ranktube.state(), el = R(document.getElementById('rankTube')), b = R(document.querySelector('.rt-b')), p = R(document.querySelector('.rt-mk path:last-child')), g = R(document.querySelector('#rankTube button')); return { id: T.next, hid: document.querySelector('.rt-mk').hidden, text: document.querySelector('.rt-b').textContent, at: T.mark, level: T.level, top: (T.over + 1.36) * T.r, low: (T.over + T.long + 0.30) * T.r, b: [b.left, b.right, b.top - el.top, b.bottom - el.top], w: b.width, glass: el.left + T.axis - T.r, line: [p.left, p.right], tap: g.left <= b.left + 0.5, n: document.querySelector('.rt-n').hidden ? 0 : +document.querySelector('.rt-n').textContent }; });
   const high = (q, k) => Math.abs(q.at - (q.low + (q.top - q.low) * k)) < 0.5;
@@ -75,6 +79,9 @@ const look = page => page.evaluate(() => {
   await setRp(page, 340); let full = 0, dry = 1, after = 0; for (let i = 0; i < 80; i++) { s = await state(page); if (!after) full = Math.max(full, s.level); if (full > 0.99) { after = 1; dry = Math.min(dry, s.level); } if (!s.legs) break; await sleep(60); }
   check('the next clearance: it fills to the top, empties, and starts again', full > 0.99 && dry < 0.06 && Math.abs(s.level - 0.1) < 0.001, [full, dry, s.level]);
   check('in the new clearance\'s colour', hex(s.color) === await page.evaluate(() => LFLabs.byN(2).liquid), hex(s.color));
+  w = await said(); check('...and so is the showcase, with the new number', w.text === '340' && w.stage[1] > 200 && w.stage[1] > w.stage[2] + 40, w);
+  for (const [n, t] of [[0, '0'], [1234, '1,234'], [12345, '12,345'], [123456, '123,456']]) { await page.evaluate(n => { LFProgress.pro.rp = n; LFUI.refresh(); }, n); const q = await page.evaluate(() => { const r = document.createRange(), b = document.querySelector('.rt-x b'); r.selectNodeContents(b); const u = parseFloat(getComputedStyle(b.closest('.rt-case')).getPropertyValue('--u')); return [b.textContent, r.getBoundingClientRect().width / u]; }); check(`${t} fits its plaque`, q[0] === t && q[1] < 146, q); }
+  await setRp(page, 340); await settle(page);
   // every clearance
   const cols = await page.evaluate(() => LF_CONFIG.labs.map(l => l.liquid)); check('every clearance has a colour of its own', cols.every(c => /^#[0-9a-f]{6}$/.test(c)) && new Set(cols).size === cols.length, cols);
   for (const [n, rp] of [[2, 600], [3, 1100], [4, 1700], [5, 2450], [6, 3150], [7, 3950], [8, 4950], [9, 5950], [10, 6200]]) { await page.evaluate(rp => { const p = LFProgress.pro; p.rp = rp; p.labMax = LFLabs.of(rp).n; LFUI.refresh(); }, rp); await settle(page); const v = await look(page), c = cols[n - 1], w = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), top = w.indexOf(Math.max(...w)), low = w.indexOf(Math.min(...w)); s = await state(page); check(`chapter ${n}: the liquid is ${c}`, hex(s.color) === c && v.under[top] >= Math.max(...v.under.slice(0, 3)) - 12 && v.under[low] <= Math.min(...v.under.slice(0, 3)) + 12, v.under); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `flask-${n}.png`) }); }
@@ -91,12 +98,13 @@ const look = page => page.evaluate(() => {
   await page.touchscreen.tap(mid.x, mid.y); await sleep(1300);
   check('a tap: it swings in its clamp, a little', await page.evaluate(() => window.__turn > 0.01 && window.__turn < 0.08), await page.evaluate(() => window.__turn));
   check('and your progression screen opens', await page.evaluate(() => LFUI.exhibits.on && !!document.querySelector('.xb')));
+  await page.evaluate(() => document.querySelector('.xb-back').click()); await settle(page); await page.locator('.rt-x').click(); await sleep(900); check('a tap on the showcase opens it too', await page.evaluate(() => LFUI.exhibits.on));
   let f = (await state(page)).frames; await sleep(400); check('off Home it draws nothing', (await state(page)).frames === f);
   await page.evaluate(() => document.querySelector('.xb-back').click()); await settle(page); check('back on Home it is there', (await state(page)).running && await page.evaluate(() => !LFUI.exhibits.on));
   // FIGHT
   await page.evaluate(() => LFUI.tube.prepare()); await sleep(400);
   await page.evaluate(() => { LFMatchmaking.find = () => ({ promise: new Promise(() => {}), cancel() {} }); document.querySelector('.hbattle').click(); }); await sleep(1000);
-  let s = await state(page); check('FIGHT: it has slid away, and its memory is given back', !s.shown && !s.running && await page.evaluate(() => document.querySelector('#rankTube canvas').width === 1), s);
+  let s = await state(page); check('FIGHT: it has slid away, and its memory is given back', !s.shown && !s.running && await page.evaluate(() => [...document.querySelectorAll('#rankTube canvas')].every(c => c.width === 1)), s);
   await page.evaluate(() => document.querySelector('#mm [data-act="cancel"]').click()); await settle(page); check('cancelled: it is back, as full as it was', Math.abs((await state(page)).level - 0.4) < 0.001);
   // Customize: the arm draws it back into the wall, and holds it out again after
   await page.evaluate(() => LFUI.station.ready(true)); await page.waitForFunction(() => LFUI.station.state().out > 0.97, null, { timeout: 8000 });
@@ -118,13 +126,15 @@ for (const [w, h, inset] of [[320, 568, 0], [360, 640, 0], [360, 780, 32], [375,
   const m = await page.evaluate(() => {
     const pg0 = document.getElementById('pgHome').getBoundingClientRect(), R = q => { const r = document.querySelector(q).getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; }, g = HOMEBOT.geo(), c = LFUI.ranktube.spot(g), pg = R('#pgHome'), cv = document.querySelector('#passHand canvas'), o = document.createElement('canvas'), x = o.getContext('2d', { willReadFrequently: true });
     // where the hand under the pass really ends, at rest; and how near the flask your robot ever comes
-    const bot = document.getElementById('hmBot'), band = [c.top + 1.2 * c.r, c.top + 2.3 * c.r]; let near = 1e9;      // (band: where the clamp is, which reaches further than the glass)
-    for (const aim of [[-1.05, 0, -0.12], [0.55, 0, 0.12], [0, 0, 0]]) { HOMEBOT.look(aim, 99); for (let i = 0; i < 120; i++) { HOMEBOT.step(1 / 60, true); if (i % 12) continue; HOMEBOT.draw(); const b = bot.getBoundingClientRect(), k = bot.width / b.width, t = Math.max(0, Math.round((c.top - b.top) * k)), e = Math.min(bot.height, Math.round((g.oy + 985 * g.s - b.top) * k)); if (e <= t) continue; o.width = bot.width; o.height = e - t; x.drawImage(bot, 0, -t); const d = x.getImageData(0, 0, o.width, o.height).data; for (let j = 0; j < o.height; j += 3) for (let i = 0; i < o.width; i++) if (d[(j * o.width + i) * 4 + 3] > 120) { const y = b.top - pg.t + (t + j) / k; near = Math.min(near, b.left + i / k - (c.x + pg.l + (y > band[0] && y < band[1] ? 1.93 : 1.11) * c.r)); break; } } }
+    const bot = document.getElementById('hmBot'), band = [c.top + 1.2 * c.r, c.top + 2.3 * c.r]; let near = 1e9, beside = 1e9;      // (band: where the clamp is, which reaches further than the glass)
+    for (const aim of [[-1.05, 0, -0.12], [0.55, 0, 0.12], [0, 0, 0]]) { HOMEBOT.look(aim, 99); for (let i = 0; i < 120; i++) { HOMEBOT.step(1 / 60, true); if (i % 12) continue; HOMEBOT.draw(); const b = bot.getBoundingClientRect(), k = bot.width / b.width, t = Math.max(0, Math.round((c.high + pg.t - b.top) * k)), e = Math.min(bot.height, Math.round((g.oy + 985 * g.s - b.top) * k)); if (e <= t) continue; o.width = bot.width; o.height = e - t; x.drawImage(bot, 0, -t); const d = x.getImageData(0, 0, o.width, o.height).data; for (let j = 0; j < o.height; j += 3) for (let i = 0; i < o.width; i++) if (d[(j * o.width + i) * 4 + 3] > 120) { const y = b.top - pg.t + (t + j) / k; if (y < c.low) beside = Math.min(beside, b.left + i / k - (c.x + pg.l + 94 * c.u)); else near = Math.min(near, b.left + i / k - (c.x + pg.l + (y > band[0] && y < band[1] ? 1.93 : 1.11) * c.r)); break; } } }
     const p = R('#passHand button'), s = LFUI.ranktube.state(), el = R('#rankTube');
-    return { over: c.top - LFUI.pass.foot(), under: R('.hbattle').t - pg.t - c.bottom, tap: R('#rankTube button'), tall: (c.bottom - c.top) / pg0.height, pass: c.x + pg.l > p.l && c.x + pg.l < p.r, left: c.x - 1.11 * c.r, r: c.r, long: (c.bottom - c.top) / c.r, face: (c.top - pg.t - g.oy) / g.s, axis: Math.abs(el.l + s.axis - pg.l - c.x), near };
+    const n = document.createRange(); n.selectNodeContents(document.querySelector('.rt-x b')); const q = n.getBoundingClientRect(), k = document.querySelector('.rt-case canvas');
+    return { over: c.high - LFUI.pass.foot(), gap: c.top - c.low, beside, num: [q.left - pg.l - (c.x - 72 * c.u), c.x + 72 * c.u - (q.right - pg.l)], plate: [q.top - pg.t - (c.low - 60 * c.u), c.low - (q.bottom - pg.t)], size: parseFloat(getComputedStyle(document.querySelector('.rt-x b')).fontSize), sharp: k.width / k.clientWidth, wall: k.getBoundingClientRect().left - pg.l, cx: R('.rt-x'), under: R('.hbattle').t - pg.t - c.bottom, tap: R('#rankTube button'), tall: (c.bottom - c.top) / pg0.height, pass: c.x + pg.l > p.l && c.x + pg.l < p.r, left: c.x - 1.11 * c.r, r: c.r, long: (c.bottom - c.top) / c.r, face: (c.top - pg.t - g.oy) / g.s, axis: Math.abs(el.l + s.axis - pg.l - c.x), near };
   });
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `flask-${at}.png`) });
-  check(`${at}: it hangs under the Bad Pass, its top level with your robot\'s face, and well over FIGHT`, m.over >= 9 && m.under >= 12 && m.pass && m.face > 560 && m.face < 660 && m.axis < 1, m);
+  check(`${at}: under the Bad Pass the showcase, under that the flask, its cap with room to open, and all of it over FIGHT`, m.over >= 4 && m.gap >= 7 && m.under >= 12 && m.pass && m.axis < 1, m);
+  check(`${at}: the showcase stands out of the wall, sharp, clear of your robot, its number on the plaque and big enough`, m.wall <= 0 && Math.abs(m.sharp - 2) < 0.05 && m.beside > 4 && m.num.every(v => v >= 0) && m.plate.every(v => v > -0.27 * m.size) && m.size >= 14 && m.cx.r - m.cx.l >= 44 && m.cx.b - m.cx.t >= 44, m);
   check(`${at}: it is on the screen, its whole length, and neither it nor its clamp meets your robot`, m.left > 8 && Math.abs(m.long - 8) < 0.01 && m.near > 4 && !errors.length, { ...m, errors: errors[0] });
   check(`${at}: it is small beside your robot, and still wide enough for a finger`, m.tall > 0.1 && m.tall < 0.24 && m.tap.r - m.tap.l >= 44 && m.tap.b - m.tap.t >= 88, [m.tall, m.tap.r - m.tap.l, m.tap.b - m.tap.t]);
   await context.close();
@@ -135,7 +145,7 @@ for (const [w, h, inset] of [[320, 568, 0], [360, 640, 0], [360, 780, 32], [375,
   const m = await page.evaluate(() => { const R = q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.width, r.height]; }, s = LFUI.ranktube.state(); return { plain: s.plain, r: s.r, glass: R('.rt-p'), tap: R('#rankTube button'), level: s.level, n: document.querySelector('.rt-n').textContent, next: !document.querySelector('.rt-mk').hidden }; });
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'flask-plain.png') });
   check('no picture of it: a plain flask stands there, with its count and the next reward', m.plain && Math.abs(m.glass[0] - 2 * m.r) < 1 && m.glass[1] > 5 * m.r && Math.abs(m.level - 0.633) < 0.01 && +m.n > 0 && m.next, m);
-  await page.locator('#rankTube button').click(); check('...and it opens your clearances', await page.waitForFunction(() => LFUI.exhibits.on, null, { timeout: 4000 }).then(() => true, () => false)); await context.close();
+  await page.locator('#rankTube button').first().click(); check('...and it opens your clearances', await page.waitForFunction(() => LFUI.exhibits.on, null, { timeout: 4000 }).then(() => true, () => false)); await context.close();
 }
 await browser.close();
 console.log(`\n${pass} passed, ${fail} failed`);

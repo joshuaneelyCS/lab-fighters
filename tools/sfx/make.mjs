@@ -19,23 +19,24 @@ const ff = (...a) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...a], 
 
 // ---------- asking for it
 const key = elevenKey(); let cost = 0;
-const tag = s => crypto.createHash('sha1').update(s.prompt + '|' + s.dur).digest('hex').slice(0, 6);
-const had = s => fs.readdirSync(T).filter(f => f.startsWith(s.id + '.')).sort();   // <id>.<words' tag>.<n>.mp3
-async function ask(s, n) {
-  const file = path.join(T, `${s.id}.${tag(s)}.${n}.mp3`); if (fs.existsSync(file)) return;
+const tag = (s, w = 0) => crypto.createHash('sha1').update(s.prompts[w] + '|' + s.dur).digest('hex').slice(0, 6);
+const wayOf = (s, f) => s.prompts.findIndex((p, w) => f.split('.')[1] === tag(s, w));
+const had = s => fs.readdirSync(T).filter(f => f.startsWith(s.id + '.') && (s.round === 1 || wayOf(s, f) >= 0)).sort();   // <id>.<words' tag>.<n>.mp3 (remade for the owner: only the new ones)
+async function ask(s, w, n) {
+  const file = path.join(T, `${s.id}.${tag(s, w)}.${n}.mp3`); if (fs.existsSync(file)) return;
   if (!key) throw new Error('No ElevenLabs key: put it in ~/.lab-fighters/elevenlabs.key');
   for (let go = 0; ; go++) {
     const r = await fetch('https://api.elevenlabs.io/v1/sound-generation?output_format=mp3_44100_192', {method: 'POST', headers: {'xi-api-key': key, 'content-type': 'application/json'},
-      body: JSON.stringify({text: s.prompt, duration_seconds: s.dur, prompt_influence: n % 2 ? 0.35 : 0.65, model_id: 'eleven_text_to_sound_v2'})});
+      body: JSON.stringify({text: s.prompts[w], duration_seconds: s.dur, prompt_influence: n % 2 ? 0.35 : 0.65, model_id: 'eleven_text_to_sound_v2'})});
     if (r.ok) { cost += +(r.headers.get('character-cost') || 0); fs.writeFileSync(file, Buffer.from(await r.arrayBuffer())); return; }
     const why = (await r.text()).slice(0, 300);
     if (go > 5 || ![429, 500, 502, 503].includes(r.status)) throw new Error(`${s.id}: ElevenLabs said ${r.status}: ${why}`);
     await new Promise(f => setTimeout(f, 1500 * (go + 1)));
   }
 }
-const jobs = todo.flatMap(s => { const k = had(s).filter(f => f.includes(tag(s))).length, n = again ? k + per : per; return Array.from({length: n}, (_, i) => [s, i + 1]); });
+const jobs = todo.flatMap(s => s.prompts.flatMap((p, w) => { const k = had(s).filter(f => f.includes(tag(s, w))).length, n = again ? k + per : per; return Array.from({length: n}, (_, i) => [s, w, i + 1]); }));
 let at = 0; const fails = [];
-await Promise.all(Array.from({length: 4}, async () => { while (at < jobs.length) { const [s, n] = jobs[at++]; try { await ask(s, n); } catch (e) { fails.push(e.message); } } }));
+await Promise.all(Array.from({length: 4}, async () => { while (at < jobs.length) { const [s, w, n] = jobs[at++]; try { await ask(s, w, n); } catch (e) { fails.push(e.message); } } }));
 if (fails.length) console.log('FAILED', [...new Set(fails)].slice(0, 5));
 
 // ---------- trimming it and setting its loudness
@@ -82,9 +83,10 @@ function clean(s, src, name) {
 const VOICE = ['speech', 'shout', 'yell', 'screaming', 'whispering', 'singing', 'choir_singing', 'rapping', 'humming', 'laughter', 'babble', 'crowd'];
 function score(s, t) {
   const p = k => t.heard[k] || 0, hit = Math.max(0, ...s.hear.map(p)), voice = Math.max(...VOICE.map(p)), music = Math.max(p('keyboard_musical'), p('singing'));
-  let q = hit - (s.tune ? 0.7 : 1.5) * voice - (s.tune || s.hear.includes('synthesizer') ? 0 : 0.6 * music);
+  const ban = Math.max(0, ...s.ban.map(p));
+  let q = hit - 1.2 * ban - (s.ban.length ? 0.35 * p('keyboard_musical') : 0) - (s.tune ? 0.7 : 1.5) * voice - (s.tune || s.ban.length || s.hear.includes('synthesizer') ? 0 : 0.6 * music);
   if (s.shape === 'hit') { q += t.tLoud < 0.12 ? 0.4 : -Math.min(0.8, t.tLoud); if (!s.tune) q -= 0.3 * t.late; }
-  if (s.shape === 'build') q += t.tLoud > t.len * 0.6 ? 0.4 : -0.4;
+  if (s.shape === 'build') q += (t.tLoud > t.len * 0.6 ? 0.4 : -0.4) - (t.len < s.keep * 0.6 ? 0.8 : 0);
   if (s.shape === 'swell') q += t.tLoud > t.len * 0.25 ? 0.5 : -0.6;
   if (s.after) q += t.len - t.tLoud > s.after ? 0.4 : -0.6;
   if (s.shape === 'even') q += t.even > 0.12 && t.len > s.keep * 0.9 ? 0.5 : -0.5;
@@ -103,9 +105,10 @@ if (all.length) {
   for (const [s, t, f] of all) { t.heard = heard[t.name] || {}; t.score = score(s, t); t.from = f; }
 }
 for (const s of todo) {
-  const mine = all.filter(q => q[0] === s).map(q => q[1]).sort((a, b) => b.score - a.score), best = mine.slice(0, s.takes);
-  for (const f of fs.readdirSync(R)) if (f.startsWith(s.id + '-') && /^[a-z]\.(wav|mp3)$/.test(f.slice(s.id.length + 1))) fs.rmSync(path.join(R, f));
-  list[s.id] = best.map((t, i) => { const n = `${s.id}-${'abcdef'[i]}`; fs.copyFileSync(t.wav, path.join(R, n + '.wav')); ff('-i', t.wav, '-c:a', 'libmp3lame', '-b:a', '128k', path.join(R, n + '.mp3')); const top = Object.entries(t.heard).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => k + ' ' + v); return {file: n, len: t.len, score: t.score, from: t.from, tLoud: t.tLoud, tail: t.tail, heard: top}; });
+  const mine = all.filter(q => q[0] === s).map(q => q[1]).sort((a, b) => b.score - a.score), ways = s.prompts.length > 1 ? s.prompts.map((p, w) => mine.find(t => wayOf(s, t.from) === w)).filter(Boolean) : [];
+  const best = [...ways, ...mine.filter(t => !ways.includes(t))].slice(0, s.takes);   // (several ideas of it: the best of each)
+  for (const f of fs.readdirSync(R)) if (f.startsWith(s.id + '-') && /^(r\d+)?[a-z]\.(wav|mp3)$/.test(f.slice(s.id.length + 1))) fs.rmSync(path.join(R, f));
+  list[s.id] = best.map((t, i) => { const n = `${s.id}-${s.round > 1 ? 'r' + s.round : ''}${'abcdef'[i]}`; fs.copyFileSync(t.wav, path.join(R, n + '.wav')); ff('-i', t.wav, '-c:a', 'libmp3lame', '-b:a', '128k', path.join(R, n + '.mp3')); const top = Object.entries(t.heard).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => k + ' ' + v); return {file: n, len: t.len, score: t.score, from: t.from, tLoud: t.tLoud, tail: t.tail, heard: top}; });
 }
 fs.writeFileSync(LIST, JSON.stringify(list, null, 1));
 console.log(`${todo.length} sounds, ${all.length} takes, ${cost} credits used`);

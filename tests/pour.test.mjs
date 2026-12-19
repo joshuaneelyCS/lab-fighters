@@ -31,7 +31,7 @@ const until = (page, f, ms = 12000) => page.waitForFunction(f, null, { timeout: 
 // matches settled for real, as the results screen does it: each one's Chemical X added to what is to be poured
 const play = (page, ...res) => page.evaluate(res => { for (const r of res) { const id = LFProgress.startMatch({ name: 'Nova', rp: 100, ai: true }) || LFProgress.pro.live.id, rec = LFProgress.endMatch(id, r); LFUI.pour.add(rec); } return LFProgress.pro.rp; }, res);
 const home = page => page.evaluate(() => { LF.goHome(); LFUI.refresh(); });
-const flask = page => page.evaluate(() => { const s = LFUI.ranktube.state(); return { level: s.level, legs: s.legs, lid: s.lid, run: s.run[0], next: s.next, lab: s.lab, rp: document.querySelector('#homeName .nm-x b').textContent }; });
+const flask = page => page.evaluate(() => { const s = LFUI.ranktube.state(); return { level: s.level, legs: s.legs, lid: s.lid, run: s.run[0], hit: s.hit, next: s.next, lab: s.lab, rp: document.querySelector('.rt-x b').textContent }; });
 const gone = page => until(page, () => !LFUI.pour.on && !document.getElementById('pourCv') && !document.querySelector('.pour-n') && !LFUI.ranktube.state().lid && !LFUI.ranktube.state().run[0]);
 // a moment of it, standing still; and a look at what is really drawn there, round a spot on Home (px)
 const at = (page, t) => page.evaluate(([t]) => { LFUI.ranktube.pause(); const r = LFUI.pour.at(t); return r; }, [t]);
@@ -48,8 +48,12 @@ const ink = (page, x, y, r = 3) => page.evaluate(([x, y, r]) => { const cv = doc
   m = await at(page, 1.9); f = await flask(page); check('over the flask it has popped open, and nothing has run yet', m.w.q < .5 && m.w.x < 393 * .4 && f.rp === '190' && Math.abs(f.level - 190 / 300) < .001, { w: m.w, f });
   await page.evaluate(() => { for (let i = 0; i < 30; i++) LFUI.ranktube.step(1 / 60); }); f = await flask(page); check('the flask\'s cap is flipped open', f.lid > .8, f.lid);
   m = await at(page, 2.6); for (let i = 0; i < 20; i++) await page.evaluate(() => LFUI.ranktube.step(1 / 60)); f = await flask(page);
-  c = await ink(page, (m.lip[0] + m.mouth.x) / 2, (m.lip[1] + m.mouth.y) / 2 + 2, 2); check('it pours: violet, from its lip into the flask\'s mouth', f.run > .1 && c[3] > 200 && c[2] > 170 && c[2] > c[1] + 40 && m.lip[1] < m.mouth.y - 8 && Math.abs(m.lip[0] - m.mouth.x) < m.mouth.r * 1.6, { c, lip: m.lip, mouth: m.mouth });
-  check('the flask rises with it, and your number counts up as the barrel\'s counts down', f.level > 190 / 300 + .005 && f.level < 220 / 300 && +f.rp > 190 && +f.rp < 220 && +m.text === 220 - +f.rp, { f, text: m.text });
+  // the stream (LFUI.ranktube.jet): where it is, and how wide, so long after the lip; and at the flask's mouth and the surface in it
+  const jet = await page.evaluate(j => { const J = LFUI.ranktube.jet, a = J.age(j, 0), b = J.age(j, LFUI.ranktube.depth()); return [0, a * .5, a * .93, a, b].map(v => [J.x(j, v), J.y(j, v), J.half(j, v)]); }, m.j), looks = []; for (const q of jet.slice(0, 3)) looks.push(c = await ink(page, m.mouth.x + q[0] * m.mouth.r, m.mouth.y + q[1] * m.mouth.r - 1, 1.5));
+  check('it pours: violet, in one piece from its lip into the flask\'s mouth', f.run > .1 && looks.every(c => c[3] > 200 && c[2] > 150 && c[2] > c[1] + 40) && m.lip[1] < m.mouth.y - 8 && m.lip[0] > m.mouth.x && m.lip[0] - m.mouth.x < m.mouth.r * 2.7, { looks, lip: m.lip, mouth: m.mouth });
+  check('it bows off the lip and falls all but straight into the middle of the glass, thinner the faster it falls', Math.abs(jet[3][0]) < .2 && Math.abs(jet[4][0]) < .6 && jet[0][2] > jet[3][2] && jet[3][2] > jet[4][2] && Math.abs(jet[4][0] - jet[3][0]) < (jet[4][1] - jet[3][1]) * .3, jet);
+  check('and lands: foam and rings where it goes in', f.hit[1] > .5 && f.hit[2] > .5 && Math.abs(f.hit[0] - jet[4][0]) < .05, f.hit);
+  check('the flask rises with it, and your number counts up as the barrel\'s counts down', f.level > 190 / 300 + .005 && f.level < 220 / 300 && +f.rp > 190 && +f.rp < 220 && +m.text > 0 && +m.text <= 220 - +f.rp && 220 - +f.rp - +m.text < 10, { f, text: m.text });
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'pour-2.png') });
   await page.evaluate(() => { LFUI.ranktube.resume(); for (let t = 2.6; t < 9 && LFUI.pour.on; t += 1 / 30) { if (t > LFUI.pour.state().end + LFUI.pour.T.gone - .02) break; LFUI.pour.at(t); } });
   // (the clock was stopped for the looks above: run on as a screen would)
@@ -110,14 +114,15 @@ const ink = (page, x, y, r = 3) => page.evaluate(([x, y, r]) => { const cv = doc
 // ---- 4. where it can't, or shouldn't, be shown ----
 for (const [what, o] of [['less motion', { still: true }], ['its pictures can\'t be had', { noArt: true }]]) {
   const { context, page } = await open(393, 852, 59, 100, o); await play(page, 'win'); await home(page);
-  check(`${what}: no barrel, the flask is as full as it should be`, await until(page, () => Math.abs(LFUI.ranktube.state().level - 130 / 300) < .001 && !document.getElementById('pourCv') && document.querySelector('#homeName .nm-x b').textContent === '130', 9000), await flask(page)); await context.close();
+  check(`${what}: no barrel, the flask is as full as it should be`, await until(page, () => Math.abs(LFUI.ranktube.state().level - 130 / 300) < .001 && !document.getElementById('pourCv') && document.querySelector('.rt-x b').textContent === '130', 9000), await flask(page)); await context.close();
 }
 
 // ---- 5. on every screen ----
 for (const [w, h, i] of [[320, 568, 20], [375, 667, 20], [375, 812, 50], [402, 874, 59], [440, 956, 59], [820, 1180, 24]]) {
   const { context, page, errors } = await open(w, h, i, 100); await play(page, 'win'); await home(page); await until(page, () => LFUI.pour.on);
   const a = await at(page, .5), b = await at(page, 2.7), px = await page.evaluate(() => { const c = document.getElementById('pourCv'); return c.width * c.height; }), half = b.w.s * .97;
-  check(`${w} × ${h}: it fits, and its lip is over the flask`, a.w.x - a.w.s * .7 > 0 && a.w.x + a.w.s * .7 < w && a.w.y - a.w.s > i && b.w.x - half > -4 && b.w.y - half > b.box[1] - 1 && b.lip[1] < b.mouth.y && Math.abs(b.lip[0] - b.mouth.x) < b.mouth.r * 1.8 && b.box[1] >= 0 && px < 3.6e6 && !errors.length, { w: b.w, lip: b.lip, mouth: b.mouth, box: b.box, px, errors });
+  const n = await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('.rt-x b')); const q = r.getBoundingClientRect(), p = document.getElementById('pgHome').getBoundingClientRect().left; return [q.left - p, q.right - p]; });   // (the figures themselves)
+  check(`${w} × ${h}: it fits, and it pours beside the showcase, whose number can be read`, n[1] < b.lip[0] + 1 && a.w.x - a.w.s * .7 > 0 && a.w.x + a.w.s * .7 < w && a.w.y - a.w.s > i && b.w.x - half > -4 && b.w.y - half > b.box[1] - 1 && b.lip[1] < b.mouth.y && b.lip[0] > b.mouth.x && b.lip[0] - b.mouth.x < b.mouth.r * 2.7 && b.box[1] >= 0 && px < 3.6e6 && !errors.length, { w: b.w, lip: b.lip, mouth: b.mouth, n, box: b.box, px, errors });
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `pour-${w}.png`) }); await context.close();
 }
 await browser.close(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

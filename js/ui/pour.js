@@ -1,7 +1,7 @@
 // What you won, poured into your flask. After a match, or three or four with FIGHT AGAIN, the moment you are back on Home: the barrel of
 // Chemical X turns in the middle of the room with how much you won under it, floats over to your flask (js/ui/ranktube.js), the flask's
-// cap flips open, the barrel's lid pops off, and it pours all of it in. The flask rises as the stream lands in it, and your number at the
-// top left counts up with it. Then both close again and the barrel is gone.
+// cap flips open, the barrel's lid pops off, and it pours all of it in. The flask rises as the stream lands in it, and the number on the
+// showcase over it counts up with it. Then both close again and the barrel is gone.
 //   hold(ms)     not before then: Home is only passed through, on the way to the next match (FIGHT AGAIN)
 //   add(rec)     a settled match's Chemical X, kept until you are Home (js/ui/results.js)      go()    the flask hangs there: pour it, if there is any (js/ui/ranktube.js)
 //   Nothing to pour (you lost as much as you won, or more), less motion, or no WebGL: the flask just goes to where you are.
@@ -10,7 +10,7 @@
 // The barrel is the owner's Meshy model made light (tools/chemx: js/chemx-model.js, media/chemx), drawn live on one WebGL canvas that is
 // there only while it pours. The liquid is your clearance's colour, as the flask has it.
 LFUI.add('pour', (() => {
-  const U = LFUI, EL = 8 * Math.PI / 180, TALL = 1.904;               // the camera looks down on it a little, as the painting's does; the barrel's height in its own units
+  const U = LFUI, EL = 8 * Math.PI / 180, TALL = 1.904, FALL = 2.35, OVER = [1.95, .86, .42, 1.68], HEAD = .15;   // the camera looks down on it a little, as the painting's does; the barrel's height in its own units; how high over the flask's mouth the lip is that it runs over (the flask's radii), and how far to the right of it: at least, or past the end of the showcase's number (half a digit for each, and as wide as its plaque lets it); how deep it runs over it (the barrel's units)
   const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => a + (b - a) * k, at = (t, a, b) => cl((t - a) / (b - a));
   const io = k => k * k * (3 - 2 * k), out = k => 1 - (1 - k) ** 3, back = k => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2;
   const T = {fly: .62, there: 1.42, cap: 1.24, pop: 1.56, tip: 1.80, tipped: 2.26, flow: 2.10, shut: .58, gone: 1.16};   // s: it sets off, hangs over the flask; the flask's cap, its own lid; it tips, and runs. shut, gone: after the last of it has run
@@ -22,6 +22,8 @@ LFUI.add('pour', (() => {
 void main() { vO = aP; vN = aN; vU = vec2(aU.x, 1.0 - aU.y); vM = aM; vec3 w = uR * (aP * uSq); vW = w; vec3 v = vec3(w.x, w.y * uE.x - w.z * uE.y, w.y * uE.y + w.z * uE.x);
   vec2 p = uAt.xy + vec2(v.x, -v.y) * uAt.z; gl_Position = vec4(p.x / uView.x * 2.0 - 1.0, 1.0 - p.y / uView.y * 2.0, -(v.z + uAt.w) * 0.2, 1.0); }`;
   const FB = `precision highp float; varying vec3 vN, vO, vW; varying vec2 vU; varying float vM; uniform sampler2D uNrm, uMat; uniform mat3 uR; uniform vec2 uE; uniform vec3 uB, uC, uLamp; uniform float uLit, uLiq, uLip, uMouth, uA1, uTime;
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
 // the lab it hangs in: lamps high on the left, the cyan of the wall on the right, a dark floor. r: how blurred it is seen
 vec3 room(vec3 d, float r) { float s = 0.05 + 0.55 * r;
   vec3 c = mix(vec3(0.05, 0.07, 0.13), vec3(0.26, 0.35, 0.52), smoothstep(-0.7, 0.25, d.y)); c = mix(c, vec3(0.62, 0.74, 0.95), smoothstep(0.25, 1.0, d.y) * 0.75);
@@ -43,21 +45,23 @@ void main() {
   float rad = length(vO.xy);
   if (vM > 0.5 && vM < 1.5 && rad < uMouth + 0.004 && vO.z < uLip - 0.008) {                       // the inside: steel, full of it as far as it stands
     float deep = clamp((uLip - vO.z) * 0.8, 0.0, 1.0); c = c * mix(1.0, 0.35, deep) + uB * uLit * 0.30 * (1.0 - 0.5 * deep);
-    float h = uLiq - vW.y, lq = smoothstep(-0.012, 0.012, h); vec3 q = mix(uC, uB, smoothstep(0.0, 0.34, h)) * (0.92 + 0.12 * sin(vW.x * 17.0 + uTime * 7.0) * sin(vW.z * 13.0 - uTime * 5.0)); q += (uC * 0.5 + 0.35) * smoothstep(0.045, 0.0, abs(h));
+    // what is in it, seen through its mouth: its level surface from a little above, and where it comes out over the lip, the liquid itself
+    vec3 ax = uR * vec3(0.0, 0.0, 1.0), eye = vec3(0.0, uE.y, uE.x); float h = uLiq - vW.y, lq = smoothstep(-0.010, 0.010, h), sm = (uLip - dot(vW, ax)) / max(dot(eye, ax), 0.05), sl = max(h, 0.0) / uE.y, front = smoothstep(-0.05, 0.05, sl - sm);
+    vec3 p = vW + eye * min(sl, sm); float wv = noise(vec2(p.x * 7.0 + uTime * 3.2, p.z * 9.0)), hh = uLiq - p.y;
+    vec3 top = mix(uB, uC, 0.30 + 0.75 * smoothstep(0.35, 0.8, wv)) * 1.05, body = mix(uB * 0.62, uB * 1.05, smoothstep(0.30, 0.0, hh)); body = mix(body, uC, 0.55 * smoothstep(0.55, 0.85, noise(vec2(p.x * 8.0 + uTime * 4.0, p.y * 14.0)))); body += (uC * 0.6 + 0.5) * smoothstep(0.030, 0.0, hh);
+    vec3 q = mix(top, body, front); q += (uC * 0.5 + 0.30) * smoothstep(0.030, 0.0, h);
     c = mix(c, q, lq * step(0.001, uLit)); }
   float win = black * step(abs(vO.z + 0.06), 0.36) * step(0.575, rad) * smoothstep(0.02, 0.10, uLit);   // and through the dark glass of its X
   if (win > 0.0) { float h = uLiq - vW.y, lq = smoothstep(-0.03, 0.03, h); c = mix(c, c + (mix(uC, uB, smoothstep(0.0, 0.5, h)) * 1.05 * lq + uB * 0.10) * uLit, win); }
   c = c / (1.0 + max(max(c.r, max(c.g, c.b)) - 0.82, 0.0) * 0.75); gl_FragColor = vec4(pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0) * uA1; }`;
   const VQ = 'attribute vec4 aP; attribute vec4 aC; uniform vec2 uView; varying vec2 vQ; varying vec4 vC; void main() { vQ = aP.zw; vC = aC; gl_Position = vec4(aP.x / uView.x * 2.0 - 1.0, 1.0 - aP.y / uView.y * 2.0, 0.0, 1.0); }';
-  // aC.x says what it is: 0 the stream (aP.zw: across it -1..1, and how far down it in px), 1 a drop, 2 a puff of vapour, 3 a glint. aC.y: how much of it shows, aC.z: of its own, aC.w: half its width, px
-  const FQ = `precision highp float; varying vec2 vQ; varying vec4 vC; uniform vec3 uA, uB, uC; uniform float uTime, uPx;
+  // aC.x says what it is: 0 the stream (aP.zw: how far from its middle, px, and when it left the lip: U.ranktube.jet), 1 a drop, 2 a puff of vapour, 3 a glint. aC.y: how much of it shows, aC.z: of its own, aC.w: half its width, px
+  const FQ = () => `precision highp float; varying vec2 vQ; varying vec4 vC; uniform vec3 uA, uB, uC; uniform float uTime, uPx;
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }${U.ranktube.liquid}
 void main() { float k = vC.x;
-  if (k < 0.5) { float x = vQ.x, e = clamp((1.0 - abs(x)) * vC.w / uPx + 0.5, 0.0, 1.0), z = sqrt(max(1.0 - x * x, 0.0)), st = noise(vec2(x * 2.2 + 3.0, vQ.y * 0.055 - uTime * 11.0)), s2 = noise(vec2(x * 5.0, vQ.y * 0.10 - uTime * 17.0));
-    vec3 c = mix(mix(uB, uA, 0.45), uB, smoothstep(0.25, 0.85, z)); c = mix(c, uC, 0.16 + 0.50 * smoothstep(0.45, 0.85, st) * z + 0.22 * smoothstep(0.6, 0.9, s2)); c += (0.55 + 0.45 * st) * 0.85 * smoothstep(0.20, 0.02, abs(x + 0.42)); c += uC * 0.28 * smoothstep(0.16, 0.0, abs(x - 0.62));
-    gl_FragColor = vec4(min(c, 1.0), 1.0) * e * vC.y; }
-  else if (k < 1.5) { float d = length(vQ), e = clamp((1.0 - d) * vC.w / uPx + 0.5, 0.0, 1.0); vec3 c = mix(uB, uA, 0.5 * smoothstep(0.5, 1.0, d)); c = mix(c, uC, 0.45 * smoothstep(0.9, 0.1, length(vQ - vec2(0.2, 0.35)))); c += 0.9 * smoothstep(0.34, 0.10, length(vQ + vec2(0.34, 0.38))); gl_FragColor = vec4(min(c, 1.0), 1.0) * e * vC.y; }
+  if (k < 0.5) { float e = clamp((vC.w - abs(vQ.x)) / uPx + 0.5, 0.0, 1.0); gl_FragColor = vec4(jet(clamp(vQ.x / vC.w, -1.0, 1.0), vQ.y, vC.w / uPx, uA, uB, uC), 1.0) * e * min(1.0, vC.w / uPx) * vC.y; }
+  else if (k < 1.5) { float e = clamp((1.0 - length(vQ)) * vC.w / uPx + 0.5, 0.0, 1.0); gl_FragColor = vec4(bead(vQ, uA, uB, uC), 1.0) * e * vC.y; }
   else if (k < 2.5) { float d = length(vQ), n = noise(vQ * 1.7 + vC.z * 37.0 + uTime * 0.5) * 0.65 + noise(vQ * 4.1 - vC.z * 19.0 + uTime * 0.8) * 0.35, a = smoothstep(1.0, 0.15, d + (n - 0.5) * 0.9) * vC.y; gl_FragColor = vec4(mix(uB, uC, 0.35 + 0.5 * n) * a, a * 0.35); }
   else { float d = length(vQ), a = (0.06 / (0.03 + d * d * 2.2) + 0.5 * exp(-abs(vQ.x) * 22.0) * exp(-abs(vQ.y) * 2.4) + 0.5 * exp(-abs(vQ.y) * 22.0) * exp(-abs(vQ.x) * 2.4)) * smoothstep(1.0, 0.3, d) * vC.y; gl_FragColor = vec4(mix(uC, vec3(1.0), 0.5) * a, 0.0); } }`;
   const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer, pic = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(src)); i.src = src; });
@@ -71,7 +75,7 @@ void main() { float k = vC.x;
       const p = gl.createProgram(); for (const [k, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(k); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
       attrs.forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p)); const u = {p}; for (const n of names) u[n] = gl.getUniformLocation(p, n); return u;
     };
-    const A = prog(VB, FB, ['uR', 'uAt', 'uView', 'uE', 'uSq', 'uNrm', 'uMat', 'uB', 'uC', 'uLamp', 'uLit', 'uLiq', 'uLip', 'uMouth', 'uA1', 'uTime'], ['aP', 'aN', 'aU', 'aM']), Q = prog(VQ, FQ, ['uView', 'uA', 'uB', 'uC', 'uTime', 'uPx'], ['aP', 'aC']);
+    const A = prog(VB, FB, ['uR', 'uAt', 'uView', 'uE', 'uSq', 'uNrm', 'uMat', 'uB', 'uC', 'uLamp', 'uLit', 'uLiq', 'uLip', 'uMouth', 'uA1', 'uTime'], ['aP', 'aN', 'aU', 'aM']), Q = prog(VQ, FQ(), ['uView', 'uA', 'uB', 'uC', 'uTime', 'uPx'], ['aP', 'aC']);
     const tex = (i, im) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); for (const k of ['TEXTURE_WRAP_S', 'TEXTURE_WRAP_T']) gl.texParameteri(gl.TEXTURE_2D, gl[k], gl.CLAMP_TO_EDGE); };
     tex(0, nrm); tex(1, mat); gl.useProgram(A.p); gl.uniform1i(A.uNrm, 0); gl.uniform1i(A.uMat, 1);
     const buf = (k, d, how = gl.STATIC_DRAW) => { const b = gl.createBuffer(); gl.bindBuffer(k, b); gl.bufferData(k, d, how); return b; }, parts = {};
@@ -102,9 +106,9 @@ void main() { float k = vC.x;
     let best = null; for (let i = 0; i < 48; i++) { const a = i / 48 * 2 * Math.PI, w = turn(m, [LFChemX.mouth * Math.sin(a), LFChemX.mouth * Math.cos(a), LFChemX.lip]); if (!best || w[1] < best[1]) best = w; } return best;
   }
   function place() {                                                   // where everything is on Home, in the page's px
-    const pg = U.$('pgHome'), M = U.ranktube.mouth(); if (!M) return false; const W = pg.clientWidth, H = pg.clientHeight, s1 = cl(M.r * 5.4, 74, 130) / TALL, s0 = Math.min(H * .25, W * .52, 250) / TALL;
-    const tip = 1.94, m = pose(tip, 0, .42), lip = seen(lowest(m)), fall = M.r * 1.5, over = M.r * .62;              // tipped: its lip is a little over the flask's mouth, and a little to the right of it
-    const P = {W, H, M, s0, s1, tip, a: [W * .5, H * .43], c: [M.x + over - lip[0] * s1, M.y - fall - lip[1] * s1]}; P.b = [P.c[0] + s1 * .10, P.c[1] - s1 * .12];
+    const pg = U.$('pgHome'), M = U.ranktube.mouth(); if (!M) return false; const W = pg.clientWidth, H = pg.clientHeight, s1 = cl(M.r * 4.7, 62, 118) / TALL, s0 = Math.min(H * .25, W * .52, 250) / TALL;
+    const tip = 1.62, P = {W, H, M, s0, s1, tip, more: .20, a: [W * .5, H * .43], lip: [M.x + M.r * Math.max(OVER[0], OVER[1] + Math.min(OVER[2] * String(due.to).length, OVER[3])), M.y - M.r * FALL]}, m = pose(tip, 0, .42), o = seen(lowest(m));   // tipped: its lip is over the flask's mouth, and just so far to the right of it that the number on the showcase can be read as it counts up. It tips `more` as it empties, and turns round its lip
+    P.c = [P.lip[0] - o[0] * s1, P.lip[1] - o[1] * s1]; P.b = [P.c[0] + s1 * .16, P.c[1] - s1 * .10];
     const top = Math.max(0, Math.min(P.b[1] - s1 * 2.7, P.a[1] - s0 * 1.3)), end = Math.min(H, Math.max(P.a[1] + s0 * 1.35, M.y + M.r * 2)), right = Math.min(W, P.a[0] + s0 * 1.0);
     P.box = [0, top, right, end - top]; return P;
   }
@@ -112,11 +116,11 @@ void main() { float k = vC.x;
   function where(t) {
     const P = S.P, k = io(at(t, T.fly, T.there)), e = S.end, q = io(at(t, T.tip, T.tipped)) * (1 - io(at(t, e + .02, e + .46))), bob = Math.sin(t * 2.3), arc = Math.sin(Math.PI * k), bye = at(t, e + T.gone - .34, e + T.gone);
     let x = mix(P.a[0], P.b[0], k), y = mix(P.a[1], P.b[1], k) - arc * P.H * .045, s = mix(P.s0, P.s1, k) * mix(.35, 1, back(at(t, 0, .42))) * (1 - .75 * io(bye));
-    x = mix(x, P.c[0], q); y = mix(y, P.c[1], q) + bob * mix(3.2, .9, k) * (1 - q) - io(bye) * S.P.s1 * .9;
+    const over = P.tip + P.more * io(at(t, S.flow0, e)), hold = seen(lowest(pose(over * q, 0, .42 * q))), held = io(at(t, T.tip, S.flow0)) * (1 - io(at(t, e + .12, e + .50))); x = mix(x, P.lip[0] - hold[0] * P.s1, held); y = mix(y, P.lip[1] - hold[1] * P.s1, held) + bob * mix(3.2, .9, k) * (1 - q) - io(bye) * S.P.s1 * .9;
     const pre = at(t, T.pop - .16, T.pop - .02) * (1 - at(t, T.pop - .02, T.pop + .02)), kick = Math.exp(-Math.max(0, t - T.pop) * 11) * (t >= T.pop ? Math.cos((t - T.pop) * 34) : 0), clack = t > e + T.shut ? Math.exp(-(t - e - T.shut) * 14) : 0;
-    const spin = -1.7 * Math.PI * (1 - out(at(t, 0, .46))) + 2 * Math.PI * io(at(t, T.fly - .06, T.there - .04)) + .10 * Math.sin(t * 1.3) * (1 - q), lean = arc * .26 * Math.cos(Math.PI * k * .9) - .05 * bob * (1 - k) + (t > S.flow0 && t < e ? .012 * Math.sin(t * 21) : 0);
+    const spin = -1.7 * Math.PI * (1 - out(at(t, 0, .46))) + 2 * Math.PI * io(at(t, T.fly - .06, T.there - .04)) + .10 * Math.sin(t * 1.3) * (1 - q), lean = arc * .26 * Math.cos(Math.PI * k * .9) - .05 * bob * (1 - k);
     const sq = -.07 * pre + .09 * kick - .07 * clack; y += (kick * .05 - clack * -.04) * s;
-    return {x, y, s, m: pose(P.tip * q + lean, spin, .42 * q), sq: [1 - sq * .5, 1 - sq * .5, 1 + sq], a: at(t, 0, .10) * (1 - at(t, e + T.gone - .14, e + T.gone)), q, tipped: P.tip * q + lean};
+    return {x, y, s, m: pose(over * q + lean, spin, .42 * q), sq: [1 - sq * .5, 1 - sq * .5, 1 + sq], a: at(t, 0, .10) * (1 - at(t, e + T.gone - .14, e + T.gone)), q, tipped: over * q + lean};
   }
   function lid(t, w) {                                                 // the lid: on it; then up, end over end, hanging there beside it; then back on
     const e = S.end, home = {x: w.x, y: w.y, m: w.m, s: w.s, sq: w.sq}; if (t < T.pop || t >= e + T.shut) return home;
@@ -129,14 +133,14 @@ void main() { float k = vC.x;
   // ---------- what flies about ----------
   const rnd = (a, b) => a + Math.random() * (b - a);
   function vapour(x, y, s) { for (let i = 0; i < 9; i++) S.bits.push({k: 2, x: x + rnd(-.3, .3) * s, y: y + rnd(-.05, .1) * s, vx: rnd(-.7, .7) * s, vy: -rnd(.6, 2.2) * s, g: -.3 * s, drag: 2.6, r: rnd(.24, .42) * s, grow: rnd(.5, .9) * s, life: rnd(.5, .95), z: Math.random(), a: .55}); S.bits.push({k: 3, x, y, vx: 0, vy: 0, g: 0, drag: 0, r: 1.7 * s, grow: 0, life: .26, z: 0, a: 1}); }
-  function drops(n, x, y, v, up) { for (let i = 0; i < n; i++) { const a = rnd(-1, 1); S.bits.push({k: 1, x: x + a * v * .03, y, vx: a * v * rnd(.3, 1), vy: -up * rnd(.45, 1), g: 1500, drag: .3, r: rnd(1.1, 2.7), grow: 0, life: rnd(.22, .42), z: 0, a: 1}); } }
   function fly(dt) { for (const b of S.bits) { b.t = (b.t || 0) + dt; b.vy += b.g * dt; const f = Math.exp(-b.drag * dt); b.vx *= f; b.vy *= f; b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.grow * dt; } S.bits = S.bits.filter(b => b.t < b.life); }
 
   // ---------- each picture ----------
   function draw() {
     const g = G, t = S.t, P = S.P, {gl, A, Q} = g, w = where(t), l = lid(t, w), B = S.col, C = B.map((v, i) => mix(v, [1, .93, 1][i], .52)), D = B.map((v, i) => mix(v, [.02, 0, .10][i], .62)), lin = c => c.map(v => v ** 2.2);
     const [bx, by, bw, bh] = P.box, open = at(t, T.pop, T.pop + .10) * (1 - at(t, S.end + T.shut - .08, S.end + T.shut)), ran = cl((t - S.flow0) / Math.max(.2, S.end - S.flow0));
-    const low = lowest(w.m), stand = mix(LFChemX.floor, LFChemX.lip, .80), liq = t < S.end ? Math.min(mix(stand, low[1], at(Math.abs(w.tipped), .1, .9)), low[1] + .01) - 1.15 * ran * ran : -9, lit = open * (1 - .85 * at(ran, .8, 1)) * (1 + 1.5 * Math.exp(-Math.max(0, t - T.pop) * 7));
+    const low = lowest(w.m), stand = mix(LFChemX.floor, LFChemX.lip, .80), lit = open * (1 - .85 * at(ran, .8, 1)) * (1 + 1.5 * Math.exp(-Math.max(0, t - T.pop) * 7));
+    const liq = t < S.flow0 ? mix(stand, low[1], io(at(t, T.tip, S.flow0))) : low[1] + HEAD * S.flow - .5 * at(t, S.end, S.end + .3) ** 2;      // (level whichever way it is tipped: it comes up to the lip, runs over it, and what is left sinks back)
     S.w = w; S.lip = [w.x + seen(low)[0] * w.s, w.y + seen(low)[1] * w.s];
     gl.viewport(0, 0, g.cv.width, g.cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.useProgram(A.p);
     gl.uniform2f(A.uView, bw, bh); gl.uniform2f(A.uE, Math.cos(EL), Math.sin(EL)); gl.uniform3f(A.uB, ...lin(B)); gl.uniform3f(A.uC, ...lin(C)); gl.uniform1f(A.uLip, LFChemX.lip); gl.uniform1f(A.uMouth, LFChemX.mouth); gl.uniform1f(A.uA1, w.a); gl.uniform1f(A.uTime, t); gl.uniform1f(A.uLit, lit); gl.uniform1f(A.uLiq, liq);
@@ -148,22 +152,22 @@ void main() { float k = vC.x;
     }
     // ---- the stream, and what flies about
     const v = [], add = (a, b, c, d) => { for (const q of [a, b, c, c, b, d]) v.push(...q); };
-    if (t > S.flow0 && t < S.end + S.drop) {
-      const n = 22, a0 = Math.max(0, t - S.end), a1 = Math.min(S.drop, t - S.flow0), [lx, ly] = S.lip, M = P.M, vx = (M.x - lx) / S.drop, vy = S.vy, f = S.flow, rows = []; let far = 0, was = null;
-      for (let i = 0; i <= n; i++) {
-        const a = mix(a0, a1, i / n), x = lx + vx * a, y = ly + vy * a + S.g * a * a / 2, dx = vx, dy = vy + S.g * a, d = Math.hypot(dx, dy), k = a / S.drop; if (was) far += Math.hypot(x - was[0], y - was[1]); was = [x, y];
-        const first = t - S.flow0 < S.drop, tip = Math.min(a0 > 0 ? Math.sqrt(i / n * 5) : 1, first ? Math.sqrt((1 - i / n) * 4) : 1), h = mix(w.s * .27, M.r * .50, Math.pow(k, .55)) * f * (1 + .10 * Math.sin(a * 90 - t * 46) * k) * Math.min(1, tip);      // (round at its head till it lands, and at its tail once it has left the lip)
-        rows.push([-dy / d * -h, dx / d * -h, x, y, far, h]);
+    const j = S.j; if (j) {
+      const J = U.ranktube.jet, M = P.M, r = M.r, a0 = Math.max(-.014, j.t - j.D), a1 = Math.min(j.t, J.age(j, .07)), n = 40, rows = [], px = a => [M.x + J.x(j, a) * r, M.y + J.y(j, a) * r];       // (from just inside the barrel down into the flask's mouth: from there the glass shows it)
+      if (a1 > a0) for (let i = 0; i <= n; i++) {
+        const a = mix(a0, a1, .5 - .5 * Math.cos(Math.PI * i / n)), [x, y] = px(a), [x1, y1] = px(a + .002), d = Math.hypot(x1 - x, y1 - y) || 1, h = J.half(j, a) * r, up = -h * .55 * Math.exp(-((Math.max(a, 0) / .05) ** 2));     // (over the lip it lies on it, not round it)
+        rows.push([(y1 - y) / d * h, -(x1 - x) / d * h, x, y + up, j.t - a, h, (a < 0 ? 1 - a / -.014 : 1) * (1 - at((y - M.y) / r, -.01, .06))]);
       }
-      for (let i = 0; i < n; i++) { const [p, q] = [rows[i], rows[i + 1]], pt = (r, s) => [r[2] - bx - r[0] * s, r[3] - by - r[1] * s, -s, r[4], 0, w.a, 0, Math.max(.5, r[5])]; add(pt(p, -1), pt(p, 1), pt(q, -1), pt(q, 1)); }
+      for (let i = 0; i < rows.length - 1; i++) { const [p, q] = [rows[i], rows[i + 1]], pt = (o, s) => { const h = Math.max(.15, o[5]), k = (h + .7) / h; return [o[2] - bx - o[0] * s * k, o[3] - by - o[1] * s * k, -s * (h + .7), o[4], 0, w.a * o[6], 0, h]; }; add(pt(p, -1), pt(p, 1), pt(q, -1), pt(q, 1)); }
+      for (const [late, size] of U.ranktube.drips) { const a = j.t - j.D - late; if (a < 0) continue; const [x, y] = px(a), k = size * r, f = 1 - at((y - M.y) / r, -.02, .08), pt = (i, l) => [x - bx + i * k * 1.1, y - by + l * k * 1.4, i * 1.2, l * 1.2, 1, f * w.a, 0, k]; if (f > 0) add(pt(-1, -1), pt(1, -1), pt(-1, 1), pt(1, 1)); }
     }
-    for (const b of S.bits) { const a = b.a * Math.min(1, b.t / .03) * (b.k === 1 ? 1 - at(b.t, b.life * .8, b.life) : (1 - b.t / b.life) ** 1.3), z = b.k === 1 ? b.r * 1.25 : b.r, pt = (i, j) => [b.x - bx + i * z, b.y - by + j * z, i * z / b.r, j * z / b.r, b.k, a, b.z, b.r]; add(pt(-1, -1), pt(1, -1), pt(-1, 1), pt(1, 1)); }
+    for (const b of S.bits) { const a = b.a * Math.min(1, b.t / .03) * (1 - b.t / b.life) ** 1.3, z = b.r, pt = (i, j) => [b.x - bx + i * z, b.y - by + j * z, i, j, b.k, a, b.z, z]; add(pt(-1, -1), pt(1, -1), pt(-1, 1), pt(1, 1)); }
     if (v.length) {
       gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(Q.p); for (let i = 2; i < 4; i++) gl.disableVertexAttribArray(i);
       gl.bindBuffer(gl.ARRAY_BUFFER, g.quads); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16);
       gl.uniform2f(Q.uView, bw, bh); gl.uniform3f(Q.uA, ...D); gl.uniform3f(Q.uB, ...B); gl.uniform3f(Q.uC, ...C); gl.uniform1f(Q.uTime, t); gl.uniform1f(Q.uPx, 1 / S.px); gl.drawArrays(gl.TRIANGLES, 0, v.length / 8);
     }
-    S.n.style.transform = `translate3d(${(w.x + 16 * w.q).toFixed(1)}px,${(w.y + (TALL / 2 * mix(1, .74, w.q) + .16) * w.s).toFixed(1)}px,0) translate(-50%,0) scale(${mix(1, .62, io(at(t, T.fly, T.there))).toFixed(3)})`; S.n.style.opacity = (at(t, .18, .34) * (1 - at(t, S.end - .05, S.end + .25))).toFixed(3); S.frames++;
+    S.n.style.transform = `translate3d(${(w.x + 16 * w.q).toFixed(1)}px,${(w.y + (TALL / 2 * mix(1, .74, w.q) + .16) * w.s).toFixed(1)}px,0) translate(-50%,0) scale(${mix(1, .62, io(at(t, T.fly, T.there))).toFixed(3)})`; S.n.style.opacity = (at(t, .18, .34) * (1 - at(t, S.end - .12, S.end + .06))).toFixed(3); S.frames++;
   }
 
   // ---------- what happens when ----------
@@ -175,16 +179,22 @@ void main() { float k = vC.x;
     cue('cap', T.cap, () => { F.lid(true); H.sfx('cxCap'); });
     cue('pop', T.pop, () => { const w = where(t), q = seen(turn(w.m, [0, 0, LFChemX.lip])); vapour(w.x + q[0] * w.s, w.y + q[1] * w.s, w.s); H.sfx('cxPop'); H.buzz(18); });
     cue('flow', S.flow0, () => { H.sfx('cxPour', S.end - S.flow0); H.rumble(Math.round((S.end - S.flow0) * 1000)); });
-    cue('land', S.flow0 + S.drop, () => { F.pour(S.ms); F.stream(1); S.run = true; });                    // it reaches the flask: from here it fills
-    cue('dry', S.end, () => drops(3, S.lip[0], S.lip[1], 26, 10));
-    cue('last', S.end + S.drop, () => F.stream(0));
+    S.flow = io(at(t, S.flow0, S.flow0 + .20)) * (1 - .62 * io(at(t, S.end - .46, S.end))) * (1 - io(at(t, S.end, S.end + .10))) * (1 + .05 * Math.sin(t * 13) + .03 * Math.sin(t * 29));       // how much runs over the lip
+    S.j = t > S.flow0 && t < S.end + .8 ? jet(t) : null; if (S.j || S.run) F.stream(S.j);
+    cue('land', S.flow0 + S.drop, () => { F.pour(S.ms); S.run = true; });                                 // it reaches what is in the flask: from here it rises
     cue('pass', S.end + T.gone - .36, () => { if (U.passfill) U.passfill.go({x: S.w.x, y: S.w.y}); });
     cue('shut', S.end + .42, () => F.lid(false)); cue('lid', S.end + T.shut, () => { H.sfx('cxShut'); H.buzz(12); });
-    S.flow = io(at(t, S.flow0, S.flow0 + .22)) * (1 - .55 * io(at(t, S.end - .30, S.end))) * (1 + .05 * Math.sin(t * 27)); const q = F.color(); if (q && S.run) S.col = q;       // (past a clearance the flask starts again in the next one's colour, and so does this)
-    if (S.run && t < S.end + S.drop && Math.random() < dt * 34) drops(1, P.M.x + rnd(-.5, .5) * P.M.r, P.M.y - 1, 70, 190);
-    if (S.run) { const k = cl((t - S.flow0 - S.drop) / (S.ms / 1000)), v = Math.round(mix(due.from, due.to, k)); if (v !== S.num) { S.num = v; U.hub.count(v); U.setText(S.n, '+' + U.fmt(due.to - v)); } }
+    const q = F.color(); if (q && S.run) S.col = q;       // (past a clearance the flask starts again in the next one's colour, and so does this)
+    if (S.run) { const k = cl((t - S.flow0 - S.drop) / (S.ms / 1000)), v = Math.round(mix(due.from, due.to, k)); if (v !== S.num) { S.num = v; U.ranktube.amount(v); } }
+    if (t > S.flow0) U.setText(S.n, '+' + U.fmt(Math.round(mix(due.to - due.from, 0, cl((t - S.flow0) / (S.ms / 1000))))));                  // (what is still in the barrel; the showcase counts what has landed)
     fly(dt);
   }
+  // the stream as it runs now (js/ui/ranktube.js: jet), in the flask's radii from its mouth: off the barrel's lip in a bow, and by the flask's mouth all but straight down
+  function jet(t) {
+    const {M, lip} = S.P, m = t < S.end ? S.mouth = lipAt(t) : S.mouth, x = (m[0] - M.x) / M.r, y = (m[1] - M.y) / M.r, j = {x, y, v: 2.5, g: 100, c: 1, V: 0, w: .34, t: t - S.flow0, D: S.end - S.flow0}, a = U.ranktube.jet.age(j, 0);
+    j.c = 1.55 / a; j.V = (x - .10) * j.c / (1 - Math.exp(-1.55)); return j;
+  }
+  const lipAt = t => { const w = where(t), q = seen(lowest(w.m)); return [w.x + q[0] * w.s, w.y + q[1] * w.s]; };     // where its lip is
   function frame(now) {
     if (!S) return; S.raf = requestAnimationFrame(frame); if (document.hidden) { S.last = now; return; }
     const dt = Math.min(.05, Math.max(0, (now - S.last) / 1000)); S.last = now; if (!fits()) return stop(!S.run); step(dt); if (S.t > S.end + T.gone) return stop(); draw();
@@ -192,7 +202,7 @@ void main() { float k = vC.x;
   const home = () => U.H.scr === 'home' && !U.$('shell').hidden && !document.getElementById('mm');
   const fits = () => performance.now() >= held && home() && U.$('pgHome').classList.contains('on') && !U.busy() && !(U.exhibits && U.exhibits.on) && !(U.station && U.station.busy);   // Home is yours, with nothing over it, and not only passed through (held: FIGHT AGAIN)
   function stop(keep) {                                                // done, or called off: the flask is where you are, and everything goes back. keep: it had not begun to pour, so all of it waits
-    const s = S, F = U.ranktube; S = null; if (!keep) due = null; if (s) { cancelAnimationFrame(s.raf); s.n.remove(); } if (F.stream) { F.stream(0); F.lid(false); } letGo(); U.hub.count(keep ? due.from : null); if (!keep) passes(after); else if (home()) return go(); F.refresh();
+    const s = S, F = U.ranktube; S = null; if (!keep) due = null; if (s) { cancelAnimationFrame(s.raf); s.n.remove(); } if (F.stream) { F.stream(0); F.lid(false); } letGo(); U.ranktube.amount(keep ? due.from : null); if (!keep) passes(after); else if (home()) return go(); F.refresh();
   }
   const after = () => { if (home() && U.$('pgHome').classList.contains('on') && !U.busy()) U.afterMatch(U.openLeft); };      // (a new clearance is granted once it is full)
   const passes = f => U.passfill ? U.passfill.go(null, f) : f();      // the same Chemical X goes into the Bad Pass, as the barrel leaves (js/ui/passfill.js)
@@ -201,8 +211,8 @@ void main() { float k = vC.x;
     const P = place(); if (!P) return stop(); const pg = U.$('pgHome'), cv = G.cv, [x, y, w, h] = P.box, px = Math.min(devicePixelRatio || 1, 2), r = pg.getBoundingClientRect();
     cv.width = Math.round(w * px); cv.height = Math.round(h * px); Object.assign(cv.style, {left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px'});
     const n = U.el(`<b class="pour-n" aria-hidden="true">+${U.fmt(due.to - due.from)}</b>`), col = rgb(LFLabs.of(due.from).liquid); pg.append(cv, n); n.style.setProperty('--liq', LFLabs.of(due.from).liquid);
-    const fall = P.M.r * 1.5, g = 2300, vy = 60, drop = (-vy + Math.sqrt(vy * vy + 2 * g * fall)) / g, ms = U.ranktube.takes(due);     // ms: how long the flask takes to rise
-    S = {P, px, n, col, t: 0, ms, g, vy, drop, flow0: T.flow, end: T.flow + ms / 1000, flow: 0, bits: [], did: {}, off: [r.left, r.top], spark: ['#ffffff', LFLabs.of(due.from).liquid, '#e9f4ff'], frames: 0, num: due.from, run: false, last: performance.now(), raf: 0};
+    const J = U.ranktube.jet, drop = J.age({y: -FALL, v: 2.5, g: 100}, U.ranktube.depth()), ms = U.ranktube.takes(due);     // ms: how long the flask takes to rise
+    S = {P, px, n, col, t: 0, ms, drop, j: null, mouth: P.lip, flow0: T.flow, end: T.flow + ms / 1000, flow: 0, bits: [], did: {}, off: [r.left, r.top], spark: ['#ffffff', LFLabs.of(due.from).liquid, '#e9f4ff'], frames: 0, num: due.from, run: false, last: performance.now(), raf: 0};
     S.raf = requestAnimationFrame(frame);
   }
   // The flask hangs there: once nothing is over Home, it starts. Not within a few seconds (something else came up): the flask just rises. Off to a match: it all waits
@@ -214,10 +224,10 @@ void main() { float k = vC.x;
     }; wait();
   }
   function add(rec) {                                                  // (its own net: three matches in a row are one pour)
-    if (U.passfill) U.passfill.add(rec); const a = due ? due.from : rec.rp.before; due = {from: a, get to() { return CX(); }}; const up = due.to > due.from && !U.reduce() && tries < 2; U.hub.count(up ? due.from : null);   // (its picture is made back on Home, not now: the results and the film are when a phone is shortest of memory)
+    if (U.passfill) U.passfill.add(rec); const a = due ? due.from : rec.rp.before; due = {from: a, get to() { return CX(); }}; const up = due.to > due.from && !U.reduce() && tries < 2; U.ranktube.amount(up ? due.from : null);   // (its picture is made back on Home, not now: the results and the film are when a phone is shortest of memory)
   }
   function drop() { if (due && !S && due.to <= due.from && home() && performance.now() >= held) due = null; }   // Home showed the flask go down: that is seen, and the next win pours all it gives (not while Home is only passed through)
   return {add, go, stop, drop, load, fits, hold(ms) { held = performance.now() + ms; }, get due() { return due && due.to > due.from && !U.reduce() ? due : null; }, get on() { return !!S; },
     // for the tests: a moment of it, drawn and standing still
-    at(t) { if (!S) return null; cancelAnimationFrame(S.raf); while (S.t < t - 1e-6) step(Math.min(1 / 60, t - S.t)); draw(); return {t: S.t, end: S.end, lip: S.lip, mouth: S.P.M, box: S.P.box, w: {x: S.w.x, y: S.w.y, s: S.w.s, q: S.w.q}, text: S.n.textContent}; }, state: () => S && {t: S.t, end: S.end, flow0: S.flow0, frames: S.frames, did: Object.keys(S.did), box: S.P.box, mouth: S.P.M, num: S.num}, T};
+    at(t) { if (!S) return null; cancelAnimationFrame(S.raf); while (S.t < t - 1e-6) step(Math.min(1 / 60, t - S.t)); draw(); return {t: S.t, end: S.end, lip: S.lip, mouth: S.P.M, box: S.P.box, w: {x: S.w.x, y: S.w.y, s: S.w.s, q: S.w.q}, text: S.n.textContent, j: S.j && {...S.j}}; }, state: () => S && {t: S.t, end: S.end, flow0: S.flow0, frames: S.frames, did: Object.keys(S.did), box: S.P.box, mouth: S.P.M, num: S.num}, T};
 })());

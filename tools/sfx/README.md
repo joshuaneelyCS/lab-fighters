@@ -1,11 +1,13 @@
 # ElevenLabs sounds for the moments that had a code-made beep
 
-Sounds for the owner to review. **None of them is in the game until the owner has picked it.**
+**None of these is in the game until the owner has said yes to it.** 55 are, since 18 December 2026 (`js/sounds.js`); 10 were turned down and made again; the menus' and the victory films' are still to be picked.
 
 | File | What it does |
 |---|---|
 | `sounds.mjs` | the list: 113 moments, when each plays, the hook it belongs to, and what ElevenLabs is asked for |
 | `make.mjs` | makes them: asks, trims, sets an even loudness, ranks the takes and puts the best in `ready/` |
+| `picks.mjs` | what the owner said: which are in the game, and which moments are to stay silent |
+| `embed.mjs` | puts the ones they said yes to in the game: `js/sounds.js` |
 | `listen.swift` | Apple's sound classifier, on this Mac; `make.mjs` ranks with it. Nobody has heard a take until the owner does |
 | `films.mjs` | the four victory films with the new sounds laid on their cues (headless) |
 | `page.mjs`, `page.html` | the owner's listening page, as a folder to put up as a **private** artifact |
@@ -20,14 +22,22 @@ Everything lands in `source_assets/sounds/elevenlabs/`, never in git. From a scr
 
 ## After the owner has picked
 
-Each pick is a document in the page's database, `picks/<sound id>`: `pick` is `a`, `b`, `all` (a set of variations) or `redo`, with a `note`, and `takes` names the files it was about.
+Each pick is a document in the page's database, `picks/<sound id>`: `pick` is `a`, `b`, `c`, `all` (a set of variations), `redo` or, for one already in the game, `out`, with a `note`, and `takes` names the files it was about. They may also just tell Claude.
 
-1. **Redo:** change the sound's words in `sounds.mjs` from the note, make it again, build the page and put up the files that changed.
-2. **Picked:** put `ready/<id>-<pick>.wav` in the game.
-   - Cards, matches and menus: `tools/sound_embed.py`, then the name in `SFXREC` in `index.html`. One hook often serves several moments (`glass`, `splash`, `fizz`): give each its own name first.
-   - Versus and results: `LFPresent.SOUNDS` in `js/present.js`. Victory films: `LFCine.sound(name, file)` in `js/cine.js`.
+1. **Redo:** in `sounds.mjs`, give the sound `round: 2` (one more than it had), `takes: 3`, and `ways`: three different ideas of it. `ban` is what must not be heard in it. Their taste so far: horns, jingles, chimes and comic sounds are cheesy; the new card's burst, a boom and then a glitter of sparks, is the favourite.
+2. **Yes:** add it to `MATCH` or `REST` in `picks.mjs` (and the take to `TAKE`, if not the first), then
+
+   ```bash
+   node tools/sfx/embed.mjs
+   ```
+
+   - It plays wherever the game says `sfx('<its id>')`, or an older name listed in `SFXREC` in `index.html`. `SFXHOW` there says how: pitch, loudness, cut to a length. One name, one moment: a moment with no sound keeps a name with none.
+   - `MATCH` sounds are unpacked as a match starts, the others the first time they are wanted. Keep it so: the iPhone's web view is short of memory.
+   - The victory films still make their own sounds: `LFCine.sound(name, f)` in `js/cine.js`.
    - `tLoud` in `list.json` is when a sound's loudest moment comes, in seconds. Time the animation to it.
-3. Tick it off in `SOUNDS_TO_MAKE.md`.
+   - Raise `js/sounds.js?v=` in `index.html`, and run `tests/picked-sounds.test.mjs`.
+3. **No, or out:** into `NO` in `picks.mjs`, and embed again.
+4. Tick it off in `SOUNDS_TO_MAKE.md`, build the page again and put up what changed.
 
 ## The licence
 
