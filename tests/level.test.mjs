@@ -78,7 +78,7 @@ async function labUpgrade(page, k) {
   check('levels: 20 RP for level 2, 60 for 3, 120 for 4', JSON.stringify(r.lv) === '[1,1,2,2,3,3,4]', r.lv);
   check('health: 250 at level 1, +15 a level', JSON.stringify(r.hp) === '[250,265,280,355]', r.hp);
   check('an upgrade earns more RP the higher the level it reaches, with no end to it', JSON.stringify(r.up) === '[10,20,30,40,50,60,70,80]', r.up);
-  check('and costs more coins, with no end to it', JSON.stringify(r.coins) === '[50,100,200,350,550,800,1100,1450]', r.coins);
+  check('and costs more coins, with no end to it', JSON.stringify(r.coins) === '[50,100,200,350,550,775,1025,1300]', r.coins);
   check('a card at level 4 is worth 60 RP, at level 2 10, at level 1 nothing', r.cards === 70, r.cards);
   check('past the table, each level needs 50 more RP', JSON.stringify(r.past) === '[300,350,400]', r.past);
   check('the top level stops the climb', r.top.level === 30 && r.top.max && r.top.k === 1 && r.maxHp === 685, r.top);
@@ -94,7 +94,7 @@ async function labUpgrade(page, k) {
   check('cards have no top level: past 4 each level adds what the last one did, and every one adds something', JSON.stringify(up.star) === '[66,72,78,114]' && up.wall === 310 && up.grows, up);
   check('...a size stops growing before it fills the arena', JSON.stringify(up.sizes) === '[[98,120,120],[54,70,70],[14,16,16]]', up.sizes);
   check('...a crawler still matches a star of its level, and a mirror still stands one', up.even && up.stands, up);
-  check('a level 20 player at clearance 2 meets bots of clearance 2: levels 5 to 9, cards to match', up.bot.every(([l, s]) => l >= 5 && l <= 9 && s <= 9), up.bot.slice(0, 5));
+  check('a level 20 player at clearance 2 meets bots of clearance 2: levels 7 to 11, cards to match', up.bot.every(([l, s]) => l >= 7 && l <= 11 && s <= 11), up.bot.slice(0, 5));
   const fresh = await page.evaluate(() => ({ xp: LFProgress.pro.xp, lv: LFProgress.level().level, max: LF.G.p.max, hp: LF.G.p.hp }));
   check('a new player: 0 RP, level 1, 250 health', fresh.xp === 0 && fresh.lv === 1 && fresh.max === 250 && fresh.hp === 250, fresh);
   check('no page errors (rules)', errors.length === 0, errors.join(' | '));

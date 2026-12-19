@@ -53,9 +53,9 @@ window.LF_CONFIG = (() => {
   // what Platinum Credits buy), is for a level 1 player: it grows with your level (player.payPerLevel), as upgrades do.
   const coins = {tutorial: 100, win: 30, loss: 10, draw: 15, promotion: 150};
   // credits for a card's way from level n to n+1 (index 0: 1→2); an upgrade that gives several levels costs all of theirs (a Prime's 7 to 12:
-  // 1100 + 1450 + 1850 + 2300 + 2800). Cards have no top level: past the end of the list the price goes on climbing as it was, each rise
-  // upgradeCoinsStep bigger than the one before (800, 1100, 1450...).
-  const upgradeCoins = [50, 100, 200, 350, 550], upgradeCoinsStep = 50;
+  // 1025 + 1300 + 1600 + 1925 + 2275). Cards have no top level: past the end of the list the price goes on climbing as it was, each rise
+  // upgradeCoinsStep bigger than the one before (775, 1025, 1300...).
+  const upgradeCoins = [50, 100, 200, 350, 550], upgradeCoinsStep = 25;
   const upgradeCoinsInTraining = true;                       // training's upgrades cost coins too: each training chest holds coins to pay for them
 
   // ---------- your level: Research Points (RP on screen, pro.xp in the save) from upgrading cards, and the health it gives you ----------
@@ -68,8 +68,8 @@ window.LF_CONFIG = (() => {
     levelXp: [20, 40, 60, 80, 100, 130, 160, 200, 250, 300], // RP from level n to n+1 (index 0: 1→2); past the end, each level needs
     levelXpStep: 50,                                         // this much more than the one before
     maxLevel: 30,
-    payPerLevel: 0.75,                                       // every reward's credits grow by this much of themselves a level (level 11: 8.5 times, level 30: 22.75
-                                                             // times), so that they keep up with the upgrades: tools/progress-sim.mjs shows how long they hold you back
+    payPerLevel: 1,                                          // every reward's credits grow by this much of themselves a level: at 1, they are as many times the number
+                                                             // written here as your level is, so that they keep up with the upgrades (tools/progress-sim.mjs shows how long they hold you back)
     costPerLevel: 0.3,                                       // and what the shop asks in credits for atoms and cards grows by this much: slower than you earn, so they get
                                                              // easier to afford, but never next to free
     hp: 250, hpPerLevel: 15,                                 // health at level 1, and how much each level adds (the owner, 2026-12-16: a little more than 10, matches were over too quickly)
@@ -218,10 +218,10 @@ window.LF_CONFIG = (() => {
                               // details, a hold, the cut into the arena); a tap goes straight in
     // a bot's level, by its own clearance (never by yours: the owner, 2026-12-17): [as the clearance opens, as the next one does]. It
     // climbs from one to the other with the bot's Chemical X, give or take botLevelVary (picked at random), and never leaves the
-    // two. In the last clearance it gets to the second number at botLevelTop of Chemical X. They are a little under what a player who wins about half the
-    // time, claims every reward and spends every credit has by then (tools/progress-sim.mjs): run it again when the rewards or the prices
+    // two. In the last clearance it gets to the second number at botLevelTop of Chemical X. They are between what players who win 55% and 62% of the
+    // time, claim every reward and spend every credit have by then (tools/progress-sim.mjs): run it again when the rewards or the prices
     // change. A bot's cards have the upgrades that level takes (LFLevel.botCards).
-    botLevels: {1: [1, 5], 2: [5, 9], 3: [9, 12], 4: [12, 14], 5: [14, 16], 6: [16, 17], 7: [17, 19], 8: [19, 20], 9: [20, 22], 10: [22, 24]}, botLevelTop: 7200, botLevelVary: [-1, 0, 0, 1],
+    botLevels: {1: [1, 7], 2: [7, 11], 3: [11, 14], 4: [14, 17], 5: [17, 19], 6: [19, 21], 7: [21, 23], 8: [23, 25], 9: [25, 27], 10: [27, 29]}, botLevelTop: 7200, botLevelVary: [-1, 0, 0, 1],
     // the chance an opponent brings each card beyond the Salt Ninja Star and the Silica Wall, by clearance (of those your clearance has opened, or you have)
     extras: {1: 0.45, 2: 0.6, 3: 0.75, 4: 0.85, 5: 0.95}   // (past the last one here: the same)
   };

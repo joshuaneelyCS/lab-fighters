@@ -37,8 +37,8 @@ check('a Prime arrives with the strength of level 7, and a size at the almanac\'
 
 // ---------- 2. credits ----------
 const xpAt = lv => { let x = 0; for (let l = 1; l < lv; l++) x += L.need(l); return x; }, pay = (n, lv) => L.credits(n, xpAt(lv));
-check('credits grow with your level: as written at level 1, 22.75 times at level 30', pay(100, 1) === 100 && pay(100, 11) === 850 && pay(100, 30) === 2280 && pay(0, 30) === 0, [1, 11, 30].map(l => pay(100, l)));
-check('a briefcase holds about a thousand at level 30, a crate about ten', pay(C.cases.small.coins[0], 30) >= 900 && pay(C.cases.advanced.coins[1], 30) >= 10000, [pay(C.cases.small.coins[0], 30), pay(C.cases.advanced.coins[1], 30)]);
+check('credits grow with your level: as written at level 1, 30 times at level 30', pay(100, 1) === 100 && pay(100, 11) === 1100 && pay(100, 30) === 3000 && pay(0, 30) === 0, [1, 11, 30].map(l => pay(100, l)));
+check('a briefcase holds well over a thousand at level 30, a crate over ten', pay(C.cases.small.coins[0], 30) >= 1200 && pay(C.cases.advanced.coins[1], 30) >= 10000, [pay(C.cases.small.coins[0], 30), pay(C.cases.advanced.coins[1], 30)]);
 check('the shop\'s prices in credits grow too, but more slowly', L.price(40, 0) === 40 && L.price(100, xpAt(11)) === 400 && [2, 5, 10, 20, 30].every(l => L.price(1000, xpAt(l)) < pay(1000, l) && L.price(1000, xpAt(l)) > L.price(1000, xpAt(l - 1))));
 
 // ---------- 3. cases ----------

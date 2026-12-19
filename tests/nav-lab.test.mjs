@@ -315,7 +315,7 @@ if (want(3)) {
   let pan = await panelInfo(t.page);
   check('the panel fits on one screen above the bar: nothing in it scrolls', pan.dp.t >= 0 && pan.box.b <= pan.nav.t + 0.5 && pan.boxOver <= 0 && pan.over.every(o => o <= 0) && pan.clones === 0 && !pan.artHidden, pan);
   check('the construct stands over the panel\'s top edge, centred', pan.hero.t < pan.box.t && pan.hero.b > pan.box.t && Math.abs(pan.hero.l + pan.hero.w / 2 - (pan.box.l + pan.box.w / 2)) < 2, { hero: pan.hero, box: pan.box });
-  check('top left: the card in a gold hexagon, with no cooldown drop on it', pan.art.l - pan.box.l < 30 && pan.art.t - pan.box.t < 40 && !pan.drop && /247, 201, 72/.test(pan.gold), pan);
+  check('top left: the card in a hexagon of its rarity\'s colour (a Standard\'s white), with no cooldown drop on it', pan.art.l - pan.box.l < 30 && pan.art.t - pan.box.t < 40 && !pan.drop && /243, 246, 255|color\(srgb 0\.95\d* 0\.96\d* 1/.test(pan.gold), pan);
   check('under the card: its copies toward the next level, 3/10 and still blue', pan.bar && pan.bar.t === '3/10' && !pan.bar.ready && !pan.bar.arrow && /^30(\.0)?%$/.test(pan.bar.w) && pan.bar.r.t >= pan.art.b - 1 && Math.abs(pan.bar.r.l + pan.bar.r.w / 2 - (pan.art.l + pan.art.w / 2)) < 3, pan.bar);
   check('top right: the big name, "Level 3" under it, then Rarity and Type side by side', pan.name === 'Salt Ninja Star' && pan.nameR.l > pan.art.r && pan.lv === 'Level 3' && pan.lvR.t >= pan.nameR.b - 2 && JSON.stringify(pan.chips) === '["RARITY Standard","TYPE Projectile"]' && Math.abs(pan.chipR[0].t - pan.chipR[1].t) < 1 && pan.chipR[0].r <= pan.chipR[1].l && pan.chipR[0].t >= pan.lvR.b - 1, pan);
   check('a red ✕ at the panel\'s top right', pan.x.r > pan.box.r - 20 && pan.x.t < pan.box.t + 10 && /224, 40, 58/.test(pan.xBg), pan.x);
@@ -361,15 +361,17 @@ if (want(3)) {
   const cl2 = await E(t.page, () => ({ hidden: document.getElementById('dpWrap').hidden, lifted: document.querySelectorAll('.hcell.lifted').length }));
   check('closing flies the card back into the honeycomb, now Lv 4 with no Max bar', cl.closing === 'closing' && cl.clone === 1 && cl2.hidden && cl2.lifted === 0 && sp.lv === 'Lv 4' && !/max/.test(sp.cls) && sp.t === '10/20' && sp.atoms.length === 0, { cl, cl2, sp });
 
-  // atoms are shared: upgrading the Rubber Hand spends Hydrogen, and the crawler's copies shrink with it
+  // atoms are shared: upgrading the Rubber Hand spends Hydrogen, and the crawler's copies shrink with it. A Variant: ten cards for the first
+  // upgrade, three levels at once, and six recipes of atoms (30 C, 48 H) for each card that is missing
+  await E(t.page, () => { LF.ob.cards.hand = 9; LF.ob.mats.C = 34; LF.ob.mats.H = 56; LF.openBuild(); });
   await tap(t, '.hcell[data-k="hand"] .hex'); await sleep(450);
   pan = await panelInfo(t.page);
   check('the Ninja Star stands smaller over the panel than the others', starH < pan.hero.h * 0.75, { starH, handH: pan.hero.h });
-  check('the hand: 2/2 (14 C and 24 H, less the bomb blueprint\'s 4 C and 6 H, make 2), Upgrade 50', pan.bar.t === '2/2' && pan.bar.ready && pan.up.t === 'Upgrade 50' && pan.up.ready, pan);
+  check('the hand: 10/10 (nine cards, and one of 34 C and 56 H, less the bomb blueprint\'s 4 C and 6 H), Upgrade 1,100 for its three levels', pan.lv === 'Level 3' && pan.bar.t === '10/10' && pan.bar.ready && pan.up.t === 'Upgrade 1,100' && pan.up.ready && /Level 6 is ready/.test(pan.foot), pan);
   await tap(t, '#dpUp'); await sleep(300);
   await tap(t, '#dpX'); await sleep(450);
   const cr = await cardOf(t.page, 'crawler'), hd = await E(t.page, () => ({ lv: LF.ob.lvl.hand, C: LF.ob.mats.C, H: LF.ob.mats.H }));
-  check('after the hand\'s upgrade (10 C, 16 H) the crawler\'s atoms make 2 of the 4 copies: its upgrade arrow goes', hd.lv === 2 && hd.C === 4 && hd.H === 8 && cr.t === '2/4' && !cr.arrow && !/ready/.test(cr.cls), { hd, cr });
+  check('after the hand\'s upgrade (9 cards, 30 C, 48 H) the crawler\'s atoms make 2 of the 4 copies: its upgrade arrow goes', hd.lv === 6 && hd.C === 4 && hd.H === 8 && cr.t === '2/4' && !cr.arrow && !/ready/.test(cr.cls), { hd, cr });
 
   // blueprint → manufactured
   await tap(t, '.hcell[data-k="ball"] .hex'); await sleep(450);
