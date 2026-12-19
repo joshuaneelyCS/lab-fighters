@@ -20,7 +20,7 @@ window.LFDaily = (() => {
   function claim(pro, inv, labN, now) {                      // {reward, i, got, case}, or null when today's is already open
     if (!ready(pro, now)) return null;
     const r = rec(pro), i = at(pro), rw = C().gifts[i], I = LFInventory, out = {reward: rw, i};
-    if (rw.coins || rw.bucks) out.got = {coins: rw.coins || 0, bucks: rw.bucks || 0, mats: {}, bp: []};
+    if (rw.coins || rw.bucks) out.got = {coins: LFLevel.credits(rw.coins, pro.xp), bucks: rw.bucks || 0, mats: {}, bp: []};
     else if (rw.bundle) out.got = {coins: 0, mats: I.rollElements(LF_CONFIG.bundles[rw.bundle] || LF_CONFIG.bundles.elements, inv, labN, I.rng(pro.id + ':day' + r.n)), bp: []};
     else if (rw.case) out.case = LFRewards.addCase(pro, rw.case, 'daily');
     if (out.got) I.grant(pro, inv, out.got);

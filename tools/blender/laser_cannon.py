@@ -150,7 +150,7 @@ def to_px(p):                                        # a world point to frame pi
 frames, muz = [], []
 for i in range(N):
     # frame i aims STEP * i degrees clockwise on screen from straight down; the barrel starts pointing at the camera (-Y),
-    # and turning the model by -a about Z turns it clockwise on screen (as the water bearer's frames)
+    # and turning the model by -a about Z turns it clockwise on screen (as the water bear's frames)
     a = math.radians(STEP * i)
     pivot.rotation_euler = (0, 0, -a)
     bpy.context.view_layer.update()

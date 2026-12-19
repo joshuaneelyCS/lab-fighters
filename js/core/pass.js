@@ -58,7 +58,7 @@ window.LFPass = (() => {
     const rw = reward(lane, n), k = lane + n;
     if (!rw || stateOf(pro, lane, n) !== 'ready') return null;
     const I = LFInventory, out = {reward: rw, lane, n};
-    if (rw.coins || rw.bucks) out.got = {coins: rw.coins || 0, bucks: rw.bucks || 0, mats: {}, bp: []};
+    if (rw.coins || rw.bucks) out.got = {coins: LFLevel.credits(rw.coins, pro.xp), bucks: rw.bucks || 0, mats: {}, bp: []};
     else if (rw.bundle) out.got = {coins: 0, mats: I.rollElements(LF_CONFIG.bundles[rw.bundle] || LF_CONFIG.bundles.elements, inv, labN, I.rng(pro.id + ':pass' + C().id + ':' + k)), bp: []};
     else if (rw.case) out.case = LFRewards.addCase(pro, rw.case, 'pass:' + k);
     else if (rw.skin) { out.skin = (LF_CONFIG.skins || []).find(s => s.id === rw.skin) || null; if (out.skin && !pro.skins.includes(rw.skin)) pro.skins.push(rw.skin); }

@@ -176,7 +176,7 @@ What you win from other players is **Chemical X** (a win is 30, `LF_CONFIG.ratin
 | 1 Foundation | 0 | Salt Ninja Star, Silica Wall, Acid Crawler (training gives them) |
 | 2 Chain Reaction | 300 | Rubber Hand, Bouncy Bomb |
 | 3 Ricochet | 700 | Lithium Battery, Laser Cannon, Mirror |
-| 4 High Voltage | 1200 | Water Bearer |
+| 4 High Voltage | 1200 | Water Bear |
 | 5 Quantum | 1800 | Croaker |
 | 6 Volatile | 2500 | none yet |
 | 7 Critical Mass | 3200 | none yet |
@@ -240,6 +240,31 @@ One gift a day. The present opens into a box over Home (not a page): nine gifts 
 - **Code**: `js/ui/daily.js`, `css/daily.css`. DEV > Bad Pass > "Next daily gift" skips the wait.
 - **Test**: `node tests/daily-gift.test.mjs [folder for pictures]`, and the rules in `node tests/core.test.mjs`.
 
+## Card levels and rarities
+
+Every construct has a rarity (the owner, 2026-12-18), and it decides the level the card starts at, how many levels an upgrade gives, and the colour of its frame:
+
+| Rarity | Starts at level | An upgrade gives | Frame | Worth | Constructs today |
+|---|---|---|---|---|---|
+| Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery |
+| Variant | 3 | 3 levels | green | 6 | Rubber Hand, Croaker |
+| Prime | 7 | 5 levels | yellow | 25 | Laser Cannon, Gravity 8 Ball |
+| Hyper | 10 | 10 levels | pink | 100 | none yet |
+| Secret | 10 | 10 levels | purple | 100 | Construct X, not out yet: its numbers are Hyper's until the owner decides |
+
+It is all one table, `LFBalance.RARITIES` in `js/balance.js`; each construct's own is its `rarity` in `CONSTRUCTS`. `js/core/rarity.js` turns the table into rules.
+
+- **A level is worth the same on any card.** So a Prime arrives as strong as level 7 makes it, and the almanac's numbers are level 1's. Only sizes, and how many things an 8 Ball can pull, count from the level the card starts at.
+- **What an upgrade takes** goes up every time (`need`: 2, 4, 10, 20... for a Standard card). `worth` is how many Standard cards one of that rarity stands for: a Variant's three levels take about a sixth of the cards that a Standard's same three levels would. Its credits and its RP are those of all the levels it gives, added up. Atoms stand in for missing cards, `worth` recipes for each.
+- **Cases give the rarities at those same rates**, so the rarities rise together: `LF_CONFIG.cases` says, for each case, how many of each rarity and how likely. Each case is a good deal better than the one before. A rarity you have nothing of yet is left out, and out of the odds too.
+- **Credits grow with your level.** Every reward's credits are the number in `js/config.js` times your level (`player.payPerLevel`, `LFLevel.credits`): a briefcase's 50 are 1,500 at level 30. What the Shop asks in credits grows too, by 30% a level (`player.costPerLevel`, `LFLevel.price`). Show and pay a reward through `LFProgress.pays`, a price through `LFProgress.price`.
+- **Tuning**: `node tools/progress-sim.mjs` plays the whole climb, 60 players from the end of training to the last clearance, and prints every rarity's level, the credits, and how often credits were what held an upgrade back. Run it when the cases, the prices or the constructs change, and set `matchmaking.botLevels` by it. `node tests/rarity.test.mjs` checks that they still rise together.
+- **Saves from before**: a card at a level its rarity doesn't have goes up to the next one it has. Nothing goes down.
+
+### Arranging the Lab
+
+Hold a construct in the Lab and it comes up under your finger. Carried over another space, the two change places, and letting go keeps it so. Locked ones and MORE SOON can be swapped with as well. A tap still opens the card, near the top or the bottom the list scrolls on by itself, and during training, while something is pointed at, nothing can be moved. The order is saved as `ob.comb` (a construct in each space, `null` for an empty one), and a construct that is new since then takes the first empty space (`combSlots` and `AR` in `index.html`, `tests/lab-order.test.mjs`).
+
 ## The Shop
 
 Open once training is done. From the top: the offer (the Large Case Bundle), the **Daily Deals**, the cases, atoms, credits, Platinum Credits, and the **Market**, locked until there is something to sell there: arenas, skins, dances, songs, backgrounds and arena props.
@@ -247,10 +272,10 @@ Open once training is done. From the top: the offer (the Large Case Bundle), the
 Everything stands on one dark concrete floor with a magenta light behind it, after the owner's floor and concept pictures (`source_assets/shop/floor`, not in git). There are no cards round things: each has its own shade and reflection, so it belongs to whatever floor is behind it, and its price is a key under it. The keys: **violet** costs credits, **pink** costs Platinum Credits, **lime** is free or real money, dark means claimed, locked or not now.
 
 - **Cards and atoms.** An upgrade takes a number of that construct's own cards, and credits. Atoms are wild cards: one whole recipe of a construct's atoms (an NaCl for the Salt Ninja Star) stands in for one of its cards, for any construct that uses them. Its own cards are always spent first, and atoms fill in what is missing (`js/core/inventory.js`). Training still crafts from blueprints.
-- **Cases cost Platinum Credits, never credits** (`pay: 'bucks'` in `LF_CONFIG.shop`; the bundles cost money). They give construct cards, some atoms and credits, sometimes a construct you don't have yet, and rarely Platinum Credits: `LF_CONFIG.cases` in `js/config.js`, rolled by `js/core/rewards.js`. All the numbers are first guesses.
-- **Tapping something shows its picture, how many of it, and its price**, nothing else: no name, no list (the owner, 2026-12-17). The X or a tap outside puts it away. What sells a case, here and on the Bad Pass, has a small **i** opposite the X: it shows the odds where the picture was (`U.odds` in `js/ui/common.js`, straight from `LF_CONFIG.cases`), because the App Store's rule 3.1.1 asks for them to be shown before a paid case is bought. Keep it on anything new that sells cases.
+- **Cases cost Platinum Credits, never credits** (`pay: 'bucks'` in `LF_CONFIG.shop`; the bundles cost money). They give construct cards by rarity, some atoms and credits, and rarely Platinum Credits: `LF_CONFIG.cases` in `js/config.js`, rolled by `js/core/rewards.js`. All the numbers are first guesses.
+- **Tapping something shows its picture, how many of it, and its price**, nothing else: no name, no list (the owner, 2026-12-17). The X or a tap outside puts it away. What sells a case, here and on the Bad Pass, has a small **i** opposite the X: it shows the odds where the picture was (`U.odds` in `js/ui/common.js`, from `LFRewards.caseOdds`: each rarity, the atoms, the credits at your level and the Platinum Credits, for the constructs you have), because the App Store's rule 3.1.1 asks for them to be shown before a paid case is bought. Keep it on anything new that sells cases.
 - **A case opens the moment it is bought**, with nothing asked and nothing kept for later (`U.openCases` in `js/ui/common.js`); the cases of a bundle open one after another. Any that are left (a parent approved the purchase later, or the app was closed between two) open by themselves the next time you are on a menu, all of a kind in one go (`U.openLeft`).
-- **Daily Deals**: six, new at midnight on the phone's own clock, each sold once. The first is free (a dot on the Shop's button says so); then cards for constructs you own, the last two at a lower price. Never a case. `LF_CONFIG.deals`, `js/core/deals.js`, saved as `pro.deals`.
+- **Daily Deals**: six, new at midnight on the phone's own clock, each sold once. The first is free (a dot on the Shop's button says so); then cards for constructs you own, as many as are worth 5 to 40 Standard ones, the last two at a lower price. Never a case. `LF_CONFIG.deals`, `js/core/deals.js`, saved as `pro.deals`.
 - **A Market picture**: `LF_CONFIG.market`, its picture `media/shop/p-<id>.webp`.
 - **Screen**: `js/ui/shop.js`, `css/shop.css` (its look is `.dusk`, on the page and on its sheets), on the bones it shares with the Social tab, `css/steel.css` (pages, keys, sheets). Those class names only count inside `.stl` (a page), `.shsh` (a sheet) or `.stx` (anything else made of it).
 - **Credits** are the owner's heavy rose gold bar (the code and the save call them `coins`). `tools/blender/credit_plate.py` makes the bar from the owner's model (its header says how) and renders the icon and the spin, which `tools/credit_embed.py` puts in the page; the Shop's and the Bad Pass's pictures use the same bar.
@@ -272,7 +297,7 @@ Everything stands on one dark concrete floor with a magenta light behind it, aft
 
 ## Opening a case
 
-The case stands on a platform in the lab at night, in 3D and lit: the briefcase (small), the toolbox (large) or the crate (advanced). It drops in, strains, and bursts open; then what it held comes up in beats: the credits, **every atom together**, each construct's cards with how far they take it to its next level, and last whatever is new or rare. A tap skips to the next beat. At the end everything stands together over Collect.
+The case stands on a platform in the lab at night, in 3D and lit: the briefcase (small), the toolbox (large) or the crate (advanced). It drops in, strains, and bursts open; then what it held comes up in beats: the credits, **every atom together**, each construct's cards with their rarity and how far they take it to its next level, the commonest first, and last whatever is rare (Prime and up) or new. A tap skips to the next beat. At the end everything stands together over Collect.
 
 ### Getting credits
 

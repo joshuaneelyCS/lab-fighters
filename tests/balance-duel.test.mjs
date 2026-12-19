@@ -4,6 +4,7 @@
 // Usage: node tests/balance-duel.test.mjs [ws url]   (PLAYWRIGHT_CORE / CHROME_SHELL as in the other tests)
 import { createRequire } from 'module';
 import { pathToFileURL, fileURLToPath } from 'url';
+import { levelOne } from './level-one.mjs';
 import path from 'path';
 import os from 'os';
 import { needServer } from './need-server.mjs';
@@ -22,6 +23,7 @@ const all = [];
 async function phone(name) {
   const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--use-angle=metal', '--enable-gpu'] }); all.push(browser);
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); context.setDefaultTimeout(SLOW);
+  await context.addInitScript(levelOne);
   await context.addInitScript(u => {
     localStorage.setItem('lf.online.url', u);
     const W0 = window.WebSocket; let last = 0;                // a real connection's trip: 60 ms, give or take 20

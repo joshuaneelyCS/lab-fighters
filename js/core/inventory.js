@@ -1,5 +1,5 @@
-// Inventory: putting rewards into what you own. inv is the game's inventory, {mats, spare, lvl, max, bp, own} (your atoms, your
-// spare cards of each construct, their levels and the top one, your blueprints and which constructs are yours), with
+// Inventory: putting rewards into what you own. inv is the game's inventory, {mats, spare, lvl, bp, own} (your atoms, your
+// spare cards of each construct, their levels, your blueprints and which constructs are yours), with
 // {cards, craft} (the card list and which cards can be made). Coins live on the progression record.
 // Nothing here saves: the caller saves the record and the inventory together, in one write.
 window.LFInventory = (() => {
@@ -27,12 +27,15 @@ window.LFInventory = (() => {
     }
     return out;
   }
-  // n cards of up to `kinds` different constructs: yours that still go up (the ones nearest the top a little less often). Never one you
-  // don't have: clearances open those. Every kind gets at least one. {} when there is nothing left to give cards for
-  function rollCards(n, kinds, inv, r) {
-    const out = {}, lv = k => (inv.lvl && inv.lvl[k]) || 1, pool = inv.craft.filter(k => inv.own[k] && lv(k) < (inv.max || 4)), pick = [];
+  // n cards of up to `kinds` different constructs, of one rarity (or of any: no rar): yours that still go up (the higher ones a little less
+  // often, so your cards rise together). Never one you don't have: clearances open those. Every kind gets at least one. {} when there is
+  // nothing to give cards for (you have none of that rarity yet)
+  const level = (inv, k) => (inv.lvl && inv.lvl[k]) || LFRarity.of(k).start;
+  const ups = (inv, rar) => inv.craft.filter(k => inv.own[k] && !LFRarity.top(k, level(inv, k)) && (!rar || LFBalance.of(k).rarity === rar));
+  function rollCards(n, kinds, inv, r, rar) {
+    const out = {}, pool = ups(inv, rar), pick = [];
     while (pool.length && pick.length < Math.min(kinds, n)) {
-      const w = pool.map(k => 1 / lv(k)), tot = w.reduce((a, b) => a + b, 0); let x = r() * tot, i = 0;
+      const w = pool.map(k => 1 / level(inv, k)), tot = w.reduce((a, b) => a + b, 0); let x = r() * tot, i = 0;
       while (i < pool.length - 1 && x >= w[i]) x -= w[i++];
       pick.push(pool.splice(i, 1)[0]);
     }
@@ -59,5 +62,5 @@ window.LFInventory = (() => {
   }
   const sum = o => Object.values(o || {}).reduce((a, b) => a + b, 0);
   const count = got => sum(got && got.mats), cardCount = got => sum(got && got.cards);
-  return {rng, between, labCards, labElements, rollElements, rollCards, open, grant, count, cardCount};
+  return {rng, between, labCards, labElements, rollElements, rollCards, ups, open, grant, count, cardCount};
 })();

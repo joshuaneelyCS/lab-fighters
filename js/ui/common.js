@@ -185,8 +185,8 @@ window.LFUI = (() => {
     if (reward.lab) return `<span class="rwic" style="color:${LFLabs.byN(reward.lab).tint}">${U.ic('lab')}</span>`;
     return `<span class="rwic cr">${U.ic('coin')}</span>`;
   };
-  // how many, the only number a reward needs beside its picture ('' for a case)
-  U.rwQty = r => r.coins ? U.fmt(r.coins) : r.bucks ? U.fmt(r.bucks) : r.bundle ? '×' + (LF_CONFIG.bundles[r.bundle] || LF_CONFIG.bundles.elements) : '';
+  // how many, the only number a reward needs beside its picture ('' for a case). Credits: what they come to at your level
+  U.rwQty = r => r.coins ? U.fmt(LFProgress.pays(r.coins)) : r.bucks ? U.fmt(r.bucks) : r.bundle ? '×' + (LF_CONFIG.bundles[r.bundle] || LF_CONFIG.bundles.elements) : '';
   U.matsLine = mats => Object.entries(mats || {}).filter(([, q]) => q > 0).map(([m, q]) => `${q} ${U.H.MATS[m] || m}`).join(', ');
   U.cash = s => U.esc(s).replace(/(&[#\w]+;)|[^\d.,\s]+/g, (m, e) => e || (/^[A-Za-z]*[$€]$/.test(m) ? m : `<u class="pc">${m}</u>`));   // a price as the App Store gives it: a sign the game's letters don't have (they have $ and €) is in plain letters
   // a glossy key's face (css/steel.css): its colour, what it says; and a price: in credits, in Platinum Credits
@@ -194,18 +194,21 @@ window.LFUI = (() => {
   U.price = (kind, n) => `${U.ic(kind === 'bucks' ? 'bucks' : 'coin', kind === 'bucks' ? 'bk' : 'cr')}<b>${U.fmt(n)}</b>`;
   U.cdi = (k, st) => `<span class="cdi">${st ? U.H.hexCard(k).replace(/st-\w+/, 'st-' + st) : U.H.hexCard(k)}</span>`;   // a construct's card, small
   // The small i on every pop-up that sells a case (the App Store asks for the odds of anything drawn at random to be shown before it is
-  // paid for): it puts what a case can hold, and how likely, where the picture is, and the picture back. Straight from LF_CONFIG.cases,
-  // which the cases themselves are drawn from. s: the sheet; host: what the odds take the place of; n: {tier: how many cases}
+  // paid for): it puts what a case can hold for you, and how likely, where the picture is, and the picture back. From LFRewards.caseOdds,
+  // the numbers the cases themselves are drawn from: the cards rarity by rarity (none you have no construct of yet), and the credits at your
+  // level. One kind of case: a tile for each thing; several kinds: a row for each thing, a column for each case.
+  // s: the sheet; host: what the odds take the place of; n: {tier: how many cases}
   U.odds = (s, host, n) => {
     const K = LF_CONFIG.cases, L = Object.keys(K).filter(t => n[t]); if (!L.length) return;
-    const pc = p => `${+(p * 100).toFixed(1)}%`, rows = L.length > 1, many = rows || n[L[0]] > 1;
-    const IN = [['cards', 'cards', U.cdi('spear', 'own')], ['elements', 'atoms', U.H.atile('Na')], ['coins', 'credits', U.ic('coin', 'cr')], ['bucks', LF_CONFIG.premium, U.ic('bucks', 'bk')]];
-    const of = (c, id) => id === 'bucks' ? c.bucks || {p: 0, n: [0, 0]} : {p: 1, n: c[id]};   // (cards, atoms and credits are in every case)
-    const cell = (t, [id, name]) => { const {p, n: [a, b]} = of(K[t], id); return `<span role="cell" data-in="${id}" aria-label="${pc(p)} chance of ${a} to ${b} ${name}"><b>${pc(p)}</b><small>${a}–${b}</small></span>`; };
-    const el = U.el(`<div class="od${rows ? ' rows' : ''}" role="table" aria-label="Case odds"><p>${many ? 'Odds per case' : 'Case odds'}</p>
-      <div class="od-r od-h" aria-hidden="true">${rows ? '<span></span>' : ''}${IN.map(i => `<span>${i[2]}</span>`).join('')}</div>
-      ${L.map(t => `<div class="od-r" role="row" data-case="${t}">${rows ? `<span role="rowheader" aria-label="${U.esc(K[t].name)}">${U.caseImg(t)}</span>` : ''}${IN.map(i => cell(t, i)).join('')}</div>`).join('')}</div>`);
-    const key = U.el('<button class="oi" type="button" aria-label="Case odds" aria-expanded="false"><b>i</b></button>'), flip = on => { host.classList.toggle('odds', on); key.setAttribute('aria-expanded', on); };
+    const O = Object.fromEntries(L.map(t => [t, LFRewards.caseOdds(t, LFProgress.inv(), LFProgress.pro.xp)])), R = LFBalance.RARITIES, pc = p => `${+(p * 100).toFixed(1)}%`, many = L.length > 1 || n[L[0]] > 1;
+    const IN = [...new Set(L.flatMap(t => O[t].map(o => o.id)))], say = id => R[id] ? `${R[id].name} cards` : {elements: 'atoms', coins: 'credits', bucks: LF_CONFIG.premium}[id];
+    const pic = id => R[id] ? `<em style="color:${R[id].col}">${R[id].name}</em>` : id === 'elements' ? U.H.atile('Na') : id === 'coins' ? U.ic('coin', 'cr') : U.ic('bucks', 'bk');
+    const brief = n => L.length > 1 && n >= 1000 ? +(n / 1000).toFixed(1) + 'K' : U.fmt(n);
+    const cell = (t, id, head = '') => { const o = O[t].find(x => x.id === id) || {p: 0, n: [0, 0]}, [a, b] = o.n.map(U.fmt), q = [...new Set(o.n.map(brief))].join('–'); return `<span role="cell" data-case="${t}" data-in="${id}" aria-label="${pc(o.p)} chance of ${a === b ? a : `${a} to ${b}`} ${say(id)}">${head}<b>${pc(o.p)}</b><small>${q}</small></span>`; };
+    const el = U.el(`<div class="od${L.length > 1 ? ' cols' : IN.length > 6 ? ' four' : ''}" role="table" aria-label="Case odds" style="--oc:${L.length > 1 ? L.length : IN.length === 4 ? 2 : IN.length > 6 ? 4 : 3}"><p>${many ? 'Odds per case' : 'Case odds'}</p>
+      ${L.length > 1 ? `<div class="od-r od-h" role="row"><span></span>${L.map(t => `<span role="columnheader" aria-label="${U.esc(K[t].name)}">${U.caseImg(t)}</span>`).join('')}</div>${IN.map(id => `<div class="od-r" role="row"><span class="od-i" role="rowheader" aria-label="${say(id)}">${pic(id)}</span>${L.map(t => cell(t, id)).join('')}</div>`).join('')}`
+        : `<div class="od-r" role="row">${IN.map(id => cell(L[0], id, `<span class="od-i" aria-hidden="true">${pic(id)}</span>`)).join('')}</div>`}</div>`);
+    const key = U.el('<button class="oi" type="button" aria-label="Case odds" aria-expanded="false"><b>i</b></button>'), flip = on => { host.style.minHeight = on ? Math.max(host.offsetHeight, el.scrollHeight) + 'px' : ''; host.classList.toggle('odds', on); key.setAttribute('aria-expanded', on); };   // (its place grows if they need more room than the picture had)
     host.appendChild(el); s.el.querySelector('.card').appendChild(key);
     key.addEventListener('click', () => flip(!host.classList.contains('odds'))); el.addEventListener('click', () => flip(false));
   };

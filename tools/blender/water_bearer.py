@@ -1,4 +1,4 @@
-# Renders the Water Bearer (the Meshy "Aqua Cub Sparkle", the 'bear' card) into the sheet the game draws it with.
+# Renders the Water Bear (the Meshy "Aqua Cub Sparkle", the 'bear' card) into the sheet the game draws it with.
 #
 #   Blender -b --factory-startup --python tools/blender/water_bearer.py -- <bear.stl or .glb> <out dir> [preview]
 #

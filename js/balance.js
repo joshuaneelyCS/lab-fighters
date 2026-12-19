@@ -2,6 +2,7 @@
 // The fight (index.html), the card texts, the live duels and the Balance Lab (balance-lab/) all read it, so no number is kept twice.
 //
 //   LFBalance.CONSTRUCTS   the constructs, in the order they are shown. Each: {id, name, rarity, type, ..., stats: [Stat]}
+//   LFBalance.RARITIES     the rarities: the level a card starts at, how many levels an upgrade gives, how rare it is
 //   LFBalance.MATCH        the match's own settings: [Stat]
 //   LFBalance.defaults()   a whole Config with the values below
 //   LFBalance.clean(x)     any object -> {cfg, problems}: a whole Config with only known keys, the right types and values inside their limits
@@ -32,12 +33,30 @@
  * @property {string} [up]     this is how much of that key's value a level adds, in percent (n: which level, 2 to 4)
  * @property {number} [n]
  */
-/** @typedef {{id: string, name: string, short: string, also: string, formula: string, need: Object<string, number>, stat: string, rarity: 'Standard'|'Variant'|'Prime', type: 'Projectile'|'Structure'|'Object'|'Specimen', stats: Stat[]}} Construct */
+/** @typedef {{id: string, name: string, short: string, also: string, formula: string, need: Object<string, number>, stat: string, rarity: 'Standard'|'Variant'|'Prime'|'Hyper'|'Secret', type: 'Projectile'|'Structure'|'Object'|'Specimen', stats: Stat[]}} Construct */
 /** @typedef {{schema: number, name: string, match: Object<string, number|boolean>, cards: Object<string, Object<string, number|boolean>>}} Config */
 (typeof window === 'undefined' ? globalThis : window).LFBalance = (() => {
   'use strict';
   const SCHEMA = 1, MAXLV = 999;
   const GROUPS = {basics: 'Basics', life: 'Lifetimes', move: 'Movement', ability: 'Ability', react: 'Reactions', level: 'Level scaling', feel: 'Fine tuning'};
+
+  // ---- the rarities ----
+  // The owner's (2026-12-18), from the commonest to the rarest. start: the level its cards come at; step: the levels one upgrade gives. So a Prime goes
+  // 7, 12, 17... and a level is worth the same on any card: a level 12 Laser Cannon grew as much as a level 12 wall, so the same level is the almanac's balance.
+  // worth: how many Standard cards one of its cards stands for. It keeps the rarities rising together, and everything goes by it: how much rarer it is in a
+  //   specimen case (LF_CONFIG.cases), what it costs in the daily deals, how many recipes of atoms stand in for one. need: its cards for the first upgrade, the
+  //   second, the third...: past the end each takes as many more as the last one did. They are what the same levels take of a Standard card, divided by worth
+  //   (levels 7 to 12: 50 + 60 + 70 + 80 + 90 Standard cards, or 14 Primes). Change a worth and change its need with it: tests/rarity.test.mjs checks they agree.
+  // col, rgb: its colour on cards, words and light. secret: never said in words, only as ???.
+  // Hyper has no card yet, and Secret is Construct X's: its start and step are the Hyper's until the owner decides.
+  const RARITIES = {
+    Standard: {name: 'Standard', rank: 0, start: 1, step: 1, worth: 1, need: [2, 4, 10, 20], col: '#f3f6ff', rgb: '226,236,255'},
+    Variant: {name: 'Variant', rank: 1, start: 3, step: 3, worth: 6, need: [10, 25, 40], col: '#2fe06a', rgb: '60,232,120'},
+    Prime: {name: 'Prime', rank: 2, start: 7, step: 5, worth: 25, need: [14, 24, 34], col: '#ffd21f', rgb: '255,212,48'},
+    Hyper: {name: 'Hyper', rank: 3, start: 10, step: 10, worth: 100, need: [12, 22, 32], col: '#ff4fb5', rgb: '255,84,186'},
+    Secret: {name: '???', rank: 4, start: 10, step: 10, worth: 100, need: [12, 22, 32], col: '#b06bff', rgb: '176,107,255', secret: true}
+  };
+  const rarityOf = id => { const c = BY.get(id); return RARITIES[c && c.rarity] || RARITIES.Standard; };
 
   // ---- how a stat is written down ----
   const st = (group, k, label, def, min, max, step, unit = '', note = '', more = {}) => ({k, label, type: 'num', def, min, max, step, unit, group, note, ...more});
@@ -129,7 +148,7 @@
       st('ability', 'beam', 'Beam lasts', 3, 0.2, 15, 0.1, 's'),
       st('ability', 'drain', 'Energy a shot takes', 75, 0, 2000, 1, '', 'from the battery whose ring it stands in'),
       st('react', 'kObject', 'Damage to objects', 3, 0, 20, 0.1, '×', 'the 8 Ball (a mirror has its own; a beam passes over batteries)'),
-      st('react', 'kSpecimen', 'Damage to specimens', 3, 0, 20, 0.1, '×', 'crawlers, water bearers, croakers'),
+      st('react', 'kSpecimen', 'Damage to specimens', 3, 0, 20, 0.1, '×', 'crawlers, water bears, croakers'),
       st('react', 'kStructure', 'Damage to structures', 2, 0, 20, 0.1, '×', 'walls, cannons, rubber hands (a wall resists on top)'),
       st('react', 'kProjectile', 'Damage to projectiles', 4, 0, 20, 0.1, '×', 'not in the almanac: as before'),
       st('feel', 'width', 'Beam width', 14, 2, 80, 1, 'units'),
@@ -143,7 +162,7 @@
       st('ability', 'turn', 'Turns either way', 90, 0, 90, 1, '°'),
       st('react', 'laserK', 'Light damage taken', 0.3, 0, 5, 0.05, '×', 'of what the beam does to a player, for a whole beam')]},
 
-    {id: 'bear', name: 'Water Bearer', short: 'Bearer', also: 'Water Bear', formula: 'H₂O', need: {H: 2, O: 1}, stat: 'Trail', rarity: 'Standard', type: 'Specimen', stats: [
+    {id: 'bear', name: 'Water Bear', short: 'Bear', also: 'Water Bear', formula: 'H₂O', need: {H: 2, O: 1}, stat: 'Trail', rarity: 'Standard', type: 'Specimen', stats: [
       ...health(65),
       ...grows('basics', 'dmg', 'Damage', 50, 0, 5000, 1, '', 'when it walks into the other player\u2019s end', STEADY),
       cool(18), ...lives(12, 14, 'how long it walks (blank in the almanac: as before)'),
@@ -191,7 +210,7 @@
       cool(24), ...lives(3, 7),
       ...grows('ability', 'field', 'Gravity radius', 84, 15, 300, 1, 'units', '', [7.1429, 14.2857, 22.619], {to: 'lv'}),
       st('level', 'most', 'Radius stops growing at', 130, 15, 400, 1, 'units'),
-      st('ability', 'strength', 'Pull strength', 25, 0, 200, 0.5, '', 'at level 1'),
+      st('ability', 'strength', 'Pull strength', 25, 0, 200, 0.5, '', 'at the level its card starts at'),
       st('level', 'strengthUp', 'Pull strength a level adds', 1, 0, 20, 0.1),
       st('level', 'strengthLd', 'Pull strength lost per level of difference', 1, 0, 20, 0.1, '', 'a level 10 wall takes 9 off a level 1 ball\u2019s'),
       st('level', 'strengthMin', 'Least pull strength', 3, 0, 200, 0.5),
@@ -311,9 +330,10 @@
   const curve = (u, lv) => lv <= 1 ? 1 : lv <= 4 ? 1 + u[lv - 2] / 100 : 1 + (u[2] + (lv - 4) * (u[2] - u[1])) / 100;
   const upsOf = (v, k) => [v[k + 'Up2'], v[k + 'Up3'], v[k + 'Up4']];
   // Whole numbers grow to whole numbers; one given with decimals keeps two of them.
-  const grown = (v, s, lv) => { const q = Number.isInteger(v[s.k]) ? 1 : 100, x = Math.max(0, Math.round(v[s.k] * curve(upsOf(v, s.k), lv) * q) / q), top = s.to === 'lv' && v.most != null ? v.most : Infinity; return Math.min(x, Math.max(top, v[s.k])); };
+  // A size (what has a most) grows from the level its card starts at: an 8 Ball comes as wide as it is written here, not seven levels wider.
+  const grown = (v, s, lv, start = 1) => { const size = s.to === 'lv' && v.most != null, q = Number.isInteger(v[s.k]) ? 1 : 100, x = Math.max(0, Math.round(v[s.k] * curve(upsOf(v, s.k), size ? lv - start + 1 : lv) * q) / q), top = size ? v.most : Infinity; return Math.min(x, Math.max(top, v[s.k])); };
   /** What a construct's growing stats come to at a level: [{k, label, unit, base, value}] */
-  const at = (cfg, id, lv) => BY.get(id).stats.filter(s => s.grows).map(s => ({k: s.k, label: s.label, unit: s.unit, base: cfg.cards[id][s.k], value: grown(cfg.cards[id], s, lv)}));
+  const at = (cfg, id, lv) => BY.get(id).stats.filter(s => s.grows).map(s => ({k: s.k, label: s.label, unit: s.unit, base: cfg.cards[id][s.k], value: grown(cfg.cards[id], s, lv, rarityOf(id).start)}));
 
   // ---- between levels ----
   // The formulas that go by the difference between two levels (gap: how many levels the other thing is above this one; below it, the gap is less than
@@ -321,14 +341,14 @@
   const RULES = {
     share: (K, gap, min) => Math.min(1, Math.max(min, K.cost + K.costLd * gap)),          // the share of its health a bomb's hit, or a hand's throw, takes
     eat: (secs, per, gap, min) => Math.max(min, secs + per * gap),                         // seconds a crawler takes over a meal
-    pull: (K, lv, gap) => Math.min(K.strengthMost, Math.max(K.strengthMin, K.strength + K.strengthUp * (lv - 1) - K.strengthLd * gap))   // an 8 Ball's strength against something
+    pull: (K, lv, gap, start = 1) => Math.min(K.strengthMost, Math.max(K.strengthMin, K.strength + K.strengthUp * Math.max(0, lv - start) - K.strengthLd * gap))   // an 8 Ball's strength against something (start: the level its card starts at)
   };
   /** What those come to for a construct of a level: [{label, unit, at(gap)}] */
   function gaps(cfg, id, lv = 1) {
     const v = cfg.cards[id], m = cfg.match, pct = {cost: v.cost / 100, costLd: v.costLd / 100};
     if (id === 'ball' || id === 'hand') return [{label: BY.get(id).stats.find(s => s.k === 'cost').label, unit: '%', at: g => 100 * RULES.share(pct, g, m.costMin / 100)}];
     if (id === 'crawler') return ['feed', 'gnaw', 'sip', 'chew'].map(k => ({label: BY.get(id).stats.find(s => s.k === k).label, unit: 's', at: g => RULES.eat(v[k], v.eatLd, g, m.eatMin)}));
-    if (id === 'well') return [{label: 'Pull strength', unit: '', at: g => RULES.pull(v, lv, g)}];
+    if (id === 'well') return [{label: 'Pull strength', unit: '', at: g => RULES.pull(v, lv, g, rarityOf(id).start)}];
     return [];
   }
 
@@ -337,11 +357,11 @@
   function build(cfg, CARDS, C) {
     for (const c of CONSTRUCTS) {
       const v = cfg.cards[c.id], K = CARDS[c.id] || (CARDS[c.id] = {}), {stats, ...who} = c;
-      Object.assign(K, who, FIXED[c.id] || {}, {on: v.on !== false});
+      Object.assign(K, who, FIXED[c.id] || {}, {on: v.on !== false, start: rarityOf(c.id).start});
       for (const s of c.stats) {
         if (s.up) continue;
         const x = s.pct ? v[s.k] / 100 : v[s.k];
-        if (s.grows) { const list = Array.from({length: MAXLV}, (_, i) => grown(v, s, i + 1)); K[s.to || s.k] = list; if (s.also) K[s.also] = list; if (s.to && s.to !== s.k) K[s.k] = x; }
+        if (s.grows) { const list = Array.from({length: MAXLV}, (_, i) => grown(v, s, i + 1, K.start)); K[s.to || s.k] = list; if (s.also) K[s.also] = list; if (s.to && s.to !== s.k) K[s.k] = x; }
         else K[s.to || s.k] = x;
         if (s.c && C) C[s.c] = x;
       }
@@ -349,5 +369,5 @@
     for (const s of MATCH) if (C) { const x = s.pct ? cfg.match[s.k] / 100 : cfg.match[s.k]; C[s.c || s.k] = x; }
     return CARDS;
   }
-  return {SCHEMA, MAXLV, GROUPS, CONSTRUCTS, MATCH, AVAIL, ids, of: id => BY.get(id), stats: id => id === 'match' ? MATCH : [...STATS.get(id).values()], statOf, fit, defaults, clean, get, set, paths, diff, pack, unpack, hash, at, RULES, gaps, build};
+  return {SCHEMA, MAXLV, GROUPS, RARITIES, rarityOf, CONSTRUCTS, MATCH, AVAIL, ids, of: id => BY.get(id), stats: id => id === 'match' ? MATCH : [...STATS.get(id).values()], statOf, fit, defaults, clean, get, set, paths, diff, pack, unpack, hash, at, RULES, gaps, build};
 })();

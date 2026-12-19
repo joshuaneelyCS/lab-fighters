@@ -49,10 +49,13 @@ window.LF_CONFIG = (() => {
   };
 
   // ---------- coins ----------
+  // Every amount of credits that is given out, here and below (matches, cases, milestones, the daily gift, the Bad Pass, the free deal, and
+  // what Platinum Credits buy), is for a level 1 player: it grows with your level (player.payPerLevel), as upgrades do.
   const coins = {tutorial: 100, win: 30, loss: 10, draw: 15, promotion: 150};
-  // coins to upgrade a card from level n to n+1 (index 0: 1→2). Cards have no top level: past the end of the list the price goes
-  // on climbing as it was, each rise upgradeCoinsStep bigger than the one before (800, 1100, 1450...).
-  const upgradeCoins = [50, 100, 200, 350, 550], upgradeCoinsStep = 50;
+  // credits for a card's way from level n to n+1 (index 0: 1→2); an upgrade that gives several levels costs all of theirs (a Prime's 7 to 12:
+  // 1025 + 1300 + 1600 + 1925 + 2275). Cards have no top level: past the end of the list the price goes on climbing as it was, each rise
+  // upgradeCoinsStep bigger than the one before (775, 1025, 1300...).
+  const upgradeCoins = [50, 100, 200, 350, 550], upgradeCoinsStep = 25;
   const upgradeCoinsInTraining = true;                       // training's upgrades cost coins too: each training chest holds coins to pay for them
 
   // ---------- your level: Research Points (RP on screen, pro.xp in the save) from upgrading cards, and the health it gives you ----------
@@ -60,26 +63,37 @@ window.LF_CONFIG = (() => {
   // every battle. Everyone starts at level 1. A ranked bot has the level a player usually has at its clearance (matchmaking.botLevels);
   // a real player online brings their own. js/core/level.js turns these numbers into levels and health.
   const player = {
-    upgradeXp: [10, 20, 40, 70, 110],                        // RP for a card upgrade, by the level it reaches (index 0: reaching level 2); past the
-    upgradeXpStep: 10,                                       // end it goes on climbing, each rise this much bigger than the one before (160, 220, 290...)
+    upgradeXp: [10, 20],                                     // RP for each level a card goes up, by the level it reaches (index 0: level 2); past the
+    upgradeXpStep: 0,                                        // end it goes on climbing, each rise this much bigger than the one before (30, 40, 50...)
     levelXp: [20, 40, 60, 80, 100, 130, 160, 200, 250, 300], // RP from level n to n+1 (index 0: 1→2); past the end, each level needs
     levelXpStep: 50,                                         // this much more than the one before
     maxLevel: 30,
+    payPerLevel: 1,                                          // every reward's credits grow by this much of themselves a level: at 1, they are as many times the number
+                                                             // written here as your level is, so that they keep up with the upgrades (tools/progress-sim.mjs shows how long they hold you back)
+    costPerLevel: 0.3,                                       // and what the shop asks in credits for atoms and cards grows by this much: slower than you earn, so they get
+                                                             // easier to afford, but never next to free
     hp: 250, hpPerLevel: 15,                                 // health at level 1, and how much each level adds (the owner, 2026-12-16: a little more than 10, matches were over too quickly)
   };
 
   // ---------- specimen cases ----------
-  // A case holds credits, construct cards and some atoms. coins, cards and elements (its atoms) are ranges [min, max]; kinds: how
-  // many different constructs its cards are for, all of them yours already: your lab clearance is what opens new ones, so no case holds
-  // or promises one. bucks: the rare chance (p) of some Platinum Credits, and how many [min, max].
-  // Cards and atoms both upgrade a construct: its own cards are spent first, and atoms stand in for the missing ones, a recipe each.
+  // A case holds credits, construct cards and some atoms. coins and elements (its atoms) are ranges [min, max]; coins grow with your level
+  // (player.payPerLevel). cards: by rarity (LFBalance.RARITIES in js/balance.js): n how many [min, max], kinds for how many different constructs
+  // (1, if left out), p how likely there are any at all (always, if left out). All of constructs you have already: your lab clearance is
+  // what opens new ones, so no case holds or promises one, and a rarity you have nothing of yet is left out, in the odds too.
+  // bucks: the rare chance (p) of some Platinum Credits, and how many [min, max].
+  // The rarities rise together when, over all the cases, each construct gets 1 / worth of a Standard one's cards (its worth in RARITIES).
+  // Today that is 7 Standards to 2 Variants (worth 6) and 2 Primes (worth 25): 100 Standard cards to about 5 Variants and 1.2 Primes.
+  // Look at them again when a construct joins: node tools/progress-sim.mjs plays the whole climb and prints every card's level.
+  // Cards and atoms both upgrade a construct: its own cards are spent first, and atoms stand in for the missing ones, worth recipes each.
   // Each tier is its own case: small the briefcase, large the toolbox, advanced the crate (the biggest, with the most in it).
   const cases = {
-    small: {name: 'Small Specimen Case', short: 'Small Case', coins: [25, 50], cards: [2, 4], kinds: 2, elements: [4, 8], bucks: {p: 0.04, n: [3, 8]}, tint: '#9fe8ff'},
-    large: {name: 'Large Specimen Case', short: 'Large Case', coins: [75, 125], cards: [6, 9], kinds: 3, elements: [12, 18], bucks: {p: 0.1, n: [8, 20]}, tint: '#ffd88a'},
-    advanced: {name: 'Advanced Specimen Case', short: 'Advanced Case', coins: [150, 250], cards: [12, 18], kinds: 4, elements: [24, 36], bucks: {p: 0.25, n: [15, 40]}, tint: '#d6b8ff'}
+    small: {name: 'Small Specimen Case', short: 'Small Case', coins: [40, 60], elements: [6, 10], bucks: {p: 0.04, n: [3, 8]}, tint: '#9fe8ff',
+      cards: {Standard: {n: [8, 12], kinds: 2}, Variant: {p: 0.5, n: [1, 1]}, Prime: {p: 0.1, n: [1, 1]}, Hyper: {p: 0.01, n: [1, 1]}}},
+    large: {name: 'Large Specimen Case', short: 'Large Case', coins: [120, 180], elements: [18, 26], bucks: {p: 0.1, n: [8, 20]}, tint: '#ffd88a',
+      cards: {Standard: {n: [28, 36], kinds: 3}, Variant: {n: [1, 3]}, Prime: {p: 0.4, n: [1, 1]}, Hyper: {p: 0.04, n: [1, 1]}}},
+    advanced: {name: 'Advanced Specimen Case', short: 'Advanced Case', coins: [350, 500], elements: [50, 70], bucks: {p: 0.25, n: [15, 40]}, tint: '#d6b8ff',
+      cards: {Standard: {n: [90, 110], kinds: 4}, Variant: {n: [4, 6], kinds: 2}, Prime: {n: [1, 2]}, Hyper: {p: 0.15, n: [1, 1]}}}
   };
-  const cardCoins = 10;                                       // a case that has no construct to give cards of (cards have no top level, so there always is one today): credits instead, this many for each card
   const bundles = {elements: 20, big: 32, small: 10};         // element bundles: how many elements each holds (small: the daily gift's)
 
   // ---------- the research road: milestones in each clearance ----------
@@ -98,7 +112,7 @@ window.LF_CONFIG = (() => {
   };
 
   // ---------- the shop: atom kits for credits, specimen cases for Platinum Credits only (the owner, 2026-12-17) ----------
-  // price: in credits, or with pay: 'bucks' in Platinum Credits. pic: a kit's picture (media/shop/a-*). for: the constructs it is for: it
+  // price: in credits (at level 1: it grows with your level, player.costPerLevel), or with pay: 'bucks' in Platinum Credits. pic: a kit's picture (media/shop/a-*). for: the constructs it is for: it
   // goes on sale with the first of them your clearance opens
   const shop = [
     {id: 'kit-salt', name: 'Salt Kit', price: 40, mats: {Na: 4, Cl: 4}, pic: 'a-salt', for: ['spear']},
@@ -111,11 +125,12 @@ window.LF_CONFIG = (() => {
     {id: 'case-large', name: 'Large Specimen Case', price: 180, pay: 'bucks', case: 'large'}
   ];
   // ---------- daily deals: js/core/deals.js, at the top of the Market ----------
-  // Six a day, new at midnight, each sold once. The first is free. Then construct cards for credits (cards: how many in each; card:
-  // what one costs, less off), for constructs you have that still go up. Never a case: those take Platinum Credits.
+  // Six a day, new at midnight, each sold once. The first is free. Then construct cards for credits (cards: how many
+  // Standard cards each deal comes to: of a rarer construct, as many as they are worth, at least one; card: what a Standard one costs
+  // at level 1, growing with your level by player.costPerLevel, less off), for constructs you have. Never a case: those take Platinum Credits.
   const deals = {
     free: [{coins: 15}, {bundle: 'small'}, {coins: 25}, {bundle: 'small'}],   // one of these, at random
-    cards: [1, 2, 2, 3, 5], card: 18, off: [0, 0, 0, 0.1, 0.2]
+    cards: [5, 10, 15, 25, 40], card: 12, off: [0, 0, 0, 0.1, 0.2]
   };
   // ---------- the rest of the Market: coming later ----------
   // Placeholders for now, each with its picture (media/shop). Give one `open: 'page'` once there's something to sell in it.
@@ -142,7 +157,7 @@ window.LF_CONFIG = (() => {
     {id: 'pack-bucks-xxl', product: 'com.joshuaneely.labfighters.bucks.xxlarge', name: 'Lab Vault', bucks: 8000, price: '$49.99', pic: 'pc-vault'}
   ];
   // ---------- Platinum Credits buy credits (never the other way round) ----------
-  // coins: the credits you get; bucks: the Platinum Credits they cost. Those come from the packs above and, rarely, from specimen cases.
+  // coins: the credits you get (at level 1: they grow with your level too, player.payPerLevel); bucks: the Platinum Credits they cost. Those come from the packs above and, rarely, from specimen cases.
   const exchange = [
     {id: 'cr-100', coins: 100, bucks: 50, pic: 'cr-s'},
     {id: 'cr-550', coins: 550, bucks: 250, pic: 'cr-m'},
@@ -205,10 +220,10 @@ window.LF_CONFIG = (() => {
                               // details, a hold, the cut into the arena); a tap goes straight in
     // a bot's level, by its own clearance (never by yours: the owner, 2026-12-17): [as the clearance opens, as the next one does]. It
     // climbs from one to the other with the bot's Chemical X, give or take botLevelVary (picked at random), and never leaves the
-    // two. In the last clearance it gets to the second number at botLevelTop of Chemical X. They are what a player who wins about half the
-    // time, claims the rewards and spends the credits on upgrades would have by then: change them when the rewards or the prices
+    // two. In the last clearance it gets to the second number at botLevelTop of Chemical X. They are between what players who win 55% and 62% of the
+    // time, claim every reward and spend every credit have by then (tools/progress-sim.mjs): run it again when the rewards or the prices
     // change. A bot's cards have the upgrades that level takes (LFLevel.botCards).
-    botLevels: {1: [1, 4], 2: [4, 7], 3: [7, 9], 4: [9, 11], 5: [11, 13], 6: [13, 15], 7: [15, 17], 8: [17, 19], 9: [19, 22], 10: [22, 24]}, botLevelTop: 7200, botLevelVary: [-1, 0, 0, 1],
+    botLevels: {1: [1, 7], 2: [7, 11], 3: [11, 14], 4: [14, 17], 5: [17, 19], 6: [19, 21], 7: [21, 23], 8: [23, 25], 9: [25, 27], 10: [27, 29]}, botLevelTop: 7200, botLevelVary: [-1, 0, 0, 1],
     // the chance an opponent brings each card beyond the Salt Ninja Star and the Silica Wall, by clearance (of those your clearance has opened, or you have)
     extras: {1: 0.45, 2: 0.6, 3: 0.75, 4: 0.85, 5: 0.95}   // (past the last one here: the same)
   };
@@ -234,7 +249,7 @@ window.LF_CONFIG = (() => {
   // ---------- bot difficulty ----------
   // Bots obey the same rules as you: same cards, cooldowns, damage and health. Only how well they play changes:
   // react: seconds before they notice something you did; pen: how slowly they draw (1 = the standard bot); block: chance to stop
-  // a star they see coming (a wall, or a Water Bearer in its way if they have one and know mirrors);
+  // a star they see coming (a wall, or a Water Bear in its way if they have one and know mirrors);
   // wallErr / aimErr: how far off their walls, bears and throws land (arena units, the arena is 400 wide);
   // lanePick: how often they aim for the gaps between your walls; guard: chance to put up a wall ahead of time (walls: at most);
   // gap: seconds between attacks; think: seconds between decisions; fumble: chance a gesture comes out wrong and makes nothing;
@@ -299,7 +314,7 @@ window.LF_CONFIG = (() => {
   return {
     premium,
     save: {key: 'labfighters', version: 2, history: 20, settled: 60},
-    labs, home, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, cardCoins, bundles, milestones, shop, deals, market, packs, exchange, chemical, pass, daily, exhibits, matchmaking, online, resume,
+    labs, home, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, bundles, milestones, shop, deals, market, packs, exchange, chemical, pass, daily, exhibits, matchmaking, online, resume,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random

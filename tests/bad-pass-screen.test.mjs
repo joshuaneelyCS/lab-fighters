@@ -22,7 +22,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // ---------- 1. the rules ----------
 {
   globalThis.window = globalThis;
-  for (const f of ['js/config.js', 'js/core/labs.js', 'js/core/level.js', 'js/core/rating.js', 'js/core/pass.js', 'js/core/save.js', 'js/core/inventory.js', 'js/core/milestones.js', 'js/core/rewards.js', 'js/core/ranked.js']) vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f });
+  for (const f of ['js/config.js', 'js/balance.js', 'js/core/labs.js', 'js/core/level.js', 'js/core/rarity.js', 'js/core/rating.js', 'js/core/pass.js', 'js/core/save.js', 'js/core/inventory.js', 'js/core/milestones.js', 'js/core/rewards.js', 'js/core/ranked.js']) vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f });
   const C = LF_CONFIG.pass, P = LFPass, inv = { mats: {}, bp: {}, own: {}, cards: {}, craft: [] };
   const known = r => r && (r.coins > 0 || r.bucks > 0 || LF_CONFIG.bundles[r.bundle] || LF_CONFIG.cases[r.case] || LF_CONFIG.skins.some(s => s.id === r.skin && s.pass));
   check('every tier holds a free and a Bad reward the game knows', C.tiers.length === 30 && C.tiers.every(t => t.length === 2 && t.every(known)), C.tiers.filter(t => !t.every(known)));
@@ -33,7 +33,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   for (const k of ['small', 'large', 'advanced']) {
     const K = LF_CONFIG.cases[k], N = 6000, sum = o => Object.values(o).reduce((a, b) => a + b, 0), is = (v, r) => v >= r[0] && v <= r[1];
     const bag = { mats: { Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0 }, bp: {}, own: { spear: 1, wall: 1 }, lvl: {}, cards: { spear: { need: { Na: 1, Cl: 1 } }, wall: { need: { Si: 1, O: 2 } }, crawler: { need: { H: 1, F: 1 } } }, craft: ['spear', 'wall', 'crawler'] }; let bk = 0, nw = 0, ok = true;
-    for (let i = 0; i < N; i++) { const g = LFRewards.rollCase(k, bag, 5, 'odds:' + i); ok = ok && is(g.coins, K.coins) && is(sum(g.mats), K.elements) && is(sum(g.cards), K.cards) && (!g.bucks || is(g.bucks, K.bucks.n)); if (g.bucks) bk++; if (Object.keys(g.cards).some(c => !bag.own[c])) nw++; }
+    for (let i = 0; i < N; i++) { const g = LFRewards.rollCase(k, bag, 5, 'odds:' + i); ok = ok && is(g.coins, K.coins) && is(sum(g.mats), K.elements) && is(sum(g.cards), K.cards.Standard.n) && (!g.bucks || is(g.bucks, K.bucks.n)); if (g.bucks) bk++; if (Object.keys(g.cards).some(c => !bag.own[c])) nw++; }
     check(`${k} cases really give what their numbers say`, ok && Math.abs(bk / N - K.bucks.p) < 0.025 && nw === 0, { bucks: (bk / N).toFixed(3), of: K.bucks.p, new: nw });
   }
   const p = LFSave.fresh();
@@ -132,7 +132,7 @@ const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfi
   const od = await page.evaluate(() => ({ n: document.querySelectorAll('.sh .bp-trio img').length, tiles: document.querySelectorAll('.sh .bp-all > span').length, shown: getComputedStyle(document.querySelector('.sh .od')).visibility, keys: [...document.querySelectorAll('.sh button')].map(b => b.getAttribute('aria-label')) }));
   check('before you pay: its robots on their arena, what is in it and the price; an X, no Not now, and a small i for the odds', od.n === 5 && od.tiles === 4 && od.shown === 'hidden' && od.keys.length === 3 && od.keys[0] === 'Close' && od.keys[2] === 'Case odds', od);
   await tap(page, '.sh .oi'); await sleep(260);
-  const oo = await page.evaluate(() => { const K = LF_CONFIG.cases, L = LF_CONFIG.pass.tiers.map(t => t[1].case).filter(Boolean); return { seen: getComputedStyle(document.querySelector('.sh .od')).visibility, robots: getComputedStyle(document.querySelector('.sh .bp-trio')).visibility, says: document.querySelector('.od p').textContent, got: [...document.querySelectorAll('.od [data-case]')].map(r => r.dataset.case + ' ' + r.querySelector('[data-in="bucks"] b').textContent).join(), want: Object.keys(K).filter(k => L.includes(k)).map(k => `${k} ${+(K[k].bucks.p * 100).toFixed(1)}%`).join(), own: LFProgress.pro.pass.own }; });
+  const oo = await page.evaluate(() => { const K = LF_CONFIG.cases, L = LF_CONFIG.pass.tiers.map(t => t[1].case).filter(Boolean); return { seen: getComputedStyle(document.querySelector('.sh .od')).visibility, robots: getComputedStyle(document.querySelector('.sh .bp-trio')).visibility, says: document.querySelector('.od p').textContent, got: [...document.querySelectorAll('.od [data-in="bucks"]')].map(c => c.dataset.case + ' ' + c.querySelector('b').textContent).join(), want: Object.keys(K).filter(k => L.includes(k)).map(k => `${k} ${+(K[k].bucks.p * 100).toFixed(1)}%`).join(), own: LFProgress.pro.pass.own }; });
   check('the i: the odds of every case in it, a row each, in place of the robots', oo.seen === 'visible' && oo.robots === 'hidden' && oo.says === 'Odds per case' && oo.got === oo.want && !oo.own, oo);
   await tap(page, '.sh .oi'); await sleep(260);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'unlock.png') });
@@ -224,7 +224,7 @@ for (const [w, h] of [[320, 568], [375, 667], [360, 840], [393, 852], [440, 956]
   check(`${w}x${h}: what it costs, all that is in it and the X fit without scrolling`, !o.scrolls && o.seen && o.in && !o.over && o.btn, o);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `buy-${w}.png`) });
   await page.evaluate(() => document.querySelector('.sh .oi').click()); await sleep(260);
-  const f = await page.evaluate(() => { const R = e => e.getBoundingClientRect(), o = document.querySelector('.od'), O = R(o); return [...o.querySelectorAll('p,b,small,img,.od-h>span>*')].filter(e => { const r = R(e), q = R(e.parentElement); return r.top < O.top - 1 || r.bottom > O.bottom + 1 || r.left < O.left - 1 || r.right > O.right + 1 || e.matches('b,small') && r.width > q.width + 1; }).map(e => e.tagName + ' ' + e.textContent); });
+  const f = await page.evaluate(() => { const R = e => e.getBoundingClientRect(), o = document.querySelector('.od'), O = R(o); return [...o.querySelectorAll('p,b,small,img,.od-i>*')].filter(e => { const r = R(e), q = R(e.parentElement); return r.top < O.top - 1 || r.bottom > O.bottom + 1 || r.left < O.left - 1 || r.right > O.right + 1 || e.matches('b,small') && r.width > q.width + 1; }).map(e => e.tagName + ' ' + e.textContent); });
   check(`${w}x${h}: and the odds, none over another`, !f.length, f);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `odds-${w}.png`) });
   await page.evaluate(() => document.querySelector('.sh .x').click()); await sleep(300); await page.evaluate(() => { LFUI.badpass.fill(); }); await sleep(400);
