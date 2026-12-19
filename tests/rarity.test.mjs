@@ -59,8 +59,8 @@ check('a rarity you have nothing of is left out, and its odds aren\'t shown', JS
 
 // ---------- 4. the whole climb: the rarities rise together, and the bots are about where the players are ----------
 const runs = Array.from({ length: 24 }, () => play(w)), avg = (lab, f) => { const a = runs.map(r => r.find(s => s.lab === lab)).filter(Boolean).map(f).filter(x => x != null); return sum(a) / a.length; };
-const far = []; for (let lab = 4; lab <= 10; lab++) { const a = ['Standard', 'Variant', 'Prime'].map(r => avg(lab, s => s.lv[r])); if (Math.max(...a) - Math.min(...a) > 4) far.push([lab, a.map(x => +x.toFixed(1))]); }
-check('played through, the rarities stay within four levels of each other from Clearance 4 to 10', !far.length, far);
+const far = []; for (let lab = 6; lab <= 10; lab++) { const a = ['Standard', 'Variant', 'Prime'].map(r => avg(lab, s => s.lv[r])); if (Math.max(...a) - Math.min(...a) > 4) far.push([lab, a.map(x => +x.toFixed(1))]); }
+check('played through, the rarities stay within four levels of each other from Clearance 6 to 10 (at 5 two new ones have just joined, at the level they start at)', !far.length, far);
 const bots = []; for (let lab = 2; lab <= 10; lab++) { const l = avg(lab, s => s.level), [lo, hi] = C.matchmaking.botLevels[lab]; if (l < lo - 1.5 || l > hi + 1.5) bots.push([lab, +l.toFixed(1), lo, hi]); }
 check('a clearance\'s bots are about the level players reach it at', !bots.length, bots);
 
