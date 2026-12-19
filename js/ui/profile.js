@@ -102,11 +102,11 @@ LFUI.add('profile', (() => {
   function robotPick(box) {
     const A = window.LFAvatar, st = A.stage(box.querySelector('.pf-av'));
     if (!st) { box.remove(); return; }
-    let mv = LFProgress.pro.cele, from = 0, sk = LFProgress.pro.skin, skAt = -9;
+    let mv = LFProgress.pro.cele, says = null, from = 0, sk = LFProgress.pro.skin, skAt = -9;
     // the light round it: gold, or with a Title Card behind it, that card's own (as on the versus screen)
     const gold = [1, 0.8, 0.38], vs = hasVs();
     let rim = vs ? LFCards.get(look().card).pal.rim : gold;
-    const run = A.play(st, t => ({views: [{cam: A.orbit([0, 3, 23], 60, -0.28, 0.13, 28), floor: [{at: [0, 0], r: 23, col: [...rim, 0.28], ring: 0.45}],
+    const run = A.play(st, t => (says && says(t - from), {views: [{cam: A.orbit([0, 3, 23], 60, -0.28, 0.13, 28), floor: [{at: [0, 0], r: 23, col: [...rim, 0.28], ring: 0.45}],
       figs: [{pose: A.pose(mv, t - from), suit: A.suit(sk), rim: rim.map(v => v * (vs ? 0.6 : 0.45)), flash: !U.reduce() ? Math.max(0, 1 - (t - skAt) / 0.22) * 0.45 : 0}]}]}), {still: 1.4});   // a blink as it changes (not with reduced motion: that frame stays)
     st.ready.then(r => { if (!r) box.querySelector('.pf-av').remove(); });
     if (vs) {
@@ -125,7 +125,7 @@ LFUI.add('profile', (() => {
         const b = e.target.closest('[data-entrance]'); if (!b || held('entrance', b.dataset.entrance)) return;
         LFProgress.setLook('entrance', b.dataset.entrance); U.H.sfx('tick'); U.H.buzz(6);
         for (const x of box.querySelectorAll('[data-entrance]')) x.setAttribute('aria-checked', String(x === b));
-        mv = LFPresent.ENTRANCES[b.dataset.entrance].move; from = run.t; run.redraw();
+        mv = LFPresent.ENTRANCES[b.dataset.entrance].move; from = run.t; says = null; run.redraw();
       });
       // VS: your versus screen, as it will look, over the profile (against a made-up opponent; nothing starts)
       box.querySelector('[data-act="try"]').addEventListener('click', () => { U.H.sfx('tick'); LFUI.match.preview({over: true}); });
@@ -135,7 +135,7 @@ LFUI.add('profile', (() => {
       const b = e.target.closest('[data-cele]'); if (!b || held('dance', b.dataset.cele)) return;
       LFProgress.setCele(b.dataset.cele); U.H.sfx('tick'); U.H.buzz(6);
       for (const x of box.querySelectorAll('[data-cele]')) x.setAttribute('aria-checked', String(x === b));
-      mv = b.dataset.cele; from = run.t; run.redraw();   // the robot shows it, from the start
+      mv = b.dataset.cele; from = run.t; says = hasVs() && !U.reduce() ? LFPresent.hear(mv) : null; run.redraw();   // the robot shows it, from the start, and says what it says
     });
     // a colour: yours goes straight on (and on the home robot); a locked one is tried on here, and says where it unlocks
     box.querySelector('.pf-sk').addEventListener('click', e => {
