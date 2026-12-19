@@ -1,6 +1,7 @@
 // Headless checks for opening a case: the 3D opening (?a3: the lit case, LFArena3D.kit), the only one there is. Where no 3D can be had there
 // is no case at all, just the light and what was in it; and it must come back in 3D every time: long after the last one, and when its
-// graphics are lost halfway. What was in it comes out in beats: credits, every atom together, each construct's cards, then what is new or rare.
+// graphics are lost halfway. What was in it comes out in beats: credits, every atom together, Platinum Credits, then each construct's cards, the
+// rarest and the new last (and something to wear or do before them all: rarity.test.mjs, looks.test.mjs).
 // (Its credits as a beat like the others, as a phone that can't draw them falling has it; the fall itself: credits-fall.test.mjs.)
 // Chrome's headless shell, no windows.
 // Usage: node tests/chest-reveal.test.mjs [screenshotDir]
@@ -89,12 +90,12 @@ for (const a3 of [true, false]) {
   // ---- what comes out, and in what order ----
   await play(page, LOOT); await ready(page, 'large');
   const F = await film(page), kinds = F.seen.map(b => b.kind + (b.kind === 'card' ? ':' + b.k : ''));
-  check(`${tag}: credits, then every atom together, then each construct's cards, and what is new or rare last`, kinds.join() === 'coin,atoms,card:wall,card:spear,card:ball,bucks', kinds);
+  check(`${tag}: credits, then every atom together, then Platinum Credits, then each construct's cards, the new one last`, kinds.join() === 'coin,atoms,bucks,card:wall,card:spear,card:ball', kinds);
   check(`${tag}: one beat stands on the stage at a time`, F.most === 1, F.most);
   const A = F.seen[1];
   check(`${tag}: all five kinds of atom stand there at the same moment, each with its amount`, A.together === 5 && A.cells === 5 && A.txt.join() === [LOOT.mats.Na, LOOT.mats.Si, LOOT.mats.O, LOOT.mats.H, LOOT.mats.C].map(n => '×' + n).sort().join() || A.together === 5 && [...A.txt].sort().join() === Object.values(LOOT.mats).map(n => '×' + n).sort().join(), A);
   check(`${tag}: none over another, and all on the screen`, A.box && A.box.every((a, i) => a[0] >= 0 && a[2] <= 390 && A.box.every((b, j) => i >= j || a[2] <= b[0] + 2 || b[2] <= a[0] + 2 || a[3] <= b[1] + 2 || b[3] <= a[1] + 2)), A.box);
-  const coin = F.seen[0], spear = F.seen[3], ball = F.seen[4];
+  const coin = F.seen[0], spear = F.seen[4], ball = F.seen[5];
   check(`${tag}: an amount counts up, in a few clean steps`, coin.txt.at(-1) === '+45' && coin.txt.length >= 4 && coin.txt.length <= 10, coin.txt);
   check(`${tag}: it comes out of the case small and grows`, coin.w[0] < Math.max(...coin.w) * 0.45, [coin.w[0], Math.max(...coin.w)]);
   check(`${tag}: a construct's cards show how many, and the way to its next level`, spear.txt.at(-1) === '×4' && /^\d+\/\d+$/.test(spear.bar), spear);

@@ -253,8 +253,8 @@ Every construct has a rarity (the owner, 2026-12-18), and it decides the level t
 |---|---|---|---|---|---|
 | Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery |
 | Variant | 3 | 3 levels | blue | 6 | Rubber Hand, Croaker |
-| Prime | 7 | 5 levels | yellow | 25 | Laser Cannon, Gravity 8 Ball |
-| Hyper | 10 | 10 levels | pink | 100 | none yet |
+| Prime | 7 | 5 levels | yellow | 25 | Laser Cannon |
+| Hyper | 10 | 10 levels | pink | 100 | Gravity 8 Ball |
 | Secret | 10 | 10 levels | purple | 100 | Construct X, not out yet: its numbers are Hyper's until the owner decides |
 
 **The card in that frame is the card, wherever it shows** (the owner, 2026-12-18): in the Lab and its preview, out of a case, crafted, in the Shop and its deals, in gifts, at your clearances and cooling down in a match. Never draw a construct's card any other way: `hexCard` in `index.html`, `cardIcon` (small) or `U.cdi` (`js/ui/common.js`). A blueprint or a locked card has no rarity colour yet; a crafted one takes it on as it is made. `node tests/card-everywhere.test.mjs` checks it.
@@ -308,7 +308,7 @@ Everything stands on one dark concrete floor with a magenta light behind it, aft
 
 ## Opening a case
 
-The case stands on a platform in the lab at night, in 3D and lit: the briefcase (small), the toolbox (large) or the crate (advanced). It drops in, strains, and bursts open; then what it held comes up in beats: the credits, **every atom together**, each construct's cards with their rarity and how far they take it to its next level, the commonest first, and last whatever is rare (Prime and up) or new: something to wear, do or play comes after everything else (below). A tap skips to the next beat. At the end everything stands together over Collect.
+The case stands on a platform in the lab at night, in 3D and lit: the briefcase (small), the toolbox (large) or the crate (advanced). It drops in, strains, and bursts open; then what it held comes up in beats: the credits, **every atom together**, something to wear, do or play (below), Platinum Credits, and then each construct's cards with their rarity and how far they take it to its next level, **the rarest last**. Never a dance or a colour at the end: after a build-up it let people down (the owner, 2026-12-19). The case strains again before what is rare (Prime and up, a new card, Platinum Credits), longest before the last of it, and never before something to wear. A tap skips to the next beat. At the end everything stands together over Collect.
 
 ### Something to wear, do or play
 
@@ -316,7 +316,7 @@ Everyone starts with one of each: the white robot, the Flex, Noxinity, the Concr
 
 - **The first three are certain**: training's last chest gives a colour, and a new player's first two cases give a dance and a record. After that it is luck: 20% of small cases, 35% of large, 60% of advanced (first guesses). Never one you have, and a kind you have won nothing of yet comes before a second of another.
 - **To change it**: `looks` in `js/config.js`: what everyone has (`base`), what cases give (`pool`), the first ones (`first`) and how often (`chance`). A new dance, song or colour needs its id in the pool, and that is all. The rules are `js/core/looks.js`.
-- **In the film** it is the last thing out: your own robot, live, in the new colour or doing the dance (`js/ui/looks.js`); a Title Card with your robot in front; or the record, turning, with the song playing until you collect.
+- **In the film** it comes after the atoms, before the cards: your own robot, live, in the new colour or doing the dance (`js/ui/looks.js`); a Title Card with your robot in front; or the record, turning, with the song playing until you collect.
 - **In Customize** what you haven't won is there with a padlock and a case on it. A number on the spray can, a dot on a tab and New! on the thing itself show what you won and haven't looked at yet.
 - **After training** Dr. Sky has you put the new colour on, so that it is plain what cases are for (`dress` in `js/ui/guide.js`). It gives up at once if you close the panel, and it isn't there on a phone that can't draw the arms.
 - **Someone who played before this (2026-12-18)** keeps everything they had. To see it as a new player does, without playing training again: Developer tools, *Looks: start over*.
