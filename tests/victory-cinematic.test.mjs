@@ -1,4 +1,4 @@
-// Headless checks for the victory cinematics (js/cine.js, the engine; js/cine-wins.js, the four that come with the game):
+// Headless checks for the victory cinematics (js/cine.js, the engine; js/cine-wins.js, the eight that come with the game):
 // the registry and adding one from outside, the camera keeping the winner in the picture on three phone sizes (never inside
 // it, never under the floor), feet that stay planted as it struts, the clock (the freeze holds the robot still), the hold and
 // the way on (tap: to the end; SKIP; NEXT), the sounds in order, the cosmetics (worn, saved, locked), the profile's Victory row
@@ -40,7 +40,7 @@ async function open(o = {}) {
   await sleep(200);
   return { context, page, errors, E: (fn, arg) => page.evaluate(fn, arg) };
 }
-const IDS = ['showoff', 'eureka', 'punk', 'chill'];
+const IDS = ['showoff', 'eureka', 'punk', 'chill', 'superhero', 'smooth', 'overload', 'highlight'];
 
 {
   const { context, page, errors, E } = await open();
@@ -49,8 +49,8 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill'];
     cos: LFCine.list().map(d => LFCosmetics.item('victory:' + d.id)).map(i => i && { part: i.part, cat: i.cat, rarity: i.rarity }),
     inLab: LFCosmetics.items().some(i => i.part === 'victory'), extras: LFCosmetics.extras('victory').length }));
   check('the robot can be drawn here, so the films can play', reg.can);
-  check('four films come with the game, each named, timed, with an icon', reg.list.length === 4 && IDS.every(id => reg.list.some(d => d.id === id)) && reg.list.every(d => d.name && d.len > 3 && d.len < 6 && d.icon), reg.list);
-  check('each is a cosmetic (victory:<id>) with its rarity, outside the Customize Lab\'s inventory', reg.cos.every(c => c && c.part === 'victory' && c.cat === null) && !reg.inLab && reg.extras === 4, reg.cos);
+  check('eight films come with the game, each named, timed, with an icon', reg.list.length === 8 && IDS.every(id => reg.list.some(d => d.id === id)) && reg.list.every(d => d.name && d.len > 3 && d.len < 6 && d.icon), reg.list);
+  check('each is a cosmetic (victory:<id>) with its rarity, outside the Customize Lab\'s inventory', reg.cos.every(c => c && c.part === 'victory' && c.cat === null) && !reg.inLab && reg.extras === 8, reg.cos);
   const custom = await E(() => {
     LFAvatar.addMove('tstWave', t => ({ ro: 12, ru: 30 + Math.sin(t * 9) * 2 }));
     LFCine.add({ id: 'test-wave', name: 'Test Wave', len: 2, tracks: { act: [[0, 'tstWave']], cam: [[0, { at: 'chest', h: 80 }]] }, beats: [['intro', 0, {}], ['impact', 1, { freeze: 0.4 }], ['finale', 1.8, {}]] });
@@ -61,7 +61,7 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill'];
   check('a new film is just data: added from outside, with its own move, its components laid out into tracks', custom.has && custom.s && custom.keys.time === 2 && custom.keys.ui >= 6 && custom.keys.sfx >= 4, custom.keys);
   check('the freeze stops the story clock, then it runs on', Math.abs(custom.story[1] - custom.story[0]) < 1e-3 && Math.abs(custom.story[2] - custom.story[0]) < 1e-3 && custom.story[3] > custom.story[2] + 0.15, custom.story);
   check('a bad id is refused', /id/.test(custom.bad || ''), custom.bad);
-  check('and taken out again', await E(() => LFCine.remove('test-wave') && !LFCine.has('test-wave') && LFCine.list().length === 4 && !LFCosmetics.item('victory:test-wave')));
+  check('and taken out again', await E(() => LFCine.remove('test-wave') && !LFCine.has('test-wave') && LFCine.list().length === 8 && !LFCosmetics.item('victory:test-wave')));
 
   // ---------- 2. the camera: the winner in the picture on three phones, never inside it, never under the floor ----------
   for (const [W, H] of [[390, 844], [375, 667], [430, 932]]) {
@@ -79,7 +79,7 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill'];
       }
       return out;
     }, [W, H, IDS]);
-    check(`${W}x${H}: every frame of all four keeps the winner's head and middle in the picture, the lens outside the robot and above the floor; the held pose whole`, r.length === 0, r.slice(0, 6));
+    check(`${W}x${H}: every frame of all eight keeps the winner's head and middle in the picture, the lens outside the robot and above the floor; the held pose whole`, r.length === 0, r.slice(0, 6));
   }
 
   // ---------- 3. the strut: one boot always planted (no sliding) ----------
@@ -211,7 +211,7 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill'];
   await page.click('#homeName .nm-n', { timeout: 8000 }).catch(async () => { await E(() => LFUI.profile && LFUI.profile.open ? LFUI.profile.open() : null); });
   await page.waitForSelector('.pf-vi', { timeout: 6000 }).catch(() => {});
   const pf = await E(() => { const v = document.querySelector('.pf-vi'); return v && { n: v.querySelectorAll('[data-vic]').length, on: [...v.querySelectorAll('[aria-checked="true"]')].map(b => b.dataset.vic), win: !!document.querySelector('[data-act="win"]'), words: v.textContent.trim().split(/\s+/).length }; });
-  check('the profile has a Victory row: the four, a word each, the worn one lit, and WIN on the robot\'s stage', pf && pf.n === 4 && pf.on.join() === 'showoff' && pf.win && pf.words <= 5, pf);
+  check('the profile has a Victory row: all eight, a word each, the worn one lit, and WIN on the robot\'s stage', pf && pf.n === 8 && pf.on.join() === 'showoff' && pf.win && pf.words <= 5, pf);
   await page.click('.pf-vi [data-vic="chill"]').catch(() => {});
   await page.click('.pf-vi [data-vic="showoff"]').catch(() => {});
   const pf2 = await E(() => ({ on: [...document.querySelectorAll('.pf-vi [aria-checked="true"]')].map(b => b.dataset.vic), worn: LFCine.worn() }));

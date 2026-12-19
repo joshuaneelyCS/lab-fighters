@@ -37,13 +37,13 @@ LFUI.add('station', (() => {
   // ---------- your robot, in the panel's pictures ----------
   // Each tile shows the robot itself, drawn by the station's own graphics (station-gl.js: portraits): a colour on its head and shoulders,
   // and a dance, an entrance or a film as you'd do it, in your colour. A new one needs nothing: it is taken at its strongest moment
-  // (LFPresent.VICTORIES' freeze, or FREEZE here), and the camera frames whatever the body does.
-  const FREEZE = {point: 1.1, fists: 1.2, beckon: 1.0, flex: .92}, FILMPOSE = {showoff: ['point', 1.1], eureka: ['cheerup', 1.12], punk: ['fists', 2.2], chill: ['crossed', 1.6]}, PICS = new Map(), PW = 80, PH = 73, PLAIN = {willReadFrequently: true};   // (PLAIN: painted with the page around it, not a graphics layer for every tile)
+  // (LFPresent.VICTORIES' tile or freeze, or FREEZE here), and the camera frames whatever the body does.
+  const FREEZE = {point: 1.1, fists: 1.2, beckon: 1.0, flex: .92, dab: .75, shh: .95, salute: .8, tpose: 1.2, heroland: 1.75, warmup: .95, powerup: 1.4}, FILMPOSE = {showoff: ['point', 1.1], superhero: ['heroSky', .8], smooth: ['moonwalk', 3.4], highlight: ['dab', .75], overload: ['loadOff', .5], eureka: ['cheerup', 1.12], punk: ['fists', 2.2], chill: ['crossed', 1.6]}, PICS = new Map(), PW = 80, PH = 73, PLAIN = {willReadFrequently: true};   // (PLAIN: painted with the page around it, not a graphics layer for every tile)
   function portrait(kind, id, skin) {                  // {pose, suit, cam}: what to draw for this tile
     const AV = LFAvatar, mine = AV.suit(skin);
     if (kind === 'colour') return {pose: AV.pose('flex', .02), suit: AV.suit(id), lit: 1.12, rim: [.2, .3, .4], cam: AV.orbit([0, -2, 37.5], 33, .36, .05, 26)};
     const ent = kind === 'entrance' || kind === 'card' ? LFPresent.ENTRANCES[kind === 'card' ? 'guard' : id] : null, v = kind === 'dance' ? LFPresent.VICTORIES[id] : null;
-    const [mv, at] = ent ? [ent.move, FREEZE[ent.move] || 1.1] : kind === 'victory' ? FILMPOSE[id] || ['cheerup', 1.12] : [id, v ? v.freeze : FREEZE[id] || .9], pose = AV.pose(mv, at); return {pose, suit: mine, lit: 1.12, rim: [.26, .38, .48], cam: frame(pose, ent ? .34 : .26)};
+    const [mv, at] = ent ? [ent.move, FREEZE[ent.move] || 1.1] : kind === 'victory' ? FILMPOSE[id] || ['cheerup', 1.12] : [id, v ? v.tile || v.freeze : FREEZE[id] || .9], pose = AV.pose(mv, at); return {pose, suit: mine, lit: 1.12, rim: [.26, .38, .48], cam: frame(pose, ent ? .34 : .26)};
   }
   function frame(pose, az) {                           // the camera that holds all of it, the head, the gloves and the boots, from where you see its face
     const J = LFAvatar.joints(pose), to = Math.atan2(J.visor[0] - J.head[0], J.head[1] - J.visor[1]); az = to - cl(to - az, -.6, .6);

@@ -95,7 +95,7 @@ async function done(page) {
 }
 // the robots' boxes on each screen (fractions of the screen), clear of the names
 const VS_BOX = { top: [0.56, 0.13, 0.94, 0.43], bot: [0.06, 0.61, 0.46, 0.89] };
-const CELES = ['flex', 'wiggle', 'dance', 'gangnam', 'yuh', 'fistpump', 'leap', 'cheerup', 'wave', 'crossed'];   // LF_CONFIG.celebrations, in order
+const CELES = ['flex', 'wiggle', 'dance', 'gangnam', 'yuh', 'floss', 'goggles', 'sixseven', 'shuffle', 'moonwalk', 'robot', 'aura', 'tubeman', 'kicks', 'fistpump', 'leap', 'cheerup', 'wave', 'crossed', 'dab', 'shh', 'nap', 'cold', 'airspin', 'backflip', 'bow'];   // LF_CONFIG.celebrations, in order
 const RES_BOX = { top: [0.55, 0.13, 0.97, 0.43], bot: [0.06, 0.53, 0.44, 0.81] };
 
 // ---- 1. the robot itself: its skeleton and every move ----
@@ -148,23 +148,23 @@ const RES_BOX = { top: [0.55, 0.13, 0.97, 0.43], bot: [0.06, 0.53, 0.44, 0.81] }
     }
     const gangnam = { frames: G.n, fps: G.fps, len: Math.round(len * 10) / 10, jump: Math.round(gj * 100) / 100, skate: Math.round(gskate * 100) / 100, stack: Math.round(on / all * 100) / 100 };
     // how far a finger's own joints have turned (degrees)
-    const curl = (mv, t, joint) => { const S = R.solve(A.pose(mv, t)), a = S.q[R.IX[joint]], b = S.q[R.IX['hand' + joint.slice(-1)]]; return Math.round(2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]))) * 180 / Math.PI); };
-    const glove = { clap: curl('clap', 2, 'ftipL'), point: curl('point', 1, 'itipR'), fists: curl('fists', 1, 'ftipL') };
+    const curl = (mv, t, joint, of = 'hand') => { const S = R.solve(A.pose(mv, t)), a = S.q[R.IX[joint]], b = S.q[R.IX[of + joint.slice(-1)]]; return Math.round(2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]))) * 180 / Math.PI); };
+    const glove = { clap: curl('clap', 2, 'ftipL'), point: curl('point', 1, 'itipR'), bent: curl('point', 1, 'itipR', 'index'), out: A.pose('point', 1).rix, fists: curl('fists', 1, 'ftipL') };
     return { ok: A.ok, loaded, bones: R.JOINTS.slice(0, R.NB).map(b => b.name), cele: A.CELEBRATIONS.map(c => c.id), moves, gangnam, glove, restOff };
   });
   const per = k => Object.fromEntries(Object.entries(m.moves).map(([n, v]) => [n, v[k]]));
   check('with ?av the avatar is on and its mesh unpacks', m.ok && m.loaded);
   check('the standard skeleton (js/rig.js): pelvis, spine, chest, neck, head; collar bones, shoulders, arms, cuffs and gloves with fingers; hips, legs, feet and toes',
     m.bones.length === 37 && ['pelvis', 'spine', 'chest', 'neck', 'head', ...['clav', 'shoulder', 'upper', 'fore', 'cuff', 'hand', 'fing', 'ftip', 'index', 'itip', 'thumb', 'hip', 'thigh', 'shin', 'foot', 'toe'].flatMap(b => [b + 'L', b + 'R'])].every(b => m.bones.includes(b)), m.bones.join());
-  check('the fingers move: opened out to clap, a finger straight out to point on the versus screen, tight fists in a guard (the model\'s own hands are half closed)', m.glove.clap > 70 && m.glove.point > 130 && m.glove.fists < 60, m.glove);
-  check('ten celebrations to choose from', m.cele.join() === CELES.join(), m.cele.join());
+  check('the fingers move: opened out to clap, a finger straight out to point on the versus screen, tight fists in a guard (the model\'s own hands are half closed)', m.glove.clap > 70 && m.glove.point > 50 && m.glove.bent < 3 && m.glove.out > 0.95 && m.glove.fists < 60, m.glove);
+  check('twenty-six celebrations to choose from', m.cele.join() === CELES.join(), m.cele.join());
   const cel = await page.evaluate(() => LFAvatar.CELEBRATIONS.map(c => { const d = LFAnim.get(c.id), v = LFPresent.VICTORIES[c.id]; return { id: c.id, loop: !!d.loop, tag: d.tags.includes('celebrate'), freeze: v ? v.freeze : -1, len: d.len }; }));
   check('...each one a clip that goes on for as long as the results stay up, with its own shot and a moment of it to freeze on', cel.every(c => c.loop && c.tag && c.freeze > 0.5 && c.freeze < c.len), cel);
   check('the moves: the celebrations, the versus intro moves and the applause', ['flex', 'wiggle', 'dance', 'gangnam', 'clap', 'fists', 'point', 'idle'].every(k => m.moves[k]), Object.keys(m.moves).join());
   check('every move is finite all the way through', Object.values(m.moves).every(v => v.finite));
   check('its middle on the model\'s, every joint is within a step of where the model was made with it', m.restOff < 3.2, m.restOff.toFixed(3));
   check('no foot ever goes through the floor', Object.values(m.moves).every(v => v.low > -0.15), per('low'));
-  check('feet never slide along the floor (they lift to move): under 3 units in 8 seconds of any move', Object.entries(m.moves).every(([n, v]) => n === 'walk' || v.skate < 1.6), per('skate'))   // (walk is on the spot: its floor goes by; tests/animation.test.mjs walks it along)
+  check('feet never slide along the floor (they lift to move): under 3 units in 8 seconds of any move', Object.entries(m.moves).every(([n, v]) => ['walk', 'shuffle', 'moonwalk', 'smoothGlide'].includes(n) || v.skate < 1.6), per('skate'))   // (the shuffle and the moonwalk glide, a hair off the floor: that is the dance. walk is on the spot: its floor goes by; tests/animation.test.mjs walks it along)
  ;
   check('the applause: the hands meet and part again', m.moves.clap.hands[0] < 6 && m.moves.clap.hands[1] > 9, m.moves.clap.hands);
   check('the flex raises both fists to about head height', m.moves.flex.top > 30, m.moves.flex.top);
@@ -267,7 +267,7 @@ const RES_BOX = { top: [0.55, 0.13, 0.97, 0.43], bot: [0.06, 0.53, 0.44, 0.81] }
   await page.evaluate(() => { LFLooks.all(LFProgress.pro); LFUI.profile.open(); });
   await page.waitForSelector('.pf-cele'); await page.evaluate(() => document.querySelector('.pf-cele').scrollIntoView({ block: 'center' })); await sleep(900);
   const pk = await page.evaluate(() => ({ btns: [...document.querySelectorAll('.pf-cele [data-cele]')].map(b => b.textContent.trim() + ':' + b.getAttribute('aria-checked')), role: document.querySelector('.pf-cele .pf-cl').getAttribute('role'), box: (r => [r.left / innerWidth, r.top / innerHeight, r.right / innerWidth, r.bottom / innerHeight])(document.querySelector('.pf-cele .pf-av').getBoundingClientRect()) }));
-  check('the profile lists all ten, Flex chosen', pk.btns.join() === 'Flex:true,Wiggle:false,Dance:false,Gangnam:false,YUH:false,Fist pump:false,Jump:false,Hooray:false,Wave:false,Crossed:false' && pk.role === 'radiogroup', pk.btns.join());
+  check('the profile lists them all, Flex chosen', pk.btns.join() === 'Flex:true,Wiggle:false,Dance:false,Gangnam:false,YUH:false,Floss:false,Goggles:false,6 7:false,Shuffle:false,Moonwalk:false,Robot:false,Aura:false,Tube Man:false,Kicks:false,Fist pump:false,Jump:false,Hooray:false,Wave:false,Crossed:false,Dab:false,Shh:false,Nap Time:false,Ice Cold:false,Air Spin:false,Backflip:false,Bow:false' && pk.role === 'radiogroup', pk.btns.join());
   const fit = await page.evaluate(() => [...document.querySelectorAll('.pf-cele [data-cele]')].map(b => { const s = b.querySelector('span'), r = document.createRange(); r.selectNodeContents(s); return { id: b.dataset.cele, icon: !!b.querySelector('svg'), lines: r.getClientRects().length, over: Math.round(r.getBoundingClientRect().width - b.clientWidth) }; }));
   check('...each with an icon and its name on one line inside its button', fit.every(f => f.icon && f.lines === 1 && f.over <= 0), fit);
   const b = pk.box, mid = [b[0] + (b[2] - b[0]) * 0.3, b[1] + (b[3] - b[1]) * 0.15, b[0] + (b[2] - b[0]) * 0.7, b[1] + (b[3] - b[1]) * 0.9];
@@ -279,7 +279,7 @@ const RES_BOX = { top: [0.55, 0.13, 0.97, 0.43], bot: [0.06, 0.53, 0.44, 0.81] }
   check('tapping Wiggle chooses it', after.cele === 'wiggle' && after.checked === CELES.map(c => c === 'wiggle').join(), after);
   await page.reload(); await page.waitForFunction(() => window.LF && window.LFProgress);
   check('...and it is saved', await page.evaluate(() => LFProgress.pro.cele) === 'wiggle');
-  await page.evaluate(() => { LFProgress.pro.cele = 'moonwalk'; LFProgress.save(); });
+  await page.evaluate(() => { LFProgress.pro.cele = 'nosuchdance'; LFProgress.save(); });
   await page.reload(); await page.waitForFunction(() => window.LF && window.LFProgress);
   check('a celebration that does not exist falls back to Flex', await page.evaluate(() => LFProgress.pro.cele) === 'flex');
   check('no page errors (profile)', errors.length === 0, errors.join(' | '));

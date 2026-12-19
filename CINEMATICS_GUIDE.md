@@ -2,7 +2,7 @@
 
 After a knockout in a ranked match, the winner's robot gets a short film of its own before the results screen: a cut
 through the logo, a moving camera on the robot doing its thing, one hit where the picture freezes into a comic panel with
-the name slammed on, then the hero pose held, alive, for a second, and straight on to the results. Four come with the game; each is a cosmetic you can
+the name slammed on, then the hero pose held, alive, for a second, and straight on to the results. Eight come with the game; each is a cosmetic you can
 win, wear and preview. This explains what they are built from and how to make more.
 
 Files: `js/cine.js` (the engine), `js/cine-room.js` (the room they happen in, and all that flies about), `js/cine-wins.js` (the four films and their moves), `css/cine.css` (the layers, the name,
@@ -85,7 +85,7 @@ preview (WIN in the profile, `preview: true`) has SKIP, and there a tap jumps to
 done silently) and a second tap closes it. With reduced motion
 it opens straight on the held pose, with no particles.
 
-## 4. The four films
+## 4. The eight films
 
 | Film | Rarity, unlock | Shots |
 |---|---|---|
@@ -93,6 +93,10 @@ it opens straight on the held pose, with no particles.
 | **Experiment Gone Right** (`eureka`) | rare, from cases | a close-up on a fizzing flask it shakes in front of its visor; it tosses it over its shoulder and dusts off its hands; the camera flies back as a towering toxic eruption goes off behind; it jumps in fright, looks back, then leaps for joy and the camera rushes in; the freeze is the top of the leap, arms in a V; it lands fists on hips |
 | **The Punk** (`punk`) | epic, from cases | air guitar (a painted guitar) in a graffiti basement at 150 bpm, the camera cutting on every other beat at Dutch angles with the rim light changing colour, a tag sprayed on the wall with each cut; a windmill; a record scratch; a jump into a deep power stance; the freeze as it snaps its head up; ROCKS and paint dripping down the screen in the hold |
 | **The Unbothered** (`chill`) | common, from cases | it leans on one leg checking its nails while the lab blows up behind it: a bomb bounces past, alarms, fire; it buffs its nails, yawns and stretches; the camera snaps in on one lazy thumbs up (the freeze); the alarm keeps going, it waves, it glances back |
+| **The Superhero** (`superhero`) | rare, from cases | a low camera on an empty floor; it drops in onto one knee and a fist, dust and a ring going out; the camera pushes in on the fist and rises to its visor as it lifts its eyes and lights up; it sinks and shoots straight up, a fist at the sky (the freeze); it lands and folds its arms |
+| **The Smooth One** (`smooth`) | epic, from cases | close on its boots as it moonwalks in from the side on a 130 bpm groove; the camera rises up its body; a spin, and it stops dead up on its toes, a hand at its brim (the freeze); a tip of the helmet, and it stands rocking its knee |
+| **The Overload** (`overload`) | epic, from cases | a fist shaking; it crouches in the dark, light and bubbles climbing, the shaking worse and worse as the camera closes on its visor; everything goes off behind it and it is thrown off the floor, arms flung out (the freeze); it hangs there, humming |
+| **The Highlight** (`highlight`) | rare, from cases | it runs at the camera, plants both feet and goes over backward, slowed to a quarter at the top as the camera swings round the side; it lands and dabs (the freeze); both palms up: too easy |
 
 ## 5. Making a new one
 
@@ -101,7 +105,7 @@ it opens straight on the held pose, with no particles.
 2. **Check the poses** from three sides: `node tools/cine/pose-lab.mjs out.png "M('myMove', 1.2)"`, or as a film strip:
    `node tools/rig/film.mjs myMove`.
 3. **Add the film**: `LFCine.add({id, name, short, rarity, unlock, price, icon, word, room, layers, len, wait, props, tracks, beats})`.
-   Start from one of the four. Put the action in 3-3.5 s, the impact near the end of it (`['impact', t, {freeze, style}]`), the
+   Start from one of the eight. Put the action in 3-3.5 s, the impact near the end of it (`['impact', t, {freeze, style}]`), the
    `finale` at `len`, and keep the hold's pose alive.
 4. **Look at it**: `node tools/cine/frames.mjs out all` (or `out myId 1.2 3.4 5.0`) writes frames and a contact sheet, headless.
    Try another phone with `W=375 H=667`, its sharpness with `DPR=2`, another Title Card with `CARD=comic`.

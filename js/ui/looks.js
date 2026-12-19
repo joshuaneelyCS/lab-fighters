@@ -8,7 +8,7 @@
 LFUI.add('looks', (() => {
   const U = LFUI, A = () => window.LFAvatar && LFAvatar.ok ? LFAvatar : null;
   const W = 1.9, H = 1.75, SEES = 84, MID = 30, UP = 0.105;   // the robot's picture, in stages across; how much of the room it sees, in robot units (the robot is 50), round what height; and how far up it sits, so the boots stand on the stage
-  const FILM = {showoff: 'point', eureka: 'cheerup', punk: 'fists', chill: 'crossed'};   // a victory's move here: the film itself is for a win
+  const FILM = {showoff: 'point', eureka: 'cheerup', punk: 'fists', chill: 'crossed', superhero: 'heroland', smooth: 'moonwalk', highlight: 'backflip', overload: 'powerup'};   // a victory's move here: the film itself is for a win
   const BLANK = 'media/vinyl/blank.webp?v=1';
   const record = cover => `<span class="st-rec"><span class="st-lab"><img class="st-cov" src="${cover || BLANK}" alt="" draggable="false"></span><img class="st-vin" src="media/vinyl/record.webp?v=1" alt="" draggable="false"></span>`;
   const hex = c => { const v = parseInt(String(c).replace('#', ''), 16) || 0; return [v >> 16 & 255, v >> 8 & 255, v & 255]; };
