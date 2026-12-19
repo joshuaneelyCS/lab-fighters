@@ -158,7 +158,7 @@ def save(im, out=None, embed=None, preview=None):
         path = os.path.join(ROOT, 'index.html')
         html = open(path, encoding='utf-8').read()
         url = 'data:image/webp;base64,' + base64.b64encode(data).decode()
-        html, n = re.subn(r"(const %s = ')data:image/[a-z]+;base64,[A-Za-z0-9+/=]+(')" % re.escape(embed), lambda m: m.group(1) + url + m.group(2), html)
+        html, n = re.subn(r"(const %s = ')data:image/[a-z]+;base64,[A-Za-z0-9+/=]*(')" % re.escape(embed), lambda m: m.group(1) + url + m.group(2), html)
         if n != 1: sys.exit(f'const {embed} not found in index.html')
         open(path, 'w', encoding='utf-8').write(html)
         print('embedded', embed, len(data), 'bytes')

@@ -107,6 +107,20 @@ When a chat adds one of these, it ticks it off here.
 | Laser Hit Robot | the beam burns into a robot | silent |
 | ~~Silica Wall Block~~ ✓ | ionized water stops at a wall: a crackle | ElevenLabs, 2026-12-18 |
 
+### Foxfire Fungus (none of yours yet, new 2026-12-18)
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Fungus Deploy | the spiral sets it down: it pushes up out of the floor | silent |
+| Fungus Hive | a piece a star cut off grows a mushroom of its own | silent |
+| Fungus Cut | a salt star slices through the mycelium | silent |
+| Fungus Feed | something destroyed in it feeds it, and it surges | silent |
+| Fungus Rot | something of theirs crumbles in it | silent |
+| Fungus Entangle | it closes round a robot's platform | silent |
+| Fungus Hit | something hits the mushroom | silent |
+| Fungus Gone | the mushroom is destroyed, and its mycelium dies back | silent |
+| Fungus Wither | its time is up and it shrivels | silent |
+
 ### Any card
 
 | Export as | Plays when | Now |

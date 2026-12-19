@@ -180,8 +180,8 @@ What you win from other players is **Chemical X** (a win is 30, `LF_CONFIG.ratin
 | 2 Chain Reaction | 300 | Rubber Hand, Bouncy Bomb |
 | 3 Ricochet | 700 | Lithium Battery, Laser Cannon, Mirror |
 | 4 High Voltage | 1200 | Water Bear |
-| 5 Quantum | 1800 | Croaker |
-| 6 Volatile | 2500 | none yet |
+| 5 Quantum | 1800 | Croaker, Gravity 8 Ball |
+| 6 Volatile | 2500 | Foxfire Fungus |
 | 7 Critical Mass | 3200 | none yet |
 | 8 Meltdown | 4000 | none yet |
 | 9 Singularity | 5000 | none yet |
@@ -252,7 +252,7 @@ Every construct has a rarity (the owner, 2026-12-18), and it decides the level t
 | Rarity | Starts at level | An upgrade gives | Frame | Worth | Constructs today |
 |---|---|---|---|---|---|
 | Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery |
-| Variant | 3 | 3 levels | blue | 6 | Rubber Hand, Croaker |
+| Variant | 3 | 3 levels | blue | 6 | Rubber Hand, Croaker, Foxfire Fungus |
 | Prime | 7 | 5 levels | yellow | 25 | Laser Cannon |
 | Hyper | 10 | 10 levels | pink | 100 | Gravity 8 Ball |
 | Secret | 10 | 10 levels | purple | 100 | Construct X, not out yet: its numbers are Hyper's until the owner decides |
@@ -474,6 +474,17 @@ Every player's game is kept on the phone first, as always, and in an account on 
 - **No server, or nothing published yet:** the numbers in `js/balance.js`. Change those only to change the defaults: once something has been published, that is what players have, whatever the file says.
 - **Try it on your own Mac:** `npm run server:dev`, then serve this folder (`npx http-server -p 8080`) and open `http://localhost:8080/balance-lab/?server=ws://127.0.0.1:8799/ws`. The local key is `local-balance-lab-key`.
 - **Tests:** `node tests/balance.test.mjs` (the numbers and the rules), and against `npm run server:dev`: `tests/balance-server.test.mjs` (who may do what), `tests/balance-duel.test.mjs` (two phones, one balance), `tests/balance-lab.test.mjs` (the whole page, to a player's phone), `tests/balance-live.test.mjs` (a number changed in the Lab while a match is open on a phone). `tests/no-clocks.mjs` switches the lifetimes off for tests about something else. `tests/strokes.mjs` draws every gesture as a hurried hand does (slanted, lopsided, ends apart): after any change to how drawings are read, all of them must still be told apart (`gravity-well` and `croaker` tests).
+
+## The Foxfire Fungus
+
+A Variant Specimen (2026-12-18, the owner's design), opened at Clearance 6. A spiral sets a small mushroom down, and left alone its mycelium creeps out over the floor. Its numbers are in `js/balance.js`, like every construct's.
+
+- **In it:** the other side's constructs lose a little health a second, their walkers and shots go slower, and once it is round their platform their cooldowns do too. Anything destroyed in it feeds it for a while.
+- **Against it:** a salt star cuts a line through it, and a piece cut off grows a mushroom of its own and goes on by itself. Acid, a bomb's blast and fire clear it, Acid Crawlers eat it, and a Silica Wall holds it up and leaves a bare spot where it stood. Water, anyone's, speeds it up.
+- **A fire card** only has to call `mycBurn(x, y, r, dmg, own)` in `index.html` wherever its flames are.
+- **Code:** the ground is a 50 by 100 grid, `js/mycelium.js` (`LFMyc`: growing, cutting, patches, saving). Its rules are by `fungusStep` in `index.html`. The 3D is `tools/arena3d/mycelium.mjs`, the mushroom `tools/blender/foxfire_fungus.py`.
+- **In a duel** the host grows it and sends only the rows that changed (`mycOut`, `mycFrom`).
+- **Tests:** `node tests/mycelium.test.mjs` (the ground) and `node tests/fungus.test.mjs` (the card, the bot, the 3D, a duel).
 
 ## Playing people online
 
