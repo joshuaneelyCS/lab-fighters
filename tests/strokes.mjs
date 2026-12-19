@@ -43,6 +43,12 @@ export const SHAPES = {
     const h = r.u(50, 220); return hand(r, q, h * r.u(0.55, 1.5), h, r.g() * 0.12);
   },
   oh(r) { const a0 = r.u(0, 360), full = r.u(335, 400), s = r() < .5 ? 1 : -1, p = []; for (let i = 0; i <= 140; i++) { const a = (a0 + s * full * i / 140) * Math.PI / 180, k = 1 + (i / 140 - .5) * r.u(-.08, .08); p.push([.5 + .5 * k * Math.cos(a), .5 + .5 * k * Math.sin(a)]); } const h = r.u(50, 230); return hand(r, p, h * r.u(.7, 1.25), h, 0); },
+  spiral(r) {   // from the middle out (or in): one and a half to three turns, round or squashed, its middle off centre, its turns unevenly spaced
+    const T = r.u(1.5, 3), a0 = r.u(0, 6.28), s = r() < .5 ? 1 : -1, in0 = r.u(0, .16), pw = r.u(.75, 1.3), ox = r.g() * .03, oy = r.g() * .03, p = [];
+    for (let i = 0; i <= 260; i++) { const k = i / 260, a = a0 + s * k * T * 6.2832, q = in0 + (.5 - in0) * k ** pw; p.push([.5 + ox * (1 - k) + q * Math.cos(a), .5 + oy * (1 - k) + q * Math.sin(a)]); }
+    const h = r.u(55, 240); return hand(r, r() < .3 ? p.slice().reverse() : p, h * r.u(.78, 1.25), h, r.g() * .2);
+  },
+  twice(r) { const a0 = r.u(0, 6.28), s = r() < .5 ? 1 : -1, full = r.u(1.5, 2.2), e = r.u(-.1, .1), p = []; for (let i = 0; i <= 220; i++) { const k = i / 220, a = a0 + s * k * full * 6.2832, q = .5 * (1 + e * (k - .5) + .04 * Math.sin(a * 1.4)); p.push([.5 + q * Math.cos(a), .5 + q * Math.sin(a)]); } const h = r.u(50, 230); return hand(r, p, h * r.u(.85, 1.15), h, r.g() * .2); },   // a circle gone round twice: a bomb, drawn with feeling
   hat(r) { const k = r.u(.3, .7); const line = (a, b, n) => Array.from({length: n}, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); let p = r() < .5 ? [...line([0, 1], [k, 0], 60), ...line([k, 0], [1, r.u(.75, 1.2)], 60), [1, 1]] : smooth([[0, 1], [k * .6, .35], [k, 0], [k + (1 - k) * .4, .35], [1, r.u(.8, 1.15)]]); if (r() < .4) p = p.slice().reverse(); const w = r.u(50, 220); return hand(r, p, w, w * r.u(.5, 1.5), r.g() * .15); },
   em(r) { let p = smooth([[0, 1], [.14, .3], [.25, r.u(0, .12)], [.38, .35], [.5, r.u(.5, .95)], [.62, .35], [.75, r.u(0, .12)], [.87, .3], [1, 1]]); if (r() < .4) p = p.slice().reverse(); const w = r.u(80, 240); return hand(r, p, w, w * r.u(.5, 1), r.g() * .1); },
   dub(r) { return SHAPES.em(r).map(q => ({x: q.x, y: 1200 - q.y})); },
@@ -58,5 +64,5 @@ export const SHAPES = {
   },
   zed(r) { const line = (a, b, n) => Array.from({length: n}, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); let p = [...line([0, 0], [1, 0], 50), ...line([1, 0], [0, 1], 70), ...line([0, 1], [1, 1], 50), [1, 1]]; const h = r.u(70, 220); return hand(r, p, h * r.u(.6, 1), h, r.g() * .1); }
 };
-export const WANT = {pee: 'puffs', eight: 'well', cee: 'frog', you: 'hand', oh: 'ball', hat: 'spear', em: 'mirror', dub: 'bear', bolt: 'battery', ell: 'laser', swipe: 'wall', ess: null, zed: null};
+export const WANT = {pee: 'puffs', spiral: 'fungus', twice: 'ball', eight: 'well', cee: 'frog', you: 'hand', oh: 'ball', hat: 'spear', em: 'mirror', dub: 'bear', bolt: 'battery', ell: 'laser', swipe: 'wall', ess: null, zed: null};
 export const many = (k, n, seed = 77) => { const r = rng(seed); return Array.from({ length: n }, () => SHAPES[k](r)); };

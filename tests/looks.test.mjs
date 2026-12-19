@@ -66,11 +66,11 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
   // the film: a case with one in it, its picture live, its name said, then in the summary; nothing of it left after
   await E(() => { LFProgress.pro.looks.tip = ''; LF.goHome(); document.querySelectorAll('body > .ov').forEach(e => e.remove()); });
   for (const [kind, id, name] of [['skin', 'red', 'Red'], ['song', 'concrete-veil', 'Antivenom'], ['card', 'comic', 'Comic Explosion']]) {
-    await E(([kind, id]) => { window.DONE = 0; LFUI.H.reveal({ coins: 30, mats: { Na: 2 }, look: { kind, id } }, { title: 'x', tier: 'small' }, () => { window.DONE = 1; }); }, [kind, id]);
+    await E(([kind, id]) => { window.DONE = 0; LFUI.H.reveal({ coins: 30, mats: { Na: 2 }, cards: { spear: 3, wall: 2 }, look: { kind, id } }, { title: 'x', tier: 'small' }, () => { window.DONE = 1; }); }, [kind, id]);
     const up = await page.waitForSelector('#kitStage .kp-look .lkx', { timeout: 25000 }).then(() => true, () => false); await sleep(1400);
-    const f = await E(() => { const r = document.querySelector('#kitStage .lkx'), n = document.querySelector('#kitStage .kst-nm span'); return { live: !!r && r.classList.contains('live'), on: !!r && r.classList.contains('on'), name: n && n.textContent }; });
+    const f = await E(() => { const r = document.querySelector('#kitStage .lkx'), n = document.querySelector('#kitStage .k-look .kst-nm span'); return { live: !!r && r.classList.contains('live'), on: !!r && r.classList.contains('on'), name: n && n.textContent }; });
     await shot(page, 'film-' + kind);
-    const sum = await page.waitForFunction(() => document.getElementById('kitLoot').classList.contains('sum'), null, { timeout: 25000 }).then(() => true, () => false); await sleep(700);
+    const sum = await page.waitForFunction(() => document.getElementById('kitLoot').classList.contains('sum'), null, { timeout: 90000 }).then(() => true, () => false); await sleep(700);
     const s = await E(() => { const l = document.querySelector('#kitLoot .loot.look'); return { pic: !!l && !!l.querySelector('.lkx'), text: l && l.querySelector('.q').textContent }; });
     await E(() => document.querySelector('#kit button:not([hidden])').click()); const done = await page.waitForFunction(() => window.DONE === 1, null, { timeout: 9000 }).then(() => true, () => false);
     check(`a ${kind} comes out of the case: shown, named, in the summary, and let go after`, up && f.name === name && (kind === 'song' ? f.on : f.live) && sum && s.pic && s.text === name && done, { f, s, done });

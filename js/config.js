@@ -29,7 +29,7 @@ window.LF_CONFIG = (() => {
     {n: 5, name: 'Quantum', min: 1800, tint: '#a66bff', glow: '#d6b8ff', liquid: '#ff2f6d', art: 'home', arena: null,
       cards: ['frog', 'well'], elements: []},   // (the Croaker, 2026-12-18: its PVA is carbon, hydrogen and oxygen, all opened already; the Gravity 8 Ball: a singularity in a ball of polystyrene, C8H8)
     {n: 6, name: 'Volatile', min: 2500, tint: '#9fc21a', glow: '#dcff7a', liquid: '#c4f51a', art: 'home', arena: null,
-      cards: ['puffs'], elements: []},   // (Hazard Puffs, 2026-12-19, a Hyper: corn starch, C6H10O5, its atoms all opened already)
+      cards: ['fungus', 'puffs'], elements: []},   // (the Foxfire Fungus, 2026-12-18: oxalic acid, what fungi dissolve rock with: carbon, hydrogen and oxygen, all opened already; Hazard Puffs, 2026-12-19, a Hyper: corn starch, C6H10O5)
     {n: 7, name: 'Critical Mass', min: 3200, tint: '#12b8a6', glow: '#84fff0', liquid: '#17f2d2', art: 'home', arena: null, cards: [], elements: []},
     {n: 8, name: 'Meltdown', min: 4000, tint: '#e2452a', glow: '#ffb09c', liquid: '#ff3d1a', art: 'home', arena: null, cards: [], elements: []},
     {n: 9, name: 'Singularity', min: 5000, tint: '#5560ff', glow: '#b9c0ff', liquid: '#4a52ff', art: 'home', arena: null, cards: [], elements: []},
@@ -314,10 +314,10 @@ window.LF_CONFIG = (() => {
     aggressive: {label: 'Aggressive', blurb: 'Attacks constantly', mul: {gap0: 0.7, gap1: 0.7, block: 0.75, guard: 0.5, crawl: 1.35, laser: 1.35, ball: 1.2, curve: 1.2}, add: {keepFree: -0.5},
       deck: {crawler: 1.3, laser: 1.3, ball: 1.3, puffs: 1.5, hand: 0.6, mirror: 0.6}},
     defensive: {label: 'Defensive', blurb: 'Blocks and waits for openings', mul: {block: 1.35, guard: 2, gap0: 1.25, gap1: 1.3, mirror: 1.25, hunt: 1.25, crawl: 0.7}, add: {keepFree: 0.5, walls: 1},
-      deck: {mirror: 1.5, hand: 1.4, bear: 1.5, well: 1.4, crawler: 0.7, laser: 0.7}},
+      deck: {mirror: 1.5, hand: 1.4, bear: 1.5, well: 1.4, fungus: 1.5, crawler: 0.7, laser: 0.7}},
     balanced: {label: 'Balanced', blurb: 'A bit of everything', mul: {}, add: {}, deck: {}},
     combo: {label: 'Combo', blurb: 'Sets up card combinations', mul: {crawl: 1.5, hand: 1.5, laser: 1.2, gap0: 1.05}, add: {combo: 0.3},
-      deck: {crawler: 1.6, hand: 1.5, laser: 1.3, mirror: 1.2, well: 1.5}},
+      deck: {crawler: 1.6, hand: 1.5, laser: 1.3, mirror: 1.2, well: 1.5, fungus: 1.4}},
     chaotic: {label: 'Chaotic', blurb: 'Unpredictable', mul: {aimErr: 1.5, curve: 1.6, ball: 1.6, gap0: 0.8, gap1: 1.35, lanePick: 0.7}, add: {odd: 0.22},
       deck: {ball: 1.6, crawler: 1.2, laser: 1.2, hand: 1.2, mirror: 1.2, well: 1.3, puffs: 1.3}}
   };
@@ -424,6 +424,7 @@ window.LF_CONFIG = (() => {
     // ('pass', 'shop', 'social'). Take an entry out once it is over.
     news: [
       {id: 'hazard-puffs', tag: 'new', name: 'Hazard Puffs', card: 'puffs'},
+      {id: 'foxfire-fungus', tag: 'new', name: 'Foxfire Fungus', card: 'fungus'},
       {id: 'graffiti-arena', tag: 'offer', name: 'Quantum Graffiti suit and arena', pic: 'media/badpass/bot-graffiti.webp', to: 'pass'},
       {id: 'croaker', tag: 'new', name: 'Croaker', card: 'frog'},
       {id: 'eight-ball', tag: 'new', name: 'Gravity 8 Ball', card: 'well'}

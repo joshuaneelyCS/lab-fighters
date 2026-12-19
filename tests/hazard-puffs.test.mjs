@@ -245,6 +245,17 @@ if (want(5)) {
   check('water doesn\'t burn: a Water Bear never catches fire, and a puddle puts one out', !w.bear.fire && w.lit && !w.wet && !w.again, w);
   const z = await E(t.page, () => { const cost = LF.G.b.hp; return cost; });
   check('fire never hurts a player', z === 250, z);
+  await setup(t);
+  const fu = await E(t.page, () => {
+    const H = LF.H, G = LF.G, near = (x, y, r) => { const g = LF.myc; let n = 0; for (let i = 0; i < LFMyc.N; i++) if (g.own[i] && Math.hypot((i % LFMyc.NX + 0.5) * g.cw - x, (Math.floor(i / LFMyc.NX) + 0.5) * g.ch - y) < r) n++; return n; };
+    TP.free(); LF.fungus('b', 200, H * 0.3); LF.step(12); const m = LF.G.fungi[0], hp0 = m.hp, y = m.y + 34, n0 = near(200, y, 24);
+    const o = TP.bag('p', 200, H * 0.56); LF.step(0.6); LF.puffAt('p', 200, y, o); TP.land(); const hp1 = m.hp, n1 = near(200, y, 24), lit = !!m.flame; LF.step(2); const hp2 = m.hp;
+    LF.reset(5); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; TP.free(); LF.fungus('b', 200, H * 0.45); LF.step(14);
+    const b = TP.bag('p', 200, H * 0.56); LF.step(0.6); const a0 = b.hp; LF.step(3); const a1 = b.hp, under = LFMyc.at(LF.myc, b.x, b.y);
+    return { hp0, hp1, hp2, n0, n1, lit, a0, a1, under };
+  });
+  check('a puff burns a hole in a Foxfire Fungus\'s mycelium, hurts the mushroom in its blast and sets it alight', fu.n0 > 8 && fu.n1 < fu.n0 * 0.3 && fu.hp1 < fu.hp0 - 20 && fu.lit && fu.hp2 < fu.hp1 - 5, fu);
+  check('...and a bag standing in their mycelium wears down like any construct', fu.under === 2 && fu.a1 < fu.a0 - 2, fu);
   check('no page errors (fire)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }

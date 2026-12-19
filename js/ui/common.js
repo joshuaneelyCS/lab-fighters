@@ -213,22 +213,6 @@ window.LFUI = (() => {
     host.appendChild(el); s.el.querySelector('.card').appendChild(key);
     key.addEventListener('click', () => flip(!host.classList.contains('odds'))); el.addEventListener('click', () => flip(false));
   };
-  // what you just got, all of it together: out of where you tapped, up in front of you, then off to the Laboratory (or sel).
-  // items: [{ic: html, n}], at: {x, y}
-  U.gain = (items, at, sel) => {
-    const to = document.querySelector(sel || '#nav .nv[data-go="build"]'); if (U.reduce() || !items.length) return;
-    const el = U.el(`<div class="gain" aria-hidden="true"><i class="gb"></i>${items.map(i => `<span class="gi"><span>${i.ic}</span><b>×${i.n}</b></span>`).join('')}</div>`), R = e => { const r = e.getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; };
-    document.body.appendChild(el);
-    const T = 1500, end = to ? R(to) : {x: innerWidth / 2, y: innerHeight}, w = innerWidth - 30, all = [...el.querySelectorAll('.gi')], tot = all.reduce((a, e) => a + e.offsetWidth + 14, 0), z = Math.min(1, w / tot);
-    el.querySelector('.gb').animate([{opacity: 0}, {opacity: 1, offset: 0.16}, {opacity: 1, offset: 0.66}, {opacity: 0, offset: 0.86}, {opacity: 0}], {duration: T, fill: 'both'});
-    if (z < 1) el.style.gap = 14 * z + 'px';
-    all.forEach((e, i) => {
-      const c = R(e), p = at || c, m = (a, k) => `translate(${(a.x - c.x).toFixed(1)}px,${(a.y - c.y).toFixed(1)}px) scale(${k})`, sq = `translate(${((innerWidth / 2 - c.x) * (1 - z)).toFixed(1)}px,0) scale(${z.toFixed(3)})`;
-      e.animate([{transform: m(p, 0.15), opacity: 0, easing: 'cubic-bezier(.16,.9,.3,1.25)'}, {opacity: 1, offset: 0.08}, {transform: sq, opacity: 1, offset: 0.28}, {transform: sq, opacity: 1, offset: 0.64, easing: 'cubic-bezier(.6,-.1,.8,.5)'}, {transform: m(end, 0.16), opacity: 1, offset: 0.97}, {transform: m(end, 0.1), opacity: 0}], {duration: T + i * 45, fill: 'both'});
-    });
-    setTimeout(() => { if (to) to.animate([{transform: 'none'}, {transform: 'scale(1.1)', offset: 0.35}, {transform: 'none'}], {duration: 300, easing: 'ease-out'}); U.H.sfx('tick'); }, T * 0.97);
-    setTimeout(() => el.remove(), T + all.length * 45 + 60);
-  };
   // Cases open the moment you have them: nothing is kept to open later, and nothing asks. One after another: each saved, then its film
   // (H.reveal, the one opening there is); done() once the last is collected
   const film = (got, tier, o, next) => U.H.reveal(got, Object.assign({title: LF_CONFIG.cases[tier].name, tier}, o), next);

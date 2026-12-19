@@ -180,8 +180,8 @@ What you win from other players is **Chemical X** (a win is 30, `LF_CONFIG.ratin
 | 2 Chain Reaction | 300 | Rubber Hand, Bouncy Bomb |
 | 3 Ricochet | 700 | Lithium Battery, Laser Cannon, Mirror |
 | 4 High Voltage | 1200 | Water Bear |
-| 5 Quantum | 1800 | Croaker |
-| 6 Volatile | 2500 | Hazard Puffs |
+| 5 Quantum | 1800 | Croaker, Gravity 8 Ball |
+| 6 Volatile | 2500 | Foxfire Fungus, Hazard Puffs |
 | 7 Critical Mass | 3200 | none yet |
 | 8 Meltdown | 4000 | none yet |
 | 9 Singularity | 5000 | none yet |
@@ -261,7 +261,7 @@ Every construct has a rarity (the owner, 2026-12-18), and it decides the level t
 | Rarity | Starts at level | An upgrade gives | Frame | Worth | Constructs today |
 |---|---|---|---|---|---|
 | Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery |
-| Variant | 3 | 3 levels | blue | 6 | Rubber Hand, Croaker |
+| Variant | 3 | 3 levels | blue | 6 | Rubber Hand, Croaker, Foxfire Fungus |
 | Prime | 7 | 5 levels | yellow | 25 | Laser Cannon |
 | Hyper | 10 | 10 levels | pink | 100 | Gravity 8 Ball, Hazard Puffs |
 | Secret | 10 | 10 levels | purple | 100 | Construct X, not out yet: its numbers are Hyper's until the owner decides |
@@ -317,7 +317,7 @@ Everything stands on one dark concrete floor with a magenta light behind it, aft
 
 ## Opening a case
 
-The case stands on a platform in the lab at night, in 3D and lit: the briefcase (small), the toolbox (large) or the crate (advanced). It drops in, strains, and bursts open; then what it held comes up in beats: the credits, **every atom together**, each construct's cards with their rarity and how far they take it to its next level, the commonest first, and last whatever is rare (Prime and up) or new: something to wear, do or play comes after everything else (below). A tap skips to the next beat. At the end everything stands together over Collect.
+The case stands on a platform in the lab at night, in 3D and lit: the briefcase (small), the toolbox (large) or the crate (advanced). It drops in, strains, and bursts open; then what it held comes up in beats: the credits, **every atom together**, something to wear, do or play (below), Platinum Credits, and then each construct's cards with their rarity and how far they take it to its next level, **the rarest last**. Never a dance or a colour at the end: after a build-up it let people down (the owner, 2026-12-19). The case strains again before what is rare (Prime and up, a new card, Platinum Credits), longest before the last of it, and never before something to wear. A tap skips to the next beat. At the end everything stands together over Collect.
 
 ### Something to wear, do or play
 
@@ -325,7 +325,7 @@ Everyone starts with one of each: the white robot, the Flex, Noxinity, the Concr
 
 - **The first three are certain**: training's last chest gives a colour, and a new player's first two cases give a dance and a record. After that it is luck: 20% of small cases, 35% of large, 60% of advanced (first guesses). Never one you have, and a kind you have won nothing of yet comes before a second of another.
 - **To change it**: `looks` in `js/config.js`: what everyone has (`base`), what cases give (`pool`), the first ones (`first`) and how often (`chance`). A new dance, song or colour needs its id in the pool, and that is all. The rules are `js/core/looks.js`.
-- **In the film** it is the last thing out: your own robot, live, in the new colour or doing the dance (`js/ui/looks.js`); a Title Card with your robot in front; or the record, turning, with the song playing until you collect.
+- **In the film** it comes after the atoms, before the cards: your own robot, live, in the new colour or doing the dance (`js/ui/looks.js`); a Title Card with your robot in front; or the record, turning, with the song playing until you collect.
 - **In Customize** what you haven't won is there with a padlock and a case on it. A number on the spray can, a dot on a tab and New! on the thing itself show what you won and haven't looked at yet.
 - **After training** Dr. Sky has you put the new colour on, so that it is plain what cases are for (`dress` in `js/ui/guide.js`). It gives up at once if you close the panel, and it isn't there on a phone that can't draw the arms.
 - **Someone who played before this (2026-12-18)** keeps everything they had. To see it as a new player does, without playing training again: Developer tools, *Looks: start over*.
@@ -334,12 +334,23 @@ Everyone starts with one of each: the white robot, the Flex, Noxinity, the Concr
 
 ### Getting credits
 
-Wherever credits are won (a case, the daily gift, your Chemical X, the Bad Pass, the Shop, training), they fall: one solid plate of rose gold for each credit, up to 100 at once, onto a floor you can't see, every blow heard and felt. Then a light passes over the heap and it flies into your balance. A tap hurries them, and a tap on the heap takes it. Not after a match: there the number only counts up (the owner, 2026-12-17). How they fall is `js/core/heap.js`, how they look `js/ui/credits-gl.js`, and the timing and sound `js/ui/credits.js`. Every blow you hear is the owner's one click, made into 23 hits by `tools/credit_clicks.py`: the recording and nothing else, at its own pitch. They differ by how hard they land and how they overlap. A phone set to less motion, or one that can't draw them, gets the small credits flying to the balance, or just the new number.
+Wherever credits are won (a case, the daily gift, your Chemical X, the Bad Pass, the Shop, training), they fall: one solid plate of rose gold for each credit, up to 100 at once, onto a floor you can't see, every blow heard and felt. Then a light passes over the heap and it flies into your balance. A tap hurries them, and the next one skips the rest and goes on to whatever is next, your balance right at once (the owner, 2026-12-19). Not after a match: there the number only counts up (the owner, 2026-12-17). How they fall is `js/core/heap.js`, how they look `js/ui/credits-gl.js`, and the timing and sound `js/ui/credits.js`. Every blow you hear is the owner's one click, made into 23 hits by `tools/credit_clicks.py`: the recording and nothing else, at its own pitch. They differ by how hard they land and how they overlap. A phone set to less motion, or one that can't draw them, gets the small credits flying to the balance, or just the new number. Out of a case they land on your balance too, which comes in at the top of the film as they fall.
 
 - **The film** is in `index.html` (`KIT`, `KT`, `KQ`, `kitBeats`): every moment follows from the seconds since it began, so it is smooth whatever the phone's frame rate, and the tests step through it.
 - **The 3D** is `tools/arena3d/kit.mjs`, built into `js/arena3d.js`. Its models are `js/case-models.js` (about 4 MB, fetched the first time a case may be opened): `tools/blender/case_glb.py` bakes each one from the owner's Meshy model, and `node tools/arena3d/embed.mjs <folder> --cases` packs them.
 - **There is only this one.** The stage is put away 25 s after an opening and made again for the next; if the phone takes its graphics back halfway, it is made again and the case goes on from where it was. Where no 3D can be had at all there is no case, only the light and what was in it.
 - **Test**: `node tests/chest-reveal.test.mjs [folder for pictures]`.
+
+### Collecting
+
+Whatever you get goes where it is kept, and you see it go (the owner, 2026-12-19): buy 40 Bouncy Bombs and 40 cards pour down onto a pile as the number climbs to ×40, then fly into the Laboratory one by one while it counts them in. All of it is `js/ui/haul.js`, drawn on one canvas, and it starts after the save has everything: ending it early loses nothing.
+
+- **Bought or handed over** (the Shop's deals, atom packs): `LFUI.haul.deal(things, done)`. They come down in front of you first. A tap hurries them, the next skips the rest. Atoms come all kinds at once. They make no sound: the purchase sound plays alone, and a claim is only its click (the owner, 2026-12-17). You feel them land instead.
+- **In front of you already** (Collect after a case, a gift, a new clearance's cards, Later on something new in the Bad Pass): `LFUI.haul.send(things, done)`. Each goes straight from where it stands, and it holds nothing up.
+- **Where things go**: cards, blueprints and atoms to the Laboratory's tile on the menu's bar, an arena to the Sandbox's, something to wear or do to the spray can on Home. Where that can't be seen (over the Bad Pass, the clearances, between two cases) a tile of its own comes up. Credits and Platinum Credits go to their balance, and `LFUI.haul.purse()` brings one in where there is none.
+- **More than 48**: 48 are drawn and the numbers still count every one. On a phone set to less motion, or too slow for it, they are simply yours. Not after a match, like the credits.
+- **Sounds**: out of a case, the case's own tick, landing and whoosh. It has no recording of its own yet.
+- **Test**: `node tests/collect.test.mjs [folder for pictures]`.
 
 ## The Lab Assistant
 
@@ -413,6 +424,7 @@ A robot arm holding a spray can reaches in from the right of Home. It is a butto
 - **A colour**: the right hand holds a silver can, which takes the colour you picked. It sprays the robot from head to foot as it turns, the cloud covers it, and when it settles the new paint is there. Half old, half new is one robot drawn twice, cut along an uneven, wet edge (`front` in `js/ui/station-gl.js`). Picking another colour halfway through starts again with that one. However often you tap, the turn ends facing you (`facing`), and a spraying cut short leaves nothing half done (`dry`).
 - **How the can is held**: in the palm, three fingers closed round it, the first finger on its button. The numbers (`GRIP`, `HANDS.can` and `HANDS.press` in `js/ui/station-rig.js`) are worked out on the models themselves by `tools/station_grip.mjs`: run it to see how far each finger is from the can, and run it with `solve` after changing the can, the hand or how the can lies. A move says where the can should be and where it sprays (`hold`), and the wrist follows from that.
 - **How the hands move**: each move eases over from the last one (`go`), the joints have some weight, and the hand trails a little and settles (`drag`). A pose is best given by where the palm or the fingertips go (`put`), not the wrist.
+- **In a hurry** (the owner, 2026-12-19): tapping anywhere while it all comes in hurries it (3.2 times as fast, `HURRY`), and the next tap cuts straight to the finished panel. The panel then takes no taps for a third of a second (`DEAF`), so that one too many picks nothing. On a phone still getting the arms ready the panel comes first and the arms follow.
 - **Left alone**: the arm on Home shakes its can every 45 to 75 seconds (`SHAKE` in `js/ui/station.js`), and in Customize about one fidget in eight is a shake (`fid`). More often than that gets on your nerves.
 - **The others**: the left hand snaps along to a dance, both arms move to a song (which plays, from its drop), they raise the Title Card behind the robot, and cheer a victory. A locked colour gets a wagging finger. What each does is in `ACTS` in `js/ui/station.js`; when things happen on the way in is `T`, and the spray's timing is `DUR`.
 - **A victory's film**: hold its card and the film plays, worn or not, locked or not (`HOLD` in `js/ui/station.js`). A tap puts it on or takes it off.
@@ -483,6 +495,17 @@ Every player's game is kept on the phone first, as always, and in an account on 
 - **No server, or nothing published yet:** the numbers in `js/balance.js`. Change those only to change the defaults: once something has been published, that is what players have, whatever the file says.
 - **Try it on your own Mac:** `npm run server:dev`, then serve this folder (`npx http-server -p 8080`) and open `http://localhost:8080/balance-lab/?server=ws://127.0.0.1:8799/ws`. The local key is `local-balance-lab-key`.
 - **Tests:** `node tests/balance.test.mjs` (the numbers and the rules), and against `npm run server:dev`: `tests/balance-server.test.mjs` (who may do what), `tests/balance-duel.test.mjs` (two phones, one balance), `tests/balance-lab.test.mjs` (the whole page, to a player's phone), `tests/balance-live.test.mjs` (a number changed in the Lab while a match is open on a phone). `tests/no-clocks.mjs` switches the lifetimes off for tests about something else. `tests/strokes.mjs` draws every gesture as a hurried hand does (slanted, lopsided, ends apart): after any change to how drawings are read, all of them must still be told apart (`gravity-well` and `croaker` tests).
+
+## The Foxfire Fungus
+
+A Variant Specimen (2026-12-18, the owner's design), opened at Clearance 6. A spiral sets a small mushroom down, and left alone its mycelium creeps out over the floor. Its numbers are in `js/balance.js`, like every construct's.
+
+- **In it:** the other side's constructs lose a little health a second, their walkers and shots go slower, and once it is round their platform their cooldowns do too. Anything destroyed in it feeds it for a while.
+- **Against it:** a salt star cuts a line through it, and a piece cut off grows a mushroom of its own and goes on by itself. Acid, a bomb's blast and fire clear it, Acid Crawlers eat it, and a Silica Wall holds it up and leaves a bare spot where it stood. Water, anyone's, speeds it up.
+- **A fire card** only has to call `mycBurn(x, y, r, dmg, own)` in `index.html` wherever its flames are.
+- **Code:** the ground is a 50 by 100 grid, `js/mycelium.js` (`LFMyc`: growing, cutting, patches, saving). Its rules are by `fungusStep` in `index.html`. The 3D is `tools/arena3d/mycelium.mjs`, the mushroom `tools/blender/foxfire_fungus.py`.
+- **In a duel** the host grows it and sends only the rows that changed (`mycOut`, `mycFrom`).
+- **Tests:** `node tests/mycelium.test.mjs` (the ground) and `node tests/fungus.test.mjs` (the card, the bot, the 3D, a duel).
 
 ## Playing people online
 

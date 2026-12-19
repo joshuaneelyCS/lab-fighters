@@ -66,7 +66,7 @@ for (const lv of [1, 15, 30]) { const xp = xpAt(lv), bad = [], n = (g, r) => sum
   for (const t of ['small', 'large', 'advanced']) { const O = Object.fromEntries(W.caseOdds(t, all, xp).map(o => [o.id, o.n])); for (let i = 0; i < 400; i++) { const g = W.rollCase(t, all, 9, t + lv + i, xp); for (const [id, v] of [...Object.keys(RR).filter(r => O[r]).map(r => [r, n(g, r)]), ['elements', sum(Object.values(g.mats))], ['coins', g.coins]]) if (v && (v < O[id][0] || v > O[id][1])) bad.push([t, id, v, O[id]]); if (!n(g, 'Standard') || !n(g, 'Variant') || (t !== 'small' && !n(g, 'Prime'))) bad.push([t, 'its promise', g.cards]); } }
   check(`level ${lv}: every case holds what its odds say at your level; a briefcase always a Variant, a toolbox and a crate always a Prime too`, !bad.length, bad.slice(0, 3)); }
 { const d = lv => { const p = { id: 'deals', tutorial: true, coins: 1e9, xp: xpAt(lv), cases: [], deals: null, stats: {} }; w.LFDeals.today(p, all, 9, new Date(2027, 1, 3)); return p.deals.list.slice(1); }, a = d(1), b = d(21), n = d => Object.values(d.cards)[0];
-  check('the daily deals hold more cards at a higher level, each card at the price it says for your level', a.every((x, i) => n(b[i]) > n(x) && n(b[i]) <= Math.ceil(n(x) * 2.5)) && b[0].price >= n(b[0]) * RR[B.of(Object.keys(b[0].cards)[0]).rarity].worth * L.price(C.deals.card, xpAt(21)) * 0.97, [a, b]);
+  check('the daily deals hold more cards at a higher level, each card at the price it says for your level', a.every((x, i) => (n(b[i]) > n(x) || n(x) === 1 && n(b[i]) === 1) &&   /* (one Prime can be worth more than the deal is big: then it is one at either level) */ n(b[i]) <= Math.ceil(n(x) * 2.5)) && b[0].price >= n(b[0]) * RR[B.of(Object.keys(b[0].cards)[0]).rarity].worth * L.price(C.deals.card, xpAt(21)) * 0.97, [a, b]);
   const kept = w.LFDeals.clean({ day: 1, list: [{ price: 5, cards: { spear: 140 } }], got: [] }); check('...and a big one is still whole after a save', kept.list[0].cards.spear === 140); }
 check('a kit holds one set of its atoms at first, then one more every ten levels', [1, 9, 10, 19, 20, 30].map(l => L.sets(xpAt(l))).join() === '1,1,2,2,3,4');
 check('no atom kit sells a card for less than the daily deals do: those are the bargain, the kits the top-up', C.shop.find(i => i.id === 'kit-salt').price / 4 > C.deals.card);
@@ -83,8 +83,8 @@ check('no atom kit sells a card for less than the daily deals do: those are the 
 
 // ---------- 4. the whole climb: the rarities rise together, and the bots are about where the players are ----------
 const runs = Array.from({ length: 48 }, () => play(w)), avg = (lab, f) => { const a = runs.map(r => r.find(s => s.lab === lab)).filter(Boolean).map(f).filter(x => x != null); return sum(a) / a.length; };
-const far = []; for (let lab = 6; lab <= 10; lab++) { const a = ['Standard', 'Variant', 'Prime'].map(r => avg(lab, s => s.lv[r])); if (Math.max(...a) - Math.min(...a) > 4) far.push([lab, a.map(x => +x.toFixed(1))]); }
-check('played through, the rarities stay within four levels of each other from Clearance 6 to 10 (at 5 two new ones have just joined, at the level they start at)', !far.length, far);
+const far = []; for (let lab = 7; lab <= 10; lab++) { const a = ['Standard', 'Variant', 'Prime'].map(r => avg(lab, s => s.lv[r])); if (Math.max(...a) - Math.min(...a) > 4) far.push([lab, a.map(x => +x.toFixed(1))]); }
+check('played through, the rarities stay within four levels of each other from Clearance 7 to 10 (at 5 and 6 new ones have just joined, at the level they start at)', !far.length, far);
 const hy = [5, 8, 9, 10].map(lab => avg(lab, s => s.lv.Hyper));
 check('the Hyper goes up ten at a time: its first upgrade comes about as the others reach 20, and by Clearance 10 it is not far behind', hy[0] === 10 && hy[1] > 11 && hy[2] > 15 && hy[3] > 18, hy.map(x => +x.toFixed(1)));
 const good = Array.from({ length: 24 }, () => play(w, { win: 0.62 })), lvAt = (rs, lab) => { const a = rs.map(r => r.find(s => s.lab === lab)).filter(Boolean).map(s => s.level); return sum(a) / a.length; };
@@ -118,6 +118,18 @@ for (const [k, up] of [['wall', 1], ['hand', 3], ['laser', 5], ['well', 10]]) {
 // what a case shows: the commonest first, the rarest last, each with its rarity under its name
 r = await E(() => { LFUI.credits.can = () => false; LF.kit.play({ cards: { well: 1, laser: 1, spear: 9, hand: 2, wall: 4 }, mats: {}, coins: 50 }, '', () => {}, { tier: 'small' }); return LF.kit.K.seq.q.map(b => [b.k, !!b.big]); });
 check('a case shows its Standard cards first, its Prime and its Hyper last, as something rare', JSON.stringify(r) === '[["coin",false],["wall",false],["spear",false],["hand",false],["laser",true],["well",true]]', r);
+// something to wear or do never ends a case, nor gets the build-up of a rare card; the last rare thing gets the longest
+r = await E(() => {
+  const K = LF.kit.K; K.hold = true;
+  LF.kit.play({ cards: { well: 1, laser: 1, spear: 9, hand: 2 }, mats: { O: 3 }, coins: 50, bucks: 5, look: { kind: 'dance', id: LFLooks.pool('dance')[0] } }, '', () => {}, { tier: 'small' }); K.hold = true; K.ready = true;
+  const order = K.seq.q.map(b => b.k), builds = []; let was = null;
+  for (let f = 0; f < 3000 && !K.shown; f++) { LF.kit.step(1 / 60); const b = K.seq.build; if (b && b !== was) { was = b; builds.push([b.it.k, +(b.t1 - b.t0).toFixed(2)]); } }
+  const tiles = [...document.querySelectorAll('#kitLoot .loot')].map(e => e.dataset.k);
+  return { order, builds, shown: K.shown, tiles, live: !!K.seen && K.seen.k === 'look' };
+});
+check('a look comes after the atoms, then Platinum Credits, then the cards, the rarest last', r.order.join() === 'coin,atoms,look,bucks,spear,hand,laser,well' && r.shown, r.order);
+check('...the case strains for what is rare, longest for the last of it, and never for a look', JSON.stringify(r.builds) === '[["bucks",1.1],["laser",1.1],["well",1.9]]', r.builds);
+check('...and at the end the cards stand first, the look beside them', r.tiles.slice(0, 5).join() === 'spear,hand,laser,well,look' && r.live, r.tiles);
 check('no page errors', !errors.length, errors);
 await browser.close();
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
