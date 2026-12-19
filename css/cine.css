@@ -76,9 +76,9 @@
 
 /* ---- the profile's Victory row (js/ui/profile.js): the ones you wear lit; WIN on the robot's stage plays one ---- */
 .pf-cele .pf-win{right:auto;left:8px;background:linear-gradient(#c8ff7a,#5fd41f)}
-.pf-cele .pf-vi button{position:relative}
-.pf-cele .pf-vi button.lk{opacity:.5}
-.pf-cele .pf-vi button .ico{position:absolute;top:5px;right:5px;width:14px;height:14px}
+.pf-cele .pf-cl button{position:relative}
+.pf-cele :is(.pf-cl,.pf-tc) button.lk{opacity:.5}
+.pf-cele :is(.pf-cl,.pf-tc) button .ico{position:absolute;top:5px;right:5px;width:14px;height:14px}
 .pf-cele .pf-vi button.r-rare:not([aria-checked="true"]){box-shadow:inset 0 0 0 1.5px #3cc8ff88}
 .pf-cele .pf-vi button.r-epic:not([aria-checked="true"]){box-shadow:inset 0 0 0 1.5px #b06bff99}
 .pf-cele .pf-vi button.r-legendary:not([aria-checked="true"]){box-shadow:inset 0 0 0 1.5px #ffb52e99}

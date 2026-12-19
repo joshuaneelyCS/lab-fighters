@@ -26,13 +26,16 @@ LFUI.add('profile', (() => {
   // a colour's swatch: yours to pick, or locked with the lab that unlocks it
   function swatch(s, cur) {
     const own = LFProgress.hasSkin(s.id), L = s.lab ? LFLabs.byN(s.lab) : null;   // (pass: won on the Bad Pass)
-    return `<button type="button" role="radio" data-skin="${s.id}" aria-checked="${s.id === cur}" aria-label="${U.esc(s.name)}${own ? '' : s.pass ? ', won on the Bad Pass' : ', unlocks at Clearance ' + s.lab}"
-      class="f-${s.finish || 'plastic'}${own ? '' : ' lk'}" style="--sk:${s.col}">${own ? '' : `${U.ic('lock')}${s.pass ? `<span class="lkn ps">${U.ic('pass')}</span>` : `<span class="lkn" style="${U.labVars(L)}">${s.lab}</span>`}`}</button>`;
+    return `<button type="button" role="radio" data-skin="${s.id}" aria-checked="${s.id === cur}" aria-label="${U.esc(s.name)}${own ? '' : s.pass ? ', won on the Bad Pass' : L ? ', unlocks at Clearance ' + s.lab : ', comes out of cases'}"
+      class="f-${s.finish || 'plastic'}${own ? '' : ' lk'}" style="--sk:${s.col}">${own ? '' : `${U.ic('lock')}${s.pass ? `<span class="lkn ps">${U.ic('pass')}</span>` : !L ? '' : `<span class="lkn" style="${U.labVars(L)}">${s.lab}</span>`}`}</button>`;
   }
   // your versus look: the card and entrance you wear ('' in the save: the default, LF_CONFIG.present.defaults.you)
   const look = () => { const L = LFProgress.pro.look || {}, d = ((LF_CONFIG.present || {}).defaults || {}).you || {};
     return {card: window.LFCards && LFCards.has(L.card) ? L.card : d.card || 'concrete', entrance: window.LFPresent && LFPresent.ENTRANCES[L.entrance] ? L.entrance : d.entrance || 'guard'}; };
   const hasVs = () => !!(window.LFCards && window.LFPresent);
+  // what comes out of cases (js/core/looks.js) and hasn't yet: locked
+  const lk = (k, id) => LFLooks.has(k, id) ? '' : ' class="lk"', pad = (k, id) => LFLooks.has(k, id) ? '' : U.ic('lock');
+  const held = (k, id) => { if (LFLooks.has(k, id)) return false; U.H.sfx('deny'); U.H.toast(`${LFLooks.item({kind: k, id}).name} comes out of cases`); return true; };
   // your robot: its colour, its celebration, and your versus look (only where the robot can be drawn: without it the
   // choices would show nowhere)
   function robotHtml() {
@@ -40,11 +43,11 @@ LFUI.add('profile', (() => {
     if (U.station && U.station.works) return '<button type="button" class="pf-st" data-act="station"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9.5h7a1.6 1.6 0 0 1 1.600 1.600V20a1.600 1.600 0 0 1-1.600 1.600H8A1.600 1.600 0 0 1 6.400 20v-8.900A1.600 1.600 0 0 1 8 9.500z"/><path d="M8.600 9.400 9.600 6.500h3.800l1 2.900M10.200 6.300V3.700h2.600v2.600"/></svg>Customize</button>';   // (all of it is done on Home, by the arms: js/ui/station.js)
     const p = LFProgress.pro, L = look();
     const vs = hasVs() ? `
-      <h3>Title Card</h3><div class="pf-tc" role="radiogroup" aria-label="Title Card">${LFCards.list().map(c => `<button type="button" role="radio" data-card="${c.id}" aria-checked="${c.id === L.card}" aria-label="${U.esc(c.name)}" style="--tc:${c.pal.base};--tcd:${c.pal.deep}"><canvas aria-hidden="true"></canvas><span>${U.esc(c.short || c.name)}</span></button>`).join('')}</div>
-      <h3>Entrance</h3><div class="pf-cl pf-en" role="radiogroup" aria-label="Entrance">${Object.entries(LFPresent.ENTRANCES).map(([id, e]) => `<button type="button" role="radio" data-entrance="${id}" aria-checked="${id === L.entrance}">${ENT_IC[id] || ''}<span>${U.esc(e.name)}</span></button>`).join('')}</div>` : '';
+      <h3>Title Card</h3><div class="pf-tc" role="radiogroup" aria-label="Title Card">${LFCards.list().map(c => `<button type="button" role="radio" data-card="${c.id}"${lk('card', c.id)} aria-checked="${c.id === L.card}" aria-label="${U.esc(c.name)}" style="--tc:${c.pal.base};--tcd:${c.pal.deep}"><canvas aria-hidden="true"></canvas><span>${U.esc(c.short || c.name)}</span>${pad('card', c.id)}</button>`).join('')}</div>
+      <h3>Entrance</h3><div class="pf-cl pf-en" role="radiogroup" aria-label="Entrance">${Object.entries(LFPresent.ENTRANCES).map(([id, e]) => `<button type="button" role="radio" data-entrance="${id}"${lk('entrance', id)} aria-checked="${id === L.entrance}">${ENT_IC[id] || ''}<span>${U.esc(e.name)}</span>${pad('entrance', id)}</button>`).join('')}</div>` : '';
     return `<div class="pf-cele"><div class="pf-stage"><canvas class="pf-av" aria-hidden="true"></canvas>${hasVs() ? '<button type="button" class="pf-try" data-act="try" aria-label="Play your versus screen">VS</button>' : ''}${hasWins() ? '<button type="button" class="pf-try pf-win" data-act="win" aria-label="Play a victory">WIN</button>' : ''}</div>
       <h3>Colour</h3><div class="pf-sk" role="radiogroup" aria-label="Colour">${(LF_CONFIG.skins || []).filter(s => !s.dev || LFProgress.hasSkin(s.id)).map(s => swatch(s, p.skin)).join('')}</div>
-      <h3>Celebration</h3><div class="pf-cl pf-ce" role="radiogroup" aria-label="Celebration">${A.CELEBRATIONS.map(c => `<button type="button" role="radio" data-cele="${c.id}" aria-checked="${c.id === p.cele}">${CELE_IC[c.id] || ''}<span>${U.esc(c.name)}</span></button>`).join('')}</div>${vs}${wins()}</div>`;
+      <h3>Celebration</h3><div class="pf-cl pf-ce" role="radiogroup" aria-label="Celebration">${A.CELEBRATIONS.map(c => `<button type="button" role="radio" data-cele="${c.id}"${lk('dance', c.id)} aria-checked="${c.id === p.cele}">${CELE_IC[c.id] || ''}<span>${U.esc(c.name)}</span>${pad('dance', c.id)}</button>`).join('')}</div>${vs}${wins()}</div>`;
   }
   // your victory cinematics (js/cine.js): tap one to wear it or take it off (one always stays on); a locked one says how it unlocks
   const hasWins = () => !!(window.LFCine && LFCine.can() && LFCine.list().length);
@@ -62,7 +65,7 @@ LFUI.add('profile', (() => {
     el.addEventListener('click', e => {
       const b = e.target.closest('[data-vic]'); if (!b) return;
       const id = b.dataset.vic, lk = LFCine.lock(id);
-      if (lk) { U.H.sfx('deny'); const u = LFCine.get(id).unlock || {}; U.H.toast(lk === 'level' ? `Unlocks at level ${u.level}` : lk === 'shop' ? 'In the shop soon' : 'Locked'); return; }
+      if (lk) { U.H.sfx('deny'); const u = LFCine.get(id).unlock || {}; U.H.toast(lk === 'level' ? `Unlocks at level ${u.level}` : lk === 'shop' ? 'In the shop soon' : `${LFCine.get(id).name} comes out of cases`); return; }
       const on = LFCine.worn(), want = on.includes(id) ? on.filter(x => x !== id) : on.concat(id);
       if (!want.length) { U.H.sfx('deny'); return; }   // (one always stays on)
       LFCine.wear(want); U.H.sfx('tick'); U.H.buzz(6); last = want.includes(id) ? id : last;
@@ -111,14 +114,14 @@ LFUI.add('profile', (() => {
       if (!LFCards.loaded(ids)) setTimeout(() => { if (box.isConnected) LFCards.ready(ids).then(() => { if (box.isConnected) paintCards(box, look().card); }); }, 450);
       // a card: it goes on behind the robot (and the robot's light takes its colour)
       box.querySelector('.pf-tc').addEventListener('click', e => {
-        const b = e.target.closest('[data-card]'); if (!b) return;
+        const b = e.target.closest('[data-card]'); if (!b || held('card', b.dataset.card)) return;
         LFProgress.setLook('card', b.dataset.card); U.H.sfx('tick'); U.H.buzz(6);
         for (const x of box.querySelectorAll('[data-card]')) x.setAttribute('aria-checked', String(x === b));
         rim = LFCards.get(b.dataset.card).pal.rim; backdrop(box, b.dataset.card); skAt = run.t; run.redraw();
       });
       // an entrance: the robot acts it out
       box.querySelector('.pf-en').addEventListener('click', e => {
-        const b = e.target.closest('[data-entrance]'); if (!b) return;
+        const b = e.target.closest('[data-entrance]'); if (!b || held('entrance', b.dataset.entrance)) return;
         LFProgress.setLook('entrance', b.dataset.entrance); U.H.sfx('tick'); U.H.buzz(6);
         for (const x of box.querySelectorAll('[data-entrance]')) x.setAttribute('aria-checked', String(x === b));
         mv = LFPresent.ENTRANCES[b.dataset.entrance].move; from = run.t; run.redraw();
@@ -128,7 +131,7 @@ LFUI.add('profile', (() => {
     }
     winPick(box);
     box.querySelector('.pf-ce').addEventListener('click', e => {
-      const b = e.target.closest('[data-cele]'); if (!b) return;
+      const b = e.target.closest('[data-cele]'); if (!b || held('dance', b.dataset.cele)) return;
       LFProgress.setCele(b.dataset.cele); U.H.sfx('tick'); U.H.buzz(6);
       for (const x of box.querySelectorAll('[data-cele]')) x.setAttribute('aria-checked', String(x === b));
       mv = b.dataset.cele; from = run.t; run.redraw();   // the robot shows it, from the start
@@ -143,7 +146,7 @@ LFUI.add('profile', (() => {
         for (const x of box.querySelectorAll('[data-skin]')) x.setAttribute('aria-checked', String(x === b));
         if (typeof HOMEBOT !== 'undefined') HOMEBOT.draw();
         const h = document.querySelector('.pfsh .pf-hero img'); if (h) h.src = `media/social/bot-${U.bust(id)}.webp?v=2`;
-      } else { U.H.sfx('deny'); U.H.toast(s.pass ? `${s.name} is on the Bad Pass` : `${s.name} unlocks at Clearance ${s.lab}`); }
+      } else { U.H.sfx('deny'); U.H.toast(s.pass ? `${s.name} is on the Bad Pass` : s.lab ? `${s.name} unlocks at Clearance ${s.lab}` : `${s.name} comes out of cases`); }
       sk = id; skAt = run.t; run.redraw();
     });
   }

@@ -248,7 +248,7 @@ Everything stands on one dark concrete floor with a magenta light behind it, aft
 
 - **Cards and atoms.** An upgrade takes a number of that construct's own cards, and credits. Atoms are wild cards: one whole recipe of a construct's atoms (an NaCl for the Salt Ninja Star) stands in for one of its cards, for any construct that uses them. Its own cards are always spent first, and atoms fill in what is missing (`js/core/inventory.js`). Training still crafts from blueprints.
 - **Cases cost Platinum Credits, never credits** (`pay: 'bucks'` in `LF_CONFIG.shop`; the bundles cost money). They give construct cards, some atoms and credits, sometimes a construct you don't have yet, and rarely Platinum Credits: `LF_CONFIG.cases` in `js/config.js`, rolled by `js/core/rewards.js`. All the numbers are first guesses.
-- **Tapping something shows its picture, how many of it, and its price**, nothing else: no name, no list (the owner, 2026-12-17). The X or a tap outside puts it away. What sells a case, here and on the Bad Pass, has a small **i** opposite the X: it shows the odds where the picture was (`U.odds` in `js/ui/common.js`, straight from `LF_CONFIG.cases`), because the App Store's rule 3.1.1 asks for them to be shown before a paid case is bought. Keep it on anything new that sells cases.
+- **Tapping something shows its picture, how many of it, and its price**, nothing else: no name, no list (the owner, 2026-12-17). The X or a tap outside puts it away. What sells a case, here and on the Bad Pass, has a small **i** opposite the X: it shows the odds where the picture was (`U.odds` in `js/ui/common.js`, straight from `LF_CONFIG.cases` and `looks.chance`), because the App Store's rule 3.1.1 asks for them to be shown before a paid case is bought. Keep it on anything new that sells cases.
 - **A case opens the moment it is bought**, with nothing asked and nothing kept for later (`U.openCases` in `js/ui/common.js`); the cases of a bundle open one after another. Any that are left (a parent approved the purchase later, or the app was closed between two) open by themselves the next time you are on a menu, all of a kind in one go (`U.openLeft`).
 - **Daily Deals**: six, new at midnight on the phone's own clock, each sold once. The first is free (a dot on the Shop's button says so); then cards for constructs you own, the last two at a lower price. Never a case. `LF_CONFIG.deals`, `js/core/deals.js`, saved as `pro.deals`.
 - **A Market picture**: `LF_CONFIG.market`, its picture `media/shop/p-<id>.webp`.
@@ -272,7 +272,20 @@ Everything stands on one dark concrete floor with a magenta light behind it, aft
 
 ## Opening a case
 
-The case stands on a platform in the lab at night, in 3D and lit: the briefcase (small), the toolbox (large) or the crate (advanced). It drops in, strains, and bursts open; then what it held comes up in beats: the credits, **every atom together**, each construct's cards with how far they take it to its next level, and last whatever is new or rare. A tap skips to the next beat. At the end everything stands together over Collect.
+The case stands on a platform in the lab at night, in 3D and lit: the briefcase (small), the toolbox (large) or the crate (advanced). It drops in, strains, and bursts open; then what it held comes up in beats: the credits, **every atom together**, each construct's cards with how far they take it to its next level, and last whatever is new or rare: something to wear, do or play comes after everything else (below). A tap skips to the next beat. At the end everything stands together over Collect.
+
+### Something to wear, do or play
+
+Everyone starts with one of each: the white robot, the Flex, Noxinity, the Concrete Title Card, the Guard entrance and the Showoff victory. The other colours, dances, records, Title Cards, entrances and victories come out of cases, whichever way you got the case. (Not the colours of the clearances or the Bad Pass, nor Customize Lab.)
+
+- **The first three are certain**: training's last chest gives a colour, and a new player's first two cases give a dance and a record. After that it is luck: 20% of small cases, 35% of large, 60% of advanced (first guesses). Never one you have, and a kind you have won nothing of yet comes before a second of another.
+- **To change it**: `looks` in `js/config.js`: what everyone has (`base`), what cases give (`pool`), the first ones (`first`) and how often (`chance`). A new dance, song or colour needs its id in the pool, and that is all. The rules are `js/core/looks.js`.
+- **In the film** it is the last thing out: your own robot, live, in the new colour or doing the dance (`js/ui/looks.js`); a Title Card with your robot in front; or the record, turning, with the song playing until you collect.
+- **In Customize** what you haven't won is there with a padlock and a case on it. A number on the spray can, a dot on a tab and New! on the thing itself show what you won and haven't looked at yet.
+- **After training** Dr. Sky has you put the new colour on, so that it is plain what cases are for (`dress` in `js/ui/guide.js`). It gives up at once if you close the panel, and it isn't there on a phone that can't draw the arms.
+- **Someone who played before this (2026-12-18)** keeps everything they had. To see it as a new player does, without playing training again: Developer tools, *Looks: start over*.
+- **Bots** wear and play whatever they like.
+- **Test**: `node tests/looks.test.mjs [folder for pictures]`.
 
 ### Getting credits
 

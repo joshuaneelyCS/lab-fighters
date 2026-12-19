@@ -9,7 +9,7 @@
 //                                the same without asking ok (the home robot's, which test browsers draw too: has); sheets(size) its skin's;
 //                                lite() a lighter copy for the 3D arena
 //   LFAvatar.painter(gl, size)   the robot on any WebGL canvas (a promise): {begin(proj, view), figure({bones, glow, suit, ...}), end()}
-//   LFAvatar.stage(canvas)       a renderer on that canvas: {draw(scene), ready, destroy()}; null without WebGL
+//   LFAvatar.stage(canvas, {size}) a renderer on that canvas: {draw(scene), ready, destroy()}; null without WebGL. size: its pixels, if they shouldn't follow the page
 //   LFAvatar.pose(move, t)       a clip's pose t seconds in (LFAnim.sample)
 //   LFAvatar.CELEBRATIONS        what a winner can do, [{id, name}]; yours is LFProgress.pro.cele
 //   LFAvatar.suit(skinId)        a figure's suit for one of LF_CONFIG.skins: {col, fin}, or null for the robot's own white
@@ -504,7 +504,7 @@ void main() {
     return [2 * n / (r - l), 0, 0, 0, 0, 2 * n / (t - b), 0, 0, (r + l) / (r - l), (t + b) / (t - b), -(f + n) / (f - n), -1, 0, 0, -2 * f * n / (f - n), 0];
   }
 
-  function stage(cv) {
+  function stage(cv, o = {}) {
     if (!ok) return null;
     const gl = context(cv, {stencil: true});
     if (!gl) return null;
@@ -519,7 +519,8 @@ void main() {
       return true;
     }).catch(e => { err = e; console.warn(e.message || e); return false; });
     const off = () => { R.bot.end(); gl.disableVertexAttribArray(R.fQ); gl.disableVertexAttribArray(R.mQ); };
-    function size() {                  // the canvas's pixels follow its size on screen (up to 2x)
+    function size() {                  // the canvas's pixels follow its size on screen (up to 2x), or are o.size's [w, h] (one that grows and shrinks as it moves)
+      if (o.size) { const [w, h] = o.size; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } return o.size; }
       const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
       const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }

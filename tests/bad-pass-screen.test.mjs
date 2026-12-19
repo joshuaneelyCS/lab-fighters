@@ -22,7 +22,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // ---------- 1. the rules ----------
 {
   globalThis.window = globalThis;
-  for (const f of ['js/config.js', 'js/core/labs.js', 'js/core/level.js', 'js/core/rating.js', 'js/core/pass.js', 'js/core/save.js', 'js/core/inventory.js', 'js/core/milestones.js', 'js/core/rewards.js', 'js/core/ranked.js']) vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f });
+  for (const f of ['js/config.js', 'js/core/labs.js', 'js/core/level.js', 'js/core/rating.js', 'js/core/looks.js', 'js/core/pass.js', 'js/core/save.js', 'js/core/inventory.js', 'js/core/milestones.js', 'js/core/rewards.js', 'js/core/ranked.js']) vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f });
   const C = LF_CONFIG.pass, P = LFPass, inv = { mats: {}, bp: {}, own: {}, cards: {}, craft: [] };
   const known = r => r && (r.coins > 0 || r.bucks > 0 || LF_CONFIG.bundles[r.bundle] || LF_CONFIG.cases[r.case] || LF_CONFIG.skins.some(s => s.id === r.skin && s.pass));
   check('every tier holds a free and a Bad reward the game knows', C.tiers.length === 30 && C.tiers.every(t => t.length === 2 && t.every(known)), C.tiers.filter(t => !t.every(known)));

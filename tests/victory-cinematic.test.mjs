@@ -195,11 +195,11 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill'];
     a.saved = JSON.parse(localStorage.getItem('labfighters') || '{}');
     a.roll = [...Array(40)].map(() => LFCine.roll());
     a.mine = LFCine.forWinner({ you: true }); a.theirs = LFCine.forWinner({ name: 'Somebody' }); a.again = LFCine.forWinner({ name: 'Somebody' }); a.sent = LFCine.forWinner({ name: 'X', vic: 'eureka' }); a.unknown = LFCine.forWinner({ name: 'X', vic: 'zzz' });
-    a.clean = LFSave.clean({ look: { wins: ['showoff', 'BAD!', 'x'.repeat(40), 'showoff', 'chill'] } }).look.wins;
+    a.clean = LFSave.clean({ tutorial: true, look: { wins: ['showoff', 'BAD!', 'x'.repeat(40), 'showoff', 'chill'] } }).look.wins;
     LF_CONFIG.lab.devUnlockAll = was;
     return a;
   });
-  check('a starter is everyone\'s; a higher one is locked (by level, or the shop) until it is won', cos.lockShow === null && (cos.lvl >= 5 ? cos.lockPunk === null : cos.lockPunk === 'level') && (cos.lvl >= 5 || cos.wearLocked === false), cos);
+  check('the first is everyone\'s; another is locked until it comes out of a case', cos.lockShow === null && cos.lockPunk === 'case' && cos.wearLocked === false, cos);
   check('won (the shop, a case...): yours, and you can wear it', cos.grant && cos.lockAfter === null && cos.wear && cos.worn.join() === 'showoff,punk', cos);
   check('what you wear is saved with your profile', JSON.stringify(cos.saved).includes('"wins":["showoff","punk"]'), JSON.stringify(cos.saved).match(/"look":\{[^}]*\}/));
   check('each win plays one of those you wear, at random', cos.roll.every(id => ['showoff', 'punk'].includes(id)) && new Set(cos.roll).size === 2, [...new Set(cos.roll)]);
@@ -207,7 +207,7 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill'];
   check('a damaged save keeps only well-formed ids, once each', cos.clean.join() === 'showoff,chill', cos.clean);
 
   // ---------- 8. the profile: the Victory row, wearing one, WIN plays one over it ----------
-  await E(() => { LF_CONFIG.lab.devUnlockAll = true; LFCine.wear(['showoff']); });
+  await E(() => { LF_CONFIG.lab.devUnlockAll = true; LFLooks.all(LFProgress.pro); LFCine.wear(['showoff']); });
   await page.click('#homeName .nm-n', { timeout: 8000 }).catch(async () => { await E(() => LFUI.profile && LFUI.profile.open ? LFUI.profile.open() : null); });
   await page.waitForSelector('.pf-vi', { timeout: 6000 }).catch(() => {});
   const pf = await E(() => { const v = document.querySelector('.pf-vi'); return v && { n: v.querySelectorAll('[data-vic]').length, on: [...v.querySelectorAll('[aria-checked="true"]')].map(b => b.dataset.vic), win: !!document.querySelector('[data-act="win"]'), words: v.textContent.trim().split(/\s+/).length }; });

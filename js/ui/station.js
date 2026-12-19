@@ -105,8 +105,9 @@ LFUI.add('station', (() => {
     if (!GL().possible) return;
     if (!GL().armReady) return soon();
     if (!GL().mounted && !GL().mount(U.$('pgHome'), U.$('botTap'))) return;
-    M.want = 1; btn.hidden = false; btn.disabled = false; place(); armDraw(); wake(); prime();
+    M.want = 1; btn.hidden = false; btn.disabled = false; badge(); place(); armDraw(); wake(); prime(); if (U.guide && LFProgress.pro.looks.tip) U.guide.sync();
   }
+  function badge() { const n = btn && btn.querySelector('.st-n'), v = LFLooks.fresh(); if (n) { n.hidden = !v; n.textContent = v; } }   // how many new things wait in it
   // made ready in idle moments: the arm a moment after Home first shows, the rest once it's in
   const idle = f => (window.requestIdleCallback || (g => setTimeout(g, 400)))(f, {timeout: 4000});
   function soon() {
@@ -162,16 +163,19 @@ LFUI.add('station', (() => {
       <div class="st-items" role="radiogroup"></div>
       <div class="st-foot"><button type="button" class="donekey st-done" data-done><span>Done</span></button></div><span class="st-sh" aria-hidden="true"></span></div></div>`);
     document.body.appendChild(el); const items = el.querySelector('.st-items');
-    const tile = (o) => `<button type="button" role="${o.multi ? 'checkbox' : 'radio'}" class="st-it ${o.cls || ''}${o.lock ? ' lk' : ''}" data-kind="${o.kind}" data-id="${o.id}" aria-checked="${!!o.on}" aria-label="${U.esc(o.name)}${o.lock ? ', ' + U.esc(o.lock) : ''}"${o.kind === 'victory' ? ' aria-description="Hold to watch"' : ''}${o.css ? ` style="${o.css}"` : ''}><span class="st-pic">${o.pic || ''}</span><b>${U.esc(o.short || o.name)}</b>${o.lock ? `<span class="st-lk">${o.lockN ? `<em>${o.lockN}</em>` : ''}</span>` : ''}<span class="st-ok" aria-hidden="true">${IC.ok}</span></button>`;
+    const tile = (o) => `<button type="button" role="${o.multi ? 'checkbox' : 'radio'}" class="st-it ${o.cls || ''}${o.lock ? ' lk' : ''}" data-kind="${o.kind}" data-id="${o.id}" aria-checked="${!!o.on}" aria-label="${U.esc(o.name)}${o.lock ? ', ' + U.esc(o.lock) : ''}"${o.kind === 'victory' ? ' aria-description="Hold to watch"' : ''}${o.css ? ` style="${o.css}"` : ''}><span class="st-pic">${o.pic || ''}</span><b>${U.esc(o.short || o.name)}</b>${o.lock ? `<span class="st-lk">${o.lockN ? `<em>${o.lockN}</em>` : ''}</span>` : ''}${o.nw ? '<span class="st-nw" aria-label="New">New!</span>' : ''}<span class="st-ok" aria-hidden="true">${IC.ok}</span></button>`;
     // a song is its record, the owner's vinyl (tools/vinyl): its cover lies on the label, behind the record's picture, which has a window there with the light still on it
-    const BLANK = 'media/vinyl/blank.webp?v=1', record = cover => `<span class="st-rec"><span class="st-lab"><img class="st-cov" src="${cover}" alt="" draggable="false"></span><img class="st-vin" src="media/vinyl/record.webp?v=1" alt="" draggable="false"></span>`;
+    const record = U.looks.record;
+    // what comes out of cases (js/core/looks.js): yours, or locked with a case on it; won and not seen here yet: New!. Yours stand first
+    const K = LFLooks, box = `<img class="st-ci" src="${H.caseIcon('small')}" alt="">`, boxed = (k, id) => K.has(k, id) ? {} : {lock: 'comes out of cases', lockN: box}, nw = (k, id) => ({nw: K.isFresh(k, id)});
+    const mine = L => [...L.filter(x => !x.lock), ...L.filter(x => x.lock)].map(tile);
     const FILL = {
-      colour: () => skins().filter(s => !s.dev || LFProgress.hasSkin(s.id)).map(s => { const own = LFProgress.hasSkin(s.id); return tile({kind: 'colour', id: s.id, name: s.name, short: s.short, on: P.skin === s.id, cls: 'c f-' + (s.finish || 'plastic') + (bluish(s.col) ? ' st-warm' : ''), lock: own ? '' : s.pass ? 'won on the Bad Pass' : `unlocks at Clearance ${s.lab}`, lockN: own ? '' : s.pass ? U.ic('pass') : 'Clr ' + s.lab}); }),
-      dance: () => LFAvatar.CELEBRATIONS.map(c => tile({kind: 'dance', id: c.id, name: c.name, on: P.cele === c.id, cls: 'd'})),
-      music: () => [tile({kind: 'music', id: '', name: 'Shuffle', on: !P.song, cls: 'm', pic: record('media/vinyl/shuffle.webp?v=1')})].concat(LFProgress.songs().map(id => { const s = songOf(id); return tile({kind: 'music', id, name: s.name, short: s.short, on: P.song === id, cls: 'm', pic: record(s.cover || BLANK)}); })),
-      card: () => LFCards.list().map(c => tile({kind: 'card', id: c.id, name: c.name, short: c.short, on: look().card === c.id, cls: 'k', css: `--sk:${c.pal.base}`, pic: '<canvas class="st-art" aria-hidden="true"></canvas>'})),
-      entrance: () => Object.entries(LFPresent.ENTRANCES).map(([id, e]) => tile({kind: 'entrance', id, name: e.name, on: look().entrance === id, cls: 'e'})),
-      victory: () => { const on = LFCine.worn(); return LFCine.list().map(d => { const lk = LFCine.lock(d.id); return tile({kind: 'victory', id: d.id, name: d.name, short: d.short, on: on.includes(d.id), multi: true, cls: 'v r-' + d.rarity, lock: lk ? (lk === 'level' ? `unlocks at level ${(d.unlock || {}).level}` : lk === 'shop' ? 'in the shop soon' : 'locked') : '', lockN: lk === 'level' ? 'Lvl ' + (d.unlock || {}).level : ''}); }); }
+      colour: () => mine(skins().filter(s => !s.dev || LFProgress.hasSkin(s.id)).map(s => { const own = LFProgress.hasSkin(s.id), of = s.pass || s.lab ? 0 : boxed('skin', s.id); return Object.assign({kind: 'colour', id: s.id, name: s.name, short: s.short, on: P.skin === s.id, cls: 'c f-' + (s.finish || 'plastic') + (bluish(s.col) ? ' st-warm' : ''), lock: own ? '' : s.pass ? 'won on the Bad Pass' : `unlocks at Clearance ${s.lab}`, lockN: own ? '' : s.pass ? U.ic('pass') : 'Clr ' + s.lab}, of, nw('skin', s.id)); })),
+      dance: () => mine(LFAvatar.CELEBRATIONS.map(c => Object.assign({kind: 'dance', id: c.id, name: c.name, on: P.cele === c.id, cls: 'd'}, boxed('dance', c.id), nw('dance', c.id)))),
+      music: () => [tile({kind: 'music', id: '', name: 'Shuffle', on: !P.song, cls: 'm', pic: record('media/vinyl/shuffle.webp?v=1')})].concat(mine((LF_CONFIG.songs || []).filter(s => LFProgress.songs().includes(s.id) || K.inPool('song', s.id)).map(s => Object.assign({kind: 'music', id: s.id, name: s.name, short: s.short, on: P.song === s.id, cls: 'm', pic: record(s.cover)}, boxed('song', s.id), nw('song', s.id))))),
+      card: () => mine(LFCards.list().map(c => Object.assign({kind: 'card', id: c.id, name: c.name, short: c.short, on: look().card === c.id, cls: 'k', css: `--sk:${c.pal.base}`, pic: '<canvas class="st-art" aria-hidden="true"></canvas>'}, boxed('card', c.id), nw('card', c.id)))),
+      entrance: () => mine(Object.entries(LFPresent.ENTRANCES).map(([id, e]) => Object.assign({kind: 'entrance', id, name: e.name, on: look().entrance === id, cls: 'e'}, boxed('entrance', id), nw('entrance', id)))),
+      victory: () => { const on = LFCine.worn(); return mine(LFCine.list().map(d => { const lk = LFCine.lock(d.id); return Object.assign({kind: 'victory', id: d.id, name: d.name, short: d.short, on: on.includes(d.id), multi: true, cls: 'v r-' + d.rarity, lock: lk ? (lk === 'level' ? `unlocks at level ${(d.unlock || {}).level}` : lk === 'shop' ? 'in the shop soon' : 'locked') : '', lockN: lk === 'level' ? 'Lvl ' + (d.unlock || {}).level : ''}, boxed('victory', d.id), nw('victory', d.id)); })); }
     };
     // the robot into each tile that is waiting for it: those seen before at once, the rest drawn together
     async function bots() {
@@ -198,16 +202,23 @@ LFUI.add('station', (() => {
       items.setAttribute('aria-label', TABS.find(x => x.id === id).name); items.setAttribute('role', id === 'victory' ? 'group' : 'radiogroup');
       items.innerHTML = FILL[id]().join(''); items.scrollLeft = 0; names(); bots(); items.classList.remove('in'); void items.offsetWidth; items.classList.add('in');
       const on = items.querySelector('[aria-checked="true"]'); if (on) items.scrollLeft = Math.max(0, on.offsetLeft - items.clientWidth / 2 + on.offsetWidth / 2);
-      if (was === 'music') song(null); if (was === 'card') dropCard(); if (was) move(null);
+      fresh(id); if (was === 'music') song(null); if (was === 'card') dropCard(); if (was) move(null);
       if (id === 'card') { thumbs(); if (!quiet) begin('card', look().card); }
       else if (!quiet) begin('hello', id);
+    }
+    const kindOf = {colour: 'skin', dance: 'dance', music: 'song', card: 'card', entrance: 'entrance', victory: 'victory'};
+    function fresh(id) {                                       // what is new here has been seen now (its New! stays till you look at another tab); a dot on the tabs that still have some
+      if (K.seen(kindOf[id])) LFProgress.save(); badge();
+      for (const b of el.querySelectorAll('.st-tab')) b.classList.toggle('nw', K.fresh(kindOf[b.dataset.tab]) > 0);
     }
     function dropCard() { if (E.card && E.cardTo === 0) H.play('bgdn'); E.cardTo = -60; }   // the backdrop let down, if it's up
     const tick = k => { for (const b of items.querySelectorAll('.st-it')) b.setAttribute('aria-checked', String(Array.isArray(k) ? k.includes(b.dataset.id) : b.dataset.id === k)); };
     function pick(kind, id) {                                 // a tile tapped: kept at once, and the arms get on with it
       if (over || leaving >= 0 || t < T.panel) return false; const b = items.querySelector(`[data-id="${id}"]`);
       if (b && !still) { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); }
+      const of = kind === 'colour' ? 'skin' : kind === 'music' ? 'song' : kind;
       const no = msg => { H.sfx('deny'); H.buzz(20); H.toast(msg); begin('no'); return false; };
+      if (!K.has(of, id)) return no(`${b ? b.getAttribute('aria-label').split(',')[0] : 'It'} comes out of cases`);
       if (kind === 'colour') {
         const s = skinOf(id); if (!LFProgress.hasSkin(id)) return no(s.pass ? `${s.name} is on the Bad Pass` : `${s.name} unlocks at Clearance ${s.lab}`);
         if (id === P.skin) { H.sfx('tick'); if (!(act && act.kind === 'spray')) begin('thumb'); return true; }   // (it's yours, or going on already)
@@ -501,14 +512,15 @@ LFUI.add('station', (() => {
       pick, show, hand: held, state: () => ({t, leaving, tab: tabNow, act: act && act.kind, age: act && act.a, move: B.mv && B.mv.id, skin: B.skin, painting: B.old !== undefined, front: B.front, puffs: fx.length, song: E.song, card: E.card, cardZ: E.cardZ, can: C.to, up: E.up, rise: E.rise, zoom, dy, wrist: [R.w, L.w], spin: B.spin, nozzle: act && act.to && can0 ? {at: can0.nozzle, dir: can0.dir, to: act.to} : null})};
     document.body.classList.add('st-on'); others();
     H.unlock(); H.play('canin', {own: true}); H.buzz(12); M.want = 0; M.pressTo = 0; btn.disabled = true; HOMEBOT.look([.42, .02, 0], 1.1);
-    show(tab && list.some(x => x.id === tab) ? tab : list[0].id, true);
+    const news = list.find(x => K.fresh(kindOf[x.id]));          // (something new: it opens there)
+    show(tab && list.some(x => x.id === tab) ? tab : (news || list[0]).id, true);
     if (!ready) { const t0 = performance.now(); GL().prepare().then(ok => { if (over) return; if (!ok) return drop(); ready = true; bots(); run(); }); setTimeout(() => { if (!ready && !over && performance.now() - t0 > 7900) drop(); }, 8000); }
     run(); return true;
   }
 
   function init() {
     const pg = U.$('pgHome'); if (!pg || !GL() || !GL().possible) return;
-    btn = U.el('<button id="stArm" type="button" aria-label="Customize your robot" hidden></button>'); pg.insertBefore(btn, U.$('botTap'));
+    btn = U.el('<button id="stArm" type="button" aria-label="Customize your robot" hidden><span class="st-n" hidden></span></button>'); pg.insertBefore(btn, U.$('botTap'));
     btn.addEventListener('click', () => { M.pressTo = 0; open(); });
     btn.addEventListener('pointerdown', () => { M.pressTo = 1; M.shake = M.t; wake(); if (!GL().ready) GL().prepare(); }); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(e, () => { M.pressTo = 0; });
     new ResizeObserver(() => { if (GL().mounted && !cur && home()) { place(); armDraw(); } }).observe(pg);
@@ -519,7 +531,7 @@ LFUI.add('station', (() => {
     setInterval(heal, 2500);
     sync();
   }
-  return {init, can, open, close: () => cur && cur.close(), refresh: sync, TABS,
+  return {init, can, open, close: () => cur && cur.close(), refresh: sync, TABS, get there() { return GL().mounted && !!M.want && M.out > .96 && can(); },
     get works() { return works && GL().armReady; }, get busy() { return !!cur; },
     async ready(all) { const ok = await GL().prepareArm(); works = ok; if (ok) sync(); return ok && all ? GL().prepare() : ok; },
     hold(on) { held = !!on; if (cur) { cur.hand = held; if (!held) cur.run(); } else if (!held) wake(); },

@@ -90,9 +90,9 @@ it opens straight on the held pose, with no particles.
 | Film | Rarity, unlock | Shots |
 |---|---|---|
 | **The Showoff** (`showoff`) | common, everyone's | a low tracking shot on its boots as it struts at the camera (7 planted steps on a 111 bpm groove); the camera tilts up its body; it crouches and hop-spins as the camera whips round the other way; it lands pointing straight down the lens; the freeze lands on the hero pose, index to the sky past its big head; the hold breathes |
-| **Experiment Gone Right** (`eureka`) | rare, level 3 | a close-up on a fizzing flask it shakes in front of its visor; it tosses it over its shoulder and dusts off its hands; the camera flies back as a towering toxic eruption goes off behind; it jumps in fright, looks back, then leaps for joy and the camera rushes in; the freeze is the top of the leap, arms in a V; it lands fists on hips |
-| **The Punk** (`punk`) | epic, level 5 or 1,500 credits | air guitar (a painted guitar) in a graffiti basement at 150 bpm, the camera cutting on every other beat at Dutch angles with the rim light changing colour, a tag sprayed on the wall with each cut; a windmill; a record scratch; a jump into a deep power stance; the freeze as it snaps its head up; ROCKS and paint dripping down the screen in the hold |
-| **The Unbothered** (`chill`) | common, everyone's | it leans on one leg checking its nails while the lab blows up behind it: a bomb bounces past, alarms, fire; it buffs its nails, yawns and stretches; the camera snaps in on one lazy thumbs up (the freeze); the alarm keeps going, it waves, it glances back |
+| **Experiment Gone Right** (`eureka`) | rare, from cases | a close-up on a fizzing flask it shakes in front of its visor; it tosses it over its shoulder and dusts off its hands; the camera flies back as a towering toxic eruption goes off behind; it jumps in fright, looks back, then leaps for joy and the camera rushes in; the freeze is the top of the leap, arms in a V; it lands fists on hips |
+| **The Punk** (`punk`) | epic, from cases | air guitar (a painted guitar) in a graffiti basement at 150 bpm, the camera cutting on every other beat at Dutch angles with the rim light changing colour, a tag sprayed on the wall with each cut; a windmill; a record scratch; a jump into a deep power stance; the freeze as it snaps its head up; ROCKS and paint dripping down the screen in the hold |
+| **The Unbothered** (`chill`) | common, from cases | it leans on one leg checking its nails while the lab blows up behind it: a bomb bounces past, alarms, fire; it buffs its nails, yawns and stretches; the camera snaps in on one lazy thumbs up (the freeze); the alarm keeps going, it waves, it glances back |
 
 ## 5. Making a new one
 
@@ -109,13 +109,15 @@ it opens straight on the held pose, with no particles.
    three phone sizes, never puts the lens inside the robot, plays through, skips, and stays within the particle budget.
 6. **Play it** on the profile (WIN) or in a ranked match.
 
-Rarity is `common`, `rare`, `epic` or `legendary`. `unlock`: `{starter: true}` (everyone's), `{level: n}`, and `price:
-{coins}` or `{bucks}` for the shop (not sold yet); `LFCine.grant(id, how)` hands one out (a case, the shop, an achievement).
+Rarity is `common`, `rare`, `epic` or `legendary`. `unlock`: `{starter: true}` (everyone's), `{via: ['case']}` (out of a
+case: its id goes in `looks.kinds.victory.pool` in js/config.js, and cases give it), `{level: n}`, and `price: {coins}` or `{bucks}` for the
+shop (not sold yet); `LFCine.grant(id, how)` hands one out (a case, the shop, an achievement).
 
 ## 6. As a cosmetic
 
-- **Owned**: starters are everyone's; others unlock at their level or when granted (`victory:<id>` in `pro.cosmetics`, the same
-  record as the lab's items). While `LF_CONFIG.lab.devUnlockAll` is on, every one is available to try, like the lab's.
+- **Owned**: the Showoff is everyone's; the others are won out of cases (`js/core/looks.js`, kept in `pro.looks.own`). One that isn't in the
+  cases' pool unlocks at its level or when granted (`victory:<id>` in `pro.cosmetics`, the same record as the lab's items), and is
+  available to try while `LF_CONFIG.lab.devUnlockAll` is on, like the lab's.
 - **Worn**: the profile's Victory row. Tap to wear or take off (one always stays on); saved as `pro.look.wins`.
 - **Random**: each win plays one of those you wear (`LFCine.roll()`).
 - **Preview**: WIN on the profile's robot stage plays one over the profile.

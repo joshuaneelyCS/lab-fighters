@@ -264,7 +264,7 @@ const RES_BOX = { top: [0.55, 0.13, 0.97, 0.43], bot: [0.06, 0.53, 0.44, 0.81] }
 {
   const { page, context, errors } = await open();
   check('a new profile celebrates with Flex', await page.evaluate(() => LFProgress.pro.cele) === 'flex');
-  await page.evaluate(() => LFUI.profile.open());
+  await page.evaluate(() => { LFLooks.all(LFProgress.pro); LFUI.profile.open(); });
   await page.waitForSelector('.pf-cele'); await page.evaluate(() => document.querySelector('.pf-cele').scrollIntoView({ block: 'center' })); await sleep(900);
   const pk = await page.evaluate(() => ({ btns: [...document.querySelectorAll('.pf-cele [data-cele]')].map(b => b.textContent.trim() + ':' + b.getAttribute('aria-checked')), role: document.querySelector('.pf-cele .pf-cl').getAttribute('role'), box: (r => [r.left / innerWidth, r.top / innerHeight, r.right / innerWidth, r.bottom / innerHeight])(document.querySelector('.pf-cele .pf-av').getBoundingClientRect()) }));
   check('the profile lists all nine, Flex chosen', pk.btns.join() === 'Flex:true,Wiggle:false,Dance:false,Gangnam:false,Fist pump:false,Jump:false,Hooray:false,Wave:false,Crossed:false' && pk.role === 'radiogroup', pk.btns.join());

@@ -31,9 +31,11 @@ window.LFRewards = (() => {
     const i = pro.cases.findIndex(c => c.id === caseId);
     if (i < 0) return null;
     const c = pro.cases[i], got = rollCase(c.tier, inv, labN, pro.id + ':' + c.id);
+    const look = LFLooks.roll(pro, c.tier, pro.id + ':' + c.id);   // now and then something to wear, do or play (js/core/looks.js)
     pro.cases.splice(i, 1);
     I.grant(pro, inv, got);
-    pro.opened.unshift(Object.assign({id: c.id, tier: c.tier, t: Date.now(), coins: got.coins, cards: got.cards, mats: got.mats, bp: got.bp}, got.bucks ? {bucks: got.bucks} : {}));
+    if (look) { LFLooks.win(pro, look); got.look = look; }
+    pro.opened.unshift(Object.assign({id: c.id, tier: c.tier, t: Date.now(), coins: got.coins, cards: got.cards, mats: got.mats, bp: got.bp}, got.bucks ? {bucks: got.bucks} : {}, look ? {look: look.kind + ':' + look.id} : {}));
     pro.opened = pro.opened.slice(0, 20);
     return Object.assign({case: c}, got);
   }

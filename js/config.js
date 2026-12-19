@@ -118,6 +118,25 @@ window.LF_CONFIG = (() => {
     free: [{coins: 15}, {bundle: 'small'}, {coins: 25}, {bundle: 'small'}],   // one of these, at random
     cards: [1, 2, 2, 3, 5], card: 18, off: [0, 0, 0, 0.1, 0.2]
   };
+  // ---------- looks: what you wear, do and play, won out of specimen cases. js/core/looks.js ----------
+  // Every player starts with one of each kind (base); the rest (pool) are locked until one comes out of a case. Never one you have, and a
+  // kind you have won nothing of yet comes before a second of another. What isn't listed here goes by its own rule: the colours of the
+  // clearances (lab), the Bad Pass (pass) and the game's maker (dev). A new dance, song or colour: its id in the pool, and cases give it.
+  // name: what it is called as it comes out of a case.
+  // first: what a new player's first ones are, in this order, every one for certain: training's last chest gives the first, their first
+  // cases the rest. After that a case has one by chance (chance, by case). The small i on a case for sale shows that chance (U.odds).
+  const looks = {
+    kinds: {
+      skin: {name: 'Colour', base: 'classic', pool: ['red', 'blue', 'green', 'yellow', 'black']},
+      dance: {name: 'Dance', base: 'flex', pool: ['wiggle', 'dance', 'gangnam', 'fistpump', 'leap', 'cheerup', 'wave', 'crossed']},
+      song: {name: 'Record', base: 'bass-house', pool: ['bass-battle', 'concrete-veil']},
+      card: {name: 'Title Card', base: 'concrete', pool: ['comic', 'manga']},
+      entrance: {name: 'Entrance', base: 'guard', pool: ['point', 'beckon', 'flex']},
+      victory: {name: 'Victory', base: 'showoff', pool: ['chill', 'eureka', 'punk']}
+    },
+    first: ['skin', 'dance', 'song'],
+    chance: {small: 0.2, large: 0.35, advanced: 0.6}
+  };
   // ---------- the rest of the Market: coming later ----------
   // Placeholders for now, each with its picture (media/shop). Give one `open: 'page'` once there's something to sell in it.
   const market = [
@@ -298,7 +317,7 @@ window.LF_CONFIG = (() => {
   return {
     premium,
     save: {key: 'labfighters', version: 2, history: 20, settled: 60},
-    labs, home, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, cardCoins, bundles, milestones, shop, deals, market, packs, exchange, chemical, pass, daily, exhibits, matchmaking, online, resume,
+    labs, home, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, looks, cardCoins, bundles, milestones, shop, deals, market, packs, exchange, chemical, pass, daily, exhibits, matchmaking, online, resume,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random
@@ -313,8 +332,8 @@ window.LF_CONFIG = (() => {
     // the victory cinematics (js/cine.js, js/cine-wins.js): the winner's short film between a ranked knockout and the results.
     // on: whether they play at all; onLoss: whether you see the winner's when you lose (theirs, as their phone picked it)
     cine: {on: true, onLoss: true},
-    // your robot's colour (js/avatar.js paints its suit; pro.skin is yours). Without lab: everyone has it. lab: n unlocks it
-    // when you first reach that clearance; pass: won on the Bad Pass. Any skin can also be handed out another way (a case, the shop) into pro.skins.
+    // your robot's colour (js/avatar.js paints its suit; pro.skin is yours). The first is everyone's, and those in looks (above) come out of
+    // cases. lab: n unlocks it when you first reach that clearance; pass: won on the Bad Pass. Any skin can also be handed out another way (a case, the shop) into pro.skins.
     // finish: plastic (the default), metal (the chrome's reflections, coloured), glow (lit from inside at its edges),
     // shimmer (its colour turns as it moves), graffiti (a suit of its own: painted cloth, shell, rubber and steel armour, and the
     // paint lifting off it in a wave of spray every few seconds: js/bot-graffiti.js). spray: the paint it is sprayed on with, if not its own colour.
@@ -341,12 +360,12 @@ window.LF_CONFIG = (() => {
     ],
     // the match music: in every match one player is picked at random to be "on Aux", and a song from their records plays
     // through it (js/songs/<id>.js holds each, made by tools/song_embed.py). starter: everyone has it; any other is won
-    // (LFProgress.unlockSong, into pro.songs: a case, a reward). The DJ in the arena plays them. cover: the art on its record's label
+    // (into pro.songs: out of a case, if it is in looks, or LFProgress.unlockSong). A bot has them all. The DJ in the arena plays them. cover: the art on its record's label
     // (made by tools/vinyl/cover.py); without one the label is blank.
     songs: [
       {id: 'bass-house', name: 'Noxinity', col: '#7dff3a', starter: true},
-      {id: 'bass-battle', name: 'Blue Ice', col: '#4fc3ff', starter: true},
-      {id: 'concrete-veil', name: 'Antivenom', col: '#ffa52e', starter: true}
+      {id: 'bass-battle', name: 'Blue Ice', col: '#4fc3ff'},
+      {id: 'concrete-veil', name: 'Antivenom', col: '#ffa52e'}
     ],
     // what you can say in a match against someone else (js/ui/talk.js): the speech bubble at the bottom left. say: in the order shown.
     // id: what travels to the other phone, so never change one in use. back: what a bot may answer. gap: seconds before you can speak

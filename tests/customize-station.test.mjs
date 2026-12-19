@@ -37,7 +37,7 @@ async function open(opts = {}) {
   await page.goto(URL_ + '?av=1' + (opts.auto ? '&station=1' : ''));
   await page.waitForFunction(() => window.LF && window.LF.G && typeof HOMEBOT !== 'undefined' && window.LFUI && LFUI.station);
   await E(page, () => {
-    LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove());
+    LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); LFLooks.all(LFProgress.pro); LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove());
     window.SFX = []; const H = LFUI.H, s0 = H.sfx; H.sfx = (n, v) => { SFX.push(n); return s0(n, v); };
     const p0 = H.play, a0 = H.armSnd; H.play = (k, o) => { SFX.push(k); return p0(k, o); }; H.armSnd = (z, v) => { SFX.push('arm:' + z); return a0(z, v); };   // the recorded ones
   });

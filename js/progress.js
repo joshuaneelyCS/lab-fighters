@@ -14,7 +14,7 @@ window.LFProgress = (() => {
     H = host;
     const p = pro();
     if (H.ob.step === 'done' && !p.tutorial) {          // finished training before progression existed, or by the longer training there used to be
-      p.tutorial = true; p.welcome = true;
+      p.tutorial = true; p.welcome = true; LFLooks.all(p);
       if (!p.tutorialPaid) { p.tutorialPaid = true; p.coins += CF().coins.tutorial; }
     }
     if (p.live && H.resumes && H.resumes(p.live.id)) {}   // the game was lost in the middle of it: it goes straight back in (index.html, "back into a match"), which settles it if it can't
@@ -28,13 +28,14 @@ window.LFProgress = (() => {
   }
   // ---------- training ----------
   const tutorialDone = () => pro().tutorial;
-  function finishTutorial() {           // once: the first clearance, no Chemical X yet and 100 coins
-    const p = pro();
+  function finishTutorial() {           // once: the first clearance, no Chemical X yet, 100 coins, and the first look of your own. What it gave: {look}
+    const p = pro(), look = p.tutorial ? null : LFLooks.roll(p, null, p.id + ':training');
     if (p.tutorial) return false;
     p.tutorial = true; p.welcome = true; p.rp = 0; p.best = Math.max(p.best, 0); p.labMax = Math.max(1, p.labMax);
     if (!p.tutorialPaid) { p.tutorialPaid = true; p.coins += CF().coins.tutorial; }
+    if (LFLooks.win(p, look)) p.looks.tip = look.kind + ':' + look.id;   // (Dr. Sky shows where it goes on: js/ui/guide.js)
     openCards(); save();
-    return true;
+    return {look};
   }
   // ---------- lab clearances ----------
   // the cards your clearances have opened: any you don't have yet get their blueprint and their first atoms (the caller saves)
@@ -135,19 +136,21 @@ window.LFProgress = (() => {
     addXp(n) { const r = gainXp(Math.max(0, n)); if (n < 0) pro().xp = Math.max(0, pro().xp + n); save(); return r; },
     addPass(n) { const r = pro().pass; r.xp = Math.max(0, r.xp + n); pro().pass = LFPass.clean(r); save(); },
     nextDay() { const r = pro().daily; r.last = Math.min(r.last, LFDaily.day() - 1); pro().deals.day = 0; save(); },   // as if it were tomorrow: the next daily gift waits, and new deals
+    resetLooks() { LFLooks.reset(pro()); save(); },           // as a new player has them: one of each, the next cases sure to have more
+    allLooks() { LFLooks.all(pro()); save(); },
     resetPass() { pro().pass = LFPass.fresh(); save(); },
     resetTutorialFlag() { pro().tutorial = false; save(); }
   };
   // ---------- profile ----------
   function setIcon(id) { if (CF().icons.some(i => i.id === id)) { pro().icon = id; save(); } }
-  function setCele(id) { if ((CF().celebrations || []).some(c => c.id === id)) { pro().cele = id; save(); } }
-  // your robot's colours (LF_CONFIG.skins): everyone's, those whose clearance you've reached, and any won (pro.skins: the Bad Pass)
+  function setCele(id) { if ((CF().celebrations || []).some(c => c.id === id) && LFLooks.has('dance', id)) { pro().cele = id; save(); } }
+  // your robot's colours (LF_CONFIG.skins): everyone's, those whose clearance you've reached, and any won (pro.skins: a case, the Bad Pass)
   const skin = id => (CF().skins || []).find(s => s.id === id) || null;
-  const free = s => !s.lab && !s.pass && !s.dev;
+  const free = s => !s.lab && !s.pass && !s.dev && !LFLooks.inPool('skin', s.id);
   function hasSkin(id) { const s = skin(id), p = pro(); return !!s && (free(s) || s.lab && p.labMax >= s.lab || p.skins.includes(id)); }
   function setLook(k, v) {             // (js/present.js and js/cine.js check the ids)
-    if (k === 'wins' && Array.isArray(v)) { pro().look = Object.assign({}, pro().look, {wins: v.filter(x => typeof x === 'string').slice(0, 12)}); save(); return; }
-    if (['card', 'entrance', 'title'].includes(k) && typeof v === 'string') { pro().look = Object.assign({}, pro().look, {[k]: v.slice(0, 24)}); save(); }
+    if (k === 'wins' && Array.isArray(v)) { pro().look = Object.assign({}, pro().look, {wins: v.filter(x => typeof x === 'string' && LFLooks.has('victory', x)).slice(0, 12)}); save(); return; }
+    if (['card', 'entrance', 'title'].includes(k) && typeof v === 'string' && LFLooks.has(k, v)) { pro().look = Object.assign({}, pro().look, {[k]: v.slice(0, 24)}); save(); }
   }
   function setSkin(id) { if (hasSkin(id)) { pro().skin = id; save(); return true; } return false; }
   function unlockSkin(id) { const s = skin(id); if (!s || s.dev || hasSkin(id)) return false; pro().skins.push(id); save(); return true; }   // a skin won another way (a case, the shop)

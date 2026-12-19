@@ -38,13 +38,13 @@ async function open(o = {}) {
 const until = async (page, fn, ms = 10000) => { try { await page.waitForFunction(fn, null, { timeout: ms }); return true; } catch (err) { return false; } };
 const banner = E => E(() => { const b = document.getElementById('auxB'); return { shown: !b.hidden, who: b.querySelector('b').textContent, song: b.querySelector('small').textContent }; });
 
-// ---- 1. the records: every song is everyone's; the save keeps only songs that can be won ----
+// ---- 1. the records: one song is everyone's, the rest come out of cases (js/core/looks.js); someone from before that has them all ----
 {
   const { context, E, errors } = await open({ songs: ['bass-house', 'nope', 'bass-house'] });
   const r = await E(() => ({ cfg: LF_CONFIG.songs.map(s => [s.id, s.starter, s.col]), mine: LFProgress.songs(), saved: LFProgress.pro.songs }));
-  check('three starter songs, each with a colour of its own', r.cfg.length === 3 && r.cfg.every(s => s[1] && /^#[0-9a-f]{6}$/i.test(s[2])) && new Set(r.cfg.map(s => s[2])).size === 3, r.cfg);
-  check('every player has them all', Object.keys(NAMES).every(id => r.mine.includes(id)), r.mine);
-  check('a save keeps no unknown or starter songs (they are everyone\'s anyway)', Array.isArray(r.saved) && r.saved.length === 0, r.saved);
+  check('three songs, the first everyone\'s, each with a colour of its own', r.cfg.length === 3 && r.cfg.map(s => !!s[1]).join() === 'true,false,false' && r.cfg.every(s => /^#[0-9a-f]{6}$/i.test(s[2])) && new Set(r.cfg.map(s => s[2])).size === 3, r.cfg);
+  check('a player from before has them all', Object.keys(NAMES).every(id => r.mine.includes(id)), r.mine);
+  check('a save keeps only songs that are won', Array.isArray(r.saved) && r.saved.join() === 'bass-battle,concrete-veil', r.saved);
   check('no errors', errors.length === 0, errors.slice(0, 3));
   await context.close();
 }

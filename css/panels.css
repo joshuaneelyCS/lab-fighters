@@ -50,17 +50,17 @@
 .odds>.od{opacity:1;visibility:visible}
 .odds>:not(.od){opacity:0;visibility:hidden}
 .sh .od p{position:absolute;inset:0 0 auto;display:grid;place-items:center;height:var(--oh);margin:0;color:#fff;font:800 19px/1 var(--text)}
-.od-r{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center}
-.rows>.od-r{grid-template-columns:.9fr repeat(4,minmax(0,1fr))}
+.od-r{display:grid;grid-template-columns:repeat(var(--oc,4),minmax(0,1fr));align-items:center}
+.rows>.od-r{grid-template-columns:.9fr repeat(var(--oc,4),minmax(0,1fr))}
 .rows>.od-r:not(.od-h){padding:7px 0;border-top:1.5px solid #ffffff21}
 .od-r>span{display:grid;justify-items:center;gap:4px;min-width:0}
 .od-h>span{place-items:center;height:36px}
-.od .od-h .cdi{width:31px}.od .od-h .atile{width:34px;aspect-ratio:1;font-size:11px}.od .od-h .ico{width:44px;height:26px}
+.od .od-h .cdi{width:31px}.od .od-h .atile{width:34px;aspect-ratio:1;font-size:11px}.od .od-h .ico{width:44px;height:26px}.od .od-h img{width:36px;height:36px}
 .od-r img{display:block;width:100%;max-width:50px;height:40px;object-fit:contain}
 .od-r b{font:900 24px/1 var(--num);font-variant-numeric:tabular-nums;text-shadow:0 2px 0 var(--ol)}
 .od-r small{font:700 14px/1 var(--text);font-variant-numeric:tabular-nums;white-space:nowrap;color:#d8c8f2}
-.od.rows b{font-size:20px}.od.rows small{font-size:12.5px}
-@media (max-width:350px){.od{padding-inline:0}.od.rows b{font-size:16px}.od.rows small{font-size:11px}}
+.od5 b{font-size:20px}.od5 .od-h .ico{width:38px}.od.rows b{font-size:20px}.od5.rows b{font-size:16px}.od5.rows small{font-size:11.5px}.od5.rows>.od-r{grid-template-columns:.7fr .95fr .95fr 1.25fr .95fr .8fr}.od.rows small{font-size:12.5px}
+@media (max-width:350px){.od{padding-inline:0}.od.rows b{font-size:16px}.od.rows small{font-size:11px}.od5 b{font-size:17px}.od5.rows b{font-size:13.5px}.od5.rows small{font-size:10px}}
 @media (max-height:620px){.od-h>span{height:27px}.od-r>span{gap:2px}.od .od-h .cdi{width:24px}.od .od-h .atile{width:25px}.od-r b{font-size:21px}.rows>.od-r:not(.od-h){padding:4px 0}.od-r img{height:32px}}
 @media (prefers-reduced-motion:reduce){.od,.sh .oi b{transition:none}}
 .dev :is(select,input){background:#07030f;color:#fff}

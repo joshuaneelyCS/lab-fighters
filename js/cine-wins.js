@@ -90,7 +90,7 @@
     jumps: [[ERUPT, 0.3, 2.4, {crouch: 0, land: 1.0, tuck: 0.2}], [1.5, 0.7, 8.5, {crouch: 0, land: 2.2, tuck: 0.3}]], layers: [alive(2.6)],
     add: t => ({lu: t > 0.5 && t < ERUPT ? 1.1 * S(t * 40) : 0, ru: t > 0.5 && t < ERUPT ? -1.1 * S(t * 40) : 0, nb: 0.04 * S(t * 3.2) * sstep(2.6, 3, t), glow: 0.1 * S(t * 2) * sstep(2.6, 3, t)})});
 
-  LFCine.add({id: 'eureka', name: 'Experiment Gone Right', short: 'Eureka', rarity: 'rare', unlock: {level: 3}, desc: 'A flask, a toss, a towering eruption.',
+  LFCine.add({id: 'eureka', name: 'Experiment Gone Right', short: 'Eureka', rarity: 'rare', unlock: {via: ['case']}, desc: 'A flask, a toss, a towering eruption.',
     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6.2l-5.6 9.4A1.7 1.7 0 0 0 5.9 21h12.2a1.7 1.7 0 0 0 1.5-2.4L14 9.2V3"/><path d="M7.2 15.5h9.6"/></svg>',
     layers: {stage: {room: true}, burst: {paint: 'burst', par: 0.12, focus: [0.5, 0.38]}},
     len: 4.25, wait: 1,
@@ -148,7 +148,7 @@
     jumps: [[0.12, 0.33, 6.5, {crouch: 0, land: 0.8, tuck: 0.35}]],
     add: t => { if (t < 0.7) return {}; const k = sstep(0.95, 1.2, t), nod = beat(((t - 0.7) % B) / B) * k; return {nb: 0.12 * nod, ru: 0.8 * nod, drop: 0.3 * nod, cb: 0.03 * nod, glow: 0.3 * nod - 0.25 * k}; }});
 
-  LFCine.add({id: 'punk', name: 'The Punk', short: 'Punk', rarity: 'epic', unlock: {level: 5, price: {coins: 1500}}, desc: 'Air guitar, hard cuts, a power stance.',
+  LFCine.add({id: 'punk', name: 'The Punk', short: 'Punk', rarity: 'epic', unlock: {via: ['case']}, desc: 'Air guitar, hard cuts, a power stance.',
     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 2 4.5 13.6h6.6L10 22l9.5-12.4h-6.8z"/></svg>',
     room: {wall: 62, paint: 'graffiti'}, layers: {stage: {room: true}, burst: {paint: 'burst', ink: true, par: 0.1, focus: [0.5, 0.42]}},
     len: 4.55, wait: 1, word: 'ROCKS',
@@ -207,7 +207,7 @@
     keys: [[0, SLACK], [0.28, THUMB, 'back'], [0.9, THUMB], [1.25, SLACK, 'io'], [1.5, HIYA, 'io'], [2.4, HIYA], [2.7, SLACK, 'io'], [7.2, SLACK]],
     add: t => { const w = bump(t, 1.45, 1.1, 0.15), c = t - 2.7, g = c > 2.5 && c < 3.6 ? S((c - 2.5) / 1.1 * PI) : 0, v = S((t - 1.5) * PI * 2 * 1.6); return {ro: 1.4 * v * w, rws: -0.25 * v * w, rwb: 0.1 * v * w, nt: 0.75 * g, ct: 0.15 * g}; }});
 
-  LFCine.add({id: 'chill', name: 'The Unbothered', short: 'Unbothered', rarity: 'common', unlock: {starter: true}, desc: 'The lab explodes. It checks its nails.',
+  LFCine.add({id: 'chill', name: 'The Unbothered', short: 'Unbothered', rarity: 'common', unlock: {via: ['case']}, desc: 'The lab explodes. It checks its nails.',
     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h20"/><path d="M4 9v2.4a3.6 3.6 0 0 0 7.2 0V9M12.8 9v2.4a3.6 3.6 0 0 0 7.2 0V9"/></svg>',
     layers: {stage: {room: true}, burst: {paint: 'burst', par: 0.12, focus: [0.5, 0.42]}},
     len: 4.3, wait: 1,

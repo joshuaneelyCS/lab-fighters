@@ -636,6 +636,7 @@ window.LFCine = (() => {
   const level = () => { try { return LFLevel.of((pro() || {}).xp || 0).level; } catch (e) { return 1; } };
   function lock(id) {                  // why you can't wear it yet: null if you can
     const d = get(id); if (!d) return 'unknown';
+    if (window.LFLooks && LFLooks.inPool('victory', id)) return pro() && LFLooks.has('victory', id) ? null : 'case';   // (won out of a case: js/core/looks.js)
     const u = d.unlock || {};
     if (u.starter) return null;
     const K = owner(); if (K && K.owned('victory:' + id)) return null;
@@ -643,7 +644,10 @@ window.LFCine = (() => {
     return u.level ? 'level' : u.price ? 'shop' : 'locked';
   }
   const owned = id => has(id) && !lock(id);
-  function grant(id, how = 'gift') { const K = owner(); return !!(K && has(id) && K.grant('victory:' + id, how)); }
+  function grant(id, how = 'gift') {
+    if (window.LFLooks && LFLooks.inPool('victory', id)) { const ok = !!pro() && LFLooks.win(pro(), {kind: 'victory', id}); if (ok && LFProgress.host) LFProgress.save(); return ok; }
+    const K = owner(); return !!(K && has(id) && K.grant('victory:' + id, how));
+  }
   function worn() {                    // the ones you wear ('' or none saved: the first one you have)
     const L = ((pro() || {}).look || {}).wins;
     const ids = (Array.isArray(L) ? L : []).filter(owned);

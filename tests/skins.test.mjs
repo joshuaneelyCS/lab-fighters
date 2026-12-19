@@ -61,7 +61,7 @@ async function share(boxes, kind) {
 try {
   // ---------- the save, and which colours are yours ----------
   const S = await page.evaluate(() => {
-    const C = LF_CONFIG.skins, fresh = LFSave.fresh(), cl = o => LFSave.clean(Object.assign(LFSave.fresh(), o));
+    const C = LF_CONFIG.skins, fresh = LFSave.fresh(), cl = o => LFSave.clean(Object.assign(LFSave.fresh(), {skins: ['red']}, o));
     return {
       n: C.length, ids: C.map(s => s.id), first: C[0].id, free: C.filter(s => !s.lab && !s.pass && !s.dev).length, dev: C.filter(s => s.dev).map(s => s.id), won: C.filter(s => s.pass).map(s => s.id), labs: C.filter(s => s.lab).map(s => s.lab),
       fresh: [fresh.skin, fresh.skins.length],
@@ -81,18 +81,18 @@ try {
     const p = LFProgress.pro, out = {};
     out.lab1 = LF_CONFIG.skins.map(s => LFProgress.hasSkin(s.id) ? 1 : 0).join('');
     out.lockedSet = LFProgress.setSkin('gold'); out.after = p.skin;
-    out.freeSet = LFProgress.setSkin('green'); out.now = p.skin;
+    out.boxed = ['red', 'blue', 'green', 'yellow', 'black'].filter(id => !LFProgress.hasSkin(id) && !LFProgress.setSkin(id)).length; LFLooks.win(p, {kind: 'skin', id: 'green'}); out.freeSet = LFProgress.setSkin('green'); out.now = p.skin;
     out.unlock = LFProgress.unlockSkin('frost'); out.again = LFProgress.unlockSkin('frost'); out.hasFrost = LFProgress.hasSkin('frost');
     p.skins = []; out.at = LFProgress.skinsAt(4).map(s => s.id).join();
     return out;
   });
-  check('at Clearance 1 only the six free colours are yours', P.lab1 === '111111000000000', P.lab1);
-  check('a locked colour can\'t be worn; a free one can', P.lockedSet === false && P.after === 'classic' && P.freeSet === true && P.now === 'green', P);
+  check('at Clearance 1 only the first colour is yours, and the one training gave', P.lab1.slice(6) === '000000000' && P.lab1[0] === '1' && P.lab1.split('1').length === 3, P.lab1);
+  check('a locked colour can\'t be worn, one won out of a case can', P.boxed === 4 && P.lockedSet === false && P.after === 'classic' && P.freeSet === true && P.now === 'green', P);
   check('a colour can be handed out once (for cases or the shop later)', P.unlock === true && P.again === false && P.hasFrost, P);
   check('reaching Clearance 4 unlocks Gold', P.at === 'gold', P.at);
 
   // ---------- the profile: picking a colour, trying on a locked one ----------
-  await page.evaluate(() => { LFProgress.setSkin('classic'); LFProgress.setLook('card', 'manga'); LFUI.profile.open(); });   // (a grey Title Card behind the robot: no red but the robot's)
+  await page.evaluate(() => { LFLooks.all(LFProgress.pro); LFProgress.setSkin('classic'); LFProgress.setLook('card', 'manga'); LFUI.profile.open(); });   // (a grey Title Card behind the robot: no red but the robot's)
   await page.waitForSelector('.pf-sk');
   await sleep(700);
   const box = await page.$('.pf-cele'); await box.scrollIntoViewIfNeeded(); await sleep(300);

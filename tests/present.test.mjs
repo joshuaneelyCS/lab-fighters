@@ -77,7 +77,7 @@ const chips = page => page.evaluate(() => ({ on: [...document.querySelectorAll('
   await shot(page, 'pr1-versus-test-card');
   await page.waitForFunction(() => !document.getElementById('vs'), null, { timeout: 8000 });
   // saved with your profile, sent online, checked on load
-  const S = await page.evaluate(() => { LFProgress.setLook('card', 'manga'); LFProgress.setLook('entrance', 'beckon'); const p = LFOnline.profileOf({ rp: 0 }); return { card: p.card, entrance: p.entrance }; });
+  const S = await page.evaluate(() => { LFLooks.all(LFProgress.pro); LFProgress.setLook('card', 'manga'); LFProgress.setLook('entrance', 'beckon'); const p = LFOnline.profileOf({ rp: 0 }); return { card: p.card, entrance: p.entrance }; });
   check('your Title Card and entrance go online with your profile', S.card === 'manga' && S.entrance === 'beckon', S);
   await page.reload(); await page.waitForFunction(() => window.LF && window.LFProgress);
   check('...and are saved', await page.evaluate(() => LFProgress.pro.look.card === 'manga' && LFProgress.pro.look.entrance === 'beckon'));

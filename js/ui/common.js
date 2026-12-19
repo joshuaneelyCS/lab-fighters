@@ -194,15 +194,16 @@ window.LFUI = (() => {
   U.price = (kind, n) => `${U.ic(kind === 'bucks' ? 'bucks' : 'coin', kind === 'bucks' ? 'bk' : 'cr')}<b>${U.fmt(n)}</b>`;
   U.cdi = (k, st) => `<span class="cdi">${st ? U.H.hexCard(k).replace(/st-\w+/, 'st-' + st) : U.H.hexCard(k)}</span>`;   // a construct's card, small
   // The small i on every pop-up that sells a case (the App Store asks for the odds of anything drawn at random to be shown before it is
-  // paid for): it puts what a case can hold, and how likely, where the picture is, and the picture back. Straight from LF_CONFIG.cases,
-  // which the cases themselves are drawn from. s: the sheet; host: what the odds take the place of; n: {tier: how many cases}
+  // paid for): it puts what a case can hold, and how likely, where the picture is, and the picture back. Straight from LF_CONFIG.cases
+  // (and looks.chance), which the cases themselves are drawn from. s: the sheet; host: what the odds take the place of; n: {tier: how many cases}
   U.odds = (s, host, n) => {
     const K = LF_CONFIG.cases, L = Object.keys(K).filter(t => n[t]); if (!L.length) return;
     const pc = p => `${+(p * 100).toFixed(1)}%`, rows = L.length > 1, many = rows || n[L[0]] > 1;
     const IN = [['cards', 'cards', U.cdi('spear', 'own')], ['elements', 'atoms', U.H.atile('Na')], ['coins', 'credits', U.ic('coin', 'cr')], ['bucks', LF_CONFIG.premium, U.ic('bucks', 'bk')]];
-    const of = (c, id) => id === 'bucks' ? c.bucks || {p: 0, n: [0, 0]} : {p: 1, n: c[id]};   // (cards, atoms and credits are in every case)
-    const cell = (t, [id, name]) => { const {p, n: [a, b]} = of(K[t], id); return `<span role="cell" data-in="${id}" aria-label="${pc(p)} chance of ${a} to ${b} ${name}"><b>${pc(p)}</b><small>${a}–${b}</small></span>`; };
-    const el = U.el(`<div class="od${rows ? ' rows' : ''}" role="table" aria-label="Case odds"><p>${many ? 'Odds per case' : 'Case odds'}</p>
+    const lk = U.looks ? U.looks.odds(n) : null; if (lk) IN.push(['look', 'something new to wear or do', '<img src="media/station/tab-colour.webp?v=1" alt="">']);   // (a colour, a dance, a song...: js/core/looks.js. Not once you have them all)
+    const of = (c, id) => id === 'look' ? {p: lk[Object.keys(K).find(t => K[t] === c)], n: [1, 1]} : id === 'bucks' ? c.bucks || {p: 0, n: [0, 0]} : {p: 1, n: c[id]};   // (cards, atoms and credits are in every case)
+    const cell = (t, [id, name]) => { const {p, n: [a, b]} = of(K[t], id); return `<span role="cell" data-in="${id}" aria-label="${pc(p)} chance of ${a === b ? '' : `${a} to ${b} `}${name}"><b>${pc(p)}</b><small>${a === b ? a : `${a}–${b}`}</small></span>`; };
+    const el = U.el(`<div class="od${rows ? ' rows' : ''}${IN.length > 4 ? ' od5' : ''}" style="--oc:${IN.length}" role="table" aria-label="Case odds"><p>${many ? 'Odds per case' : 'Case odds'}</p>
       <div class="od-r od-h" aria-hidden="true">${rows ? '<span></span>' : ''}${IN.map(i => `<span>${i[2]}</span>`).join('')}</div>
       ${L.map(t => `<div class="od-r" role="row" data-case="${t}">${rows ? `<span role="rowheader" aria-label="${U.esc(K[t].name)}">${U.caseImg(t)}</span>` : ''}${IN.map(i => cell(t, i)).join('')}</div>`).join('')}</div>`);
     const key = U.el('<button class="oi" type="button" aria-label="Case odds" aria-expanded="false"><b>i</b></button>'), flip = on => { host.classList.toggle('odds', on); key.setAttribute('aria-expanded', on); };
@@ -257,7 +258,8 @@ window.LFUI = (() => {
     next(0);
   }
   const add = (a = {}, b = {}) => { const o = Object.assign({}, a); for (const k in b) o[k] = (o[k] || 0) + b[k]; return o; };
-  const both = (a, b) => ({case: a.case, coins: a.coins + b.coins, bucks: (a.bucks || 0) + (b.bucks || 0), cards: add(a.cards, b.cards), mats: add(a.mats, b.mats), bp: []});
+  const both = (a, b) => ({case: a.case, coins: a.coins + b.coins, bucks: (a.bucks || 0) + (b.bucks || 0), cards: add(a.cards, b.cards), mats: add(a.mats, b.mats), bp: [], looks: [...looks(a), ...looks(b)]});
+  const looks = g => g.looks || (g.look ? [g.look] : []);
   // anything full-screen already up (an overlay, a case opening): celebrations wait their turn
   U.busy = () => !!document.querySelector('.ov,.sh') || !!(U.H && U.H.kitOn());
   // labs reached whose celebration hasn't been shown: each in turn (saved as shown first), then next()

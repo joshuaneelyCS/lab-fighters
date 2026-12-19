@@ -1,0 +1,19 @@
+/* A look won out of a case (js/ui/looks.js): in the case's film and in its summary. .lkx fills the box it is given. */
+.lkx{position:absolute;inset:0;display:block;pointer-events:none}
+:is(#kit,#kitLoot) .lkx-bot,.lkx-bot{position:absolute;inset:0;width:100%;height:100%;display:block}
+.lkx-pic{position:absolute;left:50%;bottom:14%;height:66%;width:auto;transform:translateX(-50%);object-fit:contain}
+.lkx.live .lkx-pic{display:none}
+:is(#kit,#kitLoot) .lkx-art,.lkx-art{position:absolute;inset:auto;left:50%;top:50%;width:48.4%;height:64%;transform:translate(-50%,-46%) rotate(-3deg);border-radius:9%/7.500%;box-shadow:0 0 0 3px #04141b,0 0 0 6px #fff,0 0 0 9px #04141b,0 12px 26px #0009}
+.lkx-rec{position:absolute;left:50%;top:50%;width:96px;height:92px;margin:-46px 0 0 -48px;transform:translateY(6%) scale(var(--rs,1.5))}
+.lkx.on .st-cov{animation:stSpin 1.8s linear infinite}
+.lkx.on .st-rec{animation:stSway 4.800s linear infinite}
+/* in the summary: the same, small, its name under it */
+#kitLoot .loot.look .lkxh{position:relative;display:block;width:88%;aspect-ratio:100/115.470;--rs:1}
+#kitLoot .loot.look .lkxh .lkx{inset:auto;left:50%;top:50%;width:178%;height:142%;transform:translate(-50%,-53%)}
+#kitLoot .loot.look .q{font:800 14px/1.100 var(--text);letter-spacing:.02em;color:#fff;max-width:100%;overflow-wrap:anywhere}
+#kitLoot .loot.look .kst-new{z-index:1;--P:92px}
+#kitLoot.many .loot.look .lkxh{width:80%}
+@media (prefers-reduced-motion:reduce){.lkx.on .st-cov,.lkx.on .st-rec{animation:none}}
+/* not yet seen in Customize: how many, on the arm, and a dot on its tab (css/station.css has the tiles) */
+#stArm .st-n{position:absolute;display:grid;place-items:center;min-width:26px;height:26px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:linear-gradient(#ffb06e,#f66a12 55%,#e5560a);color:#fff;font:900 17px/1 var(--num);box-shadow:0 0 0 2.5px #04141b,inset 0 1.5px 0 #ffd9b4,0 3px 0 2px #04141b80}
+#stArm .st-n[hidden],.st-on #stArm .st-n{display:none}

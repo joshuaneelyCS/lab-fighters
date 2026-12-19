@@ -34,6 +34,7 @@ window.LFSave = (() => {
       gifts: [],                                 // gifts from the owner already in this save (their ids: js/core/gifts.js), so none comes twice
       welcome: false,                            // the training-complete celebration is still to be shown
       friends: [], unfriended: [],               // the Social tab (js/core/friends.js): your friends; codes you removed
+      looks: window.LFLooks ? LFLooks.blank() : null,  // the looks won out of cases, and what is still New! in Customize (js/core/looks.js)
       cele: 'flex',                              // what your robot does when you win (LF_CONFIG.celebrations)
       skin: 'classic',                           // your robot's colour (LF_CONFIG.skins)
       look: {card: '', entrance: '', title: '', wins: []},  // the versus and results screens (js/present.js): your Title Card, entrance and title ('': the default); wins: the victory cinematics you wear (js/cine.js)
@@ -82,16 +83,17 @@ window.LFSave = (() => {
     n.friends = Array.isArray(o.friends) ? o.friends.filter(f => f && code(f.code)).filter((f, i, a) => a.findIndex(g => g.code === f.code) === i)
       .map(f => ({code: f.code, name: str(f.name, 16), icon: LF_CONFIG.icons.some(i => i.id === f.icon) ? f.icon : '', lab: int(f.lab, 0, 99), skin: LF_CONFIG.skins.some(x => x.id === f.skin) ? f.skin : '', t: int(f.t)})).slice(0, 100) : [];
     n.unfriended = Array.isArray(o.unfriended) ? o.unfriended.filter(code).slice(-100) : [];
-    if ((LF_CONFIG.celebrations || []).some(c => c.id === o.cele)) n.cele = o.cele;
-    const L = o.look && typeof o.look === 'object' ? o.look : {}, id = v => typeof v === 'string' && /^[a-z0-9-]{1,24}$/.test(v) ? v : '';
-    n.look = {card: id(L.card), entrance: id(L.entrance), title: typeof L.title === 'string' ? L.title.slice(0, 24) : '',
-      wins: Array.isArray(L.wins) ? [...new Set(L.wins.filter(v => typeof v === 'string' && /^[a-z][a-z0-9-]{1,23}$/.test(v)))].slice(0, 12) : []};
-    const SK = LF_CONFIG.skins || [];
+    const SK = LF_CONFIG.skins || [], SG = LF_CONFIG.songs || [];
     n.skins = Array.isArray(o.skins) ? o.skins.filter((x, i, a) => SK.some(s => s.id === x) && a.indexOf(x) === i) : [];
-    const sk = SK.find(s => s.id === o.skin);   // worn only if it's yours
-    if (sk && (!sk.lab && !sk.pass && !sk.dev || sk.lab && n.labMax >= sk.lab || n.skins.includes(sk.id))) n.skin = sk.id;
-    const SG = LF_CONFIG.songs || [];
     n.songs = Array.isArray(o.songs) ? o.songs.filter((x, i, a) => SG.some(g => g.id === x && !g.starter) && a.indexOf(x) === i) : [];
+    if (window.LFLooks) LFLooks.clean(o, n);
+    const yours = (k, x) => !window.LFLooks || LFLooks.has(k, x, n);   // worn only if it's yours
+    if ((LF_CONFIG.celebrations || []).some(c => c.id === o.cele) && yours('dance', o.cele)) n.cele = o.cele;
+    const L = o.look && typeof o.look === 'object' ? o.look : {}, id = (k, v) => typeof v === 'string' && /^[a-z0-9-]{1,24}$/.test(v) && yours(k, v) ? v : '';
+    n.look = {card: id('card', L.card), entrance: id('entrance', L.entrance), title: typeof L.title === 'string' ? L.title.slice(0, 24) : '',
+      wins: Array.isArray(L.wins) ? [...new Set(L.wins.filter(v => typeof v === 'string' && /^[a-z][a-z0-9-]{1,23}$/.test(v) && yours('victory', v)))].slice(0, 12) : []};
+    const sk = SK.find(s => s.id === o.skin);
+    if (sk && (n.skins.includes(sk.id) || sk.lab && n.labMax >= sk.lab || !sk.lab && !sk.pass && !sk.dev && yours('skin', sk.id))) n.skin = sk.id;
     if (SG.some(g => g.id === o.song && (g.starter || n.songs.includes(g.id)))) n.song = o.song;
     if (window.LFPass) n.pass = LFPass.clean(o.pass);
     if (window.LFDaily) n.daily = LFDaily.clean(o.daily);
