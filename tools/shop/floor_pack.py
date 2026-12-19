@@ -18,6 +18,10 @@ def save(to, a, size=None, q=86):
     p = os.path.join(OUT, to + '.webp'); os.makedirs(os.path.dirname(p), exist_ok=True); im.save(p, quality=q, method=6, alpha_quality=90); print(to, im.size, f'{os.path.getsize(p) / 1024:.0f} KB')
 smooth = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 def scale(x): return float(os.environ.get('S', 1)) * x
+# more light on a thing than it was rendered with (the owner found them dark, 2026-12-18): its shade, its reflection and the floor keep theirs. k: how many times the light; what would burn out rolls off instead
+def lit(c, k, t=.62):
+    a = lin(c) * k; v = a.max(-1, keepdims=True); w = np.where(v > t, t + (1 - t) * (1 - np.exp(-(v - t) / (1 - t))), v); b = a * (w / np.maximum(v, 1e-5))
+    return srgb(b + (w - lum(b)[..., None]) * smooth(.78, 1, w) * .35)                       # (and the brightest go a little toward white, as light does)
 
 # ---------- the owner's floor ----------
 # dusk: its wide one, worn concrete. Its own light is divided out, which leaves how the concrete takes light at each spot
@@ -48,8 +52,8 @@ def row(to, w, h, hz, pools, back=1.0, low=1.0, seed=0, q=82, drawn=None):
     save(to, out, None, q)
 
 # ---------- a thing, its shade and its reflection ----------
-def thing(n, key, to=None, size=None, refl=1.0, shade=1.0, pad=0, hz0=.36, q=88, tex=True, glow=None, top=0):
-    o, g, g0, d, d0 = (load(n + '-o'), load(n + '-g'), load(key + '-g0'), load(n + '-d'), load(key + '-d0')); H, W = o.shape[:2]
+def thing(n, key, to=None, size=None, refl=1.0, shade=1.0, pad=0, hz0=.36, q=88, tex=True, glow=None, top=0, k=1.0):
+    o, g, g0, d, d0 = (load(n + '-o'), load(n + '-g'), load(key + '-g0'), load(n + '-d'), load(key + '-d0')); H, W = o.shape[:2]; o = np.dstack([lit(o[..., :3], k), o[..., 3]]) if k != 1 else o
     s = np.clip(gaussian_filter(lum(lin(d)), 1) / np.maximum(gaussian_filter(lum(lin(d0)), 1), 1e-4), 0, 1); s = 1 - (1 - s) * shade
     r = np.clip(gaussian_filter(lin(g[..., :3]) - lin(g0[..., :3]), (2.6, 1.6, 0)), 0, None) * refl; v = lum(r)[..., None]; r = np.clip(v + gaussian_filter(r - v, (14, 10, 0)) * .8 - .006, 0, None)     # (a little soft: rough concrete, and no specks of colour)
     y = np.arange(H)[:, None] / H
@@ -62,12 +66,12 @@ def thing(n, key, to=None, size=None, refl=1.0, shade=1.0, pad=0, hz0=.36, q=88,
     if top: A = A * smooth(0, top, y)                                                                                                        # (what comes down from above the picture, from out of the dark)
     out = np.dstack([C, A]); save(to or 'shop/' + n, out, size, q)
 J = {}
-for k in ('small', 'large', 'advanced'): J['c-' + k] = lambda k=k: thing('c-' + k, 'c', size=(540, 504), hz0=.42)
-J['c-trio'] = lambda: thing('c-trio', 'c3', size=(1110, 504), hz0=.42)
-J['c-duo'] = lambda: thing('c-duo', 'c2', size=(1110, 504), hz0=.42)
+for k in ('small', 'large', 'advanced'): J['c-' + k] = lambda k=k: thing('c-' + k, 'c', size=(540, 504), hz0=.42, k=1.9)
+J['c-trio'] = lambda: thing('c-trio', 'c3', size=(1110, 504), hz0=.42, k=1.9)
+J['c-duo'] = lambda: thing('c-duo', 'c2', size=(1110, 504), hz0=.42, k=1.9)
 for k, w in (('s', 32), ('m', 48), ('l', 62)):
-    J[f'cr-{k}'] = lambda k=k, w=w: thing(f'cr-{k}', f'm{w}', size=(360, 420))
-for k in ('stack', 'rack', 'tray', 'case', 'pallet', 'vault'): J['pc-' + k] = lambda k=k: thing('pc-' + k, 'pc-' + k, size=(360, 420), hz0=.10)      # the Platinum Credits packs (tools/shop/packs.py), seen from higher up
+    J[f'cr-{k}'] = lambda k=k, w=w: thing(f'cr-{k}', f'm{w}', size=(360, 420), k=2.9)
+for k, b in (('stack', 1.3), ('rack', 1.35), ('tray', 1.5), ('case', 1.7), ('pallet', 1.4), ('vault', 1.6)): J['pc-' + k] = lambda k=k, b=b: thing('pc-' + k, 'pc-' + k, size=(360, 420), hz0=.10, k=b)      # the Platinum Credits packs (tools/shop/packs.py), seen from higher up
 # ---------- atoms: the game's own (ATOMS in index.html), standing on the floor, its magenta light on their far side ----------
 def atom(sym):
     import base64, io, re
@@ -78,7 +82,7 @@ def atoms(to, put, W=360, H=420):                                               
     C = np.zeros((H, W, 3), np.float32); A = np.zeros((H, W), np.float32); RC, RA, SH = C.copy(), A.copy(), A.copy(); Y, X = np.mgrid[0:H, 0:W].astype(np.float32)
     for sym, x, y, d in put:
         x, y, d = x * 3, y * 3, round(d * 3); im, k = atom(sym); R = d; d = round(d / k); a = np.asarray(im.resize((d, d), Image.LANCZOS), np.float32) / 255; c, al = lin(a[..., :3]), a[..., 3]; v, u = (np.mgrid[0:d, 0:d] / (d - 1) * 2 - 1) / k; q = np.sqrt(u * u + v * v); y += (d - R) // 2
-        c = c * (.92 - .30 * smooth(.1, 1, v))[..., None]; rim = smooth(.70, .99, q); c = c + lin(np.array([.90, .28, 1.0])) * (rim * np.clip(u * .85 - v * .45, 0, 1) * .95)[..., None] + lin(np.array([.58, .38, 1.0])) * (rim * np.clip(-u * .9 - v * .2, 0, 1) * .35)[..., None] + lin(np.array([.8, .2, .95])) * (smooth(.55, 1, v) * .16)[..., None]
+        c = c * (.92 - .30 * smooth(.1, 1, v))[..., None]; rim = smooth(.70, .99, q); c = c + lin(np.array([.90, .28, 1.0])) * (rim * np.clip(u * .85 - v * .45, 0, 1) * .95)[..., None] + lin(np.array([.58, .38, 1.0])) * (rim * np.clip(-u * .9 - v * .2, 0, 1) * .35)[..., None] + lin(np.array([.8, .2, .95])) * (smooth(.55, 1, v) * .16)[..., None]; c = lin(lit(srgb(c), 2.1))
         x0, y0 = round(x - d / 2), round(y - d); y -= (d - R) // 2; sl = np.s_[y0:y0 + d, x0:x0 + d]; C[sl] = C[sl] * (1 - al[..., None]) + c * al[..., None]; A[sl] = A[sl] + al * (1 - A[sl])
         n = min(d, H - round(y)); sl = np.s_[round(y):round(y) + n, x0:x0 + d]; g = (d - R) // 2; n = min(n, d - g); sl = np.s_[round(y):round(y) + n, x0:x0 + d]; k = al[::-1][g:g + n] * np.exp(-np.arange(n) / (R * .42))[:, None]; RC[sl] = RC[sl] * (1 - k[..., None]) + c[::-1][g:g + n] * k[..., None]; RA[sl] = RA[sl] + k * (1 - RA[sl])
         SH = np.maximum(SH, np.exp(-((X - x) / (R * .40)) ** 2 - ((Y - y - 1) / (R * .085)) ** 2) * .92)
@@ -116,18 +120,19 @@ def hero():                                                                     
     a, o = lin(load('hero')[..., :3]), load('hero-o')[..., 3]; H, W = a.shape[:2]; h = img(os.path.join(SRC, 'hero.png')); y = np.arange(H)[:, None] / H; Z = HZ
     d = concrete(W); t = np.ones((H, W), np.float32); k = min(H - int(Z * H), d.shape[0]); t[int(Z * H):int(Z * H) + k] = np.clip(d[:k], .35, 2.2); m = smooth(Z, Z + .04, y) * (1 - o); a = a * (1 + (t ** 1.4 - 1) * m)[..., None]
     hot = np.clip(a.max(-1, keepdims=True) - .75, 0, 4); g = a * (hot > 0) ; a = a + sum(gaussian_filter(g, (s, s, 0)) * w for s, w in ((6, .18), (26, .22), (80, .25)))
+    f = srgb(a); a = lin(lit(f, 1.3)) * (1 - o[..., None]) + lin(lit(f, 1.7)) * o[..., None]                             # (its wall a little brighter, the cases well lit)
     x = np.arange(W)[None] / W; dark = 1 - .55 * (1 - smooth(.0, .52, x)) * smooth(.30, .55, y); P = lin(PAGE); e = smooth(0, .20, y) * (1 - smooth(.80, 1, y)); e = e[..., None]
     out = srgb(P + (a * dark[..., None] - P) * e); save('shop/hero', out + (np.random.default_rng(2).random((H, W, 1)) - .5) / 255 * 1.6, (1170, round(1170 * H / W)), 84)
 HZ = .66; J['hero'] = hero
-def poster(k): a = load('p-' + k)[..., :3]; v = lum(a)[..., None]; save('shop/p-' + k, np.clip(v + (a - v) * .92, 0, 1) ** 1.06, None, 82)
+def poster(k): a = load('p-' + k)[..., :3]; v = lum(a)[..., None]; save('shop/p-' + k, lit(np.clip(v + (a - v) * .92, 0, 1) ** 1.06, 1.35), None, 82)
 for k in ('skins', 'dances', 'songs', 'arenas', 'assets', 'backgrounds'): J['p-' + k] = lambda k=k: poster(k)
 for k, v in {'salt': two('Na', 'Cl'), 'silica': two('Si', 'O'), 'acid': two('H', 'F'), 'polymer': two('C', 'H'), 'optics': three('C', 'O', 'Ag'), 'lithium': two('Li', 'C')}.items(): J['a-' + k] = lambda k=k, v=v: atoms('a-' + k, v)
 J['a-mix'] = lambda: atoms('a-mix', three('Na', 'Cl', 'O'))
 J['stage'] = lambda: row('shop/stage', 340, 190, 74, [(170, 146, 112, .62, M)], back=1.3)
 M, L = '#d02ff0', '#b9a0ee'                                                                # the owner's floor has two lights on it: magenta, and a soft lilac white
-J['row3'] = lambda: row('shop/row3', 390, 214, 43, [(x, 112, 58, s, c) for x, s, c in ((70, .42, L), (195, .55, M), (320, .55, M))])
-J['row2'] = lambda: row('shop/row2', 390, 250, 70, [(x, 138, 84, s, c) for x, s, c in ((102, .42, L), (288, .55, M))], seed=1)
-J['row1'] = lambda: row('shop/row1', 390, 230, 70, [(195, 136, 150, .5, M)], seed=0)
+J['row3'] = lambda: row('shop/row3', 390, 214, 43, [(x, 112, 58, s, c) for x, s, c in ((70, .70, L), (195, .90, M), (320, .90, M))], low=1.5)
+J['row2'] = lambda: row('shop/row2', 390, 250, 70, [(x, 138, 84, s, c) for x, s, c in ((102, .70, L), (288, .90, M))], seed=1, low=1.5)
+J['row1'] = lambda: row('shop/row1', 390, 230, 70, [(195, 136, 150, .72, M)], seed=0, low=1.5)
 for k in 'vpgd': J['cap-' + k] = lambda k=k: save('shop/cap-' + k, load('cap-' + k), (360, 132), 92)
 # ---------- the Social tab (tools/shop/social.py), to media/social ----------
 def bolt(H, W):                                                                            # the lightning lights the air round it: white, then violet, then magenta further out

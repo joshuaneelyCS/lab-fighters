@@ -73,8 +73,8 @@ async function pays(page, name, q, n, go, pic) {
   await E(page, () => { LFUI.daily.close(true); LFUI.exhibits.open(); }); await until(page, () => document.querySelector('button.xb-rw[data-v="50"]')); await sleep(900);
   await pays(page, 'a reward for your Chemical X', '.xb-bal [data-coin]', 50, () => page.click('button.xb-rw[data-v="50"]'), 'chemical-x'); await E(page, () => LFUI.exhibits.close()); await sleep(500);
   await E(page, () => LFUI.H.page('shop')); await sleep(900);
-  await page.click('[data-cx="cr-550"]'); await page.waitForSelector('.sh [data-v="1"]');
-  const cost = await E(page, () => LF_CONFIG.exchange.find(x => x.id === 'cr-550').coins);
+  await page.click('[data-cx="cr-medium"]'); await page.waitForSelector('.sh [data-v="1"]');
+  const cost = await E(page, () => LF_CONFIG.exchange.find(x => x.id === 'cr-medium').coins);
   await pays(page, 'credits for Platinum Credits', '#resbar [data-coin]', cost, () => page.click('.sh [data-v="1"]'), 'shop');
   check('no errors', !errors.length, errors); await context.close();
 }
