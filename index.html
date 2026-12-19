@@ -362,6 +362,8 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 .nv i[hidden],.nv.on i{display:none}
 #toast{position:absolute;z-index:12;left:50%;top:max(12px,env(safe-area-inset-top));width:max-content;max-width:min(420px,calc(100% - 28px));padding:10px 16px;border-radius:16px;background:#0f2630eb;color:#fff;font:600 14.5px/1.3 var(--text);text-align:center;text-wrap:balance;box-shadow:0 0 0 1px #56e4f64d,0 10px 26px #0a283740;transform:translate(-50%,-10px);opacity:0;pointer-events:none;transition:opacity .2s,transform .3s cubic-bezier(.2,1.3,.4,1)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+#tuned{position:absolute;z-index:6;left:50%;top:21%;width:max-content;max-width:calc(100% - 40px);padding:8px 16px 9px;border-radius:14px;background:#170e2bf2;box-shadow:inset 0 0 0 1.5px #d9b8ff66,0 6px 18px #0008;color:#fff;font:700 16px/1.25 var(--text);text-align:center;opacity:0;transform:translate(-50%,-6px);transition:opacity .18s,transform .18s;pointer-events:none}
+#tuned.on{opacity:1;transform:translate(-50%,0)}
 /* the Lab: every construct in a honeycomb, each showing what your atoms could make of it (the atoms themselves are in the cards) */
 #build{grid-template-rows:auto minmax(0,1fr);gap:12px;padding-bottom:0}
 .lab-head{display:grid;gap:10px}
@@ -1085,6 +1087,7 @@ window.LOAD = (() => {
       <div id="sbHits" aria-hidden="true"></div>
       <div class="hpw you" id="hpwYou"><span class="hplv" id="lvYou" hidden>LV 1</span><span class="hpn" id="hpYouN">250</span><div class="hp" id="hpYou" role="meter" aria-label="Your health" aria-valuemin="0" aria-valuemax="250" aria-valuenow="250"><b></b><i></i></div></div>
       <div id="banner"><small></small><strong></strong><em></em></div>
+      <div id="tuned" role="status"></div>
       <div id="netWait" role="status" aria-live="polite" hidden></div>
       <div id="count" aria-hidden="true"></div>
       <div id="auxB" class="auxb" role="status" aria-live="polite" hidden><svg class="rec" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="#0d0d12" stroke="#04141b" stroke-width="2"/><circle cx="20" cy="20" r="14.5" fill="none" stroke="#ffffff22"/><circle cx="20" cy="20" r="11" fill="none" stroke="#ffffff16"/><circle cx="20" cy="20" r="7.2" style="fill:var(--sc)"/><rect x="13.4" y="18.7" width="13.2" height="2.6" fill="#04141b99"/><circle cx="20" cy="20" r="1.4" fill="#04141b"/></svg><div><b></b><small></small></div></div>
@@ -1538,7 +1541,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/friends.js?v=2"></script>
 <script src="js/core/gifts.js?v=2"></script>
 <script src="js/net/account.js?v=1"></script>
-<script src="js/net/balance.js?v=1"></script>
+<script src="js/net/balance.js?v=2"></script>
 <script src="js/plays.js?v=7"></script>
 <script src="js/core/ranked.js?v=8"></script>
 <script src="js/progress.js?v=19"></script>
@@ -1572,7 +1575,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/daily.js?v=8"></script>
 <script src="js/ui/shop.js?v=15"></script>
 <script src="js/ui/sandbox.js?v=5"></script>
-<script src="js/ui/social.js?v=8"></script>
+<script src="js/ui/social.js?v=9"></script>
 <script src="js/ui/send.js?v=1"></script>
 <script src="js/ui/talk.js?v=1"></script>
 <script src="js/ui/profile.js?v=15"></script>
@@ -2037,14 +2040,47 @@ function botDeck() {
 }
 // Which balance a match is played with (js/balance.js has the numbers, js/net/balance.js fetches the one that is out): the published one; in the Sandbox and in practice, the
 // Balance Lab's test one, if this phone is trying one; as a duel's guest, the host's own, whatever it is (balTake). It is taken up as a board is made (reset) and stays till that match
-// is over, whatever is published meanwhile; a match taken up again after a crash goes on with the one it had (resumeBoard)
+// is over, whatever is published meanwhile (only the test one changes as you play: tuneNow); a match taken up again after a crash goes on with the one it had (resumeBoard)
 const BALS = {live: {cfg: BAL.cfg, src: 'built in'}, test: null, duel: null};
 const balWant = () => net.role === 'guest' ? BALS.duel || BALS.live : BALS.test && (SB || PR) && !RK && !net.role ? BALS.test : BALS.live;
 function takeBalance() { const b = balWant(); if (b.cfg !== BAL.cfg) useBalance(b.cfg, b.src); }
 function balanceSet(kind, b) {    // kind: 'live' or 'test'; b: {cfg, src} (test: null to stop). Used from the next match on; with none on, at once
   BALS[kind] = b;
+  if (kind === 'test' && (SB || PR) && !RK && !net.role) return tuneNow();
   if (SB || resumeKind() || net.role) return;
   takeBalance(); if (scr === 'build') buildUI();
+}
+// The testing numbers are the one thing that does change on a board being played (the owner, 2026-12-18: the Sandbox or practice open on the phone, a number changed in the
+// Balance Lab, and the next try has it). What stands keeps the share it had of its health, its time and its cooldown; how long a match lasts waits for the next one
+const CARRY = {                   // the numbers a thing carries with it from the moment it is drawn, besides its health: one already drawn gets the new ones too (unless something has changed its own since)
+  spear: lv => ({dmg: stat('spear', lv), base: stat('spear', lv)}), ball: lv => ({dmg: stat('ball', lv), base: stat('ball', lv)}), laser: lv => ({dmg: stat('laser', lv)}),
+  crawler: lv => ({boom: stat('crawler', lv)}), bear: lv => ({wet: stat('bear', lv)}), hand: lv => ({r: stat('hand', lv)}), mirror: () => ({}), wall: () => ({}),
+  battery: lv => ({r: CARDS.battery.radius, cap: stat('battery', lv), dmg: stat('battery', lv), pow: stat('battery', lv)}),
+  frog: lv => ({dmg: CARDS.frog.smash[lv - 1], gut: stat('frog', lv), gutMax: stat('frog', lv)}),
+  well: lv => ({R: stat('well', lv), pk: wellPeak(lv), pow: CARDS.well.energy[lv - 1], cap: CARDS.well.energy[lv - 1]})
+};
+function tuneNow() {
+  const b = balWant(), was = BAL.cfg; if (b.cfg === was) return;
+  const d = LFBalance.diff(was, b.cfg), lvIn = o => clamp((o.lv || 1) | 0, 1, MAXLV), had = d.length ? things().map(([k, o]) => [k, o, hpAt(k, o.lv), lifeFull(k, o.tp), CARRY[k](lvIn(o))]) : [], name = labTag();
+  useBalance(b.cfg, b.src);
+  if (labTag() !== name) foeName((SB ? 'Bot' : 'Practice Bot') + labTag());
+  if (!d.length) return;
+  for (const [k, o, hp, secs, own] of had) {
+    const h = hpAt(k, o.lv), s = lifeFull(k, o.tp), now = CARRY[k](lvIn(o));
+    for (const q in now) if (o[q] === own[q]) o[q] = now[q];
+    if (h !== hp && o.max === hp) { o.hp *= h / hp; o.max = h; }
+    if (o.tl != null && s && secs && s !== secs) o.tl *= s / secs;
+  }
+  if (d.some(x => /\.cd(Early|Late)?$/.test(x.path))) for (const f of [G.p, G.b]) f.slots = f.slots.map(o => { if (!o) return o; const c = sbCool(f, cdOf(o.card)); return c > 0 ? Object.assign(o, {t: o.t * c / o.dur, dur: c}) : null; });
+  if (d.some(x => /\.on$/.test(x.path))) G.bot.deck = botDeck();
+  hud(); slotUI(true); log('tune', {n: d.length});
+  if (scr === 'arena') { const e = $('tuned'); e.textContent = tuneSay(d); e.classList.add('on'); clearTimeout(tunedT); tunedT = setTimeout(() => e.classList.remove('on'), 3000); }   // (the pages' toast isn't there in a match)
+}
+let tunedT = 0;
+function tuneSay(d) {              // "Salt Ninja Star: damage 70", or how many numbers changed
+  const x = d[0], id = x.path.split('.')[0], c = LFBalance.of(id), name = c ? c.name : 'Match', s = LFBalance.statOf(x.path);
+  if (d.length > 1) return `${d.every(y => y.path.startsWith(id + '.')) ? name + ': ' : ''}${d.length} numbers changed`;
+  return /\.on$/.test(x.path) ? `${name}: ${x.to ? 'on' : 'off'}` : `${name}: ${s.label.toLowerCase()} ${typeof x.to === 'boolean' ? (x.to ? 'on' : 'off') : Math.round(x.to * 100) / 100}${s.unit && !/^[×%°]/.test(s.unit) ? ' ' : ''}${s.unit || ''}`;
 }
 // In a duel the host's balance rules. It goes to the guest in pieces ('ba': {h: its hash, n: how many, i: which, s}), each until the guest says it has it (lf.ba); only what is
 // different from the numbers both phones were built with, so usually a few characters. The guest plays with it from the moment it has it all
@@ -11218,7 +11254,7 @@ function sandboxSkill(level) {      // slow or sharp, but it always tries every 
 function sandbox(o = {}) {          // into the Sandbox: the board you left in it, just as it was (it waits while you're away), or a new one
   if (SB && scr === 'arena') return;
   dummy3d();                        // their robot is a test dummy here (once the 3D arena is on)
-  if (SB && !o.bot && !o.cd) { showScr('arena', o); sbUI(); return; }
+  if (SB && !o.bot && !o.cd) { showScr('arena', o); sbUI(); tuneNow(); return; }
   const c = LFUI.sandbox.cfg, bot = o.bot || c.bot, cd = o.cd || c.cd, lv = o.lv || c.lv || 0;
   arenaMode(null, {bot, cd, lv, nums: c.nums !== false, list: c.list !== false, sk: sandboxSkill(bot)}, o);
   G.bot.next = Math.max(G.bot.next, 1.2 + SB.sk.gap0 * 0.4);
@@ -13283,7 +13319,7 @@ function labBoot() {
 
 // Test hooks (used by the automated checks; harmless in play)
 window.LF = {
-  C, CARDS, BAL, BALS, balanceSet, useBalance, cardOn, cdOf, late, levelOf, levelGap, shareCost, wellStrength, wellLeft, lifeFull, timeK, things, heavies, eatSecs, zoneOf, statList, EL, gesture, parts: {resample, botSpear, botSwipe, botBolt, botC, place}, get taps() { return SMP.tap.n; }, get clicks() { return SMP.click.n; }, get smpN() { return Object.fromEntries(Object.entries(SMP).map(([k, S]) => [k, S.n])); }, get fights() { return SMP.fight.n; }, get labs() { return SMP.lab.n; }, get shops() { return SMP.shop.n; }, get sands() { return SMP.sand.n; }, get sandOn() { return !!SMP.sand.last; }, get gos() { return SMP.go.n; }, get salts() { return {summon: SMP.summon.n, throw: SMP.throw.n, hit: SMP.hit.n}; }, get handSnds() { return {up: SMP.handup.n, catch: SMP.catch.n, swing: SMP.swing.n, upAt: SMP.handup.at0, swingAt: SMP.swing.at0}; }, HANDPOP, HANDTHROW,
+  C, CARDS, BAL, BALS, balanceSet, useBalance, cardOn, cdOf, tuneNow, late, levelOf, levelGap, shareCost, wellStrength, wellLeft, lifeFull, timeK, things, heavies, eatSecs, zoneOf, statList, EL, gesture, parts: {resample, botSpear, botSwipe, botBolt, botC, place}, get taps() { return SMP.tap.n; }, get clicks() { return SMP.click.n; }, get smpN() { return Object.fromEntries(Object.entries(SMP).map(([k, S]) => [k, S.n])); }, get fights() { return SMP.fight.n; }, get labs() { return SMP.lab.n; }, get shops() { return SMP.shop.n; }, get sands() { return SMP.sand.n; }, get sandOn() { return !!SMP.sand.last; }, get gos() { return SMP.go.n; }, get salts() { return {summon: SMP.summon.n, throw: SMP.throw.n, hit: SMP.hit.n}; }, get handSnds() { return {up: SMP.handup.n, catch: SMP.catch.n, swing: SMP.swing.n, upAt: SMP.handup.at0, swingAt: SMP.swing.at0}; }, HANDPOP, HANDTHROW,
   get laserSnds() { const k = w => [...LASERSND.keys()].filter(id => id.endsWith(w)).length; return {n: SMP.charge.n, at: SMP.charge.at0, playing: k('c'), cut: SMP.charge.cut, len: SMP.charge.buf ? SMP.charge.buf.duration : 0, shots: SMP.shot.n, shotAt: SMP.shot.at0, firing: k('f'), shotCut: SMP.shot.cut, shotLen: SMP.shot.buf ? SMP.shot.buf.duration : 0, downs: SMP.down.n, downLen: SMP.down.buf ? SMP.down.buf.duration : 0}; },
   get wallSnds() { return {up: SMP.wallup.n, smash: SMP.smash.n, upAt: SMP.wallup.at0, playing: WALLSND.length}; }, WALL: {CRACK: WALLCRACK, SET: WALLSET, THUMP: WALLTHUMP, LURCH: WALLLURCH, LAND: WALLLAND}, wallLook: w => wallLook(w), handLook: h => handLook(h), cannonLook: c => { const b = cannonAge(c); return {b, build: cannonBuild(b), yaw: cannonYaw(c), pop: cannonPop(b)}; }, cannonBuild: b => cannonBuild(b),
   CANNON: {SET: CANNONSET, LOCK: CANNONLOCK, POWER: CANNONPOWER, STEP: CANNONSTEP, LIT: CANNONLIT, RUSH: CANNONRUSH, UP: CANNONUP, PARTS: CANNONPARTS, HATCH: CANNONHATCH},

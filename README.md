@@ -399,19 +399,19 @@ Every player's game is kept on the phone first, as always, and in an account on 
 
 `https://joshuaneelycs.github.io/lab-fighters/balance-lab/` (the folder `balance-lab/`), on a computer. It isn't in the iPhone app, and without its key it shows nothing but a sign-in.
 
-1. **Change** numbers on the left of the page: what players have now stands beside each one, and what you changed is marked. **Discard** throws away what isn't saved.
-2. **Play** runs the real game on the right with exactly those numbers: the Sandbox or a whole match, at any levels, against the bot or with nothing coming back. **Place mine / theirs** puts the construct you have open on the board.
-3. **Save** keeps them on the server as the testing numbers. Players notice nothing. To try them on a phone, type the **test code** (shown in the Lab) into the developer tools, under Balance (in the app five quick taps in the top-left corner turn those on, on the website `?dev=1`): practice and the Sandbox then use them, and say "test"; ranked matches and duels never do.
-4. **Publish** makes them everyone's, from each player's next match on. It takes only what was saved and played in the Lab, and asks once more. **History** lists every version with what changed in it and puts an older one back out.
+1. **Link your phone, once:** press **Play on your phone** and scan the picture with the iPhone's camera; it opens Bad Chemistry. (Or type the code beside it into the developer tools, under Balance: in the app five quick taps in the top-left corner turn those on, on the website `?dev=1`.)
+2. **Change** a number. There is nothing to save: it is kept on the server as you go, and a few seconds later it is in the practice match or the Sandbox open on that phone, with a word of what changed. What stands on the board keeps its share of health, time and cooldown; only how long a match lasts waits for the next one. **Undo** takes back one change, **Discard** all of them.
+3. **Play** on the right runs the real game on the computer with those numbers: the Sandbox or a whole match, at any levels. **Place mine / theirs** puts the construct you have open on the board.
+4. **Publish** makes them everyone's, from each player's next match on. Until then ranked matches, duels and every other phone have what they had. It asks whether you played them, there or on your phone, and once more. **History** lists every version with what changed in it and puts an older one back out.
 
 **Presets** keeps configurations by name and reads and writes them as JSON files. **Compare** lists what is different between any two.
 
 - **The key** is the server's secret `LAB_KEY`, 16 characters or more: `cd server && npx wrangler secret put LAB_KEY`. Until it is set nobody can sign in. The page keeps only a sign-in that ends after 12 hours; changing the key ends them all.
-- **The server** (`server/src/balance.js`, tables in `server/migrations/0002_balance.sql`) checks every request that writes. Players' phones can only read: the published numbers, and the testing ones with the code.
-- **On a phone** `js/net/balance.js` fetches the published numbers when the game opens and when it comes back after a while, and keeps them for when there is no connection. A match keeps the numbers it began with, and a live duel uses the host's on both phones.
+- **The server** (`server/src/balance.js`, tables in `server/migrations/0002_balance.sql`) checks every request that writes. Players' phones can only read: the published numbers, and the testing ones with the code. **New code** in the Lab puts every phone linked before off the testing ones.
+- **On a phone** `js/net/balance.js` fetches the published numbers when the game opens and when it comes back after a while, and keeps them for when there is no connection. A match keeps the numbers it began with, and a live duel uses the host's on both phones. A linked phone also asks for the testing numbers every 3.5 seconds while the game is on its screen (the server takes 20 a minute from one place), and `tuneNow` in `index.html` puts them into the board being played.
 - **No server, or nothing published yet:** the numbers in `js/balance.js`. Change those only to change the defaults: once something has been published, that is what players have, whatever the file says.
 - **Try it on your own Mac:** `npm run server:dev`, then serve this folder (`npx http-server -p 8080`) and open `http://localhost:8080/balance-lab/?server=ws://127.0.0.1:8799/ws`. The local key is `local-balance-lab-key`.
-- **Tests:** `node tests/balance.test.mjs` (the numbers and the rules), and against `npm run server:dev`: `tests/balance-server.test.mjs` (who may do what), `tests/balance-duel.test.mjs` (two phones, one balance), `tests/balance-lab.test.mjs` (the whole page, to a player's phone). `tests/no-clocks.mjs` switches the lifetimes off for tests about something else.
+- **Tests:** `node tests/balance.test.mjs` (the numbers and the rules), and against `npm run server:dev`: `tests/balance-server.test.mjs` (who may do what), `tests/balance-duel.test.mjs` (two phones, one balance), `tests/balance-lab.test.mjs` (the whole page, to a player's phone), `tests/balance-live.test.mjs` (a number changed in the Lab while a match is open on a phone). `tests/no-clocks.mjs` switches the lifetimes off for tests about something else.
 
 ## Playing people online
 

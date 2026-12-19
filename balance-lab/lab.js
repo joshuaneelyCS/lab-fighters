@@ -1,9 +1,11 @@
 // The Balance Lab's page (index.html here says what it is). Four configurations are in play:
-//   S.cfg    the editor: what you see and change. Kept in this browser until it is saved, so a closed tab loses nothing
-//   saved    the testing configuration on the server (S.test). Players never get it
+//   S.cfg    the editor: what you see and change
+//   saved    the testing configuration on the server (S.test): the editor's, a moment after every change, with nothing to press. Players never
+//            get it; a phone that was linked to it does, in practice and the Sandbox, as it is being played (../js/net/balance.js). What hasn't
+//            got there yet is kept in this browser, so a closed tab or a lost connection loses nothing
 //   live     what players have (S.live), or the numbers built into the game before anything was published
 //   played   what the test game at the right is running (the editor's, as it was when you pressed Play)
-// Publishing takes the saved one, and only once it is what the editor shows and has been played here.
+// Publishing takes the saved one, and only once it is what the editor shows and has been played, here or (your word for it) on your phone.
 (() => {
   'use strict';
   const B = LFBalance, $ = id => document.getElementById(id), page = $('page'), dlg = $('dlg');
@@ -47,14 +49,33 @@
     if (j.e === 'token' && what !== 'login') { signOut(false); throw new Err('token'); }
     throw new Err(j.e, j);
   }
+  // every change goes to the server by itself, half a second after the last one (and at least every two while a slider is being pulled)
+  const push = {t: 0, from: 0, on: null, bad: false};
+  function auto(ms = 500) {
+    if (!S.token || !dirty()) return; const now = Date.now(); if (!push.from) push.from = now;
+    clearTimeout(push.t); push.t = setTimeout(send, Math.max(0, Math.min(ms, push.from + 2000 - now)));
+  }
+  function send() {                    // resolves once what you see is saved, or couldn't be
+    clearTimeout(push.t); if (push.on) return push.on.then(() => dirty() && !push.bad ? send() : undefined); if (!S.token || !dirty()) return Promise.resolve();
+    push.from = 0; push.on = (async () => {
+      let again = 0;
+      try { heard(await call('test', Object.assign({base: S.test ? S.test.rev : 0}, same(S.cfg)))); push.bad = false; again = 500; }
+      catch (e) {
+        if (e.e === 'old' && e.r && e.r.test) { note(); heard(e.r); S.cfg = copy(SAVED); draw(); toast('Changed in another window. Here is the newest; Undo brings yours back.', true); }
+        else if (e.e !== 'token') { push.bad = true; again = e.e === 'slow' ? 20000 : 5000; if (!(e instanceof Err)) console.error(e); }
+      }
+      push.on = null; kept(); heads(); if (again && dirty()) { push.from = 0; clearTimeout(push.t); push.t = setTimeout(send, again); }
+    })(); heads(); return push.on;
+  }
   function heard(r) {                  // what the server says is so
     for (const k of ['live', 'test', 'presets', 'versions']) if (k in r) S[k] = r[k];
     LIVE = live(); SAVED = saved();
   }
   async function load(first) {
     heard(await call('all'));
-    if (first) { const d = mem(localStorage, DRAFT); S.cfg = d && d.pack ? B.unpack(d.pack, d.name) : copy(SAVED); }
-    draw();
+    if (first) { const d = mem(localStorage, DRAFT); S.cfg = d && d.pack && d.rev === (S.test ? S.test.rev : 0) ? B.unpack(d.pack, d.name) : copy(SAVED); past.length = 0; }   // (what didn't get there last time, if nothing newer has)
+    draw(); if (first && !S.test) { heard(await call('test', Object.assign({base: 0}, same(S.cfg)))); heads(); }   // (the very first time: so there is a code for a phone)
+    auto();
   }
   async function act(fn) {             // one thing at a time, and what went wrong is said
     if (S.busy) return; S.busy = true; heads();
@@ -95,16 +116,20 @@
   }
   const changes = (a, b) => B.diff(a, b).map(d => [d.path, d.from, d.to]);
   const changed = id => B.diff(LIVE, S.cfg).filter(d => d.path.startsWith(id + '.')).length;
-  function take(cfg, say) { S.cfg = copy(cfg); kept(); draw(); if (say) toast(say); }
-  const kept = () => mem(localStorage, DRAFT, dirty() ? {name: S.cfg.name, pack: B.pack(S.cfg)} : null);
+  function take(cfg, say) { note(); S.cfg = copy(cfg); touched(); draw(); if (say) toast(say); }
+  const kept = () => mem(localStorage, DRAFT, dirty() ? {name: S.cfg.name, pack: B.pack(S.cfg), rev: S.test ? S.test.rev : 0} : null);
+  const touched = () => { kept(); auto(); };
+  const past = []; let last = ['', 0];   // what you can undo: the whole configuration before each change (one pull of a slider is one change)
+  function note(what = '', was) { const now = Date.now(); if (!what || last[0] !== what || now - last[1] > 1200) { const c = copy(S.cfg); if (was !== undefined) B.set(c, what, was); past.push(c); if (past.length > 200) past.shift(); } last = [what, now]; }
+  function undo() { const c = past.pop(); if (!c) return; last = ['', 0]; S.cfg = c; touched(); draw(); }
 
   // ---------- the top and the list ----------
   function heads() {
     const n = B.diff(LIVE, S.cfg).length, d = dirty();
-    if (document.activeElement !== $('tName')) $('tName').value = S.cfg.name; $('tName').style.width = Math.max(6, $('tName').value.length + 1) + 'ch'; $('tCount').textContent = (n ? `${n} change${n === 1 ? '' : 's'}` : 'no changes') + (d ? ' · not saved' : '');
-    document.querySelector('.env.test').classList.toggle('dirty', d);
+    if (document.activeElement !== $('tName')) $('tName').value = S.cfg.name; $('tName').style.width = Math.max(6, $('tName').value.length + 1) + 'ch'; $('tCount').textContent = (n ? `${n} change${n === 1 ? '' : 's'}` : 'no changes') + (!d ? ' · saved' : push.bad ? ' · not saved: no answer' : ' · saving');
+    document.querySelector('.env.test').classList.toggle('dirty', d && push.bad);
     $('lName').textContent = LIVE.name; $('lWhen').textContent = S.live ? `version ${S.live.v} · ${when(S.live.t)}` : 'built in';
-    $('save').disabled = $('discard').disabled = S.busy || !d; $('publish').disabled = S.busy || !n;
+    $('undo').disabled = !past.length; $('discard').disabled = !n && S.cfg.name === LIVE.name; $('publish').disabled = S.busy || !n;
     playing();
   }
   const ART = {};
@@ -128,9 +153,7 @@
     const [lo, hi] = span(s, v, w, s.def);
     return `<div class="row" data-p="${path}">${name}<input type="range" min="${lo}" max="${hi}" step="${s.step}" value="${v}" aria-label="${esc(s.label)}" tabindex="-1"><span class="num"><input id="${f}" type="number" min="${s.min}" max="${s.max}" step="any" value="${num(v)}" title="${s.min} to ${s.max}">${esc(s.unit)}</span><span class="was">${num(w)}</span><button type="button" class="rs" title="What players have" aria-label="${esc(s.label)}: what players have">↺</button></div>`;
   }
-  function mark(r) {                   // a row: changed from what players have, and not saved yet
-    const p = r.dataset.p, v = B.get(S.cfg, p); r.classList.toggle('ch', v !== B.get(LIVE, p)); r.classList.toggle('un', v !== B.get(SAVED, p));
-  }
+  function mark(r) { const p = r.dataset.p; r.classList.toggle('ch', B.get(S.cfg, p) !== B.get(LIVE, p)); }   // a row: changed from what players have
   function edit() {
     const id = S.sel, c = B.of(id), st = B.stats(id);
     const by = Object.keys(B.GROUPS).map(g => [g, st.filter(s => s.group === g)]).filter(([, l]) => l.length);
@@ -150,14 +173,14 @@
       + (g.length ? `<table><thead><tr><th>Against something this many levels higher</th>${G.map(x => `<th>${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x)}</th>`).join('')}</tr></thead><tbody>${g.map(q => `<tr><td>${esc(q.label)}</td>${G.map(x => `<td class="${x ? 'a' : 'z'}">${Math.round(q.at(x) * 100) / 100}${q.unit}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '');
   }
   function put(path, v, from) {        // a number changed (from: the field it was changed in, left as it is typed)
-    const r = page.querySelector(`.row[data-p="${CSS.escape(path)}"]`); if (!B.set(S.cfg, path, v)) return;
-    const x = B.get(S.cfg, path);
+    const r = page.querySelector(`.row[data-p="${CSS.escape(path)}"]`); const was = B.get(S.cfg, path); if (!B.set(S.cfg, path, v)) return;
+    const x = B.get(S.cfg, path); if (x !== was) note(path, was);
     if (r) {
       const s = r.querySelector('.sw'), a = r.querySelector('[type=range]'), n = r.querySelector('[type=number]');
       if (s) s.setAttribute('aria-checked', x); if (a && a !== from) { if (x > +a.max) a.max = Math.min(B.statOf(path).max, x * 2); a.value = x; } if (n && n !== from) n.value = num(x);
       mark(r);
     }
-    kept(); levels(); list(); heads();
+    touched(); levels(); list(); heads();
   }
   page.addEventListener('input', e => {
     const t = e.target, r = t.closest('.row');
@@ -176,12 +199,12 @@
     if (r && b.classList.contains('sw')) return put(r.dataset.p, b.getAttribute('aria-checked') !== 'true');
     if (r && b.classList.contains('rs')) return put(r.dataset.p, B.get(LIVE, r.dataset.p));
     const from = d.do === 'tolive' ? LIVE : d.do === 'todef' ? B.defaults() : null;
-    if (from) { for (const s of B.stats(S.sel)) B.set(S.cfg, S.sel + '.' + s.k, B.get(from, S.sel + '.' + s.k)); kept(); return draw(); }
+    if (from) { note(); for (const s of B.stats(S.sel)) B.set(S.cfg, S.sel + '.' + s.k, B.get(from, S.sel + '.' + s.k)); touched(); return draw(); }
     if (d.do && DO[d.do]) DO[d.do](d, b);
   });
 
   // ---------- comparing ----------
-  const sources = () => [['editor', 'What you see now', S.cfg], ['saved', 'Saved for testing', SAVED], ['live', 'What players have', LIVE], ['built', 'Built-in values', B.defaults()],
+  const sources = () => [['editor', 'Testing', S.cfg], ['live', 'What players have', LIVE], ['built', 'Built-in values', B.defaults()],
     ...STARTERS.slice(1).map((s, i) => ['s' + (i + 1), s.name, s.cfg]), ...S.presets.map(p => ['p' + p.id, p.name, () => B.unpack(p.pack, p.name)]), ...S.versions.map(v => ['v' + v.v, `Version ${v.v}: ${v.name}`, () => B.unpack(v.pack, v.name)])];
   const source = k => { const l = sources(), s = l.find(x => x[0] === k) || l[0]; return typeof s[2] === 'function' ? s[2]() : s[2]; };
   function compare() {
@@ -204,10 +227,10 @@
     let x; try { x = JSON.parse(text); } catch (err) { return toast('That file isn\u2019t JSON.', true); }
     const {cfg, problems} = B.clean(x && x.balance || x), n = B.diff(B.defaults(), cfg).length;
     if (!x || typeof x !== 'object' || !(x.cards || x.match || x.balance)) return toast('That file isn\u2019t a balance configuration.', true);
-    ask('Import ' + file, `<p class="say">${esc(cfg.name)}: ${n} number${n === 1 ? '' : 's'} away from the built-in values.</p>${problems.length ? `<h3>Left out or changed</h3><ul>${problems.slice(0, 40).map(p => `<li>${esc(p)}</li>`).join('')}${problems.length > 40 ? `<li>and ${problems.length - 40} more</li>` : ''}</ul>` : ''}`, 'Load it').then(y => { if (y) { take(cfg, 'Loaded. Not saved yet.'); S.tab = 'compare'; S.a = 'live'; S.b = 'editor'; draw(); } });
+    ask('Import ' + file, `<p class="say">${esc(cfg.name)}: ${n} number${n === 1 ? '' : 's'} away from the built-in values.</p>${problems.length ? `<h3>Left out or changed</h3><ul>${problems.slice(0, 40).map(p => `<li>${esc(p)}</li>`).join('')}${problems.length > 40 ? `<li>and ${problems.length - 40} more</li>` : ''}</ul>` : ''}`, 'Load it').then(y => { if (y) { take(cfg, 'Loaded'); S.tab = 'compare'; S.a = 'live'; S.b = 'editor'; draw(); } });
   }
   const DO = {
-    use: d => { const c = source(d.k); if (dirty()) ask('Load ' + c.name + '?', '<p>What you see now isn\u2019t saved and will be replaced.</p>', 'Load').then(y => { if (y) take(c, 'Loaded'); }); else take(c, 'Loaded'); },
+    use: d => take(source(d.k), 'Loaded'),
     cmp: d => { S.a = 'live'; S.b = d.k; S.tab = 'compare'; draw(); page.scrollTop = 0; },
     keep: () => ask('Save as a preset', nameBox(S.cfg.name === 'Standard Balance' ? '' : S.cfg.name), 'Save').then(y => { if (y && y.name.trim()) act(async () => { const c = copy(S.cfg); c.name = y.name.trim(); await call('preset', same(c)); await load(); toast('Preset saved'); }); }),
     over: d => { const p = S.presets.find(x => 'p' + x.id === d.k); ask(`Save over ${p.name}?`, nameBox(p.name), 'Save over').then(y => { if (y && y.name.trim()) act(async () => { const c = copy(S.cfg); c.name = y.name.trim(); await call('preset', Object.assign({id: p.id}, same(c))); await load(); toast('Preset saved'); }); }); },
@@ -226,23 +249,23 @@
   }
 
   // ---------- saving and publishing ----------
-  const save = async () => { heard(await call('test', Object.assign({base: S.test ? S.test.rev : 0}, same(S.cfg)))); kept(); draw(); };
-  $('tName').addEventListener('input', e => { const n = e.target.value.trim(); if (n) { S.cfg.name = n.slice(0, 60); kept(); } heads(); });
+  $('tName').addEventListener('input', e => { const n = e.target.value.trim(); if (n) { note('name'); S.cfg.name = n.slice(0, 60); touched(); } heads(); });
   $('tName').addEventListener('change', e => { e.target.value = S.cfg.name; });
-  $('save').addEventListener('click', () => act(async () => { await save(); toast('Saved for testing'); }));
-  $('discard').addEventListener('click', () => ask('Discard what isn\u2019t saved?', '<p>The numbers go back to the ones last saved.</p>', 'Discard', 'bad').then(y => { if (y) take(SAVED); }));
-  $('publish').addEventListener('click', () => {
+  $('undo').addEventListener('click', undo);
+  $('discard').addEventListener('click', () => ask('Discard every change?', '<p>The numbers go back to what players have.</p>', 'Discard', 'bad').then(y => { if (y) take(LIVE); }));
+  $('publish').addEventListener('click', async () => {
+    await send();
     const d = B.diff(LIVE, S.cfg), off = B.CONSTRUCTS.filter(c => !S.cfg.cards[c.id].on).map(c => c.name);
     const draw = () => {
-      const a = !dirty(), b = played.has(B.hash(S.cfg)), n = $('nm') ? $('nm').value : S.cfg.name, o = $('nt') ? $('nt').value : '', y = !!($('sure') && $('sure').checked);
+      const a = !dirty(), b = played.has(B.hash(S.cfg)), n = $('nm') ? $('nm').value : S.cfg.name, o = $('nt') ? $('nt').value : '', y = !!($('sure') && $('sure').checked), h = !!($('onPhone') && $('onPhone').checked);
       dlg.innerHTML = `<form method="dialog"><h2>Publish to players</h2><p>${d.length} change${d.length === 1 ? '' : 's'}, for everyone, in ranked too, from their next match.${off.length ? ` Switched off: ${esc(off.join(', '))}.` : ''}</p>
-        <div class="steps"><div class="${a ? 'ok' : ''}"><span>Saved for testing</span>${a ? '' : '<button class="b s" type="button" id="pSave">Save</button>'}</div><div class="${b ? 'ok' : ''}"><span>${b ? 'Played in the test game' : 'Played in the test game: press Play there and play a little'}</span></div></div>
+        <div class="steps">${a ? '' : '<div><span>The server didn\u2019t take the last changes</span><button class="b s" type="button" id="pSave">Try again</button></div>'}<div class="${b ? 'ok' : ''}"><span>${b ? 'Played in the test game' : 'Not played in the test game yet'}</span>${b ? '' : `<label><input id="onPhone" type="checkbox"${h ? ' checked' : ''}> I played it on my phone</label>`}</div></div>
         <div class="tbl">${diffTable(d)}</div>
         <div class="f"><label for="nm">Name</label><input id="nm" name="name" type="text" maxlength="60" required value="${esc(n)}"></div><div class="f"><label for="nt">Note, for the history</label><input id="nt" name="note" type="text" maxlength="400" value="${esc(o)}"></div>
         <p style="margin-top:14px"><label><input id="sure" type="checkbox"${y ? ' checked' : ''}> Every player gets these numbers</label></p>
         <div class="acts"><button class="b" value="" formnovalidate>Cancel</button><button class="b go" value="yes" id="pGo">Publish</button></div></form>`;
-      const ok = () => { $('pGo').disabled = !(a && b && $('sure').checked); }; ok(); $('sure').addEventListener('change', ok);
-      if ($('pSave')) $('pSave').addEventListener('click', () => act(save).then(draw));
+      const ok = () => { $('pGo').disabled = !(a && (b || $('onPhone').checked) && $('sure').checked); }; ok(); dlg.querySelectorAll('[type=checkbox]').forEach(x => x.addEventListener('change', ok));
+      if ($('pSave')) $('pSave').addEventListener('click', () => send().then(draw));
     };
     dlg.innerHTML = ''; draw(); dlg.returnValue = ''; dlg.showModal();
     dlg.onclose = () => {
@@ -269,9 +292,16 @@
   function playing() {
     const p = $('playing'), old = !!at && at !== B.hash(S.cfg);
     p.classList.toggle('old', old); p.textContent = !at ? '' : old ? 'Playing older numbers. Press Play for these.' : 'Playing the numbers you see.'; $('go').textContent = old ? 'Play these' : 'Play again';
-    const c = S.test && S.test.code;
-    $('phoneCode').innerHTML = c ? `On your phone: <b>${esc(c.slice(0, 5) + '-' + c.slice(5))}</b> <button class="b quiet s" type="button" id="newCode" title="The old code stops working">New code</button>` : '';
+    $('link').hidden = !(S.test && S.test.code);
   }
+  // A phone on the testing numbers: scanned once, it stays on them, and every change here is in its practice and Sandbox games a few seconds later
+  $('link').addEventListener('click', () => {
+    const c = S.test.code;
+    ask('Play on your phone', `<div class="scan">${LabQR.svg(BASE.replace(/balance\/$/, 'add/test-') + c)}<div><p>Scan this with your iPhone\u2019s camera and open it in Bad Chemistry. You only do this once.</p><p>Then open practice or the Sandbox. What you change here is in the game a few seconds later, while you play.</p><p class="say">Or type <b id="code">${esc(c.slice(0, 5) + '-' + c.slice(5))}</b> in the developer tools, under Balance.</p></div></div>`, 'Done');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'b quiet'; b.id = 'newCode'; b.textContent = 'New code'; b.title = 'Every phone linked before stops getting these numbers';
+    b.addEventListener('click', () => { dlg.close(); act(async () => { heard(await call('code')); heads(); toast('New code. Phones linked before are off it.'); }); });
+    dlg.querySelector('.acts').replaceChildren(b, $('dlgYes'));
+  });
   setInterval(() => {                  // a configuration counts as played after five seconds of it
     if (!game || !at || document.body.classList.contains('out')) return;
     let n; try { n = game.now; } catch (err) { return; }
@@ -286,7 +316,6 @@
     const g = b.closest('.seg'), d = b.dataset;
     if (g) { set[g.dataset.set] = d.v; mem(localStorage, SET, set); sets(); fitPhone(); return start(); }
     if (b.id === 'go') return start();
-    if (b.id === 'newCode') return act(async () => { heard(await call('code')); heads(); toast('New code. The old one stopped working.'); });
     if (!game) return;
     if (d.put) { if (S.sel === 'match') return toast('Pick a construct first'); if (!game.put(d.put, S.sel)) toast(S.cfg.cards[S.sel].on ? 'No room for it there' : 'It is switched off'); }
     if (d.send) { game.send('p'); game.send('b'); }
@@ -302,8 +331,10 @@
     list(); heads(); ({edit, compare, presets, history})[S.tab]();
     fitPhone();
   }
-  addEventListener('beforeunload', kept);
-  document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 's' && !document.body.classList.contains('out')) { e.preventDefault(); if (!$('save').disabled) $('save').click(); } });
+  addEventListener('beforeunload', kept); document.addEventListener('visibilitychange', () => { if (document.hidden) send(); });
+  document.addEventListener('keydown', e => { if (!(e.metaKey || e.ctrlKey) || document.body.classList.contains('out') || dlg.open) return;
+    if (e.key === 's') { e.preventDefault(); send(); } else if (e.key === 'z' && !e.shiftKey && !/^(text|search|number)$/.test(e.target.type || '')) { e.preventDefault(); undo(); }   // (in a box, the box's own undo)
+  });
   fetch('../css/type.css').then(r => r.text()).then(t => { const s = document.createElement('style'); s.textContent = (t.match(/@font-face\{font-family:'Exo'[^}]*\}/g) || []).join(''); document.head.append(s); }).catch(() => {});   // the game's own lettering
   sets();
   if (S.token) enter().catch(e => { if (e.e !== 'token') { $('gateSay').textContent = said(e); } }); else $('key').focus();

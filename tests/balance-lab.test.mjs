@@ -42,9 +42,8 @@ try {
   await p.fill('#key', KEY); await p.click('#gate button'); await p.waitForSelector('body:not(.out)');
   check('the right one lets you in, and isn\'t kept anywhere on the page or in the browser', !await E(k => document.documentElement.outerHTML.includes(k) || JSON.stringify({ ...localStorage }).includes(k) || JSON.stringify({ ...sessionStorage }).includes(k) || document.getElementById('key').value, KEY));
   await p.waitForFunction(() => document.getElementById('wait').hidden, null, { timeout: 90000 });
-  if (await p.isEnabled('#discard')) { await p.click('#discard'); await p.click('#dlgYes'); }
   await E(() => { document.querySelector('[data-tab=presets]').click(); document.querySelector('[data-do=use][data-k=built]').click(); }); await nap(200);   // (the local database remembers the last run)
-  if (await p.isEnabled('#save')) { await p.click('#save'); await p.waitForFunction(() => document.getElementById('save').disabled && !/not saved/.test(document.getElementById('tCount').textContent)); }
+  const saved = () => p.waitForFunction(() => / saved$/.test(document.getElementById('tCount').textContent) && !/not saved/.test(document.getElementById('tCount').textContent), null, { timeout: 20000 }); await saved();
 
   // 2. the constructs
   const ids = await E(() => LFBalance.ids());
@@ -59,7 +58,7 @@ try {
   const l0 = await live();
   await p.click('[data-sel="spear"]'); await p.fill(box('spear.hp'), String(n + 0.25));
   let r = await E(() => { const q = document.querySelector('.row[data-p="spear.hp"]'); return { cls: q.className, was: q.querySelector('.was').textContent, slider: +q.querySelector('[type=range]').value, top: document.getElementById('tCount').textContent, badge: document.querySelector('[data-sel=spear] .n')?.textContent }; });
-  check('a number typed in, decimals and all: marked as changed and not saved, what players have beside it', /ch/.test(r.cls) && /un/.test(r.cls) && r.was === String(l0.pack['spear.hp'] ?? 50) && /not saved/.test(r.top) && r.badge === '1', r);
+  check('a number typed in, decimals and all: marked as changed, what players have beside it', /ch/.test(r.cls) && r.was === String(l0.pack['spear.hp'] ?? 50) && /saving|saved/.test(r.top) && r.badge === '1', r);
   await p.fill(box('spear.dmg'), '999999'); await p.press(box('spear.dmg'), 'Tab'); check('one past its limits comes back inside them', await p.inputValue(box('spear.dmg')) === '5000');
   await p.click('.row[data-p="spear.dmg"] .rs'); check('the arrow puts back what players have', await p.inputValue(box('spear.dmg')) === String(l0.pack['spear.dmg'] ?? 50));
   await p.click('[data-sel="hand"]'); await p.click('.row[data-p="hand.on"] .sw'); check('a card is switched off', /Switched off/.test(await txt('[data-sel="hand"]')));
@@ -77,14 +76,15 @@ try {
   check('the player\'s own game on this site isn\'t touched', await E(() => localStorage.getItem('labfighters') === '{"mine":"as it was"}' && localStorage.getItem('lf.sandbox') === '"mine"' && !localStorage.getItem('lf.online.id')));
 
   // 5. saved, but never live by itself
-  await p.fill('#tName', 'Test run ' + n); await p.click('#save'); await p.waitForFunction(() => document.getElementById('save').disabled && !/not saved/.test(document.getElementById('tCount').textContent));
-  check('saved for testing: players still have what they had', JSON.stringify(await live()) === JSON.stringify(l0));
+  await p.fill('#tName', 'Test run ' + n); await saved();
+  check('every change is saved for testing by itself, and players still have what they had', JSON.stringify(await live()) === JSON.stringify(l0));
   await p.reload(); await p.waitForSelector('body:not(.out)'); check('it is there after a reload', await p.inputValue('#tName') === 'Test run ' + n && /2 changes|3 changes|\d+ change/.test(await txt('#tCount')));
   await p.waitForFunction(() => document.getElementById('wait').hidden, null, { timeout: 90000 });
 
   // 6. publishing
   await E(() => localStorage.removeItem('lab.played')); await p.reload(); await p.waitForSelector('body:not(.out)'); await p.click('#publish');
-  await p.check('#sure'); check('what hasn\'t been played here can\'t be published', await p.isDisabled('#pGo') && /press Play/.test(await txt('#dlg'))); await p.keyboard.press('Escape');
+  await p.check('#sure'); check('what hasn\'t been played here can\'t be published', await p.isDisabled('#pGo') && /Not played/.test(await txt('#dlg')));
+  await p.check('#onPhone'); check('...unless you say you played it on your phone', await p.isEnabled('#pGo')); await p.keyboard.press('Escape');
   await p.waitForFunction(() => document.getElementById('wait').hidden, null, { timeout: 90000 }); await p.click('#go'); await p.waitForFunction(() => (JSON.parse(localStorage.getItem('lab.played') || '[]')).length, null, { timeout: 60000 });
   await p.click('#publish'); check('...nor without saying so: it goes to every player', await p.isDisabled('#pGo') && /Salt Ninja Star/.test(await txt('#dlg')) && /Switched off: Rubber Hand/.test(await txt('#dlg')));
   await p.check('#sure'); await p.fill('#nt', 'a reason'); await p.click('#pGo'); await p.waitForFunction(() => /no changes/.test(document.getElementById('tCount').textContent));
@@ -106,14 +106,15 @@ try {
     await q.evaluate(() => LFBalanceNet.refresh()); check('...and phones get that', await q.evaluate(() => LF.CARDS.spear.hp[0]) === (l0.pack['spear.hp'] ?? 50));
   }
   // a phone trying the testing numbers
-  const code = (await txt('#phoneCode b')); check('a test code is offered for a phone', /^[2-9A-Z]{5}-[2-9A-Z]{5}$/.test(code), code);
+  await p.click('[data-tab=edit]'); await p.click('[data-sel="spear"]'); await p.fill(box('spear.hp'), String(n + 1.5)); await saved();
+  await p.click('#link'); const code = await txt('#code'); await p.click('#dlgYes'); check('a test code is offered for a phone', /^[2-9A-Z]{5}-[2-9A-Z]{5}$/.test(code), code);
   const t = await q.evaluate(async c => { const ok = await LFBalanceNet.trial(c), w = LF.CARDS.spear.hp[0]; LF.prog.practice(); const a = LF.CARDS.spear.hp[0]; LFBalanceNet.stop(); LF.prog.practice(); return [ok, w, a, LF.CARDS.spear.hp[0], await LFBalanceNet.trial('AAAAA-AAAAA')]; }, code);
-  check('with it, practice has the testing numbers and nothing else does', t[0] && t[2] === n + 0.25 && t[1] !== t[2] && t[3] !== t[2] && t[4] === false, t);
+  check('with it, practice has the testing numbers and nothing else does', t[0] && t[2] === n + 1.5 && t[1] !== t[2] && t[3] !== t[2] && t[4] === false, t);
   await phone.close();
 
   // 9. presets, files, comparing
   await p.click('[data-tab=presets]'); await p.click('[data-do=keep]'); await p.fill('#nm', 'Mine ' + n); await p.click('#dlgYes'); await p.waitForFunction(n => document.getElementById('page').textContent.includes('Mine ' + n), n);
-  await p.click('[data-do=use][data-k=s3]'); if (await p.isVisible('#dlgYes')) await p.click('#dlgYes'); await nap(100); check('a starting point is loaded', await p.inputValue('#tName') === 'Reduced Cooldowns' && /not saved/.test(await txt('#tCount')));
+  await p.click('[data-do=use][data-k=s3]'); await nap(100); check('a starting point is loaded', await p.inputValue('#tName') === 'Reduced Cooldowns'); await p.click('#undo'); check('...and Undo brings back what was there', await p.inputValue('#tName') === 'Test run ' + n); await p.click('[data-do=use][data-k=s3]');
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-do=export]')]), file = path.join(os.tmpdir(), `lf-balance-${process.pid}.json`); await dl.saveAs(file);
   const out = JSON.parse(fs.readFileSync(file, 'utf8')); check('a file holds the whole configuration', out.balance.match.cdEarly === 0.5 && Object.keys(out.balance.cards).length === ids.length);
   out.balance.cards.spear.hp = 123; out.balance.cards.spear.dmg = 'lots'; out.balance.cards.ghost = { hp: 1 }; out.balance.name = '<img src=x onerror=window.__x=1>'; fs.writeFileSync(file, JSON.stringify(out));
@@ -121,7 +122,13 @@ try {
   check('...and shown beside what players have', /Salt Ninja Star/.test(await txt('#page')) && /123/.test(await txt('#page')) && !await E(() => window.__x));
   fs.writeFileSync(file, 'not json'); await p.click('[data-tab=presets]'); await p.setInputFiles('#file', file); await nap(200); check('a file that is something else is refused', /isn.t JSON/.test(await txt('#toasts'))); fs.unlinkSync(file);
   await E(n => [...document.querySelectorAll('.c')].find(c => c.textContent.includes('Mine ' + n)).querySelector('[data-do=forget]').click(), n); await p.click('#dlgYes'); await p.waitForFunction(n => !document.getElementById('page').textContent.includes('Mine ' + n), n); check('a preset is deleted', true);
-  await p.click('#discard'); await p.click('#dlgYes'); await nap(100); check('what isn\'t saved can be thrown away', await p.inputValue('#tName') === 'Test run ' + n && await p.isDisabled('#save'));
+  await p.click('#discard'); await p.click('#dlgYes'); await nap(100); check('every change can be thrown away at once: back to what players have', /no changes/.test(await txt('#tCount')) && await p.isDisabled('#discard')); await saved();
+  // no connection, and two windows
+  await ctx.route(/\/balance\/test/, r => r.abort()); await p.click('[data-tab=edit]'); await p.click('[data-sel="spear"]'); await p.fill(box('spear.hp'), '77'); await p.waitForFunction(() => /not saved/.test(document.getElementById('tCount').textContent)); check('no answer: it says what you see isn\'t saved', true);
+  await ctx.unroute(/\/balance\/test/); await saved(); check('...and saves it as soon as it can', true);
+  const p2 = await ctx.newPage(); p2.on('pageerror', e => errors.push('second: ' + e.message)); await p2.goto(LAB); await p2.fill('#key', KEY); await p2.click('#gate button'); await p2.waitForSelector('body:not(.out)'); await p2.click('[data-sel="spear"]'); check('a second window shows the same', await p2.inputValue(box('spear.hp')) === '77');
+  await p2.fill(box('spear.hp'), '88'); await p2.waitForFunction(() => / saved$/.test(document.getElementById('tCount').textContent)); await nap(900); await p.fill(box('spear.dmg'), '61'); await p.waitForFunction(() => /another window/.test(document.getElementById('toasts').textContent));
+  check('a change on top of something newer doesn\'t wipe it out: the newest is shown', await p.inputValue(box('spear.hp')) === '88' && await p.inputValue(box('spear.dmg')) !== '61'); await p.click('#undo'); check('...and Undo brings yours back', await p.inputValue(box('spear.dmg')) === '61' && await p.inputValue(box('spear.hp')) === '77'); await saved(); await p2.close();
 
   // 10. out
   await p.click('#out'); await nap(200); check('signed out: the door again, the game gone', await p.isVisible('#gate') && !await p.isVisible('#page') && !await E(() => document.getElementById('game').getAttribute('src'))); await p.reload(); await nap(300); check('...and after a reload too', await p.isVisible('#gate'));

@@ -3,11 +3,13 @@
 // background, and now and then as you come back to it. Without an answer, or with no server, it goes on with that one, or the numbers built in.
 // A match on is never touched: a newer balance goes in with the next board (index.html: balanceSet).
 //
-// Trying the Balance Lab's testing numbers on a phone: its code, typed in the developer tools (js/ui/dev.js) or opened as ?balance=CODE. They are
-// for practice and the Sandbox only; a ranked match or a duel always has the published ones. The code can only read.
+// Trying the Balance Lab's testing numbers on a phone: the Lab's picture scanned with its camera (a link that opens the app: …/add/test-CODE), its code typed
+// in the developer tools (js/ui/dev.js), or opened as ?balance=CODE. They are for practice and the Sandbox only; a ranked match or a duel always has the published
+// ones. The code can only read. From then on this phone looks for newer ones every few seconds while the game is on the screen, so what is changed in the Lab is in
+// the game a moment later, on the board being played (index.html: tuneNow). LOOK: the server takes 20 of these a minute from one place (server/src/balance.js).
 window.LFBalanceNet = (() => {
-  const KEY = 'lf.balance', TRY = 'lf.balance.try', WAIT = 8000, AGAIN = 5 * 60000;
-  let use = null, live = null, test = null, code = '', asked = 0, busy = null;
+  const KEY = 'lf.balance', TRY = 'lf.balance.try', WAIT = 8000, AGAIN = 5 * 60000, LOOK = 3500, SLOW = 8000;
+  let use = null, live = null, test = null, code = '', asked = 0, busy = null, lookT = 0, looking = false, linked = '';
   const base = () => { const u = window.LFOnline && LFOnline.url; return u ? u.replace(/^ws/, 'http').replace(/\/ws(\?.*)?$/, '') + '/balance/' : null; };
   const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (err) { return null; } };
   const put = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (err) {} };
@@ -27,25 +29,44 @@ window.LFBalanceNet = (() => {
       try {
         const r = await ask('live');
         if (good(r) && (!live || r.v !== live.v || JSON.stringify(r.pack) !== JSON.stringify(live.pack))) { take(r); put(KEY, live); }
-        if (code) { const q = await ask('try?code=' + code); if (good(q)) { trying(q); put(TRY, {code, name: test.name, pack: test.pack}); } else if (q && q.e === 'code') stop(); }   // (a code that was changed: no more of it)
       } catch (err) {}               // (no answer: as it was)
       busy = null;
       return live;
     })();
   }
+  async function look() {            // the testing numbers as they are in the Lab now, and again in a moment. True: it heard
+    clearTimeout(lookT);
+    if (!code || looking || document.hidden || !base()) return false;
+    looking = true; const c = code; let q = null, t = 0;
+    try { q = await ask('try?code=' + c); } catch (err) {}   // (no answer: as it was)
+    looking = false;
+    if (c === code) {
+      if (good(q)) { t = LOOK; if (!test || q.name !== test.name || JSON.stringify(q.pack) !== JSON.stringify(test.pack)) { trying(q); put(TRY, {code, name: test.name, pack: test.pack}); } }
+      else if (q && q.e === 'code') stop();   // (a code that was changed: no more of it)
+      else t = SLOW;
+    } else t = LOOK;
+    clearTimeout(lookT); if (code && t) lookT = setTimeout(look, t);
+    return good(q);
+  }
   async function trial(c) {          // try the testing numbers: true if the code is good
     c = clean(c); if (c.length !== 10 || !base()) return false;
-    try { const q = await ask('try?code=' + c); if (!good(q)) return false; code = c; trying(q); put(TRY, {code, name: test.name, pack: test.pack}); return true; } catch (err) { return false; }
+    try { const q = await ask('try?code=' + c); if (!good(q)) return false; code = c; trying(q); put(TRY, {code, name: test.name, pack: test.pack}); clearTimeout(lookT); lookT = setTimeout(look, LOOK); return true; } catch (err) { return false; }
   }
-  function stop() { code = ''; put(TRY, null); trying(null); }
+  function stop() { clearTimeout(lookT); code = ''; put(TRY, null); trying(null); }
+  function links() {                 // the app was opened by the Lab's picture (js/app/native.js puts the link in LF_LINKS): takes that one, leaves a friend's (js/ui/social.js)
+    const L = window.LF_LINKS || [];
+    for (let i = L.length - 1; i >= 0; i--) { const m = /\/add\/test-([0-9a-z]{10})(?:[/?#]|$)/i.exec(String(L[i])); if (m) { linked = linked || m[1]; L.splice(i, 1); } }
+    if (linked && use) { const c = linked; linked = ''; trial(c).then(ok => LFUI.H.toast(ok ? 'Testing numbers on: practice and the Sandbox' : 'That test code doesn\u2019t work', 4000)); }
+  }
+  addEventListener('lf-link', links);
   function start(to) {               // to(kind, {cfg, src}): index.html's balanceSet
     use = to;
     const k = get(KEY), q = get(TRY);
     if (good(k)) take(k);
     if (good(q) && clean(q.code).length === 10) { code = clean(q.code); trying(q); }
     let c = ''; try { c = clean(new URLSearchParams(location.search).get('balance')); } catch (err) {}
-    refresh().then(() => { if (c) trial(c); });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - asked > AGAIN) refresh(); });
+    refresh().then(() => { if (c) trial(c); else look(); links(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) return; look(); if (Date.now() - asked > AGAIN) refresh(); });
   }
-  return {start, refresh, trial, stop, get live() { return live; }, get test() { return test && Object.assign({code}, test); }};
+  return {start, refresh, look, links, trial, stop, get live() { return live; }, get test() { return test && Object.assign({code}, test); }};
 })();

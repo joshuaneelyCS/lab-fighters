@@ -92,7 +92,6 @@ input[type=range]:hover { --c: #b79cf0; }
 .row .was { text-align: right; color: var(--dim); }
 .row .rs { visibility: hidden; border: 0; background: none; padding: 2px; color: var(--try); font-size: 17px; line-height: 1; }
 .row.ch { background: #26174a; border-color: #5b3aa4; } .row.ch .num input { border-color: var(--try); font-weight: 800; } .row.ch .rs { visibility: visible; } .row.ch .was { color: var(--live); } .row.ch input[type=range] { --c: var(--try); }
-.row.un label::after { content: ' ●'; color: var(--warn); font-size: 10px; vertical-align: 2px; }
 .sw { position: relative; width: 46px; height: 26px; border-radius: 20px; border: 1px solid #43306b; background: #0b0714; padding: 0; transition: background .15s; }
 .sw::after { content: ''; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--dim); transition: transform .15s, background .15s; }
 .sw[aria-checked=true] { background: var(--try2); border-color: #a77bff; } .sw[aria-checked=true]::after { transform: translateX(20px); background: #fff; }
@@ -122,7 +121,7 @@ tr.g td { background: #0f0919; padding-top: 14px; font-weight: 800; }
 #game { position: absolute; left: 50%; top: 0; width: 440px; height: 876px; border: 0; transform-origin: 0 0; border-radius: 24px; }
 #wait { position: absolute; inset: 0; display: grid; place-items: center; color: var(--dim); }
 #puts .b { flex: 1; padding: 7px 4px; font-size: 13px; }
-#playing, #phoneCode { color: var(--dim); font-size: 12.5px; min-height: 1.35em; } #playing.old { color: var(--warn); } #phoneCode b { color: var(--text); letter-spacing: .06em; user-select: all; }
+#playing { color: var(--dim); font-size: 12.5px; min-height: 1.35em; } #playing.old { color: var(--warn); }
 
 dialog { width: min(640px, 92vw); max-height: 86vh; overflow: auto; background: var(--panel); color: var(--text); border: 1px solid #4a3480; border-radius: 18px; padding: 24px; }
 dialog::backdrop { background: #05030bcc; }
@@ -133,3 +132,4 @@ dialog .tbl { max-height: 32vh; overflow: auto; border: 1px solid var(--line); b
 dialog .acts { margin-top: 18px; justify-content: flex-end; }
 #toasts { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); display: grid; gap: 8px; justify-items: center; z-index: 9; }
 #toasts div { background: #2a1a4b; border: 1px solid #6a45bb; border-radius: 12px; padding: 10px 18px; font-weight: 700; } #toasts .bad { background: #3a1220; border-color: #8d3149; }
+.scan { display: flex; gap: 20px; align-items: center; } .scan .qr { width: 230px; flex: none; border-radius: 12px; } .scan p { margin-bottom: 10px; } #code { color: var(--text); letter-spacing: .06em; user-select: all; }
