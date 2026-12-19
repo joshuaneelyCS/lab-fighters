@@ -83,7 +83,7 @@ try {
   await p.click('.row[data-p="wall.lifeOn"] .sw'); await p.click('.row[data-p="wall.hp"] .rs'); await nap(500);
   r = await barOf('wall'); check('...and back on, it counts again', r && r.bar > 0 && r.max === w0.max, r);
   r = [];
-  for (const id of ['spear', 'crawler', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'tree']) {
+  for (const id of ['spear', 'crawler', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree']) {
     await p.click('#go'); await nap(250); await p.click(`[data-sel="${id}"]`); await p.click('[data-put="p"]'); await nap(250);
     const before = await barOf(id), on = [];
     for (const k of ['pOn', 'lifeOn']) { const s = `.row[data-p="${id}.${k}"] .sw`; if (await p.$(s) && await p.getAttribute(s, 'aria-checked') === 'true') { await p.click(s); on.push(s); } }

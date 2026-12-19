@@ -20,6 +20,7 @@
 //                                       club: the club's stage lights or null (js/club.js's LFClub.rig: four spotlights, glows, a flash),
 //                                       blast: [x, y, z up, how bright, how far it reaches, [r, g, b]] or null: a bomb going off or an egg hatching, its light on
 //                                       the models round it (rgb: its colour, linear; a bomb's fire when left out),
+//                                       myc: the mycelium over the floor (mycelium.mjs) or null,
 //                                       still: true when the camera stands still (a battle): a modular room's still parts are drawn once (SNAP)}
 //   LFArena3D.lightMask(img)          the map of the sunny patches on the board's floor (white in full sun), once for each room
 //   LFArena3D.lab                     the lab's customizing screen: the room seen through a camera the player moves (showroom.mjs)
@@ -59,6 +60,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { makeFx } from './fx.mjs';
+import { makeMycelium } from './mycelium.mjs';
 import { makeCrawler, aboutM } from './crawler.mjs';
 import { makeGround, stone, stoneShadow, stoneShape, stoneTop, freshEat, setEat } from './stone.mjs';
 import { TREE, treeInfo } from './tree.mjs';
@@ -80,7 +82,7 @@ eye.matrixAutoUpdate = false; eye.matrixWorldAutoUpdate = false;
 const tpl = {};                       // name: {root, rig}
 const live = new Map();               // thing.key: an instance in the scene
 let blastL = null;                    // a bomb going off: its light on everything round it (always in the scene, dark till then: no shader built mid-match)
-let floor = null, shade = null, sun = null, hemi = null, HEMI0 = null, SUN0 = null, moodOn = false, rigs = {}, FX = null, fxLast = null;   // FX: the light effects (fx.mjs)
+let floor = null, shade = null, sun = null, hemi = null, HEMI0 = null, SUN0 = null, moodOn = false, rigs = {}, FX = null, fxLast = null, MYC = null, mycLast = null;   // FX: the light effects (fx.mjs)
 let ROOM = null, roomOn = false, roomErr = null, roomT = 0;   // the modular arena (room.mjs): the room round the playfield built from an arena config, when one is set
 
 function texFor(cv, old) {            // a canvas as a texture, made again only when it changes size
@@ -121,6 +123,7 @@ function build() {
   env = new PMREMGenerator(R).fromScene(new RoomEnvironment(), 0.04).texture;   // soft reflections of a bright room, for the painted models
   scene.environment = env; scene.environmentIntensity = 0.85;   // and brighter reflections: glossy things shine
   FX = makeFx(R, scene, eye, LIT.lamp, TIME);   // the light effects: beams, lightning, liquids, a battery's charge, the particles
+  MYC = makeMycelium(R, scene, TIME);           // a Foxfire Fungus's mycelium over the floor
   clubBuild();
   ROOM = makeRoom({ lit: m => shadeRoom(lit(m)), env: () => scene.environment, fit: h => LFArenaKit.layoutFit(h), around: LFArenaKit.AROUND, cam: h => LFArenaKit.camFor(h), world: () => Object.assign({ animated: window.LFArenaKit ? LFArenaKit.BUDGET.animated : 8 }, window.LFArenaKit && LFArenaKit.WORLD) });
   ROOM.group.visible = false; ROOM.bake.visible = false;   // (the playfield's floor is drawn into the floor's picture, never live: roomBake)
@@ -440,6 +443,7 @@ async function warm() {
   try { for (const o of [club.pool, club.beams[0], club.glows[0]]) await R.compileAsync(o, eye, scene); } catch (e) {}   // the club's lights (all its beams share one program, its glows another)
   try { await pixelPass(keep); } catch (e) {}   // and all of them at once, as in a busy match (the shadow pass shares its materials between things)
   if (FX) await FX.warm(() => pixelPass([]));   // and the light effects' shaders
+  if (MYC) await MYC.warm(eye, () => pixelPass([]));
   warmed = true;
 }
 
@@ -1305,7 +1309,7 @@ MADE.phones = {
     neonCol(I.root.userData.ring, t.col || [1, 0.25, 0.8], 0.6 + 0.9 * (t.k || 0));
   },
 };
-const SEAM = { crawler: [0.55, 0.95, 0.12], bear: [0.5, 0.88, 1.0] };
+const SEAM = { crawler: [0.55, 0.95, 0.12], bear: [0.5, 0.88, 1.0], fungus: [0.25, 1.0, 0.5] };
 
 // ---------------------------------------------------------------- how each model's surface looks (over what its GLB says)
 // glossy, deep colours that pop: a lacquered rubber hand that glows a little through, a salt star of shining crystal facets
@@ -1335,6 +1339,20 @@ function wetSkin(m) {                 // the Croaker: its own paint, wet and glo
     sh.fragmentShader = 'varying float vLip;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22, 0.02, 0.07), clamp(vLip, 0.0, 1.0) * 0.92);');
   };
   p.customProgramCacheKey = () => 'frogskin';
+  return p;
+}
+function mushroom(m) {                // the Foxfire Fungus: soft, velvety flesh with light coming through it (pink at its thin edges), its orbs and foot glowing (_em)
+  const p = physical(m, { roughness: 0.55, metalness: 0, clearcoat: 0.22, clearcoatRoughness: 0.35, sheen: 0.25, sheenRoughness: 0.5, sheenColor: new Color().setRGB(1, 0.55, 0.65, SRGBColorSpace), envMapIntensity: 0.6 });
+  p.side = DoubleSide; p.userData.seam = { value: new Color(0, 0, 0) };
+  p.onBeforeCompile = function (sh) {
+    sh.uniforms.uSeam = this.userData.seam; sh.uniforms.uTime = TIME;
+    sh.vertexShader = 'attribute float _em;\nvarying float vEm;\nvarying vec3 vRest;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvEm = _em; vRest = position;');
+    sh.fragmentShader = 'uniform vec3 uSeam;\nuniform float uTime;\nvarying float vEm;\nvarying vec3 vRest;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+float lfRim = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.0);
+totalEmissiveRadiance += diffuseColor.rgb * (0.03 + 0.28 * lfRim) * (1.0 - vEm);
+totalEmissiveRadiance += uSeam * vEm * (0.16 + 0.75 * lfRim) * (0.85 + 0.15 * sin(uTime * 2.2 + vRest.x * 9.0 + vRest.z * 5.0));`);
+  };
+  p.customProgramCacheKey = () => 'mushroom';
   return p;
 }
 const CHUNK = 4;                      // the salt star's crystal chunks: this many across one unit of its model
@@ -1498,6 +1516,7 @@ const LOOK = {
   egg: m => m.name === 'goo' ? slime(m) : eggshell(m),
   ridge: stone,
   frog: wetSkin,
+  fungus: mushroom,
 };   // the colour each model's glowing parts glow
 
 // ---------------------------------------------------------------- the camera: js/camera.js's own
@@ -1935,6 +1954,7 @@ function draw(f) {
   }
   for (const [k, I] of live) if (I.seen !== stamp) { scene.remove(I.hold); live.delete(k); }
   if (FX) fxLast = FX.draw(f.fx, f.floor);   // (its liquids are drawn into their map first)
+  if (MYC) mycLast = MYC.draw(f.myc || null, lastDraw / 1000);
   R.render(scene, eye);
   return true;
 }
@@ -2023,7 +2043,7 @@ function portrait(o) {
 }
 function info() {
   return { ready, warmed, floorPic: !!(floor && floor.material.map), error: err && String(err), models: Object.keys(tpl), live: live.size, calls: R ? R.info.render.calls : 0, programs: R && R.info.programs ? R.info.programs.length : 0, tris: R ? R.info.render.triangles : 0,
-    things: [...live.values()].map(I => I.name), fx: fxLast, fxHalf: FX ? FX.half : null, club: club.on ? club.spots.map(L => +L.intensity.toFixed(2)) : null, room: roomInfo() };   // (club: the stage lights' brightness, when they're on)
+    things: [...live.values()].map(I => I.name), fx: fxLast, fxHalf: FX ? FX.half : null, myc: mycLast, club: club.on ? club.spots.map(L => +L.intensity.toFixed(2)) : null, room: roomInfo() };   // (club: the stage lights' brightness, when they're on)
 }
 
 // the progression screen's glass cases (cases/index.mjs): a canvas and a renderer of their own, the same rubber and the same models as here

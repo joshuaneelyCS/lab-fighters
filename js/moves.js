@@ -523,6 +523,7 @@
   //   ball     bounces it twice with one hand, like a basketball, and cups it
   //   crawler  beckons it up, three times, palm up
   //   bear     scoops it up out of its splash with both hands, up onto its toes, and waves it on
+  //   fungus   presses its palms into the floor, then coaxes the growth up and out with spread fingers
   //   tree     plants a seed, pressing it into the floor, then grows up out of its knees with its arms for boughs, swaying in the wind
   //   throw    whips a star away, sidearm (a flick); lob: bowls a bomb, underarm; send: points a crawler, a bear or a cannon's
   //            aim the way it goes (its arm on that side)
@@ -602,6 +603,13 @@
     const low = C({hips: {drop: 4.8, bend: 18}, torso: {bend: 22}, head: {nod: -22}, both: {at: [10.4, 9.4, 12.4], with: 'floor', elbow: [1, -0.4, 0], palm: 'up', knuckles: [0, 1, -0.2], hand: 'cup'}, visor: 0.3});
     const up = C({hips: {drop: 0.4, bend: -4, fwd: 0.6}, torso: {bend: -13, puff: 0.8}, head: {nod: -18}, both: {at: [13.0, 3.6, 34.0], elbow: [1, -0.1, -0.6], palm: 'up', hand: 'open'}, visor: 0.7}), wav = C({hips: {drop: 1.6, bend: 2}, torso: {bend: 4}, head: {nod: -10}, both: {at: [11.2, 9.4, 27.4], elbow: [0.9, -0.2, -1], palm: 'up', hand: 'open'}, visor: 0.45});
     cast('bear', {len: 1.55, fade: [0.12, 0.38], follow: {head: 0.06, wrists: 0.05}, jumps: [[0.32, 0.32, 1.6, {crouch: 0, land: 0.8, tuck: 0.1}]], keys: [[0, low], [0.15, low], [0.42, up, 'out'], [0.62, wav], [0.8, up], [0.98, wav], [1.15, up], [1.55, up]], fx: t => Math.max(pulse(t, [0.38], 0.3), 0.4 * pulse(t, [0.62, 0.98], 0.15))});
+  }
+  {                                                      // kneels into the floor, palms down, then coaxes it up and out
+    const sow = C({hips: {drop: 5.0, bend: 20}, torso: {bend: 23}, head: {nod: -26}, both: {at: [8.6, 10.0, 13.0], with: 'floor', elbow: [1, -0.3, 0.2], palm: 'down', knuckles: [0, 1, 0.2], hand: 'spread'}, visor: 0.3});
+    const rise = C({hips: {drop: 2.4, bend: 5}, torso: {bend: 7}, head: {nod: -14}, both: {at: [9.4, 10.6, 21.5], elbow: [1, -0.2, -0.6], palm: 'up', hand: 'spread'}, visor: 0.5});
+    const spread = C({hips: {drop: 1.4, bend: 0, fwd: 0.4}, torso: {bend: -5, puff: 0.5}, head: {nod: -14}, both: {at: [16.8, 5.2, 24.6], elbow: [0.9, -0.3, -0.8], palm: 'up', hand: 'spread'}, visor: 0.75});
+    cast('fungus', {len: 1.9, fade: [0.14, 0.4], follow: {head: 0.06, wrists: 0.05}, keys: [[0, sow], [0.34, sow], [0.86, rise], [1.4, spread], [1.9, spread]],
+      add: t => { const w = cl((t - 0.34) / 0.3, 0, 1) * cl((1.9 - t) / 0.4, 0, 1); return {drop: 0.7 * pulse(t, [0.16], 0.14), lu: 0.05 * w * Math.sin(t * 9), ru: -0.05 * w * Math.sin(t * 9 + 0.8), cs: 0.03 * w * Math.sin(t * 5)}; }, fx: t => Math.max(0.9 * pulse(t, [0.18], 0.3), 0.6 * pulse(t, [1.36], 0.35))});
   }
   {
     const hold = C({hips: {drop: 2.6, bend: 8}, torso: {bend: 10, turn: -10}, head: {nod: -14}, right: {at: [12.2, 8.0, 24.0], elbow: [0.9, -0.5, -0.4], palm: 'down', hand: 'grip'}, left: REST, visor: 0.25});

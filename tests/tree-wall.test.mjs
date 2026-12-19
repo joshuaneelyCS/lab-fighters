@@ -1,6 +1,6 @@
 // Headless checks for the Tree Wall: its zigzag (however sloppy, and nothing else read as one), how it grows (health, width, healing), what
 // water, fire and acid do to it, an Acid Crawler eating it and it growing back once the crawler is gone, what stops and breaks on it, its roots,
-// its time, the bot planting one, the Lab's card, a live duel, and how the arena draws it. Chrome headless shell, no windows.
+// its time, the bot planting one, the Lab's card, a Foxfire Fungus round it, a live duel, and how the arena draws it. Chrome headless shell, no windows.
 // Usage: node tests/tree-wall.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=1,3 runs just those sections)
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
@@ -23,7 +23,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME_SHELL
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const near = (a, b, e) => Math.abs(a - b) <= e;
 
-const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'tree'];
+const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree'];
 const all = v => Object.fromEntries(KS.map(k => [k, v]));
 const OWNED = () => ({ v: 9, clr: 1, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false,
   mats: { Na: 20, Cl: 20, Si: 6, O: 12, H: 20, F: 4, C: 20, Ag: 4, Li: 4 }, copies: all(0), cards: all(0), lvl: all(1), own: all(1), bp: all(1), les: all(1) });
@@ -248,6 +248,31 @@ if (want(9)) {
     check('burnt down, it is gone on both', gone.every(Boolean), gone);
   }
   await host.context.close(); await guest.context.close();
+}
+
+// ---------- 10. a Foxfire Fungus round it: held up by it, wearing it down, burnt by its fire ----------
+if (want(10)) {
+  const a = await open(OWNED()); errsOf.push(a.errors); await practice(a); await E(a.page, HELP);
+  const r = await E(a.page, () => {
+    const H = LF.H, M = () => LF.myc, o = {};
+    const cells = (w, side) => { let n = 0; for (let x = w.x1 + 5; x <= w.x2 - 5; x += 4) if (LFMyc.at(M(), x, w.y) === side) n++; return n; };
+    const round = (w, side) => { let n = 0; for (let x = w.x1; x <= w.x2; x += 4) for (const d of [-13, 13]) if (LFMyc.at(M(), x, w.y + d) === side) n++; return n; };
+    // theirs, right by a sapling: it wears it down, but the sapling still grows
+    T.fresh(); LF.CARDS.fungus.lifeOn = LF.CARDS.tree.lifeOn = false;
+    let w = T.plant('p', 200, 0.7); T.free(); LF.fungus('b', 200, H * 0.45); LF.step(40);
+    o.under = cells(w, 2); o.round = round(w, 2); o.young = T.sum(w); o.rot = T.ev('hit').filter(e => e.by === 'fungus').length;
+    // it takes the health of one that can't heal; with none left, it withers where it stands, and feeds the fungus
+    w.hp = 1; const keep = T.K.regen; T.K.regen = keep.map(() => 0); LF.step(2); o.gone = !LF.treeOf('p'); o.how = T.ev('treegone').map(e => e.how); o.rotted = T.ev('rotted').map(e => e.kind); o.fed = T.ev('feed').length; T.K.regen = keep;
+    // burning, it clears the floor round it
+    T.fresh(); w = T.plant('p', 200, 0.7); T.free(); LF.fungus('b', 200, H * 0.45); LF.step(40); const n0 = round(w, 2), hp0 = w.hp; LF.treeFire('p', 'b'); LF.step(1); o.fire = [n0, round(w, 2), T.ev('mycburn').length, w.fire > 0];
+    LF.CARDS.fungus.lifeOn = LF.CARDS.tree.lifeOn = true;
+    return o;
+  });
+  check('mycelium creeps round a tree, never under it', r.under === 0 && r.round > 10, r);
+  check('theirs wears it down, but a tree left to grow still grows up', r.young.grow === 1 && r.young.hp > 200, r.young);
+  check('worn down to nothing, it dies where it stands, and feeds the fungus', r.gone && r.how.join() === 'withered' && r.rotted.join() === 'tree' && r.fed === 1, r);
+  check('a burning tree burns the mycelium round it', r.fire[0] > 10 && r.fire[1] < r.fire[0] / 4 && r.fire[2] > 0 && r.fire[3], r.fire);
+  await a.context.close();
 }
 
 check('no page errors', errsOf.every(e => !e.length), errsOf.flat().slice(0, 5));
