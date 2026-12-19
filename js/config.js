@@ -174,8 +174,10 @@ window.LF_CONFIG = (() => {
   // tag: a ribbon on the card. hero: the offer at the top of the Shop, with its key art (media/shop/hero). pic: its picture (media/shop).
   // js/core/store.js sells them; LFProgress.grantPack hands them out, once per purchase.
   const packs = [
-    {id: 'pack-small3', product: 'com.joshuaneely.labfighters.cases.small3', name: 'Small Case Bundle', cases: {small: 3}, price: '$3.99'},
-    {id: 'pack-large2', product: 'com.joshuaneely.labfighters.cases.large2', name: 'Large Case Bundle', cases: {large: 2}, price: '$4.99', tag: 'Best value', hero: true},
+    // Advanced Cases, which the Shop sells nowhere else. A case of them is worth about 375 Platinum Credits (three Large ones), so a dollar
+    // goes about half as far again here as on Platinum Credits. (Their product ids are from when they held 3 Small and 2 Large cases; nobody sees them.)
+    {id: 'pack-advanced2', product: 'com.joshuaneely.labfighters.cases.small3', name: 'Advanced Case Duo', cases: {advanced: 2}, price: '$3.99'},
+    {id: 'pack-advanced3', product: 'com.joshuaneely.labfighters.cases.large2', name: 'Advanced Case Trio', cases: {advanced: 3}, price: '$4.99', tag: 'Best value', hero: true},
     // Platinum Credits, smallest to largest: what each pack is in one line (its product, what it gives, its name, its price in the US, its
     // picture: tools/shop/packs.py). The product ids name a size, not an amount or a thing, so both can change without a new product.
     {id: 'pack-bucks-s', product: 'com.joshuaneely.labfighters.bucks.small', name: 'Stack', bucks: 100, price: '$0.99', pic: 'pc-stack'},

@@ -47,8 +47,9 @@ def wipe(keep=()): [bpy.data.objects.remove(o) for o in list(sc.objects) if o no
 def cases():
     for k, m, s, t in (('small', 'briefcase', 4.5, 20), ('large', 'toolbox', 4.9, 20), ('advanced', 'crate', 4.4, 20)):
         wipe(); dusk(1.05, 1.1); g = ground(); case(m, (0, 0.1, 0), s, t); view(180, 168, 0.78, wide=4.6, eye=1.75); take('c-' + k, 'c', g)
-    wipe(); dusk(1.1, 1.2, 2.0); g = ground(); case('briefcase', (0, -0.5, 0), 4.5, 8); case('briefcase', (-2.75, 0.7, 0), 4.1, 24); case('briefcase', (2.75, 0.7, 0), 4.1, -18); area((0, -8, 5), (0, 0, 1), 5, '#fff6f0', 260); view(370, 168, 0.80, wide=9.4, eye=1.75); take('c-trio', 'c3', g)
-def duo(): wipe(); dusk(1.1, 1.2, 1.6); g = ground(); case('toolbox', (-1.85, 0.5, 0), 4.5, 24); case('toolbox', (1.75, -0.2, 0), 4.9, 14); area((0, -8, 5), (0, 0, 1), 5, '#fff6f0', 220); view(370, 168, 0.80, wide=9.4, eye=1.75); take('c-duo', 'c2', g)
+def bundles():                                                                         # the crates of the two bundles for real money, side by side
+    for n, at in ((2, ((-1.75, 0.55, 3.45, 24), (1.65, -0.2, 3.8, 14))), (3, ((-2.85, 0.75, 2.95, 26), (2.85, 0.75, 2.95, -20), (0, -0.5, 3.65, 10)))):
+        wipe(); dusk(1.1, 1.2, 1.8); g = ground(); [case('crate', (x, y, 0), s, t) for x, y, s, t in at]; area((0, -8, 5), (0, 0, 1), 5, '#fff6f0', 240); view(370, 168, 0.80, wide=9.4, eye=1.75); take('c-advanced%d' % n, 'c%d' % n, g)
 
 # ---------- credits by the pile (the Platinum Credits packs: tools/shop/packs.py) ----------
 def copper(k=1.0): shine((-1.6, -10, 8.6), (0, 0, 0.8), (12, 6), '#ffe2d4', 3600 * k); shine((-3.5, -8, 6), (0, 0, 0.8), (5, 2), '#fff0e6', 520 * k); shine((4, -8, 2.5), (0, 0, 0.8), (3, 3), '#ffd2c0', 200 * k); shine((3.5, 3, 4), (0, 0, 0.8), (1.5, 4), '#ff6ad8', 420 * k)
@@ -75,10 +76,9 @@ def keycaps():                                                                  
 # ---------- the offer at the top: two Large Cases, one on the other, in front of a concrete wall with a flask sprayed on it ----------
 def cases_only(l):                                                                     # a light that falls on the cases alone, so it leaves no spot of itself on the wall or the floor
     c = bpy.data.collections.get('cases') or bpy.data.collections.new('cases'); l.light_linking.receiver_collection = c; return c
-def bare_top(r):                                                                       # its handle folded away, for another to stand on it. Returns how high its lid is
-    lid = next(o for o in r.children_recursive if o.name.startswith('CaseLid')); lid.data = lid.data.copy(); bpy.context.view_layer.update(); M = lid.matrix_world; R_ = r.matrix_world.inverted() @ M
-    bm = bmesh.new(); bm.from_mesh(lid.data); P = {v: R_ @ v.co for v in bm.verts}; far = max(abs(p.x) for p in P.values()) * 0.66; top = max(p.z for p in P.values() if abs(p.x) > far); z = max((M @ v.co).z for v, p in P.items() if abs(p.x) > far)
-    bmesh.ops.delete(bm, geom=[v for v, p in P.items() if p.z > top + (top - min(q.z for q in P.values())) * 0.04], context='VERTS'); bm.to_mesh(lid.data); bm.free(); return z
+def lid_top(r):                                                                        # how high a crate's lid is at its corners, where another stands on it
+    bpy.context.view_layer.update(); P = [o.matrix_world @ v.co for o in r.children_recursive if o.name.startswith('CaseLid') for v in o.data.vertices]; x, f = r.matrix_world.translation.x, max(abs(p.x - r.matrix_world.translation.x) for p in P) * 0.6
+    return max(p.z for p in P if abs(p.x - x) > f)
 def concrete_wall(Y, mask, sz, gx, gz, lit=0.10):                                               # concrete slabs at that depth, with something sprayed on them: its mask (tools/shop/floor_pack.py), how big and where
     m = mat('wall', '#3b3348', 0.0, 0.62, grain=0.25); N, L = m.node_tree.nodes, m.node_tree.links; b = N['Principled BSDF']; b.inputs['Coat Weight'].default_value = 0.15
     tc = N.new('ShaderNodeTexCoord'); n = N.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 0.8; n.inputs['Detail'].default_value = 12; n.inputs['Roughness'].default_value = 0.68; L.new(tc.outputs['Object'], n.inputs['Vector'])
@@ -103,9 +103,9 @@ def hero():
     wipe(); studio('#f3ecff', DUSK, 0.40, '#2a1740', '#5d3a8c', '#c9a6f0'); sc.world.node_tree.nodes['Background'].inputs[1].default_value = 0.30; Y = 4.6
     concrete_wall(Y, 'graffiti.png', 4.6, -1.25, 2.95); tube((-0.75, Y - 0.25, 5.15), -6)
     area((-0.75, Y - 0.35, 5.0), (-0.9, Y, 2.6), (2.2, 0.16), '#c64bff', 170, 170); area((-0.75, Y - 0.6, 5.0), (1.3, 0, 1.5), (2.2, 0.2), '#d55cff', 380)
-    lo = case('toolbox', (2.02, -0.1, 0), 5.6, -15); z = bare_top(lo); hi = case('toolbox', (2.10, 0.0, z), 4.9, -7); C_ = None
+    a, b = case('crate', (0.68, 0.30, 0), 3.0, 20), case('crate', (2.82, -0.05, 0), 3.0, -12); c = case('crate', (1.78, 0.12, lid_top(b) - 0.13), 2.8, 6); C_ = None      # two, and one on top
     for l in (area((-2.4, -8.5, 6.4), (2.0, 0, 1.6), 2.6, '#fff4ee', 640), area((3.0, -10, 2.0), (2.0, 0, 1.6), 3.0, '#d9c4ff', 150), area((5.9, 2.2, 3.6), (2.1, 0, 1.6), (1.2, 4.6), '#e83cff', 1300), area((-1.9, 2.6, 2.2), (2.0, 0, 1.2), (1.0, 3.0), '#8c4dff', 420)): C_ = cases_only(l)
-    for r in (lo, hi):
+    for r in (a, b, c):
         for o in r.children_recursive:
             if o.type == 'MESH': C_.objects.link(o)
     area((3.2, 1.6, 4.5), (2.4, 0.4, 0), 1.2, '#e83cff', 190, 80)                          # the pool of it on the floor behind them

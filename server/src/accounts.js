@@ -43,9 +43,11 @@ function glance(doc) {
   return [String(s.name || '').replace(/[\u0000-\u001f\u007f-\u009f]/g, '').slice(0, 16), int(doc.level, 9999) || 1, int(p.rp), int(p.xp), int(p.coins), int(p.bucks), int(n.matches), int(n.wins)];
 }
 
-// the leaderboard: the most Chemical X, then the most wins, then who was here first. Only players who have played. The list is the same for
-// everybody, so it is looked up at most once a minute
-const TOPS = 10, TOP_MS = 60000, RANKED = 'matches > 0 AND rp > 0';
+// the leaderboard: the most Chemical X, then the most wins, then who was here first. Only players who have played, and only a score that can be
+// real: no more than WIN for each of their wins (a save made with the developer tools, or changed, is left off; the account itself is untouched).
+// WIN is what a win gives at the very most (LF_CONFIG.rating.win, js/config.js): raise it here, and deploy, before the game gives more.
+// The list is the same for everybody, so it is looked up at most once a minute
+const TOPS = 10, TOP_MS = 60000, WIN = 30, RANKED = `matches > 0 AND rp > 0 AND rp <= wins * ${WIN}`;
 let best = null, bestT = 0;
 async function leaders(DB, now, fresh) {
   if (!best || fresh || now - bestT > TOP_MS) {
