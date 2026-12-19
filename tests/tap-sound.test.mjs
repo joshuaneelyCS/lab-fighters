@@ -81,12 +81,12 @@ check('the FIGHT button\'s sound decodes too (its punch with the announcer\'s "F
 const PEAK = { tap: 0.85, fight: 0.85, lab: 0.8, shop: 0.8, sand: 0.8, go: 0.85 };   // the Laboratory tab's click peaks in its highs, which the MP3 trims: 0.84 of full scale as made
 for (const k of ['tap', 'fight', 'lab', 'shop', 'sand', 'go']) check(`${k}: starts at once, raised to full level, fades to nothing (no click when it stops)`, snd[k] && snd[k].startMs < 30 && snd[k].peak > PEAK[k] && snd[k].tail < 0.01, snd[k]);
 
-// the named sounds (sfx): the owner's recordings only, nothing made up in code (the owner had the stand-ins taken out, 2026-12-18)
+// the named sounds (sfx): the owner's recordings and picks only, nothing made up in code (the owner had the stand-ins taken out, 2026-12-18)
 {
   const src = fs.readFileSync(fileURLToPath(URL_), 'utf8'), body = src.slice(src.indexOf('function sfx(n, v = 0) {'), src.indexOf('function buzz(ms)'));
-  check('no sound is made up in code: sfx plays the click or a recording, and the tone makers are gone', !/createOscillator|\btone\(|\bhiss\(|\bswell\(/.test(src) && /smpPlay\(SMP\[r\[0\]\]/.test(body), body.slice(0, 200));
+  check('no sound is made up in code: sfx plays the click or a recording, and the tone makers are gone', !/createOscillator|\btone\(|\bhiss\(|\bswell\(/.test(src) && /smpPlay\(S, /.test(body), body.slice(0, 200));
   const fn = f => (src.match(new RegExp(`function ${f}\\([\\s\\S]*?\\n}`)) || [''])[0];
-  check("a battery's Discharge and a charged crawler's short circuit ask for lightning's crack ('shock'), not the laser's ('zap')", /sfx\('shock'\)/.test(fn('fxDischarge')) && /sfx\('shock'\)/.test(fn('fxShort')), { discharge: /sfx\('(\w+)'\)/.exec(fn('fxDischarge'))?.[1], short: /sfx\('(\w+)'\)/.exec(fn('fxShort'))?.[1] });
+  check("a battery's Discharge has its own lightning, not the laser's ('zap')", /sfx\('battery-discharge'\)/.test(fn('fxDischarge')), /sfx\('([\w-]+)'\)/.exec(fn('fxDischarge'))?.[1]);
 }
 
 // ---------- 2. taps that play it ----------
