@@ -150,9 +150,10 @@ Home shows the lab painting exactly as it was painted, whatever your lab clearan
 
 ## The top of Home
 
-The bar along the top is the same over Home, the Lab and the Shop: your level with the Research Points (RP) toward the next one, your credits, your Platinum Credits. Under it, at the top left, are your name and, next to it, your Chemical X by its barrel. A tap on your level or your name opens your profile; on the barrel, your lab clearances.
+The bar along the top is the same over Home, the Lab and the Shop: your level with the Research Points (RP) toward the next one, your credits, your Platinum Credits. Under it, at the top left, hangs your researcher badge: your robot's portrait and your name. It drops in and swings the first time Home shows. A tap on your level or on the badge opens your profile. (Your Chemical X is over the flask, below.)
 
-- **Code**: `js/ui/hub.js` (`#resbar`, `#homeName`), `css/progression.css`. A long name is set smaller, never cut. Both make way for FIGHT (`js/ui/launch.js`) and Customize (`js/ui/station.js`).
+- **Code**: `js/ui/hub.js` (`#resbar`, `#homeName`), `css/progression.css`. A long name is set smaller, never cut. The portrait is the Social tab's picture of the robot you wear (`media/social/bot-*.webp`). Both make way for FIGHT (`js/ui/launch.js`) and Customize (`js/ui/station.js`).
+- **The badge's picture**: `media/home/badge.webp`, after the owner's reference picture and Meshy clipboard, in the app's own colours: pearl plate, indigo frame, steel clip. `tools/home_badge/print.py` draws what is printed on it, `tools/home_badge/badge.py` (Blender, headless) models and renders it, and `tools/home_badge/pack.py` packs it.
 - **The level**: the account level (RP from card upgrades, `js/core/level.js`; saved as `pro.xp`).
 - **Test**: `node tests/home-name.test.mjs [folder for pictures]` (12 screens, names up to the longest).
 
@@ -197,24 +198,26 @@ The names, amounts, colours and rewards from 6 up are first guesses, made 2026-1
 
 ## Your flask of Chemical X on Home
 
-Under the Bad Pass, a clamp on an arm out of the left wall holds a glass flask of Chemical X. How full it is, is how far you are toward your next lab clearance; each clearance's colour is its `liquid` in `LF_CONFIG.labs`. When your Chemical X moves, it rises or falls; reach the next clearance and it fills to the top, flashes, empties, and starts again in the new colour. A tap opens your clearances (`LFUI.exhibits.open()`, below: The clearances screen).
+Under the Bad Pass, two arms come out of the left wall. The upper one carries a showcase: a barrel of Chemical X in a lit glass case, with how much you have on the plaque under it. The lower one ends in a clamp that holds a glass flask. How full it is, is how far you are toward your next lab clearance; each clearance's colour is its `liquid` in `LF_CONFIG.labs`. When your Chemical X moves, it rises or falls; reach the next clearance and it fills to the top, flashes, empties, and starts again in the new colour. A tap on either opens your clearances (`LFUI.exhibits.open()`, below: The clearances screen).
 
 Beside the glass is your next reward, with a ring round the flask at the height the liquid must reach for it. The number on its cap counts the rewards you can claim in there. In the last clearance the top of the glass is the last reward.
 
 - **Code**: `js/ui/ranktube.js`, `css/ranktube.css`. Where its glass can't be drawn, a plain flask stands there instead: it is the only way to the rewards. All but the cap and the clamp is worked out in one shader on a small WebGL canvas: the glass bends the painting behind it and reflects the lab's lamps, and the liquid has a surface, currents, bubbles, and a weight. The flask swings a little in its clamp, and the liquid with it. It draws every other frame at rest, and nothing off Home.
-- **Place**: `spot()` there. The cap's top is level with your robot's face. Its size is `GLASS` (with `THIN`, the least and the most it may be); its button never gets thinner than 46 px.
-- **Art**: the cap (after the owner's Meshy "Cyan Calibration Tube") and the clamp, `media/ranktube`, both modelled by `tools/rank_tube/metal.py` (Blender, headless) and packed by `tools/rank_tube/pack.py`. The lights on them are white in the pictures: the game gives them the liquid's colour.
+- **Place**: `spot()` there: the showcase under the Bad Pass's hand, the flask under that, and the room that is left shared out between them, down to FIGHT. Its size is `GLASS` (with `THIN`, the least and the most it may be); its button never gets thinner than 46 px.
+- **Art**: the cap (after the owner's Meshy "Cyan Calibration Tube"), the clamp and the showcase, `media/ranktube`, all modelled by `tools/rank_tube/metal.py` (Blender, headless) and packed by `tools/rank_tube/pack.py`. The lights on them are white in the pictures: the game gives them the liquid's colour.
 - **Stepping aside**: the arm draws it back into the wall for FIGHT and Customize.
+- **The showcase** is a picture painted once in the liquid's colour, on a canvas of its own. Its picture missing, the barrel's icon and the number stand there plain. The number shrinks to fit its plaque.
 - **Its cap** flips open on a hinge at the left, and a stream falls through the glass, when what you won is poured in (next).
 - **Test**: `node tests/rank-flask.test.mjs [folder for pictures]`.
 
 ## What you won, poured in
 
-Back on Home after a match, or after three or four with FIGHT AGAIN, a barrel of Chemical X comes up in the middle of the room with how much you won under it. It floats over to the flask, the flask's cap flips open, the barrel's lid pops off, and it pours all of it in: the flask rises as the stream lands, and your number at the top left counts up. Reach a clearance and the flask flashes and goes on in the new colour; "Clearance granted" comes after the pour.
+Back on Home after a match, or after three or four with FIGHT AGAIN, a barrel of Chemical X comes up in the middle of the room with how much you won under it. It floats over to the flask, the flask's cap flips open, the barrel's lid pops off, and it tips and pours all of it in: the flask rises as the stream lands, and the number on the showcase counts up. Reach a clearance and the flask flashes and goes on in the new colour; "Clearance granted" comes after the pour.
 
 - **What is poured** is what your matches came to since the flask last moved. Nothing won (or less than nothing): no barrel, the flask just drops.
 - **It never holds you up**: taps go through it. FIGHT, or leaving Home, calls it off. If it had not begun to pour, all of it waits for the next time you are Home; if it had, it is all in. Everything was saved when the match was.
 - **Code**: `js/ui/pour.js`, `css/pour.css`. Its timing is `T` at the top. `LFUI.pour.add(rec)` takes a settled match (`js/ui/results.js`), and the flask calls `LFUI.pour.go()` once it hangs there. The flask's side of it (the cap, the stream in the glass, the wait) is in `js/ui/ranktube.js`.
+- **The stream** is one piece of liquid drawn by two canvases: in the air by `js/ui/pour.js`, and through the glass by the flask's shader. How it falls, how thick it is and how it looks is said once, at the top of `js/ui/ranktube.js` (`J` and `LIQUID`), so the two meet unseen behind the rim of the flask's mouth. It runs over the barrel's lip, bows down, gets thinner the faster it falls, and ends in a thread and three drops. Where it lands it pushes the surface in, with rings, foam, splashes and air going down under it. The barrel turns round its lip, and tips further as it empties.
 - **The barrel** is the owner's Meshy model (`source_assets/chemx/x_barrel.blend`, not in git), drawn live on one WebGL canvas that is there only while it pours. `tools/chemx/barrel.py` (Blender, headless) renders its pictures, cuts the lid off and makes the light model; `tools/chemx/pack.py` puts them in the game: the icon (`#i-chemx` in `index.html`), the results' picture (`media/present/chem-x.webp`), and the model (`js/chemx-model.js`, `media/chemx`).
 - **Less motion**, no WebGL, or its pictures missing: the flask just fills.
 - **Sounds**: `cxIn`, `cxFly`, `cxCap`, `cxPop`, `cxPour` and `cxShut` in `sfx()` are stand-ins made in code (SOUNDS_TO_MAKE.md).
