@@ -76,8 +76,9 @@ LFUI.add('send', (() => {
     U.burst(r.left + r.width / 2, r.top + r.height / 2, {n: 40, v0: 120, v1: 480, g: 600, confetti: true, colors: ['#ffd56a', '#ff2a96', '#d6b8ff', '#ffffff', '#9dff2b']});
     sh.el.querySelector('[data-v="ok"]').addEventListener('click', () => {
       U.H.unlock(); U.H.buzz(10);
-      const at = sh.el.querySelector('.gf-g').getBoundingClientRect(), from = {x: at.left + at.width / 2, y: at.top + at.height / 2};
-      sh.close(); collect(got, from);
+      const at = sh.el.querySelector('.gf-g').getBoundingClientRect(), from = {x: at.left + at.width / 2, y: at.top + at.height / 2}, R = e => e.getBoundingClientRect();
+      const cards = [...sh.el.querySelectorAll('.gf-t .hx')].map((e, i) => { const [k, n] = Object.entries(g.cards || {})[i]; return {kind: 'card', k, n, at: R(e)}; }), looks = [...sh.el.querySelectorAll(':is(.gf-t.sk,.gf-t.song)')].map(e => ({kind: 'look', pic: U.haul.snap(e), at: R(e)})).filter(l => l.pic);
+      sh.close(); U.haul.send([...cards, ...looks], () => collect(got, from));      // (each where it is kept: js/ui/haul.js)
     }, {once: true});
   }
   function collect(got, at) {

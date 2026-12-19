@@ -7,6 +7,7 @@
 // (ARMSLOCK), the panel gets there on its latch (PANELLATCH), the platform stops on its clunk, the backdrop is up on its thud.
 // js/ui/station-gl.js draws it, js/ui/station-rig.js moves the arms, css/station.css dresses the panel; this file says what happens.
 //   LFUI.station.can()           can it open here and now?     .works   has this phone shown it can draw it? (js/ui/profile.js asks)
+// Tapping on the way in hurries it, and the next tap cuts straight to the panel (the owner, 2026-12-19: tapped()).
 //   LFUI.station.open(tab)       from Home (tab: one of TABS' ids)      .close()   back to Home, running it all in reverse
 //   for the tests: .state(), .hold(on) and .step(seconds) (time by hand), .tap(kind, id)
 LFUI.add('station', (() => {
@@ -133,6 +134,7 @@ LFUI.add('station', (() => {
   const ARMSLOCK = 1.88, PANELLATCH = 0.88, CARDUP = .72;                   // how far into their recordings the arms lock, the panel latches (css/station.css: the panel takes that long), and the backdrop thuds into place
   const T = {hole: 0, pod: 0.14, flap: 0.5, arm: 0.72, unfold: 1.28, panel: ARMSLOCK - PANELLATCH, lock: ARMSLOCK, show: 2.1, end: 2.5};   // the way in, in seconds from the floor opening
   const OUT = 1.15;                                           // the way out
+  const HURRY = 3.2, DEAF = 350;                              // after one tap on the way in, how many times faster it goes; after the tap that skips it, how long (ms) the panel takes no more of them: they were meant for the way in
   let cur = null;
   const others = () => { for (const m of [U.assistant, U.pass, U.ranktube, U.gift]) if (m && m.refresh) m.refresh(); };   // the Lab Assistant, the Bad Pass's hand, the rank flask's arm and the present: out of the way while it's open, and back
 
@@ -147,7 +149,7 @@ LFUI.add('station', (() => {
   function open(tab) {
     if (!can()) return false;
     const H = U.H, pg = U.$('pgHome'), list = TABS.filter(t => t.has()), still = calm();
-    let t = -1, over = false, leaving = -1, tabNow = null, bars = slide(), loop = 0, last = 0, since = 0, ready = GL().ready, paced = 0, aid = 0;
+    let t = -1, over = false, leaving = -1, tabNow = null, bars = slide(), loop = 0, last = 0, since = 0, ready = GL().ready, paced = 0, aid = 0, fast = 1, skipped = false, mute = 0;
     const R = RG().arm(), L = RG().arm(); R.aim(STOW); L.aim(Object.assign({}, STOW, {c: 'fist'})); R.aim({c: 'can'}); R.snap(); L.snap();
     const P = LFProgress.pro, suitOf = id => LFAvatar.suit(id);
     const B = {turn: HOMEBOT.geo().turn, spin: 0, skin: P.skin, worn: 0, old: undefined, front: 60, wet: 0, flash: 0, mv: null};   // (worn: how long the colour it is in has been on)
@@ -214,7 +216,7 @@ LFUI.add('station', (() => {
     function dropCard() { if (E.card && E.cardTo === 0) H.play('bgdn'); E.cardTo = -60; }   // the backdrop let down, if it's up
     const tick = k => { for (const b of items.querySelectorAll('.st-it')) b.setAttribute('aria-checked', String(Array.isArray(k) ? k.includes(b.dataset.id) : b.dataset.id === k)); };
     function pick(kind, id) {                                 // a tile tapped: kept at once, and the arms get on with it
-      if (over || leaving >= 0 || t < T.panel) return false; const b = items.querySelector(`[data-id="${id}"]`);
+      if (over || leaving >= 0 || t < T.panel && !skipped) return false; const b = items.querySelector(`[data-id="${id}"]`);
       if (b && !still) { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); }
       const of = kind === 'colour' ? 'skin' : kind === 'music' ? 'song' : kind;
       const no = msg => { H.sfx('deny'); H.buzz(20); H.toast(msg); begin('no'); return false; };
@@ -247,7 +249,7 @@ LFUI.add('station', (() => {
     const HOLD = 420, lp = {b: null, t: 0, x: 0, y: 0, on: false};
     const letGo = () => { clearTimeout(lp.t); if (lp.b) lp.b.classList.remove('hold'); lp.b = null; };
     el.addEventListener('pointerdown', e => {
-      letGo(); lp.on = false; const b = e.isPrimary && !e.button && e.target.closest('.st-it[data-kind="victory"]'); if (!b || over || leaving >= 0 || t < T.panel) return;
+      letGo(); lp.on = false; const b = e.isPrimary && !e.button && e.target.closest('.st-it[data-kind="victory"]'); if (!b || over || leaving >= 0 || t < T.panel && !skipped) return;
       Object.assign(lp, {b, x: e.clientX, y: e.clientY}); b.classList.add('hold');
       lp.t = setTimeout(() => { letGo(); if (over || leaving >= 0 || me.film || !b.isConnected) return; lp.on = true; H.noTap(); H.buzz(14); film(b.dataset.id); }, HOLD);
     });
@@ -427,6 +429,30 @@ LFUI.add('station', (() => {
     }
     const rgb6 = v => typeof v === 'string' ? rgb(v) : v;
 
+    // ---------- in a hurry ----------
+    // Tapping while it all comes in: the first tap hurries it (its sounds start further in, so that they still lock and latch with it), the next
+    // cuts to the end: the panel is there at once, and the robot and the arms with it, as soon as they can be drawn. Once the arms have locked
+    // a tap is only a tap. Before any of that a tap on the panel, as it comes up, is a pick
+    const sooner = left => fast > 1 ? {at: left / fast - left} : undefined;                                  // a sound whose point is that many seconds in, started so far in that it comes as soon as this does
+    const flips = k => { for (const a of el.getAnimations({subtree: true})) if (a.effect.getComputedTiming().endTime < 1e6) k ? a.updatePlaybackRate(k) : a.finish(); };   // the panel's own: that many times faster, or done (0)
+    function there() {                                        // where the way in ends
+      t = T.end; R.aim(restR()); L.aim(restL()); R.snap(); L.snap(); el.classList.add('on'); if (!still) { flips(0); E.ring = 1; E.jolt = 1; HOMEBOT.look([-.4875, .03, 0], .25); }
+      H.play('armsup', {at: .04 - ARMSLOCK}); if (tabNow === 'card') begin('card', look().card);
+    }
+    function tapped(e) {
+      const now = performance.now(); if (!e.isPrimary || over || me.film || e.target.closest && e.target.closest('.ov,.sh')) return;
+      if (now < mute) { mute = now + DEAF; return e.stopPropagation(); }
+      if (still || skipped || leaving >= 0 || t >= T.lock || fast === 1 && t >= T.panel && el.contains(e.target)) return; e.stopPropagation(); mute = 0;
+      if (fast === 1) {
+        fast = HURRY; H.buzz(8); for (const a of bars) a.updatePlaybackRate(HURRY); quiet(); if (t < 0) return;
+        inSnd.push(H.play('armsup', {at: (ARMSLOCK - t) / fast - ARMSLOCK})); if (t >= T.panel) { flips(fast); inSnd.push(H.play('pnup', {at: (ARMSLOCK - t) / fast - PANELLATCH})); } return;
+      }
+      skipped = true; fast = 1; mute = now + DEAF; H.buzz(20); quiet(); H.hush(canIn, .05); for (const a of bars) a.finish(); el.classList.add('on'); flips(0); if (t >= 0) there(); run();
+    }
+    const quiet = () => { for (const q of inSnd.splice(0)) H.hush(q, .05); };
+    const clicked = e => { if (performance.now() < mute) { e.stopPropagation(); e.preventDefault(); } };     // (and the click each of those taps makes)
+    addEventListener('pointerdown', tapped, true); addEventListener('click', clicked, true);
+
     // ---------- one step of it all ----------
     function aimDy() { const g = HOMEBOT.geo(), top = innerHeight - el.querySelector('.st-dr').offsetHeight, foot = g.oy + 1226 * g.s, headTop = g.oy + (g.feet[1] - 63 * g.k) * g.s, roof = 18 + (parseFloat(getComputedStyle(el).getPropertyValue('--sat')) || 0);
       const room = top - 12 - roof, need = foot - headTop, z = cl(room / need, .72, 1.03); return {zoom: z, dy: (top - 12) - (g.H / 2 + (foot - g.H / 2) * z), full: g}; }
@@ -435,15 +461,15 @@ LFUI.add('station', (() => {
       if (over) return;
       HOMEBOT.step(dt, true);
       if (t < 0) {                                            // the arm is on its way out; the floor opens once it's clear and everything is ready
-        armStep(dt); if (M.out < .1 && ready) { t = still ? T.end : 0; HOMEBOT.hold(true); if (still) { R.aim(restR()); L.aim(restL()); R.snap(); L.snap(); el.classList.add('on'); H.play('armsup', {at: .04 - ARMSLOCK}); if (tabNow === 'card') begin('card', look().card); } }
+        armStep(dt); if (skipped) M.out = M.v = 0; if (M.out < .1 && ready) { t = 0; HOMEBOT.hold(true); if (still || skipped) there(); }
         if (t < 0) return;
       }
-      const tw = t; t += dt; if (leaving >= 0) leaving += dt;
+      const tw = t; t += dt; if (leaving >= 0) leaving += dt; if (t >= T.lock) fast = 1;
       const at = (n, when, f) => { if (leaving < 0 && tw <= when && t > when && !noted[n]) { noted[n] = 1; f(); } };
       const px = GL().POD[0], py = GL().POD[1];
-      at('hole', 0, () => { inSnd.push(H.play('armsup')); H.rumble(110); E.ring = .8; }); at('pod', T.pod, () => { for (const s of [1, -1]) steam(s * px, py, 13, {a: .6}); HOMEBOT.look([-.95, .02, 0], .5); });
+      at('hole', 0, () => { inSnd.push(H.play('armsup', sooner(ARMSLOCK))); H.rumble(110); E.ring = .8; }); at('pod', T.pod, () => { for (const s of [1, -1]) steam(s * px, py, 13, {a: .6}); HOMEBOT.look([-.95, .02, 0], .5); });
       at('look', .9, () => HOMEBOT.look([.5, .08, 0], .6)); at('arm', T.arm, () => { for (const s of [1, -1]) steam(s * px, py, 9, {z: 3, r: 5, a: .5, s: .8}); });
-      at('panel', T.panel, () => { el.classList.add('on'); inSnd.push(H.play('pnup')); }); at('lock', T.lock, () => { H.rumble(60); E.jolt = 1; }); at('you', T.show - .1, () => HOMEBOT.look([-.4875, .03, 0], 1.6)); at('show', T.show, () => { if (tabNow === 'card') return begin('card', look().card); if (act) return; begin('shake'); });
+      at('panel', T.panel, () => { el.classList.add('on'); flips(fast); inSnd.push(H.play('pnup', sooner(PANELLATCH))); }); at('lock', T.lock, () => { H.rumble(60); E.jolt = 1; }); at('you', T.show - .1, () => HOMEBOT.look([-.4875, .03, 0], 1.6)); at('show', T.show, () => { if (tabNow === 'card') return begin('card', look().card); if (act) return; begin('shake'); });
       // the arms: what they should be doing, then their joints
       const w = aims(dt);
       if (!(act && act.kind === 'spray')) { const u = TAU * Math.round(B.spin / TAU); B.spin += (u - B.spin) * Math.min(1, dt * 7); if (Math.abs(u - B.spin) < .002) B.spin = 0; }   // (a turn cut short: round to you)
@@ -488,17 +514,18 @@ LFUI.add('station', (() => {
     function frame(now) {
       loop = 0; if (over || me.hand) return;
       if (covered() || me.film) { if (!document.hidden && GL().mounted) GL().rest(); last = 0; return; }   // (under a film, or out of sight: nothing is drawn)
-      const ms = last ? now - last : 16; last = now; step(Math.min(.05, ms / 1000)); if (over) return; draw(Math.min(.05, ms / 1000)); if (paced++ > 8) GL().pace(ms);
+      const ms = last ? now - last : 16; last = now; const d = Math.min(.05, ms / 1000) * fast, n = Math.ceil(d / .051) || 1, h = d / n;
+      for (let i = 0; i < n; i++) { step(h); if (over) return; if (i < n - 1 && t >= 0) air(h); } draw(h); if (paced++ > 8) GL().pace(ms);
       loop = requestAnimationFrame(frame);
     }
     const run = () => { if (!loop && !over && !me.hand) { last = 0; loop = requestAnimationFrame(frame); } };
 
     // ---------- the ways out ----------
     function tidy() {                                         // whatever happens: nothing of it left running
-      over = true; cancelAnimationFrame(loop); removeEventListener('keydown', key); removeEventListener('resize', fit); paintHush(); song(null); document.body.classList.remove('st-on'); HOMEBOT.hold(false); HOMEBOT.draw(); cur = null;
+      over = true; cancelAnimationFrame(loop); removeEventListener('keydown', key); removeEventListener('resize', fit); removeEventListener('pointerdown', tapped, true); removeEventListener('click', clicked, true); paintHush(); song(null); document.body.classList.remove('st-on'); HOMEBOT.hold(false); HOMEBOT.draw(); cur = null;
     }
     function finish() {                                       // Home again: its bars slide back in, and the arm reaches in with its can
-      tidy(); el.remove(); for (const a of bars) { a.onfinish = () => a.cancel(); a.reverse(); }
+      tidy(); el.remove(); for (const a of bars) { a.onfinish = () => a.cancel(); a.playbackRate = 1; a.reverse(); }
       M.out = M.v = 0; M.next = rnd(...SHAKE); if (GL().mounted) armDraw(); others(); setTimeout(sync, 120);
     }
     function drop() { tidy(); el.remove(); for (const a of bars) a.cancel(); GL().unmount(); M.out = M.v = M.want = 0; btn.hidden = true; others(); setTimeout(sync, 60); }   // (a match, another page, the graphics taken away: at once)
@@ -508,10 +535,10 @@ LFUI.add('station', (() => {
     }
     const fit = () => { frameTo = null; }; addEventListener('resize', fit);
 
-    const me = cur = {drop, close, run, step: dt => { for (let k = dt; k > 1e-6 && !over; k -= 1 / 60) { const h = Math.min(k, 1 / 60); step(h); if (!over && t >= 0) { last = h; const s = k - h > 1e-6; if (s) air(h); } } if (!over) draw(0); },
-      pick, show, hand: held, state: () => ({t, leaving, tab: tabNow, act: act && act.kind, age: act && act.a, move: B.mv && B.mv.id, skin: B.skin, painting: B.old !== undefined, front: B.front, puffs: fx.length, song: E.song, card: E.card, cardZ: E.cardZ, can: C.to, up: E.up, rise: E.rise, zoom, dy, wrist: [R.w, L.w], spin: B.spin, nozzle: act && act.to && can0 ? {at: can0.nozzle, dir: can0.dir, to: act.to} : null})};
+    const me = cur = {drop, close, run, step: dt => { for (let k = dt * fast; k > 1e-6 && !over; k -= 1 / 60) { const h = Math.min(k, 1 / 60); step(h); if (!over && t >= 0) { last = h; const s = k - h > 1e-6; if (s) air(h); } } if (!over) draw(0); },
+      pick, show, hand: held, state: () => ({t, leaving, fast, skipped, on: el.classList.contains('on'), tab: tabNow, act: act && act.kind, age: act && act.a, move: B.mv && B.mv.id, skin: B.skin, painting: B.old !== undefined, front: B.front, puffs: fx.length, song: E.song, card: E.card, cardZ: E.cardZ, can: C.to, up: E.up, rise: E.rise, zoom, dy, wrist: [R.w, L.w], spin: B.spin, nozzle: act && act.to && can0 ? {at: can0.nozzle, dir: can0.dir, to: act.to} : null})};
     document.body.classList.add('st-on'); others();
-    H.unlock(); H.play('canin', {own: true}); H.buzz(12); M.want = 0; M.pressTo = 0; btn.disabled = true; HOMEBOT.look([.42, .02, 0], 1.1);
+    H.unlock(); const canIn = H.play('canin', {own: true}); H.buzz(12); M.want = 0; M.pressTo = 0; btn.disabled = true; HOMEBOT.look([.42, .02, 0], 1.1);
     const news = list.find(x => K.fresh(kindOf[x.id]));          // (something new: it opens there)
     show(tab && list.some(x => x.id === tab) ? tab : (news || list[0]).id, true);
     if (!ready) { const t0 = performance.now(); GL().prepare().then(ok => { if (over) return; if (!ok) return drop(); ready = true; bots(); run(); }); setTimeout(() => { if (!ready && !over && performance.now() - t0 > 7900) drop(); }, 8000); }

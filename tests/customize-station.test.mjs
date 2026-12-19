@@ -285,6 +285,28 @@ const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math
   await E(p, () => LFUI.station.close()); check('and simply gone', await until(p, () => !LFUI.station.busy, null, 1500));
   check('no errors', t.errors.length === 0, t.errors); await t.context.close();
 }
+// ---------- 10b. in a hurry: tapping on the way in ----------
+{
+  const t = await open(), p = t.page, air = () => p.touchscreen.tap(195, 330), clock = f => E(p, f);
+  const way = async taps => { const t0 = Date.now(); await tap(p, '#stArm'); for (let i = 0; i < taps; i++) { await sleep(130); await air(); } if (taps > 1) await sleep(80); const a = await st(p); await until(p, () => LFUI.station.state().t >= 1.88, null, 8000); return { a, ms: Date.now() - t0 }; };
+  const home = async () => { await E(p, () => LFUI.station.close()); await until(p, () => !LFUI.station.busy && LFUI.station.state().out > .97 && +getComputedStyle(document.querySelector('#nav')).opacity > .98, null, 9000); await sleep(400); };
+  const slow = await way(0); await home(); const quick = await way(1);
+  check('one tap on the way in hurries it', quick.a.fast > 2 && !quick.a.skipped && quick.ms < slow.ms * .72, { slow: slow.ms, quick: quick.ms });
+  check('...and it gets where it always does, at its own speed again', await until(p, () => { const s = LFUI.station.state(); return s.t > 2.6 && s.fast === 1 && s.up > .98 && Math.abs(s.rise) < .5; }) && await until(p, () => getComputedStyle(document.querySelector('.st-dr')).transform === 'none', null, 2000), await st(p));
+  const rest = (await st(p)).zoom; await home(); const was = await clock(() => LFProgress.pro.skin);
+  await E(p, () => { SFX.length = 0; }); const cut = await way(2); await shot(p, '10-skip');
+  check('the next tap cuts straight to the panel, up and still, with the arms and the robot in their places', cut.a.skipped && cut.a.on && cut.a.t >= 2.1 && Math.abs(cut.a.rise) < .5 && cut.a.up > .98 && Math.abs(cut.a.zoom - rest) < .02 && cut.ms < slow.ms * .6 && await clock(() => getComputedStyle(document.querySelector('.st-dr')).transform === 'none' && +getComputedStyle(document.querySelector('#nav')).opacity < .02), { cut, rest });
+  await tap(p, '.st-it[data-id="red"]'); await sleep(60); check('one tap too many picks nothing', await clock(() => LFProgress.pro.skin) === was);
+  await sleep(450); await tap(p, '.st-it[data-id="red"]'); await sleep(60); check('...but the next one, a moment later, does', await clock(() => LFProgress.pro.skin) === 'red');
+  await until(p, () => !LFUI.station.state().act); await tap(p, '#station [data-done]'); check('and Done goes back to Home as ever', await until(p, () => !LFUI.station.busy && !document.querySelector('#station') && +getComputedStyle(document.querySelector('#nav')).opacity > .98 && !document.body.classList.contains('st-on'), null, 5000));
+  check('no errors', t.errors.length === 0, t.errors); await t.context.close();
+
+  // the first time, before it can all be drawn: the panel is there all the same, and the arms follow
+  const u = await open({ ready: false }), q = u.page; await E(q, () => LFUI.station.ready(false)); await until(q, () => LFUI.station.state().out > .97);
+  await E(q, () => { const G = LFUI.stationGL, f = G.prepare; G.prepare = () => new Promise(r => setTimeout(r, 1500)).then(() => f.call(G)); }); await tap(q, '#stArm'); await sleep(100); await q.touchscreen.tap(195, 330); await sleep(100); await q.touchscreen.tap(195, 330); await sleep(60); const w = await st(q);
+  check('skipped before the arms can be drawn: the panel is there at once', w.on && w.skipped && w.t < 0, w);
+  check('...and the arms as soon as they can be', await until(q, () => { const s = LFUI.station.state(); return s.t >= 2.5 && s.up > .98 && Math.abs(s.rise) < .5; }, null, 15000) && u.errors.length === 0, [await st(q), u.errors]); await u.context.close();
+}
 // ---------- 11. a phone that can't draw it ----------
 {
   const t = await open({ noGL: true, auto: true }), p = t.page; await sleep(2500);
