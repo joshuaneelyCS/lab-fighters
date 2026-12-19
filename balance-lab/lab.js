@@ -161,10 +161,18 @@
         <div class="acts"><button class="b s" type="button" data-do="tolive">What players have</button><button class="b s" type="button" data-do="todef">Built-in values</button></div></div>
       <div class="cols"><span></span><span></span><span>Testing</span><span>Players</span><span></span></div>
       ${by.filter(([g]) => g !== 'level').map(([g, l]) => `<h3>${B.GROUPS[g]}</h3>${l.map(s => row(id, s)).join('')}`).join('')}
-      ${c ? '<div id="lvls"></div>' : ''}${by.filter(([g]) => g === 'level').map(([g, l]) => `<h3>${B.GROUPS[g]}</h3>${l.map(s => row(id, s)).join('')}`).join('')}`;
+      ${c ? '<div id="lvls"></div>' : '<h3>Cooldowns this makes</h3><div id="cools"></div>'}${by.filter(([g]) => g === 'level').map(([g, l]) => `<h3>${B.GROUPS[g]}</h3>${l.map(s => row(id, s)).join('')}`).join('')}`;
     page.querySelectorAll('.row').forEach(mark); levels();
   }
+  function cools() {                   // the Match page: every card's cooldown in seconds, at the start and once the late ones are on
+    const box = $('cools'); if (!box) return;
+    const of = (cfg, id) => { const m = cfg.match, s = cfg.cards[id].cd; return [s * m.cdEarly, s * (m.lateOn ? m.cdLate : m.cdEarly)].map(x => Math.round(x * 100) / 100); };
+    const when = m => !m.lateOn ? 'Late: off' : m.late >= m.clock ? 'Late: all match' : `After ${num(m.clock - m.late)} s`;
+    box.innerHTML = `<table><thead><tr><th></th><th>At the start</th><th>${when(S.cfg.match)}</th><th>Players</th></tr></thead><tbody>${B.CONSTRUCTS.filter(c => S.cfg.cards[c.id].on).map(c => { const a = of(S.cfg, c.id), b = of(LIVE, c.id);
+      return `<tr><td>${esc(c.name)}</td><td class="${a[0] !== b[0] ? 'hi' : 'z'}">${num(a[0])} s</td><td class="${a[1] !== b[1] ? 'hi' : 'z'}">${num(a[1])} s</td><td class="a">${num(b[0])} → ${num(b[1])}</td></tr>`; }).join('')}</tbody></table>`;
+  }
   function levels() {                  // what the growing numbers come to at a level, and what the level between two things does
+    cools();
     const box = $('lvls'); if (!box) return;
     const id = S.sel, a = B.at(S.cfg, id, S.lv), b = B.at(LIVE, id, S.lv), g = B.gaps(S.cfg, id, S.lv), G = [-3, -1, 0, 1, 2, 5, 9];
     if (!box.firstChild) box.innerHTML = `<div class="lvl"><h3>At level <output id="lvN"></output></h3><input id="lvS" type="range" min="1" max="30" step="1" value="${S.lv}" aria-label="Level"></div><div id="lvT"></div>`;

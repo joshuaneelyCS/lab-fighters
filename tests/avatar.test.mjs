@@ -77,7 +77,7 @@ async function change(page, box, ms) {
 const results = (page, o) => page.evaluate(o => {
   if (o.cele) LFProgress.setCele(o.cele);
   const q = LFProgress.pro, n = LFLabs.of(q.rp).n, opp = Object.assign(LFMatchmaking.makeOpponent(LFProgress.findRequest()), o.oppCele ? { cele: o.oppCele } : {});
-  const d = o.result === 'win' ? 30 : o.result === 'loss' ? -15 : 0, c = o.result === 'win' ? 30 : o.result === 'loss' ? 10 : 15;
+  const d = o.result === 'win' ? 30 : o.result === 'loss' ? -30 : 0, c = o.result === 'win' ? 30 : o.result === 'loss' ? 10 : 15;
   LFUI.results.show({ id: 'test', t: Date.now(), result: o.result, abandoned: !!o.abandoned, opp,
     rp: { before: q.rp, after: q.rp + d, delta: d }, coins: { earned: c, promo: 0, after: q.coins + c }, promoted: [], reached: [], lab: { before: n, after: n } });
 }, o);

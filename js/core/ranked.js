@@ -13,7 +13,7 @@ window.LFRanked = (() => {
   function settle(pro, id, result, o = {}) {
     if (pro.settled.includes(id)) return pro.last && pro.last.id === id ? pro.last : null;   // never paid out twice
     const live = pro.live && pro.live.id === id ? pro.live : null, opp = live ? live.opp : o.opp ? slim(o.opp) : null;
-    const S = pro.stats, r = LFRating.change(result, {rp: pro.rp, labMax: pro.labMax, matches: S.matches});
+    const S = pro.stats, r = LFRating.change(result, {rp: pro.rp, labMax: pro.labMax});
     const coins = LFLevel.credits(LFRating.coins(result), pro.xp), coins0 = pro.coins, best0 = pro.best, lab0 = LFLabs.of(pro.rp).n, labMax0 = pro.labMax;
     pro.rp = r.after; pro.best = Math.max(pro.best, pro.rp); pro.coins += coins;
     S.matches++;
@@ -23,7 +23,7 @@ window.LFRanked = (() => {
     const pass = window.LFPass ? LFPass.earn(pro, o.abandoned ? 0 : r.delta) : null;   // what it put in your flask goes into the Bad Pass too
     const reached = LFMilestones.all().filter(m => m.kind === 'step' && m.rp > best0 && m.rp <= pro.best).map(m => m.id);
     const rec = {id, t: Date.now(), result, abandoned: !!o.abandoned, opp,
-      rp: {before: r.before, after: r.after, delta: r.delta, base: r.base, floor: r.floor, beginner: r.beginner, floored: r.floored},
+      rp: {before: r.before, after: r.after, delta: r.delta, base: r.base, floor: r.floor, floored: r.floored},
       coins: {earned: coins, promo: promoCoins, before: coins0, after: pro.coins}, lab: {before: lab0, after: LFLabs.of(pro.rp).n}, promoted, reached, pass};
     pro.history.unshift({id, t: rec.t, res: result, opp: opp ? opp.name : 'Opponent', oppRp: opp ? opp.rp : 0, ai: opp ? opp.ai : true, rp: pro.rp, d: r.delta, coins: coins + promoCoins, ab: rec.abandoned || undefined});
     pro.history = pro.history.slice(0, LF_CONFIG.save.history);

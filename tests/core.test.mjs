@@ -15,14 +15,14 @@ const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m}: got $
 eq([0, 299, 300, 699, 700, 1199, 1200, 1799, 1800, 5000].map(r => LFLabs.of(r).n), [1, 1, 2, 2, 3, 3, 4, 4, 5, 9], 'lab of RP');
 eq(LFLabs.progress(150).k, 0.5, 'progress in lab 1');
 // rating
-const ch = (res, rp, labMax, matches) => LFRating.change(res, {rp, labMax, matches});
-eq(ch('win', 0, 1, 0).after, 30, 'win +30');
-eq(ch('loss', 100, 1, 0).delta, -5, 'beginner loss -5');
-eq(ch('loss', 100, 1, 5).delta, -15, 'loss -15 after 5 matches');
-eq(ch('loss', 10, 1, 9).after, 0, 'never below 0');
-eq(ch('draw', 120, 1, 9).delta, 0, 'draw 0');
-eq(ch('loss', 305, 2, 9).after, 300, 'lab 2 floor');
-ok(ch('loss', 305, 2, 9).floored, 'floored flag');
+const ch = (res, rp, labMax) => LFRating.change(res, {rp, labMax});
+eq(ch('win', 0, 1).after, 30, 'win +30');
+eq(ch('loss', 100, 1).delta, -ch('win', 100, 1).delta, 'a loss takes what a win gives');
+eq(ch('loss', 100, 1).delta, -30, 'loss -30');
+eq(ch('loss', 10, 1).after, 0, 'never below 0');
+eq(ch('draw', 120, 1).delta, 0, 'draw 0');
+eq(ch('loss', 305, 2).after, 300, 'lab 2 floor');
+ok(ch('loss', 305, 2).floored, 'floored flag');
 eq(['win', 'loss', 'draw'].map(LFRating.coins), [30, 10, 15], 'coins per result');
 
 // save round trip
@@ -48,7 +48,7 @@ let id = LFRanked.begin(P, {name: 'X', rp: 300});
 LFRanked.settle(P, id, 'loss');
 eq([P.rp, P.stats.streak, P.stats.losses], [300, 0, 1], 'loss at the lab 2 floor');
 // abandoned: live match settled as a loss
-id = LFRanked.begin(P, {name: 'Y', rp: 320}); P.rp = 330; P.best = 330;
+id = LFRanked.begin(P, {name: 'Y', rp: 320}); P.rp = 345; P.best = 345;
 const ab = LFRanked.settle(P, P.live.id, 'loss', {abandoned: true});
 eq([ab.abandoned, P.live, P.rp], [true, null, 315], 'abandoned counts as a loss');
 // no promotion repeat after dropping and climbing back (floor prevents the drop anyway)
