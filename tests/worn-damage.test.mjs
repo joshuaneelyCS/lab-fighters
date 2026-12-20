@@ -95,6 +95,7 @@ if (want(3)) {
     o.crawlerEmpty = hurtB((G, w) => { free(); LF.crawl('p', 110, H * 0.6); if (w) G.crawlers[0].hp = 1; LF.step(9); });
     o.crawlerVolt = hurtB((G, w) => { free(); LF.crawl('p', 110, H * 0.6); const c = G.crawlers[0]; c.volt = { r: 60, dmg: 40, from: 'p' }; c.vt = G.t; if (w) c.hp = 1; LF.step(9); });
     o.bear = hurtB((G, w) => { const b = put('p', 'bear', 110, H * 0.6); if (w) b.hp = 1; LF.send('p', 0, -1); LF.step(12); });
+    LF.CARDS.frog.spring = true;   // (off since 2026-12-20: its smash is only a switch in the balance now)
     o.frog = both(w => { const G = again(), q = put('b', 'wall', 200, H * 0.45); LF.step(1.2); q.hp = q.max = 1000; const f = put('p', 'frog', 200, H * 0.65); LF.step(0.6); if (w) f.hp = 1; LF.lick('p', 0, -1, f); LF.step(3); return 1000 - q.hp; });
     o.laser = hurtB((G, w) => { const c = put('p', 'battery', 110, H * 0.7); free(); LF.laser('p', 130, H * 0.66); const l = G.lasers[0]; if (w) { l.hp = 1; c.hp = 1; } LF.aim('p', 0, -1); LF.step(14); });
     o.shock = hurtB((G, w) => { const c = put('b', 'battery', 110, H * 0.12); if (w) c.hp = 1; G.puds.push({ id: 900, own: 'p', x: 110, y: LF.C.base + 24, r: 30, t: 0, seed: 1, ion: true }); LF.discharge(c); });
@@ -106,7 +107,7 @@ if (want(3)) {
     o.handWorn = hurtB((G, w) => { put('p', 'hand', 110, H * 0.6); LF.step(1); free(); LF.shoot('p', 110, H * 0.8); const d = G.shots[0]; if (d.hp == null) d.hp = d.dmg; if (w) d.hp = 1; LF.step(5); });
     return o;
   });
-  const N = { bomb: 'a Bouncy Bomb at a player', bombWall: 'a Bouncy Bomb on a wall', crawlerFull: 'a full Acid Crawler', crawlerEmpty: 'an empty Acid Crawler', crawlerVolt: 'a charged Acid Crawler', bear: 'a Water Bear', frog: 'a Croaker\'s smash', laser: 'a Laser Cannon (and its battery)', shock: 'a battery\'s shock', cellBlow: 'a battery that explodes', puff: 'a Hazard Puff\'s blast', puffEnd: 'a Hazard Puff at a player', hand: 'what a worn Rubber Hand throws', handWorn: 'a worn star a Rubber Hand throws' };
+  const N = { bomb: 'a Bouncy Bomb at a player', bombWall: 'a Bouncy Bomb on a wall', crawlerFull: 'a full Acid Crawler', crawlerEmpty: 'an empty Acid Crawler', crawlerVolt: 'a charged Acid Crawler', bear: 'a Water Bear', frog: 'a Croaker\'s smash, switched on', laser: 'a Laser Cannon (and its battery)', shock: 'a battery\'s shock', cellBlow: 'a battery that explodes', puff: 'a Hazard Puff\'s blast', puffEnd: 'a Hazard Puff at a player', hand: 'what a worn Rubber Hand throws', handWorn: 'a worn star a Rubber Hand throws' };
   for (const k of Object.keys(N)) check(`${N[k]}: the same hurt as whole`, same(r[k]), r[k]);
 }
 check('no page errors', t.errors.length === 0, t.errors.join(' | '));
