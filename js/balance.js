@@ -266,6 +266,7 @@
       st('react', 'cutR', 'Half a cut\u2019s width', 8, 2, 60, 0.5, 'units'),
       st('react', 'scar', 'Where a wall stood stays bare', 15, 0, 60, 0.5, 's', 'it creeps back in from the edges, slowly'),
       st('react', 'acid', 'Acid on the mushroom', 60, 0, 1000, 1, 'health/s'),
+      onoff('react', 'inAcid', 'Can be planted in acid', false, 'off: nothing comes up there, and the card isn\u2019t spent'),
       st('react', 'graze', 'A crawler fills up on it', 0.3, 0, 20, 0.05, '% a cell', '', {pct: true}),
       st('react', 'grazeR', 'Half a crawler\u2019s trail through it', 12, 0, 60, 0.5, 'units'),
       st('react', 'blast', 'A bomb burns a hole in it', 24, 0, 200, 1, 'units', 'fire destroys it'),
@@ -297,6 +298,7 @@
       st('react', 'douse', 'Water puts fire out', 3, 1, 20, 0.1, '×', 'faster'),
       st('react', 'spark', 'A blast this near sets it alight', 22, 0, 200, 1, 'units'),
       st('react', 'acid', 'Acid damage', 8, 0, 100, 0.5, '% a second', 'of its health', {pct: true}),
+      onoff('react', 'inAcid', 'Can be planted in acid', false, 'off: nothing comes up there, and the card isn\u2019t spent'),
       st('react', 'laserK', 'Laser damage taken', 1, 0, 5, 0.05, '×', 'on top of what a laser does to structures'),
       st('react', 'regrow', 'What a crawler ate grows back', 4, 0, 100, 0.5, '% a second', 'of its health, once the crawler is gone, at any age', {pct: true})]},
     // The bag of puffs: lobbed over walls, so the player's damage is kept below a star's, and it has to stand near the middle to reach them
