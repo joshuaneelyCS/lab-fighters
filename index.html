@@ -4272,12 +4272,12 @@ function mycSplit(holes, dead) {          // it was cut, eaten or built over: ea
   }
 }
 function fungusStep(dt, live) {
-  const g = G.myc; if (!g) return;
+  for (const q of G.flares) q.t += dt;
+  if (G.flares.length) G.flares = G.flares.filter(q => q.t < q.T);
+  const g = G.myc; if (!g) { if (G.mfires.length) G.mfires = []; return; }
   if (G.husks.length) G.husks = G.husks.filter(m => G.t - m.husk < 0.8);
   for (const m of G.fungi) { m.t += dt; m.look += (m.size * (m.hub ? 0.62 : 1) - m.look) * Math.min(1, dt * 2.5); }   // (look: the size it is drawn at. The ones that came up later stay smaller)
   diesStep(dt);
-  for (const q of G.flares) q.t += dt;
-  if (G.flares.length) G.flares = G.flares.filter(q => q.t < q.T);
   if (!live) return;
   mycRace(dt);
   G.mycT = (G.mycT || 0) + dt; if (G.mycT < MYCT - 1e-6) return;
@@ -7541,9 +7541,12 @@ function mycOut() {                // host: the rows of the mycelium that have c
   return out;
 }
 function mycFrom(g, Hs) {          // guest: the host's mushrooms and their mycelium, seen from this end (their far row is your near one)
-  if (!Array.isArray(g.my)) { if (G.myc) { G.myc = null; G.fungi = []; } return; }
+  if (arr(g.ev).some(e => Array.isArray(e) && e[1] === 'Mf')) G.burnT = G.t;
+  const was = G.myc && G.t - G.burnT < 2.5 ? G.myc.own.slice() : null, flames = now => { const out = []; for (let i = 0; i < LFMyc.N; i++) if (was[i] && !(now && now[i])) out.push(i); if (out.length) fxMycFire(out); };   // (fire has been through what this phone still had: a slow connection. It goes up in flames here too)
+  if (!Array.isArray(g.my)) { if (G.myc) { if (was) flames(null); G.myc = null; G.fungi = []; } return; }
   if (!G.myc) G.myc = LFMyc.make(C.W, H, 1);
   for (let i = 0; i + 1 < Math.min(g.my.length, 60); i += 2) LFMyc.unrow(G.myc, LFMyc.NY - 1 - (num(g.my[i], -1) | 0), g.my[i + 1], true);
+  if (was) flames(G.myc.own);
   const old = new Map(G.fungi.map(m => [m.id, m])), next = [];
   for (const q of arr(g.fu).slice(0, 14)) {
     if (!Array.isArray(q)) continue;

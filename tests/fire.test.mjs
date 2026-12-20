@@ -270,12 +270,20 @@ if (want(6)) {
     // the guest's fungus, lit by the host: it burns on both phones
     await E(host.page, () => { LF.G.bags = []; LF.G.hands = []; LF.G.puds = []; }); await E(guest.page, () => { TP.free(); LF.fungus('p', 200, LF.H * 0.72); }); await sleep(900);
     await E(host.page, () => { LF.manual(true); for (let i = 0; i < 20; i++) LF.step(1); LF.G.p.hp = LF.G.b.hp = 250; LF.G.clock = 100; LF.manual(false); LF.net.dirty = true; }); await sleep(3500);
+    await E(guest.page, () => { window.__f = 0; const f = () => { window.__f = Math.max(window.__f, LF.G.flares.length); window.__raf = requestAnimationFrame(f); }; f(); });
     const mine = await E(guest.page, () => cells(1)), h0 = await E(host.page, () => cells(2));
     await E(host.page, () => { const m = LF.G.fungi[0]; LF.mycFire([[m.x + 40, m.y + 40]], 30, { id: 900, own: 'p', lv: 1, dps: 6 }); window.__t = LF.G.t; });
-    let seen = 0; for (let i = 0; i < 12; i++) { await sleep(90); seen = Math.max(seen, await E(guest.page, () => LF.G.flares.length)); }
-    await sleep(900); const g1 = await E(guest.page, () => ({ n: cells(1), lit: LF.G.fungi.some(m => m.flame) })), h1 = await E(host.page, () => ({ n: cells(2), lit: LF.G.fungi.some(m => m.flame), log: LF.G.log.filter(e => /mycfire|mycburnt/.test(e.type)).length }));
+    await sleep(2200); const seen = await E(guest.page, () => { cancelAnimationFrame(window.__raf); return window.__f; });
+    const g1 = await E(guest.page, () => ({ n: cells(1), lit: LF.G.fungi.some(m => m.flame) })), h1 = await E(host.page, () => ({ n: cells(2), lit: LF.G.fungi.some(m => m.flame), log: LF.G.log.filter(e => /mycfire|mycburnt/.test(e.type)).length }));
     check('fire races through the guest\'s mycelium on both phones', h0 > 150 && mine > h0 * 0.8 && seen > 5 && h1.n < h0 * 0.1 && g1.n < h0 * 0.12 && h1.lit && g1.lit, { h0, mine, seen, h1, g1 });
     await sleep(7000); const e1 = await Promise.all([host, guest].map(p => E(p.page, () => LF.G.fungi.length))); check('...and the mushroom burns down on both', e1.join() === '0,0', e1);
+    // a slow connection: all of it has burnt before the guest's phone hears of it. It goes up in flames there all the same
+    await E(guest.page, () => { TP.free(); LF.fungus('p', 200, LF.H * 0.72); }); await sleep(900);
+    await E(host.page, () => { LF.manual(true); for (let i = 0; i < 12; i++) LF.step(1); LF.G.p.hp = LF.G.b.hp = 250; LF.G.clock = 100; LF.manual(false); LF.net.dirty = true; }); await sleep(3500);
+    await E(guest.page, () => { window.__f = 0; const f = () => { window.__f = Math.max(window.__f, LF.G.flares.length); window.__raf = requestAnimationFrame(f); }; f(); });
+    await E(host.page, () => { const m = LF.G.fungi[0]; LF.manual(true); LF.mycFire([[m.x + 20, m.y + 20]], 30, { id: 902, own: 'p', lv: 1, dps: 0.5 }); LF.step(0.9); LF.manual(false); LF.net.dirty = true; }); await sleep(1500);
+    const slow = await E(guest.page, () => { cancelAnimationFrame(window.__raf); return { most: window.__f, left: cells(1) }; }); check('...and on a slow connection, with all of it burnt before the guest hears of it, the guest still sees the flames', slow.most > 15 && slow.left < 60, slow);
+    await sleep(5000);
     // a battery explodes on both
     await E(guest.page, () => { TP.put('p', 'battery', 200, LF.H * 0.75); }); await sleep(900);
     await E(host.page, () => LF.ignite(LF.targets().find(q => q.k === 'battery'), { id: 901, own: 'p', lv: 1, dps: 6 })); await sleep(2000);
