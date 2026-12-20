@@ -960,7 +960,7 @@ window.LOAD = (() => {
     mark(v) { want = Math.max(want, v * base / 0.63); moved(); },
     hold(p) { p = Promise.race([p, late(6000)]); holds.push(p); return p; },   // never held past 6 s
     title(p) { calm = api.hold(p); },   // the title is being sprayed on: the screen stays for it,
-    get calm() { return calm; },        // and what would hold the page up for long waits till it is done (the 3D arena's shaders: the phone builds them meanwhile)
+    get calm() { return LFIntro.on ? Promise.resolve() : calm; },   // and what would hold the page up for long waits till it is done (the 3D arena's shaders: the phone builds them meanwhile). Not while the clip plays: that goes on by itself, and so does its end
     wait(p, ms) {                 // the first start on a phone: the newest game is on its way (p; js/app/native.js). The bar takes its time, and goes on when it's here, or after ms. Resolves whether it came in time
       const r = Promise.race([p.then(() => !gone, () => false), wait(ms).then(() => false)]);
       holds.push(r); return r;
@@ -15286,7 +15286,10 @@ function getReady() {
   if (A3YES) L.push(['room', 6, arenaFirst, 8000]);
   if (!match) L.push(['tabs', 1, pages, 8000]);
   if (!match && done && GL && GL.possible && !navigator.webdriver) L.push(['arm', 1, () => GL.prepareArm()]);
-  if (A3YES) L.push(['shaders', 4, () => window.LFArena3D && A3.on ? LFArena3D.warming : 0, () => Math.max(1500, 14000 - performance.now())]);   // (a fresh install builds about a hundred of them, once: what isn't done 14 s after the tap goes on gently behind the menus)
+  // a fresh install builds about a hundred of them, once, and is given till 14 s after the tap; after that the phone has them, and a start never
+  // waits longer for them than the title takes (8 s). What isn't done by then goes on gently behind the menus. 'lf.warm': this phone has had them all
+  const HAD = 'lf.warm'; let had = false; try { had = !!localStorage.getItem(HAD); } catch (err) {}
+  if (A3YES) L.push(['shaders', 4, () => window.LFArena3D && A3.on ? LFArena3D.warming.then(() => { try { if (LFArena3D.info().warmed) localStorage.setItem(HAD, '1'); } catch (err) {} }) : 0, () => Math.max(had ? 300 : 1500, (had ? 8000 : 14000) - performance.now())]);
   return L;
 }
 const decoded = src => { const i = new Image(); i.src = src; return (i.decode ? i.decode() : Promise.resolve()).then(() => i, () => null); };

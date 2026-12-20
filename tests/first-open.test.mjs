@@ -95,6 +95,12 @@ const gone = page => page.waitForFunction(() => window.LF && window.LFUI && !doc
   await page.evaluate(() => document.querySelector('.nv[data-go="sandbox"]').click()); await page.waitForTimeout(1500);
   const sb = await page.evaluate(() => ({ progs: PROGS, scr: LF.scr, nap: LF.nap.on }));
   check('the Sandbox opens without building a single shader', sb.scr === 'arena' && !sb.nap && sb.progs === n, { before: n, after: sb.progs });
+  // opened again: the phone has had every shader, so nothing but the title is waited for
+  check('the phone remembers it has had every shader', await page.evaluate(() => localStorage.getItem('lf.warm') === '1'));
+  await page.evaluate(() => sessionStorage.removeItem('lf.intro')); await page.reload({ waitUntil: 'commit' });
+  await page.waitForFunction(() => window.LOAD && !LOAD.done, null, { timeout: 20000 }); check('opened again: the loading screen goes', await gone(page));
+  const ev = await page.evaluate(() => JSON.parse(localStorage.getItem('lf.load.log'))[0].ev), ms = k => ev.find(e => e[1] === k)[0];
+  check('...as soon as the title is done: what there is to get ready is never waited for past 8 s', ms('shaders') < 8600 && ms('up') < 11500, ev);
   check('no errors', errors.length === 0, errors);
   await context.close();
 }
