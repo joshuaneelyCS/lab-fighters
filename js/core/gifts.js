@@ -29,6 +29,8 @@ window.LFGifts = (() => {
     return o;
   }
   const empty = g => !Object.keys(clean(g)).length;
+  // does it hold something this copy of the game hasn't heard of? (a construct made since: taken now, it would be thrown away)
+  const newer = g => { const c = clean(g), n = v => Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : 0; return ['skins', 'songs', 'cards', 'cases'].some(k => n((g || {})[k]) > n(c[k])); };
   const had = id => LFProgress.pro.gifts.includes(id);
   // into your save, once, and saved: what it gave you that you didn't have ({new constructs, cases to open, ...}). null: it was in already
   function apply(id, g) {
@@ -55,5 +57,5 @@ window.LFGifts = (() => {
     P.save();
     return out;
   }
-  return {clean, empty, apply, had, isId, skins, songs, cards, cases};
+  return {clean, empty, newer, apply, had, isId, skins, songs, cards, cases};
 })();

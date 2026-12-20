@@ -70,6 +70,7 @@ import { makeRoom, applyLighting, EYE } from './room.mjs';
 import { makeShowroom } from './showroom.mjs';
 import { casesStage, backdrop } from './cases/index.mjs';
 import { kitStage } from './kit.mjs';
+import { picsStay, painted, repaint } from './lost.mjs';
 
 // The window's light and its sunny patches (LIT, lit), the colour after toning (POP) and the battle camera (aimCamera) live in
 // look.mjs, shared with the arena editor so both see an arena alike.
@@ -77,7 +78,7 @@ const RIG_UNIT = new Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0,
 const RIG_UNIT_INV = RIG_UNIT.clone().invert();
 const TIME = { value: 0 };             // seconds, for what twinkles (the salt star's glints)
 
-let R = null, env = null, err = null, ready = false;
+let R = null, env = null, err = null, ready = false, back = true, lostN = 0;   // back: false once the phone has taken its graphics and given them back, until they are made again (restore)
 const scene = new Scene(), eye = new Camera();
 eye.matrixAutoUpdate = false; eye.matrixWorldAutoUpdate = false;
 const tpl = {};                       // name: {root, rig}
@@ -96,6 +97,10 @@ function texFor(cv, old) {            // a canvas as a texture, made again only 
   return t;
 }
 
+function surround() {                 // soft reflections of a bright room, for the painted models
+  const g = new PMREMGenerator(R); env = g.fromScene(new RoomEnvironment(), 0.04).texture; g.dispose();
+  scene.environment = env; if (pScene) pScene.environment = env;
+}
 function build() {
   // the floor: only its depth (the game draws its picture in 2D on the canvas under this one, so it never goes up to the GPU), hiding what is under it; over it,
   // the shadows things cast on it. The canvas is clear everywhere else, so the floor shows through
@@ -119,10 +124,13 @@ function build() {
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.near = 100; sun.shadow.camera.far = 3000;
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6; sun.shadow.radius = 2.5;
+  {                                   // its shadow map made here, as three.js makes one but for its colour, which nothing reads: a byte a pixel, not four (12 MB less)
+    const n = sun.shadow.mapSize.x, d = new DepthTexture(n, n, UnsignedIntType); d.format = DepthFormat; d.compareFunction = LessEqualCompare; d.minFilter = d.magFilter = LinearFilter;
+    sun.shadow.map = new WebGLRenderTarget(n, n, { format: RedFormat, depthTexture: d });
+  }
   scene.add(sun, sun.target);
   LIT.mask.value = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); LIT.mask.value.needsUpdate = true;   // no sunny patches until the map comes
-  env = new PMREMGenerator(R).fromScene(new RoomEnvironment(), 0.04).texture;   // soft reflections of a bright room, for the painted models
-  scene.environment = env; scene.environmentIntensity = 0.85;   // and brighter reflections: glossy things shine
+  surround(); scene.environmentIntensity = 0.85;   // and brighter reflections: glossy things shine
   FX = makeFx(R, scene, eye, LIT.lamp, TIME);   // the light effects: beams, lightning, liquids, a battery's charge, the particles
   MYC = makeMycelium(R, scene, TIME);           // a Foxfire Fungus's mycelium over the floor
   clubBuild();
@@ -142,9 +150,10 @@ async function start(canvas, models) {
     R.setPixelRatio(1); R.outputColorSpace = SRGBColorSpace; R.toneMapping = NeutralToneMapping; R.toneMappingExposure = 1.1;   // a touch brighter; the models' highlights roll off instead of burning white (the floor is left exactly as drawn)
     R.shadowMap.enabled = true; R.shadowMap.type = PCFShadowMap;
     R.setClearColor(0x000000, 0);
+    canvas.addEventListener('webglcontextrestored', () => { lostN++; back = false; });   // (three.js is ready again by now: the game says when the rest may be, restore())
     build();
     rigs = { crawler: models.crawlerRig };
-    const loader = new GLTFLoader();
+    const loader = picsStay(new GLTFLoader());
     await Promise.all(Object.entries(models).filter(([k, v]) => typeof v === 'string').map(([name, data]) =>
       loader.parseAsync(b64(data), '').then(g => { tpl[name] = prepare(name, g.scene); })).concat(models.tree ? loadTree(models.tree) : []));
     ready = true;
@@ -155,7 +164,7 @@ async function start(canvas, models) {
 async function add(name, data) {     // a model that comes later, on its own (the Sandbox's test dummy: js/arena-dummy.js), once the arena has started
   if (tpl[name]) return true;
   if (!R) return false;
-  const g = await new GLTFLoader().parseAsync(b64(data), '');
+  const g = await picsStay(new GLTFLoader()).parseAsync(b64(data), '');
   if (!tpl[name]) { tpl[name] = prepare(name, g.scene); if (ready) warmOne(name); }
   return true;
 }
@@ -411,6 +420,23 @@ function pixelPass(Is) {
   if (performance.now() - lastDraw > 300) { onePixel(Is); return Promise.resolve(); }
   return new Promise(ok => { let done = false; const go = () => { if (done) return; done = true; onePixel(Is); ok(); }; pend.push(go); setTimeout(go, 300); });
 }
+// The phone took the page's graphics and gave them back (lost.mjs): everything made on them made again, before the next picture is drawn.
+// o: {pics, wear}: the robots' sheets and the Quantum Graffiti suit's, as figure() and wear() had them, when those were canvases
+// (the page can't tell which pictures survive: it makes them again). Nothing is drawn from the loss until this has run.
+function restore(o = {}) {
+  if (!R || R.getContext().isContextLost()) return false;
+  back = true;
+  for (const [T, pics] of [[FIG && FIG.tex, o.pics], [WEAR.tex, o.wear]]) if (T && pics) for (const k in pics) if (T[k]) { T[k].image = pics[k]; T[k].needsUpdate = true; }
+  if (o.wear && WEAR.fab.value && o.wear.fab) { WEAR.fab.value.image = o.wear.fab; WEAR.fab.value.needsUpdate = true; }
+  for (const [img, t] of MASKS) t.needsUpdate = true;
+  repaint();
+  const was = env; surround();
+  ROOM.group.traverse(o => { for (const m of [].concat(o.material || [])) if (m.envMap === was) m.envMap = env; });   // (the room's surfaces hold the reflections themselves)
+  for (const I of live.values()) I.topKey = I.faceKey = null;   // the pictures the game paints: sent up again
+  rsKey.fill(NaN); SNAP.key.fill(NaN); SNAP.prev.fill(NaN); snapUse(false);
+  if (SNAP.tex) { SNAP.tex.dispose(); SNAP.rt.depthTexture.dispose(); SNAP.rt.dispose(); SNAP.tex = SNAP.rt = null; }
+  return true;
+}
 const wait = ms => new Promise(ok => setTimeout(ok, ms));
 const keep = [];                      // the copies built while warming stay (unseen), so their shaders are never let go
 async function warmOne(name) {         // one model's shaders built and its pictures on the GPU (solid and see-through), as soon as it is here
@@ -594,6 +620,11 @@ const POSE = { crawler: crawlerPose, bomb: bombPose, hand: handPose, cannon: can
 const HANDTEX = {};
 function handTex(k) {                 // the rubber hand's socket and cap pictures, painted once: colour, bumps (light = raised), roughness
   if (HANDTEX[k]) return HANDTEX[k];
+  let P = null, n = 0;                 // (the three are painted together, and again together should the phone lose them)
+  const tex = (i, color) => { const t = painted(() => { if (!P || n === 3) { P = handPaint(k); n = 0; } n++; return P[i]; }); t.colorSpace = color ? SRGBColorSpace : NoColorSpace; t.anisotropy = 4; return t; };
+  return HANDTEX[k] = { map: tex(0, true), bump: tex(1, false), rough: tex(2, false) };
+}
+function handPaint(k) {               // [colour, bumps, roughness]: the same each time
   const n = 256, mk = () => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
   const M = mk(), B = mk(), Rf = mk(), m = M.getContext('2d'), b = B.getContext('2d'), r = Rf.getContext('2d'), h = n / 2;
   let sd = k.length * 7.31; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
@@ -657,8 +688,7 @@ function handTex(k) {                 // the rubber hand's socket and cap pictur
       grey(b, v > 0.55 ? 0.7 : 0.35); b.beginPath(); b.arc(x, y, s2 * 0.9, 0, Math.PI * 2); b.fill();
     }
   }
-  const tex = (cv, color) => { const t = new CanvasTexture(cv); t.colorSpace = color ? SRGBColorSpace : NoColorSpace; t.anisotropy = 4; return t; };
-  return HANDTEX[k] = { map: tex(M, true), bump: tex(B, false), rough: tex(Rf, false) };
+  return [M, B, Rf];
 }
 const ARM_N = 20, ARM_M = 10;           // lengthwise and round
 function tubeGeo(N, M) {                // a tube's mesh, N rings of M + 1 points, placed each frame by bend()
@@ -763,7 +793,7 @@ const MADE = {
   well: {
     make() {                        // the Gravity 8 Ball: a plain, smooth ball of glossy black, 10 in radius, with a flat white circle and its 8 on one side
       // (the owner, 2026-12-18: a normal sphere with an 8 on it, no raised 8, no painting). Its picture is painted once; pulling, it glows faintly violet
-      const map = new CanvasTexture(eightTex()); map.colorSpace = SRGBColorSpace; map.anisotropy = 4;
+      const map = painted(eightTex); map.colorSpace = SRGBColorSpace; map.anisotropy = 4;
       const glass = new MeshPhysicalMaterial({ map, emissive: new Color(0.42, 0.14, 0.85), emissiveIntensity: 0, roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03 });
       const ball = new Mesh(new SphereGeometry(10, 48, 32), glass); ball.castShadow = ball.receiveShadow = true;
       const spin = new Group(); spin.position.y = 10; spin.rotation.y = -Math.PI / 2; spin.add(ball);   // its 8 toward the camera to begin with
@@ -1128,9 +1158,8 @@ const DESK = { w: 44, d: 12.7, top: 17, dj: 12.85, deck: 10.5, dz: -0.35, pr: 5.
 const srgb = (r, g, b) => new Color().setRGB(r, g, b, SRGBColorSpace);
 const neonCol = (m, c, k) => m.color.setRGB(c[0], c[1], c[2], SRGBColorSpace).multiplyScalar(k);
 function discTex(draw) {               // a round picture (a record's face, its label), drawn once
-  const n = 128, cv = document.createElement('canvas'); cv.width = cv.height = n;
-  draw(cv.getContext('2d'), n / 2);
-  const t = new CanvasTexture(cv); t.colorSpace = SRGBColorSpace; return t;
+  const t = painted(() => { const n = 128, cv = document.createElement('canvas'); cv.width = cv.height = n; draw(cv.getContext('2d'), n / 2); return cv; });
+  t.colorSpace = SRGBColorSpace; return t;
 }
 let GROOVES = null, LABEL = null;
 function grooves() {                   // black vinyl, its grooves catching the light in rings
@@ -1619,6 +1648,10 @@ void main() {
   gl_FragColor = vec4(uCol * (uK * core * along * haze), 0.0);
 }`;
 function glowTex(streak) {           // a glow's picture (made once): bright in the middle, falling off softly; a lamp's has a faint flare across it
+  const t = painted(() => glowPaint(streak)); t.colorSpace = NoColorSpace; t.minFilter = t.magFilter = LinearFilter; t.generateMipmaps = false;
+  return t;
+}
+function glowPaint(streak) {
   const cv = document.createElement('canvas'); cv.width = cv.height = 128;
   const g = cv.getContext('2d');
   g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128); g.globalCompositeOperation = 'lighter';
@@ -1630,8 +1663,7 @@ function glowTex(streak) {           // a glow's picture (made once): bright in 
     const q = g.createRadialGradient(0, 0, 0, 0, 0, 64); q.addColorStop(0, 'rgb(130,130,130)'); q.addColorStop(0.5, 'rgb(30,30,30)'); q.addColorStop(1, 'rgb(0,0,0)');
     g.fillStyle = q; g.fillRect(-64, -64, 128, 128); g.restore();
   }
-  const t = new CanvasTexture(cv); t.colorSpace = NoColorSpace; t.minFilter = t.magFilter = LinearFilter; t.generateMipmaps = false;
-  return t;
+  return cv;
 }
 function clubBuild() {
   const flare = glowTex(true), glow = glowTex(false);
@@ -1787,7 +1819,8 @@ function roomShadows() {              // the room's shadows from where the light
   if (!rsRT || rsRT.width !== n) {
     if (rsRT) rsRT.dispose();
     const d = new DepthTexture(n, n, UnsignedIntType); d.format = DepthFormat; d.compareFunction = LessEqualCompare; d.minFilter = d.magFilter = LinearFilter;
-    rsRT = new WebGLRenderTarget(n, n, { depthTexture: d }); RS.map.value = d; RS.size.value.set(n, n);
+    rsRT = new WebGLRenderTarget(n, n, { format: RedFormat, depthTexture: d });   // (only its depth is ever read: its colour as small as it can be)
+    RS.map.value = d; RS.size.value.set(n, n);
   }
   RS.mat.value.copy(sun.shadow.matrix);
   const was = R.getRenderTarget(), au = R.shadowMap.autoUpdate, lv = ROOM.live.visible;
@@ -1877,7 +1910,7 @@ function roomClear() {
 function roomRect(W, H) { return { x: -120, y: -230, w: W + 240, h: H + 330 }; }   // what the window's light must reach in the modular arena: the room round the playfield as far as the camera sees
 let bakeCam = null;
 function roomBake(o) {                // the playfield's floor (W x H board units) drawn from straight above at k pixels a unit, lit as the scene is: a canvas
-  if (!roomOn) return null;
+  if (!roomOn || !back || R.getContext().isContextLost()) return null;
   const { W, H } = o, k = o.k || 2, w = Math.max(16, Math.round(W * k)), h = Math.max(16, Math.round(H * k));
   if (Math.abs(ROOM.H - H) > 0.01) ROOM.resize(H);
   snapUse(false);                     // (all its parts in: the next frame puts its picture back)
@@ -1924,7 +1957,7 @@ function roomInfo() {
 }
 
 function draw(f) {
-  if (!ready) return false;
+  if (!ready || !back) return false;   // (back: its graphics are gone, and not made again yet: nothing is better than black)
   if (LAB.isOpen() && !f.lab) return false;   // (the customizing screen has the canvas)
   const [w, h] = f.px;
   const cvs = R.domElement;
@@ -2075,7 +2108,7 @@ function info() {
 const CASES = casesStage({ b64, rubber: () => rubber(new MeshStandardMaterial({ vertexColors: true, roughness: 0.34 })) });
 
 window.LFArena3D = { cases: CASES, kit: kitStage({ b64 }),   // (kit: a case opening, kit.mjs)
-  labPicture: backdrop, start, add, draw, nap, project, info, size, tip, has, lightMask, parts, legs, seen, ground: (x, y) => GROUND.at(x, y), bits, portrait, treeInfo, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, wear, fx: true, lab: LAB,
+  labPicture: backdrop, start, add, draw, nap, restore, get lostN() { return lostN; }, get whole() { return back; }, get lost() { return !!R && R.getContext().isContextLost(); }, project, info, size, tip, has, lightMask, parts, legs, seen, ground: (x, y) => GROUND.at(x, y), bits, portrait, treeInfo, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, wear, fx: true, lab: LAB,
   room: { set: roomSet, show: roomShow, clear: roomClear, bake: roomBake, info: roomInfo, get on() { return roomOn; }, get built() { return !!(ROOM && ROOM.spec); }, get dbg() { return { ROOM, scene, hemi, sun, R, LIT }; } }, get ready() { return ready; }, get error() { return err; },
   get sunK() { return LIT.k.value; }, set sunK(k) { LIT.k.value = k; },   // how much the sunny patches brighten what's in them (0: not at all; the tests turn it off)
   set lite(on) { liteOn = !!on; }, get lite() { return !!(FIG && FIG.lite) && liteOn; },   // the matches' lighter robot (js/bot-lod.js): off only to test it

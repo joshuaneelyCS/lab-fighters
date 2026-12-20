@@ -108,6 +108,18 @@ try {
   const held = await B.E(() => { const d = LF.G.shots.find(o => o.own === 'p'); return d && { staged: !!d.staged, y: Math.round(d.y) }; });
   check('a star thrown into a stalled connection isn\'t put back in the guest\'s hand', held && !held.staged && held.y < 460, held);
   await trip(60, 10);
+  // ---- the two phones count a cooldown differently (a friend's phone with an older game, or one the app put to sleep: 2026-12-19) ----
+  // the guest's phone thinks its card is ready: drawn a little early it is made all the same; drawn far too early the guest is told, and has its slot back
+  await fresh(); await B.E(() => { LF.G.b.slots.fill(null); LF.cast('p', 'wall', 130, 600); }); await nap(600);
+  const walls = () => A.E(() => LF.G.b.walls.length), free = () => B.E(() => LF.G.p.slots.filter(o => !o).length), full = await free();
+  await A.E(() => { for (const o of LF.G.b.slots) if (o) o.t = 0.4 * o.dur; });
+  const w0 = await walls(); await B.E(() => { LF.G.p.slots.fill(null); LF.cast('p', 'wall', 270, 560); }); await nap(700);
+  const w1 = await walls();
+  check('the guest draws a wall its own phone has ready, the host\'s has 40% of the wait left: it goes up', w0 === 1 && w1 === 2, { w0, w1 });
+  await A.E(() => { for (const o of LF.G.b.slots) if (o) o.t = 0.95 * o.dur; });
+  await B.E(() => { LF.G.p.slots.fill(null); LF.cast('p', 'wall', 200, 500); }); const took = await free(); await nap(900);
+  const r = { walls: await walls(), took, back: await free(), refused: await A.E(() => LF.G.log.filter(e => e.type === 'refused').length) };
+  check('...far too early: it doesn\'t, and the guest\'s phone gives the slot back instead of waiting for nothing', r.walls === 2 && r.took === full && r.back === r.took + 1 && r.refused === 1, r);
   check('nothing went wrong on either page', !A.errors.length && !B.errors.length, A.errors.concat(B.errors).slice(0, 4));
 } catch (e) { check('the test ran to its end', false, e.message.slice(0, 400)); }
 for (const b of all) await b.close().catch(() => {});

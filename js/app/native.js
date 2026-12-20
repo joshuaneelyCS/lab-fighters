@@ -10,6 +10,10 @@
 //   away (AWAY), which looks the same. Never as you leave: a copy that doesn't say it started (ready()) within 20 s is
 //   rolled back and never tried again, and an app that is swiped away or put to sleep by iOS in those seconds can't say
 //   so. That blocked a good version on the owner's phone (2026-12-17).
+//   The very first start of all is the one exception (first): a fresh install carries the game as it was when its TestFlight
+//   build was made, days or weeks old, and played that the whole first time (a friend's first evening, 2026-12-19: bugs long
+//   fixed, and cooldowns that weren't the other phone's). So the first time, before there is anything of yours to lose, the
+//   loading screen waits for today's game (FIRST at most) and goes straight into it
 (() => {
   const C = window.Capacitor, A = window.LF_APP || {};
   if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
@@ -63,7 +67,8 @@
   }, true);
 
   // ---------- updates ----------
-  const CHECK_EVERY = 60 * 1000, AWAY = 10 * 60 * 1000;
+  const CHECK_EVERY = 60 * 1000, AWAY = 10 * 60 * 1000, FIRST = 25 * 1000;
+  let first = false; try { first = !localStorage.getItem('labfighters'); } catch (err) {}   // (no save: nobody has played here yet)
   let checking = false, lastCheck = 0, ready = null, switching = false, left = 0, confirmed = false;
   const healthy = () => !!(window.LF && window.LFUI && document.getElementById('shell'));
   const onMenu = () => { const sh = document.getElementById('shell'); return !!sh && !sh.hidden && !document.querySelector('body > .ov'); };
@@ -81,7 +86,9 @@
   // this copy, and is taken up by it. The new one goes in at the start after that
   const back = () => { try { const r = JSON.parse(localStorage.getItem('lf.resume') || 'null'); return !!r && Date.now() < r.until; } catch (err) { return false; } };
   const started = Update && Update.info ? Update.info().then(i => {
-    if (i && i.next && i.next !== i.running && i.next !== A.web && !back()) apply(i.next, 'start'); else intro();
+    if (i && i.next && i.next !== i.running && i.next !== A.web && !back()) return void apply(i.next, 'start');
+    if (first && window.LOAD && LOAD.wait) LOAD.wait(check('first start'), FIRST).then(inTime => { if (inTime && ready && !switching) apply(ready, 'first start'); });   // (the intro plays meanwhile)
+    intro();
   }).catch(() => {}) : Promise.resolve();
   // back on a menu after a good while away: a downloaded copy goes in now, with the app open to see it start (never in a
   // battle: then the next start)

@@ -68,6 +68,8 @@
   const STEADY = [10, 20, 32];                         // the usual growth: a star's damage and everything's health (50, 55, 60, 66, then 6 a level)
   const health = (def, note = '') => grows('basics', 'hp', 'Health', def, 1, 5000, 1, '', note, STEADY);
   const cool = def => st('basics', 'cd', 'Cooldown', def, 0.5, 120, 0.5, 's', 'before the Match page\u2019s multipliers: all cooldowns, then the start\u2019s or the late one');
+  // Common sense fire rules (the owner, 2026-12-20): what would burn, burns until it is gone or water puts it out; on the rest a fire goes out by itself (puffs.fire)
+  const burns = (def, note = '') => onoff('react', 'burns', 'Burns until it is gone', def, note || 'a puff\u2019s fire; water puts it out. Off: the fire goes out by itself');
   // The two lifetimes. p: seconds it may wait where it was drawn before it's sent (null: never waits). life: seconds once it is out. A negative number: off, with that many seconds ready for when it's switched on.
   const lives = (p, life, note = '') => [
     ...(p == null ? [] : [
@@ -84,12 +86,14 @@
       ...health(50, 'what a wall or crawler can take off it before it shatters'),
       ...grows('basics', 'dmg', 'Damage', 50, 0, 5000, 1, '', '', STEADY, {to: 'lv'}),
       cool(12), ...lives(10, -20),
+      burns(false),
       st('move', 'speed', 'Speed', 0.21, 0.02, 1.5, 0.005, 'arena/s', 'arena heights a second', {c: 'shotSpeed'}),
       st('feel', 'r', 'Hit radius', 7, 2, 40, 0.5, 'units', 'the arena is 400 wide', {c: 'shotR'})]},
 
     {id: 'wall', name: 'Silica Wall', short: 'Wall', also: 'Silica Wall', formula: 'SiO₂', need: {Si: 1, O: 2}, stat: 'Health', rarity: 'Standard', type: 'Structure', stats: [
       ...grows('basics', 'hp', 'Health', 100, 1, 5000, 1, '', '', [15, 30, 50], {also: 'lv'}),
       cool(14), ...lives(null, 14),
+      burns(false),
       st('ability', 'w', 'Width', 0.2, 0.05, 0.6, 0.01, 'arena', 'share of the arena\u2019s width', {c: 'wallW'}),
       st('react', 'laserK', 'Laser damage taken', 0.5, 0, 5, 0.05, '×', 'on top of what a laser does to structures')]},
 
@@ -107,6 +111,7 @@
       st('ability', 'eatLd', 'Eating, per level of difference', 0.2, 0, 3, 0.05, 's', 'longer for higher level food, shorter for lower'),
       st('ability', 'meal', 'What a hand or cannon fills', 0.5, 0, 1, 0.05, 'full', 'a wall or battery fills it whole'),
       st('react', 'zoneMin', 'Acid lasts, empty', 2, 0.2, 60, 0.5, 's', 'no wall comes up in it'),
+      burns(true),
       st('react', 'zone', 'Acid lasts, full', 7, 0.2, 60, 0.5, 's'),
       st('react', 'radius', 'Acid radius, full', 62, 5, 200, 1, 'units'),
       st('react', 'spill', 'Acid it starts with', 0.25, 0, 1, 0.05, 'full'),
@@ -128,6 +133,8 @@
       st('ability', 'cost', 'Health a throw takes', 33, 1, 100, 0.5, '%', 'when both are the same level', {pct: true}),
       st('ability', 'costLd', 'Per level of difference', 3.5, 0, 50, 0.1, '%', 'more for a higher level thing, less for a lower', {pct: true}),
       st('ability', 'blast', 'A bomb going off in it takes', 2, 0, 10, 0.5, 'throws'),
+      onoff('ability', 'one', 'Throws one thing at a time', true, 'what comes into its reach meanwhile goes on past. Off: it can have several stars and bombs in hand at once'),
+      burns(true),
       st('feel', 'hold', 'Holds before throwing', 0.5, 0.1, 3, 0.05, 's'),
       st('feel', 'toss', 'Throws a walker', 0.3, 0.05, 0.9, 0.05, 'arena')]},
 
@@ -139,6 +146,7 @@
       st('ability', 'cost', 'Health a hit takes', 33, 1, 100, 0.5, '%', 'on a thing of its own level, or the arena\u2019s edge', {pct: true}),
       st('ability', 'costLd', 'Per level of difference', 3.5, 0, 50, 0.1, '%', 'more off a higher level thing, less off a lower', {pct: true}),
       st('react', 'knock', 'Knocks things away at', 170, 0, 800, 5, 'units/s', 'batteries, cannons and mirrors'),
+      burns(true),
       st('feel', 'slide', 'Knocked things slow by', 400, 50, 3000, 10, 'units/s²'),
       st('feel', 'r', 'Hit radius', 9, 3, 40, 0.5, 'units')]},
 
@@ -150,6 +158,7 @@
       st('ability', 'beam', 'Beam lasts', 3, 0.2, 15, 0.1, 's'),
       st('ability', 'drain', 'Energy a shot takes', 75, 0, 2000, 1, '', 'from the battery whose ring it stands in'),
       st('react', 'kObject', 'Damage to objects', 3, 0, 20, 0.1, '×', 'the 8 Ball (a mirror has its own; a beam passes over batteries)'),
+      burns(false),
       st('react', 'kSpecimen', 'Damage to specimens', 3, 0, 20, 0.1, '×', 'crawlers, water bears, croakers'),
       st('react', 'kStructure', 'Damage to structures', 2, 0, 20, 0.1, '×', 'walls, cannons, rubber hands (a wall resists on top)'),
       st('react', 'kProjectile', 'Damage to projectiles', 4, 0, 20, 0.1, '×', 'not in the almanac: as before'),
@@ -159,6 +168,7 @@
     {id: 'mirror', name: 'Mirror', short: 'Mirror', also: 'Mirror', formula: 'Ag', need: {Ag: 1}, stat: 'Width', rarity: 'Standard', type: 'Object', stats: [
       ...health(65),
       cool(12), ...lives(null, 5),
+      burns(false),
       ...grows('ability', 'width', 'Width', 70, 15, 300, 1, 'units', '', [8.5714, 17.1429, 28.5714], {to: 'lv'}),
       st('level', 'most', 'Width stops growing at', 120, 15, 360, 1, 'units'),
       st('ability', 'turn', 'Turns either way', 90, 0, 90, 1, '°'),
@@ -185,11 +195,16 @@
       st('ability', 'radius', 'Power radius', 70, 10, 250, 1, 'units', 'cannons inside it are powered'),
       st('react', 'reach', 'Discharge radius', 24, 2, 150, 1, 'units', 'how far the shock reaches out of ionized water'),
       st('react', 'chain', 'Chain jump', 52, 0, 250, 1, 'units', 'from each thing it destroys to the next'),
-      st('react', 'shockK', 'Discharge damage', 1, 0, 5, 0.05, '× charge', 'to a player it reaches')]},
+      st('react', 'shockK', 'Discharge damage', 1, 0, 5, 0.05, '× charge', 'to a player it reaches'),
+      onoff('react', 'burns', 'Fire heats it until it explodes', true, 'water in time cools it. Off: it only burns a little, as metal does'),
+      st('react', 'heat', 'It explodes after', 3, 0.2, 30, 0.1, 's', 'on fire'),
+      ...grows('react', 'blow', 'Explosion damage', 40, 0, 5000, 1, '', 'to constructs in the blast, never a player. What is left standing catches fire', STEADY),
+      st('react', 'blowR', 'Explosion radius', 52, 5, 250, 1, 'units')]},
 
     {id: 'frog', name: 'Croaker', short: 'Croaker', also: 'Croaker, frog', formula: 'C₂H₄O', need: {C: 2, H: 4, O: 1}, stat: 'Stomach', rarity: 'Variant', type: 'Specimen', stats: [
       ...health(25),
       cool(16), ...lives(3, 14),
+      burns(false),
       ...grows('ability', 'stomach', 'Stomach breaking point', 100, 1, 5000, 1, '', 'the health it can eat before it bursts', STEADY, {to: 'lv'}),
       st('ability', 'reach', 'Tongue reach', 0.4, 0.05, 1.2, 0.01, 'arena'),
       onoff('ability', 'eatFrog', 'Eats other Croakers', true),
@@ -210,6 +225,7 @@
       ...health(100),
       ...grows('basics', 'charge', 'Charge', 100, 1, 9000, 1, '', 'its gravity runs on it', STEADY, {to: 'energy'}),
       st('basics', 'use', 'Charge used a second', 14, 0, 2000, 0.5, '', 'out of charge, it implodes'),
+      burns(false),
       cool(24), ...lives(null, 7, 'it pulls from being set down'),
       ...grows('ability', 'field', 'Gravity radius', 110, 15, 300, 1, 'units', '', [7.1429, 14.2857, 22.619], {to: 'lv'}),
       st('level', 'most', 'Radius stops growing at', 160, 15, 400, 1, 'units'),
@@ -263,6 +279,9 @@
       st('react', 'feedK', 'Fed, it grows', 2, 1, 10, 0.05, '×'),
       st('react', 'feedMost', 'Fed for at most', 12, 0, 120, 0.5, 's'),
       st('react', 'wetK', 'With water on it, it grows', 1.8, 1, 10, 0.05, '×', 'anyone\u2019s water; what is wet goes quicker still'),
+      onoff('react', 'soakOn', 'An enemy water bear feeds it', true, 'one that walks through it or stands in it'),
+      st('react', 'soakK', 'Fed by an enemy bear, it grows', 2, 1, 10, 0.05, '×', 'on top of what water does'),
+      st('react', 'soak', 'An enemy bear feeds it for', 6, 0, 60, 0.5, 's', 'after it was last in it'),
       st('react', 'cut', 'A star\u2019s salt keeps its cut clear', 9, 0, 60, 0.5, 's'),
       st('react', 'cutR', 'Half a cut\u2019s width', 8, 2, 60, 0.5, 'units'),
       st('react', 'scar', 'Where a wall stood stays bare', 15, 0, 60, 0.5, 's', 'it creeps back in from the edges, slowly'),
@@ -271,6 +290,11 @@
       st('react', 'graze', 'A crawler fills up on it', 0.3, 0, 20, 0.05, '% a cell', '', {pct: true}),
       st('react', 'grazeR', 'Half a crawler\u2019s trail through it', 12, 0, 60, 0.5, 'units'),
       st('react', 'blast', 'A bomb burns a hole in it', 24, 0, 200, 1, 'units', 'fire destroys it'),
+      burns(true, 'the mushroom, once a puff\u2019s fire has reached it; water puts it out'),
+      st('react', 'burnK', 'Fire damage it takes', 2, 0, 20, 0.1, '×', 'the mushroom'),
+      onoff('react', 'race', 'Fire races through all its mycelium', true, 'as far as it is joined up; water stops it. Off: fire burns a hole where it is'),
+      st('react', 'raceV', 'It races at', 300, 10, 3000, 10, 'units/s', 'an arena is 400 wide'),
+      onoff('react', 'raceOn', 'and lights what stands in it', true, 'only things that burn until they are gone (and batteries)'),
       onoff('ability', 'hubsOn', 'Puts up more mushrooms once it is big', true, 'all of a colony\u2019s must die before it does'),
       st('ability', 'hubs', 'How many more', 2, 1, 8, 1, '', 'they count among the most a side can have'),
       st('ability', 'hubsAt', 'They come up once it covers', 55, 1, 100, 1, '% of the arena', 'at about 57 the first one is fully grown', {pct: true}),
@@ -294,8 +318,13 @@
       st('ability', 'w1', 'Width, mature', 0.36, 0.05, 1, 0.01, 'arena'),
       st('react', 'wetK', 'With water on it, it grows', 2.5, 1, 20, 0.1, '×', 'anyone\u2019s: a puddle touching it, or a water bear'),
       st('react', 'wetRegen', 'With water on it, it heals', 2, 1, 20, 0.1, '×'),
+      onoff('react', 'soakOn', 'An enemy water bear feeds it', true, 'one that walks into it or stands by it'),
+      st('react', 'soakK', 'Fed by an enemy bear, it grows', 2, 1, 10, 0.05, '×', 'on top of what water does'),
+      st('react', 'soak', 'An enemy bear feeds it for', 6, 0, 60, 0.5, 's', 'after it was last at it; it stays watered as long'),
       st('react', 'fire', 'Burns for', 6, 0, 60, 0.5, 's', 'a bomb or a laser sets it alight. It neither grows nor heals'),
       st('react', 'burn', 'Fire damage', 4, 0, 100, 0.5, '% a second', 'of its health', {pct: true}),
+      onoff('react', 'burns', 'A puff\u2019s fire burns it down', true, 'water puts it out. Off: it burns as long as after a bomb'),
+      onoff('react', 'burnsAny', 'So does a bomb\u2019s or a laser\u2019s fire', false, 'off: that goes out by itself'),
       st('react', 'douse', 'Water puts fire out', 3, 1, 20, 0.1, '×', 'faster'),
       st('react', 'spark', 'A blast this near sets it alight', 22, 0, 200, 1, 'units'),
       st('react', 'acid', 'Acid damage', 8, 0, 100, 0.5, '% a second', 'of its health', {pct: true}),
@@ -316,13 +345,16 @@
       st('ability', 'radius', 'Blast radius', 40, 5, 200, 1, 'units'),
       st('ability', 'charge', 'Charges for each puff', 2, 0, 10, 0.05, 's', 'let go, the bag charges this long, then the puff flies'),
       ...grows('ability', 'burn', 'Fire damage a second', 6, 0, 1000, 0.5, '', 'to constructs, never the player', STEADY),
-      st('ability', 'fire', 'Fire lasts', 4, 0, 30, 0.1, 's', 'on a thing that burns'),
+      st('ability', 'fire', 'Fire lasts', 4, 0, 30, 0.1, 's', 'on what doesn\u2019t burn away: stone, metal, glass, salt'),
       st('ability', 'floor', 'The floor burns for', 3, 0, 30, 0.1, 's', 'where each puff lands: what stands or walks in it catches fire'),
       st('ability', 'floorR', 'Burning floor\u2019s radius', 26, 1, 100, 1, 'units'),
       st('ability', 'spread', 'Fire jumps', 26, 0, 200, 1, 'units', 'edge to edge'),
       st('ability', 'catch', 'Fire jumps after', 0.9, 0.05, 10, 0.05, 's'),
       onoff('react', 'both', 'Fire spreads to either side', true, 'off: only the other side\u2019s things catch it'),
       onoff('react', 'bat', 'A rubber hand throws puffs back', true),
+      onoff('react', 'wetStop', 'Water stops its fire', true, 'a puff that comes down on water or a water bear lights nothing, and no fire gets across water'),
+      onoff('react', 'soak', 'A water bear puts the bag out', true, 'theirs, walking over it: it is gone, with every puff left in it. Off: it walks round it'),
+      burns(true, 'the bag itself'),
       st('react', 'pull', 'Their 8 Ball drags a puff down', 1, 0, 5, 0.05, '×', 'out of the air, onto the ball. 0: not at all')]}
   ];
   // What the fight needs of a construct that is no balance: drawing, set sizes, the timing of its moves
@@ -345,6 +377,7 @@
     onoff('basics', 'lateOn', 'Late cooldowns on', true, 'off: cooldowns stay as they are at the start, all match'),
     st('basics', 'cdLate', 'Late cooldowns', 0.5, 0.05, 10, 0.05, '×', 'on top of All cooldowns. 0.5: half as long'),
     st('basics', 'late', 'Late cooldowns start with', 60, 0, 900, 5, 's left'),
+    st('basics', 'taps', 'Taps to remove a construct', 3, 2, 8, 1, '', 'your own: quick ones, in the same spot', {type: 'int'}),
     st('react', 'robot', 'A hit on the robot itself', 2, 0, 10, 0.1, '×', 'against the wall beside it'),
     st('level', 'costMin', 'Least health a hit or throw takes', 5, 1, 100, 1, '%', 'however much lower the other\u2019s level is', {pct: true}),
     st('level', 'eatMin', 'Shortest meal', 0.5, 0.1, 10, 0.1, 's', 'however much lower the food\u2019s level is')

@@ -18,19 +18,36 @@ window.LFMatchmaking = (() => {
     for (let i = 0; i < 60; i++) { const n = makeName(); if (!recent.includes(n)) return n; }
     return 'Researcher' + (100 + Math.floor(Math.random() * 900));
   }
-  // req: {rp, recent, own: the cards you have, matches: ranked matches played, personality?, skillRp?} (and, for a real player's phone: levels, level)
+  // The cards of a bot with this much Chemical X (LF_CONFIG.matchmaking.cards): the ones a player who climbed there would have, whatever you have (the owner,
+  // 2026-12-20: "a bot shouldn't have every card in the game"; until then it could have any of yours). open: every card its clearance has opened: its upgrades are
+  // shared out over them all, as a player's are, or a bot with few cards would have each too high. deck: the few it plays with beside the star and the wall, of
+  // those it has, by its taste (likes: its personality's). most: no card from past this clearance
+  const ALWAYS = ['spear', 'wall'];
+  function cardsFor(rp, likes = {}, most = Infinity) {
+    const Q = M().cards, lab = Math.min(LFLabs.of(rp).n, most), rar = k => LFBalance.of(k).rarity;
+    const labs = LFLabs.list().filter(l => l.n <= lab), open = labs.flatMap(l => l.cards);
+    const own = labs.flatMap(l => l.cards.filter(k => { const [p, more] = Q.has[rar(k)] || [0, 0]; return p >= 1 || Math.random() < Math.min(Q.most, p + more * (lab - l.n)); }));
+    const {lo, hi, at} = LFLabs.climb(rp, Q.count, M().botTop), n = Math.max(lo, Math.min(hi, Math.round(at) + pick(Q.vary)));
+    const deck = Object.fromEntries(LFBalance.ids().filter(k => !ALWAYS.includes(k)).map(k => [k, false]));
+    const pool = own.filter(k => k in deck && k !== 'battery' && (k !== 'laser' || own.includes('battery'))), w = k => (Q.play[rar(k)] || 1) * (likes[k] || 1);
+    for (let left = n - ALWAYS.length; left > 0 && pool.length;) {
+      let x = Math.random() * pool.reduce((t, k) => t + w(k), 0), i = 0;
+      while (i < pool.length - 1 && x >= w(pool[i])) x -= w(pool[i++]);
+      const k = pool.splice(i, 1)[0], cost = k === 'laser' ? 2 : 1;   // (a cannon is nothing without a battery to fire off: the two count as two)
+      if (cost > left) continue;
+      deck[k] = true; left -= cost;
+    }
+    deck.battery = deck.laser;
+    return {open, deck};
+  }
+  // req: {rp, recent, matches: ranked matches played, personality?, skillRp?} (and, for a real player's phone: levels, level)
   function makeOpponent(req) {
     const rp = Math.max(0, Math.round(req.rp + (Math.random() * 2 - 1) * M().spread));
-    const labN = LFLabs.of(req.rp).n;
     const personality = req.personality || LFBotSkill.pickPersonality();
     const skillRp = req.skillRp != null ? req.skillRp : req.rp;   // how well it plays follows your rating
     const P = LF_CONFIG.difficulty.personalities[personality] || {deck: {}};
-    const have = new Set(LFLabs.list().filter(l => l.n <= labN).flatMap(l => l.cards).concat(req.own || []));   // cards your clearance has opened, and any more you have
-    const deck = {}, by = o => o[labN] == null ? o[Math.max(...Object.keys(o))] : o[labN];
-    for (const k of ['crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'frog', 'well', 'fungus', 'tree', 'puffs']) deck[k] = have.has(k) && Math.random() < Math.min(0.97, by(M().extras) * (P.deck[k] || 1));
-    if (deck.laser && !deck.mirror && Math.random() < 0.5) deck.mirror = true;   // the two arrive together
-    deck.battery = deck.laser;                                    // and a cannon is nothing without a battery to fire off
-    const level = LFLevel.botLevel(rp), levels = LFLevel.botCards(level, [...have]);   // both from its own clearance, never from yours
+    const {open, deck} = cardsFor(rp, P.deck, LFLabs.of(req.rp).n);   // (one just past you in Chemical X has no card yet that your clearance hasn't opened)
+    const level = LFLevel.botLevel(rp), levels = LFLevel.botCards(level, open);   // both from its own clearance, never from yours
     return {
       id: 'o' + rid(), name: freshName(req.recent), icon: pick(LF_CONFIG.icons).id, rp, lab: LFLabs.of(rp).n,
       personality, tier: LFBotSkill.tierOf(skillRp), skill: LFBotSkill.forPlayer(skillRp, personality, req.matches),
@@ -54,5 +71,5 @@ window.LFMatchmaking = (() => {
     }
   };
   let service = BotService;
-  return {find: req => service.find(req), use(s) { service = s || BotService; }, get service() { return service; }, makeOpponent, freshName, BotService};
+  return {cardsFor, find: req => service.find(req), use(s) { service = s || BotService; }, get service() { return service; }, makeOpponent, freshName, BotService};
 })();

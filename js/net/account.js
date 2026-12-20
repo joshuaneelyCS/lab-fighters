@@ -208,7 +208,7 @@ window.LFAccount = (() => {
     return enter(r);
   });
   function clear() {                  // this phone as new
-    st = null; write(); for (const k of ALONG.concat(CID, OWED)) set(k, null); LFSave.wipe(); LFSave.hold(); location.reload();
+    st = null; write(); for (const k of ALONG.concat(CID, OWED)) set(k, null); LFDrawn.wipe(); LFSave.wipe(); LFSave.hold(); location.reload();
   }
   const out = tried(async () => {      // signed out: the game stays in the account
     if (!st || !st.apple) return 'none';

@@ -103,7 +103,7 @@ if (want(1)) {
   check('a zigzag, however sloppily drawn, is read as a tree', (got.trees.tree || 0) >= N * 0.99, got.trees);
   const taken = Object.entries(got).filter(([k, o]) => k !== 'trees' && o.tree);
   check('and no other card\'s drawing ever is', !taken.length, taken);
-  const kept = Object.entries(WANT).filter(([k, v]) => k !== 'trees' && k !== 'twice' && got[k] && (got[k][v] || 0) < N * 0.9 && v);   // (a circle drawn twice was only ever a bomb half the time)
+  const kept = Object.entries(WANT).filter(([k, v]) => k !== 'trees' && got[k] && (got[k][v] || 0) < N * 0.9 && v);
   check('the other drawings are still read as their own cards', !kept.length, kept.map(([k]) => [k, got[k]]));
   await t.context.close();
 }
@@ -139,6 +139,9 @@ if (want(3)) {
   check('water touching it makes it grow faster (anyone\'s puddle)', r[1] > r[0] * 2, r);
   r = await E(t.page, () => { const run = wet => { T.fresh(); const w = T.plant(); LF.step(0.6); if (wet) { T.free(); LF.cast('p', 'bear', w.x1 + 30, w.y + 3); } const g = w.grow; LF.step(1.2); return { d: +(w.grow - g).toFixed(4), bears: LF.G.bears.map(b => [Math.round(b.x), Math.round(b.y - w.y)]) }; }; return [run(0), run(1)]; });
   check('a Water Bear beside it feeds it too', r[1].bears.length === 1 && r[1].d > r[0].d * 2, r);
+  // the other side's bear feeds it most (the owner, 2026-12-20), and for a while after it was at it
+  r = await E(t.page, () => { const K = T.K, run = (own, on = true) => { const was = K.soakOn; K.soakOn = on; T.fresh(); const w = T.plant(); LF.step(0.6); if (own) { T.free(); LF.bear(own, w.x1 + 30, w.y + 3); const b = LF.G.bears[0]; if (b) { b.x = w.x1 + 10; b.y = w.y + (own === 'b' ? -12 : 12); } } const g = w.grow; LF.step(1); const d = w.grow - g; LF.G.bears.length = 0; LF.G.puds.length = 0; LF.step(1); const after = +(w.soak || 0).toFixed(1), wet = w.wet; LF.step(K.soak); K.soakOn = was; return { d: +d.toFixed(4), after, wet, end: w.soak || 0 }; }; return { K: [K.soak, K.soakK, K.wetK], dry: run(null), yours: run('p'), theirs: run('b'), off: run('b', false) }; });
+  check('an enemy Water Bear feeds it most, and for a while after; yours only waters it; it can be switched off', r.theirs.d > r.yours.d * 1.4 && r.theirs.after > 0 && r.theirs.wet && r.theirs.end === 0 && r.yours.after === 0 && r.off.after === 0 && r.off.d < r.theirs.d * 0.75, r);
   r = await E(t.page, () => { T.fresh(); const w = T.plant(); LF.step(0.6); T.free(); LF.cast('p', 'bear', 200, w.y + 70); LF.step(0.6); const g = w.grow, t0 = LF.G.t; LF.send('p', 0, -1); let wet = 0; for (let i = 0; i < 120; i++) { LF.step(1 / 30); if (w.wet) wet++; } return { wet: +(wet / 30).toFixed(2), grew: +(w.grow - g).toFixed(3), plain: +((LF.G.t - t0) / T.K.grow).toFixed(3) }; });
   check('one that walks over it waters it as it goes, and so does the trail it leaves', r.wet > 0.8 && r.grew > r.plain * 1.2, r);
   r = await E(t.page, () => { const out = {}; for (const wet of [0, 1]) { T.fresh(); const w = T.plant('p', 200, 0.72, true); w.hp = 100; if (wet) T.water(w.x1 + 40, w.y, 22, 'p'); LF.step(2); out[wet] = w.hp - 100; } return out; });

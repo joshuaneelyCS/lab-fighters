@@ -177,6 +177,28 @@ ok(true, 'matchmaking loop');
   ok(b.every(o => o.level <= R[2][1] && o.levels.spear <= R[2][1]) && Math.abs(avg(a.map(o => o.level)) - avg(b.map(o => o.level))) < 0.4, 'your own level changes nothing');
   if (process.argv.includes('--levels')) for (const l of LF_CONFIG.labs) for (const rp of [l.min, l.min + 150]) { const s = bots(rp), c = s.flatMap(o => Object.values(o.levels)); console.log(`clearance ${l.n}, ${rp} X: bot levels ${Math.min(...s.map(o => o.level))}-${Math.max(...s.map(o => o.level))} (avg ${avg(s.map(o => o.level)).toFixed(1)}), health avg ${avg(s.map(o => LFLevel.hp(o.level))).toFixed(0)}, cards ${Math.min(...c)}-${Math.max(...c)} (avg ${avg(c).toFixed(1)})`); }
 }
+// a bot's cards: the ones a player who climbed to its clearance would have, a few at first and more with each clearance, the rare ones not for everyone (the owner, 2026-12-20)
+{
+  const Q = LF_CONFIG.matchmaking.cards, R = k => LFBalance.of(k).rarity, opened = n => LFLabs.list().filter(l => l.n <= n).flatMap(l => l.cards), avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const has = o => ['spear', 'wall'].concat(Object.keys(o.deck).filter(k => o.deck[k])), all = LFBalance.ids(), mid = l => l.min + ((LFLabs.next(l) || {min: LF_CONFIG.matchmaking.botTop}).min - l.min) / 2;
+  const bots = (rp, you = {}) => Array.from({length: 600}, () => LFMatchmaking.makeOpponent(Object.assign({rp, recent: [], matches: 30}, you))), hypers = o => has(o).filter(k => R(k) === 'Hyper').length;
+  ok(LF_CONFIG.labs.every(l => Q.count[l.n] && Q.count[l.n][0] <= Q.count[l.n][1] && (l.n === 1 || Q.count[l.n][0] >= Q.count[l.n - 1][0] && Q.count[l.n][1] >= Q.count[l.n - 1][1])) && Q.count[1][1] <= 4, 'every clearance says how many cards a bot plays with, never fewer than the one before, a few at first');
+  ok(all.every(k => Q.has[R(k)] && Q.play[R(k)]), 'every card\'s rarity says how likely a bot has it');
+  let last = 0, rare = -1;
+  for (const l of LF_CONFIG.labs) {
+    const a = bots(mid(l)), open = opened(l.n), m = avg(a.map(o => has(o).length));
+    ok(a.every(o => has(o).every(k => opened(o.lab).includes(k) && open.includes(k))), `Clearance ${l.n}: no card its clearance hasn't opened, nor yours`);
+    ok(a.every(o => has(o).length <= Q.count[o.lab][1] && has(o).length >= Math.min(Q.count[o.lab][0] - 4, opened(o.lab).length)), `Clearance ${l.n}: as many cards as it says`);
+    ok(a.every(o => has(o).every(k => o.levels[k] >= LFRarity.of(k).start) && Object.keys(o.levels).every(k => opened(o.lab).includes(k))), `Clearance ${l.n}: every card it plays has a level, and none it could not have`);
+    ok(m >= last, `more cards at Clearance ${l.n}: ${m.toFixed(1)} after ${last.toFixed(1)}`); last = m;
+    const h = avg(a.map(hypers)); ok(h >= rare - 0.08, `Hypers get commoner: ${h.toFixed(2)} at Clearance ${l.n} after ${rare.toFixed(2)}`); rare = h;
+    if (open.some(k => R(k) === 'Hyper')) ok(a.some(o => !hypers(o)) && a.some(o => hypers(o)), `Clearance ${l.n}: some have a Hyper, some don't`);
+  }
+  const first = LFLabs.list().find(l => l.cards.some(k => R(k) === 'Hyper')); ok(bots(mid(first)).filter(o => !hypers(o)).length > 400, 'where the first Hyper opens, most bots have none');
+  ok(bots(LF_CONFIG.matchmaking.botTop).every(o => has(o).length < all.length), 'not even the last bots have every card');
+  const rich = {own: all, levels: Object.fromEntries(all.map(k => [k, 99])), level: 30}, a = bots(150), b = bots(150, rich);
+  ok(b.every(o => has(o).every(k => opened(1).includes(k))) && Math.abs(avg(a.map(o => has(o).length)) - avg(b.map(o => has(o).length))) < 0.15, 'having every card yourself changes nothing');
+}
 // cancelling finds nothing
 const job = LFMatchmaking.find({rp: 0, recent: [], levels: {}, maxLv: 4, matches: 0});
 ok(job.cancel(), 'cancel works'); job.promise.catch(e => ok(e.cancelled, 'cancel rejects with cancelled'));
@@ -194,15 +216,16 @@ ok(job.cancel(), 'cancel works'); job.promise.catch(e => ok(e.cancelled, 'cancel
   eq(sort(LFInventory.open(a, 6)), sort(LFLabs.byN(5).cards.concat(LFLabs.byN(6).cards).filter(k => all.includes(k))), 'two clearances at a time open all of theirs');
   const b = bag({hand: 1, laser: 1}); eq([sort(LFInventory.open(b, 1)), b.mats.C], [['ball', 'battery', 'bear', 'mirror'], 10], 'a card you already had is not given again');
   const roll = LFInventory.rollElements(600, bag({laser: 1, mirror: 1}), 1, LFInventory.rng('x')); ok(roll.Ag > 0 && roll.C > 0 && roll.Li > 0, 'elements: the atoms of training\'s nine cards, from the start');
-  const foe = (rp, own) => { const s = new Set(); for (let i = 0; i < 400; i++) { const d = LFMatchmaking.makeOpponent({rp, own, recent: [], levels: {}, maxLv: 4, matches: 30}).deck; for (const k in d) if (d[k]) s.add(k); } return [...s].sort().join(); };
-  eq(foe(0, []), 'ball,battery,bear,crawler,hand,laser,mirror', 'an opponent at Clearance 1 brings training\'s cards and no others'); eq(foe(0, ['frog']), 'ball,battery,bear,crawler,frog,hand,laser,mirror', '...and any more that you have');
+  const foe = rp => { const s = new Set(); for (let i = 0; i < 600; i++) { const d = LFMatchmaking.makeOpponent({rp, recent: [], matches: 30}).deck; for (const k in d) if (d[k]) s.add(k); } return [...s].sort().join(); };
+  eq(foe(0), 'ball,battery,bear,crawler,hand,laser,mirror', 'opponents at Clearance 1 bring training\'s cards and no others, a few each');
   ok(Array.from({length: 400}, () => LFMatchmaking.makeOpponent({rp: 800, own: [], recent: [], matches: 30}).deck).every(d => d.battery === d.laser), 'a laser never comes without a battery, nor a battery without a laser');
 }
 
 // bot skill: rises with RP, personalities, training gets harder, no damage or health knobs
-const lo = LFBotSkill.forPlayer(0, 'balanced', 99), hi = LFBotSkill.forPlayer(1900, 'balanced', 99);
+const lo = LFBotSkill.forPlayer(0, 'balanced', 99), hi = LFBotSkill.forPlayer(6000, 'balanced', 99);
 ok(lo.react0 > hi.react0 && lo.block < hi.block && lo.gap0 > hi.gap0 && lo.fumble > hi.fumble, 'difficulty rises with RP');
-eq([0, 99, 100, 250, 300, 600, 700, 1500, 1800].map(LFBotSkill.tierOf), ['Very Easy', 'Very Easy', 'Easy', 'Easy to Moderate', 'Moderate', 'Moderate to Advanced', 'Advanced', 'Expert', 'Master'], 'tiers');
+{ const A = LF_CONFIG.difficulty.anchors; eq(A.flatMap((q, i) => [q.rp, (A[i + 1] || {rp: 9999}).rp - 1].map(LFBotSkill.tierOf)), A.flatMap(q => [q.tier, q.tier]), 'tiers');
+  const at = LF_CONFIG.labs.map(l => LFBotSkill.forPlayer(l.min, 'balanced', 99)); ok(at.every((q, i) => !i || q.react0 < at[i - 1].react0 && q.block > at[i - 1].block && q.gap0 < at[i - 1].gap0 && q.aimErr < at[i - 1].aimErr), 'bots play better at every clearance, up to the last (until 2026-12-20 they stopped at the fifth)'); }
 const mid = (a, b) => LFBotSkill.forPlayer(a, 'balanced', 99)[b];
 ok(mid(50, 'block') > mid(0, 'block') && mid(50, 'block') < mid(100, 'block'), 'smooth between tiers');
 ok(LFBotSkill.forPlayer(0, 'balanced', 0).block < lo.block, 'first ranked matches are gentler');

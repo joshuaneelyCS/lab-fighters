@@ -132,10 +132,10 @@ check('the old updater is gone from the app', !fs.readFileSync(path.join(ROOT, '
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || '/Users/joshuaneely/Desktop/umigo-2.0/node_modules/playwright-core');
 const EXE = path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell');
 const browser = await chromium.launch({ executablePath: EXE, headless: true });
-async function run(answer, act = null) {
+async function run(answer, act = null, fresh = 0) {   // fresh: a phone nobody has played on yet, watched for so many ms, its loading screen as a player sees it
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const errors = []; page.on('pageerror', e => errors.push(e.message));
-  await page.addInitScript(() => {     // a player past the first lessons: the game opens on its menus
+  if (!fresh) await page.addInitScript(() => {     // a player past the first lessons: the game opens on its menus
     if (localStorage.getItem('labfighters')) return;
     const ob = { v: 5, step: 'done', got: true, won: 5, opened: 5, chest: 0, old: false, mats: { Na: 24, Cl: 16, Si: 6, O: 12, H: 20, F: 4, C: 10, Ag: 4 },
       copies: { spear: 6, wall: 1, crawler: 2, hand: 2 }, lvl: { spear: 3, wall: 2, crawler: 2, hand: 1 }, own: { spear: 1, wall: 1, crawler: 1, hand: 1 }, bp: {} };
@@ -150,16 +150,18 @@ async function run(answer, act = null) {
     window.__active = []; addEventListener('lf-active', e => window.__active.push(e.detail));
   }, answer);
   // in the app it's a <script> in the page (tools/app/build-web.mjs); here it runs as soon as the page's elements exist
-  await page.addInitScript(src => document.addEventListener('DOMContentLoaded', () => (0, eval)(src), { once: true }),
+  if (!fresh) await page.addInitScript(src => document.addEventListener('DOMContentLoaded', () => (0, eval)(src), { once: true }),
     fs.readFileSync(path.join(ROOT, 'js/app/native.js'), 'utf8'));
-  await page.goto(pathToFileURL(path.join(ROOT, 'index.html')).href);
-  await page.waitForTimeout(3000);    // open, and played a while: the launch check has long answered
+  else await page.route('**/index.html*', r => r.fulfill({ contentType: 'text/html; charset=utf-8', body: fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace(/<script src="js\/config\.js/, m => '<script src="js/app/native.js"></script>\n' + m) }));   // (where the app has it: whether anyone has played here is asked before the game writes its first save)
+  await page.goto(pathToFileURL(path.join(ROOT, 'index.html')).href + (fresh ? '?boot' : ''));
+  await page.waitForTimeout(fresh || 3000);    // open, and played a while: the launch check has long answered
   const open = await page.evaluate(() => window.__calls.length);
+  const boot = await page.evaluate(() => !!document.querySelector('#boot:not(.out)'));
   const menu = await page.evaluate(() => !document.getElementById('shell').hidden);
   if (act) { await page.evaluate(act); await page.waitForTimeout(400); }
   const calls = await page.evaluate(() => window.__calls), loaded = await page.evaluate(() => performance.getEntriesByType('navigation')[0].loadEventStart);
   await page.close();
-  return { calls, errors, open, menu, loaded };
+  return { calls, errors, open, menu, loaded, boot };
 }
 // leaving the app: the page is hidden (from a battle: the menus hidden first)
 const leave = () => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
@@ -186,6 +188,15 @@ const back = (min, battle) => `(() => { if (${!!battle}) document.getElementById
   check('back on a menu after 11 minutes: the downloaded copy goes in, once', calls.filter(c => c[0] === 'apply' && c[1].version === 'cccccccccccc').length === 1, calls.map(c => c[0])); }
 { const { calls } = await run({ status: 'ready', version: 'cccccccccccc' }, back(11, true));
   check('back in a battle after 11 minutes: nothing switches (it waits for the next start)', calls.some(c => c[0] === 'check') && !calls.some(c => c[0] === 'apply'), calls.map(c => c[0])); }
+// the very first start of a fresh install: its built-in game is as old as its TestFlight build
+{ const { calls, boot } = await run({ status: 'ready', version: 'eeeeeeeeeeee', delay: 5000 }, null, 4000);
+  check('a fresh install\'s first start: the loading screen waits for today\'s game', boot && calls.some(c => c[0] === 'check') && !calls.some(c => c[0] === 'apply'), calls.map(c => c[0])); }
+{ const { calls } = await run({ status: 'ready', version: 'eeeeeeeeeeee', delay: 5000 }, null, 12000);
+  check('...and goes straight into it', calls.filter(c => c[0] === 'apply' && c[1].version === 'eeeeeeeeeeee').length === 1, calls.map(c => c[0])); }
+{ const { calls, boot, errors } = await run({ status: 'none', delay: 1000 }, null, 14000);
+  check('...or, with nothing newer, into the one it has', !boot && !calls.some(c => c[0] === 'apply') && calls.some(c => c[0] === 'ready') && !errors.length, [calls.map(c => c[0]), errors]); }
+{ const { calls, boot } = await run({ status: 'ready', version: 'eeeeeeeeeeee', delay: 60000 }, null, 40000);
+  check('...and a slow line is waited for 25 seconds, no more: that game goes in at the next start', !boot && !calls.some(c => c[0] === 'apply'), calls.map(c => c[0])); }
 { const { calls } = await run({ status: 'none' }, back(11));
   check('no update: nothing switches', !calls.some(c => c[0] === 'apply'), calls.map(c => c[0])); }
 { const { calls } = await run({ status: 'failed', error: 'badSignature' }, back(11));
