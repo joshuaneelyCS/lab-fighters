@@ -8,6 +8,8 @@ const END = ' Close, dry, punchy, polished mobile game sound effect. No music, n
 const REAL = ' Realistic foley recording, close and dry. No music, no voice.';
 // Round 2, after the owner's first listen (2026-12-18): horns, jingles, chimes and comic sounds are cheesy; the new card's burst (forge-burst: a boom, then
 // a glitter of sparks) is their favourite. ways: different ideas of the sound, the best take of each kept; ban: what must not be heard in it.
+// use: which take of each way, when Claude has chosen it by its measurements over the ranking; start: s into it that it begins (a number
+// for each way too). trail: a burst and what dies away after it: how far under the burst that starts and ends, dB, so it is heard to the end.
 // (=: said the way forge-burst was)
 const BIG = ' Modern cinematic sound design, punchy and clean.';
 const HORNS = ['brass_instrument', 'trumpet', 'trombone', 'tuba', 'french_horn', 'saxophone', 'air_horn', 'car_horn', 'orchestra', 'singing', 'harmonica', 'accordion', 'organ', 'guitar', 'piano', 'violin_fiddle'], CHIMES = [...HORNS, 'chime', 'bell', 'glockenspiel', 'marimba_xylophone', 'wind_chime'];
@@ -65,6 +67,12 @@ export const SECTIONS = [
     ['ball8-hit', 'Hit', 'A star hits it and it holds', 'glass', 0.7, 'A blade strikes a thick crystal ball that does not break: a sharp clink and a deep humming glass ring.', {keep: 0.7, shape: 'hit', hear: ['glass_clink', 'bell', 'knock']}],
     ['ball8-implode', 'Implodes', 'Everything rushes in, then a thump', 'implode', 1.8, 'Reverse suction whoosh rising fast, then a gigantic deep bass explosion thump.', {shape: 'swell', after: 0.25, keep: 1.4, level: -13, hear: ['boom', 'explosion', 'whoosh_swoosh_swish', 'thump_thud']}],
     ['ball8-fizzle', 'Fizzles', 'Never rolled: it fizzles away', 'fizz', 0.8, 'A small energy ball loses power and fades out: a soft glassy fizz with a falling hum.', {keep: 0.8, hear: ['snake_hiss', 'liquid_spraying', 'frying_food']}]
+  ]],
+  ['Foxfire Fungus', [
+    ['fungus-die', 'The fungus dies', 'Its last mushroom bursts, and the whole mould dies from there outward (a mushroom killed while others live: only the burst)', 'fungus-die', 3, '', {real: true, takes: 3, use: [2, 1, 1], start: [0, 0.22, 0], trail: [6, 17], keep: 2.6, level: -15, shape: 'hit', after: 1.5, hear: ['liquid_squishing', 'crushing', 'fire_crackle', 'wood_cracking', 'tearing', 'crumpling_crinkling', 'rustling_leaves'], ban: ['boom', 'explosion', 'gunshot_gunfire', 'frog', 'bird', 'insect'], ways: [
+      'A giant ripe mushroom bursts with one thick heavy wet squelch, then dry crackling spreads outward through dead leaves, thinner and quieter until it is gone.',
+      'A whole cabbage is torn apart by hand: one deep wet fibrous rip and crunch, then a long slow crumple of dry leaves being crushed, softer and softer until silence.',
+      'A heavy soaked sponge is squashed flat with one deep soft wet splat, then thick foam collapses: thousands of small bubbles popping and crackling, thinner and quieter until silence.']}]
   ]],
   ['Other cards', [
     ['hand-snap', 'Rubber Hand snaps', 'It is used up', 'snap', 0.7, 'A rubber glove being snapped hard: one loud stretchy slap of latex.', {real: true, keep: 0.7, shape: 'hit', hear: ['finger_snapping', 'slap_smack', 'plucked_string_instrument', 'gunshot_gunfire']}],
