@@ -86,6 +86,7 @@
       ...health(50, 'what a wall or crawler can take off it before it shatters'),
       ...grows('basics', 'dmg', 'Damage', 50, 0, 5000, 1, '', '', STEADY, {to: 'lv'}),
       cool(12), ...lives(10, -20),
+      onoff('react', 'full', 'Full damage however hurt it is', true, 'one that broke through something still hits as hard. Off: it hits with the health it has left'),
       burns(false),
       st('move', 'speed', 'Speed', 0.21, 0.02, 1.5, 0.005, 'arena/s', 'arena heights a second', {c: 'shotSpeed'}),
       st('feel', 'r', 'Hit radius', 7, 2, 40, 0.5, 'units', 'the arena is 400 wide', {c: 'shotR'})]},

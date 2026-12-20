@@ -1,7 +1,7 @@
 // Headless checks for how the cards meet: a Laser Cannon's beam burns for a while, harder the longer it burns, and what is in its path
 // soaks it up in turn (the first thing until it breaks, then the next); a Bouncy Bomb knocks the other side's batteries and cannons
 // back across the floor and tips them over (they spring back up), and a Salt Ninja Star shatters on a battery; both drain its charge by
-// their damage (a star that empties it flies on with what it has left); and a live duel between
+// their damage (a star that empties it flies on, worn, and still hits as hard); and a live duel between
 // two headless phones agrees on a burning beam and a knocked battery.
 // Chrome headless shell, real touch events, no windows.
 // Usage: node tests/interactions.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=2,3 runs just those sections; PLAYWRIGHT_CORE=… points at playwright-core)
@@ -179,7 +179,7 @@ if (want(2)) {
     return { cell: G.cells.includes(o), out: G.log.filter(e => e.type === 'cellout').map(e => e.how), ch, crack: G.log.filter(e => e.type === 'crack').length, left, on, hurt: hp0 - G.b.hp, hit: hit && hit.dmg, text };
   });
   check('a star that breaks their battery (30 health left): the battery is gone ("Broken")', !empty.cell && empty.out.join() === 'hit' && empty.ch && empty.ch.out && empty.text.includes('Broken'), empty);
-  check('...and the star flies on with the health it had left (20), as through a wall, and hits them with it (up the middle, into their robot: double)', empty.on && empty.left === 20 && empty.crack === 0 && empty.hit === 40 && empty.hurt === 40, empty);
+  check('...and the star flies on with the health it had left (20), as through a wall, and hits them for its full damage (up the middle, into their robot: double)', empty.on && empty.left === 20 && empty.crack === 0 && empty.hit === 100 && empty.hurt === 100, empty);
   await fresh(t);
   const bombOut = await E(t.page, () => {
     const G = LF.G, H = LF.H; free('b'); LF.battery('b', 200, H * 0.4); const o = G.cells[0]; o.hp = 15; free('p'); LF.ball('p', 200, H * 0.62, 0, -1);
