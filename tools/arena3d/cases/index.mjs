@@ -105,7 +105,7 @@ export function casesStage({ rubber, b64 }) {
       info: () => ({ frames, calls, programs: R.info.programs.length, textures: R.info.memory.textures, cases: units.map(U => ({ id: U.c.id, t: U.t, on: U.on, drawn: U.drawn, exhibit: U.ex ? U.c.exhibit : null })) }),
       close() {
         if (dead) return; dead = true; for (const U of units) { if (U.ex) U.ex.drop(); if (U.stage) U.stage.drop(); } if (rt) rt.dispose(); pip.drop(); env.dispose(); lay.dispose(); skin.dispose(); dropKit(); R.setSize(1, 1, false); R.dispose();
-        setTimeout(() => R.forceContextLoss(), 120);   // (shrunk first, or iOS keeps its picture)
+        if (!window.LFGL || !LFGL.give(o.canvas)) setTimeout(() => R.forceContextLoss(), 120);   // (its canvas waits for the next time: js/core/gl.js)
       }
     };
   };

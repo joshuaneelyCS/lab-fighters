@@ -124,10 +124,7 @@ function build() {
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.near = 100; sun.shadow.camera.far = 3000;
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6; sun.shadow.radius = 2.5;
-  {                                   // its shadow map made here, as three.js makes one but for its colour, which nothing reads: a byte a pixel, not four (12 MB less)
-    const n = sun.shadow.mapSize.x, d = new DepthTexture(n, n, UnsignedIntType); d.format = DepthFormat; d.compareFunction = LessEqualCompare; d.minFilter = d.magFilter = LinearFilter;
-    sun.shadow.map = new WebGLRenderTarget(n, n, { format: RedFormat, depthTexture: d });
-  }
+  sun.shadow.map = shadowMap(2048);   // (made here, not left to three.js: shadowMap)
   scene.add(sun, sun.target);
   LIT.mask.value = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); LIT.mask.value.needsUpdate = true;   // no sunny patches until the map comes
   surround(); scene.environmentIntensity = 0.85;   // and brighter reflections: glossy things shine
@@ -415,6 +412,7 @@ function onePixel(Is) {               // a draw into one pixel with these copies
   R.render(scene, eye);
   R.setScissorTest(false); R.setViewport(0, 0, R.domElement.width, R.domElement.height);
   for (const I of Is) scene.remove(I.hold);
+  darkSoon();
 }
 // in a match, just before its next frame, which then draws the whole canvas again (so nothing flickers); with no match being drawn, at once (or after
 // 300 ms at the most, should the last frame have been the match's last)
@@ -1765,6 +1763,7 @@ async function roomSet(spec, o = {}) {
   try { ROOM.live.traverse(o => { o.frustumCulled = false; }); await R.compileAsync(ROOM.group, eye, scene); ROOM.live.traverse(o => { o.frustumCulled = !o.isPoints && o.name !== 'pools' && !(o.parent && o.parent.userData.asset); }); } catch (e) {}   // its shaders built now, not mid-match
   if (o.W && o.H) { LIT.board.value.set(o.W, o.H); lamp(roomRect(o.W, o.H)); }
   try { roomShadows(); } catch (e) {}   // (its shadows' shaders too)
+  darkSoon();
   return roomInfo();
 }
 // The room's own shadows. Its parts don't move and nor does the window's light, so what they shade never changes: their shadows are
@@ -1772,6 +1771,10 @@ async function roomSet(spec, o = {}) {
 // five soft taps as the light's own shadows); on the playfield they are drawn into the floor's picture (roomBake). Only the models
 // (and a prop that moves) are drawn into the light's shadow map each frame.
 const RS = { map: { value: null }, mat: { value: new Matrix4() }, on: { value: 0 }, size: { value: new Vector2(2048, 2048) } };
+function shadowMap(n) {               // a shadow map as three.js makes one but for its colour, which nothing reads: a byte a pixel, not four (12 MB less)
+  const d = new DepthTexture(n, n, UnsignedIntType); d.format = DepthFormat; d.compareFunction = LessEqualCompare; d.minFilter = d.magFilter = LinearFilter;
+  return new WebGLRenderTarget(n, n, { format: RedFormat, depthTexture: d });
+}
 let rsRT = null, rsVer = -1, rsCast = [];
 const rsKey = new Float32Array(7);
 const RS_VERT = /* glsl */`
@@ -1842,9 +1845,7 @@ function roomShadows() {              // the room's shadows from where the light
   const n = sun.shadow.mapSize.x;
   if (!rsRT || rsRT.width !== n) {
     if (rsRT) rsRT.dispose();
-    const d = new DepthTexture(n, n, UnsignedIntType); d.format = DepthFormat; d.compareFunction = LessEqualCompare; d.minFilter = d.magFilter = LinearFilter;
-    rsRT = new WebGLRenderTarget(n, n, { format: RedFormat, depthTexture: d });   // (only its depth is ever read: its colour as small as it can be)
-    RS.map.value = d; RS.size.value.set(n, n);
+    rsRT = shadowMap(n); RS.map.value = rsRT.depthTexture; RS.size.value.set(n, n);
   }
   RS.mat.value.copy(sun.shadow.matrix);
   const was = R.getRenderTarget(), au = R.shadowMap.autoUpdate, lv = ROOM.live.visible;
@@ -1895,8 +1896,20 @@ function nap() {
   if (!R || LAB.isOpen()) return;
   snapUse(false); SNAP.key.fill(NaN); SNAP.prev.fill(NaN);
   if (SNAP.tex) { SNAP.tex.dispose(); SNAP.rt.depthTexture.dispose(); SNAP.rt.dispose(); SNAP.tex = SNAP.rt = null; SNAP.mesh.material.uniforms.uC.value = SNAP.mesh.material.uniforms.uD.value = null; }
+  asleep = true; dark();
   R.setRenderTarget(null); R.setSize(1, 1, false); R.clear(); R.getContext().flush();
 }
+// Its two shadow maps, 40 MB, go too: three.js makes them again as they are next drawn into (the room's own from scratch). What is got ready
+// while it sleeps (warming up, a room built or its floor drawn) draws into them for a moment, so they go again after it.
+let asleep = false, darkT = 0;
+// (New ones each time, and the old one's picture thrown away by hand: let go and used again, three.js now and then kept the 16 MB)
+function dark() {
+  if (!asleep || !R) return;
+  const gl = R.getContext(), old = [sun.shadow.map, rsRT].filter(Boolean), T = old.map(t => R.properties.get(t.depthTexture).__webglTexture);
+  for (const t of old) t.dispose(); for (const x of T) if (x && gl.isTexture(x)) gl.deleteTexture(x);
+  if (T[0]) sun.shadow.map = shadowMap(sun.shadow.mapSize.x); rsRT = null; RS.map.value = null; RS.on.value = 0; rsKey.fill(NaN);
+}
+function darkSoon() { if (!asleep) return; clearTimeout(darkT); darkT = setTimeout(dark, 1200); }
 function snapTake(w, h) {
   if (!SNAP.tex || SNAP.tex.image.width !== w || SNAP.tex.image.height !== h) {
     if (SNAP.tex) SNAP.tex.dispose(); if (SNAP.rt) SNAP.rt.dispose();
@@ -1969,7 +1982,7 @@ function roomBake(o) {                // the playfield's floor (W x H board unit
     R.autoClear = ac; R.setSize(pw, ph, false); RS.on.value = rs;
     shade.position.copy(sp); shade.scale.copy(ss);
     for (const [c, v] of was) c.visible = v;
-    ROOM.live.visible = true; ROOM.bake.visible = false; ROOM.rest();
+    ROOM.live.visible = true; ROOM.bake.visible = false; ROOM.rest(); darkSoon();
   }
   return out;
 }
@@ -1981,6 +1994,7 @@ function roomInfo() {
 }
 
 function draw(f) {
+  asleep = false;
   if (!ready || !back) return false;   // (back: its graphics are gone, and not made again yet: nothing is better than black)
   if (LAB.isOpen() && !f.lab) return false;   // (the customizing screen has the canvas)
   const [w, h] = f.px;

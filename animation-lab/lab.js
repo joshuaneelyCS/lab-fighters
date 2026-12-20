@@ -37,7 +37,8 @@
   }
 
   // ---------- the picture ----------
-  const gl = $('gl'), over = $('over'), ctx = over.getContext('2d'), stage = V.stage(gl); let C = [], W = 0, H = 0;
+  const over = $('over'), ctx = over.getContext('2d'), stage = V.stage($('gl')), gl = stage ? stage.cv : $('gl');   // (the robot is drawn on a canvas of its own, in #gl's place: js/core/gl.js)
+  let C = [], W = 0, H = 0;
   function draw() {
     const b = over.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2); W = b.width; H = b.height; if (!W || !H) return;
     if (over.width !== Math.round(W * dpr) || over.height !== Math.round(H * dpr)) { over.width = Math.round(W * dpr); over.height = Math.round(H * dpr); }

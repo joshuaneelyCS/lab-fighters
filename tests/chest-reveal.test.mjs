@@ -134,7 +134,7 @@ for (const a3 of [true, false]) {
     await page.evaluate(() => LF.kit.rest()); await page.waitForTimeout(600);   // put away, as 25 s after an opening: its graphics are given back a moment later
     check(`${tag}: some time after an opening its stage is put away`, await page.evaluate(() => !LF.kit.three.st && !document.getElementById('kitGl')));
     await play(page, LOOT); await ready(page, 'large');
-    check(`${tag}: and the next one, long after, is in 3D again`, await page.evaluate(() => !!LF.kit.K.st && window.__cv !== LF.kit.three.cv));
+    check(`${tag}: and the next one, long after, is in 3D again`, await page.evaluate(() => !!LF.kit.K.st && window.__cv === LF.kit.three.cv && LFGL.all().filter(c => c.kind === 'kit').length === 1));   // (on the same canvas: js/core/gl.js)
     const t0 = await page.evaluate(() => { LF.kit.step(3.4); const t = LF.kit.K.t; window.__st = LF.kit.K.st; LF.kit.three.cv.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(); return t; });
     await page.waitForFunction(() => LF.kit.K.ready && LF.kit.K.st && LF.kit.K.st !== window.__st, null, { timeout: 30000 });
     const t1 = await page.evaluate(() => LF.kit.K.t);

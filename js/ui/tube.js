@@ -428,14 +428,14 @@ void main() { vec3 c = texture(uS, vT).rgb, b = texture(uB, vT).rgb * uBl; c = 1
   }
 
   async function build() {
-    cv = document.createElement('canvas'); cv.id = 'fightTube'; cv.setAttribute('aria-hidden', 'true');
-    gl = cv.getContext('webgl2', {alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance'});
+    ({cv = null, gl = null} = LFGL.take('tube', {alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance'}) || {}); if (cv) { cv.id = 'fightTube'; cv.setAttribute('aria-hidden', 'true'); }
+    if (gl && !gl.bindVertexArray) { LFGL.give(cv); gl = null; }
     const who = gl && gl.getExtension('WEBGL_debug_renderer_info'), soft = who && /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(who.UNMASKED_RENDERER_WEBGL));   // (no graphics chip at work: a second a picture, so not at all)
     if (!gl || soft) {                                        // (nothing of it is kept)
-      dead = true; const why = gl ? 'tube: no graphics chip' : 'tube: no WebGL2', x = gl && gl.getExtension('WEBGL_lose_context');
-      cv.width = cv.height = 1; if (x) x.loseContext(); gl = cv = null; throw new Error(why);
+      dead = true; const why = gl ? 'tube: no graphics chip' : 'tube: no WebGL2';
+      if (cv) LFGL.give(cv); gl = cv = null; throw new Error(why);
     }
-    const me = cv; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (cv !== me) return; R = null; G = null; job = null; mounted = false; cv.remove(); });   // (the phone took the graphics back: js/ui/launch.js sees it is off the page. Not one let go by free(): a new one may be there by then)
+    const me = cv; cv.addEventListener('webglcontextlost', () => { if (cv !== me) return; R = null; G = null; job = null; mounted = false; LFGL.give(me); });   // (the phone took the graphics back: js/ui/launch.js sees it is off the page, and the next time it is another)
     await script('js/tube-model.js?v=1');
     const M = window.LFTubeModel;
     const [mesh, col, nrm, orm, home] = await Promise.all([inflate(M.mesh), picture(M.col), picture(M.nrm), picture(M.orm), picture(HOMEPIC)]);
@@ -536,8 +536,7 @@ void main() { vec3 c = texture(uS, vT).rgb, b = texture(uB, vT).rgb * uBl; c = 1
   function free() {
     if (mounted || !G || !gl) return false;
     if (going) { setTimeout(free, 200); return false; }       // (its last picture is still being let go: a moment later)
-    const c = cv, x = gl.getExtension('WEBGL_lose_context');
-    drop(); c.remove(); G = null; job = null; hoses = null; cv = gl = null; c.width = c.height = 1; if (x) x.loseContext();
+    const c = cv; drop(); G = null; job = null; hoses = null; cv = gl = null; LFGL.give(c);
     return true;
   }
   function reset(z) { zAt = z; if (hoses) for (const h of hoses) h.reset(z); }

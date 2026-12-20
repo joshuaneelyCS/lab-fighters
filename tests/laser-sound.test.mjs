@@ -58,7 +58,7 @@ async function open(muted = false) {
     const b = LF.sounds().charge, f = LF.sounds().shot, d = LF.sounds().down; return b && f && d && { ch: b.numberOfChannels, dur: +b.duration.toFixed(2), shotCh: f.numberOfChannels, shotDur: +f.duration.toFixed(2), downCh: d.numberOfChannels, downDur: +d.duration.toFixed(2), K: LF.CARDS.laser };
   });
   check('its charging sound decodes from the page: stereo, about 6.9 s', snd && snd.ch === 2 && Math.abs(snd.dur - 6.9) < 0.08, snd);
-  check('its shot sound decodes too: stereo, about 4 s', snd && snd.shotCh === 2 && Math.abs(snd.shotDur - 4) < 0.08, snd);
+  check('its shot sound decodes too: about 4 s (the same on both sides, so kept once)', snd && snd.shotCh === 1 && Math.abs(snd.shotDur - 4) < 0.08, snd);
   check('its power-down sound decodes too: stereo, about 4.2 s', snd && snd.downCh === 2 && Math.abs(snd.downDur - 4.2) < 0.08, snd);
   check('the beam burns 3 s, and the shot sound lasts past it (to fade out with its glow)', snd && snd.K.beam === 3 && snd.shotDur > snd.K.beam + 0.4, snd && { beam: snd.K.beam, shot: snd.shotDur });
 

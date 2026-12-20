@@ -9,7 +9,7 @@
 //                                the same without asking ok (the home robot's, which test browsers draw too: has); sheets(size) its skin's;
 //                                lite() a lighter copy for the 3D arena
 //   LFAvatar.painter(gl, size)   the robot on any WebGL canvas (a promise): {begin(proj, view), figure({bones, glow, suit, ...}), end()}
-//   LFAvatar.stage(canvas, {size}) a renderer on that canvas: {draw(scene), ready, destroy()}; null without WebGL. size: its pixels, if they shouldn't follow the page
+//   LFAvatar.stage(canvas, {size}) a renderer in that canvas's place (its own canvas, .cv, has the place, id and classes: js/core/gl.js): {draw(scene), ready, cv, destroy()}; null without WebGL. size: its pixels, if they shouldn't follow the page
 //   LFAvatar.pose(move, t)       a clip's pose t seconds in (LFAnim.sample)
 //   LFAvatar.CELEBRATIONS        what a winner can do, [{id, name}]; yours is LFProgress.pro.cele
 //   LFAvatar.suit(skinId)        a figure's suit for one of LF_CONFIG.skins: {col, fin}, or null for the robot's own white
@@ -506,8 +506,9 @@ void main() {
 
   function stage(cv, o = {}) {
     if (!ok) return null;
-    const gl = context(cv, {stencil: true});
-    if (!gl) return null;
+    const got = LFGL.take('stage', {alpha: true, premultipliedAlpha: true, antialias: true, depth: true, stencil: true}, cv);   // (the stages' one canvas, in cv's place: js/core/gl.js)
+    if (!got) return null;
+    const gl = got.gl; cv = got.cv;
     let R = null, dead = false, err = null;
     const ready = painter(gl, 1024, {blend: true, alive: () => !dead}).then(bot => {
       if (dead || !bot) return false;
@@ -575,24 +576,12 @@ void main() {
       gl.disable(gl.STENCIL_TEST);
       return true;
     }
-    function destroy() {               // its pictures and pixels go now, while the context can still let them go: Safari never hands
-      if (dead) return; dead = true;   // back the buffers of a lost one, and every match makes two of these
-      try {
-        if (R) { R.bot.free(); for (const b of [R.qb, R.mb]) gl.deleteBuffer(b); for (const p of [R.flo, R.msk]) gl.deleteProgram(p); }
-        cv.width = cv.height = 1; gl.clear(gl.COLOR_BUFFER_BIT); gl.flush();
-      } catch (e) {}
-      R = null;
-      // the last picture shown is only let go once a new one is: so the canvas, one clear pixel now, stays on the page a few frames more
-      cv.removeAttribute('class'); cv.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;pointer-events:none'; cv.setAttribute('aria-hidden', 'true');
-      if (document.body) document.body.append(cv);
-      let n = 0; const k = setInterval(() => {
-        try { gl.clear(gl.COLOR_BUFFER_BIT); gl.flush(); } catch (e) {}
-        if (++n < 4) return;
-        clearInterval(k); cv.remove();
-        try { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) {}
-      }, 40);
+    function destroy() {               // its pictures and pixels go now, and its canvas waits for the next stage
+      if (dead) return; dead = true;
+      try { if (R) R.bot.free(); } catch (e) {}
+      R = null; LFGL.give(cv);
     }
-    return {ready, draw, destroy, size, get error() { return err; }, get live() { return !!R && !dead; }, gl};
+    return {ready, draw, destroy, size, cv, get error() { return err; }, get live() { return !!R && !dead; }, gl};
   }
 
   // a camera seeing h units of height round point tg, from azimuth az (0: straight in front, + from its left) and elevation el
