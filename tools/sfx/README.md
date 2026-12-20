@@ -1,6 +1,6 @@
 # ElevenLabs sounds for the moments that had a code-made beep
 
-**None of these is in the game until the owner has said yes to it.** 55 are, since 18 December 2026 (`js/sounds.js`); 10 were turned down and made again; the menus' and the victory films' are still to be picked.
+**None of these is in the game until the owner has said yes to it.** 56 are, 55 since 18 December 2026 and the fungus's death since the 19th (`js/sounds.js`); 10 were turned down and made again; the menus' and the victory films' are still to be picked.
 
 | File | What it does |
 |---|---|

@@ -10,7 +10,7 @@
      the iPhone app doesn't carry it (tools/app/build-web.mjs takes only the game). The list of numbers is the game's own
      (../js/balance.js), so a new construct shows up here by itself. Signing in, saving and publishing are the server's
      (../server/src/balance.js): this page holds no key, and without one it can't read or change a thing. README, "The Balance Lab". -->
-<link rel="stylesheet" href="lab.css?v=3">
+<link rel="stylesheet" href="lab.css?v=4">
 </head>
 <body class="out">
 
@@ -60,8 +60,8 @@
     <div class="seg" data-set="cd" role="group" aria-label="Cooldowns"><button type="button" data-v="normal">Cooldowns</button><button type="button" data-v="none">None</button></div>
   </div>
   <div class="bar lvs">
-    <label>Your level <input id="lvMe" type="number" min="1" max="99" value="1"></label>
-    <label>Their level <input id="lvFoe" type="number" min="1" max="99" value="1"></label>
+    <label>Your cards Lv <input id="lvMe" type="number" min="1" max="99" value="1"></label>
+    <label title="Their health goes by it too">Their cards Lv <input id="lvFoe" type="number" min="1" max="99" value="1"></label>
   </div>
   <div id="phone"><iframe id="game" title="Test game" allow="autoplay"></iframe><p id="wait">Loading the game</p></div>
   <div class="bar" id="puts">
@@ -76,8 +76,8 @@
 <noscript>The Balance Lab needs JavaScript.</noscript>
 
 <script src="../js/config.js?v=52"></script>
-<script src="../js/balance.js?v=13"></script>
+<script src="../js/balance.js?v=14"></script>
 <script src="qr.js?v=1"></script>
-<script src="lab.js?v=6"></script>
+<script src="lab.js?v=7"></script>
 </body>
 </html>

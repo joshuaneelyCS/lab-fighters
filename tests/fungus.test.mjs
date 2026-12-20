@@ -179,6 +179,12 @@ if (want(3)) {
   check('an enemy water bear in it feeds it for a while after, yours does not, and it can be switched off', soak.theirs.s > soak.K[0] - 0.5 && soak.theirs.left > 0 && soak.theirs.left < soak.theirs.s && soak.theirs.end === 0 && soak.theirs.log === 1 && soak.yours.s === 0 && soak.off.s === 0 && soak.theirs.grew > soak.yours.grew * 1.15, soak);
   const acid = await run(() => { const H = LF.H; LF.fungus('p', 200, H * 0.6); LF.step(11); const n0 = LF.myc.n[1], m = LF.G.fungi[0]; LF.G.acids.push({ id: LF.G.nid++, own: 'b', sx: 200, sy: H * 0.6, x: 200, y: H * 0.6, t: 1, r: 40, zone: 3, fly: 0.3, landed: true }); LF.step(0.3); const n1 = LF.myc.n[1]; LF.step(1.5); return { n0, n1, under: LFMyc.at(LF.myc, 200, H * 0.6 + 30), gone: m.st === 'gone', how: LF.G.log.filter(e => e.type === 'fungusgone').map(e => e.how) }; });
   check('acid: the mycelium under it is gone at once, and the mushroom in it soon', acid.n1 < acid.n0 - 20 && acid.under === 0 && acid.gone && acid.how.join() === 'burnt', acid);
+  const sour = await run(() => { const y = LF.H * 0.6, pool = own => LF.G.acids.push({ id: LF.G.nid++, own, sx: 200, sy: y, x: 200, y, t: 1, r: 40, zone: 3, fly: 0.3, landed: true }), n = () => LF.G.fungi.length, out = {};
+    pool('b'); out.theirs = [LF.fungus('p', 200, y), n()]; LF.G.acids[0].own = 'p'; out.yours = [LF.fungus('p', 230, y), n()]; out.slots = LF.G.p.slots.filter(Boolean).length; out.why = LF.G.log.filter(e => e.type === 'reject').map(e => e.msg);
+    out.beside = [LF.fungus('p', 290, y), n()]; const m = LF.G.fungi[0], h = m && m.hp; LF.step(0.5); out.hurt = m && m.hp < h; LF.step(3); free('p');
+    LF.CARDS.fungus.inAcid = true; pool('b'); out.lab = [LF.fungus('p', 200, y), n()]; LF.CARDS.fungus.inAcid = false; return out; });
+  check('it can\'t be planted in acid, anyone\'s, and the card isn\'t spent: beside it, it goes down at once', !sour.theirs[0] && !sour.yours[0] && sour.yours[1] === 0 && sour.slots === 0 && sour.why.join() === 'in acid,in acid' && sour.beside[0] && sour.beside[1] === 1 && !sour.hurt, sour);
+  check('the Balance Lab can allow it again', sour.lab[0] && sour.lab[1] === 2, sour.lab);
   const fire = await run(() => { const H = LF.H; LF.fungus('p', 200, H * 0.6); LF.step(14); const n = LF.mycBurn(200, H * 0.6, 60, 500, 'b'); LF.step(3.5); return { n, left: LF.G.fungi.length, after: LF.myc.n[1] }; });
   check('fire (mycBurn, ready for a fire card): burns the mycelium it reaches and the mushroom, and the rest withers', fire.n > 100 && fire.left === 0 && fire.after === 0, fire);
   const boom = await run(() => { const H = LF.H; LF.fungus('p', 200, H * 0.62); LF.step(18); free('p'); LF.cast('p', 'crawler', 120, H * 0.68); LF.step(1); free('b'); const n0 = LF.myc.n[1]; LF.ball('b', 120, H * 0.4, 0, 1); let burnt = 0; for (let i = 0; i < 40 && !burnt; i++) { LF.step(0.1); burnt = LF.G.log.filter(e => e.type === 'mycburn').length; } return { burnt, log: LF.G.log.filter(e => e.type === 'mycburn') }; });
@@ -318,12 +324,14 @@ if (want(9)) {
   const feel = await run(async g => {
     const M = LF.moments(), hits = []; M.mute(false); navigator.vibrate = ms => { hits.push([+LF.G.t.toFixed(2), ms]); return true; };
     const go = new Function(g + ` return 1;`); go(); if (window.AC && AC.state) await 0;
-    for (const k of ['frog-squashed', 'laser-burn']) M.smpLoad(M.SMP[k]); await new Promise(r => setTimeout(r, 500));
-    const snd = () => M.SMP['frog-squashed'].n + M.SMP['laser-burn'].n, kill = m => { hits.length = 0; const a = snd(); LF.G.shake = 0; LF.G.fx = []; const t = LF.G.t; LF.mycBurn(m.x, m.y, 2, 9999, 'b'); const shake = LF.G.shake, fx = LF.G.fx.length; const s = snd() - a; LF.step(3.5); return { first: hits[0] && hits[0][1], n: hits.length, long: hits.length ? +(hits[hits.length - 1][0] - t).toFixed(1) : 0, shake, fx, s }; };
-    const hub = kill(LF.G.fungi.find(m => m.hub)); kill(LF.G.fungi.find(m => m.hub)); const all = kill(LF.G.fungi[0]); M.mute(true); return { hub, all };
+    M.smpLoad(M.SMP['fungus-die']); await new Promise(r => setTimeout(r, 500));
+    const D = M.SMP['fungus-die'], snd = () => D.n, kill = m => { hits.length = 0; const a = snd(); LF.G.shake = 0; LF.G.fx = []; const t = LF.G.t; LF.mycBurn(m.x, m.y, 2, 9999, 'b'); const shake = LF.G.shake, fx = LF.G.fx.length; const s = snd() - a, skip = D.at0, k = +(D.last.g.gain.value / D.d.vol).toFixed(2); LF.step(3.5); return { first: hits[0] && hits[0][1], n: hits.length, long: hits.length ? +(hits[hits.length - 1][0] - t).toFixed(1) : 0, shake, fx, s, skip, k }; };
+    const hub = kill(LF.G.fungi.find(m => m.hub)); kill(LF.G.fungi.find(m => m.hub)); const all = kill(LF.G.fungi[0]); await new Promise(r => setTimeout(r, 150)); /* (real time: the same sound twice within 60 ms is one, and these 28 s of play go by in under 50) */ go(); const n = snd(); LF.CARDS.fungus.lifeOn = true; LF.step(0.1); for (const m of LF.G.fungi) m.tl = 0.01; LF.step(0.2); LF.CARDS.fungus.lifeOn = false; const old = { left: LF.G.fungi.length, s: snd() - n, skip: D.at0, k: +(D.last.g.gain.value / D.d.vol).toFixed(2) }; LF.step(4); go(); const n2 = snd(), had = LF.G.fungi.length; for (const m of LF.G.fungi.slice().reverse()) LF.mycBurn(m.x, m.y, 2, 9999, 'b'); const two = { had, left: LF.G.fungi.filter(m => m.st !== 'gone').length, s: snd() - n2, k: +(D.last.g.gain.value / D.d.vol).toFixed(2) }; LF.step(3.5); M.mute(true); return { hub, all, old, two };
   }, grow);
-  check('a mushroom dies: a strong buzz, a shake of the screen, spores and a sound', feel.hub.first >= 60 && feel.hub.shake > 1 && feel.hub.fx > 15 && feel.hub.s >= 1, feel.hub);
-  check('the whole colony dies: more of all of it, and the phone goes on crackling while the dying runs outward', feel.all.first >= 60 && feel.all.shake > feel.hub.shake && feel.all.n > 8 && feel.all.long > 1.2 && feel.all.s >= 2, feel.all);
+  check('a mushroom dies: a strong buzz, a shake of the screen, spores and a sound', feel.hub.first >= 60 && feel.hub.shake > 1 && feel.hub.fx > 15 && feel.hub.s === 1, feel.hub);
+  check('the whole colony dies: more of all of it, and the phone goes on crackling while the dying runs outward', feel.all.first >= 60 && feel.all.shake > feel.hub.shake && feel.all.n > 8 && feel.all.long > 1.2 && feel.all.s === 1 && feel.all.k > feel.hub.k, feel.all);
+  check('its time up: no burst, only the crackle, once for all of them', feel.old.left === 0 && feel.old.s === 1 && feel.old.skip < 0 && feel.old.k < feel.all.k, feel.old);
+  check('all of them killed by one blast: the colony\'s whole death is what is heard', feel.two.left === 0 && feel.two.k === 1, feel.two);
   const save = await run(g => { new Function(g + ` return 1;`)(); window.dispatchEvent(new Event('pagehide')); return LF.G.fungi.map(m => [m.id, LF.colOf(m), !!m.hub]); }, grow);
   await t.page.reload(); await t.page.waitForFunction(() => window.LF && LF.G && LF.G.fungi && LF.G.fungi.length, null, { timeout: 15000 }).catch(() => {});
   const back = await E(t.page, () => LF.G.fungi.map(m => [m.id, LF.colOf(m), !!m.hub]));
@@ -365,7 +373,7 @@ if (want(8)) {
     await E(host.page, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.shoot('p', 262, LF.H * 0.56, 0, -1); });
     await sleep(4600);
     const h2 = await seen(host), g2 = await seen(guest), d2 = await grid(), l2 = await E(host.page, () => LF.G.log.filter(e => /slice|hive|fungus|crack|shot|spear/.test(e.type)).slice(-6)); await shot(guest, 'duel-cut-guest'); await shot(host, 'duel-cut-host');
-    check('the host\'s star cuts a line through it: two patches on both phones', h2.length === 2 && g2.length === 2 && g2.every(m => m.own === 'p'), { h2, g2, l2 });
+    check('the host\'s star cuts a line through it: the same patches on both phones, two (or three: a scrap big enough to live on)', h2.length >= 2 && h2.length <= 3 && g2.length === h2.length && g2.every(m => m.own === 'p' && h2.some(o => Math.abs(o.x - m.x) < 4 && Math.abs(o.y + m.y - 1) < 0.02)), { h2, g2, l2 });
     check('...the same ground on both again', d2.off < 14 + d2.n * 0.06, d2);
     // the host's wall, worn down on both
     await E(host.page, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.battery('p', 200, LF.H * 0.53); });

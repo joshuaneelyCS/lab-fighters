@@ -1,6 +1,6 @@
 // The balance that is out (js/balance.js has every number and what it starts as; server/src/balance.js keeps what was published from
 // the Balance Lab). As the game starts it plays with the one it heard of last, kept on the phone; it asks the server for a newer one in the
-// background, and now and then as you come back to it. Without an answer, or with no server, it goes on with that one, or the numbers built in.
+// background, as you come back to it after a while, and before every match (fresh: below). Without an answer, or with no server, it goes on with that one, or the numbers built in.
 // A match on is never touched: a newer balance goes in with the next board (index.html: balanceSet).
 //
 // Trying the Balance Lab's testing numbers on a phone: the Lab's picture scanned with its camera (a link that opens the app: …/add/test-CODE), its code typed
@@ -14,7 +14,7 @@ window.LFBalanceNet = (() => {
   const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (err) { return null; } };
   const put = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (err) {} };
   const good = r => !!r && typeof r === 'object' && !!r.pack && typeof r.pack === 'object' && !Array.isArray(r.pack);
-  const ask = async path => { const r = await fetch(base() + path, {signal: AbortSignal.timeout(WAIT)}); return r.ok || r.status === 404 ? r.json() : null; };
+  const ask = async path => { const r = await fetch(base() + path, {signal: AbortSignal.timeout(WAIT), cache: 'no-store'}); return r.ok || r.status === 404 ? r.json() : null; };
   const clean = c => String(c || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
   function take(r) {                  // what is out, as the server (or the phone) says it
     live = {v: r.v | 0, t: +r.t || 0, name: String(r.name || '').slice(0, 60), pack: r.pack};
@@ -34,6 +34,11 @@ window.LFBalanceNet = (() => {
       return live;
     })();
   }
+  // Before a match, so that what was just published is in it also on a phone that has had the game open all along (the owner, 2026-12-20: minutes after they had stopped the
+  // rubber hand growing, they met a level 6 one that was bigger than theirs). FIGHT asks as the search starts and a duel as each round's versus does (js/ui/match.js): both take
+  // seconds, so the answer is there when the board is made. Nothing waits for it: one that comes too late is for the match after. Practice and the Sandbox start at once, so a
+  // menu page asks as it opens (index.html: showScr), unless the phone asked in the last `ms`
+  function fresh(ms = 0) { if (use && Date.now() - asked >= ms) refresh(); }
   async function look() {            // the testing numbers as they are in the Lab now, and again in a moment. True: it heard
     clearTimeout(lookT);
     if (!code || looking || document.hidden || !base()) return false;
@@ -68,5 +73,5 @@ window.LFBalanceNet = (() => {
     refresh().then(() => { if (c) trial(c); else look(); links(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) return; look(); if (Date.now() - asked > AGAIN) refresh(); });
   }
-  return {start, refresh, look, links, trial, stop, get live() { return live; }, get test() { return test && Object.assign({code}, test); }};
+  return {start, refresh, fresh, look, links, trial, stop, get live() { return live; }, get test() { return test && Object.assign({code}, test); }};
 })();

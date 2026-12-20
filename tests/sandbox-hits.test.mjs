@@ -1,6 +1,6 @@
 // Headless checks for the Sandbox's own tools (the owner's ask, 2026-12-14: "so you can prep for actual games"). Everything is in
 // one options menu in the top right (the gear): the bot, the cooldowns, a − Lv N + that sets the bot's level and so its health (full
-// at once), another for the level of its cards (or yours), the damage numbers and the list of hits on or off, and Clear; all kept for next time. Every hit shows what it did: a
+// at once), another for the level of its cards (or yours) and one for the level of yours, the damage numbers and the list of hits on or off, and Clear; all kept for next time. Every hit shows what it did: a
 // number where it lands, in the colour of the side that dealt it, and the last five down the side in the bottom bar's glass (what
 // hit what, for how much; ×2 on a robot). A steady burn (a beam, a crawler eating a wall) adds up into one. None of it anywhere
 // else: a practice match shows no numbers.
@@ -47,7 +47,7 @@ await page.click('#sbOpt'); await sleep(300);
 const m1 = await E(() => { const M = document.getElementById('sbMenu'), r = M.getBoundingClientRect(), hb = document.getElementById('hpwBot').getBoundingClientRect();
   return { open: !M.hidden, rows: [...M.querySelectorAll('.sbrow>b')].map(b => b.textContent), clear: !!M.querySelector('#sbClear'), within: r.left >= 0 && r.right <= innerWidth, belowBar: r.top >= hb.bottom, expanded: document.getElementById('sbOpt').getAttribute('aria-expanded'),
     fits: [...M.querySelectorAll('.sbrow')].every(w => { const [n, c] = w.children, a = n.getBoundingClientRect(), b = c.getBoundingClientRect(); return a.right <= b.left || a.bottom <= b.top; }) }; });
-check('the gear opens it: Bot, Cooldown, Lifetime, Bot level, Bot cards, Damage, Hit list and Clear, on the screen, under the bot\'s health bar', m1.open && m1.rows.join() === 'Bot,Cooldown,Lifetime,Bot level,Bot cards,Damage,Hit list' && m1.clear && m1.within && m1.belowBar && m1.expanded === 'true', m1);
+check('the gear opens it: Bot, Cooldown, Lifetime, Bot level, Bot cards, Your cards, Damage, Hit list and Clear, on the screen, under the bot\'s health bar', m1.open && m1.rows.join() === 'Bot,Cooldown,Lifetime,Bot level,Bot cards,Your cards,Damage,Hit list' && m1.clear && m1.within && m1.belowBar && m1.expanded === 'true', m1);
 check('each row\'s name clear of its control (even in the fallback font)', m1.fits, m1);
 const ink0 = await E(() => LF.G.log.length);
 await page.touchscreen.tap(200, 620); await sleep(200);
@@ -76,21 +76,41 @@ check('clearing the board keeps the level', (await lvUI()).max === 355, await lv
 
 // ---------- 2b. the level of its cards ----------
 const crd = () => E(() => { const L = document.getElementById('sbCrd'), [lo, hi] = L.querySelectorAll('button'); return { lv: L.querySelector('b').textContent, lo: lo.disabled, hi: hi.disabled, b: { ...LF.G.b.lv }, p: { ...LF.G.p.lv }, max: LF.G.b.max }; });
-const tapCrd = async (d, n = 1) => { await openMenu(); for (let i = 0; i < n; i++) await page.click(`#sbCrd [data-clv="${d}"]`, { force: true }); };
+const tapCrd = async (d, n = 1, row = 'sbCrd') => { await openMenu(); for (let i = 0; i < n; i++) await page.click(`#${row} [data-clv="${d}"]`, { force: true }); };
 await openMenu(); const c0 = await crd();
 check('the bot\'s cards: as high as yours to start with', c0.lv === 'Yours' && c0.lo && !c0.hi && JSON.stringify(c0.b) === JSON.stringify(c0.p), c0);
 await E(() => { const H = LF.H; LF.cast('b', 'wall', 120, H * 0.25); LF.cast('b', 'mirror', 290, H * 0.3); LF.cast('p', 'wall', 120, H * 0.75); LF.step(0.3); const w = LF.G.b.walls[0]; w.hp = w.max / 2; });
 const stand = () => E(() => { const w = LF.G.b.walls[0], m = LF.G.mirrors[0], mine = LF.G.p.walls[0]; return { w: [w.lv, w.max, w.hp / w.max], m: [m.lv, m.w], mine: [mine.lv, mine.max] }; }), s0 = await stand();
-await tapCrd(1, 8); const c1 = await crd(), s1 = await stand(), want = await E(() => ({ lv: Object.fromEntries(LFBalance.ids().map(k => [k, LFRarity.fit(k, 8)])), wall: LF.CARDS.wall.hp[LFRarity.fit('wall', 8) - 1], mirror: LF.CARDS.mirror.lv[LFRarity.fit('mirror', 8) - 1] }));
-check('+ raises them all to Lv 8 (a rarer card to the next level it can have); yours and the bot\'s health stay', c1.lv === 'Lv 8' && Object.entries(want.lv).every(([k, v]) => c1.b[k] === v) && JSON.stringify(c1.p) === JSON.stringify(c0.p) && c1.max === c0.max, { c1, want });
+await tapCrd(1, 8); const c1 = await crd(), s1 = await stand(), want = await E(() => ({ lv: Object.fromEntries(LFBalance.ids().map(k => [k, 8])), wall: LF.CARDS.wall.hp[7], mirror: LF.CARDS.mirror.lv[7] }));
+check('+ raises every one to exactly Lv 8, the rarer ones too; yours and the bot\'s health stay', c1.lv === 'Lv 8' && Object.entries(want.lv).every(([k, v]) => c1.b[k] === v) && JSON.stringify(c1.p) === JSON.stringify(c0.p) && c1.max === c0.max, { c1, want });
 check('what stands on its side has the new level at once, with the share of its health it had; yours is left alone', s1.w[0] === want.lv.wall && s1.w[1] === want.wall && s1.w[1] > s0.w[1] && Math.abs(s1.w[2] - s0.w[2]) < 0.01 && s1.m[0] === want.lv.mirror && s1.m[1] === want.mirror && s1.mine.join() === s0.mine.join(), { s0, s1, want });
-check('what is drawn for it next has it too, and is as strong', await E(() => { LF.G.b.slots = LF.G.b.slots.map(() => null); LF.cast('b', 'ball', 200, LF.H * 0.2); const d = LF.G.shots.find(q => q.el === 'ball'); return d.lv === LFRarity.fit('ball', 8) && d.dmg === LF.CARDS.ball.lv[d.lv - 1]; }));
+check('what is drawn for it next has it too, and is as strong', await E(() => { LF.G.b.slots = LF.G.b.slots.map(() => null); LF.cast('b', 'ball', 200, LF.H * 0.2); const d = LF.G.shots.find(q => q.el === 'ball'); return d.lv === 8 && d.dmg === LF.CARDS.ball.lv[d.lv - 1]; }));
 await E(() => document.getElementById('sbClear').click()); await sleep(200); await openMenu();
 check('clearing the board keeps it, and it is kept for next time', (await crd()).b.wall === want.lv.wall && await E(() => JSON.parse(localStorage.getItem('lf.sandbox')).cards) === 8, await crd());
 await tapCrd(-1, 8); const c2 = await crd();
 check('− goes back down to yours', c2.lv === 'Yours' && c2.lo && JSON.stringify(c2.b) === JSON.stringify(c2.p), c2);
-await tapCrd(1, 3); await E(() => { LF.prog.practice(); }); check('no other battle knows of it', await E(() => JSON.stringify(LF.G.b.lv) !== JSON.stringify(Object.fromEntries(LFBalance.ids().map(k => [k, LFRarity.fit(k, 3)])))));
+await tapCrd(1, 3); await E(() => { LF.prog.practice(); }); check('no other battle knows of it', await E(() => JSON.stringify(LF.G.b.lv) !== JSON.stringify(Object.fromEntries(LFBalance.ids().map(k => [k, 3])))));
 await E(() => LF.prog.sandbox()); await E(() => { LF.manual(true); LF.bot(false); LF.G.gate = 0; }); await openMenu(); check('back in the Sandbox it is as you left it', (await crd()).lv === 'Lv 3', await crd()); await tapCrd(-1, 3);
+
+// ---------- 2c. the level of yours ----------
+const own = () => E(() => { const L = document.getElementById('sbMine'), [lo, hi] = L.querySelectorAll('button'), o = LF.save ? LF.save().lvl : null; return { lv: L.querySelector('b').textContent, bot: document.querySelector('#sbCrd b').textContent, lo: lo.disabled, hi: hi.disabled, b: { ...LF.G.b.lv }, p: { ...LF.G.p.lv }, mine: { ...o }, hp: LF.G.p.max }; });
+const every = (o, n) => Object.keys(want.lv).every(k => o[k] === n);
+await E(() => document.getElementById('sbClear').click()); await sleep(200); await openMenu(); const o0 = await own();
+check('your cards: as you have them to start with', o0.lv === 'Normal' && o0.lo && !o0.hi && JSON.stringify(o0.p) === JSON.stringify({ ...o0.p, ...o0.mine }), o0);
+await E(() => { const H = LF.H; for (const s of ['p', 'b']) LF.G[s].slots = LF.G[s].slots.map(() => null); LF.cast('p', 'wall', 120, H * 0.75); LF.cast('b', 'wall', 120, H * 0.25); LF.step(0.3); const w = LF.G.p.walls[0]; w.hp = w.max / 2; });
+await tapCrd(1, 1, 'sbMine'); const o1 = await own();
+check('+ starts at Lv 1, every card at exactly that, also those that come higher: the Balance Lab\'s own numbers', o1.lv === 'Lv 1' && every(o1.p, 1) && await E(() => LFBalance.ids().every(k => LF.CARDS[k].hp[LF.G.p.lv[k] - 1] === LF.BAL.cfg.cards[k].hp)), o1);
+await tapCrd(1, 9, 'sbMine'); const o2 = await own(), q2 = await E(() => { const a = LF.G.p.walls[0], b = LF.G.b.walls[0], m = LF.CARDS.wall.hp[9]; return { a: [a.lv, a.max === m, a.hp / a.max], b: [b.lv, b.max === m] }; });
+check('...and up to Lv 10; the bot\'s, as high as yours, go with them; your health stays, and what you own', o2.lv === 'Lv 10' && o2.bot === 'Yours' && every(o2.p, 10) && every(o2.b, 10) && o2.hp === o0.hp && JSON.stringify(o2.mine) === JSON.stringify(o0.mine), o2);
+check('what stands on both sides has it at once, with the share of its health it had', q2.a[0] === 10 && q2.a[1] && Math.abs(q2.a[2] - 0.5) < 0.01 && q2.b[0] === 10 && q2.b[1], q2);
+await tapCrd(1, 4); const o3 = await own(), q3 = await E(() => [LF.G.p.walls[0].lv, LF.G.b.walls[0].lv]);
+check('the bot\'s can have another level than yours', every(o3.p, 10) && every(o3.b, 4) && q3.join() === '10,4', { o3, q3 });
+check('what you draw next is as strong as its level', await E(() => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.cast('p', 'ball', 200, LF.H * 0.8); const d = LF.G.shots.find(q => q.el === 'ball' && q.own === 'p'); return d.lv === 10 && d.dmg === LF.CARDS.ball.lv[9]; }));
+await E(() => document.getElementById('sbClear').click()); await sleep(200); await openMenu(); const o4 = await own();
+check('clearing the board keeps both, and they are kept for next time', every(o4.p, 10) && every(o4.b, 4) && await E(() => { const c = JSON.parse(localStorage.getItem('lf.sandbox')); return c.mine === 10 && c.cards === 4; }), o4);
+await E(() => { LF.prog.practice(); }); const o5 = await own(); check('a practice match has your cards as you have them', JSON.stringify(o5.p) === JSON.stringify(o0.p), o5);
+await E(() => LF.prog.sandbox()); await E(() => { LF.manual(true); LF.bot(false); LF.G.gate = 0; }); await tapCrd(-1, 4); await tapCrd(-1, 10, 'sbMine'); const o6 = await own();
+check('− goes back down to your own', o6.lv === 'Normal' && o6.lo && JSON.stringify(o6.p) === JSON.stringify(o0.p) && JSON.stringify(o6.b) === JSON.stringify(o6.p), o6);
 await page.reload(); await page.waitForFunction(() => window.LF && LF.G && LF.scr === 'home', null, { timeout: 15000 });
 await sandbox();
 const l4 = await lvUI();
