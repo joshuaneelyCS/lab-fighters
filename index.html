@@ -6493,7 +6493,8 @@ function bot(dt) {
     log('botcast', {kind: 'battery', x: +x.toFixed(1), dry: dry.id});
     return;
   }
-  if (free < (lane || K.keepFree < 0.5 ? 1 : 2)) return;   // keeps a slot free for blocking (if it thinks of it)
+  if (B.keepAt !== B.next) { B.keepAt = B.next; B.keep = K.keepFree >= 1 || K.keepFree > 0 && rnd() < K.keepFree; }   // whether it holds its last slot back for a block: made up its mind once for each attack
+  if (free < (!lane && B.keep && (B.deck.wall !== false && !cooling(b, 'wall') || bearReady(b)) ? 2 : 1)) return;   // (never while it has nothing to block with: until 2026-12-20 the better bots always did, and played worse for it)
   let cell = null; for (const c of G.cells) if (c.own === 'b' && c.pow >= CARDS.laser.drain * 0.5 && (!cell || c.pow > cell.pow)) cell = c;   // its fullest battery, if one has a shot's worth left
   if (K.laser > 0 && B.deck.laser && !cell && B.deck.battery && free >= 2 && !cooling(b, 'battery') && !cooling(b, 'laser') && !G.lasers.some(c => c.own === 'b') && rnd() < K.laser) {   // no battery yet: its cannon first, then a battery beside it (above): a battery only lasts long enough for one that is already there
     const s = rr(0.12, 0.15) * C.W, x = rr(60, C.W - 60), y = rr(H * 0.15, H * 0.24), strokes = place(botL(s), x, y).concat([{flick: q => laserAim(q), cannon: true, dur: rr(0.14, 0.2), wait: rr(0.2, 0.45)}]);
@@ -12887,7 +12888,7 @@ const labTag = () => BAL.src === 'test' && !window.LF_LAB ? ' · test' : '';   /
 // fast: a second at most, or none: nothing waits), and whether things run out of time (lifetimes). No knockouts: health refills at zero. No rank, no coins. Leave
 // goes back to the page you came from. o: {bot, cd} for this visit (the tests); otherwise the choices kept from last time.
 function sandboxSkill(level) {      // slow or sharp, but it always tries every card it knows
-  const s = LFBotSkill.forPlayer(level === 'hard' ? 1200 : 150), k = level === 'hard' ? 0.6 : 0.4;
+  const s = LFBotSkill.forPlayer(level === 'hard' ? 2800 : 200), k = level === 'hard' ? 0.6 : 0.4;
   for (const q of ['crawl', 'hand', 'ball', 'laser', 'mirror', 'hunt']) s[q] = Math.max(s[q], k);
   s.bear = k;
   return s;

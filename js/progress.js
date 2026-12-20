@@ -44,7 +44,7 @@ window.LFProgress = (() => {
   // ---------- ranked ----------
   function findRequest(o = {}) {
     const p = pro(), d = H.devPick ? H.devPick() : {};
-    return {rp: p.rp, recent: p.recent, own: H.CRAFT.filter(k => H.ob.own[k]), levels: Object.assign({}, H.ob.lvl), maxLv: H.MAXLV, matches: p.stats.matches, level: level().level,
+    return {rp: p.rp, recent: p.recent, levels: Object.assign({}, H.ob.lvl), maxLv: H.MAXLV, matches: p.stats.matches, level: level().level,
       personality: o.personality || d.personality || null, skillRp: o.skillRp != null ? o.skillRp : d.skillRp != null ? d.skillRp : null};
   }
   function startMatch(opp) { const id = LFRanked.begin(pro(), opp); save(); return id; }

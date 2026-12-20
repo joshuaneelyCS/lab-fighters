@@ -12,8 +12,13 @@ window.LFLabs = (() => {
     const lab = of(rp), nx = next(lab);
     return {lab, next: nx, from: lab.min, to: nx ? nx.min : null, k: nx ? Math.min(1, Math.max(0, (rp - lab.min) / (nx.min - lab.min))) : 1};
   }
+  // a number that climbs with the clearances: ranges {clearance: [as it opens, as the next one does]}, read at this much Chemical X. end: where the last clearance's range ends, as nothing opens after it
+  function climb(rp, ranges, end) {
+    const lab = of(rp), nx = next(lab), [lo, hi] = ranges[lab.n] || [1, 1], k = Math.max(0, Math.min(1, (rp - lab.min) / ((nx ? nx.min : end) - lab.min)));
+    return {lo, hi, at: lo + (hi - lo) * k};
+  }
   const floor = labMax => LF_CONFIG.rating.floorAtLab ? byN(labMax).min : 0;   // a clearance once open is never lost
   const top = () => list()[list().length - 1];
   const withCard = k => list().find(l => l.cards.includes(k)) || null;   // the clearance that opens a card
-  return {list, byN, of, next, progress, floor, top, withCard};
+  return {list, byN, of, next, progress, climb, floor, top, withCard};
 })();
