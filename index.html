@@ -1607,7 +1607,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=54"></script>
-<script src="js/balance.js?v=19"></script>
+<script src="js/balance.js?v=20"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=3"></script>
@@ -2372,7 +2372,7 @@ function mirrorTake(m, d) {         // a star meets a mirror: like a wall, it ta
 }
 function mirrorHurt(m, dmg, d) {    // a star or a bomb's blast takes dmg off a mirror's health; at none it shatters (true). A bomb only bouncing off it doesn't hurt it
   if (d.el !== 'laser') hitNote(d.el, d.own, 'mirror', m.id, dmg, m.x, m.y);   // (a beam's wear is counted as it burns: mirrorBurn)
-  m.hp = Math.max(0, m.hp - dmg);
+  m.hp = rest(m, m.hp - dmg);
   const broke = m.hp <= 0;
   log('mirrorhit', {own: m.own, id: m.id, shot: d.id, el: d.el, dmg, hp: Math.ceil(m.hp), broke, x: +d.x.toFixed(1), y: +d.y.toFixed(1)});
   if (broke) {                      // the glass shatters, on both phones
@@ -2383,7 +2383,7 @@ function mirrorHurt(m, dmg, d) {    // a star or a bomb's blast takes dmg off a 
   return broke;
 }
 function mirrorBurn(m, dmg, c) {    // a beam turning off a mirror wears it: it takes CARDS.mirror.laserK of what the beam does
-  m.hp = Math.max(0, m.hp - dmg); m.burnT = G.t; hitNote('laser', c.own, 'mirror', m.id, dmg, m.x, m.y);
+  m.hp = Math.max(0, m.hp - dmg); m.burnT = m.wornT = G.t; hitNote('laser', c.own, 'mirror', m.id, dmg, m.x, m.y);
   return m.hp > 1e-6 ? false : mirrorHurt(m, 1, {id: c.id, el: 'laser', x: m.x, y: m.y});   // the last of it: it shatters (logged, on both phones)
 }
 function fxMirrorHit(x, y, gone) {   // a glass ring where it was hit (its health bar shows what it lost; the star or the blast says the rest). Broken, fxShatter has already shown it
@@ -2519,7 +2519,7 @@ function wetStep(dt) {            // the puddles dry up after a while (on each p
 function bearTake(b, d, k = 1) {  // a star or bomb meets a water bear: it hurts it as it would a crawler (crawlTake), k of its damage (a star only waiting there does half). A star's salt goes into the bear and all its water: a bear that stands it walks on, hurt and ionized. If that breaks it, the star loses the health the bear had left, and if it has any still it goes on (true); if not, it shatters on it. A bomb goes off on it (boom, the caller's)
   const ball = d.el === 'ball', dmg = starHit(d) * k, had = b.hp != null ? b.hp : hpAt('bear', 1), x = b.x, y = b.y - 6 - b.lift;
   if (d.hp == null) d.hp = d.dmg;
-  b.hp = Math.max(0, had - dmg); if (b.hp < 0.01) b.hp = 0;
+  b.hp = rest(b, had - dmg);
   hitNote(d.el, d.own, 'bear', b.id, dmg, x, y);
   const broke = b.hp <= 0, through = !ball && broke && d.hp - had >= 1;
   d.hp = through ? d.hp - had : 0;
@@ -2683,8 +2683,8 @@ function smash(o) {               // sprung into what its tongue stuck to: it hi
   if (a.kind === 'wall') { const f = o.own === 'p' ? G.b : G.p, w = f.walls.find(q => q.id === a.id); if (w) { hit = w; wallSmash(f, w, dmg, a.x, o.own); } }
   else if (a.kind === 'mirror') { const m = G.mirrors.find(q => q.id === a.id); if (m) { hit = m; mirrorHurt(m, dmg, by); fxMirrorHit(a.x, m.y, !G.mirrors.includes(m)); } }
   else if (a.kind === 'cell') { const b = G.cells.find(q => q.id === a.id); if (b) { hit = b; cellHit(b, dmg, by); } }
-  else if (a.kind === 'laser') { const c = G.lasers.find(q => q.id === a.id && q.st !== 'gone'); if (c) { hit = c; hitNote('frog', o.own, 'cannon', c.id, Math.min(dmg, c.hp != null ? c.hp : dmg), c.x, c.y); c.hp = Math.max(0, (c.hp != null ? c.hp : hpAt('laser', 1)) - dmg); if (c.hp <= 0) zap({kind: 'laser', o: c}, o); } }
-  else if (a.kind === 'hand') { const h = G.hands.find(q => q.id === a.id && !q.gone); if (h) { hit = h; hitNote('frog', o.own, 'hand', h.id, Math.min(dmg, h.hp), h.x, h.y); h.hp = Math.max(0, h.hp - dmg); if (h.hp <= 0 && !handBusy(h)) snap(h); } }
+  else if (a.kind === 'laser') { const c = G.lasers.find(q => q.id === a.id && q.st !== 'gone'); if (c) { hit = c; hitNote('frog', o.own, 'cannon', c.id, Math.min(dmg, c.hp != null ? c.hp : dmg), c.x, c.y); c.hp = rest(c, (c.hp != null ? c.hp : hpAt('laser', 1)) - dmg); if (c.hp <= 0) zap({kind: 'laser', o: c}, o); } }
+  else if (a.kind === 'hand') { const h = G.hands.find(q => q.id === a.id && !q.gone); if (h) { hit = h; hitNote('frog', o.own, 'hand', h.id, Math.min(dmg, h.hp), h.x, h.y); h.hp = rest(h, h.hp - dmg); if (h.hp <= 0 && !handBusy(h)) snap(h); } }
   else if (a.kind === 'puffs') { const b = G.bags.find(q => q.id === a.id && q.st !== 'gone'); if (b) { hit = b; scorch('puffs', b, dmg, by); } }
   const r = K.acid, px = a.x - o.ux * r * 0.6, py = a.y - o.uy * r * 0.6;   // the pool splashed down in front of where it hit, on the floor it flew over (most of it seen, not under the wall)
   const ac = {id: G.nid++, own: o.own, x: px, y: py, sx: px, sy: py, t: 0, fly: 0, zone: K.zone, r, landed: true, frog: true};   // (it doesn't melt what it hit: only keeps walls from coming up in it)
@@ -2694,7 +2694,7 @@ function smash(o) {               // sprung into what its tongue stuck to: it hi
   fxSmash(a.x, a.y, o, r);
 }
 function wallSmash(f, w, dmg, x, by) {   // a frog flies into one of f's walls: it takes the smash; with none left it breaks
-  w.hp = Math.max(0, w.hp - dmg); hitNote('frog', by, w.el, w.id, dmg, x, w.y);
+  w.hp = rest(w, w.hp - dmg); hitNote('frog', by, w.el, w.id, dmg, x, w.y);
   const broke = w.hp <= 0;
   if (broke) f.walls = f.walls.filter(o => o !== w);
   log('block', {own: f.side, id: 'frog', wall: w.id, x: +x.toFixed(1), dmg, wallHp: Math.ceil(w.hp), broke, through: false});
@@ -2704,7 +2704,7 @@ function wallSmash(f, w, dmg, x, by) {   // a frog flies into one of f's walls: 
 function frogTake(o, d, k = 1) {  // a star or bomb meets a frog: it hurts it as it would a water bear (bearTake), k of its damage. If that breaks it, the star loses the health the frog had left and flies on with any it has still (true); a bomb goes off on it (boom, the caller's)
   const ball = d.el === 'ball', dmg = starHit(d) * k, had = o.hp, x = o.x, y = o.y - 6;
   if (d.hp == null) d.hp = d.dmg;
-  o.hp = Math.max(0, had - dmg); if (o.hp < 0.01) o.hp = 0;
+  o.hp = rest(o, had - dmg);
   hitNote(d.el, d.own, 'frog', o.id, dmg, x, y);
   const broke = o.hp <= 0, through = !ball && broke && d.hp - had >= 1;
   d.hp = through ? d.hp - had : 0;
@@ -3102,7 +3102,7 @@ function wellTake(w, d) {         // a star meets the other side's 8 Ball: as a 
 }
 function wellHurt(w, dmg, d) {    // a star, a bomb's blast or a beam takes dmg off an 8 Ball's health; at none it breaks (true) and its singularity collapses
   if (d.el !== 'laser') hitNote(d.el, d.own, 'well', w.id, dmg, w.x, w.y);
-  w.hp = Math.max(0, w.hp - dmg); w.hitT = G.t;
+  w.hp = rest(w, w.hp - dmg); w.hitT = G.t;
   const broke = w.hp <= 0;
   log('wellhit', {own: w.own, id: w.id, shot: d.id, el: d.el, dmg, hp: Math.ceil(w.hp), broke, x: +w.x.toFixed(1), y: +w.y.toFixed(1)});
   if (broke) wellGone(w, d.el === 'laser' ? 'beam' : 'broke', d);
@@ -3276,7 +3276,7 @@ function dryWay(x0, y0, x1, y1) {  // can fire get from there to there: no water
 }
 const dryTo = (x, y, p) => { const q = capNear(x, y, p); return dryWay(x, y, q.px, q.py); };   // ...to the nearest of a footprint
 function puffHurt(t, dmg, s, f, dry) {   // a blast (s: as scorch's) takes dmg off t (one of targets()), and what is left of it catches its fire f, where that can get to it (dry)
-  if (dry && t.k === 'battery' && CARDS.battery.burns && CARDS.puffs.fire > 0 && !damp(t.k, t.p)) dmg = Math.min(dmg, Math.max(0, (t.o.hp == null ? dmg : t.o.hp) - 1));   // (a battery it would have broken heats up and explodes instead)
+  if (dry && t.k === 'battery' && CARDS.battery.burns && CARDS.puffs.fire > 0 && !damp(t.k, t.p)) dmg = Math.min(dmg, Math.max(0, (t.o.hp == null ? dmg : t.o.hp) - sliver(t.o) - 0.1));   // (a battery it would have broken heats up and explodes instead)
   if (!scorch(t.k, t.o, dmg, s) && dry) ignite(t, f);
 }
 function puffLand(p, live = true) {   // it goes off where it came down. On water, or on a water bear, it lights nothing
@@ -3322,7 +3322,7 @@ function scorch(k, o, dmg, s) {    // a blast or a fire (s: {id, own, el: 'puffs
   if (!(dmg > 0) || o.dead || o.st === 'gone' || o.gone) return false;
   if (k === 'tree') { o.flash = Math.max(o.flash || 0, 0.12); return treeHurt(G[o.own], o, dmg, s.el, s.own, 4); }   // (how its own fire burns it is the tree's: treeStep)
   hitNote(s.el, s.own, k === 'laser' ? 'cannon' : k, o.id, Math.min(dmg, had), x, y - 8);
-  if (dmg < had - 0.01) { o.hp = had - dmg; if (wall) o.flash = Math.max(o.flash || 0, 0.12); else if (s.el !== 'fire') o.hitT = G.t; return false; }
+  if (rest(o, had - dmg)) { o.hp = had - dmg; if (wall) o.flash = Math.max(o.flash || 0, 0.12); else if (s.el !== 'fire') o.hitT = G.t; return false; }
   o.hp = 0; o.flame = null;
   log('scorched', {what: k, own: o.own, id: o.id, by: s.id, from: s.own, el: s.el, x: +x.toFixed(1), y: +y.toFixed(1)});
   if (wall) { const f = G[o.own]; f.walls = f.walls.filter(w => w !== o); netEv('Pw', o.own, r1((o.x1 + o.x2) / 2), r1(o.y), o.id); fxWallDown(o); if (o.own === 'b') G.bot.next = Math.min(G.bot.next, G.t + rr(0.3, 0.65)); }
@@ -3377,7 +3377,7 @@ function fireStep(dt, live) {      // what burns: it is hurt a little twice a se
 function bagTake(o, d) {           // a star or bomb meets the other side's bag: it hurts it as it would a frog (frogTake). If that bursts it, a star with health to spare flies on (true)
   const ball = d.el === 'ball', dmg = starHit(d), had = o.hp;
   if (d.hp == null) d.hp = d.dmg;
-  o.hp = Math.max(0, had - dmg); if (o.hp < 0.01) o.hp = 0;
+  o.hp = rest(o, had - dmg);
   hitNote(d.el, d.own, 'puffs', o.id, dmg, o.x, o.y - 8);
   const broke = o.hp <= 0, through = !ball && broke && d.hp - had >= 1;
   d.hp = through ? d.hp - had : 0;
@@ -3553,9 +3553,9 @@ function fxCellBlow(x, y, r) {     // a battery explodes: the puffs' blast of fi
 }
 function cellHit(b, dmg, d) {       // a star or a bomb's hit takes dmg off a battery's health; with none left it is gone (true), and its charge with it
   const had = b.hp;
-  b.hp = Math.max(0, had - dmg); b.zt = G.t;   // it flares
+  b.hp = rest(b, had - dmg); b.zt = G.t;   // it flares
   hitNote(d.el, d.own, 'battery', b.id, dmg, b.x, b.y - 12);
-  const out = b.hp <= 1e-6;
+  const out = b.hp <= 0;
   log('cellhit', {own: b.own, id: b.id, shot: d.id, el: d.el, dmg, hp: Math.ceil(b.hp), out, x: +b.x.toFixed(1), y: +b.y.toFixed(1)});
   spawn({kind: 'flash', x: b.x, y: b.y - 10, size: 50, life: 0.14, el: 'battery'});
   for (let i = 0; i < 5; i++) spawn({kind: 'spark', x: b.x + fr(-10, 10), y: b.y - fr(4, 22), life: fr(0.1, 0.22), size: fr(3, 6), rot: fr(0, 6.28), col: EL.battery.main});
@@ -3691,7 +3691,7 @@ function burn(e, dmg, c) {        // the beam pours dmg into what it is touching
   const o = e.o, ball = e.kind === 'shot' && o.el === 'ball', hp = e.kind === 'shot' && !ball ? (o.hp != null ? o.hp : o.dmg) : o.hp != null ? o.hp : 0;
   const x = burnK(e), hit = dmg * x;
   if (!(x > 0)) return 0;         // light does nothing to it: it stops there
-  o.burnT = G.t;
+  o.burnT = o.wornT = G.t;
   if (hit < hp - 0.01) { o.hp = hp - hit; if (isTree(o)) treeFire(o, c.own, 'laser'); else if (e.kind === 'wall') o.flash = Math.max(o.flash || 0, 0.06); return 0; }
   o.hp = 0;
   if (ball) {                     // a bomb burnt to nothing goes off where it is
@@ -3961,8 +3961,8 @@ function fxMycFire(cells) {         // the fire's front in the mycelium: flames 
   if (!(G.t - G.raceT < 0.5)) { G.raceT = G.t; if (cells.length > 6) { buzz(25); sfx('mycFire'); } }
 }
 function fungusHurt(m, dmg, how) {   // it loses dmg of its health; with none left it is gone (true)
-  m.hp = Math.max(0, m.hp - dmg); m.hitT = G.t;
-  if (m.hp > 0.01) return false;
+  m.hp = rest(m, m.hp - dmg); m.hitT = G.t;
+  if (m.hp > 0) return false;
   fungusGone(m, how); return true;
 }
 function fungusTake(m, d, k = 1) {  // a star or bomb meets a mushroom: as with a croaker (frogTake), k of its damage. A star that breaks it flies on with any health it has still (true)
@@ -4089,7 +4089,7 @@ function mycTick(dt) {              // on the host: one step of it all
     o.rotT = by ? G.t : o.rotT;
     if (!by || k === 'crawler' || k === 'spear' && !o.staged || k === 'laser' && o.st === 'fire' || k === 'frog' && (o.st === 'leap' || o.st === 'reel') || !(K.rot[0] > 0)) continue;   // (a crawler eats it; a flying star's salt kills it)
     if (o.hp == null) continue;
-    const dmg = K.rot[clamp(levelOf(by, 'fungus'), 1, MAXLV) - 1] * dt; o.hp -= dmg;
+    const dmg = K.rot[clamp(levelOf(by, 'fungus'), 1, MAXLV) - 1] * dt; o.hp -= dmg; o.wornT = G.t;
     hitNote('fungus', by.own, k0, o.id, dmg, x, y - (k === 'wall' ? 0 : 12));
     if (Math.random() < dt * 1.6) fxSpore(x + fr(-10, 10), y + fr(-8, 6));
     if (o.hp <= 0.01) { if (k === 'hand' && handBusy(o)) o.hp = 0.02; else rotAway(k0, o, colOf(by), x, y); }
@@ -4291,7 +4291,7 @@ function treeSpread(w, dt) {       // it grows outward, both ways alike; where s
   w.x1 -= Math.min(more - r, kl); w.x2 += r;
 }
 function treeHurt(f, w, dmg, by, own, how) {   // fire or acid takes some of it, a little at a time. True: that was the last of it
-  const hit = Math.min(dmg, w.hp); w.hp -= hit; hitNote(by, own, 'tree', w.id, hit, (w.x1 + w.x2) / 2, w.y);
+  const hit = Math.min(dmg, w.hp); w.hp -= hit; w.wornT = G.t; hitNote(by, own, 'tree', w.id, hit, (w.x1 + w.x2) / 2, w.y);
   if (w.hp > 0.01) return false;
   w.hp = 0; treeGone(f, w, how); return true;
 }
@@ -4715,7 +4715,7 @@ function crawlStep(c, dt, live) {
   c.wx = (w.x1 + w.x2) / 2; c.wy = w.y;
   if (c.st === 'climb') { if (c.t >= K.climb) { c.st = 'feed'; c.t = 0; log('feed', {own: c.own, id: c.id, wall: w.id}); } return; }
   const bite = Math.min(w.hp, w.max / eatSecs(c, w, 'wall') * dt, (1 - c.charge) * w.max);   // a whole wall takes feed s (more if it is a higher level than the crawler), and fills it up
-  w.hp -= bite; c.charge = Math.min(1, c.charge + bite / w.max); hitNote('crawler', c.own, w.el, w.id, bite, c.wx, w.y);
+  w.hp -= bite; w.wornT = G.t; c.charge = Math.min(1, c.charge + bite / w.max); hitNote('crawler', c.own, w.el, w.id, bite, c.wx, w.y);
   if (isTree(w)) { w.eaten = (w.eaten || 0) + bite; treeWalk(c, w, dt); }   // what it ate can grow back, once it is gone (treeStep)
   if (c.charge >= 0.999) return devour(c, w);   // a wall's worth: it explodes right there, and the wall goes with it
   if (w.hp <= 0.01) { log('ate', {own: c.own, id: c.id, wall: w.id, charge: r3(c.charge)}); dissolve(foe, w, false, true); drop(c); }   // the wall ran out first
@@ -4808,7 +4808,7 @@ function poisonStep(dt) {         // acid touching a player's end wall or their 
 function crawlTake(c, d, k = 1) {  // a star or bomb meets a crawler (a bomb only does its damage, and goes off: boom, the caller's) (the owner, 2026-12-15: "kind of like the walls"): the crawler takes the star's damage, k of it (a star only waiting there does half, as in clash). If that breaks it, the star loses the health the crawler had left, and if it has any still it goes on (true); if not, the star shatters on it and the crawler walks on, hurt
   const p = crawlPos(c), ball = d.el === 'ball', dmg = starHit(d) * k, had = c.hp != null ? c.hp : hpAt('crawler', 1);
   if (d.hp == null) d.hp = d.dmg;
-  c.hp = Math.max(0, had - dmg); if (c.hp < 0.01) c.hp = 0;
+  c.hp = rest(c, had - dmg);
   hitNote(d.el, d.own, 'crawler', c.id, dmg, p.x, p.y);
   const broke = c.hp <= 0, through = !ball && broke && d.hp - had >= 1;
   d.hp = through ? d.hp - had : 0; c.hits = (c.hits || 0) + 1;
@@ -4976,6 +4976,17 @@ function circIn(px, py, ex, ey, cx, cy, r) {   // first moment (0..1) a sweep fr
 const levelOf = (o, kind) => o.lv || lvOf(o.own, kind);
 const levelGap = (me, kind, o, what) => o && what ? levelOf(o, what) - levelOf(me, kind) : 0;
 const shareCost = (K, gap = 0) => LFBalance.RULES.share(K, gap, C.costMin);   // the share of its health a hit (bomb) or throw (hand) takes
+// What is left of a construct's health after a hit. A sliver (C.sliver of it: match.sliver in js/balance.js, or a single point) is nothing: it breaks. Three level 4 bombs do 99 to a wall
+// of 100: that doesn't leave it standing on 1 (the owner, 2026-12-20). Every hit on a card's health goes through rest(), never Math.max(0, ...). What wears a thing down bit by bit (a beam,
+// a fire, mould, a crawler's meal) has all of its health, to the last; if it stops just short, sliverStep clears what it left
+const sliver = o => (C.sliver > 0 ? Math.max(1, C.sliver * (o.max || 0)) : 0) + 0.01;
+const rest = (o, hp) => hp > sliver(o) ? hp : 0;
+function sliverStep() {            // (o.wornT: when something last wore it down)
+  for (const [k, o] of things()) {
+    if (o.wornT == null || G.t - o.wornT < 0.15 || o.flame || o.fire > 0 || k === 'spear' || k === 'ball' || !(o.hp > 0) || rest(o, o.hp) || o.held != null) continue;   // (still at it, or more than a sliver left. A star's health is what it can still break through, a bomb's its fuse)
+    o.hp = 0.01; scorch(k, o, 1, {id: 'sliver', own: o.own === 'p' ? 'b' : 'p', el: 'puffs', x: o.x1 != null ? (o.x1 + o.x2) / 2 : o.x, y: o.y});
+  }
+}
 const CRUMB = 0.02;                // less than this share of its health left counts as none: at 33% a hit, the third is the last
 const usesLeft = (o, K) => Math.max(0, Math.ceil(((o.max ? o.hp / o.max : 1) - CRUMB) / shareCost(K) - 1e-6));   // how many more hits or throws it has in it, against things of its own level
 function spend(o, share) { const m = o.max || 1; o.hp = Math.max(0, o.hp - m * share); if (o.hp < CRUMB * m) o.hp = 0; }
@@ -5224,7 +5235,7 @@ function knockIn(o, q, i) {       // a guest: a knock the host sent (their down 
 function boom(d, on, w) {         // the bomb goes off where it is: on its third hit, at the far end, or on a crawler or bear. A wall it goes off on, either side's, takes its damage
   const f = w ? [G.p, G.b].find(o => o.walls.includes(w)) : null;
   let broke = false;
-  if (f) { w.hp = Math.max(0, w.hp - d.dmg); hitNote('ball', d.own, w.el, w.id, d.dmg, d.x, w.y); broke = w.hp <= 0; if (broke) f.walls = f.walls.filter(o => o !== w); }
+  if (f) { w.hp = rest(w, w.hp - d.dmg); hitNote('ball', d.own, w.el, w.id, d.dmg, d.x, w.y); broke = w.hp <= 0; if (broke) f.walls = f.walls.filter(o => o !== w); }
   else if (w && G.mirrors.includes(w)) { const gone = mirrorHurt(w, d.dmg, d); fxMirrorHit(d.x, w.y, gone); }   // a mirror it goes off on takes its damage too
   else if (w && G.wells.includes(w) && w.st !== 'gone') wellHurt(w, d.dmg, d);   // and an 8 Ball
   mycBurn(d.x, d.y, CARDS.fungus.blast);   // and it burns a hole in any mycelium it goes off over
@@ -6666,6 +6677,7 @@ function update(dt, rdt) {
   if (net.role === 'guest') glideStep(dt); else { knockStep(dt); if (live) heavyStep(dt); }   // what a bomb knocked slides to a stop; what an 8 Ball drags
   lifeStep(dt, live);              // and what has stood, or waited, its time is gone
   for (const c of G.lasers.slice()) laserStep(c, dt, live);   // before the stars move: a beam takes them where they are
+  if (live && net.role !== 'guest') sliverStep();   // what any of that wore down to next to nothing, and left, breaks
   for (const c of G.lasers) cannonBeats(c);   // building itself up: its parts clank into place
   for (const d of G.downs) downBeats(d);   // powering down: its smoke and sparks
   G.downs = G.downs.filter(d => !downLook(d).done);
@@ -6884,7 +6896,7 @@ function clash(d, q) {            // a thrown star or bomb d flies into q, the o
   const x = q.x, y = q.y - 13, hit = starHit(d), back = starHit(q) / 2;   // where it hovers; what each does
   if (d.hp == null) d.hp = d.dmg;
   if (q.hp == null) q.hp = q.dmg;
-  q.hp = q.el === 'ball' ? 0 : Math.max(0, q.hp - hit);
+  q.hp = q.el === 'ball' ? 0 : rest(q, q.hp - hit);
   hitNote(d.el, d.own, q.el, q.id, hit, x, y); hitNote(q.el, q.own, d.el, d.id, back, d.x, d.y);
   const gone = q.hp <= 0, through = gone && d.el !== 'ball' && d.hp - back >= 1;
   d.hp = through ? d.hp - back : 0;
@@ -6914,7 +6926,7 @@ function starHit(d) { return CARDS.spear.full || d.el === 'ball' || d.hp == null
 function block(d, f, w) {         // a star meets one of f's walls: the wall takes what the star hits with (starHit). If that breaks it, the star loses the health the wall had left, and if it has any still it flies on (true)
   const x = d.x, dmg = starHit(d), had = w.hp;
   if (d.hp == null) d.hp = dmg;
-  w.hp = Math.max(0, w.hp - dmg); hitNote(d.el, d.own, w.el, w.id, dmg, x, w.y);
+  w.hp = rest(w, w.hp - dmg); hitNote(d.el, d.own, w.el, w.id, dmg, x, w.y);
   const broke = w.hp <= 0, through = broke && d.hp - had >= 1;   // walls show their health rounded up: a star gets through one only if it has more health than the wall shows
   d.hp = through ? d.hp - had : 0;
   if (broke) f.walls = f.walls.filter(o => o !== w);
@@ -15375,7 +15387,7 @@ function labBoot() {
 
 // Test hooks (used by the automated checks; harmless in play)
 window.LF = {
-  C, CARDS, BAL, BALS, balanceSet, useBalance, cardOn, cdOf, tuneNow, late, levelOf, levelGap, shareCost, wellStrength, wellLeft, lifeFull, timeK, things, heavies, eatSecs, zoneOf, statList, EL, gesture, parts: {resample, botSpear, botSwipe, botBolt, botC, place}, get taps() { return SMP.tap.n; }, get clicks() { return SMP.click.n; }, get smpN() { return Object.fromEntries(Object.entries(SMP).map(([k, S]) => [k, S.n])); }, get fights() { return SMP.fight.n; }, get labs() { return SMP.lab.n; }, get shops() { return SMP.shop.n; }, get sands() { return SMP.sand.n; }, get sandOn() { return !!SMP.sand.last; }, get gos() { return SMP.go.n; }, get salts() { return {summon: SMP.summon.n, throw: SMP.throw.n, hit: SMP.hit.n}; }, get handSnds() { return {up: SMP.handup.n, catch: SMP.catch.n, swing: SMP.swing.n, upAt: SMP.handup.at0, swingAt: SMP.swing.at0}; }, HANDPOP, HANDTHROW,
+  C, CARDS, BAL, BALS, balanceSet, useBalance, cardOn, cdOf, tuneNow, late, levelOf, levelGap, shareCost, wellStrength, wellLeft, lifeFull, timeK, things, heavies, scorch, puffLand, rest, eatSecs, zoneOf, statList, EL, gesture, parts: {resample, botSpear, botSwipe, botBolt, botC, place}, get taps() { return SMP.tap.n; }, get clicks() { return SMP.click.n; }, get smpN() { return Object.fromEntries(Object.entries(SMP).map(([k, S]) => [k, S.n])); }, get fights() { return SMP.fight.n; }, get labs() { return SMP.lab.n; }, get shops() { return SMP.shop.n; }, get sands() { return SMP.sand.n; }, get sandOn() { return !!SMP.sand.last; }, get gos() { return SMP.go.n; }, get salts() { return {summon: SMP.summon.n, throw: SMP.throw.n, hit: SMP.hit.n}; }, get handSnds() { return {up: SMP.handup.n, catch: SMP.catch.n, swing: SMP.swing.n, upAt: SMP.handup.at0, swingAt: SMP.swing.at0}; }, HANDPOP, HANDTHROW,
   get laserSnds() { const k = w => [...LASERSND.keys()].filter(id => id.endsWith(w)).length; return {n: SMP.charge.n, at: SMP.charge.at0, playing: k('c'), cut: SMP.charge.cut, len: SMP.charge.buf ? SMP.charge.buf.duration : 0, shots: SMP.shot.n, shotAt: SMP.shot.at0, firing: k('f'), shotCut: SMP.shot.cut, shotLen: SMP.shot.buf ? SMP.shot.buf.duration : 0, downs: SMP.down.n, downLen: SMP.down.buf ? SMP.down.buf.duration : 0}; },
   get wallSnds() { return {up: SMP.wallup.n, smash: SMP.smash.n, upAt: SMP.wallup.at0, playing: WALLSND.length}; }, WALL: {CRACK: WALLCRACK, SET: WALLSET, THUMP: WALLTHUMP, LURCH: WALLLURCH, LAND: WALLLAND}, wallLook: w => wallLook(w), handLook: h => handLook(h), cannonLook: c => { const b = cannonAge(c); return {b, build: cannonBuild(b), yaw: cannonYaw(c), pop: cannonPop(b)}; }, cannonBuild: b => cannonBuild(b),
   CANNON: {SET: CANNONSET, LOCK: CANNONLOCK, POWER: CANNONPOWER, STEP: CANNONSTEP, LIT: CANNONLIT, RUSH: CANNONRUSH, UP: CANNONUP, PARTS: CANNONPARTS, HATCH: CANNONHATCH},
