@@ -245,7 +245,7 @@ if (want(5)) {
   check('the mushroom is a model in the scene', r.models && r.things && !r.err, r);
   check('its mycelium is drawn over the floor and grows with it (none before there is any)', r.none === null && r.a.patches === 1 && r.b.patches === 1 && r.a.cells > 40 && r.b.cells > r.a.cells * 4, { none: r.none, a: r.a, b: r.b });
   check('its down climbs what is wearing down in it, besides its own foot', r.a.vines === 1 && r.b.vines === 2, r.b);
-  check('the floor it holds is the pink of its caps against the bare floor (no green, no purple)', r.on[0] > r.on[1] + 35 && r.on[0] > r.on[2] + 25 && r.on[0] - r.on[1] > r.off[0] - r.off[1] + 25, { on: r.on, off: r.off });
+  check('the floor it holds is the pink of its caps against the bare floor (no green, no purple)', r.on[0] > r.on[1] + 14 && r.on[0] > r.on[2] + 8 && r.on[0] - r.on[1] > r.off[0] - r.off[1] + 12, { on: r.on, off: r.off });
   await shot(t, 'fungus-3d');
   const cut = await E(t.page, () => { free = undefined; LF.G.b.slots = LF.G.b.slots.map(() => null); LF.shoot('b', 14, LF.H * 0.47, 1, 0); LF.step(3); for (let i = 0; i < 20; i++) LF.step(0.05); return { minds: LF.G.fungi.length, patches: LFArena3D.info().myc.patches }; });
   check('cut in two, each is a patch of its own', cut.minds === 2 && cut.patches === 2, cut);
@@ -254,6 +254,28 @@ if (want(5)) {
   for (let i = 0; i < 20; i++) { await sleep(110); await E(t.page, () => LF.step(0.02)); }
   Object.assign(end, await E(t.page, () => ({ n: LF.myc.n, info: LFArena3D.info().myc })));
   check('killed, it is all gone from the scene', end.n[1] === 0 && (!end.info || end.info.cells === 0 && end.info.dying === 0), end);
+  // it must not take the picture over (the owner, 2026-12-20): the floor shows through it, and what is being drawn and aimed goes over it
+  await E(t.page, () => { LF.reset(8); LF.manual(true); LF.bot(false); const G = LF.G; G.wait = 0; G.phase = 'play'; LF.fungus('p', 200, LF.H * 0.55); LF.step(18); });
+  for (let i = 0; i < 16; i++) { await sleep(110); await E(t.page, () => LF.step(0.02)); }
+  const thin = await E(t.page, async () => {
+    const H = LF.H, d = devicePixelRatio, wait = ms => new Promise(r => setTimeout(r, ms)), K = LF.CARDS.fungus, was = K.solid;
+    const P = LF.toScreen(200, H * 0.60), box = () => { const a = LF.pixels(Math.round(P.x * d) - 100, Math.round(P.y * d) - 100, 200, 200), L = new Float32Array(a.length / 4); for (let i = 0; i < L.length; i++) L[i] = (a[i * 4] + a[i * 4 + 1] + a[i * 4 + 2]) / 3; return L; };
+    const go = async () => { for (let i = 0; i < 3; i++) { LF.step(0.004); await wait(40); } }, look = async v => { K.solid = v; await go(); return box(); };
+    const bare = await look(0), m = bare.reduce((q, v) => q + v, 0) / bare.length;   // (at 0 there is nothing of it to see)
+    const floor = L => { const n = L.reduce((q, v) => q + v, 0) / L.length; let up = 0, dn = 0; for (let i = 0; i < L.length; i++) { up += (L[i] - n) * (bare[i] - m); dn += (bare[i] - m) ** 2; } return +(up / dn).toFixed(2); };   // how much of the floor's own light and dark (its joints) is left
+    const off = L => +(L.reduce((q, v, i) => q + Math.abs(v - bare[i]), 0) / L.length).toFixed(1), now = await look(was), felt = await look(1); K.solid = was; await go();
+    return { was, floor: floor(now), felt: floor(felt), seen: off(now) };
+  });
+  check('it is seen, and the floor shows through it (the thick felt hid it)', thin.was < 0.6 && thin.seen > 4 && thin.floor > 0.55 && thin.floor > thin.felt + 0.25, thin);
+  const P = await E(t.page, () => { const G = LF.G, H = LF.H; G.p.slots = G.p.slots.map(() => null); LF.cast('p', 'spear', 90, H * 0.66); for (let i = 0; i < 30; i++) LF.step(0.05); const d = LF.stars('p')[0], s = (x, y) => LF.toScreen(x, y); return { over: [LF.myc.own[LFMyc.NX * Math.floor(0.72 * LFMyc.NY) + 26], LFMyc.at(LF.myc, 200, H * 0.72)], a: s(170, H * 0.72), b: s(250, H * 0.72), mid: s(210, H * 0.72), star: s(d.x, d.y), to: s(d.x + 90, d.y - 60), way: s(d.x + 60, d.y - 40) }; });
+  const near = (p, c) => E(t.page, ([p, c]) => { const d = devicePixelRatio, a = LF.pixels(Math.round(p.x * d) - 9, Math.round(p.y * d) - 9, 18, 18); let best = 999; for (let i = 0; i < a.length; i += 4) best = Math.min(best, Math.hypot(a[i] - c[0], a[i + 1] - c[1], a[i + 2] - c[2])); return Math.round(best); }, [p, c]);
+  const ORANGE = [242, 100, 15], SLATE = [52, 92, 140], ink = { before: await near(P.mid, ORANGE) };
+  await stroke(t, line(P.a, P.b), 200, false); await E(t.page, () => LF.step(0.01)); ink.drawing = await near(P.mid, ORANGE); await shot(t, 'fungus-3d-drawing');
+  await t.cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }); await E(t.page, () => { LF.step(1.5); }); const aim = { before: await near(P.way, SLATE) };
+  await stroke(t, line(P.star, P.to), 200, false); await E(t.page, () => LF.step(0.01)); aim.aiming = await near(P.way, SLATE); await shot(t, 'fungus-3d-aiming');
+  await t.cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }); await E(t.page, () => { LF.G.shots = []; LF.step(0.5); });
+  check('what you draw is seen over it as you draw it', P.over[1] === 1 && ink.before > 60 && ink.drawing < 30, { ...ink, over: P.over });
+  check('...and so is the way a star will go', aim.before > 50 && aim.aiming < aim.before - 15, aim);
   check('no errors (3D)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }

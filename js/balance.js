@@ -303,6 +303,7 @@
       st('react', 'dieback', 'One killed, others standing: it dies back', 70, 0, 400, 1, 'units', 'round where it stood'),
       st('react', 'dieBare', 'and grows back only slowly there for', 6, 0, 60, 0.5, 's'),
       onoff('react', 'outward', 'Dies from the mushroom outward', true, 'off: all over at once'),
+      st('feel', 'solid', 'How solid its mycelium looks', 35, 10, 100, 1, '%', 'looks only: 100 is thick felt that hides the floor', {pct: true}),
       st('feel', 'young', 'At full speed after', 8, 0, 60, 0.5, 's'),
       st('feel', 'hives', 'Most mushrooms a side', 6, 1, 20, 1, '', 'each piece cut off grows one of its own'),
       st('feel', 'least', 'A piece lives on from', 8, 1, 200, 1, 'cells', 'smaller ones wither'),

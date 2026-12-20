@@ -1607,7 +1607,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=54"></script>
-<script src="js/balance.js?v=19"></script>
+<script src="js/balance.js?v=20"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=3"></script>
@@ -4215,7 +4215,7 @@ function myc3d() {                 // what the 3D arena needs of it this frame (
   for (const f of [G.p, G.b]) { const k = clamp(((f.tang || 0) - 0.08) / 0.5, 0, 1); f.vine = (f.vine || 0) + (k - (f.vine || 0)) * Math.min(1, dt * 2); if (f.vine > 0.01) vs.push({x: C.W / 2, y: standY(f.side), s: STAND.pr * 1.04, z: 25, k: f.vine, own: foeI(f.side), seed: f.side === 'p' ? 0.4 : 2.1}); }
   for (const m of G.fungi) if (m.st !== 'gone') { const L = fungusLook(m); vs.push({x: L.x, y: L.y - 1, s: 3 + L.S * 0.13, z: 5, k: clamp((G.t - m.born) / 0.7, 0, 1), own: ownI(m.own), seed: m.seed}); }   // cotton round its own foot
   for (const [k, o] of things()) { const q = VINEFOOT[k]; if (!q || o.held != null) continue; const v = vinesOn(o, net.role === 'guest' ? LFMyc.at(g, o.x, o.y) === foeI(o.own) : o.rotT != null && G.t - o.rotT < 0.3, dt); if (v > 0.01) vs.push({x: o.x, y: o.y, s: q[0], z: q[1], k: v, own: foeI(o.own), seed: (o.id * 1.9) % 6.28}); }
-  return {key: G.mycKey || (G.mycKey = {}), W: C.W, H, own: g.own, mind: net.role === 'guest' ? null : g.mind, rev: g.rev, vines: vs,
+  return {key: G.mycKey || (G.mycKey = {}), W: C.W, H, own: g.own, mind: net.role === 'guest' ? null : g.mind, rev: g.rev, solid: CARDS.fungus.solid, vines: vs,
     caps: G.fungi.filter(m => m.st !== 'gone').map(m => ({id: m.id, col: colOf(m), own: ownI(m.own), x: m.x, y: m.y, size: m.look || 0, fed: m.fed > 0 || m.soak > 0 ? 1 : 0, seed: m.seed}))};
 }
 const MYC2 = {cv: null, rev: null, g: null};
@@ -4230,7 +4230,7 @@ function drawMyc() {               // in 2D: a soft pink growth over the floor, 
     }
     M.c.putImageData(im, 0, 0);
   }
-  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(M.cv, 0, 0, C.W, H); ctx.restore();
+  ctx.save(); ctx.globalAlpha = Math.min(1, 1.4 * CARDS.fungus.solid); ctx.imageSmoothingEnabled = true; ctx.drawImage(M.cv, 0, 0, C.W, H); ctx.restore();
 }
 const fungusImg = new Image(); fungusImg.src = FUNGUSSPR;
 function drawFungus(m) {           // the 2D arena's mushroom
@@ -10522,9 +10522,9 @@ function scene(board) {           // the whole arena in board units, onto ctx as
   if (fl) ctx.drawImage(fl, 0, 0, C.W, H);
   drawCenter(); drawTape();
   drawBarrier(G.b); drawBarrier(G.p); drawStand('b'); drawStand('p');
+  drawMyc();                                     // mycelium over the floor, under what is being drawn
   drawInks(); drawGuide();
   if (PT.floor) PT.floor(ctx);                   // the playtest's marks on the floor
-  drawMyc();                                     // mycelium over the floor
   for (const a of G.acids) drawZone(a, false);   // acid pools, under the walls
   drawPuddles();                                 // water a bear left on the floor
   for (const o of G.frogs) drawTongue(o);        // croakers' tongues, out along the floor
@@ -10768,10 +10768,11 @@ function tiltFloor(base = true) {   // tilted: the floor (base: the 3D arena has
   drawTape();
   drawBarrier(G.b); drawBarrier(G.p);
   if (!ar3()) { drawStand('b'); drawStand('p'); }   // (in 3D they are models)
-  drawInks(); drawGuide();
+  if (!ar3()) drawMyc();           // (under what is being drawn: nobody could see their own strokes in it, 2026-12-20)
+  const top = moves3d();           // in 3D, with mycelium about, the strokes and aims go over it (movesOver)
+  if (!top) drawInks(); drawGuide();
   if (PT.floor) PT.floor(ctx);
   const gl = glfx();               // the 3D arena draws the acid, water, charge, beams and lightning as light (fx3d)
-  if (!ar3()) drawMyc();
   if (!gl) {
     for (const a of G.acids) drawZone(a, false);
     drawPuddles();
@@ -10784,7 +10785,21 @@ function tiltFloor(base = true) {   // tilted: the floor (base: the 3D arena has
   for (const a of G.acids) drawZone(a, true);    // its edge too: flat on the floor (overhead it is drawn over the walls); in 3D, only the seconds it has left
   if (!gl) { drawBeams(); drawBolts(); }
   if (!ar3()) for (const o of G.frogs) drawTongue(o);   // (in 3D its tongue is a model)
-  if (drawing && drawing.grab) drawFlick(drawing.pts, drawing.star);
+  if (drawing && drawing.grab && !top) drawFlick(drawing.pts, drawing.star);
+}
+// What is being drawn and where things are about to be sent lies on the floor, under the 3D scene, and a Foxfire Fungus's mycelium, which is in the scene, hid all of it (the owner, 2026-12-20:
+// "you can't even see yourself drawing constructs when you have the fungus up"). While there is any mycelium, those go over the scene instead: laid on the floor the same way, after everything else
+const aimsSeen = () => G.lasers.filter(c => c.st === 'charge' && aimSeen(c));
+const moves3d = () => ar3() && !!G.myc && G.myc.n[1] + G.myc.n[2] > 0;
+function movesOver(c, r, bw, bh) {   // c, r, bw, bh: render3d's camera, and its board layer, used again
+  if (!moves3d()) return;
+  const aims = aimsSeen(), bot = botInk(); if (!drawing && !G.inks.length && !aims.length && !bot && !(net.role && net.foeInk.length)) return;
+  const g = BL.g, main = ctx;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, bw, bh); g.setTransform(r, 0, 0, r, BM.l * r, BM.t * r);
+  ctx = g;
+  try { for (const c of aims) drawAimLine(c); drawInks(); if (drawing && drawing.grab) drawFlick(drawing.pts, drawing.star); } finally { ctx = main; }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; boardOnto(ctx, c, r, bw);
+  if (aims.length || drawing && drawing.grab) boardOnto(ctx, c, r, bw);   // (an aim line twice: faint, it gets lost among all those hairs)
 }
 const CRAWLSEEN = new Set(['crawl', 'cell', 'graze', 'idle', 'climb', 'feed', 'chew', 'gnaw']);   // the states a crawler is seen in
 function tiltThings() {           // tilted: what stands on the floor or flies over it, each upright where it is, the farthest first so nearer things stand in front
@@ -10908,7 +10923,7 @@ function modFloor() {              // the playfield's floor as the modular arena
 const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'graze', 'climb', 'feed', 'chew', 'gnaw', 'held', 'fly']);   // the crawler states it is seen in (a model in each)
 let engine = null;
 function engine3d() {              // the 3D engine and its models (window.LFArena3D, LFArenaModels): fetched once, for whoever asks first (the arena, the progression cases); asked again if it couldn't be
-  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=55'), loadJs('js/arena-models.js?v=13')]).catch(e => { engine = null; throw e; }));
+  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=56'), loadJs('js/arena-models.js?v=13')]).catch(e => { engine = null; throw e; }));
 }
 const MODELS3 = {spear: ['star'], wall: ['ridge'], crawler: ['egg', 'crawler'], hand: ['hand', 'arm', 'socket', 'cap'], ball: ['bomb'], laser: ['cannon'], mirror: ['mirror'], bear: ['bear'], battery: ['battery'], frog: ['frog', 'tongue'], well: ['well'],
   fungus: ['fungus'], tree: ['tree'], puffs: ['puff', 'pufftop', 'puffs']};   // each construct's 3D models: those you own are got ready first (the rest of them right after)
@@ -11030,6 +11045,7 @@ function render3d() {
   const P3 = PERF.on ? performance.now() : 0;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, cv.width, cv.height);
   if (camMode === 'tilt' && !ARENA.img && !modOn()) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); LFChamber.lights(ctx, c, C.W, performance.now() / 1000); }
+  movesOver(c, r, bw, bh);         // (under the tags)
   over3d();
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
   if (PERF.on) { const i = PERF.n % 240, P4 = performance.now(); PERF.sg[0][i] = P1 - P0; PERF.sg[1][i] = P2 - P1; PERF.sg[2][i] = P3 - P2; PERF.sg[3][i] = P4 - P3; perfDraw(); }
@@ -11823,7 +11839,7 @@ function floor3d() {              // what of the models lies on the floor: whose
   for (const c of G.lasers) {     // a cannon's aim, whose it is, its charge filling round it; yours and waiting: where a swipe picks it up and which way is forward
     const L = laserLook(c);
     if (L.b < CANNONHATCH) cannonHatch(c, L.b, L.yaw);   // coming up out of the floor
-    if (c.st === 'charge' && aimSeen(c)) drawAimLine(c);
+    if (c.st === 'charge' && aimSeen(c) && !moves3d()) drawAimLine(c);
     if (!gl) spr('laser', c.x, c.y, 52, 0.15 + 0.4 * L.k);
     ring(c.x, c.y, 24 * L.pop, SIDE[c.own]);
     if (L.k > 0) { ctx.globalAlpha = 1; ctx.strokeStyle = EL.laser.main; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(c.x, c.y, 28 * L.pop, -Math.PI / 2, -Math.PI / 2 + 6.2832 * L.k); ctx.stroke(); ctx.lineCap = 'butt'; }

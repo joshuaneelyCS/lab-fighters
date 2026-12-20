@@ -1,7 +1,7 @@
 // The Foxfire Fungus's mycelium in the 3D arena (built into js/arena3d.js with arena3d.mjs). Whose ground is whose is the game's (js/mycelium.js): this only
 // shows it, as a mould growing over a dish, in the mushroom's own pink and cream (the owner, 2026-12-19: "fungus texture, like fuzziness, and like you can tell
 // that it's spreading", not roots, not green). It is a surface, not models:
-//   the mat    a thick felt of fine hairs, rose where it is old, with the rings a colony leaves as it grows. Its front is cream and thin: single threads feeling
+//   the mat    a web of fine hairs the floor shows through (thick felt until 2026-12-20: the owner, "less dominant and present"), rose where it is old, with the rings a colony leaves as it grows. Its front is cream and thin: single threads feeling
 //              their way out over the bare floor, then down, then felt
 //   the fluff  tufts of cotton standing up out of the old mat, so it has a height and a soft outline
 //   the down   the same tufts closing round what it has got hold of: a player's platform, the foot of anything wearing down in it
@@ -10,7 +10,7 @@
 //
 // What the game gives each frame (LFArena3D.draw's frame.myc, or nothing):
 //   {W, H: the arena; nx, ny, own: Uint8Array (1 yours, 2 theirs), mind: Int32Array or null (null: a duel's guest, told only whose ground it is), rev: changes
-//    when the ground does; caps: [{id, col: its colony (what mind says), own, x, y, size 0-1, fed 0-1, seed}] its mushrooms;
+//    when the ground does; solid: 0-1 how much of what is under it it hides (1: thick felt); caps: [{id, col: its colony (what mind says), own, x, y, size 0-1, fed 0-1, seed}] its mushrooms;
 //    vines: [{x, y, own, s: how far round it the down grows (board units), z: how high, k: 0-1 how far up it has got, seed}]}
 import {
   Mesh, Group, BufferGeometry, BufferAttribute, InstancedBufferGeometry, InstancedBufferAttribute, ShaderMaterial, DataTexture, RGBAFormat, UnsignedByteType,
@@ -95,7 +95,7 @@ vec3 kin(vec3 c, float theirs) { return mix(c, c * vec3(0.90, 0.66, 0.70), their
 `;
 const FILM_V = /* glsl */`varying vec2 vP; uniform vec2 uBoard;
 void main() { vP = position.xy * uBoard; gl_Position = projectionMatrix * viewMatrix * vec4(vP.x, 0.03, vP.y, 1.0); }`;
-const FILM_F = /* glsl */`uniform sampler2D uMap; uniform sampler2D uFelt; uniform sampler2D uThr; uniform vec2 uBoard; uniform float uTime; uniform vec4 uHub[${MOST}]; uniform vec4 uKin[${MOST}];
+const FILM_F = /* glsl */`uniform sampler2D uMap; uniform sampler2D uFelt; uniform sampler2D uThr; uniform vec2 uBoard; uniform float uTime; uniform float uSolid; uniform vec4 uHub[${MOST}]; uniform vec4 uKin[${MOST}];
 varying vec2 vP;
 ${PINKS}
 void main() {
@@ -127,23 +127,30 @@ void main() {
   float swell = pow(0.5 + 0.5 * sin(r * 0.045 - uTime * 1.5 + s1 * 3.0), 6.0), fed = pow(0.5 + 0.5 * sin(r * 0.060 + uTime * 7.0), 8.0) * hub.w;
   vec3 tc = mix(CREAM, BLUSH, 0.25 * old) * (0.80 + 0.36 * t.r); float show = line1 * mix(0.95, 0.20 + 0.30 * swell + 0.6 * fed, smoothstep(0.35, 0.9, mat * (0.35 + 0.65 * old)));
   vec3 c = mix(body, tc, show); c += (vec3(0.16, 0.09, 0.08) * swell + vec3(0.34, 0.20, 0.17) * fed) * mat * lit;
-  float a = max(max(mat * 0.97, down * 0.66), line1 * 0.97);
-  c = kin(c, kn.x);
+  // thin (uSolid, the game's: 1 is the thick felt, which hid the floor and all that went on over it): a web of pale hairs with the floor showing between them, thinnest where it
+  // is old, a little thicker at its creeping edge and round a mushroom's foot, so it is plain where it is without taking the picture over
+  float thin = 1.0 - smoothstep(0.30, 1.0, uSolid), hairs = smoothstep(0.14, 0.62, lit), edge = 1.0 - smoothstep(0.35, 0.95, e * (0.45 + 0.55 * old)), near = max(edge, foot);
+  vec3 pink = mix(vec3(1.0, 0.600, 0.620), vec3(1.0, 0.410, 0.560), kn.x), pale = mix(pink * 0.80, mix(CREAM, pink, 0.68), hairs) * (0.94 + 0.12 * high); pale = mix(pale, mix(tc, pink, 0.50), line1 * 0.7);
+  float veil = uSolid * (0.34 + 1.05 * hairs) * mix(0.85, 1.40, near), web = uSolid * mix(1.15, 2.30, near);
+  c = mix(kin(c, kn.x), pale, thin);              // (thin, whose it is shows in the pink itself: darkened over a dark floor it turned to mud)
+  float a = clamp(max(max(mat * 0.97, down * 0.66) * mix(1.0, veil, thin), line1 * 0.97 * mix(1.0, web, thin)), 0.0, 0.97);
   // what is dying: a pale flash, then ash, then holes
   if (gone > 0.02) {
     float g = gone / max(max(e, gone), 0.05), left = smoothstep(0.0, 0.22, gone * 1.25 - (f2.b * 0.55 + (1.0 - high) * 0.40) * (1.0 - gone)) , flash = smoothstep(0.60, 0.92, gone);
     vec3 dead = mix(ASH * (0.45 + 1.0 * lit), kin(BLUSH, kn.x) * (0.5 + 0.7 * lit), smoothstep(0.35, 0.85, gone)); dead = mix(dead, vec3(1.0, 0.95, 0.90) * (0.85 + 0.35 * lit), flash * 0.92);
-    float da = left * smoothstep(0.02, 0.35, gone) * 0.95; float w = da * (1.0 - smoothstep(0.35, 0.75, e)); c = mix(c, dead, clamp(w / max(a + w, 0.001) * 1.6, 0.0, 1.0)); a = max(a, w);
+    float da = left * smoothstep(0.02, 0.35, gone) * mix(0.95, min(0.95, uSolid * 1.5), thin); float w = da * (1.0 - smoothstep(0.35, 0.75, e)); c = mix(c, dead, clamp(w / max(a + w, 0.001) * 1.6, 0.0, 1.0)); a = max(a, w);
   }
-  float shade = smoothstep(0.10, 0.75, max(under, gone * 0.6)) * 0.42 * (1.0 - a);                         // and it casts a shadow on the floor beside it
+  float shade = smoothstep(0.10, 0.75, max(under, gone * 0.6)) * mix(0.42, 0.30 * uSolid, thin) * (1.0 - a);                         // and it casts a shadow on the floor beside it
   gl_FragColor = vec4(c * a, a + shade);
 }`;
 // A tuft stands up facing the camera. aQ: its corner; iA: where (x, z), how high its foot is, how big; iB: which of the four, how grown (under 0: as the ground under it is), its seed, whose
-const TUFT_V = /* glsl */`attribute vec2 aQ; attribute vec4 iA; attribute vec4 iB; uniform sampler2D uMap; uniform sampler2D uFelt; uniform vec2 uBoard; uniform float uTime; uniform vec4 uKin[${MOST}];
-varying vec2 vU; varying vec4 vC;
+const TUFT_V = /* glsl */`attribute vec2 aQ; attribute vec4 iA; attribute vec4 iB; uniform sampler2D uMap; uniform sampler2D uFelt; uniform vec2 uBoard; uniform float uTime; uniform float uSolid; uniform vec4 uKin[${MOST}];
+varying vec2 vU; varying vec4 vC; varying float vA;
 void main() {
-  float k = iB.y, gone = 0.0, old = 1.0, theirs = iB.w; vec2 at = iA.xy;
+  float k = iB.y, gone = 0.0, old = 1.0, theirs = iB.w, thin = 1.0 - smoothstep(0.30, 1.0, uSolid); vec2 at = iA.xy; vA = 1.0 - 0.25 * thin;
   if (k < 0.0) {
+    if (thin > 0.5 && texture2D(uMap, iA.xy).b < 0.76) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }   // (thin, only round its mushrooms: strewn over bare floor they looked like drops of blood)
+    vA = mix(1.0, min(1.0, uSolid * 1.4), thin);
     at *= uBoard; vec2 uv = iA.xy; vec4 m = texture2D(uMap, uv); gone = m.g * (1.0 - m.r); old = m.b; k = smoothstep(0.22 + 0.28 * fract(iB.z * 7.3), 0.70, m.b) * m.r;
     k = max(k, smoothstep(0.50, 0.95, gone) * step(0.22 + 0.28 * fract(iB.z * 7.3), 0.45));                                  // (dying, they shrink away first)
     int id = int(texelFetch(uMap, ivec2(uv * vec2(${NX}.0, ${NY}.0)), 0).a * 255.0 + 0.5); theirs = uKin[max(id - 1, 0)].x; k *= smoothstep(0.50, 0.80, texture2D(uFelt, at / 118.0).g);                  // (only where the felt is thick)
@@ -154,20 +161,20 @@ void main() {
   vU = (vec2(aQ.x * fl, -aQ.y) * 0.5 + 0.5) * 0.5 + vec2(mod(iB.x, 2.0), floor(iB.x / 2.0)) * 0.5; vC = vec4(old, gone, theirs, fract(iB.z * 5.1));
   gl_Position = projectionMatrix * p;
 }`;
-const TUFT_F = /* glsl */`uniform sampler2D uTuft; varying vec2 vU; varying vec4 vC;
+const TUFT_F = /* glsl */`uniform sampler2D uTuft; varying vec2 vU; varying vec4 vC; varying float vA;
 ${PINKS}
 void main() {
   vec4 t = texture2D(uTuft, vU); if (t.a < 0.02) discard;
   vec3 c = mix(mix(ROSE, BLUSH, 0.35 + vC.w * 0.5), mix(BLUSH, CREAM, 0.25 + 0.55 * vC.w), smoothstep(0.25, 0.95, t.g)) * (0.62 + 0.50 * t.r);
   c = kin(c, vC.z); c = mix(c, vec3(0.93, 0.84, 0.80) * (0.55 + 0.55 * t.r), smoothstep(0.1, 0.6, vC.y));
-  float a = t.a * 0.96; gl_FragColor = vec4(c * a, a);
+  float a = t.a * 0.96 * vA; gl_FragColor = vec4(c * a, a);
 }`;
 
 export function makeMycelium(R, scene, TIME) {
   const group = new Group(); group.name = 'mycelium'; scene.add(group);
   let built = false, film, fluff, down, da, map = null, px = null, V = null, A = null, X = null, F = null, D = null, want = null, wantP = null, rev = null, busy = false, last = 0, cells = 0;
   const slots = Array.from({ length: MOST }, () => ({ id: null, cap: null, at: new Vector4(0, 0, 0, 0), kin: new Vector4(0, 0, 0, 0), n: 0 }));   // each patch's number in the map (1 up): where it began, and whose it is
-  const U = { uMap: { value: null }, uFelt: { value: null }, uThr: { value: null }, uTuft: { value: null }, uBoard: { value: new Vector2(400, 800) }, uTime: TIME, uHub: { value: slots.map(s => s.at) }, uKin: { value: slots.map(s => s.kin) } };
+  const U = { uMap: { value: null }, uFelt: { value: null }, uThr: { value: null }, uTuft: { value: null }, uBoard: { value: new Vector2(400, 800) }, uTime: TIME, uSolid: { value: 0.35 }, uHub: { value: slots.map(s => s.at) }, uKin: { value: slots.map(s => s.kin) } };
   const over = { transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: OneFactor, blendDstAlpha: OneMinusSrcAlphaFactor };
   function tuftGeo(n, usage) {
     const g = new InstancedBufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(12), 3)); g.setAttribute('aQ', new BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -216,7 +223,7 @@ export function makeMycelium(R, scene, TIME) {
     const dt = Math.min(0.1, Math.max(0, t - last)); last = t;
     if (!f) { if (built && (film.visible || down.visible)) clear(); return null; }
     build();
-    U.uBoard.value.set(f.W, f.H);
+    U.uBoard.value.set(f.W, f.H); U.uSolid.value = f.solid == null ? 0.35 : clamp(f.solid, 0, 1);
     if (f.key !== map.key) { clear(); map.key = f.key; }   // another match's ground
     const sig = f.rev + ':' + f.caps.map(c => c.id).join();
     if (sig !== rev) { patches(f); rev = sig; busy = true; }
