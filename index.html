@@ -680,7 +680,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/playtest.css?v=3">
 <link rel="stylesheet" href="css/social.css?v=9">
 <link rel="stylesheet" href="css/send.css?v=2">
-<link rel="stylesheet" href="css/sandbox.css?v=4">
+<link rel="stylesheet" href="css/sandbox.css?v=5">
 <link rel="stylesheet" href="css/customize.css?v=10">
 <link rel="stylesheet" href="css/look.css?v=11">
 <link rel="stylesheet" href="css/panels.css?v=6">
@@ -1078,6 +1078,7 @@ window.LOAD = (() => {
       <div class="sbrow"><b>Lifetime</b><button type="button" class="sbsw" data-sbtog="life" role="switch" aria-checked="true" aria-label="Lifetime"></button></div>
       <div class="sbrow"><b>Bot level</b><span class="sblv" id="sbLvl" role="group" aria-label="Bot level"><button type="button" data-lv="-1" aria-label="Lower level">−</button><b>Lv 1</b><button type="button" data-lv="1" aria-label="Higher level">+</button></span></div>
       <div class="sbrow"><b>Bot cards</b><span class="sblv" id="sbCrd" role="group" aria-label="Bot card levels"><button type="button" data-clv="-1" aria-label="Lower card level">−</button><b>Yours</b><button type="button" data-clv="1" aria-label="Higher card level">+</button></span></div>
+      <div class="sbrow"><b>Your cards</b><span class="sblv" id="sbMine" role="group" aria-label="Your card levels"><button type="button" data-clv="-1" aria-label="Lower card level">−</button><b>Normal</b><button type="button" data-clv="1" aria-label="Higher card level">+</button></span></div>
       <div class="sbrow"><b>Damage</b><button type="button" class="sbsw" data-sbtog="nums" role="switch" aria-checked="true" aria-label="Damage numbers"></button></div>
       <div class="sbrow"><b>Hit list</b><button type="button" class="sbsw" data-sbtog="list" role="switch" aria-checked="true" aria-label="Hit list"></button></div>
       <button id="sbClear" type="button"><svg><use href="#i-clear"/></svg>Clear</button>
@@ -1561,7 +1562,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/net/balance.js?v=3"></script>
 <script src="js/plays.js?v=7"></script>
 <script src="js/highlights.js?v=1"></script>
-<script src="js/sounds.js?v=1"></script>
+<script src="js/sounds.js?v=2"></script>
 <script src="js/core/ranked.js?v=9"></script>
 <script src="js/progress.js?v=22"></script>
 <script src="js/anim.js?v=4"></script>
@@ -1595,7 +1596,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/results.js?v=23"></script>
 <script src="js/ui/daily.js?v=9"></script>
 <script src="js/ui/shop.js?v=20"></script>
-<script src="js/ui/sandbox.js?v=7"></script>
+<script src="js/ui/sandbox.js?v=8"></script>
 <script src="js/ui/social.js?v=9"></script>
 <script src="js/ui/send.js?v=4"></script>
 <script src="js/ui/talk.js?v=1"></script>
@@ -1912,7 +1913,11 @@ function side(s) { return {side: s, hp: C.hp, max: C.hp, slots: slots0(), lv: LF
 const myHp = () => LFSave.pro ? LFProgress.maxHp() : C.hp;
 const myLevel = () => LFSave.pro ? LFProgress.level().level : 1;
 const sbLv = () => SB && SB.lv ? SB.lv : myLevel();   // the Sandbox bot's level: as chosen by its health bar, or yours
-const sbCards = () => SB && SB.cards ? Object.fromEntries(KINDS.map(k => [k, LFRarity.fit(k, SB.cards)])) : Object.assign({}, ob.lvl);   // its cards' levels: as chosen (a rarer card only has some levels: the next one up it can have), or yours
+// The levels of the cards there, yours and the bot's: every one at exactly the level chosen, also one its rarity never has (a level 1 Tree Wall), so that they can be compared (the owner, 2026-12-20:
+// "all the cards tend to be different levels"). At level 1 each is just what the Balance Lab's numbers say. With none chosen, yours are as you have them, and the bot's as high as yours
+const sbAll = n => Object.fromEntries(KINDS.map(k => [k, n]));
+const sbMine = () => SB && SB.mine ? sbAll(SB.mine) : Object.assign({}, ob.lvl);
+const sbCards = () => SB && SB.cards ? sbAll(SB.cards) : sbMine();
 function foeHp() {                // a real player's own (their phone says); a ranked bot's level; training's bots level 1; the Sandbox's as chosen; any other bot yours
   if (net.role) return net.foeHp || C.hp;
   if (SB) return LFLevel.hp(sbLv());
@@ -2017,7 +2022,7 @@ function reset(seed) {
   G.p.lv = Object.assign({}, ob.lvl);         // your upgrades apply in every match
   G.p.max = G.p.hp = myHp(); G.b.max = G.b.hp = foeHp();   // and so does your level's health
   HITS.list.length = 0; HITS.dirty = true; HITS.drawn = 0;     // (the Sandbox's list of hits starts empty)
-  if (SB) { G.bot.sk = SB.sk; G.b.lv = sbCards(); }   // the Sandbox's bot: your cards (botDeck), at your levels or the one chosen for them
+  if (SB) { G.bot.sk = SB.sk; G.p.lv = sbMine(); G.b.lv = sbCards(); }   // the Sandbox: the levels chosen for your cards and the bot's (which are the ones you have: botDeck)
   if (net.role && net.foeLv) G.b.lv = Object.assign({}, net.foeLv);
   if (LABLV) { Object.assign(G.p.lv, LABLV.p); Object.assign(G.b.lv, LABLV.b); }   // (the Balance Lab's)
   auxNew();                                    // who's on Aux this match, and what they play
@@ -3963,10 +3968,10 @@ function fxFungusGone(x, y, how, m, left = 0, far = 0) {   // it bursts (or sink
   if (!old) { spawn({kind: 'flash', x, y: y - 8, size: 70 * k, life: 0.16, el: 'fungus'}); for (let i = 0; i < 16; i++) { const a = fr(0, 6.28), v = fr(40, 150) * k; spawn({kind: 'drop', col: i % 3 ? EL.fungus.main : '#ffe3d8', x, y: y - 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, drag: 3, life: fr(0.35, 0.7), size: fr(1.8, 3.6)}); } }
   for (let i = 0; i < 14; i++) fxSpore(x + fr(-12, 12) * k, y + fr(-10, 10) * k, 1.5);
   const big = far > 60;
-  if (!(G.t - G.deadT < 0.3)) {     // (several go at once when their time is up: one word for them all)
+  if (!(G.t - G.deadT < 0.3) || last && big && !old) {     // (several go at once when their time is up: one word for them all. One blast that kills the last two: the colony's death is the one felt and heard)
     G.deadT = G.t;
     if (how === 'eaten' && last) say(x, y - 26, 'Eaten!', EL.fungus.dark, 15); else if (last && big) say(x, y - 30, 'Colony dead!', EL.fungus.dark, 18); else if (left > 0 && !old) say(x, y - 28, left === 1 ? '1 mushroom left!' : `${left} mushrooms left!`, EL.fungus.dark, 16);
-    G.shake = Math.max(G.shake, last ? 2.5 + 2.5 * clamp(far / 260, 0, 1) : 2); buzz(old ? 25 : 70); fungusDieSnd(old, last && big);
+    G.shake = Math.max(G.shake, last ? 2.5 + 2.5 * clamp(far / 260, 0, 1) : 2); buzz(old ? 25 : 70); fungusDieSnd(old, last && big, how === 'scrap' && left > 0);
   }
   if (far > 14) G.dies.push({x, y, far, t: 0, T: last ? K.wither : Math.max(0.5, K.wither * Math.min(1, far / 260)), b: 0.12, n: 0});
 }
@@ -8852,9 +8857,10 @@ function bombSnd(k) {              // a bomb's recorded sound (SMP.bounce: comin
 const SFXREC = {bad: 'not-allowed', up: 'card-upgrade', craft: 'card-create', kitRise: 'forge-rise', kitPop: 'forge-burst', promo: 'level-up', scan: 'clearance-scan', versus: 'clearance-slam',
   pxThud: 'defeat-thud', pxWhoosh: 'panel-whoosh', pxReward: 'reward-pop', kitCount: 'reward-count', pxToBattle: 'into-arena',
   cxIn: 'barrel-in', cxFly: 'barrel-fly', cxCap: 'flask-cap', cxPop: 'barrel-pop', cxPour: 'chemx-pour', cxDrops: 'pass-drops', cxFill: 'pass-fill', cxTier: 'pass-tier'};   // older names for some of them (a sound's own name works too)
-// how some are played, by the number sfx is given: r its speed, k its loudness (of its own), T cut to this many seconds, gap: no sooner than this after the last (s)
+// how some are played, by the number sfx is given: r its speed, k its loudness (of its own), at: from so far into it (under 0), T cut to this many seconds, gap: no sooner than this after the last (s)
 const SFXHOW = {'ball8-knock': v => ({k: 0.35 + 0.65 * v, r: 1.04 - 0.08 * v}), pxWhoosh: v => ({r: 1 + 0.04 * Math.min(v, 5)}), pxReward: v => ({r: 2 ** (Math.min(v, 7) * 1.5 / 12)}),
-  kitCount: v => ({r: 2 ** (9 * v / 12), gap: 0.05}), cxPour: v => ({T: v || 3.2}), cxFill: v => ({T: v || 1.9}), 'mirror-tick': () => ({gap: 0.04, r: 0.97 + Math.random() * 0.06})};
+  kitCount: v => ({r: 2 ** (9 * v / 12), gap: 0.05}), cxPour: v => ({T: v || 3.2}), cxFill: v => ({T: v || 1.9}), 'mirror-tick': () => ({gap: 0.04, r: 0.97 + Math.random() * 0.06}),
+  'fungus-die': v => v > 1 ? {at: -0.45, k: 0.6, T: v > 2 ? 0.9 : 0} : v ? {T: 0.8, k: 0.85, r: 1.05 + Math.random() * 0.08} : {gap: 0}};   // the whole colony: all of it; a mushroom while others live (1): the burst; its time up (2): no burst, the crackle; one tapped away (3): a little of that
 function sfx(n, v = 0) {
   if (n === 'tick') { if (!muted) { sfxAt = performance.now(); clickSnd(); } return; }   // a button acting: its click
   const S = SMP[SFXREC[n]] || (window.LFSounds && LFSounds[n] ? SMP[n] : null), now = performance.now();
@@ -8862,23 +8868,13 @@ function sfx(n, v = 0) {
   sfxAt = now;
   if (!S.buf) { S.ask = [n, v, now]; smpLoad(S); return; }   // (the first time: as soon as it is decoded, smpLate)
   const o = SFXHOW[n] ? SFXHOW[n](v) : {};
-  if (S.lazy && now - (S.at || -1e9) < (o.gap || 0.06) * 1000) return;   // (two effects for one thing: it sounds once)
+  if (S.lazy && now - (S.at || -1e9) < (o.gap == null ? 0.06 : o.gap) * 1000) return;   // (two effects for one thing: it sounds once)
   S.at = now;
-  const me = smpPlay(S, o.r || (S.match ? 0.97 + Math.random() * 0.06 : 1)); if (!me) return;   // (in a match, never quite the same twice)
+  const me = smpPlay(S, o.r || (S.match ? 0.97 + Math.random() * 0.06 : 1), o.at || 0); if (!me) return;   // (in a match, never quite the same twice)
   if (o.k) me.g.gain.value = S.d.vol * o.k;
   if (o.T && o.T < S.buf.duration) { const t = AC.currentTime + o.T; me.g.gain.setValueAtTime(S.d.vol, Math.max(AC.currentTime, t - 0.25)); me.g.gain.linearRampToValueAtTime(0, t); try { me.s.stop(t + 0.02); } catch (err) {} }
 }
-function recSnd(name, rate = 1, at = 0, k = 1) {   // one of the recordings at its own speed and loudness, at seconds from now, over whatever of it is still playing (smpPlay would cut that off)
-  const S = SMP[name]; if (!S || muted || !AC || AC.state !== 'running') return;
-  if (!S.buf) return void smpLoad(S);
-  const q = AC.createBufferSource(), g = AC.createGain();
-  q.buffer = S.buf; q.playbackRate.value = rate; g.gain.value = S.d.vol * k; q.connect(g); g.connect(master); q.onended = () => g.disconnect(); q.start(AC.currentTime + at); S.n++;
-}
-function fungusDieSnd(old, colony1) {   // a mushroom dies: a wet squelch (nothing, its time being up). Its colony with it: the slow crackle of the whole floor shrivelling, further and further off. The owner's picks (frog-squashed, laser-burn), played lower, till it has one of its own ('fungus-die')
-  if (window.LFSounds && LFSounds['fungus-die']) return sfx('fungus-die');
-  if (!old) recSnd('frog-squashed', colony1 ? 0.7 : 0.82);
-  if (colony1) { recSnd('laser-burn', 0.62, old ? 0 : 0.10, old ? 0.6 : 0.9); recSnd('laser-burn', 0.5, 0.95, old ? 0.35 : 0.55); } else recSnd('laser-burn', 0.72, 0.08, 0.5);
-}
+function fungusDieSnd(old, colony1, one) { sfx('fungus-die', one ? 3 : old ? 2 : colony1 ? 0 : 1); }   // a mushroom dies: a wet burst; its colony with it: and then the crackle of the whole floor shrivelling, for as long as that takes (SFXHOW)
 function buzz(ms) { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(ms); } catch (err) {} }   // (a browser refuses it, loudly, before the first tap)
 function rumble(ms) {                // a real buzz lasting ms, not buzz()'s single tap: in the iPhone app the Taptic Engine hums (js/app/native.js)
   try { if (window.LF_RUMBLE) window.LF_RUMBLE(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (err) {}
@@ -12650,7 +12646,7 @@ function sandbox(o = {}) {          // into the Sandbox: the board you left in i
   dummy3d();                        // their robot is a test dummy here (once the 3D arena is on)
   if (SB && !o.bot && !o.cd) { showScr('arena', o); sbUI(); tuneNow(); return; }
   const c = LFUI.sandbox.cfg, bot = o.bot || c.bot, cd = o.cd || c.cd, lv = o.lv || c.lv || 0;
-  arenaMode(null, {bot, cd, lv, nums: c.nums !== false, list: c.list !== false, life: c.life !== false, cards: o.cards || c.cards || 0, sk: sandboxSkill(bot)}, o);
+  arenaMode(null, {bot, cd, lv, nums: c.nums !== false, list: c.list !== false, life: c.life !== false, cards: o.cards || c.cards || 0, mine: o.mine || c.mine || 0, sk: sandboxSkill(bot)}, o);
   G.bot.next = Math.max(G.bot.next, 1.2 + SB.sk.gap0 * 0.4);
   foeName('Bot' + labTag()); sbUI();
 }
@@ -12662,8 +12658,10 @@ function sbUI() {                   // the options menu shows the Sandbox's choi
   for (const b of M.querySelectorAll('[data-sbtog]')) b.setAttribute('aria-checked', String(SB[b.dataset.sbtog] !== false));
   const L = $('sbLvl'), lv = sbLv(), [lo, hi] = L.querySelectorAll('button');
   L.querySelector('b').textContent = 'Lv ' + lv; lo.disabled = lv <= 1; hi.disabled = lv >= LFLevel.top;
-  const Q = $('sbCrd'), n = SB.cards || 0, [cl, ch] = Q.querySelectorAll('button');
-  Q.querySelector('b').textContent = n ? 'Lv ' + n : 'Yours'; cl.disabled = n <= 0; ch.disabled = n >= LFUI.sandbox.CARDTOP;
+  for (const [id, n, none] of [['sbCrd', SB.cards || 0, 'Yours'], ['sbMine', SB.mine || 0, 'Normal']]) {
+    const Q = $(id), [cl, ch] = Q.querySelectorAll('button');
+    Q.querySelector('b').textContent = n ? 'Lv ' + n : none; cl.disabled = n <= 0; ch.disabled = n >= LFUI.sandbox.CARDTOP;
+  }
   $('app').classList.toggle('sbnolist', SB.list === false);
 }
 function sbMenu(open) {             // the options menu opened or closed (only over the Sandbox's arena)
@@ -12692,18 +12690,19 @@ function sbLevel(v) {               // the bot's level (1 to the top), and so it
   G.b.max = G.b.hp = LFLevel.hp(SB.lv); hud();
   LFUI.sandbox.set('lv', SB.lv); sbUI();
 }
-function sbCardLv(v) {              // the level of the bot's cards (0: as high as yours), for what it draws, what you draw on its half, and what stands there already (with the share of its health it had). Kept for next time
-  SB.cards = clamp(v | 0, 0, LFUI.sandbox.CARDTOP);
-  G.b.lv = sbCards();
+function sbCardLv(who, v) {         // the level of the bot's cards (who 'cards'; 0: as high as yours) or of yours (who 'mine'; 0: as you have them), for what is drawn on that half and what stands there already (with the share of its health it had). Kept for next time
+  SB[who] = clamp(v | 0, 0, LFUI.sandbox.CARDTOP);
+  const was = {p: G.p.lv, b: G.b.lv};
+  G.p.lv = sbMine(); G.b.lv = sbCards();   // (the bot's follow yours, unless they have a level of their own)
   for (const [k, o] of things()) {
-    const a = clamp((o.lv || 1) | 0, 1, MAXLV), b = G.b.lv[k] || 1; if (o.own !== 'b' || a === b) continue;
+    const a = clamp((o.lv || 1) | 0, 1, MAXLV), b = G[o.own].lv[k] || 1; if (a === b || (was[o.own][k] || 1) === b) continue;   // (only a side whose levels changed: what a hand caught keeps the level it was thrown at)
     const old = CARRY[k](a), now = CARRY[k](b), h = hpAt(k, a), hp = hpAt(k, b);
     for (const q in now) if (o[q] === old[q]) o[q] = now[q];
     if (o.max === h) { o.hp *= hp / h; o.max = hp; }
     if (k === 'mirror') { o.w = stat(k, b); o.x = clamp(o.x, o.w / 2, C.W - o.w / 2); }
     o.lv = b;
   }
-  LFUI.sandbox.set('cards', SB.cards); sbUI();
+  LFUI.sandbox.set(who, SB[who]); sbUI();
 }
 function sbCd(v) {                  // normal, fast or no cooldowns, at once: your slots already cooling are cut to match
   SB.cd = v;
@@ -14071,7 +14070,7 @@ $('sbMenu').addEventListener('click', e => {   // a choice in them: it takes eff
   if (b.dataset.sbbot) { if (b.dataset.sbbot !== SB.bot) sbBot(b.dataset.sbbot); }
   else if (b.dataset.sbcd) { if (b.dataset.sbcd !== SB.cd) sbCd(b.dataset.sbcd); }
   else if (b.dataset.lv) sbLevel(sbLv() + +b.dataset.lv);   // the bot's level: its health follows at once (full)
-  else if (b.dataset.clv) sbCardLv((SB.cards || 0) + +b.dataset.clv);   // its cards' level
+  else if (b.dataset.clv) { const who = b.closest('#sbMine') ? 'mine' : 'cards'; sbCardLv(who, (SB[who] || 0) + +b.dataset.clv); }   // the level of your cards, or of its
   else if (b.dataset.sbtog) sbTog(b.dataset.sbtog, SB[b.dataset.sbtog] === false);
   else if (b.id === 'sbClear') { reset(); sbMenu(false); }   // a clean board, full health
   sbUI();
@@ -14753,16 +14752,16 @@ function boot() {
 }
 
 // Inside the Balance Lab (balance-lab/lab.js): the game as its page drives it. Every card is yours, at the levels it asks for; o for start: {cfg: the numbers to play with,
-// mode: 'sandbox' or 'practice', bot, cd (the Sandbox's), mine, theirs: {card: level}, foe: their level (their health)}
-let LABLV = null;                 // {p, b}: the card levels it asked for
+// mode: 'sandbox' or 'practice', bot, cd (the Sandbox's), me, foe: the level of every card on each side (foe: their health's too)}
+let LABLV = null;                 // {p, b}: the card levels it asked for, in a whole match (the Sandbox has its own: SB.mine, SB.cards)
 function labBoot() {
   if (!/[?&]no3d\b/.test(location.search)) setTimeout(arena3d, 600);
   HOST.dev.unlockCards();
   const api = {
     start(o) {
-      BALS.test = {cfg: o.cfg, src: 'test'}; LABLV = {p: Object.assign({}, o.mine), b: Object.assign({}, o.theirs)};
+      const me = o.me || 1, foe = o.foe || 1; BALS.test = {cfg: o.cfg, src: 'test'}; LABLV = o.mode === 'practice' ? {p: sbAll(me), b: sbAll(foe)} : null;
       SB = null; PR = null; G.phase = 'over';
-      if (o.mode === 'practice') practice(); else { LFUI.sandbox.set('lv', o.foe || 1); sandbox({bot: o.bot || 'off', cd: o.cd || 'normal', lv: o.foe || 1}); }
+      if (o.mode === 'practice') practice(); else { for (const [k, v] of [['lv', foe], ['cards', foe], ['mine', me]]) LFUI.sandbox.set(k, v); sandbox({bot: o.bot || 'off', cd: o.cd || 'normal'}); }
       return api.now;
     },
     tune(cfg) { balanceSet('test', {cfg, src: 'test'}); return api.now; },   // a number changed there: in the game being played at once, as on a linked phone (tuneNow)

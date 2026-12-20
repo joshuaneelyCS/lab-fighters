@@ -57,6 +57,7 @@ function clean(s, src, name) {
   while (a < lv.length && lv[a] < top * (s.shape === 'hit' ? 0.06 : 0.02)) a++;                       // from where it starts
   while (b > a && lv[b - 1] < top * 0.004) b--;                                                          // to where it has died away
   a = Math.max(0, a * 0.005 - 0.004); b = b * 0.005;
+  a += (s.start || [])[Math.max(0, wayOf(s, name))] || 0;                                                // (one that takes a moment to get going: from there)
   if (s.shape === 'build') { b = Math.min(b, iTop * 0.005 + 0.06); a = Math.max(a, b - s.keep); }          // (one that builds ends as it peaks)
   if (s.shape === 'even' && b - a > s.keep) {                                                              // (one that goes on: its most even stretch)
     const k = Math.round(s.keep / 0.005), low = i => { const q = []; for (let j = i; j < i + k; j += 20) q.push(Math.max(...lv.slice(j, j + 20))); q.sort((g, h) => g - h); return q[Math.floor(q.length * 0.15)]; };
@@ -65,6 +66,12 @@ function clean(s, src, name) {
   const cut = b - a > s.keep, len = Math.min(b - a, s.keep), fade = s.shape === 'build' ? 0.03 : Math.min(cut ? Math.max(0.03, len * 0.22) : 0.03, 0.5);
   const i0 = Math.round(a * SR), m = Math.max(1, Math.round(len * SR)), y = new Float32Array(m * 2), nf = Math.round(fade * SR), ni = Math.round(0.002 * SR);
   for (let i = 0; i < m; i++) { const k = Math.min(1, i / ni) * (i > m - nf ? Math.cos((i - m + nf) / nf * Math.PI / 2) : 1); y[2 * i] = (x[2 * (i0 + i)] || 0) * k; y[2 * i + 1] = (x[2 * (i0 + i) + 1] || 0) * k; }
+  if (s.trail) {                 // (a burst and what follows it: that is brought to a steady fall, so a phone's speaker still has it at the end. trail: from so many dB under the burst, to)
+    const h = Math.round(SR * 0.02), q = []; for (let i = 0; i < m; i += h) { let e = 0, c = 0; for (let j = Math.max(0, i - 4 * h); j < Math.min(m, i + 5 * h); j++, c++) e += (y[2 * j] ** 2 + y[2 * j + 1] ** 2) / 2; q.push(Math.sqrt(e / c)); }
+    const from = 0.35, top3 = Math.max(...q.slice(0, Math.ceil(from * 50))), want = q.map((v, i) => { const t = i * h / SR; return t < from ? 0 : Math.max(-14, Math.min(18, dB(top3) - s.trail[0] - (s.trail[1] - s.trail[0]) * (t - from) / (len - from) - dB(v))); });
+    const soft = want.map((v, i) => { const w = want.slice(Math.max(0, i - 5), i + 6); return w.reduce((g, u) => g + u, 0) / w.length; });
+    for (let i = 0; i < m; i++) { const k = i / h, j = Math.min(soft.length - 1, Math.floor(k)), z = Math.min(soft.length - 1, j + 1), f = 10 ** ((soft[j] + (soft[z] - soft[j]) * (k - j)) / 20) * (i > m - nf ? Math.cos((i - m + nf) / nf * Math.PI / 2) : 1); y[2 * i] *= f; y[2 * i + 1] *= f; }
+  }
   const w50 = Math.min(m, Math.round(SR * 0.05)), hop = Math.max(1, Math.round(w50 / 4)); let loud = 0, tLoud = 0; const env = [];
   for (let i = 0; i + w50 <= m; i += hop) { let e = 0; for (let j = i; j < i + w50; j++) e += (y[2 * j] ** 2 + y[2 * j + 1] ** 2) / 2; const r = Math.sqrt(e / w50); env.push(r); if (r > loud) { loud = r; tLoud = i / SR; } }
   const g = Math.min(10 ** (s.level / 20) / loud, 8 / 1); for (let i = 0; i < y.length; i++) y[i] *= g;
@@ -105,7 +112,7 @@ if (all.length) {
   for (const [s, t, f] of all) { t.heard = heard[t.name] || {}; t.score = score(s, t); t.from = f; }
 }
 for (const s of todo) {
-  const mine = all.filter(q => q[0] === s).map(q => q[1]).sort((a, b) => b.score - a.score), ways = s.prompts.length > 1 ? s.prompts.map((p, w) => mine.find(t => wayOf(s, t.from) === w)).filter(Boolean) : [];
+  const mine = all.filter(q => q[0] === s).map(q => q[1]).sort((a, b) => b.score - a.score), ways = s.prompts.length > 1 ? s.prompts.map((p, w) => mine.find(t => s.use && t.from.startsWith(`${s.id}.${tag(s, w)}.${s.use[w]}.`)) || mine.find(t => wayOf(s, t.from) === w)).filter(Boolean) : [];
   const best = [...ways, ...mine.filter(t => !ways.includes(t))].slice(0, s.takes);   // (several ideas of it: the best of each)
   for (const f of fs.readdirSync(R)) if (f.startsWith(s.id + '-') && /^(r\d+)?[a-z]\.(wav|mp3)$/.test(f.slice(s.id.length + 1))) fs.rmSync(path.join(R, f));
   list[s.id] = best.map((t, i) => { const n = `${s.id}-${s.round > 1 ? 'r' + s.round : ''}${'abcdef'[i]}`; fs.copyFileSync(t.wav, path.join(R, n + '.wav')); ff('-i', t.wav, '-c:a', 'libmp3lame', '-b:a', '128k', path.join(R, n + '.mp3')); const top = Object.entries(t.heard).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => k + ' ' + v); return {file: n, len: t.len, score: t.score, from: t.from, tLoud: t.tLoud, tail: t.tail, heard: top}; });

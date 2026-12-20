@@ -2,7 +2,7 @@
    js/ui/sandbox.js), in the Shop's look: its glossy keys (media/shop/cap-*, tools/shop/floor.py) and its dark violet.
    #sbEdit: Edit Lab, top middle, where it hides neither the speakers nor the DJ · #sbOpt: the options, in the top right corner (the
    owner, 2026-12-14: "consolidate it in one options menu up in the top right corner") · #sbMenu: the bot, the cooldowns, lifetimes,
-   the bot's level (so its health), its cards' level, the damage numbers and the list of hits on or off, and Clear · #sbHits: the last hits, down the side ·
+   the bot's level (so its health), its cards' level, yours, the damage numbers and the list of hits on or off, and Clear · #sbHits: the last hits, down the side ·
    .sb-peek: the page a swipe shows on its way into the arena */
 #app.sb #foeH>.fplate,#app.sb #slotsBot{display:none}
 #sbEdit,#sbOpt,#sbMenu,#sbHits,.sb-peek{}
@@ -31,7 +31,7 @@
 .sbseg button[aria-pressed="false"]{opacity:.62}
 .sbseg button[aria-pressed="true"],.sblv button{background:linear-gradient(#c58cff,#8f38f4 52%,#6b1bd2);box-shadow:inset 0 1.5px 0 #ecd2ffb3,inset 0 -2.5px 0 #43109c,0 2px 10px #8b4bff66;text-shadow:0 1.5px 0 var(--ol)}
 .sbseg button:active,.sblv button:active{transform:translateY(1px)}
-.sblv b{min-width:56px;color:#fff;font:900 18px/1 var(--num);text-align:center;text-shadow:0 1.5px 0 var(--ol);white-space:nowrap}
+.sblv b{min-width:56px;padding:0 5px;color:#fff;font:900 18px/1 var(--num);text-align:center;text-shadow:0 1.5px 0 var(--ol);white-space:nowrap}
 .sblv button{flex:none;width:34px;height:32px;padding:0;border:0;border-radius:11px;color:#fff;font:900 28px/1 var(--spray);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .sblv button:disabled{opacity:.3}
 .sbsw{position:relative;flex:none;width:60px;height:34px;padding:0;border:0;border-radius:17px;background:#07030f;box-shadow:inset 0 2px 6px #000,0 0 0 1.5px #d9b8ff33;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .18s}
@@ -41,19 +41,19 @@
 #sbClear{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;margin-top:14px;padding:0 0 5px;border-image:url(../media/shop/cap-v.webp?v=1) 0 66 fill/0 26px;background:url(../media/shop/cap-v-m.webp?v=1) 50%/calc(100% - 47px) 100% no-repeat;font-size:23px}
 #sbClear:active{transform:translateY(2px) scale(.98)}
 @media (max-height:700px){   /* a small phone: all of it above your slots */
-  #sbMenu{padding-bottom:12px}
-  .sbrow{min-height:45px;padding:3px 0}
-  #sbClear{height:48px;margin-top:10px}
+  #sbMenu{padding:4px 15px 10px 17px}
+  .sbrow{min-height:42px;padding:1px 0}
+  #sbClear{height:46px;margin-top:8px}
 }
 @media (max-height:600px){   /* a very small one */
-  #sbMenu{padding:3px 12px 8px 14px}
-  .sbrow{gap:4px 8px;min-height:36px;padding:1px 0}
+  #sbMenu{padding:2px 12px 6px 14px}
+  .sbrow{gap:4px 8px;min-height:33px;padding:0}
   .sbrow>b{font-size:17px}
-  .sbseg,.sblv{height:32px}
-  .sbseg button{height:27px;padding:0 6px 1px;font-size:14px}
-  .sblv button{height:27px}
+  .sbseg,.sblv{height:30px}
+  .sbseg button{height:26px;padding:0 6px 1px;font-size:14px}
+  .sblv button{height:26px}
   .sbsw{height:30px}.sbsw::after{width:22px;height:22px}
-  #sbClear{height:42px;margin-top:6px;font-size:20px}
+  #sbClear{height:40px;margin-top:4px;font-size:20px}
 }
 
 /* ---------- the last hits, newest on top ---------- */

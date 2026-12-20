@@ -18,7 +18,7 @@
   const num = v => typeof v === 'boolean' ? (v ? 'On' : 'Off') : String(Math.round(v * 1e4) / 1e4);
   const when = t => new Date(t).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'});
 
-  const S = {token: mem(sessionStorage, TOKEN), live: null, test: null, presets: [], versions: [], cfg: B.defaults(), sel: 'spear', tab: 'edit', q: '', lv: 5, a: 'live', b: 'editor', busy: false};
+  const S = {token: mem(sessionStorage, TOKEN), live: null, test: null, presets: [], versions: [], cfg: B.defaults(), sel: 'spear', tab: 'edit', q: '', lv: 10, a: 'live', b: 'editor', busy: false};
   const set = Object.assign({mode: 'sandbox', bot: 'easy', cd: 'none', me: 1, foe: 1}, mem(localStorage, SET));
   const played = new Set(mem(localStorage, PLAYED) || []);
   const live = () => S.live ? B.unpack(S.live.pack, S.live.name) : B.defaults();
@@ -146,9 +146,15 @@
 
   // ---------- the numbers ----------
   const span = (s, ...v) => { const m = Math.max(...v.map(Math.abs)); return [s.min < 0 ? s.min : Math.min(s.min, ...v), Math.min(s.max, Math.max(m * 3, s.step * 20))]; };   // a slider reaches three times what the number is now; the box beside it takes anything the number may be
+  // Which level a growing number is for: what is typed is the level 1 one, but a rarer card never is at level 1 in the game, so what it has as it comes is said beside it.
+  // (A size doesn't grow before the level its card comes at: there the number is that level's)
+  function atOf(id, k) {
+    const lv = B.rarityOf(id).start, x = B.at(S.cfg, id, lv).find(q => q.k === k);
+    return lv === 1 ? 'At level 1' : x.value === x.base ? `At level ${lv}, as it comes` : `At level 1. It comes at level ${lv}, with <b>${num(x.value)}</b>`;
+  }
   function row(id, s) {
     const path = id + '.' + s.k, v = B.get(S.cfg, path), w = B.get(LIVE, path), f = 'f-' + path.replace('.', '-');
-    const name = `<div><label for="${f}">${esc(s.label)}</label>${s.note ? `<small>${esc(s.note)}</small>` : ''}</div>`;
+    const name = `<div><label for="${f}">${esc(s.label)}</label>${s.note ? `<small>${esc(s.note)}</small>` : ''}${s.grows ? `<small class="at">${atOf(id, s.k)}</small>` : ''}</div>`;
     if (s.type === 'bool') return `<div class="row" data-p="${path}">${name}<button type="button" class="sw" id="${f}" role="switch" aria-checked="${v}"></button><span></span><span class="was">${num(w)}</span><button type="button" class="rs" title="What players have" aria-label="${esc(s.label)}: what players have">↺</button></div>`;
     const [lo, hi] = span(s, v, w, s.def);
     return `<div class="row" data-p="${path}">${name}<input type="range" min="${lo}" max="${hi}" step="${s.step}" value="${v}" aria-label="${esc(s.label)}" tabindex="-1"><span class="num"><input id="${f}" type="number" min="${s.min}" max="${s.max}" step="any" value="${num(v)}" title="${s.min} to ${s.max}">${esc(s.unit)}</span><span class="was">${num(w)}</span><button type="button" class="rs" title="What players have" aria-label="${esc(s.label)}: what players have">↺</button></div>`;
@@ -157,7 +163,7 @@
   function edit() {
     const id = S.sel, c = B.of(id), st = B.stats(id);
     const by = Object.keys(B.GROUPS).map(g => [g, st.filter(s => s.group === g)]).filter(([, l]) => l.length);
-    page.innerHTML = `<div class="head">${c ? pic(c) : ''}<div><h2>${esc(c ? c.name : 'Match')}</h2><p>${c ? `${esc(c.formula)} · ${esc(c.rarity)} · ${esc(c.type)}` : 'For every construct'}</p></div>
+    page.innerHTML = `<div class="head">${c ? pic(c) : ''}<div><h2>${esc(c ? c.name : 'Match')}</h2><p>${c ? `${esc(c.formula)} · ${esc(c.rarity)} · ${esc(c.type)} · comes at level ${B.rarityOf(id).start}` : 'For every construct'}</p></div>
         <div class="acts"><button class="b s" type="button" data-do="tolive">What players have</button><button class="b s" type="button" data-do="todef">Built-in values</button></div></div>
       <div class="cols"><span></span><span></span><span>Testing</span><span>Players</span><span></span></div>
       ${by.filter(([g]) => g !== 'level').map(([g, l]) => `<h3>${B.GROUPS[g]}</h3>${l.map(s => row(id, s)).join('')}`).join('')}
@@ -174,6 +180,7 @@
   function levels() {                  // what the growing numbers come to at a level, and what the level between two things does
     cools();
     const box = $('lvls'); if (!box) return;
+    page.querySelectorAll('.row .at').forEach(e => { e.innerHTML = atOf(S.sel, e.closest('.row').dataset.p.split('.')[1]); });
     const id = S.sel, a = B.at(S.cfg, id, S.lv), b = B.at(LIVE, id, S.lv), g = B.gaps(S.cfg, id, S.lv), G = [-3, -1, 0, 1, 2, 5, 9];
     if (!box.firstChild) box.innerHTML = `<div class="lvl"><h3>At level <output id="lvN"></output></h3><input id="lvS" type="range" min="1" max="30" step="1" value="${S.lv}" aria-label="Level"></div><div id="lvT"></div>`;
     $('lvN').textContent = S.lv;
@@ -293,8 +300,8 @@
   const lvl = v => Math.min(99, Math.max(1, Math.round(+v) || 1));
   function start() {
     if (!game) return;
-    const lv = n => Object.fromEntries(B.ids().map(id => [id, n])), cfg = copy(S.cfg);
-    try { const r = game.start({cfg, mode: set.mode, bot: set.bot, cd: set.cd, mine: lv(set.me), theirs: lv(set.foe), foe: set.foe}); at = r.id; from = 0; clearTimeout(tuning); tuning = 0; } catch (err) { console.error(err); toast('The test game had a problem.', true); }
+    const cfg = copy(S.cfg);
+    try { const r = game.start({cfg, mode: set.mode, bot: set.bot, cd: set.cd, me: set.me, foe: set.foe}); at = r.id; from = 0; clearTimeout(tuning); tuning = 0; } catch (err) { console.error(err); toast('The test game had a problem.', true); }
     playing();
   }
   // It follows what you change, while it is being played, just as a linked phone does: what stands on its board gets the new numbers too
