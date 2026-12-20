@@ -81,6 +81,8 @@ When a chat adds one of these, it ticks it off here.
 | ~~Short Circuit~~ | a charged crawler shorts out | silent: you don't want one |
 | ~~Lithium Battery Empty~~ ✓ | a battery runs dry and fizzles | ElevenLabs, 2026-12-18 |
 | Lithium Battery Hum (loop) | while it stands charged | silent |
+| Lithium Battery Heat | on fire, it heats up for 3 s: a crackle and a whine that climb | silent |
+| Lithium Battery Blow | ...and it explodes: a sharp metal bang and a crackle of lightning | your Bouncy Bomb Explode, a little higher |
 
 ### Hazard Puffs (none of yours yet, new 2026-12-19)
 
@@ -92,6 +94,7 @@ When a chat adds one of these, it ticks it off here.
 | Puffs Boom | a puff lands and blows up, crunchy | your Bouncy Bomb Explode, a little higher |
 | Puffs Burn (loop) | things burn after the blast | silent |
 | Puffs Burst | the bag is broken: foil bursts and crumbs scatter | silent |
+| Puffs Out | a Water Bear walks over the bag and puts it out: a long wet hiss | silent |
 
 ### Croaker (none of yours yet, new 2026-12-18)
 
@@ -142,6 +145,7 @@ When a chat adds one of these, it ticks it off here.
 | Fungus Hit | something hits the mushroom | silent |
 | Fungus Gone | a mushroom is destroyed: a short wet squelch | Squashed, lower |
 | Fungus Die | the last mushroom of a colony is destroyed, and all its mycelium shrivels from there outward, about 2.5 seconds | Squashed and Laser Burn, lower |
+| Fungus Fire | a puff's fire races through all of its mycelium, about 2 seconds: a rushing whoosh of dry things catching | silent |
 | Fungus Hub | grown big, two more mushrooms push up out of it | silent |
 | Fungus Wither | its time is up and it shrivels | silent |
 
@@ -149,7 +153,7 @@ When a chat adds one of these, it ticks it off here.
 
 | Export as | Plays when | Now |
 |---|---|---|
-| ~~Construct Removed~~ ✓ | you double-tap one of yours away: a puff | ElevenLabs, 2026-12-18 |
+| ~~Construct Removed~~ ✓ | you tap one of yours away (three taps): a puff | ElevenLabs, 2026-12-18 |
 | ~~Thrown Landing~~ ✓ | a crawler or bear thrown by a hand hits the floor | ElevenLabs, 2026-12-18 |
 | ~~Robot Hit~~ ✓ | a star, crawler or bomb hits a robot itself, for double damage: yours (`Opponent Player Hit.wav`, 2026-12-14), on either robot, in place of the line's break (a Salt Star's impact plays with it). Not a laser's steady burn | yours |
 

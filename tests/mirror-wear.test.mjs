@@ -1,6 +1,6 @@
 // Headless checks for three things the owner asked for together: a mirror turned by a finger goes round the way the finger goes and
 // never flips its model over (its face turns beams the same either way round, so it takes the nearest); a laser beam wears a mirror
-// it turns off by half its health, so the second beam shatters it as it burns out; and a double tap on one of your constructs takes
+// it turns off by half its health, so the second beam shatters it as it burns out; and three quick taps on one of your constructs take
 // it away (two quick taps in one spot), on its own or in a duel, where the guest's goes through the host. Chrome's headless shell,
 // real touch events, no windows. Usage: node tests/mirror-wear.test.mjs   (ONLY=2,3 runs just those sections)
 import { createRequire } from 'module';
@@ -129,7 +129,7 @@ if (want(2)) {
   await t.context.close();
 }
 
-// ---------- 3. a double tap takes one of your constructs away ----------
+// ---------- 3. three taps (two till 2026-12-20) take one of your constructs away ----------
 if (want(3)) {
   const t = await practice(); await FRESH(t);
   const kinds = [
@@ -144,31 +144,37 @@ if (want(3)) {
   for (const [name, mk] of kinds) {
     await FRESH(t);
     const at = await t.E(src => { const o = (0, eval)('(' + src + ')')(); LF.step(1.6); window.__n = o.n; return { x: o.x, y: o.y, n: o.n(), what: LF.mineAt(o.x, o.y) }; }, mk.toString());
-    await taps(t, at.x, at.y, 2);
+    await taps(t, at.x, at.y, 3);
     const after = await t.E(() => { LF.step(0.05); return { n: window.__n(), scraps: LF.G.log.filter(e => e.type === 'scrap').map(e => e.kind) }; });
-    check(`double-tapped, ${name} is gone`, at.n === 1 && after.n === 0 && after.scraps.length === 1, { at, after });
+    check(`tapped three times, ${name} is gone`, at.n === 1 && after.n === 0 && after.scraps.length === 1, { at, after });
   }
-  // what isn't a double tap, or isn't yours
+  // what isn't three taps, or isn't yours
   await FRESH(t);
   const m0 = await t.E(() => { FREE(); LF.mirror('p', 200, LF.H * 0.7); LF.step(0.3); const m = LF.G.mirrors[0]; return { x: m.x, y: m.y }; });
   await taps(t, m0.x, m0.y, 1); await sleep(500);
   const one = await t.E(() => LF.G.mirrors.length);
   check('one tap leaves it be', one === 1, { one });
-  await taps(t, m0.x, m0.y, 2, 600); await sleep(500);
+  await taps(t, m0.x, m0.y, 2); await sleep(500);
+  const two = await t.E(() => LF.G.mirrors.length);
+  check('two taps leave it be', two === 1, { two });
+  await taps(t, m0.x, m0.y, 3, 600); await sleep(500);
   const slow = await t.E(() => LF.G.mirrors.length);
-  check('two taps too far apart in time leave it be', slow === 1, { slow });
-  await taps(t, m0.x - 30, m0.y, 1); await taps(t, m0.x + 30, m0.y, 1); await sleep(500);
+  check('three taps too far apart in time leave it be', slow === 1, { slow });
+  await taps(t, m0.x - 30, m0.y, 1); await taps(t, m0.x + 30, m0.y, 1); await taps(t, m0.x - 30, m0.y, 1); await sleep(500);
   const apart = await t.E(() => LF.G.mirrors.length);
-  check('two quick taps in different spots leave it be', apart === 1, { apart });
+  check('three quick taps in different spots leave it be', apart === 1, { apart });
+  const set = await t.E(() => { const C0 = LF.C.taps; LF.C.taps = 2; return C0; }); await taps(t, m0.x, m0.y, 2);
+  const bal = await t.E(() => { const n = LF.G.mirrors.length; LF.C.taps = 3; return n; });
+  check('how many it takes is a setting of the balance (three)', set === 3 && bal === 0, { set, bal });
   const theirs = await t.E(() => { FREE(); LF.mirror('b', 200, LF.H * 0.3); LF.step(0.3); const m = LF.G.mirrors.find(m => m.own === 'b'); return { x: m.x, y: m.y }; });
-  await taps(t, theirs.x, theirs.y, 2);
+  await taps(t, theirs.x, theirs.y, 3);
   const th = await t.E(() => LF.G.mirrors.filter(m => m.own === 'b').length);
-  check('a double tap on theirs does nothing', th === 1, { th });
-  check('no errors (double tap)', t.errors.length === 0, t.errors.join(' | '));
+  check('three taps on theirs do nothing', th === 1, { th });
+  check('no errors (taps)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
 
-// ---------- 4. in a duel: the guest double-taps its mirror away ----------
+// ---------- 4. in a duel: the guest taps its mirror away ----------
 if (want(4)) {
   const host = await phone();
   await host.E(() => document.querySelector('.nv[data-go="social"]').click()); await sleep(400);
@@ -193,11 +199,11 @@ if (want(4)) {
     await guest.page.waitForFunction(() => LF.G.mirrors.some(m => m.own === 'p'), null, { timeout: 4000 }).catch(() => {});
     await sleep(400);
     const at = await guest.E(() => { const m = LF.G.mirrors.find(m => m.own === 'p'); return m && { x: m.x, y: m.y }; });
-    if (at) await taps(guest, at.x, at.y, 2);
+    if (at) await taps(guest, at.x, at.y, 3);
     const gone = await host.page.waitForFunction(() => !LF.G.mirrors.some(m => m.own === 'b'), null, { timeout: 4000 }).then(() => true, () => false);
     const there = await guest.page.waitForFunction(() => !LF.G.mirrors.some(m => m.own === 'p'), null, { timeout: 4000 }).then(() => true, () => false);
     check("duel: the guest's mirror is made on the host", made && !!at, { made, at });
-    check("duel: the guest double-taps it: it's gone on the host...", gone, { gone });
+    check("duel: the guest taps it three times: it's gone on the host...", gone, { gone });
     check('duel: ...and on the guest', there, { there });
   }
   check('duel: no errors on the host', host.errors.length === 0, host.errors.join(' | '));

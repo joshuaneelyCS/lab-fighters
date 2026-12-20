@@ -226,7 +226,8 @@ if (want(4)) {
       LF.reset(3); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; TP.bag('p', 200, H * 0.56); TP.put('b', k, 200, H * 0.3); LF.step(1.4);
       const q = TP.has(k, 'b')[0]; if (!q) { out[k] = 'not set'; continue; } if (k === 'hand') LF.CARDS.puffs.bat = false;
       q.hp = 5; const tg = LF.targets().find(x => x.o === q), m = [(tg.p[0] + tg.p[2]) / 2, (tg.p[1] + tg.p[3]) / 2];
-      LF.puffAt('p', m[0], m[1]); TP.land(); LF.step(0.1); LF.CARDS.puffs.bat = true; out[k] = TP.has(k, 'b').includes(q) ? 'left ' + q.hp : 'gone';
+      LF.puffAt('p', m[0], m[1]); TP.land(); LF.step(k === 'battery' ? 3.1 : 0.1); LF.CARDS.puffs.bat = true;   // (a battery heats up first, then it explodes)
+      out[k] = TP.has(k, 'b').includes(q) ? 'left ' + q.hp : 'gone';
     }
     return out;
   });
@@ -246,13 +247,13 @@ if (want(5)) {
   check('what the blast hits catches fire: a little damage twice a second, then it goes out', r.hit === 70 && r.lit && r.mid === 58 && r.end === 46 && r.out && r.later === 46 && r.hp === 250, r);
   await setup(t);
   const s = await E(t.page, () => {
-    const H = LF.H, G = LF.G, y = H * 0.4; TP.bag('p', 60, H * 0.6);
+    const H = LF.H, G = LF.G, y = H * 0.4; LF.CARDS.battery.burns = false; TP.bag('p', 60, H * 0.6);   // (a battery would heat up and explode: tests/fire. Here it only burns)
     // a row of batteries a little apart, the first in the blast; one of yours at the end of it; another too far off
     const xs = [100, 148, 196, 244]; for (const x of xs) TP.put('b', 'battery', x, y); TP.put('b', 'battery', 340, y); LF.step(0.6);
     const B = G.cells.slice().sort((a, b) => a.x - b.x); for (const c of B) { c.hp = c.max = 500; c.lf = null; } B[3].own = 'p';
-    LF.CARDS.battery.lifeOn = false; LF.CARDS.battery.lifeOn = false; LF.puffAt('p', 78, y); TP.land(); const at = []; let t0 = G.t;
+    LF.CARDS.battery.lifeOn = false; LF.puffAt('p', 78, y); TP.land(); const at = []; let t0 = G.t;
     const t = B.map(() => null); for (let i = 0; i < 60 * 9; i++) { LF.step(1 / 60, 60); B.forEach((c, j) => { if (c.flame && t[j] == null) t[j] = +(G.t - t0).toFixed(2); }); }
-    const n = {}; for (const e of TP.logs('ignite')) n[e.id] = (n[e.id] || 0) + 1; LF.CARDS.battery.lifeOn = true;
+    const n = {}; for (const e of TP.logs('ignite')) n[e.id] = (n[e.id] || 0) + 1; LF.CARDS.battery.lifeOn = LF.CARDS.battery.burns = true;
     return { t, hp: B.map(c => c.hp), xs: B.map(c => Math.round(c.x)), each: Object.values(n), any: B.some(c => c.flame) };
   });
   check('the fire jumps from one to the next, one after another, not all at once', s.t[0] != null && s.t[1] != null && s.t[2] != null && s.t[1] > s.t[0] + 0.5 && s.t[2] > s.t[1] + 0.5, s);
@@ -271,7 +272,7 @@ if (want(5)) {
   await setup(t);
   const fl = await E(t.page, () => {
     const H = LF.H, out = {}, K = LF.CARDS.puffs, again = () => { LF.reset(3); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; return LF.G; }, shot = (x, y) => { TP.bag('p', 200, H * 0.56); LF.step(0.6); LF.puffAt('p', x, y); TP.land(); };
-    let G = again(); shot(200, H * 0.3); const b = G.blazes[0]; out.at = b && [Math.round(b.x), +(b.y / H).toFixed(2), +b.t.toFixed(1), b.own]; LF.step(2.8); out.on = G.blazes.length; LF.step(0.3); out.off = G.blazes.length; out.secs = K.floor;
+    K.floor = FL; LF.CARDS.battery.burns = false; let G = again(); shot(200, H * 0.3); const b = G.blazes[0]; out.at = b && [Math.round(b.x), +(b.y / H).toFixed(2), +b.t.toFixed(1), b.own]; LF.step(2.8); out.on = G.blazes.length; LF.step(0.3); out.off = G.blazes.length; out.secs = K.floor;
     LF.puffAt('p', 150, H * 0.3); LF.puffAt('p', 250, H * 0.3); TP.land(); out.each = G.blazes.length;
     // set down in it after the blast: it catches fire. Their crawler walks in: so does that. Yours in it too. Outside it: nothing
     G = again(); shot(200, H * 0.3); LF.step(0.5); TP.put('b', 'battery', 200, H * 0.3); TP.put('b', 'battery', 290, H * 0.3); LF.step(0.6); const [c, far] = G.cells, hp0 = c.max; out.late = !!c.flame; out.far = !!far.flame; LF.step(1.2); out.cost = Math.round(hp0 - c.hp); LF.step(5); out.once = TP.logs('ignite').filter(e => e.id === c.id).length; out.out = !c.flame;
@@ -281,7 +282,7 @@ if (want(5)) {
     G = again(); shot(200, LF.C.base); const hp1 = G.b.hp; LF.step(3.5); out.robot = [250 - hp1, 250 - G.b.hp];
     // water: none in a puddle, and one put out by a bear's
     G = again(); G.puds.push({ id: 900, own: 'b', x: 200, y: H * 0.3, r: 24, t: 0, seed: 1 }); shot(200, H * 0.3); out.wet = G.blazes.length;
-    G = again(); shot(200, H * 0.3); G.puds.push({ id: 901, own: 'b', x: 200, y: H * 0.3, r: 24, t: 0, seed: 1 }); LF.step(0.1); out.doused = G.blazes.length;
+    G = again(); shot(200, H * 0.3); G.puds.push({ id: 901, own: 'b', x: 200, y: H * 0.3, r: 24, t: 0, seed: 1 }); LF.step(0.1); out.doused = G.blazes.length; LF.CARDS.battery.burns = true;
     return out;
   });
   check('where a puff lands the floor burns on for three seconds', fl.at && fl.at.join() === '200,0.3,3,p' && fl.secs === 3 && fl.on === 1 && fl.off === 0, fl);
@@ -305,11 +306,11 @@ if (want(5)) {
     const H = LF.H, G = LF.G, K = LF.CARDS; TP.free(); LF.tree('b', 200, H * 0.3); LF.step(9); const w = LF.treeOf('b'), g0 = K.tree.grow; K.tree.grow = 1e6;   // (as tall as it is: no health put on while it is measured)
     TP.put('b', 'battery', w.x2 + 14, H * 0.3); LF.step(0.7); const c = G.cells[0];
     const o = TP.bag('p', 200, H * 0.56); LF.step(0.6); const hp0 = w.hp; LF.puffAt('p', w.x1 + 8, w.y, o); TP.land(); const hp1 = w.hp, lit = w.fire, own = !!w.flame, near0 = !!c.flame; LF.step(1.4); const hp2 = w.hp, jumped = !!c.flame;
-    LF.step(8); const out = w.fire, gone = !LF.treeOf('b'), still = !!w.flame; const p2 = TP.bag('p', 200, H * 0.56); LF.step(0.6); if (!gone) { w.hp = 10; LF.puffAt('p', 200, w.y, p2); TP.land(); }
-    K.tree.grow = g0; return { burst: K.puffs.burst[0], fire: K.tree.fire, hp0, hp1, hp2, lit, own, near0, jumped, out, still, gone, down: !LF.treeOf('b'), how: TP.logs('treegone').map(e => e.how) };
+    LF.step(8); const out = w.fire, gone = !LF.treeOf('b'), still = !!w.flame, hp3 = w.hp; const p2 = TP.bag('p', 200, H * 0.56); LF.step(0.6); if (!gone) { w.hp = 10; LF.puffAt('p', 200, w.y, p2); TP.land(); }
+    K.tree.grow = g0; return { burst: K.puffs.burst[0], fire: K.tree.fire, hp0, hp1, hp2, hp3, lit, own, near0, jumped, out, still, gone, down: !LF.treeOf('b'), how: TP.logs('treegone').map(e => e.how) };
   });
   check('a puff sets a Tree Wall alight: the tree burns its own way, not twice over', Math.abs(tr.hp0 - tr.hp1 - tr.burst) < 4 && tr.lit > tr.fire - 0.3 && tr.own && tr.hp2 < tr.hp1 - 3 && tr.hp2 > tr.hp1 - 25, tr);
-  check('...its fire jumps on from the tree, and goes out with the tree\'s', !tr.near0 && tr.jumped && !tr.out && !tr.still && !tr.gone, tr);
+  check('...its fire jumps on from the tree, and the tree burns on and on (till it is down: tests/fire)', !tr.near0 && tr.jumped && tr.out > 0 && tr.still && !tr.gone && tr.hp3 < tr.hp2 - 35, tr);
   check('...and a puff brings down a tree with little health left', tr.down && tr.how.join() === 'broken', tr);
   check('no page errors (fire)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
@@ -323,7 +324,7 @@ if (want(6)) {
     const H = LF.H, G = LF.G, o = TP.bag('p', 200, H * 0.56); TP.put('b', 'hand', 200, H * 0.28); LF.step(1.6); const h = G.hands[0]; LF.puffAt('p', h.x, h.y + 10); LF.step(1.2); let s = 0; while (!TP.logs('puffbat').length && s < 2) { LF.step(1 / 60, 60); s += 1 / 60; }
     const bat = TP.logs('puffbat')[0], p = G.puffs[0], own = p && p.own, hand = h.hp; const hp0 = o.hp; TP.land(); return { bat, own, hand, max: h.max, bag: hp0 - o.hp, me: G.p.hp, boom: TP.logs('puffboom')[0] };
   });
-  check('a rubber hand where it comes down throws it back, harder, at the bag it came from', r.bat && !r.bat.mine && r.own === 'b' && r.bat.dmg > 15 && r.boom.own === 'b' && r.bag > 30 && r.hand < r.max, r);
+  check('a rubber hand where it comes down throws it back, harder, at the bag it came from (the swing: tests/fire)', r.bat && !r.bat.mine && r.own === 'b' && r.bat.dmg > 15 && r.boom.own === 'b' && r.bag > 30 && r.hand < r.max, r);
   await setup(t);
   const m = await E(t.page, () => { const H = LF.H, G = LF.G; TP.bag('p', 200, H * 0.85); TP.put('p', 'hand', 200, H * 0.6); LF.step(1.6); const h = G.hands[0]; LF.puffAt('p', h.x, h.y); TP.land(6); const q = TP.logs('puffboom')[0]; return { bat: TP.logs('puffbat')[0], y: +(q.y / H).toFixed(2), own: q.own }; });
   check('your own hand throws it on, further than the bag alone could', m.bat && m.bat.mine && m.own === 'p' && m.y < 0.45, m);
