@@ -19,6 +19,7 @@ LFUI.add('match', (() => {
   function start(o = {}) {
     if (busy || U.busy()) return false;   // one search at a time: presses while the tube falls or the search runs do nothing
     busy = true; early = null; away = false;
+    LFBalanceNet.fresh();               // what was published since this phone last asked: here before the match is
     ov = U.el(`<div class="ov" id="mm" role="dialog" aria-modal="true" aria-labelledby="mmT">
       <h2 class="mm-h sp sp-flat" id="mmT"><span class="mm-w">Searching for opponent</span></h2>
       <button class="mm-x" type="button" data-act="cancel">Cancel</button>
@@ -105,7 +106,7 @@ LFUI.add('match', (() => {
   let cur = null;
   // a duel with a friend (index.html: DU): the same versus, kept up at its end till the round begins, as the other phone may still be in its own. done: it has been watched
   function duel(opp, done) {
-    const pl = players(opp), was = busy; busy = true;
+    const pl = players(opp), was = busy; busy = true; LFBalanceNet.fresh();   // (the round's numbers: the host's count, and either may be it)
     const sc = LFPresent.versus({foe: pl.foe, you: pl.you, length: LF_CONFIG.matchmaking.versus, onDone: done}), shown = performance.now();
     sc.el.style.zIndex = 80;           // (over the results it may follow)
     document.body.appendChild(sc.el); sc.start(); U.cover(sc.el, 300); cur = sc;
