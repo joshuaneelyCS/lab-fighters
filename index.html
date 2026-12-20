@@ -1559,7 +1559,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/net/balance.js?v=3"></script>
 <script src="js/plays.js?v=7"></script>
 <script src="js/highlights.js?v=1"></script>
-<script src="js/sounds.js?v=1"></script>
+<script src="js/sounds.js?v=2"></script>
 <script src="js/core/ranked.js?v=9"></script>
 <script src="js/progress.js?v=22"></script>
 <script src="js/anim.js?v=4"></script>
@@ -4214,10 +4214,10 @@ function fxFungusGone(x, y, how, m, left = 0, far = 0) {   // it bursts (or sink
   if (!old) { spawn({kind: 'flash', x, y: y - 8, size: 70 * k, life: 0.16, el: 'fungus'}); for (let i = 0; i < 16; i++) { const a = fr(0, 6.28), v = fr(40, 150) * k; spawn({kind: 'drop', col: i % 3 ? EL.fungus.main : '#ffe3d8', x, y: y - 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, drag: 3, life: fr(0.35, 0.7), size: fr(1.8, 3.6)}); } }
   for (let i = 0; i < 14; i++) fxSpore(x + fr(-12, 12) * k, y + fr(-10, 10) * k, 1.5);
   const big = far > 60;
-  if (!(G.t - G.deadT < 0.3)) {     // (several go at once when their time is up: one word for them all)
+  if (!(G.t - G.deadT < 0.3) || last && big && !old) {     // (several go at once when their time is up: one word for them all. One blast that kills the last two: the colony's death is the one felt and heard)
     G.deadT = G.t;
     if (how === 'eaten' && last) say(x, y - 26, 'Eaten!', EL.fungus.dark, 15); else if (last && big) say(x, y - 30, 'Colony dead!', EL.fungus.dark, 18); else if (left > 0 && !old) say(x, y - 28, left === 1 ? '1 mushroom left!' : `${left} mushrooms left!`, EL.fungus.dark, 16);
-    G.shake = Math.max(G.shake, last ? 2.5 + 2.5 * clamp(far / 260, 0, 1) : 2); buzz(old ? 25 : 70); fungusDieSnd(old, last && big);
+    G.shake = Math.max(G.shake, last ? 2.5 + 2.5 * clamp(far / 260, 0, 1) : 2); buzz(old ? 25 : 70); fungusDieSnd(old, last && big, how === 'scrap' && left > 0);
   }
   if (far > 14) G.dies.push({x, y, far, t: 0, T: last ? K.wither : Math.max(0.5, K.wither * Math.min(1, far / 260)), b: 0.12, n: 0});
 }
@@ -9103,9 +9103,10 @@ function bombSnd(k) {              // a bomb's recorded sound (SMP.bounce: comin
 const SFXREC = {bad: 'not-allowed', up: 'card-upgrade', craft: 'card-create', kitRise: 'forge-rise', kitPop: 'forge-burst', promo: 'level-up', scan: 'clearance-scan', versus: 'clearance-slam',
   pxThud: 'defeat-thud', pxWhoosh: 'panel-whoosh', pxReward: 'reward-pop', kitCount: 'reward-count', pxToBattle: 'into-arena',
   cxIn: 'barrel-in', cxFly: 'barrel-fly', cxCap: 'flask-cap', cxPop: 'barrel-pop', cxPour: 'chemx-pour', cxDrops: 'pass-drops', cxFill: 'pass-fill', cxTier: 'pass-tier'};   // older names for some of them (a sound's own name works too)
-// how some are played, by the number sfx is given: r its speed, k its loudness (of its own), T cut to this many seconds, gap: no sooner than this after the last (s)
+// how some are played, by the number sfx is given: r its speed, k its loudness (of its own), at: from so far into it (under 0), T cut to this many seconds, gap: no sooner than this after the last (s)
 const SFXHOW = {'ball8-knock': v => ({k: 0.35 + 0.65 * v, r: 1.04 - 0.08 * v}), pxWhoosh: v => ({r: 1 + 0.04 * Math.min(v, 5)}), pxReward: v => ({r: 2 ** (Math.min(v, 7) * 1.5 / 12)}),
-  kitCount: v => ({r: 2 ** (9 * v / 12), gap: 0.05}), cxPour: v => ({T: v || 3.2}), cxFill: v => ({T: v || 1.9}), 'mirror-tick': () => ({gap: 0.04, r: 0.97 + Math.random() * 0.06})};
+  kitCount: v => ({r: 2 ** (9 * v / 12), gap: 0.05}), cxPour: v => ({T: v || 3.2}), cxFill: v => ({T: v || 1.9}), 'mirror-tick': () => ({gap: 0.04, r: 0.97 + Math.random() * 0.06}),
+  'fungus-die': v => v > 1 ? {at: -0.45, k: 0.6, T: v > 2 ? 0.9 : 0} : v ? {T: 0.8, k: 0.85, r: 1.05 + Math.random() * 0.08} : {gap: 0}};   // the whole colony: all of it; a mushroom while others live (1): the burst; its time up (2): no burst, the crackle; one tapped away (3): a little of that
 function sfx(n, v = 0) {
   if (n === 'tick') { if (!muted) { sfxAt = performance.now(); clickSnd(); } return; }   // a button acting: its click
   const S = SMP[SFXREC[n]] || (window.LFSounds && LFSounds[n] ? SMP[n] : null), now = performance.now();
@@ -9113,23 +9114,13 @@ function sfx(n, v = 0) {
   sfxAt = now;
   if (!S.buf) { S.ask = [n, v, now]; smpLoad(S); return; }   // (the first time: as soon as it is decoded, smpLate)
   const o = SFXHOW[n] ? SFXHOW[n](v) : {};
-  if (S.lazy && now - (S.at || -1e9) < (o.gap || 0.06) * 1000) return;   // (two effects for one thing: it sounds once)
+  if (S.lazy && now - (S.at || -1e9) < (o.gap == null ? 0.06 : o.gap) * 1000) return;   // (two effects for one thing: it sounds once)
   S.at = now;
-  const me = smpPlay(S, o.r || (S.match ? 0.97 + Math.random() * 0.06 : 1)); if (!me) return;   // (in a match, never quite the same twice)
+  const me = smpPlay(S, o.r || (S.match ? 0.97 + Math.random() * 0.06 : 1), o.at || 0); if (!me) return;   // (in a match, never quite the same twice)
   if (o.k) me.g.gain.value = S.d.vol * o.k;
   if (o.T && o.T < S.buf.duration) { const t = AC.currentTime + o.T; me.g.gain.setValueAtTime(S.d.vol, Math.max(AC.currentTime, t - 0.25)); me.g.gain.linearRampToValueAtTime(0, t); try { me.s.stop(t + 0.02); } catch (err) {} }
 }
-function recSnd(name, rate = 1, at = 0, k = 1) {   // one of the recordings at its own speed and loudness, at seconds from now, over whatever of it is still playing (smpPlay would cut that off)
-  const S = SMP[name]; if (!S || muted || !AC || AC.state !== 'running') return;
-  if (!S.buf) return void smpLoad(S);
-  const q = AC.createBufferSource(), g = AC.createGain();
-  q.buffer = S.buf; q.playbackRate.value = rate; g.gain.value = S.d.vol * k; q.connect(g); g.connect(master); q.onended = () => g.disconnect(); q.start(AC.currentTime + at); S.n++;
-}
-function fungusDieSnd(old, colony1) {   // a mushroom dies: a wet squelch (nothing, its time being up). Its colony with it: the slow crackle of the whole floor shrivelling, further and further off. The owner's picks (frog-squashed, laser-burn), played lower, till it has one of its own ('fungus-die')
-  if (window.LFSounds && LFSounds['fungus-die']) return sfx('fungus-die');
-  if (!old) recSnd('frog-squashed', colony1 ? 0.7 : 0.82);
-  if (colony1) { recSnd('laser-burn', 0.62, old ? 0 : 0.10, old ? 0.6 : 0.9); recSnd('laser-burn', 0.5, 0.95, old ? 0.35 : 0.55); } else recSnd('laser-burn', 0.72, 0.08, 0.5);
-}
+function fungusDieSnd(old, colony1, one) { sfx('fungus-die', one ? 3 : old ? 2 : colony1 ? 0 : 1); }   // a mushroom dies: a wet burst; its colony with it: and then the crackle of the whole floor shrivelling, for as long as that takes (SFXHOW)
 function buzz(ms) { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(ms); } catch (err) {} }   // (a browser refuses it, loudly, before the first tap)
 function rumble(ms) {                // a real buzz lasting ms, not buzz()'s single tap: in the iPhone app the Taptic Engine hums (js/app/native.js)
   try { if (window.LF_RUMBLE) window.LF_RUMBLE(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (err) {}
