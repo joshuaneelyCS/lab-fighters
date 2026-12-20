@@ -106,6 +106,7 @@ LFUI.add('launch', (() => {
     const away = () => { clearTimeout(nap); if (!off() || !TB()) return; if (cur || TB().mounted) { nap = setTimeout(away, 1000); return; } TB().free(); };
     const prime = () => {
       const pg = U.$('pgHome'), P = U.pour; if (!TB() || !TB().possible || TB().ready) return;
+      if (window.LOAD && LOAD.slow && !LOAD.done) return later(1500);                        // (the loading screen has it made in its turn: index.html, getReady)
       if (off() || !pg || !pg.classList.contains('on')) return later(4000);
       if (!home) home = performance.now();
       if (document.body.classList.contains('scov') || U.busy() || (P && (P.on || (P.due && performance.now() - home < 15000)))) return later(1500);

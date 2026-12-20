@@ -144,7 +144,9 @@ const LAB = makeShowroom({ R: () => R, scene, eye, room: () => ROOM, draw: f => 
 
 function b64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
 
-async function start(canvas, models) {
+let warmFirst = [];
+async function start(canvas, models, o = {}) {      // o.first: the models to get ready before the others (warm)
+  warmFirst = o.first || [];
   try {
     R = new WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
     R.setPixelRatio(1); R.outputColorSpace = SRGBColorSpace; R.toneMapping = NeutralToneMapping; R.toneMappingExposure = 1.1;   // a touch brighter; the models' highlights roll off instead of burning white (the floor is left exactly as drawn)
@@ -157,7 +159,7 @@ async function start(canvas, models) {
     await Promise.all(Object.entries(models).filter(([k, v]) => typeof v === 'string').map(([name, data]) =>
       loader.parseAsync(b64(data), '').then(g => { tpl[name] = prepare(name, g.scene); })).concat(models.tree ? loadTree(models.tree) : []));
     ready = true;
-    if (!navigator.webdriver || /[?&]a3\b/.test(location.search)) setTimeout(warm, 200);   // (headless test runs build shaders in software, slowly: only those that ask for the 3D arena warm it up)
+    if (!navigator.webdriver || /[?&]a3\b/.test(location.search)) warming = wait(0).then(warm);   // (headless test runs build shaders in software, slowly: only those that ask for the 3D arena warm it up)
   } catch (e) { err = e; ready = false; throw e; }
 }
 
@@ -405,7 +407,7 @@ function instance(name, add = true) {   // a copy of a model of its own (its own
 // ---------------------------------------------------------------- warming up: every shader built and every picture on the GPU before the first match
 // Built when a model first shows up, or first fades (see-through is another shader), each one stalls its frame: on a phone, a visible hitch mid-match.
 // So as soon as the models are in, each one is built here, a model at a time (solid and see-through), while the game is still in its menus.
-let warmed = false, lastDraw = -1e9;
+let warmed = false, warming = Promise.resolve(), lastDraw = -1e9;   // warming: done (the loading screen waits for it)
 const pend = [];                      // one-pixel passes waiting for the next frame of a match
 function onePixel(Is) {               // a draw into one pixel with these copies in the scene: builds the shadow pass's shaders too (only drawing builds those)
   for (const I of Is) { scene.add(I.hold); I.hold.traverse(o => { o.frustumCulled = false; }); }
@@ -439,39 +441,61 @@ function restore(o = {}) {
 }
 const wait = ms => new Promise(ok => setTimeout(ok, ms));
 const keep = [];                      // the copies built while warming stay (unseen), so their shaders are never let go
-async function warmOne(name) {         // one model's shaders built and its pictures on the GPU (solid and see-through), as soon as it is here
+function warmUp(name) {                // one model brought in to be warmed: a copy of it, its pictures on the GPU
   const tiny = document.createElement('canvas'); tiny.width = tiny.height = 4;
-  {
-    try {
-      const I = instance(name, false); if (!I) return;
-      keep.push(I);
-      const U = I.root.userData || {};
-      I.root.traverse(o => { if (o.name === 'bomb:burst' || o.name === 'egg:bits') o.visible = true; });   // the bomb's pieces as it bursts, the egg's as it hatches: their shaders too
-      if (U.face) U.face.map = U.top.map = texFor(tiny, null);   // the striped gate: its pictures, as in a match
-      else if (U.top) U.top.map = texFor(tiny, null);            // a hand's floor cap: its picture
-      const mats = new Set();
-      I.hold.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) mats.add(m); });
-      for (const m of mats) for (const k of ['map', 'emissiveMap', 'metalnessMap', 'roughnessMap', 'normalMap', 'bumpMap', 'aoMap', 'alphaMap']) if (m[k] && m[k].isTexture) R.initTexture(m[k]);
-      const was = [...mats].map(m => m.transparent);
-      for (const tr of [false, true]) {
-        for (const m of mats) { m.transparent = tr; m.needsUpdate = true; }
-        await R.compileAsync(I.hold, eye, scene);
-        await pixelPass([I]);
-        await wait(30);
-      }
-      [...mats].forEach((m, i) => { m.transparent = was[i]; m.needsUpdate = true; });
-      if (U.holo) { const b = U.mesh; b.material = U.holo; await R.compileAsync(I.hold, eye, scene); await pixelPass([I]); b.material = U.solid; }      // (the robot: as the developer's hologram too)
-
-    } catch (e) {}
-  }
+  const I = instance(name, false); if (!I) return null;
+  keep.push(I);
+  const U = I.root.userData || {}, mats = new Set();
+  I.root.traverse(o => { if (o.name === 'bomb:burst' || o.name === 'egg:bits') o.visible = true; });   // the bomb's pieces as it bursts, the egg's as it hatches: their shaders too
+  if (U.face) U.face.map = U.top.map = texFor(tiny, null);   // the striped gate: its pictures, as in a match
+  else if (U.top) U.top.map = texFor(tiny, null);            // a hand's floor cap: its picture
+  I.hold.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) mats.add(m); });
+  for (const m of mats) for (const k of ['map', 'emissiveMap', 'metalnessMap', 'roughnessMap', 'normalMap', 'bumpMap', 'aoMap', 'alphaMap']) if (m[k] && m[k].isTexture) R.initTexture(m[k]);
+  return {I, U, mats: [...mats], was: [...mats].map(m => m.transparent)};
 }
+const LOOKS = [[false, false], [true, false], [true, true]];   // solid; see-through; and (the robot) as the developer's hologram
+function look(W, [tr, holo]) {         // a warmed copy in one of its looks; false: it hasn't got that one
+  if (holo && !W.U.holo) return false;
+  W.mats.forEach(m => { m.transparent = tr; m.needsUpdate = true; });
+  if (holo) { W.solid = W.U.mesh.material; W.U.mesh.material = W.U.holo; }
+  return true;
+}
+const unlook = W => { if (W.solid) { W.U.mesh.material = W.solid; W.solid = null; } };
+async function built() {               // every shader asked for so far is there (asked one by one: a question holds the page up until the phone answers, so never while the loading screen's title is being sprayed on)
+  if (window.LOAD) await LOAD.calm;
+  for (const p of R.info.programs.slice()) for (let n = 0; n < 400 && !p.isReady(); n++) await wait(15);
+}
+async function warmOne(name) { await warmAll([name]); }   // one that comes later, on its own (add, figure)
+// A group's shaders are asked for together, so the phone's compiler works on many of them side by side (one model after the other took
+// twice as long, 2026-12-20), then each model is drawn once in each look, into one pixel: that builds its shadow's shaders too
+async function warmAll(names) {
+  const all = [];
+  for (const n of names) { try { const W = warmUp(n); if (W) all.push(W); } catch (e) {} await wait(0); }
+  for (const l of LOOKS) for (const W of all) { try { if (look(W, l)) { R.compile(W.I.hold, eye, scene); unlook(W); } } catch (e) {} }
+  await built();
+  for (const l of LOOKS) for (const W of all) { try { if (look(W, l)) { await pixelPass([W.I]); unlook(W); await wait(0); } } catch (e) {} }
+  for (const W of all) W.mats.forEach((m, i) => { m.transparent = W.was[i]; m.needsUpdate = true; });
+}
+// first: the models wanted most (the player's own constructs), before the others. While the loading screen is up they go in groups, as fast
+// as they can; once it has gone, whatever is left is done one at a time with room between, so the menus and a match stay smooth
+const under = () => !!window.LOAD && LOAD.slow && !LOAD.done;
 async function warm() {
-  for (const name of [...Object.keys(tpl), ...Object.keys(MADE)]) await warmOne(name);
-  try { for (const o of [club.pool, club.beams[0], club.glows[0]]) await R.compileAsync(o, eye, scene); } catch (e) {}   // the club's lights (all its beams share one program, its glows another)
+  const top = warmFirst.filter(n => tpl[n] || MADE[n]), names = [...new Set([...top, ...Object.keys(tpl), ...Object.keys(MADE)])];
+  while (names.length) { await warmAll(names.splice(0, under() ? 5 : 1)); if (!under()) await wait(60); }
+  try { for (const o of [club.pool, club.beams[0], club.glows[0]]) R.compile(o, eye, scene); await built(); } catch (e) {}   // the club's lights (all its beams share one program, its glows another)
   try { await pixelPass(keep); } catch (e) {}   // and all of them at once, as in a busy match (the shadow pass shares its materials between things)
   if (FX) await FX.warm(() => pixelPass([]));   // and the light effects' shaders
   if (MYC) await MYC.warm(eye, () => pixelPass([]));
   warmed = true;
+}
+
+// The shaders of the room itself, as a match draws it: on the screen, and into its still picture's depth (that one isn't toned: snapTake),
+// built side by side before its first picture, which used to build them one by one with the page held up (the Sandbox's first opening).
+async function roomReady() {
+  if (!ready || !back) return;
+  const rt = new WebGLRenderTarget(1, 1);
+  try { if (roomOn) snapUse(false); R.compile(scene, eye); if (roomOn) { R.setRenderTarget(rt); R.compile(scene, eye); } } finally { R.setRenderTarget(null); rt.dispose(); }
+  await built();
 }
 
 // ---------------------------------------------------------------- the rigs: how each model's moving parts move
@@ -1892,7 +1916,7 @@ function snapTake(w, h) {
     R.setRenderTarget(null); blastL.intensity = bl;
     for (const [c, v] of was) c.visible = v; for (const o of moving) o.visible = true;
   }
-  SNAP.n++;
+  SNAP.n++; ROOM.drawn();
 }
 function roomShow(on) {               // a room already built, shown (its light on the scene) or put away (the painted rooms' light back)
   if (!ROOM || !ROOM.spec) return;
@@ -1979,7 +2003,7 @@ function draw(f) {
   floor.scale.set(fl.w, fl.h, 1); floor.position.set(fl.x + fl.w / 2, 0, fl.y + fl.h / 2);
   shade.scale.set(fl.w, fl.h, 1); shade.position.set(fl.x + fl.w / 2, 0.05, fl.y + fl.h / 2);
   if (roomOn) { const t = lastDraw / 1000, dt = roomT ? Math.min(0.1, t - roomT) : 0; roomT = t; ROOM.update(t, dt, h / 2); roomShadows(); }
-  if (roomOn) snapFrame(f.still, w, h); else snapUse(false);
+  if (roomOn) { snapFrame(f.still, w, h); if (!f.still || !SNAP.ok) ROOM.drawn(); } else snapUse(false);
   if (SNAP.on) { const b = f.floor; shade.scale.set(b.w, b.h, 1); shade.position.set(b.x + b.w / 2, 0.05, b.y + b.h / 2); }   // (the models' shadows round the playfield's edges: the room's own surfaces no longer catch them)
   const stamp = (live.stamp = (live.stamp || 0) + 1);
   GROUND.set(f.things);
@@ -2108,7 +2132,7 @@ function info() {
 const CASES = casesStage({ b64, rubber: () => rubber(new MeshStandardMaterial({ vertexColors: true, roughness: 0.34 })) });
 
 window.LFArena3D = { cases: CASES, kit: kitStage({ b64 }),   // (kit: a case opening, kit.mjs)
-  labPicture: backdrop, start, add, draw, nap, restore, get lostN() { return lostN; }, get whole() { return back; }, get lost() { return !!R && R.getContext().isContextLost(); }, project, info, size, tip, has, lightMask, parts, legs, seen, ground: (x, y) => GROUND.at(x, y), bits, portrait, treeInfo, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, wear, fx: true, lab: LAB,
+  labPicture: backdrop, start, add, get warming() { return warming; }, roomReady, draw, nap, restore, get lostN() { return lostN; }, get whole() { return back; }, get lost() { return !!R && R.getContext().isContextLost(); }, project, info, size, tip, has, lightMask, parts, legs, seen, ground: (x, y) => GROUND.at(x, y), bits, portrait, treeInfo, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, wear, fx: true, lab: LAB,
   room: { set: roomSet, show: roomShow, clear: roomClear, bake: roomBake, info: roomInfo, get on() { return roomOn; }, get built() { return !!(ROOM && ROOM.spec); }, get dbg() { return { ROOM, scene, hemi, sun, R, LIT }; } }, get ready() { return ready; }, get error() { return err; },
   get sunK() { return LIT.k.value; }, set sunK(k) { LIT.k.value = k; },   // how much the sunny patches brighten what's in them (0: not at all; the tests turn it off)
   set lite(on) { liteOn = !!on; }, get lite() { return !!(FIG && FIG.lite) && liteOn; },   // the matches' lighter robot (js/bot-lod.js): off only to test it

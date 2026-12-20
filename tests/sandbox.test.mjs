@@ -87,7 +87,8 @@ for (const query of ['', '?a3']) {
     const sheet = getComputedStyle(document.querySelector('.nvcs'), '::before').backgroundImage, one = new Image(); one.src = img.getAttribute('href');
     const ok = await one.decode().then(() => one.naturalWidth > 100, () => false);
     const [fw, fh] = cs.getPropertyValue('--can-ar').split('/').map(Number);
-    return { rings: document.querySelectorAll('.nvcan svg, .nvcan ellipse').length, still: d('.nv[data-go="sandbox"] .nvst'), spin: d('.nvcan'), anims: an.map(a => a.animationName + ':' + a.playState).sort(), n: +cs.getPropertyValue('--can-n'), sheet: /^url\("?data:image\/webp;base64,/.test(sheet), stillOk: ok, ar: [+(vb.width / vb.height).toFixed(3), +(fw / fh).toFixed(3)] };
+    return { rings: document.querySelectorAll('.nvcan svg, .nvcan ellipse').length, still: d('.nv[data-go="sandbox"] .nvst'), spin: (e => getComputedStyle(e).display !== 'none' && +getComputedStyle(e).opacity > 0.01 ? 'block' : 'none')(document.querySelector('.nvcan')),   // (shut it is there, unseen, its picture ready)
+      anims: an.map(a => a.animationName + ':' + a.playState).sort(), n: +cs.getPropertyValue('--can-n'), sheet: /^url\("?data:image\/webp;base64,/.test(sheet), stillOk: ok, ar: [+(vb.width / vb.height).toFixed(3), +(fw / fh).toFixed(3)] };
   });
   let c = await CAN();
   check(`${mode}: the Sandbox tab, shut: the spray can still, at rest (no spin)`, c.still !== 'none' && c.spin === 'none' && c.stillOk && !c.anims.some(a => /running/.test(a)), c);

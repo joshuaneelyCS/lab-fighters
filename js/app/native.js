@@ -85,9 +85,16 @@
   // not while the game is about to go straight back into a match it lost (index.html, "back into a match"): the match was kept by
   // this copy, and is taken up by it. The new one goes in at the start after that
   const back = () => { try { const r = JSON.parse(localStorage.getItem('lf.resume') || 'null'); return !!r && Date.now() < r.until; } catch (err) { return false; } };
+  // the page has to start again (your account's game is back: js/net/account.js): with today's game too, if that is on its way
+  let newest = null;
+  async function restart() { if (newest) await newest; if (!switching) location.reload(); }
   const started = Update && Update.info ? Update.info().then(i => {
     if (i && i.next && i.next !== i.running && i.next !== A.web && !back()) return void apply(i.next, 'start');
-    if (first && window.LOAD && LOAD.wait) LOAD.wait(check('first start'), FIRST).then(inTime => { if (inTime && ready && !switching) apply(ready, 'first start'); });   // (the intro plays meanwhile)
+    if (first && window.LOAD && LOAD.wait) newest = LOAD.wait(check('first start'), FIRST).then(async inTime => {   // (the intro plays meanwhile, to its end)
+      if (window.LFIntro) await LFIntro.done;
+      if (window.LFAccount && LFAccount.settled) await Promise.race([LFAccount.settled, new Promise(r => setTimeout(r, 5000))]);   // (your account's game, if you have one, goes in first: the page starts again once, not twice)
+      newest = null; if (inTime && ready && !switching) await apply(ready, 'first start');
+    });
     intro();
   }).catch(() => {}) : Promise.resolve();
   // back on a menu after a good while away: a downloaded copy goes in now, with the app open to see it start (never in a
@@ -115,7 +122,7 @@
     } catch (err) { log('update check failed', err && err.message || err); }
     finally { checking = false; }
   }
-  window.LFNative = {check, get web() { return A.web; }, get ready() { return ready; }};
+  window.LFNative = {check, restart, get web() { return A.web; }, get ready() { return ready; }};
 
   window.addEventListener('load', () => {
     log('game', A.web, 'from', new Date((A.time || 0) * 1000).toISOString());

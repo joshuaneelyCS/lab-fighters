@@ -22,6 +22,7 @@ window.LFAccount = (() => {
   const get = k => { try { return localStorage.getItem(k); } catch (err) { return null; } };
   const set = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (err) {} };
   const base = () => { const u = window.LFOnline && LFOnline.url; return u ? u.replace(/^ws/, 'http').replace(/\/ws(\?.*)?$/, '') + '/account/' : null; };
+  let settle = null; const settled = new Promise(r => { settle = r; });   // a phone with no game of its own yet has heard whether an account has one for it (js/app/native.js and the loading screen wait for this)
   let st = null, state = 'none', running = null, timer = 0, first = 0, lookT = -1e9, choosing = false, fails = 0, choose = null, started = false;
   const subs = new Set(), tell = () => { for (const f of subs) try { f(); } catch (err) { console.error(err); } };
   const read = () => { try { const s = JSON.parse(get(KEY) || 'null'); st = s && typeof s.key === 'string' ? Object.assign({rev: 0, print: '', sent: []}, s) : null; } catch (err) { st = null; } return st; };
@@ -149,8 +150,10 @@ window.LFAccount = (() => {
     if (/^[a-z0-9]{16,40}$/.test(r.doc.cid || '')) set(CID, r.doc.cid);   // who you are to other players: your friend code comes along
     Object.assign(st, {rev: r.rev, print: r.sum, sent: [], apple: !!r.apple, t: r.t, fresh: true}); write();
     try { sessionStorage.setItem(SAID, s.name || ' '); } catch (err) {}
-    log('loaded', r.rev); location.reload();
+    log('loaded', r.rev); again();
   }
+  // the page starts again with it. In the app's first minute a newer version of the game may be on its way too: both go in at once (js/app/native.js)
+  const again = () => { settle(true); if (window.LFNative && LFNative.restart) LFNative.restart(); else location.reload(); };
   const bought = d => Array.isArray((d.save.pro || {}).buys) ? d.save.pro.buys : [], paid = d => new Set((d.save.pro || {}).iap || []);
   // both were played on: the player says which game it is (js/ui/account.js), when there's a moment for it
   async function clash(r) {
@@ -238,13 +241,14 @@ window.LFAccount = (() => {
     if (st) chain.put(st.key);         // (an account from before the app had its Keychain part: kept there from now on)
     for (const b of Array.isArray(owed) ? owed : []) if (Array.isArray(b)) LFProgress.grantPack(b[1], b[0]);   // bought in the game that wasn't chosen
     set(OWED, null);
-    if (!base()) return;
+    if (!base()) return settle(false);
     LFSave.on(() => plan());
     document.addEventListener('visibilitychange', () => { if (document.hidden) { if (timer || state === 'offline') sync({last: true}); } else if (performance.now() - lookT > LOOK) sync({look: true}); });
     addEventListener('online', () => { if (state === 'offline') sync(); });
-    sync({look: true});
+    const bare = blank() && !!P; sync({look: true}).then(() => settle(false));   // (take() waits for the owner's clip to end: so does this)
+    if (bare && window.LOAD) LOAD.hold(Promise.race([settled.then(on => on ? new Promise(() => {}) : 0), new Promise(r => setTimeout(r, 12000))]));   // the app on a phone with no game on it: the loading screen stays until it is known whose game this is, and until the page starts again with it
   }
-  return {start, sync, code, join, apple, out, remove, leave, top, pack, print, on: f => { subs.add(f); return () => subs.delete(f); },
+  return {start, settled, sync, code, join, apple, out, remove, leave, top, pack, print, on: f => { subs.add(f); return () => subs.delete(f); },
     get can() { return !!base(); }, get hasApple() { return !!P; }, get blank() { return blank(); },
     get info() { return {on: !!st, id: st && st.id, apple: !!(st && st.apple), rev: st ? st.rev : 0, state, t: st && st.t || 0}; },
     get said() { let s = null; try { s = sessionStorage.getItem(SAID); sessionStorage.removeItem(SAID); } catch (err) {} return s; }};
