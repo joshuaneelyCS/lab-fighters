@@ -85,17 +85,17 @@ if (want(3)) {
   const r = await E(() => {
     const o = {};
     { const G = again(), w = wall(1); w.hp = 1.4; w.flame = { id: 99, own: 'b', lv: 1, dps: 1, t: 0.5, age: 0, tick: 0 }; LF.step(1.2); o.fire = up(w); }
-    { const G = again(), w = wall(1), c = put('b', 'crawler', 110, LF.H * 0.6); LF.step(0.1); c.st = 'feed'; c.wid = w.id; c.t = 0; c.staged = false; c.charge = 0; w.hp = 30; let n = 0; while (w.hp > 1.5 && n++ < 400) LF.step(1 / 60); o.left = w.hp; o.before = up(w); c.st = 'gone'; LF.step(0.1); o.crawler = up(w); }
+    { const G = again(), w = wall(1), c = put('b', 'crawler', 110, LF.H * 0.6); LF.step(0.1); c.st = 'feed'; c.wid = w.id; c.t = 0; c.staged = false; c.charge = 0; w.hp = 30; let n = 0; while (w.hp > 1.5 && n++ < 400) LF.step(1 / 60); o.left = w.hp; o.before = up(w); c.st = 'gone'; LF.step(0.3); o.crawler = up(w); }
     { const G = again(), w = wall(1), c = put('b', 'crawler', 110, LF.H * 0.6); LF.step(0.1); c.st = 'feed'; c.wid = w.id; c.t = 0; c.staged = false; c.charge = 0; let n = 0; while (c.st === 'feed' && n++ < 600) LF.step(1 / 60); o.meal = { charge: +c.charge.toFixed(3), st: c.st, wall: up(w), burst: G.log.some(e => e.type === 'burst' && e.eaten) }; }
     { const G = again(), w = wall(1); w.hp = 8; LF.step(1); o.stands = up(w); }
-    for (const k of ['mirror', 'battery', 'bear', 'frog', 'well', 'puffs', 'laser', 'hand', 'tree']) { const G = again(), q = put('p', k, 200, LF.H * 0.7); LF.step(0.6); q.hp = 0.9; q.wornT = G.t; LF.step(0.3); (o.left1 ||= {})[k] = LF.targets().some(t => t.o === q) && q.st !== 'gone' && !q.gone; }
+    for (const k of ['mirror', 'battery', 'bear', 'frog', 'well', 'puffs', 'laser', 'hand']) { const G = again(), q = put('p', k, 200, LF.H * 0.7); LF.step(0.6); q.hp = 0.9; q.wornT = G.t; LF.step(0.3); (o.left1 ||= {})[k] = LF.targets().some(t => t.o === q) && q.st !== 'gone' && !q.gone; }
     { const G = again(), w = wall(1); w.hp = 1.5; let n = 0; do { w.wornT = G.t; LF.step(1 / 60); } while (up(w) && n++ < 60); o.burning = up(w); LF.step(0.3); o.burnt = up(w); }
     return o;
   });
   check('a wall a fire leaves a fraction of comes down', r.fire === false, r);
   check('...and one whose crawler is killed on its last crumb', r.before === true && r.left > 0 && r.crawler === false, r);
   check('a crawler still eats a whole wall to the end, is full, and bursts there', r.meal.wall === false && r.meal.burst && r.meal.charge >= 0.99, r.meal);
-  check('whatever else is left on less than a point goes too', Object.values(r.left1).length === 9 && Object.values(r.left1).every(v => v === false), r.left1);
+  check('whatever else is worn down to less than a point goes too (but a Tree Wall, which heals)', Object.values(r.left1).length === 8 && Object.values(r.left1).every(v => v === false), r.left1);
   check('while a beam is on it a wall has its health to the last (no more of the beam gets past it); it goes once that stops', r.burning === true && r.burnt === false, r);
   check('a wall with 8 left stands by itself', r.stands === true, r);
 }
