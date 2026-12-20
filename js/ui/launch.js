@@ -114,6 +114,8 @@ LFUI.add('launch', (() => {
     };
     const later = ms => { clearTimeout(wait); wait = setTimeout(() => (window.requestIdleCallback || (f => setTimeout(f, 600)))(prime, {timeout: 5000}), ms); };
     if (sh) new MutationObserver(() => { const o = off(); if (o === was) return; was = o; if (o) { home = 0; clearTimeout(wait); away(); } else if (auto) later(1200); }).observe(sh, {attributes: true, attributeFilter: ['hidden', 'class']});
+    addEventListener('lf-away', () => { if (!cur && TB() && TB().ready && !TB().mounted) { TB().free(); clearTimeout(wait); } });       // (the app was put away: the tube too goes back, and is made again once you are)
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && auto && !off()) later(1000); });
     if (!auto) return;                                         // (the tests that aren't about it, without ?tube=1: it is made when FIGHT is pressed)
     later(1200);
   }

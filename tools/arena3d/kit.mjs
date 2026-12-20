@@ -122,7 +122,7 @@ export function kitStage({ b64 }) {
     }
     return { use, size, pose, draw, at: n => where[n], get w() { return where.w; }, get unit() { return where.unit; }, put: (over, name, x, y, w, h, i) => (over ? F : B).put(name, x, y, w, h, i), tier: () => cur && cur.tier,
       info: () => ({ calls, tier: cur && cur.tier, programs: R.info.programs.length, textures: R.info.memory.textures, size: [o.canvas.width, o.canvas.height], where: { ...where } }),
-      rest() { W = H = 1; R.setSize(1, 1, false); },
-      close() { if (dead) return; dead = true; for (const k in sets) drop(k); env.dispose(); map.t.dispose(); room.uniforms.uA.value.dispose(); for (const b of [B, F]) { b.g.dispose(); b.m.dispose(); } room.dispose(); R.setSize(1, 1, false); R.dispose(); setTimeout(() => R.forceContextLoss(), 120); } };
+      rest() { W = H = 1; R.setRenderTarget(null); R.setSize(1, 1, false); R.clear(); R.getContext().flush(); },   // (and shows a blank, or Safari keeps the last picture)
+      close() { if (dead) return; dead = true; for (const k in sets) drop(k); env.dispose(); map.t.dispose(); room.uniforms.uA.value.dispose(); for (const b of [B, F]) { b.g.dispose(); b.m.dispose(); } room.dispose(); R.setSize(1, 1, false); R.dispose(); if (!window.LFGL || !LFGL.give(o.canvas)) setTimeout(() => R.forceContextLoss(), 120); } };
   };
 }

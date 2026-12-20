@@ -27,7 +27,7 @@ LFUI.add('looks', (() => {
       paint(); if (!LFCards.loaded([l.id])) LFCards.ready([l.id]).then(paint);
     }
     if (!song && A()) {
-      const AV = A(), cv = document.createElement('canvas'); cv.className = 'lkx-bot'; st = AV.stage(cv, {size: [Math.round(P * W * dpr), Math.round(P * H * dpr)]});
+      const AV = A(); let cv = document.createElement('canvas'); cv.className = 'lkx-bot'; st = AV.stage(cv, {size: [Math.round(P * W * dpr), Math.round(P * H * dpr)]}); if (st) cv = st.cv;
       if (st) {
         const mv = moveOf(l), says = window.LFPresent && !U.reduce() ? LFPresent.hear(mv) : null, c = rgb(l).split(',').map(v => v / 255), cam = AV.orbit([0, 0, MID], SEES, -.28, .12, 28), suit = AV.suit(skin);
         hear = t => { if (says && l.kind === 'dance') says(t - .2); };   // (a dance with a voice: the YUH's)

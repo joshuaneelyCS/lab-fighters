@@ -5,33 +5,13 @@
 // The phone's storage comes as one database that also holds the key to the account. Only 'lf.drawn' is ever read out of it, and the copy is deleted at once.
 // What was MEANT the phone can't know. A drawing that made nothing, or could have been what came within AGAIN seconds after it, is marked "again?": the last one
 // of such a run is usually what all of them were. Look at the sheet, then teach what was missed in hands.mjs and train (train.mjs).
-import { execFileSync } from 'child_process';
+import { inStore, onPhone } from '../app/phone-store.mjs';
 import fs from 'fs'; import os from 'os'; import path from 'path'; import vm from 'vm';
-const DIR = process.env.DRAWINGS_DIR || path.join(os.homedir(), '.lab-fighters'), KEPT = path.join(DIR, 'drawings.json'), SHEET = path.join(DIR, 'drawings.svg'), APP = 'com.joshuaneely.labfighters', KEY = 'lf.drawn', AGAIN = 5;
+const DIR = process.env.DRAWINGS_DIR || path.join(os.homedir(), '.lab-fighters'), KEPT = path.join(DIR, 'drawings.json'), SHEET = path.join(DIR, 'drawings.svg'), KEY = 'lf.drawn', AGAIN = 5;
 const ROOT = new URL('../..', import.meta.url).pathname, stop = s => { console.log(s); process.exit(1); };
 
-export function fromStore(file) {   // the drawings in a copy of the phone's storage ([] when there are none): WebKit keeps its values in UTF-16
-  const hex = execFileSync('sqlite3', [file, `select hex(value) from ItemTable where key='${KEY}'`], { encoding: 'utf8' }).trim();
-  try { const l = JSON.parse(Buffer.from(hex, 'hex').toString('utf16le') || '[]'); return Array.isArray(l) ? l : []; } catch (err) { return []; }
-}
-function fromPhone() {
-  const ctl = (...a) => execFileSync('xcrun', ['devicectl', ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 90000 }), at = ['--domain-type', 'appDataContainer', '--domain-identifier', APP];
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lf-drawn-')); fs.chmodSync(dir, 0o700);
-  try {
-    const info = path.join(dir, 'devices.json'); ctl('list', 'devices', '--json-output', info);
-    const ids = JSON.parse(fs.readFileSync(info, 'utf8')).result.devices.filter(d => (d.hardwareProperties || {}).reality === 'physical' && (d.hardwareProperties || {}).platform === 'iOS').map(d => d.hardwareProperties.udid);
-    let found = null;
-    for (const id of ids) {
-      let list = ''; try { list = ctl('device', 'info', 'files', '--device', id, ...at, '--subdirectory', 'Library/WebKit'); } catch (err) { continue; }   // (asleep, away, or without the app)
-      for (const m of list.matchAll(/^\s*(\S+LocalStorage\/localstorage\.sqlite3)\s/gm)) {
-        const to = fs.mkdtempSync(path.join(dir, 'db-'));
-        for (const end of ['', '-wal', '-shm']) try { ctl('device', 'copy', 'from', '--device', id, ...at, '--source', 'Library/WebKit/' + m[1] + end, '--destination', path.join(to, 'store.sqlite3' + end)); } catch (err) { if (!end) throw err; }
-        const l = fromStore(path.join(to, 'store.sqlite3')); found = (found || []).concat(l);
-      }
-    }
-    return found;
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
-}
+export const fromStore = file => (l => Array.isArray(l) ? l : [])(inStore(file, KEY));   // the drawings in a copy of the phone's storage ([] when there are none)
+const fromPhone = () => { const all = onPhone([KEY]); return all && all.flatMap(o => Array.isArray(o[KEY]) ? o[KEY] : []); };
 
 export function replay(all) {        // each drawing (one stroke, or the two that were read together) with what the reader says now
   const R = globalThis.LFStrokes, pts = e => Array.from({ length: e.s.length / 2 }, (_, i) => ({ x: e.s[2 * i] / 2, y: e.s[2 * i + 1] / 2 })), out = [];

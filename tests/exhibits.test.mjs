@@ -135,8 +135,8 @@ const colour = (page, x, y) => page.evaluate(([x, y]) => { const i = LFUI.exhibi
   // ---- out, and in again ----
   const under2 = await page.evaluate(() => ({ shell: document.getElementById('shell').hidden, cov: document.body.classList.contains('scov') })); check('what is under it rests meanwhile', under2.shell && under2.cov, under2);
   await page.evaluate(() => { window.CV = document.querySelector('.xb-gl'); }); await page.tap('.xb-back'); await sleep(700);
-  const out = await page.evaluate(() => ({ el: !!document.querySelector('.xb'), on: LFUI.exhibits.on, w: CV.width, shell: document.getElementById('shell').hidden, cov: document.body.classList.contains('scov'), scr: LF.scr, lost: (CV.getContext('webgl2') || { isContextLost: () => true }).isContextLost(), n: document.querySelectorAll('script[src^="js/arena3d.js"]').length }));
-  check('Back goes home and leaves nothing behind', !out.el && !out.on && out.w <= 1 && out.lost && !out.shell && !out.cov && out.scr === 'home', out);
+  const out = await page.evaluate(() => ({ el: !!document.querySelector('.xb'), on: LFUI.exhibits.on, w: CV.width, shell: document.getElementById('shell').hidden, cov: document.body.classList.contains('scov'), scr: LF.scr, waits: LFGL.all().filter(c => c.kind === 'cases').map(c => c.used + '').join() === 'false', n: document.querySelectorAll('script[src^="js/arena3d.js"]').length }));
+  check('Back goes home and leaves nothing behind', !out.el && !out.on && out.w <= 1 && out.waits && !out.shell && !out.cov && out.scr === 'home', out);
   await page.evaluate(() => { LV.length = 0; LFUI.exhibits.open(); }); await ready(page); await sleep(300); const l2 = await page.evaluate(() => LV.map(p => p[1]));
   check('opened again, the liquid is already up', l2.length > 5 && l2.every(x => Math.abs(x - 160) < 0.01), l2.slice(0, 3));
   await page.keyboard.press('Escape'); await sleep(400); check('Escape leaves too', await page.evaluate(() => !LFUI.exhibits.on));

@@ -30,7 +30,7 @@ async function open(opts = {}) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: opts.reduce ? 'reduce' : 'no-preference' });
   await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
   const page = await context.newPage();
-  if (opts.noGL) await page.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { return this.id === 'fightTube' && /webgl/.test(k) ? null : g.call(this, k, ...a); }; });
+  if (opts.noGL) await page.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { return this.id === 'fightTube' && /webgl/.test(k) ? null : g.call(this, k, ...a); }; addEventListener('DOMContentLoaded', () => { const t = LFGL.take; LFGL.take = (k, ...a) => k === 'tube' ? null : t(k, ...a); }); });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::|WebSocket/.test(m.text())) errors.push(m.text()); });

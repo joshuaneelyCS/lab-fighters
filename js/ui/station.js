@@ -553,8 +553,9 @@ LFUI.add('station', (() => {
     new ResizeObserver(() => { if (GL().mounted && !cur && home()) { place(); armDraw(); } }).observe(pg);
     const eyes = new MutationObserver(sync); eyes.observe(pg, {attributes: true, attributeFilter: ['class']}); eyes.observe(U.$('shell'), {attributes: true, attributeFilter: ['hidden']}); eyes.observe(U.$('hub'), {attributes: true, attributeFilter: ['hidden'], childList: true});
     new MutationObserver(l => { if (l.some(m => [...m.addedNodes, ...m.removedNodes].some(n => n.id === 'mm'))) sync(); }).observe(document.body, {childList: true});
-    const back_ = () => { if (covered()) return; if (cur) cur.run(); else { wake(); if (!GL().mounted) sync(); } };
+    const back_ = () => { if (covered()) return; if (cur) cur.run(); else { wake(); if (!GL().mounted) sync(); else if (!document.hidden && M.want) prime(); } };
     new MutationObserver(back_).observe(document.body, {attributes: true, attributeFilter: ['class']}); document.addEventListener('visibilitychange', back_);
+    addEventListener('lf-away', () => { if (!cur && !held) GL().letGo(); });   // (the app was put away: only the arm on Home is kept; the rest is made again, in an idle moment, by prime)
     setInterval(heal, 2500);
     sync();
   }
