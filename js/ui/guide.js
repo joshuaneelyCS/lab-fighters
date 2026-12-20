@@ -5,9 +5,9 @@
 // can be closed at any moment and carries on from there; only what she has said is remembered for as long as the game is open.
 // In the arena the battle waits while she talks (say); then the line of words at the centre (#coach, index.html) keeps the move in
 // sight, the hand draws it (tip, from drawGuide), and she looks in from the side when something goes right or wrong (css/guide.css).
-// The training has six sections, on a bar above FIGHT: 1 the star, 2 the wall, 3 the first match, 4 the chest and an upgrade,
-// 5 the new card, 6 its lesson and the last match. Each is ticked off as it is done: on Home on the bar itself, elsewhere the
-// bar drops in for a moment (flash).
+// The training has six sections, on a bar above FIGHT: 1 the star, 2 the wall and the hand, 3 the first match, 4 the chest, an upgrade
+// and the crawler, 5 its lesson, the bomb and the second match, 6 the laser, the bear and the last match. Each is ticked off as it is
+// done: on Home on the bar itself, elsewhere the bar drops in for a moment (flash). A card she hands over comes up over her as she names it (card).
 // Once training is done none of this runs, but for her and the hand in the later cards' lessons, and once more on Home: the look that
 // training's last chest gave you (js/core/looks.js) goes on your robot, with her showing where, so a new player knows what cases are for (dress).
 LFUI.add('guide', (() => {
@@ -27,7 +27,7 @@ LFUI.add('guide', (() => {
     const o = U.H.ob, s = o.step;
     if (!on()) return N;
     if (s === 'chest') return o.opened ? N : 3;
-    const n = {spear: 0, curve: 0, wall: 1, match: 2, upgrade: 3, create: 4, crawl: 5, match2: 5}[s];
+    const n = {spear: 0, curve: 0, wall: 1, hand: 1, match: 2, upgrade: 3, create: 3, crawl: 4, ball: 4, match2: 4, laser: 5, bear: 5, match3: 5}[s];
     return n == null ? 0 : n;
   }
   const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.800l4.800 4.800L19.200 7.200"/></svg>';
@@ -61,7 +61,7 @@ LFUI.add('guide', (() => {
   // ---------- what comes next: her line, then what the hand points at ----------
   // {id, say, pose: her line (said once) | none: straight to the hand; at: what to press then (a selector) | none: just talk, till a
   //  tap; wait: ms before it comes; bare: the hand alone, nothing dark (there is just the one button)}
-  const STEPS = ['spear', 'curve', 'wall', 'match', 'chest', 'upgrade', 'create', 'crawl', 'match2'];
+  const STEPS = ['spear', 'curve', 'wall', 'hand', 'match', 'chest', 'upgrade', 'create', 'crawl', 'ball', 'match2', 'laser', 'bear', 'match3'];
   const says = (id, say, pose, o) => said.has(id) ? null : Object.assign({id, say, pose}, o);
   function want() {
     const H = U.H, o = H.ob, G = H.training, s = o.step, boot = $('boot');
@@ -72,12 +72,13 @@ LFUI.add('guide', (() => {
       if (s === 'spear') return says('hi', 'Welcome to Bad Chemistry! I’m Dr. Sky.', 'talk', {wait: 450})
         || says('hi2', 'In our world, anything you draw comes to life!', 'talk')
         || {id: 'fight', say: 'But rival labs want to take us down. Let’s get you ready to fight!', pose: 'arms', at: FIGHT};
-      if (s === 'curve' || s === 'wall' || s === 'match') return {id: 'fight1', say: 'Back to training!', pose: 'talk', at: FIGHT, wait: 300};
+      if (['curve', 'wall', 'hand', 'match', 'ball', 'match2', 'bear'].includes(s)) return {id: 'fight1', say: 'Back to training!', pose: 'talk', at: FIGHT, wait: 300};
       if (s === 'chest') return o.opened ? {id: 'chest2', say: 'You did it! Open your last chest.', pose: 'cheer', at: '#crate', wait: 300} : {id: 'chest1', say: 'You won a chest! Let’s see what’s in it.', pose: 'cheer', at: '#crate', wait: 300};
       if (s === 'upgrade') return {id: 'lab', say: 'Atoms! They make your cards stronger. To the Laboratory!', pose: 'talk', at: LAB, wait: 300};
       if (s === 'create') return {id: 'lab2', say: 'There’s a new card to build in the Laboratory!', pose: 'arms', at: LAB, wait: 300};
       if (s === 'crawl') return {id: 'fight2', say: 'Time to try your new card!', pose: 'arms', at: FIGHT, wait: 300};
-      if (s === 'match2') return {id: 'fight3', say: 'One match to go!', pose: 'talk', at: FIGHT, wait: 300};
+      if (s === 'laser') return {id: 'fight3', say: 'You’re getting good. Now for my favorite part!', pose: 'cheer', at: FIGHT, wait: 300};
+      if (s === 'match3') return {id: 'fight4', say: 'One rival to go!', pose: 'arms', at: FIGHT, wait: 300};
       return null;
     }
     if (H.scr === 'build') {
@@ -86,7 +87,7 @@ LFUI.add('guide', (() => {
       if (c && !p) return c.act === 'up' ? {id: 'cell-' + c.k, say: 'Upgrade a card and it hits harder. Start with your star!', pose: 'talk', at: `.hcell[data-k="${c.k}"] .hex`, wait: 350} : {id: 'cell-' + c.k, say: 'You found a blueprint! Let’s build it.', pose: 'talk', at: `.hcell[data-k="${c.k}"] .hex`, wait: 250};
       if (c && p === c.k) return c.act === 'up' ? {id: 'up', at: '#dpUp', wait: 250} : {id: 'make', at: '#dpMake', wait: 250};
       if (c) return {id: 'x', say: `Level ${o.lvl[p]}! Every upgrade makes a card stronger.`, pose: 'arms', at: '#dpX', wait: 1500};
-      if (s === 'crawl' || s === 'match2') return says('made', 'The Acid Crawler! It eats walls for lunch.', 'talk', {wait: 800})
+      if (STEPS.indexOf(s) >= STEPS.indexOf('crawl')) return says('made', 'The Acid Crawler! It eats walls for lunch.', 'talk', {wait: 800})
         || {id: 'tab', say: 'Every card has a counter. Learn them all and nobody beats you!', pose: 'arms', at: FIGHTTAB};
       if (s !== 'upgrade') return {id: 'tab2', at: FIGHTTAB};
     }
@@ -117,6 +118,7 @@ LFUI.add('guide', (() => {
     if (root) return;
     root = U.el(`<div id="gd" hidden>
       <div id="gdDim"></div><div id="gdRing"></div>
+      <div id="gdCard" aria-hidden="true"></div>
       <div id="gdBox" role="status" aria-live="polite">
         <div id="gdSky" aria-hidden="true"><div>${POSES.map(p => `<img class="p-${p}" src="${ART}${p}.webp?v=1" alt="" draggable="false">`).join('')}</div></div>
         <div id="gdSay"><b class="gd-tag">Dr. Sky</b><p id="gdT"></p><i class="gd-more" aria-hidden="true"></i></div>
@@ -129,7 +131,7 @@ LFUI.add('guide', (() => {
     dim.addEventListener('pointerdown', nudge);
     next.addEventListener('click', () => { U.H.unlock(); U.H.buzz(8); go(); });
   }
-  function handUp() { if (!hand) document.body.append(hand = U.el(`<div id="gdHand" aria-hidden="true" hidden><i></i><span><img src="${ART}hand.webp?v=1" alt="" draggable="false"></span></div>`)); }
+  function handUp() { if (!hand) document.body.append(hand = U.el(`<div id="gdHand" aria-hidden="true" hidden><i></i><b></b><span><img src="${ART}hand.webp?v=1" alt="" draggable="false"></span></div>`)); }
   const reset = (e, c) => { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); };
   function nudge() {                  // pressed somewhere else: the hand and the ring say where again
     if (!cur || cur.at0 !== 'point') return;
@@ -169,6 +171,8 @@ LFUI.add('guide', (() => {
     txt.innerHTML = esc(d.say); txt.classList.toggle('lg', d.say.length > 50);
     root.className = `g-on g-talk${d.free ? ' g-free' : ''}${d.up ? ' g-up' : ''} is-${d.pose || 'talk'}`; dim.style.clipPath = ''; root.hidden = false; point(null); document.body.classList.add('sky-on');   // (the arena's own words wait under hers)
     reset(box, stays ? 'turn' : 'in');
+    const cd = $('gdCard'); cd.innerHTML = d.card ? U.H.cardIcon(d.card) : '';   // a card she hands you: up it comes, over her
+    if (d.card) { reset(cd, 'in'); U.H.sfx('claim'); U.H.buzz(25); }
     d.till = d.at || d.free ? d.came + 1500 + d.say.length * 55 : Infinity;   // (what she only tells you waits for a tap)
     if (d.free && d.at) { const r = rectOf(d.at); if (r) aim(r); }
   }
@@ -213,10 +217,11 @@ LFUI.add('guide', (() => {
     U.H.hold(true); cur = null; sync();
   }
   function clear() { if (talk.length || cur && cur.free) { talk = []; cur = null; hide(); U.H.hold(false); } tip(null); sync(); }
-  function tip(x, y, a = 1) {         // the hand draws a move: its fingertip is here (drawGuide, every frame)
+  function tip(x, y, a = 1, word = '') {   // the hand draws a move: its fingertip is here (drawGuide, every frame). word: what it is doing (a throw: HOLD, SLIDE, LET GO)
     if (x == null) { if (tipOn) { tipOn = false; point(null); if (hand) hand.style.opacity = ''; } return; }
     if (cur && cur.free) return tip(null);   // (once she has gone)
     handUp(); tipOn = true; point(x, y, 'draw'); hand.style.opacity = a < 1 ? a.toFixed(2) : '';
+    const w = hand.children[1]; if (w.textContent !== word) { w.textContent = word; if (word) reset(w, 'wd'); }   // (beside the finger)
   }
 
   // ---------- FIGHT: the glass tube takes your robot to the arena, as it always does ----------

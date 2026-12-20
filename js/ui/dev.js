@@ -42,7 +42,7 @@ LFUI.add('dev', (() => {
       <h3>Balance</h3>
       <div class="r"><span id="devBal" style="flex:1 1 100%"></span><input id="devTry" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Test code" aria-label="Balance Lab test code"><button class="pbtn cyan" data-a="try">Try</button><button class="pbtn glass" data-a="untry">Stop</button></div>
       <h3>Progression</h3>
-      <div class="r"><button class="pbtn glass" data-a="reset">Reset progression</button><button class="pbtn glass" data-a="replay">Replay tutorial</button><button class="pbtn glass" data-a="skip">Skip tutorial</button></div>
+      <div class="r"><button class="pbtn glass" data-a="reset">Reset progression</button><button class="pbtn cyan" data-a="tour">Play the training</button><button class="pbtn glass" data-a="replay">Replay tutorial</button><button class="pbtn glass" data-a="skip">Skip tutorial</button></div>
       <h3>Chemical X</h3>
       <div class="r"><input id="devRp" type="number" value="100" aria-label="Chemical X amount"><button class="pbtn cyan" data-a="rp+">Add</button><button class="pbtn glass" data-a="rp-">Remove</button><button class="pbtn glass" data-a="rp30">+30</button><button class="pbtn glass" data-a="rp300">+300</button></div>
       <div class="r"><select id="devLab" aria-label="Clearance">${LFLabs.list().map(l => `<option value="${l.n}">Clearance ${l.n} · ${l.name}</option>`).join('')}</select><button class="pbtn cyan" data-a="lab">Set clearance</button><button class="pbtn glass" data-a="promo">Test promotion screen</button></div>
@@ -83,6 +83,7 @@ LFUI.add('dev', (() => {
       H.sfx('tick');
       if (a === 'reset') { if (await U.confirm({title: 'Reset all progression?', text: 'Wipes this browser\'s save: training, cards, atoms, credits, Chemical X, RP and history. The page reloads.', yes: 'Reset', tone: 'orange'})) { s.close(); H.wipe(); } return; }
       if (a === 'replay') { s.close(); H.dev.replayTutorial(); return; }
+      if (a === 'tour') { s.close(); H.tour(); return; }   // the new training's lessons and matches, outside your save
       if (a === 'camtest') { s.close(); LFUI.playtest.open(); return; }
       if (a === 'exhibits') { s.close(); LFUI.exhibits.open(); return; }   // your lab clearances (js/ui/exhibits.js)
       if (a === 'arena') { const on = !H.arena.on; H.arena.set(on); b.textContent = `Arena: ${on ? 'modular' : 'painted'}`; return; }

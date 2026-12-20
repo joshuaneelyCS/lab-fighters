@@ -163,9 +163,13 @@ The bar along the top is the same over Home, the Lab and the Shop: your level wi
 
 The first time the game opens, Dr. Sky slides in on Home and says what this world is. From there to the end of training the player is led by the hand (`js/ui/guide.js`, `css/guide.css`):
 
-- **She talks, then it is shown.** She slides in from the left with one line, big, and slides out on a tap or after a moment. Then the screen goes dark but for the one thing to press, and a white hand presses it over and over. Nothing else takes a press, so there is one way through: FIGHT, the chest, the Laboratory, an upgrade, the new card, FIGHT.
-- **FIGHT always says FIGHT.** Over it stands the training's bar: six sections, each ticked off as it is done (1 the star, 2 the wall, 3 the first match, 4 the chest and an upgrade, 5 the new card, 6 its lesson and the last match).
-- **In the arena** the battle waits while she talks over it (`LFUI.guide.say`), the hand draws the move, a short line at the centre keeps it in sight (`coach` in `index.html`), and she looks in from the side when a throw goes right or wrong. The later cards' lessons use her too.
+- **She talks, then it is shown.** She slides in from the left with one line, big, and slides out on a tap or after a moment. Then the screen goes dark but for the one thing to press, and a white hand presses it over and over. Nothing else takes a press, so there is one way through: FIGHT, the chest, the Laboratory, an upgrade, the Acid Crawler, FIGHT, FIGHT.
+- **FIGHT always says FIGHT.** Over it stands the training's bar: six sections, each ticked off as it is done (1 the star, 2 the wall and the hand, 3 the first match, 4 the chest, an upgrade and the crawler, 5 the bomb and the second match, 6 the laser, the bear and the last match).
+- **It hands you all nine starter cards** (the owner, 2026-12-20), each where you need it. Every lesson is a problem and the new card is the way out of it: bend a star round their wall, block theirs, catch it in a Rubber Hand and throw your own through the hand, eat a wall with the Acid Crawler, bank a Bouncy Bomb round three, power a Laser Cannon from a battery and turn theirs back with a Mirror, then the Water Bear, whose water, a battery and a star's salt make the big shock. The card comes up over Dr. Sky as she hands it over (`card` in a line of `sky()`), and is yours from that moment (`GIVES` in `index.html`); the crawler is made in the Lab.
+- **Throwing is hold, slide, let go**, never "flick": people flicked, and a finger that starts beside the star draws instead. The hand rests on the star while a ring fills (HOLD), slides (SLIDE) and lifts (LET GO), the words follow the finger while it is down (`tutGrab`), their robot lights up when you are lined up with it, and a miss says which part was missed (`tutMiss`).
+- **Three matches**, both sides at full health: the first has stars, walls and hands, the second hides behind walls, the third has every card and opens with a laser at you. How good the bot is, and how much easier it gets after each loss: `training` in `js/config.js`. A match gives a tip when a throw is left waiting, when their laser charges, and for a card you haven't tried (`trainNudge`).
+- **To see it again** without touching your save: Developer tools, *Play the training*.
+- **In the arena** the battle waits while she talks over it (`LFUI.guide.say`), the hand draws the move, a short line at the centre keeps it in sight (`coach` in `index.html`), and she looks in from the side when a throw goes right or wrong. The lessons played again from the Lab use her too.
 - **What comes next** is worked out from the save and the screen (`want` in `guide.js`), never from a script that runs along, so the game can be closed anywhere and carries on. Her lines, their poses and what the hand points at are all in that one function; the arena's are in `tutGo` (`index.html`).
 - **Her pictures** are in `media/guide/`, made from the owner's by `tools/dr_sky/` (the steps, and how to add a pose, are at the top of `lib.mjs`).
 - **Tests**: `node tests/guide.test.mjs` walks the whole training with real taps, on two phone sizes, and presses everything it shouldn't at every step; `tests/tutorial.test.mjs` has the battles.
@@ -176,10 +180,10 @@ What you win from other players is **Chemical X** (a win is 30, `LF_CONFIG.ratin
 
 | Clearance | Chemical X | Cards |
 | --- | --- | --- |
-| 1 Foundation | 0 | Salt Ninja Star, Silica Wall, Acid Crawler (training gives them) |
-| 2 Chain Reaction | 300 | Rubber Hand, Bouncy Bomb |
-| 3 Ricochet | 700 | Lithium Battery, Laser Cannon, Mirror |
-| 4 High Voltage | 1200 | Water Bear |
+| 1 Foundation | 0 | training's nine: Salt Ninja Star, Silica Wall, Acid Crawler, Rubber Hand, Bouncy Bomb, Lithium Battery, Laser Cannon, Mirror, Water Bear |
+| 2 Chain Reaction | 300 | none since 2026-12-20 |
+| 3 Ricochet | 700 | none since 2026-12-20 |
+| 4 High Voltage | 1200 | none since 2026-12-20 |
 | 5 Quantum | 1800 | Croaker, Gravity 8 Ball |
 | 6 Volatile | 2500 | Foxfire Fungus, Hazard Puffs |
 | 7 Critical Mass | 3200 | Tree Wall |
@@ -194,7 +198,7 @@ The names, amounts, colours and rewards from 6 up are first guesses, made 2026-1
 - **To change it**: `labs` in `js/config.js`: each clearance's name, what it takes (`min`), its cards, the elements it brings and its colour. A new card goes on one of them, and the Lab, the cases, the bots and the screens follow.
 - **Reaching one** gives each of its cards' blueprints, and the atoms to make the first of it (`LFInventory.open`, through `openCards` in `js/progress.js`). A loss takes as much Chemical X as a win gives (30, `LF_CONFIG.rating.win`), from the first match on, but a clearance is never lost: it stops at that clearance's start. A card you already have stays yours whatever your clearance: players from before 2026-12-16 keep theirs.
 - **Before that**, a card in the Lab says which clearance opens it. Cases hold no blueprints, and a shop kit goes on sale with the first of its cards (`for`).
-- **Lessons**: training is two games, the star, wall and curve, then the crawler. The hand, and the battery, laser and mirror together, have a lesson of their own: once you have made the cards, their panel in the Lab has a Learn button (`LESSONS` in `index.html`).
+- **Lessons**: training teaches all nine starter cards (above). Whoever trained before 2026-12-20 is given the blueprints and atoms of the ones they were missing, and once they are made, their panel in the Lab has a Learn button: the hand, the bomb, the battery, laser and mirror together, and the bear (`LESSONS` in `index.html`). The cards of later clearances have no lesson yet.
 - **In the save**, Chemical X is still `pro.rp` and the clearance reached `pro.labMax` (and RP is `pro.xp`), so older saves and the matchmaking server carry on as they were.
 - **Tests**: `node tests/core.test.mjs` (the rules), `tests/tutorial.test.mjs` (training, the lessons, older saves), `tests/progression.test.mjs` (winning your way to one).
 

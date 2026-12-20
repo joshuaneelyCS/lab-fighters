@@ -138,7 +138,7 @@ async function open(query = '', tutorial = false) {
     TT.until(() => LF.T.step !== 'spear', 4);
     return { ask, got, lost, step: LF.T.step };
   });
-  check('the first lesson asks for a flick at their robot', /their robot/i.test(a.ask), a);
+  check('the first lesson asks you to hold the star, slide and let go', /hold.*slide up.*let go/i.test(a.ask), a);
   check('a star on their robot: the guide says it did double, and on to the next lesson', a.lost === 100 && /double/i.test(a.got) && /−100/.test(a.got) && a.step === 'curve', a);
   const b = await E(() => {
     LF.tutGo('spear'); LF.manual(true);

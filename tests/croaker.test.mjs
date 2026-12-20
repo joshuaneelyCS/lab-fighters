@@ -1,8 +1,7 @@
 // Headless checks for the Croaker (the frog card): the C sets a frog down; a swipe from it shoots its tongue out that way; the first thing of
 // theirs it touches that it can pull in (a crawler, a water bear, another croaker) it eats, off its stomach of 100; a bomb goes off in its mouth, a star
-// it can't catch at all (the owner, 2026-12-18); a wall, mirror, cannon, battery or hand
-// its tongue sticks to, it tugs, springs along its tongue into it, hits it for its smash, leaves a small acid pool there and is gone. A miss snaps
-// back; once its stomach is used up it bursts. Then by hand (real touches), the bot, the 3D arena (the owner's model, its tongue) and a live duel.
+// it can't catch at all (the owner, 2026-12-18); a battery it eats too, and a wall, mirror, cannon or hand its tongue goes past (the owner,
+// 2026-12-20: no more flinging itself into things). That springing is still a switch in the balance, tested with it on. A miss snaps back; once its stomach is used up it bursts. Then by hand (real touches), the bot, the 3D arena (the owner's model, its tongue) and a live duel.
 // Chrome headless shell, no windows.
 // Usage: node tests/croaker.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=2,3 runs just those sections; PLAYWRIGHT_CORE=… points at playwright-core)
 import { createRequire } from 'module';
@@ -193,7 +192,23 @@ if (want(2)) {
   });
   check('a miss: its tongue goes as far as it reaches (0.4 of the arena), snaps back empty, and it can be aimed again', miss.miss === 1 && Math.abs(miss.out - miss.reach) <= 2 && miss.t < 1 && miss.again && miss.st === 'lick', miss);
 
-  // a wall of theirs: it sticks, tugs, springs into it, hits it and is gone, leaving a small pool of acid
+  // what it can't eat, its tongue goes past: it never flings itself at anything (the owner, 2026-12-20)
+  for (const [k, put] of [['wall', 'LF.castWall("b", "wall", 200, H * 0.42)'], ['cannon', 'LF.battery("b", 60, H * 0.2); free("b"); LF.laser("b", 60, H * 0.14); LF.G.lasers[0].x = 200; LF.G.lasers[0].y = H * 0.42'], ['mirror', 'LF.mirror("b", 200, H * 0.42)'], ['hand', 'LF.hand("b", 200, H * 0.42)']]) {
+    await fresh(t);
+    const r = await E(t.page, ([put, k]) => { const G = LF.G, H = LF.H; eval(put); LF.step(1.2); LF.frog('p', 200, H * 0.75); const o = G.frogs[0], hp = () => [G.b.walls, G.mirrors, G.lasers, G.hands].flat().map(q => q.hp).join(), was = hp(); LF.lick('p', 0, -1); const seen = []; for (let i = 0; i < 90; i++) { LF.step(1 / 60); if (seen[seen.length - 1] !== o.st) seen.push(o.st); } return { k, seen, same: hp() === was, acid: G.acids.length, smash: G.log.some(e => e.type === 'smash' || e.type === 'stick') }; }, [put, k]);
+    check(`a ${k} of theirs: its tongue goes past it and snaps back; it stays where it is and hurts nothing`, r.seen.join() === 'lick,back,idle' && r.same && !r.acid && !r.smash, r);
+  }
+  // a battery of theirs it eats, charge and all
+  await fresh(t);
+  const cell = await E(t.page, () => {
+    const G = LF.G, H = LF.H; LF.battery('b', 200, H * 0.42); LF.step(1.2); const hp = G.cells[0].hp; LF.frog('p', 200, H * 0.75); const o = G.frogs[0], g0 = o.gut; LF.lick('p', 0, -1);
+    const seen = []; for (let i = 0; i < 150; i++) { LF.step(1 / 60); if (seen[seen.length - 1] !== o.st) seen.push(o.st); }
+    return { seen, hp, ate: g0 - o.gut, eat: G.log.filter(e => e.type === 'eat').map(e => e.what), out: G.log.filter(e => e.type === 'cellout').map(e => e.how), cells: G.cells.length, meals: o.meals };
+  });
+  check('a battery of theirs: it reels it in and swallows it, its health off the stomach', cell.eat.join() === 'cell' && cell.out.join() === 'eaten' && cell.cells === 0 && cell.meals === 1 && cell.ate === cell.hp && cell.seen.slice(0, 3).join() === 'lick,reel,gulp', cell);
+
+  // the springing, switched on in the balance: it sticks to a wall of theirs, tugs, springs into it, hits it and is gone, leaving a small pool of acid
+  await E(t.page, () => { LF.CARDS.frog.spring = true; LF.CARDS.frog.eatCell = false; });
   await fresh(t);
   const wall = await E(t.page, () => {
     const G = LF.G, H = LF.H; LF.castWall('b', 'wall', 200, H * 0.42); LF.step(1.2); const w = G.b.walls[0], hp0 = w && w.hp;
@@ -202,7 +217,7 @@ if (want(2)) {
     const ev = G.log.find(e => e.type === 'smash'), ac = G.acids.find(a => a.frog);
     return { hp0, hp: w && w.hp, dmg: LF.CARDS.frog.lv[0], walls: G.b.walls.length, seen, smash: ev && { on: ev.on, dmg: ev.dmg }, acid: ac && { r: ac.r, zone: ac.zone, own: ac.own, dy: Math.round(ac.y - w.y) }, frogs: G.frogs.filter(q => q.st !== 'gone').length, t: +t.toFixed(2) };
   });
-  check('a wall: its tongue sticks, it tugs, then springs along its tongue into it', wall.seen.join() === 'lick,tug,leap,gone', wall);
+  check('(springing on) a wall: its tongue sticks, it tugs, then springs along its tongue into it', wall.seen.join() === 'lick,tug,leap,gone', wall);
   check('...hitting it for its smash (70 of the wall\'s 100 at level 1), and is gone', wall.smash && wall.smash.on === 'wall' && wall.smash.dmg === 70 && wall.hp0 - wall.hp === 70 && wall.walls === 1 && wall.frogs === 0, wall);
   check('...leaving a small pool of acid where it hit (splashed down in front of the wall, on its side)', wall.acid && wall.acid.r === 16 && wall.acid.own === 'p' && wall.acid.dy >= 8 && wall.acid.dy <= 24, wall.acid);
   const wall2 = await E(t.page, () => {
@@ -215,8 +230,9 @@ if (want(2)) {
   for (const [k, put] of [['laser', 'LF.battery("b", 120, H * 0.2); free("b"); LF.laser("b", 200, H * 0.42)'], ['cell', 'LF.battery("b", 200, H * 0.42)'], ['mirror', 'LF.mirror("b", 200, H * 0.42)'], ['hand', 'LF.hand("b", 200, H * 0.42)']]) {
     await fresh(t);
     const r = await E(t.page, ([put, k]) => { const G = LF.G, H = LF.H; eval(put); LF.step(1.2); LF.frog('p', 200, H * 0.75); LF.lick('p', 0, -1); LF.step(2.5); const s = G.log.find(e => e.type === 'smash'); return { k, smash: s && { on: s.on, hit: s.hit }, acid: G.acids.some(a => a.frog) }; }, [put, k]);
-    check(`a ${k === 'cell' ? 'battery' : k === 'laser' ? 'cannon' : k} of theirs: stuck to, smashed into, acid left`, r.smash && r.smash.on === k && r.smash.hit && r.acid, r);
+    check(`(springing on) a ${k === 'cell' ? 'battery' : k === 'laser' ? 'cannon' : k} of theirs: stuck to, smashed into, acid left`, r.smash && r.smash.on === k && r.smash.hit && r.acid, r);
   }
+  await E(t.page, () => { LF.CARDS.frog.spring = false; LF.CARDS.frog.eatCell = true; });
 
   // hurt by a star: it has health; enough breaks it
   await fresh(t);
@@ -230,7 +246,7 @@ if (want(2)) {
   await E(t.page, () => { LF.openSheet('frog'); }); await sleep(800);
   const sheet = await E(t.page, () => [...document.querySelectorAll('div > span')].map(e => e.textContent.trim()).filter(s => ['Stomach', 'Health', 'Waits', 'Tongue reach', 'Smash'].includes(s)));
   await E(t.page, () => LF.closeSheet(true)); await sleep(300);
-  check('its card\'s statistics show its stomach, health, how long it waits, its reach and its smash', ['Stomach', 'Health', 'Tongue reach', 'Smash'].every(s => sheet.includes(s)), sheet);
+  check('its card\'s statistics show its stomach, health, how long it waits and its reach, and no smash', ['Stomach', 'Health', 'Tongue reach'].every(s => sheet.includes(s)) && !sheet.includes('Smash'), sheet);
   check('no errors (rules)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
@@ -364,15 +380,15 @@ if (want(6)) {
     const g2 = await E(guest.page, () => ({ bears: LF.G.bears.length, frog: LF.G.frogs.map(o => [o.st, o.meals, o.gut]) }));
     check('the guest\'s swipe: on the host its tongue goes down the board and eats the host\'s water bear', lick && h2.eat.join() === 'b:bear' && h2.bears === 0 && h2.frog[0] && h2.frog[0][1] === 1, h2);
     check('...and on the guest\'s phone the bear is gone and its croaker has had a meal: 35 of its stomach left', g2.bears === 0 && g2.frog[0] && g2.frog[0][1] === 1 && g2.frog[0][2] === 35 && g2.frog[0][0] === 'idle', g2);
-    // the host's wall: the guest's croaker smashes into it, on both phones
-    await E(host.page, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.castWall('p', 'wall', 200, LF.H * 0.6); });
+    // the host's battery: the guest's croaker eats it, on both phones
+    await E(host.page, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.battery('p', 200, LF.H * 0.6); });
     await sleep(1500);
     await E(guest.page, () => LF.lick('p', 0, -1));
     await sleep(2200);
-    const h3 = await E(host.page, () => ({ hp: LF.G.p.walls.map(w => Math.round(w.hp)), smash: LF.G.log.filter(e => e.type === 'smash').map(e => e.on), acid: LF.G.acids.filter(a => a.frog).map(a => +(a.y / LF.H).toFixed(2)), frogs: LF.G.frogs.filter(o => o.st !== 'gone').length }));
-    const g3 = await E(guest.page, () => ({ hp: LF.G.b.walls.map(w => Math.round(w.hp)), acid: LF.G.acids.map(a => +(a.y / LF.H).toFixed(2)), frogs: LF.G.frogs.filter(o => o.st !== 'gone').length }));
-    check('the guest\'s croaker smashes into the host\'s wall: 70 off it, a pool of acid there, the frog gone (host)', h3.smash.join() === 'wall' && h3.hp.join() === '30' && h3.acid.length === 1 && h3.frogs === 0, h3);
-    check('...the same on the guest\'s phone (the pool at the top, where the wall is)', g3.hp.join() === '30' && g3.acid.length === 1 && g3.acid[0] < 0.5 && g3.frogs === 0, g3);
+    const h3 = await E(host.page, () => ({ cells: LF.G.cells.length, eat: LF.G.log.filter(e => e.type === 'eat').map(e => e.own + ':' + e.what), acid: LF.G.acids.length }));
+    const g3 = await E(guest.page, () => ({ cells: LF.G.cells.length, acid: LF.G.acids.length }));
+    check('the guest\'s croaker eats the host\'s battery too (host)', h3.eat.join() === 'b:bear,b:cell' && h3.cells === 0 && h3.acid === 0, h3);
+    check('...and it is gone on the guest\'s phone', g3.cells === 0 && g3.acid === 0, g3);
     // the host's croaker, seen from the guest
     await E(host.page, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.frog('p', 120, LF.H * 0.7); });
     await sleep(700);

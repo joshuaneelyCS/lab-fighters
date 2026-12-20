@@ -159,7 +159,7 @@ const E = (page, fn, arg) => page.evaluate(fn, arg);
     const inv = { mats: { Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0, Li: 0 }, bp: {}, own: { spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1 }, cards: LF.CARDS, craft: LF.prog.HOST.CRAFT }, got = LFInventory.open(inv, 3);
     return { one: LFLabs.withCard('battery') === LFLabs.withCard('laser') && LFLabs.withCard('mirror') === LFLabs.withCard('laser'), got: got.sort(), Li: inv.mats.Li, C: inv.mats.C, O: inv.mats.O, Ag: inv.mats.Ag };
   });
-  check('one clearance opens the Battery, the Laser and the Mirror together, with the atoms for all three', tr.one && tr.got.join() === 'battery,laser,mirror' && tr.Li === 1 && tr.C === 7 && tr.O === 2 && tr.Ag === 1, tr);
+  check('one clearance opens the Battery, the Laser and the Mirror together, with the atoms for all three', tr.one && tr.got.join() === 'battery,bear,laser,mirror' && tr.Li === 1 && tr.C === 7 && tr.O === 3 && tr.Ag === 1, tr);   // (and the Water Bear: all of training's nine are the first clearance's)
   check('no page errors (training)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
@@ -199,10 +199,10 @@ const E = (page, fn, arg) => page.evaluate(fn, arg);
     lvl: all(1), own: { ...all(0), spear: 1, wall: 1, crawler: 1, hand: 1, laser: 1, mirror: 1 }, bp: { ...all(0), crawler: 1, hand: 1, laser: 1, mirror: 1 } };
   const t = await open(old);
   const o = await E(t.page, () => ({ step: LF.ob.step, v: LF.ob.v, li: LF.ob.mats.Li, c: LF.ob.mats.C, bp: LF.ob.bp.battery, own: LF.ob.own.battery }));
-  check('an older save past game 3 gets the Battery blueprint, 1 Li and 6 C, with training done', o.v === 9 && o.bp === 1 && o.own === 0 && o.li === 1 && o.c === 7 && o.step === 'done', o);
+  check('an older save past game 3 gets the Battery blueprint, 1 Li and 6 C (and the bomb\'s 4 C), with training done', o.v === 9 && o.bp === 1 && o.own === 0 && o.li === 1 && o.c === 11 && o.step === 'done', o);
   await t.page.reload(); await sleep(400);
   const o2 = await E(t.page, () => ({ li: LF.ob.mats.Li, c: LF.ob.mats.C }));
-  check('...only once', o2.li === 1 && o2.c === 7, o2);
+  check('...only once', o2.li === 1 && o2.c === 11, o2);
   check('no page errors (old save)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }

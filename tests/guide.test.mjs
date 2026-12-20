@@ -76,7 +76,7 @@ async function walk(vp, full) {
           const m = await state(page); if (m.scr !== n.scr || m.panel !== n.panel || m.step !== n.step || m.id !== n.id || m.fly || m.kit) { bad.strays.push([n.id, m.id, m.scr, m.panel, m.step]); continue; } } }
       if (full && s.id === 'cell-crawler' && !reloaded) {   // closed halfway through the Lab, opened again
         reloaded = true; await page.reload(); await up(page); await page.waitForFunction(() => LFUI.guide.now && LFUI.guide.now.at0 === 'talk', null, { timeout: 15000 });
-        const r = await state(page); check('closed halfway and opened again, it carries on: Home, the bar at four of six, and off to the Laboratory', r.scr === 'home' && r.step === 'create' && r.ok === 4 && r.id === 'lab2', r); quiet = Date.now(); continue; }
+        const r = await state(page); check('closed halfway and opened again, it carries on: Home, the bar at three of six, and off to the Laboratory', r.scr === 'home' && r.step === 'create' && r.ok === 3 && r.id === 'lab2', r); quiet = Date.now(); continue; }
       await page.touchscreen.tap(...mid(n.t)); quiet = Date.now(); await sleep(220); continue;
     }
     if (s.fly) { quiet = Date.now(); await sleep(100); continue; }
@@ -86,13 +86,13 @@ async function walk(vp, full) {
     if (s.scr === 'arena' && !s.free) {        // the battles themselves are tests/tutorial's
       await sleep(1000); const n = await state(page); if (n.at0 === 'talk' || n.over || n.T !== s.T) continue;
       const a = 'arena-' + s.T; if (!seen.includes(a)) { seen.push(a); await shot(a); quiet = Date.now();
-        await E(page, t => { const to = { spear: 'curve', curve: 'wall', wall: 'match', crawl: 'match2' }[t]; if (to) return LF.tutGo(to); LF.prog.hurt('b', 999); }, s.T); }
+        await E(page, t => { const to = { spear: 'curve', curve: 'wall', wall: 'hand', hand: 'match', crawl: 'ball', ball: 'match2', laser: 'bear', bear: 'match3' }[t]; if (to) return LF.tutGo(to); LF.prog.hurt('b', 999); }, s.T); }
       continue;
     }
     await sleep(50);
   }
   const acts = seen.filter(k => /:point$/.test(k)).map(k => k.split(':')[0]);
-  check(`${tag}: every step, one tap at a time, in order`, acts.join() === 'fight,chest1,collect,lab,cell-spear,up,x,cell-crawler,' + (full ? 'lab2,' : '') + 'make,tab,fight2,chest2', acts);
+  check(`${tag}: every step, one tap at a time, in order`, acts.join() === 'fight,chest1,collect,lab,cell-spear,up,x,cell-crawler,' + (full ? 'lab2,' : '') + 'make,tab,fight2,fight3,chest2', acts);
   check(`${tag}: she slides in with each line, whole on the screen, her words over her`, !bad.off.length && lines.length >= 14, bad.off);
   check(`${tag}: she has slid out again by the time the hand shows what to press`, !bad.cover.length, bad.cover);
   check(`${tag}: the hand's fingertip is on what it asks for`, !bad.hand.length, bad.hand);
@@ -100,7 +100,7 @@ async function walk(vp, full) {
   if (full) {
     check('a tap on anything else does nothing, at every step', !bad.strays.length, bad.strays);
     check('the battle waits while she talks over it', held === true, held);
-    check('the bar ticks off its sections as they are done', Object.entries({ spear: 0, chest: 3, upgrade: 3, create: 4, crawl: 5 }).every(([k, n]) => bars[k] && bars[k][0] === n && bars[k][1] === n), bars);
+    check('the bar ticks off its sections as they are done', Object.entries({ spear: 0, chest: 3, upgrade: 3, create: 3, crawl: 4, laser: 5 }).every(([k, n]) => bars[k] && bars[k][0] === n && bars[k][1] === n), bars);
     check('she tells you about the world, upgrades and counters', [/anything you draw comes to life/, /rival labs/, /upgrade makes a card stronger/i, /counter/].every(r => lines.some(l => r.test(l))), lines);
     check('no line of hers runs long', lines.every(l => l.length <= 90), lines.filter(l => l.length > 90));
   }
@@ -119,12 +119,14 @@ async function walk(vp, full) {
 await walk({ width: 393, height: 852 }, true);
 await walk({ width: 320, height: 568 }, false);
 
-// the later cards' lessons: she looks in there too, and leaves nothing behind
+// a lesson played on its own: she looks in there too, and leaves nothing behind
 {
   const { context, page, errors } = await open({ width: 390, height: 844 });
-  await E(page, () => { LF.prog.HOST.dev.skipTutorial(); document.querySelectorAll('.ov').forEach(e => e.remove()); LFProgress.dev.addRp(300); LF.craft('hand'); LF.lesson ? LF.lesson('hand') : LF.tutStart(true); });
+  await E(page, () => { LF.prog.HOST.dev.skipTutorial(); document.querySelectorAll('.ov').forEach(e => e.remove()); LF.lesson ? LF.lesson('hand') : LF.tutStart(true); });
   await E(page, () => { LF.tutGo('hand'); }); await sleep(500);
   const a = await state(page); check('a later card\'s lesson opens with her too', a.at0 === 'talk' && a.free && !!a.sky, a);
+  await page.touchscreen.tap(60, 160); await sleep(900);
+  const a2 = await state(page); check('...the Rubber Hand up over her as she hands it over, and a second line', a.say !== a2.say && a2.at0 === 'talk', [a.say, a2.say]);
   await page.touchscreen.tap(60, 160); await sleep(900);
   const b = await state(page); check('a tap and she is out, and the hand draws the move', !b.box && !!b.hand && b.id === null, b);
   await E(page, () => { LF.goHome(); }); await sleep(400);

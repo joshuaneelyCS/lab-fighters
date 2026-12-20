@@ -319,7 +319,7 @@ if (want(3)) {
   check('under the card: its copies toward the next level, 3/10 and still blue', pan.bar && pan.bar.t === '3/10' && !pan.bar.ready && !pan.bar.arrow && /^30(\.0)?%$/.test(pan.bar.w) && pan.bar.r.t >= pan.art.b - 1 && Math.abs(pan.bar.r.l + pan.bar.r.w / 2 - (pan.art.l + pan.art.w / 2)) < 3, pan.bar);
   check('top right: the big name, "Level 3" under it, then Rarity and Type side by side', pan.name === 'Salt Ninja Star' && pan.nameR.l > pan.art.r && pan.lv === 'Level 3' && pan.lvR.t >= pan.nameR.b - 2 && JSON.stringify(pan.chips) === '["RARITY Standard","TYPE Projectile"]' && Math.abs(pan.chipR[0].t - pan.chipR[1].t) < 1 && pan.chipR[0].r <= pan.chipR[1].l && pan.chipR[0].t >= pan.lvR.b - 1, pan);
   check('a red ✕ at the panel\'s top right', pan.x.r > pan.box.r - 20 && pan.x.t < pan.box.t + 10 && /224, 40, 58/.test(pan.xBg), pan.x);
-  check('the middle: a framed pager of two pages, on the construct in action (its recorded plays, or its sketch)', JSON.stringify(pan.pages) === '["In action","Statistics"]' && pan.dots.join() === 'true,false' && pan.shown === 0 && pan.cast === 'Draw ^, then flick' && (pan.clip || pan.anims >= 2) && pan.frame.t > pan.art.b && pan.frame.b < pan.footR.t + 1, pan);
+  check('the middle: a framed pager of two pages, on the construct in action (its recorded plays, or its sketch)', JSON.stringify(pan.pages) === '["In action","Statistics"]' && pan.dots.join() === 'true,false' && pan.shown === 0 && pan.cast === 'Draw ^, then hold, slide, let go' && (pan.clip || pan.anims >= 2) && pan.frame.t > pan.art.b && pan.frame.b < pan.footR.t + 1, pan);
   check('the bottom: Upgrade with its coin cost, greyed, and what it\'s short of: cards, or the atoms that stand in for them', pan.up && pan.up.t === 'Upgrade 200' && pan.up.off && /7 more cards or Cl 7/.test(pan.foot) && pan.footR.b <= pan.box.b && !pan.qty, pan);
   const starH = pan.hero.h;
   await tap(t, '#dpUp'); await sleep(120);
@@ -384,7 +384,7 @@ if (want(3)) {
   check('Craft Construct: the new card is made over the Lab (its blueprint lifted out of the panel), and is yours at once', mk.forge && mk.card && mk.art && mk.own === 1 && mk.mats.join() === '0,2' && /s-own/.test(mk.cell), mk);
   await forgeThrough(t);
   const mk2 = await panelInfo(t.page);
-  check('…then the panel turns into the owned view (Level 1, cards 0/2, Upgrade 50 and what is short)', mk2.lv === 'Level 1' && mk2.bar && mk2.bar.t === '0/2' && mk2.up && mk2.up.t === 'Upgrade 50' && mk2.up.off && /2 more cards or C 8 H 10/.test(mk2.foot) && !mk2.qty, mk2);
+  check('…then the panel turns into the owned view (Level 1, cards 0/2, its lesson, Upgrade 50)', mk2.lv === 'Level 1' && mk2.bar && mk2.bar.t === '0/2' && mk2.up && mk2.up.t === 'Upgrade 50' && mk2.up.off && /Learn/.test(mk2.foot) && !mk2.qty, mk2);
   await shot(t, '04b-panel-made');
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
   check('tapping the Lab button again closes the panel', await E(t.page, () => document.getElementById('dpWrap').hidden && !LF.panel.k));
@@ -400,13 +400,13 @@ if (want(4)) {
   await t.page.waitForFunction(() => !LFUI.credits.cur, null, { timeout: 20000 }); await sleep(300);   // its credits fall first: until they are in, a tap only hurries them
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
   const lk = await E(t.page, () => ({ st: Object.fromEntries([...document.querySelectorAll('#cardsL .hcell[data-k]')].map(c => [c.dataset.k, c.className.replace('hcell ', '')])),
-    lock: !!document.querySelector('.hcell[data-k="laser"] .hx-lk svg'), lbl: document.querySelector('.hcell[data-k="laser"] .hb').textContent, dark: getComputedStyle(document.querySelector('.hcell[data-k="laser"] .hx-face')).filter }));
-  check('three ownership states side by side', lk.st.spear.includes('s-own') && lk.st.hand.includes('s-bp') && lk.st.laser.includes('s-lock') && lk.st.ball.includes('s-lock'), lk.st);
-  check('locked: darkened art with its silhouette still showing, centred padlock, and the clearance that opens it', lk.lock && lk.lbl === 'Clearance 3' && (v => v > 0.25 && v < 0.5)(+(/brightness\(([\d.]+)/.exec(lk.dark) || [])[1]), lk);
+    lock: !!document.querySelector('.hcell[data-k="frog"] .hx-lk svg'), lbl: document.querySelector('.hcell[data-k="frog"] .hb').textContent, dark: getComputedStyle(document.querySelector('.hcell[data-k="frog"] .hx-face')).filter }));
+  check('three ownership states side by side', lk.st.spear.includes('s-own') && lk.st.hand.includes('s-bp') && lk.st.laser.includes('s-bp') && lk.st.frog.includes('s-lock') && lk.st.well.includes('s-lock'), lk.st);
+  check('locked: darkened art with its silhouette still showing, centred padlock, and the clearance that opens it', lk.lock && lk.lbl === 'Clearance 5' && (v => v > 0.25 && v < 0.5)(+(/brightness\(([\d.]+)/.exec(lk.dark) || [])[1]), lk);
   await shot(t, '06-lab-states');
-  await tap(t, '.hcell[data-k="laser"] .hex'); await sleep(450);
+  await tap(t, '.hcell[data-k="frog"] .hex'); await sleep(450);
   const lp = await E(t.page, () => ({ lv: document.getElementById('dpLv').textContent, foot: document.getElementById('dpFoot').innerText, steps: [...document.querySelectorAll('.steps li')].map(l => [l.className, l.innerText.replace(/\s+/g, ' ')]), btns: [...document.querySelectorAll('#dpSc button, #dpFoot button')].length, stats: document.querySelectorAll('.sg').length }));
-  check('locked panel says which clearance opens it, and the Chemical X it takes', lp.lv === 'Locked' && /Opens at Clearance 3\s*700/.test(lp.foot) && lp.steps.length === 0, lp);
+  check('locked panel says which clearance opens it, and the Chemical X it takes', lp.lv === 'Locked' && /Opens at Clearance 5\s*1800/.test(lp.foot.replace(/,/g, '')) && lp.steps.length === 0, lp);
   check('locked panel has nothing to craft', lp.btns === 0, lp);
   await shot(t, '07-panel-locked');
   await tap(t, '#dpX'); await sleep(450);

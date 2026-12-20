@@ -485,9 +485,9 @@ if (want(7)) {
 
   t = await open(V5_MID());
   const mid = await E(t.page, () => ({ v: LF.ob.v, bp: LF.ob.bp.bear, H: LF.ob.mats.H, O: LF.ob.mats.O }));
-  check('a v5 save partway through the old training: no gift, no blueprint yet', mid.v === 9 && !mid.bp && mid.H === 10 && mid.O === 4, mid);
+  check('a v5 save partway through the old training: its blueprint and one recipe, like everyone\'s (training gives all nine now)', mid.v === 9 && mid.bp === 1 && mid.H === 18 && mid.O === 7, mid);
   const ch = await E(t.page, () => { LFProgress.dev.setLab(4); return { n: LFLabs.withCard('bear').n, bp: LF.ob.bp.bear, H: LF.ob.mats.H, O: LF.ob.mats.O }; });
-  check('Clearance 4 opens the Water Bear', ch.n === 4 && ch.bp === 1, ch);
+  check('the Water Bear is one of the first clearance\'s, and comes once', ch.n === 1 && ch.bp === 1 && ch.H === 18, ch);
   await t.context.close();
 }
 

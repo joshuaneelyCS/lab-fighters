@@ -155,7 +155,7 @@ if (want(2)) {
   const bp = await E(t.page, () => ({ rows: [...document.querySelectorAll('#dpFoot .dp-need li')].map(l => [l.dataset.m, l.querySelector('b').textContent, l.querySelector('small').textContent]), btn: document.getElementById('dpMake')?.textContent, dis: document.getElementById('dpMake')?.disabled,
     stats: [...document.querySelectorAll('.sg div')].map(d => d.innerText.replace(/\s+/g, ' ')), text: document.getElementById('dpWrap').innerText }));
   check('its panel: recipe LiC₆ (1 Lithium + 6 Carbon) beside Craft Construct, ready to craft', bp.rows.length === 2 && bp.rows[0][0] === 'Li' && /\/1$/.test(bp.rows[0][1]) && bp.rows[0][2] === 'Lithium' && bp.rows[1][0] === 'C' && /\/6$/.test(bp.rows[1][1]) && bp.rows[1][2] === 'Carbon' && bp.btn === 'Craft Construct' && !bp.dis, bp.rows);
-  check('its stats and blurb say what it does: its charge, the laser shots it powers', /Charge 150/.test(bp.stats.join('|')) && /Laser shots 2/.test(bp.stats.join('|')) && /Charge radius/.test(bp.stats.join('|')) && /\bZ\b/.test(bp.text) && /ionized/i.test(bp.text) && /walls never conduct/i.test(bp.text), { stats: bp.stats, text: bp.text.slice(0, 300) });
+  check('its stats and blurb say what it does: its charge, the laser shots it powers', /Charge 150/.test(bp.stats.join('|')) && /Laser shots 2/.test(bp.stats.join('|')) && /Charge radius/.test(bp.stats.join('|')) && /lightning bolt/.test(bp.text) && /ionized/i.test(bp.text) && /walls never conduct/i.test(bp.text), { stats: bp.stats, text: bp.text.slice(0, 300) });
   await shot(t, 'battery-panel');
   await tap(t, '#dpMake'); await sleep(1600);
   const made = await E(t.page, () => ({ own: LF.ob.own.battery, Li: LF.ob.mats.Li, C: LF.ob.mats.C }));
@@ -168,7 +168,7 @@ if (want(2)) {
   await t.context.close();
   const m = await open(V6_MID());
   const mid = await E(m.page, () => ({ bp: LF.ob.bp.battery, Li: LF.ob.mats.Li }));
-  check('a save from two games into the old training: no battery yet (Clearance 3 opens it)', mid.bp === 0 && mid.Li === 0, mid);
+  check('a save from two games into the old training: the battery\'s blueprint and its lithium (training gives all nine now)', mid.bp === 1 && mid.Li === 1, mid);
   await m.context.close();
 }
 

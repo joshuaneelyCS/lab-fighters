@@ -365,8 +365,8 @@ if (want(7)) {
 
 // ---------- 5. the lesson: their mirror bounces your laser back; yours on its way back turns it away ----------
 if (want(5)) {
-  const t = await open();   // a first visit: training
-  await E(t.page, () => { LF.tutStart(); LF.manual(true); LF.tutGo('laser'); LF.step(0.2); });
+  const t = await open();   // the lesson played from the Lab (in training it ends once your mirror has answered their laser: tests/tutorial)
+  await E(t.page, () => { LF.lesson('laser'); LF.manual(true); LF.step(0.2); });
   const st = s => E(t.page, s => { if (s) LF.step(s); const T = LF.T; return { part: T.part, coach: document.getElementById('coach') ? document.getElementById('coach').textContent : '', foeM: !!T.foeM, mirrors: LF.G.mirrors.map(m => m.own), lasers: LF.G.lasers.map(c => c.own + ':' + c.st), step: T.step }; }, s);
   // fire, then bounce theirs back
   await E(t.page, () => { const H = LF.H; LF.laserB('p', 200, H * 0.76); LF.aim('p', 0, -1); LF.step(LF.CARDS.laser.charge + LF.CARDS.laser.beam + 0.5); });
@@ -392,7 +392,7 @@ if (want(5)) {
   const s5 = await st(3);
   check('then it shows you can turn a mirror', /turn it/.test(s5.coach), s5);
   const s6 = await st(3.5);
-  check('...and on to game 4', s6.step === 'match4', s6);
+  check('...and on to its practice match', s6.step === 'match4', s6);
   // a miss: their bounce reaches you, and the step starts again
   await E(t.page, () => { LF.tutGo('laser'); LF.T.part = 'counter'; });
   const miss = await E(t.page, () => {

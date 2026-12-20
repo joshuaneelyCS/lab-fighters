@@ -187,15 +187,15 @@ ok(job.cancel(), 'cancel works'); job.promise.catch(e => ok(e.cancelled, 'cancel
   eq(all.slice().sort().join(), Object.keys(need).sort().join(), 'every card is opened by exactly one clearance');
   ok(all.every(k => LFLabs.withCard(k).cards.includes(k)) && LFLabs.withCard('nothing') === null, 'withCard finds it');
   const bag = (own = {}) => ({mats: {Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0, Li: 0}, bp: {}, own: Object.assign({spear: 1, wall: 1, crawler: 1}, own), craft: all, cards: Object.fromEntries(all.map(k => [k, {need: need[k]}]))});
-  const a = bag(); eq(LFInventory.open(a, 1), [], 'the first clearance: nothing beyond training\'s cards');
-  eq(LFInventory.open(a, 2), ['hand', 'ball'], 'the second opens two'); eq([a.bp.hand, a.bp.ball, a.mats.C, a.mats.H, !!a.own.hand], [1, 1, 9, 14, false], '...their blueprints and atoms, for you to make');
-  eq([LFInventory.open(a, 2), a.mats.C], [[], 9], '...once');
-  eq(LFInventory.open(a, 4), ['battery', 'laser', 'mirror', 'bear'], 'two clearances at a time open all of theirs');
-  const b = bag({hand: 1, laser: 1}); eq([LFInventory.open(b, 2), b.mats.C], [['ball'], 4], 'a card you already had is not given again');
-  const roll = LFInventory.rollElements(600, bag({laser: 1, mirror: 1}), 1, LFInventory.rng('x')); ok(roll.Ag > 0 && roll.C > 0 && !roll.Li, 'elements: the atoms of cards you have, though their clearance is to come; none of those you don\'t');
+  const nine = {hand: 1, ball: 1, battery: 1, laser: 1, mirror: 1, bear: 1}, sort = a => [...a].sort();
+  const a = bag(nine); eq(LFInventory.open(a, 4), [], 'the first four clearances: nothing beyond training\'s nine cards');
+  const c = bag(); eq(sort(LFInventory.open(c, 1)), ['ball', 'battery', 'bear', 'hand', 'laser', 'mirror'], 'someone who trained when it gave three is given the other six'); eq([c.bp.hand, c.bp.bear, c.mats.C, c.mats.H, c.mats.Li, c.mats.Ag, !!c.own.hand], [1, 1, 16, 16, 1, 1, false], '...their blueprints and atoms, for them to make');
+  eq([LFInventory.open(c, 1), c.mats.C], [[], 16], '...once');
+  eq(sort(LFInventory.open(a, 6)), sort(LFLabs.byN(5).cards.concat(LFLabs.byN(6).cards).filter(k => all.includes(k))), 'two clearances at a time open all of theirs');
+  const b = bag({hand: 1, laser: 1}); eq([sort(LFInventory.open(b, 1)), b.mats.C], [['ball', 'battery', 'bear', 'mirror'], 10], 'a card you already had is not given again');
+  const roll = LFInventory.rollElements(600, bag({laser: 1, mirror: 1}), 1, LFInventory.rng('x')); ok(roll.Ag > 0 && roll.C > 0 && roll.Li > 0, 'elements: the atoms of training\'s nine cards, from the start');
   const foe = (rp, own) => { const s = new Set(); for (let i = 0; i < 400; i++) { const d = LFMatchmaking.makeOpponent({rp, own, recent: [], levels: {}, maxLv: 4, matches: 30}).deck; for (const k in d) if (d[k]) s.add(k); } return [...s].sort().join(); };
-  eq(foe(0, []), 'crawler', 'an opponent at Clearance 1 brings nothing you can\'t have'); eq(foe(350, []), 'ball,crawler,hand', '...at Clearance 2, its cards too'); eq(foe(0, ['bear']), 'bear,crawler', '...and any more that you have');
-  eq(foe(800, []), 'ball,battery,crawler,hand,laser,mirror', '...at Clearance 3, batteries with its lasers');
+  eq(foe(0, []), 'ball,battery,bear,crawler,hand,laser,mirror', 'an opponent at Clearance 1 brings training\'s cards and no others'); eq(foe(0, ['frog']), 'ball,battery,bear,crawler,frog,hand,laser,mirror', '...and any more that you have');
   ok(Array.from({length: 400}, () => LFMatchmaking.makeOpponent({rp: 800, own: [], recent: [], matches: 30}).deck).every(d => d.battery === d.laser), 'a laser never comes without a battery, nor a battery without a laser');
 }
 
@@ -208,8 +208,9 @@ ok(mid(50, 'block') > mid(0, 'block') && mid(50, 'block') < mid(100, 'block'), '
 ok(LFBotSkill.forPlayer(0, 'balanced', 0).block < lo.block, 'first ranked matches are gentler');
 ok(LFBotSkill.forPlayer(400, 'aggressive', 99).gap0 < LFBotSkill.forPlayer(400, 'defensive', 99).gap0, 'aggressive attacks more often');
 ok(LFBotSkill.forPlayer(400, 'chaotic', 99).odd > 0, 'chaotic plays odd moves');
-const tr = [1, 2, 3, 4].map(LFBotSkill.training);
-ok(tr.every((t, i) => !i || t.react0 < tr[i - 1].react0 && t.gap0 < tr[i - 1].gap0), 'training gets a little harder each game');
+const tr = [1, 2, 3].map(n => LFBotSkill.training(n)), ez = [0, 1, 2, 3, 9].map(k => LFBotSkill.training(3, k));
+ok(ez.slice(1, 4).every((t, i) => t.gap0 > ez[i].gap0 && t.react0 > ez[i].react0 && t.aimErr > ez[i].aimErr && t.laser < ez[i].laser) && ez[4].gap0 === ez[3].gap0, 'a training match goes a little easier after each loss in a row, up to three');
+ok(tr.every((t, i) => !i || t.react0 < tr[i - 1].react0 && t.gap0 <= tr[i - 1].gap0 && t.block > tr[i - 1].block && t.aimErr < tr[i - 1].aimErr), 'training gets a little harder each match');
 ok(!Object.keys(hi).some(k => /dmg|damage|hp|health|cool(?!$)|cd/i.test(k) && k !== 'ballCool'), 'no damage, health or cooldown knobs');
 
 setTimeout(() => { // ---------- the daily gift (js/core/daily.js) ----------

@@ -10,8 +10,8 @@ window.LF_CONFIG = (() => {
   const premium = 'Platinum Credits';   // what the premium currency is called on screen, everywhere (the code, the save and the App Store's ids say bucks)
   // ---------- lab clearances ----------
   // min: the Chemical X it opens at (and, once open, the floor you can't drop below). cards: what it opens: their blueprints and the
-  // atoms for a first one of each, the moment you reach it (LFInventory.open); anything you already have stays yours. Training teaches
-  // the first clearance's. elements: the atoms that turn up in rewards from then on (those of cards you have always do).
+  // atoms for a first one of each, the moment you reach it (LFInventory.open); anything you already have stays yours. Training hands
+  // over the first clearance's, all nine starter cards (the owner, 2026-12-20; until then 2 to 4 opened six of them). elements: the atoms that turn up in rewards from then on (those of cards you have always do).
   // art: the home picture ('home' is the current lab painting; later ones reuse it until they have their own, in the clearance's
   // colour if home.tint is on). arena: the battle floor (null: the standard white lab bench).
   // liquid: the colour of your Chemical X in it: the flask on Home (js/ui/ranktube.js), the clearances screen and what is poured.
@@ -19,13 +19,13 @@ window.LF_CONFIG = (() => {
   // card goes in `cards` once there is one; whoever has reached it by then gets it the next time they play. (The numbers from 6 up, and their names, are first guesses.)
   const labs = [
     {n: 1, name: 'Foundation', min: 0, tint: '#0fb2d8', glow: '#56e4f6', liquid: '#b02bff', art: 'home', arena: null,
-      cards: ['spear', 'wall', 'crawler'], elements: ['Na', 'Cl', 'Si', 'O', 'H', 'F']},
+      cards: ['spear', 'wall', 'crawler', 'hand', 'ball', 'battery', 'laser', 'mirror', 'bear'], elements: ['Na', 'Cl', 'Si', 'O', 'H', 'F', 'C', 'Li', 'Ag']},
     {n: 2, name: 'Chain Reaction', min: 300, tint: '#1fbf8f', glow: '#7af5c9', liquid: '#2fe36b', art: 'home', arena: null,
-      cards: ['hand', 'ball'], elements: ['C']},
+      cards: [], elements: []},
     {n: 3, name: 'Ricochet', min: 700, tint: '#5aa9ff', glow: '#a9d6ff', liquid: '#1fb6ff', art: 'home', arena: null,
-      cards: ['battery', 'laser', 'mirror'], elements: ['Li', 'Ag']},   // (together: a cannon fires off a battery, and its beam bounces off mirrors)
+      cards: [], elements: []},
     {n: 4, name: 'High Voltage', min: 1200, tint: '#f0b429', glow: '#ffe08a', liquid: '#ff9a1f', art: 'home', arena: null,
-      cards: ['bear'], elements: []},   // (its water is what sets a battery off)
+      cards: [], elements: []},
     {n: 5, name: 'Quantum', min: 1800, tint: '#a66bff', glow: '#d6b8ff', liquid: '#ff2f6d', art: 'home', arena: null,
       cards: ['frog', 'well'], elements: []},   // (the Croaker, 2026-12-18: its PVA is carbon, hydrogen and oxygen, all opened already; the Gravity 8 Ball: a singularity in a ball of polystyrene, C8H8)
     {n: 6, name: 'Volatile', min: 2500, tint: '#9fc21a', glow: '#dcff7a', liquid: '#c4f51a', art: 'home', arena: null,
@@ -324,14 +324,16 @@ window.LF_CONFIG = (() => {
   };
   const personalityOdds = {aggressive: 1, defensive: 1, balanced: 1.3, combo: 0.8, chaotic: 0.7};
 
-  // the bot in training's two games (1, 2), then in the practice match after a later card's lesson (3: the Rubber Hand's, 4: the
-  // Laser's). firstMove: seconds before it starts.
+  // the bot in training's three matches (1 to 3), and in the practice match after a lesson played from the Lab (4). Both sides start at full
+  // health, so these are real matches (the owner, 2026-12-20: "it was too easy"): 1 throws and blocks now and then, 2 hides behind walls, 3 has
+  // every card and uses them. firstMove: seconds before it starts. ease: what each loss in a row takes off it (up to three), so nobody is stuck.
   //                       react0 react1 pen  block wallE aimE lane guard walls gap0 gap1 think fumb hunt mirr crawl hand ball bCool laser curve combo keep odd
   const training = {
-    1: Object.assign(sk([1.7, 2.4, 2.3, 0.05, 44, 70, 0, 0, 0, 5.8, 7.6, 0.8, 0.28, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), {firstMove: 3.2}),
-    2: Object.assign(sk([1.5, 2.1, 2.1, 0.08, 40, 60, 0.1, 0.35, 3, 5.2, 7.0, 0.7, 0.24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), {firstMove: 2.8}),   // loves walls: your crawlers eat them
-    3: Object.assign(sk([1.3, 1.9, 1.95, 0.1, 36, 52, 0.2, 0.1, 1, 4.6, 6.4, 0.65, 0.2, 0.05, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), {firstMove: 2.6}),
-    4: Object.assign(sk([1.2, 1.7, 1.85, 0.12, 32, 46, 0.25, 0.3, 3, 4.4, 6.0, 0.6, 0.18, 0.05, 0.05, 0, 0, 0, 0, 0.3, 0, 0, 0, 0]), {firstMove: 2.4})   // fires lasers, for your mirrors; walls for your lasers
+    1: Object.assign(sk([1.5, 2.1, 1.9, 0.12, 34, 60, 0.2, 0.15, 1, 4.6, 6.2, 0.55, 0.14, 0, 0, 0, 0.04, 0, 0, 0, 0, 0, 0, 0]), {firstMove: 1.8}),
+    2: Object.assign(sk([1.2, 1.8, 1.7, 0.22, 26, 50, 0.3, 0.6, 4, 4.2, 5.6, 0.45, 0.12, 0.1, 0, 0.1, 0.04, 0.06, 0.1, 0, 0, 0, 0, 0]), {firstMove: 1.6}),   // loves walls: your crawlers eat them, your bombs bounce round them
+    3: Object.assign(sk([1.1, 1.6, 1.65, 0.24, 26, 46, 0.35, 0.3, 2, 4.2, 5.6, 0.42, 0.1, 0.15, 0.2, 0.12, 0.05, 0.06, 0.12, 0.1, 0.04, 0.1, 0.2, 0]), {firstMove: 1.4}),
+    4: Object.assign(sk([1.2, 1.8, 1.7, 0.22, 26, 46, 0.35, 0.3, 2, 4.2, 5.6, 0.45, 0.12, 0.12, 0.15, 0.1, 0.05, 0.08, 0.2, 0.2, 0, 0, 0, 0]), {firstMove: 1.6}),
+    ease: {gap: 1.2, react: 1.15, aimErr: 1.25, block: 0.75, guard: 0.8, laser: 0.7, ball: 0.7, crawl: 0.7}
   };
 
   // ---------- opponents' names and everyone's profile icons ----------
