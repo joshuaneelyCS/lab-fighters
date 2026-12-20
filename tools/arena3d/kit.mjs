@@ -8,6 +8,7 @@
 //   st.pose({zoom, up, x, y, case: {...}})   the camera and the case for this frame; then st.at('mouth' | 'top' | 'foot' | 'mid') is where that is on screen
 //   st.put(front, name, x, y, w, h, o)       a light over (front) or behind the case: CSS px, o: {a, c: [r, g, b] 0-1, rot, add, hot}
 //   st.draw({lit, seams, open, inside, color})     paints it; st.rest() lets the screen's memory go between openings; st.close() ends it
+import { picsStay } from './lost.mjs';
 import { WebGLRenderer, SRGBColorSpace, NeutralToneMapping, NoToneMapping, PMREMGenerator, Scene, Mesh, BoxGeometry, SphereGeometry, MeshBasicMaterial, MeshStandardMaterial, BackSide, Color, PerspectiveCamera, PlaneGeometry,
   ShaderMaterial, Texture, CanvasTexture, LinearFilter, LinearMipmapLinearFilter, InstancedBufferGeometry, InstancedBufferAttribute, BufferAttribute, DynamicDrawUsage, CustomBlending, AddEquation, OneFactor, OneMinusSrcAlphaFactor, Vector2, Vector3, Vector4,
   DirectionalLight, PointLight, Group, OrthographicCamera } from 'three';
@@ -70,7 +71,7 @@ export function kitStage({ b64 }) {
   return async function open(o) {
     const R = new WebGLRenderer({ canvas: o.canvas, alpha: false, antialias: true, stencil: false, powerPreference: 'high-performance' });
     R.outputColorSpace = SRGBColorSpace; R.toneMapping = NeutralToneMapping; R.toneMappingExposure = 1; R.autoClear = false; R.setClearColor(0x03061a, 1);
-    const M = o.models, env = surroundings(R), map = sheet(), view = { value: new Vector2(1, 1) }, flat = new OrthographicCamera(-1, 1, 1, -1, -1, 1), loader = new GLTFLoader();
+    const M = o.models, env = surroundings(R), map = sheet(), view = { value: new Vector2(1, 1) }, flat = new OrthographicCamera(-1, 1, 1, -1, -1, 1), loader = picsStay(new GLTFLoader());
     const cam = new PerspectiveCamera(CAM.fov, 1, 1, 60); cam.position.fromArray(CAM.at); cam.lookAt(new Vector3().fromArray(CAM.to));
     // the room: its two pictures mixed in one pass
     const tex = i => { const t = new Texture(i); t.generateMipmaps = false; t.minFilter = t.magFilter = LinearFilter; t.needsUpdate = true; return t; };   // (kept as they are: the shader hands their colours straight on)

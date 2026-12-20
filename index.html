@@ -18,6 +18,7 @@
    LAYOUT one screen on every device: bot plate, arena filling the middle, your plate with three cooldown slots */
 :root{color-scheme:light;--bg:#eef2f3;--ink:#1c2a31;--dim:#5d6e76;--edge:#d0dade;--you:#f2640f;--bot:#7a4cf0;--spear:#4f7db3;--wall:#a8844f;--crawler:#2a9d5c;--hand:#e8870c;--ball:#e2245a;--laser:#0aa6cf;--mirror:#6d8297;--bear:#1f8ef0}
 *{box-sizing:border-box;min-width:0}
+html.again *{outline:1px solid transparent!important}   /* (gpuPage: the whole page painted again) */
 html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hidden;overscroll-behavior:none}
 body{font:500 15px/1.3 var(--text);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
 #app{height:100%;max-width:560px;margin:0 auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:6px;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
@@ -898,10 +899,10 @@ window.LFIntro = (() => {
 // then the game's pictures are decoded. It starts once the intro is over (what loaded behind it counts) and takes at least 1.5 s to fill, so the
 // poster is seen; under test automation it gets out of the way at once.
 window.LOAD = (() => {
-  const slow = !navigator.webdriver || /[?&]boot\b/.test(location.search), MIN = slow ? 1500 : 0, late = ms => LFIntro.done.then(() => new Promise(r => setTimeout(r, ms)));
+  const slow = !navigator.webdriver || /[?&]boot\b/.test(location.search), HASTE = slow ? 1500 : 0, late = ms => LFIntro.done.then(() => new Promise(r => setTimeout(r, ms)));
   let t0 = 0; LFIntro.done.then(() => { t0 = performance.now(); });   // 0: the intro is still on
   const el = document.getElementById('boot'), fill = document.getElementById('btFill');
-  let want = 0.02, shown = 0, done = false, gone = false, off;
+  let want = 0.02, shown = 0, done = false, gone = false, off, MIN = HASTE;
   const holds = [], over = new Promise(r => { off = r; });   // what the screen waits for once loaded (the title, sprayed on); over: it has gone
   const end = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => { el.remove(); off(); }, 500); };
   function frame(now) {
@@ -918,6 +919,11 @@ window.LOAD = (() => {
     over,
     mark(v) { want = Math.max(want, v); },
     hold(p) { holds.push(Promise.race([p, late(6000)])); },   // never held past 6 s
+    wait(p, ms) {                 // the first start on a phone: the newest game is on its way (p; js/app/native.js). The bar takes its time, and goes on when it's here, or after ms. Resolves whether it came in time
+      MIN = Math.max(HASTE, ms);
+      const r = Promise.race([p.then(() => !gone, () => false), new Promise(no => setTimeout(() => no(false), ms))]);
+      holds.push(r); r.then(() => { MIN = HASTE; }); return r;
+    },
     pic() { const p = document.getElementById('btPic'); document.getElementById('btBlur').src = p.src; },
     ready(pics) {                 // the game is running: decode its pictures, then fill the rest of the bar
       if (!slow) { gone = true; el.remove(); off(); return; }
@@ -1533,7 +1539,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=52"></script>
-<script src="js/balance.js?v=15"></script>
+<script src="js/balance.js?v=16"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=2"></script>
@@ -1555,9 +1561,9 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/botskill.js?v=3"></script>
 <script src="js/core/matchmaking.js?v=14"></script>
 <script src="js/core/store.js?v=3"></script>
-<script src="js/net/online.js?v=18"></script>
+<script src="js/net/online.js?v=19"></script>
 <script src="js/core/friends.js?v=2"></script>
-<script src="js/core/gifts.js?v=3"></script>
+<script src="js/core/gifts.js?v=4"></script>
 <script src="js/net/account.js?v=2"></script>
 <script src="js/net/balance.js?v=4"></script>
 <script src="js/plays.js?v=7"></script>
@@ -1569,7 +1575,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/dances.js?v=3"></script>
 <script src="js/moves.js?v=12"></script>
 <script src="js/bot-skin.js?v=1"></script>
-<script src="js/avatar.js?v=20"></script>
+<script src="js/avatar.js?v=21"></script>
 <script src="js/present-cards.js?v=6"></script>
 <script src="js/present.js?v=20"></script>
 <script src="js/cine-room.js?v=1"></script>
@@ -1590,15 +1596,15 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/passfill.js?v=1"></script>
 <script src="js/ui/exhibits.js?v=8"></script>
 <script src="js/ui/gift.js?v=5"></script>
-<script src="js/ui/tube.js?v=6"></script>
-<script src="js/ui/launch.js?v=8"></script>
+<script src="js/ui/tube.js?v=7"></script>
+<script src="js/ui/launch.js?v=9"></script>
 <script src="js/ui/match.js?v=18"></script>
 <script src="js/ui/results.js?v=23"></script>
 <script src="js/ui/daily.js?v=9"></script>
 <script src="js/ui/shop.js?v=20"></script>
 <script src="js/ui/sandbox.js?v=8"></script>
 <script src="js/ui/social.js?v=9"></script>
-<script src="js/ui/send.js?v=4"></script>
+<script src="js/ui/send.js?v=5"></script>
 <script src="js/ui/talk.js?v=1"></script>
 <script src="js/ui/profile.js?v=20"></script>
 <script src="js/ui/account.js?v=4"></script>
@@ -1738,6 +1744,9 @@ const gauss = () => Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(6.2832 * 
 const DEG = Math.PI / 180;
 const stat = (card, lv) => CARDS[card].lv[clamp(lv | 0, 1, MAXLV) - 1];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Pixels a point for a canvas w × h points: the screen's own sharpness, up to `most`, and never more than px pixels in all. An iPad's
+// screen is three to five times an iPhone's: drawn as finely, its pictures took more of the graphics chip's memory than iOS lets a page keep.
+const sharp = (most, px, w = innerWidth, h = innerHeight) => Math.min(window.devicePixelRatio || 1, most, Math.sqrt(px / Math.max(1, w * h)));
 
 let H = 640, S = 1, dpr = 1, floor = null, G = null, manual = false, botOn = true, paused = false, drawing = null;
 let SB = null;                                          // the Sandbox's settings ({bot, cd, sk}: sandbox()) while its board is kept, in it or away on another tab; null once another battle takes the arena
@@ -1818,7 +1827,7 @@ function loadOb(o) {             // only known steps and sane counts, so a damag
 }
 // a live duel: the host's phone runs the game; the guest's phone sends what it draws and shows what the host sends back
 const net = {state: 'none', mode: null, room: null, user: null, up: false, me: null, others: [], names: {}, role: null, lag: 0.15, vs: null, foe: 'Lab Bot', asked: null, askN: 0, no: null, declined: {}, note: '',
-  r: 0, ack: 0, cseq: 0, out: [], evs: [], eseq: 0, seen: 0, foeInk: [], again: -1, since: 0, lastHost: 0, lastSend: 0, goneAt: 0, foeWait: false, waitAt: 0, score: {w: 0, l: 0}, dirty: false, sure: 0, inv: null, arOut: null, arIn: null, home: true, foeSk: null, foeLf: null, up2: 0};   // foeSk: the colour of their robot in a duel with a friend (a ranked match has it in RK.opp). home: this duel is in your arena (and they're on Aux); away, it's in theirs (and you are)
+  r: 0, ack: 0, cseq: 0, out: [], was: [], nos: [], noAt: 0, evs: [], eseq: 0, seen: 0, foeInk: [], again: -1, since: 0, lastHost: 0, lastSend: 0, goneAt: 0, foeWait: false, waitAt: 0, score: {w: 0, l: 0}, dirty: false, sure: 0, inv: null, arOut: null, arIn: null, home: true, foeSk: null, foeLf: null, up2: 0};   // foeSk: the colour of their robot in a duel with a friend (a ranked match has it in RK.opp). home: this duel is in your arena (and they're on Aux); away, it's in theirs (and you are)
 const DU = {vs: null, r: 0, t: 0, seen: false, over: false, gone: null, mode: null, vic: null};   // vs: the versus on screen, for round r, since t; seen: watched; over: the film or the results are up; gone: what to say if they leave then
 const pals = () => net.mode === 'link' || net.mode === 'friend';
 try {
@@ -3949,12 +3958,18 @@ function mycTick(dt) {              // on the host: one step of it all
     LFMyc.wetDisc(g, q.x, q.y, q.r + 4);
     for (const [dx, dy] of [[0, 0], [q.r, 0], [-q.r, 0], [0, q.r], [0, -q.r]]) { const m = LFMyc.mindAt(g, q.x + dx, q.y + dy); if (m) { const o = fungusIn(m, q.x, q.y); if (o) o.wet = true; } }
   }
+  // the other side's water bears feed it (the owner, 2026-12-20): the water soaks in where they walk, and it grows faster for a while after
+  if (K.soakOn) for (const b of G.bears) if (b.st !== 'gone' && !aloft(b)) {
+    const i = LFMyc.mindAt(g, b.x, b.y), o = i ? fungusIn(i, b.x, b.y) : null; if (!o || o.own === b.own) continue;
+    if (!(o.soak > 0)) log('soak', {own: o.own, id: o.id, bear: b.id});
+    o.soak = K.soak;
+  }
   // it creeps out
   const P = new Map();
   for (const m of G.fungi) if (m.st !== 'gone' && !m.flame) {   // (on fire, it puts out nothing. A colony goes as fast as the fastest of its mushrooms: one fed, or one that stands in water, is enough)
-    const v = fungusPace(m) * (0.6 + 0.4 * clamp(m.t / Math.max(0.01, K.young), 0, 1)) * (m.fed > 0 ? K.feedK : 1) * (m.wet ? K.wetK : 1), p = P.get(colOf(m));
+    const v = fungusPace(m) * (0.6 + 0.4 * clamp(m.t / Math.max(0.01, K.young), 0, 1)) * (m.fed > 0 ? K.feedK : 1) * (m.wet ? K.wetK : 1) * (m.soak > 0 ? K.soakK : 1), p = P.get(colOf(m));
     if (!p || v > p.v) P.set(colOf(m), {own: ownI(m.own), v, reach: fungusReach()});
-    m.fed = Math.max(0, m.fed - dt); LFMyc.seed(g, ownI(m.own), colOf(m), m.x, m.y, 10);
+    m.fed = Math.max(0, m.fed - dt); m.soak = Math.max(0, (m.soak || 0) - dt); LFMyc.seed(g, ownI(m.own), colOf(m), m.x, m.y, 10);
   }
   LFMyc.step(g, dt, P);
   // the other side's crawlers eat their way through it
@@ -4117,7 +4132,7 @@ function myc3d() {                 // what the 3D arena needs of it this frame (
   for (const m of G.fungi) if (m.st !== 'gone') { const L = fungusLook(m); vs.push({x: L.x, y: L.y - 1, s: 3 + L.S * 0.13, z: 5, k: clamp((G.t - m.born) / 0.7, 0, 1), own: ownI(m.own), seed: m.seed}); }   // cotton round its own foot
   for (const [k, o] of things()) { const q = VINEFOOT[k]; if (!q || o.held != null) continue; const v = vinesOn(o, net.role === 'guest' ? LFMyc.at(g, o.x, o.y) === foeI(o.own) : o.rotT != null && G.t - o.rotT < 0.3, dt); if (v > 0.01) vs.push({x: o.x, y: o.y, s: q[0], z: q[1], k: v, own: foeI(o.own), seed: (o.id * 1.9) % 6.28}); }
   return {key: G.mycKey || (G.mycKey = {}), W: C.W, H, own: g.own, mind: net.role === 'guest' ? null : g.mind, rev: g.rev, vines: vs,
-    caps: G.fungi.filter(m => m.st !== 'gone').map(m => ({id: m.id, col: colOf(m), own: ownI(m.own), x: m.x, y: m.y, size: m.look || 0, fed: m.fed > 0 ? 1 : 0, seed: m.seed}))};
+    caps: G.fungi.filter(m => m.st !== 'gone').map(m => ({id: m.id, col: colOf(m), own: ownI(m.own), x: m.x, y: m.y, size: m.look || 0, fed: m.fed > 0 || m.soak > 0 ? 1 : 0, seed: m.seed}))};
 }
 const MYC2 = {cv: null, rev: null, g: null};
 function drawMyc() {               // in 2D: a soft pink growth over the floor, cream at its edge
@@ -4144,7 +4159,7 @@ function drawFungus(m) {           // the 2D arena's mushroom
 // ---------- the Tree Wall (the owner, 2026-12-18): an investment. A Silica Wall protects at once; a tree is planted as a thin sapling with less health than one, and rewards whoever
 // keeps it alive: its trunks thicken, its health rises, and it spreads outward until it covers more of the arena than any wall. Mature, it heals all the time.
 // It stands in its side's walls (el: 'tree'), so stars, bombs, beams, bears, croakers and crawlers meet it as they meet a wall. What is its own:
-//   water  (a puddle touching it, or a water bear on it, anyone's) makes it grow and heal faster, and puts it out sooner
+//   water  (a puddle touching it, or a water bear on it, anyone's) makes it grow and heal faster, and puts it out sooner. The other side's bear feeds it most, and for a while after
 //   fire   (the other side's bomb hitting it, any bomb going off on it or near it, a laser's beam: treeFire) burns it, and while it burns it neither grows nor heals
 //   acid   lying on it takes its health faster than it can heal. Unlike rock, it doesn't melt at once
 //   a crawler climbs it and eats its way along it; the more there is of it, the longer that takes. Killed before it is done, what it ate grows back (w.eaten), at any age
@@ -4158,7 +4173,8 @@ const treeBar = w => clamp(w.hp / hpAt('tree', w.lv), 0, 1);   // its health bar
 const treeWide = g => C.W * lerp(CARDS.tree.w0, Math.max(CARDS.tree.w0, CARDS.tree.w1), g);
 const treeTall = w => lerp(17, 50, 1 - (1 - w.grow) ** 1.35) * clamp(w.age / 0.5, 0, 1);   // how high it stands (arena units)
 const onTree = (w, x, y, r) => x > w.x1 - r && x < w.x2 + r && Math.abs(y - w.y) < C.wallT / 2 + 2 + r;
-const treeWet = w => G.puds.some(q => onTree(w, q.x, q.y, q.r * 0.8)) || G.bears.some(b => b.st !== 'gone' && !aloft(b) && onTree(w, b.x, b.y, CARDS.bear.size * 2.4));   // (a bear standing right beside it waters it too)
+const bearAt = (w, b) => b.st !== 'gone' && !aloft(b) && onTree(w, b.x, b.y, CARDS.bear.size * 2.4);
+const treeWet = w => G.puds.some(q => onTree(w, q.x, q.y, q.r * 0.8)) || G.bears.some(b => bearAt(w, b));   // (a bear standing right beside it waters it too)
 const treeAcid = w => G.acids.find(a => acidLive(a) && a.spare !== w.id && touches(a, w));
 const treeFeeds = w => G.crawlers.some(c => c.wid === w.id && c.st === 'feed');   // a crawler is eating it
 function treeSpot(f, x, y) {       // where a zigzag at (x, y) plants its sapling
@@ -4203,7 +4219,8 @@ function treeFire(w, own, by) {    // set alight, or the fire fed: by a bomb, a 
   log('ignite', {own: w.own, id: w.id, by}); netEv('Ti', w.own, r1((w.x1 + w.x2) / 2), r1(w.y)); fxIgnite(w);
 }
 function treeStep(f, w, dt, live) {
-  const K = CARDS.tree, water = w.wet = treeWet(w), sour = treeAcid(w), eaten = treeFeeds(w);
+  const K = CARDS.tree; w.soak = K.soakOn && G.bears.some(b => b.own !== w.own && bearAt(w, b)) ? K.soak : Math.max(0, (w.soak || 0) - dt);   // the other side's water bear: what it left soaks in, and goes on feeding it for a while (the owner, 2026-12-20)
+  const water = w.wet = treeWet(w) || w.soak > 0, sour = treeAcid(w), eaten = treeFeeds(w);
   w.sour = !!sour; treeFx(w, dt);
   if (net.role === 'guest') {      // the host's word on it, eased into; its fire burns on here between words
     if (w.to) { const k = 1 - Math.exp(-dt * 12); w.x1 += (w.to[0] - w.x1) * k; w.x2 += (w.to[1] - w.x2) * k; w.y += (w.to[3] - w.y) * k; w.grow += (w.to[2] - w.grow) * k; if (w.to[2] - w.grow < 0.002) w.grow = w.to[2]; }
@@ -4219,7 +4236,7 @@ function treeStep(f, w, dt, live) {
   }
   if (sour && treeHurt(f, w, K.acid * w.max * dt, 'acid', sour.own, 0)) return;
   if (w.fire > 0 || eaten) return;   // burning, or being eaten: no growing, no healing
-  const young = w.grow < 1; w.grow = Math.min(1, w.grow + dt / K.grow * (water ? K.wetK : 1));
+  const young = w.grow < 1; w.grow = Math.min(1, w.grow + dt / K.grow * (water ? K.wetK : 1) * (w.soak > 0 ? K.soakK : 1));
   const mx = treeMax(w); if (mx >= w.max) w.hp += mx - w.max; else w.hp *= mx / w.max; w.max = mx;   // the health it puts on as it grows
   treeSpread(w, dt);
   if (young && w.grow >= 1) { log('grown', {own: w.own, id: w.id, hp: Math.ceil(w.hp), w: Math.round(w.x2 - w.x1)}); netEv('Tm', w.own, r1((w.x1 + w.x2) / 2), r1(w.y)); fxTreeGrown(w); }
@@ -6409,7 +6426,7 @@ function countArt() {              // the four words, painted to fit the arena (
   const box = $('count'), aw = box ? box.clientWidth : 0, font = !!(window.LFSpray && LFSpray.has());
   if (!aw || !window.LFSpray) return null;
   if (COUNT.art && COUNT.w === aw && COUNT.font === font) return COUNT.art;
-  const px = Math.min(3, window.devicePixelRatio || 1) * 1.15, splatPx = Math.min(2, window.devicePixelRatio || 1), art = {};   // (a little sharper than the screen: it lands a touch over its size. Its splatter at 2x: soft paint, and on a 3x iPhone the four words' splatters were ~40 MB just as a match starts)
+  const px = Math.min(3, window.devicePixelRatio || 1, 1320 / aw) * 1.15, splatPx = Math.min(2, window.devicePixelRatio || 1, 900 / aw), art = {};   // (a little sharper than the screen: it lands a touch over its size. Its splatter at 2x: soft paint, and on a 3x iPhone the four words' splatters were ~40 MB just as a match starts)
   for (const [n, t, size] of [[3, '3', 0.72], [2, '2', 0.72], [1, '1', 0.72], [0, 'Fight!', 0.36]]) {
     let c = LFSpray.paint(t, {size: aw * size, px, splatPx, apart: true, seed: 7 + n * 13});
     if (c.tw > aw * 0.92) { const a = c; c = LFSpray.paint(t, {size: aw * size * aw * 0.92 / a.tw, px, splatPx, apart: true, seed: 7 + n * 13}); for (const q of [a, a.splat]) q.width = q.height = 1; }   // as big as fits (the first try's pixels let go)
@@ -7014,7 +7031,7 @@ function pres(patch) { try { if (net.room) net.room.presence(patch).catch(() => 
 // again from one heard already; leaving the duel takes it out. An older app doesn't look at it, so no PROTO bump.
 function sayOut(id) { net.sayN = (net.sayN || 0) + 1; pres({say: [net.sayN, id]}); }
 function sayIn(v) { if (!Array.isArray(v) || v[0] === net.sayIn) return; net.sayIn = v[0]; LFUI.talk.hear(v[1]); }
-function lobbyPres() { pres({lf: {v: 1, st: net.role ? 'duel' : 'bot', ask: net.role ? net.vs : net.asked, n: net.askN, vs: net.vs, again: net.again, no: net.no, name: net.mode === 'link' ? myName : null, ar: net.arIn, ba: net.baIn || null, rk: LFSave.pro ? LFProgress.pro.rp : 0, lv: myLevel(), sk: LFSave.pro ? LFProgress.pro.skin : null, up: net.up2, lk: pals() ? duelLook() : null}}); }   // sk: your robot's colour; up, lk: the show round a duel with a friend (DU)
+function lobbyPres() { pres({lf: {v: 1, gv: GAMEV, st: net.role ? 'duel' : 'bot', ask: net.role ? net.vs : net.asked, n: net.askN, vs: net.vs, again: net.again, no: net.no, name: net.mode === 'link' ? myName : null, ar: net.arIn, ba: net.baIn || null, rk: LFSave.pro ? LFProgress.pro.rp : 0, lv: myLevel(), sk: LFSave.pro ? LFProgress.pro.skin : null, up: net.up2, lk: pals() ? duelLook() : null}}); }   // sk: your robot's colour; up, lk: the show round a duel with a friend (DU)
 // Home and away: a battle against someone else is fought in the arena of whoever has the most Chemical X (pro.rp), and the other one is on Aux
 // (their song plays: auxNew). Rank level, the higher level; that level too, the host. Both phones work it out from the two ranks
 // in their presence (lf.rk, lf.lv), so they agree whichever of them hosts; with an older phone that says no rank it's the host's,
@@ -7117,7 +7134,7 @@ function netCast(card, f, x, y) {  // the guest's cast: shown at once, sent unti
   else if (card === 'tree') { const q = treeSpot(f, x, y); fxTree(q.x, q.y, 'p'); }
   else if (card === 'puffs') { x = clamp(x, 18, C.W - 18); y = clamp(y, lo + 18, hi - 12); fxBag(x, y, 'p'); }
   net.out.push([++net.cseq, KINDS.indexOf(card), 0, r1(x), r1(y)]);
-  if (net.out.length > 10) net.out.shift();
+  if (net.out.length > 40) net.out.shift();
   net.dirty = true;
   log(card === 'spear' || card === 'ball' ? 'stage' : card, {own: 'p', net: net.cseq, x: r1(x), y: r1(y)});
   return true;
@@ -7129,7 +7146,7 @@ function netThrow(ux, uy, d = newestStar(G.p), cv = null) {   // the guest's fli
   d.mine = true; d.ex = -d.vx * net.lag; d.ey = -d.vy * net.lag; d.gone = G.t; d.wk = 0;   // the host will have it this much behind (net.lag, as the last ones were): it leaves that much gentler, so there's nothing to catch later
   fxShot(d.x, d.y, 'p', ux, uy, d.el, d);
   net.out.push([++net.cseq, 0, 1, Math.round(ux * 1000), Math.round(uy * 1000), r1(d.x), r1(d.y)].concat(d.cv ? [d.cv.h.map(v => Math.round((v - d.cv.h[0]) * 1000)), Math.round(d.cv.len / H * 1000)] : []));
-  if (net.out.length > 10) net.out.shift();
+  if (net.out.length > 40) net.out.shift();
   net.dirty = true;
   log('spear', {own: 'p', net: net.cseq, ux: r3(ux), uy: r3(uy)});
   return true;
@@ -7137,14 +7154,14 @@ function netThrow(ux, uy, d = newestStar(G.p), cv = null) {   // the guest's fli
 function netTurn(m) {              // the guest turned one of its mirrors: it stays turned here; the host turns the same one (their up is your down, so the other way)
   m.lt = G.t; m.cn = net.cseq + 1;
   net.out.push([++net.cseq, KINDS.indexOf('mirror'), 2, Math.round((m.a || 0) * 1000), r1(m.x), r1(m.y)]);
-  if (net.out.length > 10) net.out.shift();
+  if (net.out.length > 40) net.out.shift();
   net.dirty = true;
 }
 function netAim(ux, uy, c) {      // the guest's aim: its cannon starts charging here at once; the host aims the same one for real
   if (!c || c.st !== 'idle' || G.phase !== 'play') return false;
   c.st = 'charge'; c.staged = false; c.ux = ux; c.uy = uy; c.t = 0; c.lt = G.t; c.cn = net.cseq + 1; laserSnd(); throwAct('p', 'send', ux, uy, 'laser');
   net.out.push([++net.cseq, KINDS.indexOf('laser'), 1, Math.round(ux * 1000), Math.round(uy * 1000), r1(c.x), r1(c.y)]);
-  if (net.out.length > 10) net.out.shift();
+  if (net.out.length > 40) net.out.shift();
   net.dirty = true;
   log('aim', {own: 'p', net: net.cseq, ux: r3(ux), uy: r3(uy)});
   return true;
@@ -7153,7 +7170,7 @@ function netSend(ux, uy, b) {     // the guest's swipe from its water bear: it s
   if (!b || b.st !== 'idle' || G.phase !== 'play') return false;
   b.st = 'walk'; b.staged = false; b.ux = ux; b.uy = uy; b.t = 0; b.lt = G.t; b.cn = net.cseq + 1; sfx('bear-send'); throwAct('p', 'send', ux, uy, 'bear');
   net.out.push([++net.cseq, KINDS.indexOf('bear'), 1, Math.round(ux * 1000), Math.round(uy * 1000), r1(b.x), r1(b.y)]);
-  if (net.out.length > 10) net.out.shift();
+  if (net.out.length > 40) net.out.shift();
   net.dirty = true;
   log('send', {own: 'p', net: net.cseq, ux: r3(ux), uy: r3(uy)});
   return true;
@@ -7163,7 +7180,7 @@ function netLick(ux, uy, o) {     // the guest's swipe from its croaker: its ton
   if (!o || o.st !== 'idle' || !L || G.phase !== 'play') return false;
   o.st = 'lick'; o.staged = false; o.ux = ux / L; o.uy = uy / L; o.t = 0; o.len = 0; o.lt = G.t; o.cn = net.cseq + 1; fxLick(o); throwAct('p', 'send', o.ux, o.uy, 'frog');
   net.out.push([++net.cseq, KINDS.indexOf('frog'), 1, Math.round(o.ux * 1000), Math.round(o.uy * 1000), r1(o.x), r1(o.y)]);
-  if (net.out.length > 10) net.out.shift();
+  if (net.out.length > 40) net.out.shift();
   net.dirty = true;
   log('lick', {own: 'p', net: net.cseq, ux: r3(o.ux), uy: r3(o.uy)});
   return true;
@@ -7173,7 +7190,7 @@ function netRoll(ux, uy, D, w) {  // the guest's flick of its 8 Ball: it rolls h
   const v = rollV(clamp(D, 0, H));
   w.st = 'roll'; w.kn = false; w.tx = null; w.staged = false; w.vx = ux * v; w.vy = uy * v; w.D = D; w.clump = true; w.lt = G.t; w.cn = net.cseq + 1; fxRoll(w, 'p');
   net.out.push([++net.cseq, KINDS.indexOf('well'), 1, Math.round(ux * 1000), Math.round(uy * 1000), r1(w.x), r1(w.y), Math.round(D / H * 1000)]);
-  if (net.out.length > 10) net.out.shift();
+  if (net.out.length > 40) net.out.shift();
   net.dirty = true;
   log('roll', {own: 'p', net: net.cseq, ux: r3(ux), uy: r3(uy), dist: r1(D)});
   return true;
@@ -7183,7 +7200,7 @@ function netPuff(m, o) {          // the guest's shot from its bag: it charges h
   if (o.next) o.then = m; else { o.next = m; o.then = null; o.chg = 0; o.sent = true; o.ux = m.ux; o.uy = m.uy; fxPuffCharge(o, m.ux, m.uy); }
   o.cn = net.cseq + 1;
   net.out.push([++net.cseq, KINDS.indexOf('puffs'), 1, Math.round(m.ux * 1000), Math.round(m.uy * 1000), r1(o.x), r1(o.y), Math.round(m.D / H * 1000)]);
-  if (net.out.length > 10) net.out.shift();
+  if (net.out.length > 40) net.out.shift();
   net.dirty = true;
   log('puffcharge', {own: 'p', net: net.cseq, x: r1(m.x), y: r1(m.y)});
   return true;
@@ -7193,7 +7210,7 @@ function netCrawl(ux, uy, c) {    // the guest's swipe from its crawler: it sets
   if (!c || c.st !== 'idle' || !u || G.phase !== 'play') return false;
   c.st = 'crawl'; c.staged = false; c.ux = u.x; c.uy = u.y; c.t = 0; c.lt = G.t; c.cn = net.cseq + 1; sfx('crawl'); throwAct('p', 'send', u.x, u.y, 'crawler');
   net.out.push([++net.cseq, KINDS.indexOf('crawler'), 1, Math.round(u.x * 1000), Math.round(u.y * 1000), r1(c.x), r1(c.y)]);
-  if (net.out.length > 10) net.out.shift();
+  if (net.out.length > 40) net.out.shift();
   net.dirty = true;
   log('go', {own: 'p', net: net.cseq, ux: r3(u.x), uy: r3(u.y)});
   return true;
@@ -7214,12 +7231,13 @@ function unpackInk(ink, Hs) {
   }
   return out;
 }
-function trim(g) {                // a presence holds 4 KiB in all
-  const size = () => JSON.stringify(g).length;
-  if (size() > 3500 && g.ev) g.ev = g.ev.slice(-6);
-  if (size() > 3500 && g.my) g.my = g.my.slice(0, 6);   // (the rest of its rows come round again)
-  if (size() > 3500) g.ink = [];
-  while (size() > 3500 && g.sh && (g.sh.length || g.wl.length)) (g.sh.length > g.wl.length ? g.sh : g.wl).shift();
+function trim(g) {                // the server carries 8 KiB a message, and beside the duel there is who we are, and an arena or the balance while a round gets ready. What is only to look at goes first; a star or a wall only if all else has (the other phone would see it vanish)
+  const R = net.room, me = R && R.peers ? R.peers().find(p => p.sameTab) : null, rest = me && me.presence ? Object.assign({}, me.presence) : {}; delete rest.g;
+  const most = Math.max(3000, 7600 - JSON.stringify(rest).length), size = () => JSON.stringify(g).length;
+  if (size() > most) g.ink = [];
+  if (size() > most && g.my) g.my = g.my.slice(0, 6);   // (the rest of its rows come round again)
+  if (size() > most && g.ev) g.ev = g.ev.slice(-6);
+  while (size() > most && g.sh && (g.sh.length || g.wl.length)) (g.sh.length > g.wl.length ? g.sh : g.wl).shift();
   return g;
 }
 const tlOut = o => o.tl == null ? 0 : (o.tp ? -1 : 1) * Math.max(0.1, Math.round(o.tl * 10) / 10);   // a duel: the time a thing has left (lifeStep): below 0 waiting to be sent, 0: no clock
@@ -7246,14 +7264,14 @@ function sendSnap() {             // host: the whole duel, as it is now
     fg: G.frogs.filter(o => o.st !== 'gone').map(o => [o.id, o.own === 'p' ? 0 : 1, r1(o.x), r1(o.y), FST.indexOf(o.st), Math.round(o.ux * 1000), Math.round(o.uy * 1000), Math.round(o.t * 100) / 100, r1(o.len), share(o), o.meals, o.prey ? PREY.indexOf(o.prey.kind) : -1, o.prey && o.prey.el === 'ball' ? 1 : 0, o.at ? r1(o.at.x) : 0, o.at ? r1(o.at.y) : 0, o.at ? STUCK.indexOf(o.at.kind) : -1, Math.max(0, Math.round(o.gut || 0)), o.gutMax || 0, tlOut(o)]),
     bt: G.cells.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), c.r, ...knockOut(c), Math.ceil(c.hp || 0), c.max || 0, Math.ceil(c.pow || 0), c.cap || 0, tlOut(c)]),   // its health after its knock, then its charge
     gw: G.wells.filter(w => w.st !== 'gone').map(w => [w.id, w.own === 'p' ? 0 : 1, r1(w.x), r1(w.y), WST.indexOf(w.st), Math.round(w.t * 100) / 100, r1(w.vx), r1(w.vy), r1(w.R), Math.round(w.pk / H * 1000), share(w), Math.round((w.pow || 0) * 10) / 10, levelOf(w, 'well'), w.cap || 0]),   // Gravity 8 Balls (an older phone passes them by)
-    fu: G.myc ? G.fungi.filter(m => m.st !== 'gone').map(m => [m.id, m.own === 'p' ? 0 : 1, r1(m.x), r1(m.y), share(m), Math.round(m.size * 100), levelOf(m, 'fungus'), tlOut(m), (m.fed > 0 ? 1 : 0) | (m.wet ? 2 : 0) | (m.hive ? 4 : 0) | (m.hub ? 8 : 0), colOf(m)]) : undefined,   // Foxfire Fungi (an older phone passes them by), and their mycelium
+    fu: G.myc ? G.fungi.filter(m => m.st !== 'gone').map(m => [m.id, m.own === 'p' ? 0 : 1, r1(m.x), r1(m.y), share(m), Math.round(m.size * 100), levelOf(m, 'fungus'), tlOut(m), (m.fed > 0 || m.soak > 0 ? 1 : 0) | (m.wet ? 2 : 0) | (m.hive ? 4 : 0) | (m.hub ? 8 : 0), colOf(m)]) : undefined,   // Foxfire Fungi (an older phone passes them by), and their mycelium
     my: mycOut(),
     tw: G.p.walls.concat(G.b.walls).filter(isTree).map(w => [w.id, w.own === 'p' ? 0 : 1, r1(w.x1), r1(w.x2), r1(w.y), Math.ceil(w.hp), Math.round(w.max), Math.round(w.grow * 1000), Math.round(w.fire * 10) / 10, Math.round(w.eaten), tlOut(w), w.lv]),   // Tree Walls: where each reaches now, its health, how far it has grown, how long it burns on, how much of it a crawler has eaten
     pb: G.bags.filter(o => o.st !== 'gone').map(o => [o.id, o.own === 'p' ? 0 : 1, r1(o.x), r1(o.y), o.ammo, o.next ? Math.round(Math.max(0, CARDS.puffs.charge - o.chg) * 100) / 100 : 0, Math.round(o.ux * 1000), Math.round(o.uy * 1000), share(o), levelOf(o, 'puffs'), o.sent ? 1 : 0, o.cap, tlOut(o), shotOut(o)]),   // bags of Hazard Puffs (and how long until each could fire, for an older phone), the puffs in the air, the floors that burn, and what is on fire
     pf: G.puffs.filter(p => !p.done).map(p => [p.id, p.own === 'p' ? 0 : 1, r1(p.x0), r1(p.y0), r1(p.x1), r1(p.y1), Math.round(p.t * 1000) / 1000, Math.round(p.dur * 1000) / 1000, levelOf(p, 'puffs'), p.passes, ...(p.bent || p.held != null ? [r1(p.z0 == null ? BAG.mz : p.z0), r1(p.top)] : []), ...(p.held != null && p.sw ? [swingWire(p)] : [])]),   // (z0, top: an 8 Ball has bent its way; last: in a rubber hand's grip, its swing. An older phone stops before it)
     bz: G.blazes.length ? G.blazes.map(b => [b.id, b.own === 'p' ? 0 : 1, r1(b.x), r1(b.y), Math.round(b.t * 10) / 10, b.max, b.r]) : undefined,
     fr: things().filter(q => q[1].flame).map(([, o]) => [o.id, Math.round(o.flame.t * 10) / 10]),
-    sh: G.shots.map(d => [d.id, d.own === 'p' ? 0 : 1, r1(d.x), r1(d.y), d.staged ? 1 : 0, r1(d.vx || 0), r1(d.vy || 0), (d.touch ? 1 : 0) | (d.fast ? 2 : 0) | (d.el === 'ball' ? 4 : 0), d.held == null ? -1 : d.held, d.bnc || 0, hpOf(d), Math.round((d.sol || 0) * 100) / 100, d.sw && d.held != null ? [Math.round(d.ht * 100) / 100, Math.round(d.sw.a0 * 1000), Math.round(d.sw.da * 1000), Math.round(d.sw.T * 1000), r1(d.sw.r0)] : 0, tlOut(d), levelOf(d, d.el)]), ev: net.evs.filter(o => G.t - o.t < 2).map(o => o.e), ack: net.ack, ink: inkOf(), lv: myLv(), wt: holding()})});
+    sh: G.shots.map(d => [d.id, d.own === 'p' ? 0 : 1, r1(d.x), r1(d.y), d.staged ? 1 : 0, r1(d.vx || 0), r1(d.vy || 0), (d.touch ? 1 : 0) | (d.fast ? 2 : 0) | (d.el === 'ball' ? 4 : 0), d.held == null ? -1 : d.held, d.bnc || 0, hpOf(d), Math.round((d.sol || 0) * 100) / 100, d.sw && d.held != null ? [Math.round(d.ht * 100) / 100, Math.round(d.sw.a0 * 1000), Math.round(d.sw.da * 1000), Math.round(d.sw.T * 1000), r1(d.sw.r0)] : 0, tlOut(d), levelOf(d, d.el)]), ev: net.evs.filter(o => G.t - o.t < 2).map(o => o.e), ack: net.ack, no: net.nos.length ? net.nos : undefined, ink: inkOf(), lv: myLv(), wt: holding()})});
 }
 const shotOut = o => o.next ? [Math.round(o.chg * 100) / 100, ...[o.next, o.then].filter(Boolean).flatMap(m => [Math.round(m.ux * 1000), Math.round(m.uy * 1000), Math.round(m.D / H * 1000)])] : 0;   // what a bag of puffs is charging for: how far along it is, where it will fire, and the one after it
 function puffsFrom(g, Hs) {       // the guest: the puffs in the air, which fly on here between updates (and are pulled here too), and the floors that burn
@@ -7325,6 +7343,7 @@ function netTick(now) {
   if (net.role === 'host') { net.lastSend = now; sendSnap(); }
   else if (net.dirty || drawing || net.out.length || now - net.lastSend > 1000) { net.lastSend = now; sendGuest(); }
 }
+const NETSLACK = 0.5;             // how much of a friend's cooldown, as this phone counts it, may still be left when they draw that card again
 function hostIn(g) {              // host: your friend's stroke, card levels and casts
   net.foeWait = !!g.wt;
   const Hs = clamp(num(g.H, H), 200, 2400), lv = arr(g.lv);
@@ -7339,7 +7358,7 @@ function hostIn(g) {              // host: your friend's stroke, card levels and
   }
   if (num(g.r, -1) !== net.r) return;   // casts from an earlier round
   const cs = arr(g.c).filter(Array.isArray).sort((a, b) => num(a[0]) - num(b[0]));
-  for (const c of cs.slice(-12)) {
+  for (const c of cs.slice(-40)) {
     const n = num(c[0], 0); if (n <= net.ack) continue;
     net.ack = n;
     if (c[1] === 'x') {             // the guest tapped one of its constructs away: the one of that kind nearest where it stands on their screen
@@ -7393,12 +7412,15 @@ function hostIn(g) {              // host: your friend's stroke, card levels and
       launch(G.b, cv ? Math.cos(cv.h[0]) : gx, cv ? Math.sin(cv.h[0]) : -gy, nearStar(G.b, at, 400) || undefined, cv); continue;
     }
     const f = G.b, x = clamp(num(c[3], C.W / 2), 0, C.W), y = mapY(clamp(num(c[4], Hs * 0.75), 0, Hs), Hs, H);
-    const cl = cooling(f, card); if (cl && cl.t <= 0.4) f.slots[f.slots.indexOf(cl)] = null;   // a little slack for the trip between phones, for a card's own cooldown...
-    if (freeSlot(f) < 0) {           // ...and for a slot
+    // Their own phone keeps their cooldowns: it let them draw this, so it is made. This phone's count of them is only near it: a word takes
+    // time between phones, one that dropped frames runs behind, and a friend whose app hasn't updated yet has other cooldowns (on
+    // 2026-12-19 a friend's wall went up on his phone and never existed: here it still had 3.5 s to go). Only one far too soon isn't
+    const soon = o => o.t > NETSLACK * o.dur + 0.5, cl = cooling(f, card); if (cl && !soon(cl)) f.slots[f.slots.indexOf(cl)] = null;
+    if (freeSlot(f) < 0) {           // ...and the same for a slot
       let j = 0; f.slots.forEach((o, i) => { if (o.t < f.slots[j].t) j = i; });
-      if (f.slots[j].t <= 0.4) f.slots[j] = null;
+      if (!soon(f.slots[j])) f.slots[j] = null;
     }
-    cast(f, card, x, y);
+    if (!cast(f, card, x, y)) { net.nos.push(n); if (net.nos.length > 8) net.nos.shift(); log('refused', {own: 'b', card, n}); }   // (and then their phone is told, so they can draw it again at once)
   }
 }
 const nearFungus = (s, x, y) => G.fungi.filter(o => o.own === s && o.st !== 'gone' && Math.hypot(o.x - x, o.y - y) < 40).sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y))[0];
@@ -7766,6 +7788,13 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
   if (hP !== G.p.hp || hB !== G.b.hp || mP !== G.p.max || mB !== G.b.max) { G.p.max = mP; G.b.max = net.foeHp = mB; G.p.hp = hP; G.b.hp = hB; hud(); }
   const foe = arr(arr(g.sl)[0]);   // the host's slots; yours are kept on your own phone
   G.b.slots = slots0().map((_, i) => { const o = foe[i]; return Array.isArray(o) && KINDS[o[0]] ? {card: KINDS[o[0]], t: clamp(num(o[1], 0), 0, 60), dur: clamp(num(o[2], 1), 0.1, 60)} : null; });
+  for (const n of arr(g.no)) if (n > num(net.noAt, 0)) {   // the host couldn't make one you drew: its slot is yours again, and a star that only showed here goes
+    net.noAt = n; const c = net.out.find(q => q[0] === n) || net.was.find(q => q[0] === n), k = c && !num(c[2], 0) && KINDS[c[1]];
+    if (!k) continue;
+    const i = G.p.slots.findIndex(o => o && o.card === k); if (i >= 0) { G.p.slots[i] = null; slotUI(true); }
+    G.shots = G.shots.filter(d => !(d.ghost != null && d.id === 'g' + n));
+  }
+  for (const c of net.out) if (c[0] <= num(g.ack, 0)) { net.was.push(c); if (net.was.length > 12) net.was.shift(); }
   net.out = net.out.filter(c => c[0] > num(g.ack, 0));
   const au = arr(g.au);              // who's on Aux, and their song (the host picked)
   if (songCfg(au[1])) { const who = au[0] ? 'b' : 'p'; if (!G.aux || G.aux.guess || G.aux.who !== who || G.aux.id !== au[1]) G.aux = {who, id: au[1], match: true}; }
@@ -7814,7 +7843,7 @@ function duelBtn() {
 const foeWears = l => { if (!l) return; net.foeLf = l; if (typeof l.sk === 'string') net.foeSk = l.sk; };   // their robot's colour, as their phone says (an older app says none: what the server knew, in a Social tab duel)
 function startDuel(p) {
   const now = performance.now();
-  Object.assign(net, {role: net.me < p.peer ? 'host' : 'guest', vs: p.peer, asked: null, no: null, r: 1, foeLv: null, foeHp: 0, foeAu: null, ack: 0, cseq: 0, out: [], evs: [], eseq: 0, seen: 0, foeInk: [],
+  Object.assign(net, {role: net.me < p.peer ? 'host' : 'guest', vs: p.peer, asked: null, no: null, r: 1, foeLv: null, foeHp: 0, foeAu: null, ack: 0, cseq: 0, out: [], was: [], nos: [], noAt: 0, evs: [], eseq: 0, seen: 0, foeInk: [],
     again: -1, up2: 0, since: now, lastHost: now, lastSend: 0, goneAt: 0, score: {w: 0, l: 0}, dirty: true, sure: 0, arIn: null, sayIn: null, foeWait: false, waitAt: 0, baOut: null, baIn: null, baGot: null});
   BALS.duel = null;
   const mine = net.room.peers().find(q => q.sameTab);
@@ -8626,7 +8655,7 @@ function koArt(k) {                // the line's words, painted to fit across th
   if (!aw || !window.LFSpray) return null;
   if (KO.w !== aw || KO.font !== font) { KO.art = {}; KO.w = aw; KO.font = font; }
   if (KO.art[k]) return KO.art[k];
-  const px = Math.min(3, window.devicePixelRatio || 1) * 1.15, splatPx = Math.min(2, window.devicePixelRatio || 1), t = KO.words[k], paint = sz => LFSpray.paint(t, {size: sz, px, splatPx, apart: true, seed: 31 + k * 17});   // (its splatter at 2x, as the countdown's)
+  const px = Math.min(3, window.devicePixelRatio || 1, 1320 / aw) * 1.15, splatPx = Math.min(2, window.devicePixelRatio || 1, 900 / aw), t = KO.words[k], paint = sz => LFSpray.paint(t, {size: sz, px, splatPx, apart: true, seed: 31 + k * 17});   // (its splatter at 2x, as the countdown's)
   let c = paint(aw * 0.22); if (c.tw > aw * 0.92) { const a = c; c = paint(aw * 0.22 * aw * 0.92 / a.tw); for (const q of [a, a.splat]) q.width = q.height = 1; }   // as big as fits (the first try's pixels let go)
   for (const q of [c, c.splat]) { q.style.width = c.cssW + 'px'; q.style.setProperty('--cy', (c.cssH - 2 * c.cy).toFixed(1) + 'px'); q.style.setProperty('--cx', ((aw - c.cssW) / 2).toFixed(1) + 'px'); }
   c.dataset.ko = k;
@@ -9007,12 +9036,13 @@ function rumble(ms) {                // a real buzz lasting ms, not buzz()'s sin
 
 // ---------- drawing ----------
 const glow = {};
-for (const [k, rgb] of [['battery', EL.battery.rgb], ['ion', EL.ion.rgb], ['fungus', EL.fungus.rgb], ['myc', EL.myc.rgb], ['spear', EL.spear.rgb], ['wall', EL.wall.rgb], ['acid', EL.acid.rgb], ['crawler', EL.crawler.rgb], ['hand', EL.hand.rgb], ['ball', EL.ball.rgb], ['fuse', '255,166,64'], ['laser', EL.laser.rgb], ['bear', EL.bear.rgb], ['frog', EL.frog.rgb], ['well', EL.well.rgb], ['tree', EL.tree.rgb], ['puffs', EL.puffs.rgb], ['p', SIDE.p.rgb], ['b', SIDE.b.rgb]]) {
+function glowPaint() { for (const [k, rgb] of [['battery', EL.battery.rgb], ['ion', EL.ion.rgb], ['fungus', EL.fungus.rgb], ['myc', EL.myc.rgb], ['spear', EL.spear.rgb], ['wall', EL.wall.rgb], ['acid', EL.acid.rgb], ['crawler', EL.crawler.rgb], ['hand', EL.hand.rgb], ['ball', EL.ball.rgb], ['fuse', '255,166,64'], ['laser', EL.laser.rgb], ['bear', EL.bear.rgb], ['frog', EL.frog.rgb], ['well', EL.well.rgb], ['tree', EL.tree.rgb], ['puffs', EL.puffs.rgb], ['p', SIDE.p.rgb], ['b', SIDE.b.rgb]]) {
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, `rgba(${rgb},.9)`); gr.addColorStop(0.4, `rgba(${rgb},.32)`); gr.addColorStop(1, `rgba(${rgb},0)`);
   g.fillStyle = gr; g.fillRect(0, 0, 64, 64); glow[k] = c;
-}
+} }
+glowPaint();
 function spr(k, x, y, s, a) { ctx.globalAlpha = clamp(a, 0, 1); ctx.drawImage(glow[k], x - s / 2, y - s / 2, s, s); ctx.globalAlpha = 1; }
 function ellPath(x, y, rx, ry) { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, 6.2832); }
 function ell(x, y, rx, ry) { ellPath(x, y, rx, ry); ctx.fill(); }
@@ -9198,7 +9228,7 @@ const BEARM = {dirs: 8, fr: 128, foot: [64.0, 89.79]};
 const bearImg = new Image(); bearImg.src = BEARS;
 const bearOk = () => bearImg.complete && bearImg.naturalWidth > 0;
 let bearMask = null;               // the sheet's outline, solid inside: where its moving water shows (not on its eyes and nose)
-bearImg.addEventListener('load', () => {
+function bearPaint() {
   try {
     const c = document.createElement('canvas'); c.width = bearImg.naturalWidth; c.height = bearImg.naturalHeight;
     const g = c.getContext('2d'); g.drawImage(bearImg, 0, 0);
@@ -9206,8 +9236,9 @@ bearImg.addEventListener('load', () => {
     for (let i = 0; i < d.length; i += 4) { const lum = (d[i] + d[i + 1] + d[i + 2]) / 3; d[i + 3] = Math.min(255, d[i + 3] * 2.6) * clamp((lum - 45) / 50, 0, 1); d[i] = d[i + 1] = d[i + 2] = 255; }
     g.putImageData(im, 0, 0); bearMask = c;
   } catch (err) { bearMask = null; }
-});
-const CAUS = (() => {               // a tile of rippling light, as sun through moving water: bright threads where the waves cross
+}
+bearImg.addEventListener('load', bearPaint);
+const causPaint = () => {               // a tile of rippling light, as sun through moving water: bright threads where the waves cross
   const N = 96, c = document.createElement('canvas'); c.width = c.height = N;
   const g = c.getContext('2d'), im = g.createImageData(N, N), T = 2 * Math.PI / N, waves = [[1, 2, 0.3], [3, -1, 1.7], [-2, 3, 2.9], [4, 1, 4.1], [1, -3, 5.3]];   // whole numbers of waves across: it tiles
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -9215,7 +9246,8 @@ const CAUS = (() => {               // a tile of rippling light, as sun through 
     const i = (y * N + x) * 4; im.data[i] = 230; im.data[i + 1] = 250; im.data[i + 2] = 255; im.data[i + 3] = Math.round(255 * Math.pow(Math.max(0, 1 - Math.abs(f) / 1.25), 2.5));
   }
   g.putImageData(im, 0, 0); return c;
-})();
+};
+let CAUS = causPaint();
 let waterCv = null, waterG = null, waterPat = null;
 function bearWater(b, i, t, sc) {   // its water, moving: light rippling through it and bubbles rising, inside its outline (drawn where the sprite was)
   const M = BEARM, D = Math.ceil(M.fr * CARDS.bear.look * 1.15 * S * dpr), u = D / M.fr;
@@ -10061,7 +10093,7 @@ function capAt(h) {               // the round of floor it popped off, flung lik
   else { const q = t - T0 - T1 - T2; d = D + 6; z = 1.2; pitch = 3 * Math.PI + 0.12 * Math.exp(-6 * q) * Math.sin(q * 30); if (t > 1.9) { s = 1 - (t - 1.9) / 0.4; z *= s; } }   // rocking to rest, then gone
   return {x: h.x + ux * d, y: h.y + uy * d, z, yaw, pitch, s: Math.max(0, s), t};
 }
-const CAPS = new WeakMap();
+let CAPS = new WeakMap();
 function capTop(h, yaw) {         // the cap's top: the floor's own picture where it was, as the cap's top lays it out (made once a hand)
   let cv = CAPS.get(h); if (cv) return cv;
   cv = document.createElement('canvas'); cv.width = cv.height = 64;
@@ -10381,7 +10413,7 @@ function restRect(el) {            // where something on the battle screen is wh
   return {left, top, width, height, right: left + width, bottom: top + height};
 }
 function render() {
-  if (NAP.on && (scr !== 'arena' || covered() || arenaWake())) return;   // asleep under a menu or a film; a battle wakes it
+  if (GPU.gone || NAP.on && (scr !== 'arena' || covered() || arenaWake())) return;   // asleep under a menu or a film; a battle wakes it (GPU.gone: nothing to draw on just now)
   shakeScreen(G.shake);
   roomTick();
   if (SB) hitsUI();
@@ -10498,7 +10530,7 @@ let ARENA = ROOMS.lab;             // the room the board is in
 const LAMP = {lamp: [0, 0, 0], board: [0, 0]};   // what the 3D arena is told of the light each frame (reused)
 for (const R of Object.values(ROOMS)) {
   const im = new Image();
-  im.onload = () => { R.img = brighter(im, R.k); if (R !== ARENA || !cv.width) return; buildPtFloor(); chamberKey = ''; if (G) render(); };
+  im.onload = () => { R.src = im; R.img = brighter(im, R.k); if (R !== ARENA || !cv.width) return; buildPtFloor(); chamberKey = ''; if (G) render(); };
   im.src = R.pic.src;
   if (!R.pic.light) continue;
   const lm = new Image();
@@ -10548,6 +10580,7 @@ function buildPtFloor() {         // the chamber's floor: the painted arena's fl
   const f = ptFloor.getContext('2d'); f.setTransform(k, 0, 0, k, 0, 0);
   const mf = modOn() && modFloor();
   if (mf) { f.imageSmoothingQuality = 'high'; f.drawImage(mf, 0, 0, C.W, H); }
+  else if (modOn()) { f.fillStyle = MOD.spec.lighting.void; f.fillRect(0, 0, C.W, H); }   // (its floor can't be drawn just now: GPU)
   else if (ARENA.img) { const [x, y, w, h] = ARENA.pic.fl; f.imageSmoothingQuality = 'high'; f.drawImage(ARENA.img, x, y, w, h, 0, 0, C.W, H); }
   else LFChamber.floor(f, C.W, H);
 }
@@ -10783,7 +10816,7 @@ function modFloor() {              // the playfield's floor as the modular arena
 const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'graze', 'climb', 'feed', 'chew', 'gnaw', 'held', 'fly']);   // the crawler states it is seen in (a model in each)
 let engine = null;
 function engine3d() {              // the 3D engine and its models (window.LFArena3D, LFArenaModels): fetched once, for whoever asks first (the arena, the progression cases); asked again if it couldn't be
-  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=53'), loadJs('js/arena-models.js?v=13')]).catch(e => { engine = null; throw e; }));
+  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=54'), loadJs('js/arena-models.js?v=13')]).catch(e => { engine = null; throw e; }));
 }
 function arena3d() {              // fetch the 3D arena, once: the engine, then the models; it takes over as soon as they're ready
   if (A3.want) return; A3.want = true;
@@ -10792,14 +10825,65 @@ function arena3d() {              // fetch the 3D arena, once: the engine, then 
       A3.fl = document.createElement('canvas'); A3.fl.id = 'cv0'; A3.fl.g = A3.fl.getContext('2d'); arena.insertBefore(A3.fl, cv);   // under the models: the chamber and the floor, drawn in 2D
       A3.cv = document.createElement('canvas'); A3.cv.id = 'cv3'; arena.insertBefore(A3.cv, cv); return LFArena3D.start(A3.cv, window.LFArenaModels);
     })
-    .then(() => { A3.on = true; arenaLight(); robot3d(); if (SB) dummy3d(); setCam(); if (G) render(); modStart(); })
+    .then(() => { A3.on = true; if (!LFArena3D.whole) gpuArena(); arenaLight(); robot3d(); if (SB) dummy3d(); setCam(); if (G) render(); modStart(); })
     .catch(e => { A3.err = String(e && e.message || e); if (A3.cv) A3.cv.remove(); if (A3.fl) A3.fl.remove(); A3.cv = A3.fl = null; A3.on = false; document.body.classList.remove('a3'); setCam(); if (G) render(); });
+}
+// ---------- when the phone takes the page's graphics memory back ----------
+// iOS ends the program that holds the page's canvases and its WebGL when it needs the memory (the app put aside, or a busy moment). All
+// of them go blank at once, WebGL comes back by itself, and nobody tells the pictures the game had painted ahead of time: an iPad showed
+// black constructs, and paint that piled up, until the page was loaded again (the owner's friend, 2026-12-19). So the moment a WebGL
+// canvas says it was lost, a little canvas kept for this is looked at: blank, and every picture painted ahead is painted again
+// as soon as there is something to paint on (gpuFlat). The 3D arena's follow once its own WebGL is back (gpuArena): until then nothing of it is drawn, and that is a blink.
+const GPU = {gone: false, n: 0, back: 0, ms: 0, pip: null, late: 0};   // how often the pictures were lost, how often the arena was made again, how long the last took (tests)
+function gpuPip() { const c = GPU.pip = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 4, 4); }
+function gpuGone() { try { return GPU.pip.getContext('2d').getImageData(1, 1, 1, 1).data[3] === 0; } catch (e) { return true; } }
+gpuPip();
+function gpuFlat() {              // everything painted ahead of time on a 2D canvas
+  GPU.n++; gpuPip();
+  glowPaint(); CAUS = causPaint(); waterCv = flurEdgeCv = SMOKEPUFF = null; CAPS = new WeakMap(); if (bearOk()) bearPaint(); if (RG.ok) ridge.onload();
+  MYC2.rev = null; gateFace = gateTop = gateTape = null; countFree(); koFree();
+  for (const R of Object.values(ROOMS)) if (R.src) R.img = brighter(R.src, R.k);
+  if (KIT.wait) { KIT.wait = false; kitInit(); }
+  MOD.floorKey = chamberKey = '';
+  if (NAP.on) NAP.fit = true;      // asleep: fitted, floor and all, as it wakes
+  else if (cv.width > 1 && cam) { buildFloor(); if (PT.on || camMode === 'tilt') buildPtFloor(); }
+}
+async function gpuArena() {       // the 3D arena made again, its WebGL back
+  const t = performance.now(), A = window.LFAvatar, me = GPU.turn = {};
+  let pics = null, wear = null;
+  try { if (A3.fig) pics = await A.sheets(512); if (A3.worn) wear = await suitPics(A); } catch (e) { console.warn('robot', e && e.message || e); }
+  if (GPU.turn !== me || !window.LFArena3D || !LFArena3D.restore({pics, wear})) return;   // (lost again meanwhile: the next time it is back)
+  if (pics) pics.free = null;
+  GPU.back++; MOD.floorKey = chamberKey = ''; A3.lit = null; arenaLight();
+  if (NAP.on) NAP.fit = true; else if (cv.width > 1 && cam && (PT.on || camMode === 'tilt')) buildPtFloor();
+  GPU.ms = Math.round(performance.now() - t);
+  if (G && scr === 'arena' && !covered()) render();
+}
+// (nothing is painted while it is gone: it wouldn't stay, and each try holds the page up for a second)
+addEventListener('webglcontextlost', e => {
+  if (!GPU.gone && gpuGone()) { GPU.gone = true; setTimeout(gpuHere, 1500); }
+  if (e.target !== A3.cv) return;
+  clearTimeout(GPU.late); GPU.late = setTimeout(gpuLate, 5000);
+}, true);
+function gpuHere() {              // a first WebGL canvas is back, so the 2D ones can be painted again too
+  if (!GPU.gone) return;
+  GPU.gone = false; gpuFlat(); for (const ms of [300, 1600]) setTimeout(gpuPage, ms);
+}
+function gpuPage() {              // and the page itself, all of it: Safari leaves holes where something has a filter (a price missing from its button). An outline nobody sees, for a frame, has it painted again
+  const e = document.documentElement; e.classList.add('again');
+  requestAnimationFrame(() => requestAnimationFrame(() => e.classList.remove('again')));
+}
+addEventListener('webglcontextrestored', e => { const mine = e.target === A3.cv; setTimeout(() => { gpuHere(); if (mine) gpuArena(); }, 0); }, true);   // (after three.js's own listener, which comes later than this one)
+function gpuLate() {              // WebGL never came back: the page starts again, into the match it was in (RESUME), but not over and over
+  if (!window.LFArena3D || LFArena3D.whole && !LFArena3D.lost || document.hidden || navigator.webdriver) return;
+  let was = 0; try { was = +sessionStorage.getItem('lf.gpu') || 0; sessionStorage.setItem('lf.gpu', Date.now()); } catch (e) {}
+  if (Date.now() - was > 120000) location.reload();
 }
 const ar3 = () => A3.on && !!cam && cam.mode === 'tilt';
 // The 3D scene is drawn at 2 pixels a point at most, on a 3x iPhone too (the flat floor under it and the canvas over it keep the
 // screen's sharpness): a third fewer pixels for its multisampled picture to work out every frame and to keep in memory, where friends'
 // phones grew hot in matches and iOS closed the page at the start and end of them (2026-12-17). The page stretches it to the screen.
-const GL_PX = 2, glPx = () => { const k = Math.min(1, GL_PX / dpr); return [Math.round(cv.width * k), Math.round(cv.height * k)]; };
+const GL_PX = 2, glPx = () => { const k = Math.min(1, sharp(GL_PX, 3e6, cv.width / dpr, cv.height / dpr) / dpr); return [Math.round(cv.width * k), Math.round(cv.height * k)]; };
 const standing = () => tilted() || ar3();   // things are drawn upright where they stand (stand), through the camera
 function ridgeH(len) { return clamp(len * 1.08 * 0.339, 16, 40); }   // a Silica Wall's rock: how tall it stands, for its length (the rampart model's own height for its length)
 // ---------- frame times: a developer readout (DEV → Frame times; ?perf on the web), and what the tests read ----------
@@ -10840,7 +10924,7 @@ function render3d() {
   ctx = g;
   try { tiltFloor(!still); floor3d(); } finally { ctx = main; }
   q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over';
-  if (still) q.drawImage(chamberCv, 0, 0); else q.clearRect(0, 0, fl.width, fl.height);
+  q.clearRect(0, 0, fl.width, fl.height); if (still) q.drawImage(chamberCv, 0, 0);   // (always wiped first: on an iPad that had lost the room's picture, what lies on the floor piled up in thick paint, 2026-12-19)
   boardOnto(q, c, r, bw);
   if (G.wells.length) wellLens(q);   // the floor bent round a Gravity 8 Ball
   const P1 = PERF.on ? performance.now() : 0;
@@ -11499,9 +11583,10 @@ function robot3d() {               // the robot's mesh into the 3D arena, once (
   Promise.all([A.load(), A.sheets(512), loadJs('js/bot-lod.js?v=1').then(A.lite).catch(() => null)]).then(([m, pics, lite]) => { LFArena3D.figure({buf: m.buf, off: m.off, verts: m.verts, tris: m.tris, lite, q: M.q, skin: LFRig.SKIN, rest: LFRig.bones({}), pics, fs: A.FS, wave: A.WAVE, head: LFRig.HEAD, headBone: A.headBone}); wear3d(window.LFProgress && LFProgress.pro ? A.suit(LFProgress.pro.skin) : null); if (G) render(); })
     .catch(e => console.warn('robot', e && e.message || e));
 }
+const suitPics = A => A.graffiti().then(w => Object.fromEntries(Object.entries(w.pics).map(([k, im]) => [k, A.smaller(im, k === 'col' ? 1024 : 512)])));   // its sheets, as big as a match shows them
 function wear3d(suit) {             // what a suit needs beyond its colour (the Quantum Graffiti one: its own sheets, as big as a match shows them, its gear and its spray), fetched into the 3D arena once somebody wears it
   const A = window.LFAvatar; if (A3.worn || !suit || suit.fin !== 4 || !A || !LFArena3D.wear || !robotOn()) return; A3.worn = true;
-  A.graffiti().then(w => LFArena3D.wear({...w, pics: Object.fromEntries(Object.entries(w.pics).map(([k, im]) => [k, A.smaller(im, k === 'col' ? 1024 : 512)])), gearAt: A.GEAR, sprayAt: A.DROPS, wave: A.WAVE, ...A.SPRAY})).then(() => { if (G) render(); }).catch(e => { A3.worn = false; console.warn('suit', e && e.message || e); });
+  Promise.all([A.graffiti(), suitPics(A)]).then(([w, pics]) => LFArena3D.wear({...w, pics, gearAt: A.GEAR, sprayAt: A.DROPS, wave: A.WAVE, ...A.SPRAY})).then(() => { if (G) render(); }).catch(e => { A3.worn = false; console.warn('suit', e && e.message || e); });
 }
 function things3d() {             // the models in the scene this frame
   const T = [], rs = LFArena3D.size('ridge');
@@ -12212,7 +12297,7 @@ function fit() {
   }
   const old = H;
   arena.style.width = w + 'px'; arena.style.height = h + 'px';
-  dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  dpr = sharp(2.5, 4.2e6, w, h);
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
   S = (FIT ? FIT.fill : 1) * w / C.W; H = nH;
   if (G && Math.abs(nH - old) > 0.01) {     // keep a duel in progress when the screen changes shape
@@ -12302,7 +12387,7 @@ function waitUI(on) {              // "Waiting for …" (or "Reconnecting…", t
 const RESUME = {key: 'lf.resume', next: 0, kept: false, rec: undefined, id: '', g: null, tries: 0, hold: null, wait: null, waitT: 0};
 const KEPT = ['log', 'fx', 'rings', 'texts', 'inks', 'bolts', 'eggs', 'husks', 'mfires', 'flares'];   // what a kept board leaves out: what it was showing (made again as it plays on), and the tests' log
 const MYCKEPT = ['myc', 'mycIn', 'mycKey', 'vineT'];   // and the mycelium's own, kept as letters instead (mycS)
-const NETKEPT = ['role', 'vs', 'r', 'foeLv', 'foeHp', 'foeAu', 'ack', 'cseq', 'out', 'eseq', 'seen', 'again', 'up2', 'score', 'home', 'arIn', 'foe', 'foeLf', 'foeSk', 'oppName', 'askN', 'sayN', 'sayIn', 'lag', 'state0'];   // a live duel's own (startDuel)
+const NETKEPT = ['role', 'vs', 'r', 'foeLv', 'foeHp', 'foeAu', 'ack', 'cseq', 'out', 'nos', 'noAt', 'eseq', 'seen', 'again', 'up2', 'score', 'home', 'arIn', 'foe', 'foeLf', 'foeSk', 'oppName', 'askN', 'sayN', 'sayIn', 'lag', 'state0'];   // a live duel's own (startDuel)
 // plain data, ready for JSON: an object met twice is written once ({$i}) and pointed at after ({$r}); Sets, Maps, and the numbers JSON
 // has no word for; anything else (a sound, a picture, a 3D thing) is left out, and made again as it is needed. unpack: the same, back
 function pack(root) {
@@ -12698,6 +12783,14 @@ function onlineDrop() {             // out of the matchmaking server's room (a r
 // ranked. Each phone plays its own show, and a round starts only once both have watched its versus: for the first, a phone asks
 // for the duel only then (lf.ask); for a rematch it says which round it is ready for (lf.up). lf.lk is how its player looks. An
 // older app says neither: it isn't waited for. (DU, pals: up by net)
+// GAMEV: how many constructs this copy of the game knows, so a new one raises it by itself. A friend's phone that says less (or nothing: a copy from before 2026-12-20) has an older game, and the two of you are told so as the
+// first round starts: the app fetches the newest one by itself and it goes in the next time it is opened.
+const GAMEV = KINDS.length;
+function duelOld(l) {
+  const v = l && num(l.gv, 0) || 0; if (v === GAMEV) return false;
+  toast(v < GAMEV ? `${net.foe} has an older game. Ask them to reopen it` : 'Your game is out of date. Close it and open it again', 5000);
+  return true;
+}
 function duelLook() { const p = LFSave.pro && LFProgress.pro, l = p && p.look || {}; return p ? {ic: p.icon, cd: l.card || '', en: l.entrance || '', ce: p.cele || '', vc: DU.vic || ''} : null; }
 function duelFoe() {               // your friend, as the versus, the film and the results show an opponent (js/ui/match.js: players)
   const l = net.foeLf || {}, k = l.lk && typeof l.lk === 'object' ? l.lk : {}, id = v => typeof v === 'string' && /^[A-Za-z0-9-]{1,24}$/.test(v) ? v : '';
@@ -12708,7 +12801,7 @@ function duelShow(r) {             // the versus for round r
   duelHide();
   Object.assign(DU, {r, t: performance.now(), seen: false, over: false, gone: null, mode: net.mode, vic: window.LFCine ? LFCine.roll() : null});   // (vic: the film you'd win with, rolled now so they see the same one)
   lobbyPres();
-  DU.vs = LFUI.match.duel(duelFoe(), () => { if (DU.r !== r || DU.seen) return; DU.seen = true; if (net.role) { net.up2 = r; lobbyPres(); } onRoom(); });
+  DU.vs = LFUI.match.duel(duelFoe(), () => { if (DU.r !== r || DU.seen) return; DU.seen = true; if (net.role) { net.up2 = r; lobbyPres(); } if (r === 1 && DU.mode === 'friend') duelOld(net.foeLf); onRoom(); });
   setTimeout(() => LFUI.results.close(true), 320);   // the results it came from, once it covers them
 }
 function duelSeen(p) {             // your friend is here: has the first versus been watched? (a ranked match had its own before this)
@@ -13738,7 +13831,7 @@ function kitSkip() {               // a tap: straight to the burst; then the rew
   S.cur = null; if (S.q.length) kitNext();
 }
 function kitSize() {
-  const d = Math.min(2, devicePixelRatio || 1), w = Math.round(innerWidth * d), h = Math.round(innerHeight * d);
+  const d = sharp(2, 2.6e6), w = Math.round(innerWidth * d), h = Math.round(innerHeight * d);
   KIT.dpr = d;
   if (KIT.st) KIT.st.size(innerWidth, innerHeight, d);
   for (const c of [$('kitCv'), $('kitFx')]) { const a = KIT.st || !KIT.ready ? 1 : w, b = KIT.st || !KIT.ready ? 1 : h; if (c.width !== a || c.height !== b) { c.width = a; c.height = b; } }
@@ -14076,7 +14169,7 @@ function forgeTick(dt) {
   if (FG.closing && t - FG.tcl >= (reduce ? 0.15 : FT.back)) forgeEnd();
 }
 function forgeSize() {
-  const d = Math.min(2, devicePixelRatio || 1), w = Math.round(innerWidth * d), h = Math.round(innerHeight * d);
+  const d = sharp(2, 2.6e6), w = Math.round(innerWidth * d), h = Math.round(innerHeight * d);
   FG.dpr = d;
   for (const c of [$('fgCv'), $('fgFx')]) if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
 }
@@ -14983,6 +15076,7 @@ window.LF = {
     room: window.LFArena3D && LFArena3D.room ? LFArena3D.room.info() : null, at: MOD.at, away: MOD.away && MOD.away.k, busy: !!MOD.busy, duel: duelHere(),
     club: ARENA === ROOMS.club, arIn: net.arIn, arOut: net.arOut && {k: net.arOut.k, on: net.arOut.on}, sent: !!(net.room && net.room.peers().some(p => p.sameTab && p.presence.ar))}),   // the modular arena, for the tests
   arenaSet: cfg => { MOD.want = true; return (window.LFArenaAssets ? Promise.resolve() : loadJs('js/arena-assets.js?v=1')).then(() => modSet(cfg, 'home')).then(() => LF.arenaKit()); }, arenaOff: () => modOff(),
+  gpu: GPU,   // the pictures painted again after the phone took the graphics memory (tests)
   nap: {get on() { return NAP.on; }, get n() { return NAP.n; }, px: () => [cv, A3.fl, A3.cv, BL].map(c => c ? c.width * c.height : 0), words: () => [COUNT.art, ...Object.values(KO.art || {})].filter(Boolean).length, song: () => AUX.have},   // the arena asleep under a menu (arenaNap), and what else a match lets go (tests)
   pixels(x, y, w, h) { render(); const k = document.createElement('canvas'); k.width = w; k.height = h; const g = k.getContext('2d');   // what's on screen there (device pixels): the floor, the 3D scene over it, the 2D canvas over that
     if (ar3() && A3.fl) g.drawImage(A3.fl, -x, -y); if (ar3() && A3.cv) g.drawImage(A3.cv, -x, -y, cv.width, cv.height); g.drawImage(cv, -x, -y); return Array.from(g.getImageData(0, 0, w, h).data); },
@@ -15010,7 +15104,7 @@ const HOST = {
   caseIcon: tier => CASEICON[tier] || KITPIC, homePic: () => HOMEPIC, kitOn: () => KIT.on,
   atom: m => ATOMS[m] || null, light: m => KLIGHT[m] || KLIGHT.atoms,   // an atom's picture, and the colour of its light, 'r,g,b' (js/ui/haul.js)
   reveal: (ch, o, done) => kitPlay(ch, o.sub, done, o), warmCase: kitWarm,
-  startRanked, practice, sandbox, page: n => showScr(n), goHome, renderHome, navUI,
+  startRanked, practice, sandbox, page: n => showScr(n), goHome, renderHome, navUI, relab: () => { if (scr === 'build') buildUI(); },
   friendly: (room, foe) => startFriendly(room, foe), busy: socBusy, site: () => (window.LF_APP && LF_APP.site) || location.origin + location.pathname,
   resumes,                         // a ranked match left in the save that the game is going back into (not a defeat yet: js/progress.js)
   openCard(k) { showScr('build'); setTimeout(() => { if (scr === 'build') openPanel(k); }, reduce ? 0 : 320); },
