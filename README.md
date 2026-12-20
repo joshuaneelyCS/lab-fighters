@@ -40,6 +40,12 @@ The app is the same game, full screen, in a native shell (Capacitor 9: `ios/`, `
 
 The game opens with the owner's ANYTH clip on black, and the loading screen comes up as it fades. The game loads behind it, so it costs about 4.8 seconds at most.
 
+The loading screen goes only once everything is there, whichever tab is tapped first: the robot, the FIGHT tube, the 3D arena with its room and first picture, and every tab's page (`getReady` in `index.html`; `LOAD` runs the list). An ordinary start has all of that before the clip is over. A fresh install's first start has to build about a hundred shaders, once, and stays up to about 15 seconds on it, the bar moving all the while. `tests/first-open.test.mjs` checks it; what took how long on a phone is in its localStorage, `lf.load.log` (the last three starts).
+
+- The clip's picture comes first and the heavy work after it (`LFIntro.shown`, `LOAD.go`). The other way round was ten seconds of black on a fresh install.
+- The clip's end, the title's slam and the bar are moved by the compositor, so they go on while the page is held still.
+- iOS lets go of a hidden page's pictures, so a tab's page is drawn out of sight as the finger comes down and slides in with its pictures there (`artWake`).
+
 - `#intro` and `LFIntro` in `index.html`, right after `<body>`. It gives way to the loading screen at 4.5 s (`CUT`): the chime dies away whole, then the name has a quiet moment (the original is 3.5 s; its last picture holds). The owner asked for that breathing room.
 - It plays once each time the game is opened, not when the page reloads (an update going in as you come back). When an update is about to go in at the start, the copy being replaced waits on black and the new one plays it.
 - The game makes no sound of its own until the intro is over (`LFIntro.on`); its music is got ready meanwhile and comes up with the loading screen.

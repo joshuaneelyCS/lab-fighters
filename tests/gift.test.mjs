@@ -57,7 +57,7 @@ const idle = P => P.page.waitForFunction(() => !document.querySelector('.ov,.sh'
 async function social(P) { await idle(P); await tap(P, '.nv[data-go="social"]'); await P.page.waitForFunction(() => LF.scr === 'social' && document.querySelector('#socS .soc-acts')); await sleep(350); }
 const code = P => P.page.evaluate(() => LFOnline.social.code);
 const toast = P => P.page.evaluate(() => document.getElementById('toast').textContent);
-const state = P => P.page.evaluate(() => { const p = LFProgress.pro; return { coins: p.coins, bucks: p.bucks, skins: p.skins.slice(), laser: !!LF.ob.own.laser, pass: !!(p.pass && p.pass.own), cases: p.cases.length, opened: p.opened.length, gifts: p.gifts.slice(), acc: LFAccount.info.state }; });
+const state = P => P.page.evaluate(() => { const p = LFProgress.pro; return { coins: p.coins, bucks: p.bucks, skins: p.skins.slice(), fungus: !!LF.ob.own.fungus, pass: !!(p.pass && p.pass.own), cases: p.cases.length, opened: p.opened.length, gifts: p.gifts.slice(), acc: LFAccount.info.state }; });
 const collect = async P => { await P.page.evaluate(() => LF.kit.skip()); await until(P, () => !document.getElementById('kitGo').hidden, 8000); await P.page.click('#kitGo'); await until(P, () => !LF.kit.K.on); await sleep(400); };
 async function send(O, to, picks) {   // the owner's phone: the friend's card, Send, the picks, Send
   await social(O);
@@ -91,17 +91,17 @@ try {
 
   // ---- 2. the owner sends a bit of everything ----
   const before = await state(K);
-  check('the kid hasn\'t a laser, the gold robot or the Bad Pass yet', !before.laser && !before.skins.includes('gold') && !before.pass, before);
-  const sheet = await send(O, ko, [['[data-k="coins"]', 2], ['[data-k="bucks"]', 1], ['[data-k="skins"][data-v="gold"]', 1], ['[data-k="cards"][data-v="laser"]', 2], ['[data-k="cases"][data-v="small"]', 1], ['[data-k="pass"]', 1]]);
-  check('the sheet is theirs and shows each pick with its amount', sheet.title === 'Kid' && sheet.on.join() === 'coins::1,000,bucks::100,pass::,cases:small:×1,skins:gold:,cards:laser:×5' && !sheet.off, sheet);
+  check('the kid hasn\'t the Foxfire Fungus, the gold robot or the Bad Pass yet', !before.fungus && !before.skins.includes('gold') && !before.pass, before);
+  const sheet = await send(O, ko, [['[data-k="coins"]', 2], ['[data-k="bucks"]', 1], ['[data-k="skins"][data-v="gold"]', 1], ['[data-k="cards"][data-v="fungus"]', 2], ['[data-k="cases"][data-v="small"]', 1], ['[data-k="pass"]', 1]]);
+  check('the sheet is theirs and shows each pick with its amount', sheet.title === 'Kid' && sheet.on.join() === 'coins::1,000,bucks::100,pass::,cases:small:×1,skins:gold:,cards:fungus:×5' && !sheet.off, sheet);
   check('the owner hears it was sent', await until(O, () => /Sent to Kid/.test(document.getElementById('toast').textContent), 5000), await toast(O));
 
   // ---- 3. it comes up on the kid's Home, from the owner, and is in the save at once ----
   check('the gift comes up on the kid\'s phone', await until(K, () => !!document.querySelector('.gf-in'), 8000));
   const pop = await K.page.evaluate(() => ({ from: document.querySelector('.gf-in h2').textContent, pic: document.querySelector('.gf-in .gf-from img').src.split('/').pop(), tiles: [...document.querySelectorAll('.gf-in .gf-t')].map(t => t.getAttribute('aria-label')), x: !!document.querySelector('.gf-in .x') }));
-  check('it says who it is from (the owner in the developer\'s suit) and shows each thing, and can only be collected', pop.from === 'Josh' && /^bot-dev\./.test(pop.pic) && pop.tiles.join('|') === '1,000 Credits|100 Platinum Credits|Bad Pass|Gold|1 Small Specimen Case|5 Laser Cannon' && !pop.x, pop);
+  check('it says who it is from (the owner in the developer\'s suit) and shows each thing, and can only be collected', pop.from === 'Josh' && /^bot-dev\./.test(pop.pic) && pop.tiles.join('|') === '1,000 Credits|100 Platinum Credits|Bad Pass|Gold|1 Small Specimen Case|5 Foxfire Fungus' && !pop.x, pop);
   const now = await state(K);
-  check('everything is in the save: credits, Platinum, the colour, the construct, the pass, the case', now.coins === before.coins + 1000 && now.bucks === before.bucks + 100 && now.skins.includes('gold') && now.laser && now.pass && now.cases === before.cases + 1 && now.gifts.length === 1, now);
+  check('everything is in the save: credits, Platinum, the colour, the construct, the pass, the case', now.coins === before.coins + 1000 && now.bucks === before.bucks + 100 && now.skins.includes('gold') && now.fungus && now.pass && now.cases === before.cases + 1 && now.gifts.length === 1, now);
   const bar = await K.page.evaluate(() => document.querySelector('#resbar [data-coin] b').textContent);
   check('the bar keeps the old balance until it lands', bar === before.coins.toLocaleString('en-US') || bar === String(before.coins), bar);
   await sleep(700); await shot(K, 'g-in');
