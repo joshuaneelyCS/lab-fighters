@@ -329,7 +329,7 @@ window.LF_CONFIG = (() => {
   // every card and uses them. firstMove: seconds before it starts. ease: what each loss in a row takes off it (up to three), so nobody is stuck.
   //                       react0 react1 pen  block wallE aimE lane guard walls gap0 gap1 think fumb hunt mirr crawl hand ball bCool laser curve combo keep odd
   const training = {
-    1: Object.assign(sk([1.5, 2.1, 1.9, 0.12, 34, 60, 0.2, 0.15, 1, 4.6, 6.2, 0.55, 0.14, 0, 0, 0, 0.04, 0, 0, 0, 0, 0, 0, 0]), {firstMove: 1.8}),
+    1: Object.assign(sk([1.6, 2.2, 1.9, 0.1, 40, 66, 0.2, 0.15, 1, 5.3, 7.0, 0.55, 0.14, 0, 0, 0, 0.04, 0, 0, 0, 0, 0, 0, 0]), {firstMove: 1.8}),
     2: Object.assign(sk([1.2, 1.8, 1.7, 0.22, 26, 50, 0.3, 0.6, 4, 4.2, 5.6, 0.45, 0.12, 0.1, 0, 0.1, 0.04, 0.06, 0.1, 0, 0, 0, 0, 0]), {firstMove: 1.6}),   // loves walls: your crawlers eat them, your bombs bounce round them
     3: Object.assign(sk([1.1, 1.6, 1.65, 0.24, 26, 46, 0.35, 0.3, 2, 4.2, 5.6, 0.42, 0.1, 0.15, 0.2, 0.12, 0.05, 0.06, 0.12, 0.1, 0.04, 0.1, 0.2, 0]), {firstMove: 1.4}),
     4: Object.assign(sk([1.2, 1.8, 1.7, 0.22, 26, 46, 0.35, 0.3, 2, 4.2, 5.6, 0.45, 0.12, 0.12, 0.15, 0.1, 0.05, 0.08, 0.2, 0.2, 0, 0, 0, 0]), {firstMove: 1.6}),

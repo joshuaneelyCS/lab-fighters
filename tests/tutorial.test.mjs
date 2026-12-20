@@ -336,8 +336,11 @@ for (const [what, mats, want] of [['a card still to upgrade', { Si: 2, O: 4 }, '
 }
 
 // ---------- 7b. the whole training, played by doing what the moving hand shows and nothing else: every card handed over, every lesson saved ----------
-{
-  const { page, context, errors } = await open();
+// On the numbers the game is built with, and on the ones published from the Balance Lab on 2026-12-20: training is played with whatever is out (js/net/balance.js), so no lesson may hang on a number
+const OUT = { 'ball.cd': 4, 'ball.dmg': 25, 'battery.cd': 6, 'battery.life': 25, 'bear.cd': 11, 'bear.dmg': 0, 'bear.pud': 16, 'bear.wet': 13, 'crawler.cd': 10, 'crawler.pLife': 7, 'crawler.speed': 0.15, 'frog.cd': 8, 'frog.life': 8, 'frog.smash': 20, 'fungus.cd': 15, 'fungus.hp': 50, 'hand.cd': 12, 'hand.life': 20, 'hand.reachUp2': 1, 'hand.reachUp3': 1, 'hand.reachUp4': 1, 'laser.cd': 14, 'laser.lifeOn': false, 'laser.pLife': 20, 'laser.pOn': true, 'match.cdAll': 1, 'mirror.laserK': 0.4, 'mirror.life': 10, 'mirror.widthUp2': 1, 'mirror.widthUp3': 1, 'mirror.widthUp4': 1, 'puffs.cd': 20, 'puffs.dmg': 10, 'puffs.hp': 25, 'spear.cd': 6, 'spear.pLife': 15, 'tree.cd': 20, 'tree.hp': 50, 'tree.lifeOn': false, 'wall.cd': 7, 'wall.life': 30, 'wall.lifeOn': false, 'well.cd': 14, 'well.field': 100, 'well.slow': 0.35 };
+for (const bal of [null, OUT]) {
+  const { page, context, errors } = await open(), on = bal ? 'on the published balance: ' : '';
+  if (bal) check('the published balance is taken up in training', await E(page, q => { LF.balanceSet('live', { cfg: LFBalance.unpack(q, 'out'), src: 'version 11' }); LF.tutStart(); return LF.BAL.src === 'version 11' && LF.CARDS.ball.dmg === 25; }, bal));
   const r = await E(page, () => {
     const out = { path: [], has: {}, words: new Set(), hold: {}, saved: {} }, G = () => LF.G;
     const own = () => Object.keys(LF.ob.own).filter(k => LF.ob.own[k]).length;
@@ -350,12 +353,12 @@ for (const [what, mats, want] of [['a card still to upgrade', { Si: 2, O: 4 }, '
     LF.step(0.2, 30); win(); out.c3 = [LF.ob.step, LF.ob.won, LF.ob.chest]; LF.goHome(); LF.openChest(); out.end = [LF.ob.step, own()]; out.les = Object.keys(LF.ob.les).sort().join();
     out.words = [...out.words]; out.long = out.words.filter(w => w && w.length > 90); return out;
   });
-  check('every lesson is passed by copying the moving hand, in order', r.path.join() === 'spear,curve,wall,hand,match,crawl,ball,match2,laser,bear,match3', r.path);
-  check('...each card yours from the moment its lesson begins: 2, then the hand, the crawler (made in the Lab), the bomb, the laser\'s three and the bear', [r.has.spear, r.has.hand, r.has.crawl, r.has.ball, r.has.laser, r.has.bear].join() === '2,3,4,5,8,9', r.has);
-  check('...and each step saved as it begins', Object.keys(r.saved).every(k => r.saved[k] === k), r.saved);
-  check('the first match gives a chest, the second goes on to the laser, the last gives the second chest; then training is done with all nine', r.c1.join() === 'chest,1,1' && r.lab === 'crawl' && r.c2.join() === 'laser,1,0' && r.c3.join() === 'chest,2,1' && r.end.join() === 'done,9' && r.les === 'ball,bear,hand,laser', r);
-  check('Dr. Sky\'s lines all fit (90 letters at most)', r.words.length >= 12 && !r.long.length, [r.words.length, r.long]);
-  check('the whole training: no page errors', errors.length === 0, errors.join(' | '));
+  check(on + 'every lesson is passed by copying the moving hand, in order', r.path.join() === 'spear,curve,wall,hand,match,crawl,ball,match2,laser,bear,match3', r.path);
+  check(on + '...each card yours from the moment its lesson begins: 2, then the hand, the crawler (made in the Lab), the bomb, the laser\'s three and the bear', [r.has.spear, r.has.hand, r.has.crawl, r.has.ball, r.has.laser, r.has.bear].join() === '2,3,4,5,8,9', r.has);
+  check(on + '...and each step saved as it begins', Object.keys(r.saved).every(k => r.saved[k] === k), r.saved);
+  check(on + 'the first match gives a chest, the second goes on to the laser, the last gives the second chest; then training is done with all nine', r.c1.join() === 'chest,1,1' && r.lab === 'crawl' && r.c2.join() === 'laser,1,0' && r.c3.join() === 'chest,2,1' && r.end.join() === 'done,9' && r.les === 'ball,bear,hand,laser', r);
+  check(on + 'Dr. Sky\'s lines all fit (90 letters at most)', r.words.length >= 12 && !r.long.length, [r.words.length, r.long]);
+  check(on + 'the whole training: no page errors', errors.length === 0, errors.join(' | '));
   await context.close();
 }
 
@@ -431,7 +434,7 @@ for (const [what, mats, want] of [['a card still to upgrade', { Si: 2, O: 4 }, '
 for (const [what, o, cards, les] of [
   ['in game 4', { step: 'laser', won: 3, opened: 3, own: { spear: 1, wall: 1, crawler: 1, hand: 1, laser: 1, mirror: 1, battery: 1 } }, 'battery,crawler,hand,laser,mirror,spear,wall', 'hand'],
   ['in game 3', { step: 'hand', won: 2, opened: 2, own: { spear: 1, wall: 1, crawler: 1, hand: 1 } }, 'crawler,hand,spear,wall', ''],
-  ['finished', { step: 'done', won: 5, opened: 5, own: { spear: 1, wall: 1, crawler: 1, hand: 1, laser: 1, mirror: 1, battery: 1, ball: 1, bear: 1 } }, 'ball,battery,bear,crawler,hand,laser,mirror,spear,wall', 'hand,laser']]) {
+  ['finished', { step: 'done', won: 5, opened: 5, own: { spear: 1, wall: 1, crawler: 1, hand: 1, laser: 1, mirror: 1, battery: 1, ball: 1, bear: 1 } }, 'ball,battery,bear,crawler,hand,laser,mirror,spear,wall', 'ball,bear,hand,laser']]) {   // (the bomb and the bear had no lesson then: whoever plays with them isn't asked to learn them)
   const OLD = Object.assign({ v: 9, got: true, chest: 0, cp: o.opened, old: false, mats: { Na: 1, Cl: 1, Si: 1, O: 1, H: 1, F: 1, C: 1, Ag: 1, Li: 1 }, lvl: { spear: 2, wall: 1, hand: 2 }, bp: Object.fromEntries(Object.keys(o.own).map(k => [k, 1])) }, o);
   const { page, context, errors } = await open(OLD);
   // (its Rubber Hand was at level 2, from before the rarities: a Variant is at 3 at the least, so it has gone up, never down)
