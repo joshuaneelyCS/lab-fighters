@@ -13,6 +13,7 @@
 // LF_CONFIG.exhibits (js/config.js), run `node tools/arena3d/build.mjs` and raise the ?v= on arena3d.js in index.html.
 import { WebGLRenderer, WebGLRenderTarget, HalfFloatType, LinearFilter, NeutralToneMapping, BasicShadowMap, ShaderChunk, SRGBColorSpace, PMREMGenerator, Scene, Mesh, BoxGeometry, SphereGeometry, MeshBasicMaterial, BackSide, Color,
   ShaderMaterial, PlaneGeometry, OrthographicCamera, CustomBlending, AddEquation, OneFactor, OneMinusSrcAlphaFactor, Vector2 } from 'three';
+import { picsStay } from '../lost.mjs';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { makeCase, dropKit, WIDE, PAD, GLASS } from './case.mjs';
 import { makePipette } from './pipette.mjs';
@@ -44,7 +45,7 @@ export function casesStage({ rubber, b64 }) {
     R.setPixelRatio(1); R.outputColorSpace = SRGBColorSpace; R.toneMapping = NeutralToneMapping; R.toneMappingExposure = 1.08; R.setClearColor(0, 0); R.autoClear = false;
     R.shadowMap.enabled = true; R.shadowMap.type = BasicShadowMap;   // (its own soft kind, above)
     let dead = false, rt = null, L = null, K = 1, frames = 0, calls = 0; const env = surroundings(R), pip = makePipette(o.liquid);
-    const skin = Object.assign(rubber(), { emissiveIntensity: 0.07, clearcoatRoughness: 0.09, roughness: 0.4, envMapIntensity: 1 }), gltf = await new GLTFLoader().parseAsync(b64(o.models.bomb), '');
+    const skin = Object.assign(rubber(), { emissiveIntensity: 0.07, clearcoatRoughness: 0.09, roughness: 0.4, envMapIntensity: 1 }), gltf = await picsStay(new GLTFLoader()).parseAsync(b64(o.models.bomb), '');
     const units = o.cases.map((c, i) => ({ c, i, t: 0, box: null, stage: null, ex: null, on: false, drawn: 0 }));
     // a case's picture is drawn off to one side, smooth-edged, then laid on the page's canvas, toned as the battle's models are (their
     // richer colour, look.mjs's POP, is already in it, a little of it taken back: untoned, it goes further)

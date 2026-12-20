@@ -19,6 +19,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { picsStay, painted } from './lost.mjs';
 
 const D2R = Math.PI / 180;
 export function b64buf(s) {           // base64 (or a data: URL) to an ArrayBuffer
@@ -28,7 +29,7 @@ export function b64buf(s) {           // base64 (or a data: URL) to an ArrayBuff
 }
 let loader = null;
 function gltfLoader() {
-  if (!loader) { loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder); }   // (meshopt-compressed models load too; Draco and KTX2 need decoders the game doesn't carry)
+  if (!loader) { loader = picsStay(new GLTFLoader()); loader.setMeshoptDecoder(MeshoptDecoder); }   // (meshopt-compressed models load too; Draco and KTX2 need decoders the game doesn't carry)
   return loader;
 }
 export class AssetError extends Error {}
@@ -185,10 +186,10 @@ export function normalize(root, meta = {}) {
 function shrink(t, max) {             // a texture no bigger than max pixels across (drawn smaller once)
   const im = t && t.image, w = im && (im.width || 0), h = im && (im.height || 0);
   if (!im || Math.max(w, h) <= max || typeof document === 'undefined') return t;
-  const k = max / Math.max(w, h), cv = document.createElement('canvas');
-  cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
-  cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
-  const n = new CanvasTexture(cv);
+  const k = max / Math.max(w, h), n = painted(() => {
+    const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
+    cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); return cv;
+  });
   n.colorSpace = t.colorSpace; n.flipY = t.flipY; n.wrapS = t.wrapS; n.wrapT = t.wrapT; n.channel = t.channel;
   n.offset.copy(t.offset); n.repeat.copy(t.repeat); n.rotation = t.rotation; n.center.copy(t.center);
   return n;

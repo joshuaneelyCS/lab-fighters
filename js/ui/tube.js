@@ -554,7 +554,7 @@ void main() { vec3 c = texture(uS, vT).rgb, b = texture(uB, vT).rgb * uBl; c = 1
   function draw(st, tiny) {
     const geo = HOMEBOT.geo(); if (!mounted || !G || !geo || gl.isContextLost()) return false;
     const S = Object.assign({}, STATE, st);
-    const dpr = tiny ? 0.2 : Math.min(devicePixelRatio || 1, scale), w = Math.max(2, Math.round(geo.W * dpr)), h = Math.max(2, Math.round(geo.H * dpr));
+    const dpr = tiny ? 0.2 : Math.min(devicePixelRatio || 1, scale, Math.sqrt(1.75e6 / (geo.W * geo.H))), w = Math.max(2, Math.round(geo.W * dpr)), h = Math.max(2, Math.round(geo.H * dpr));
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     targets(w, h);
     // the camera: the painting's own, closer by zoom about the tube's middle, and shaken

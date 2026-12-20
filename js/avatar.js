@@ -521,7 +521,7 @@ void main() {
     const off = () => { R.bot.end(); gl.disableVertexAttribArray(R.fQ); gl.disableVertexAttribArray(R.mQ); };
     function size() {                  // the canvas's pixels follow its size on screen (up to 2x), or are o.size's [w, h] (one that grows and shrinks as it moves)
       if (o.size) { const [w, h] = o.size; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } return o.size; }
-      const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+      const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(2.4e6 / Math.max(1, r.width * r.height)));   // (an iPad's big screen: no more pixels than it can keep)
       const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
       return [w, h];

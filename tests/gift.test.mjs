@@ -128,6 +128,14 @@ try {
   check('back on Home, it comes up', await until(K, () => !!document.querySelector('.gf-in'), 8000) && (await state(K)).coins === after.coins + 500);
   await tap(K, '.gf-in [data-v="ok"]'); await idle(K);
 
+  // ---- 5b. in the Laboratory: it comes up there, and the construct is there behind it at once (a friend was sent cards and didn't see them, 2026-12-19) ----
+  await tap(K, '.nv[data-go="build"]'); await until(K, () => LF.scr === 'build');
+  const cell = k => K.page.evaluate(k => document.querySelector(`#cardsL .hcell[data-k="${k}"]`).className.includes('s-own'), k), had = await cell('frog');
+  await send(O, ko, [['[data-k="cards"][data-v="frog"]', 1]]);
+  check('in the Laboratory a gift comes up too, and its construct is built there at once', !had && await until(K, () => !!document.querySelector('.gf-in'), 8000) && await cell('frog'), had);
+  await tap(K, '.gf-in [data-v="ok"]'); await idle(K);
+  check('a gift with something newer than this copy of the game is left on the server till it has updated, not thrown away', await K.page.evaluate(() => LFGifts.newer({ coins: 0, skins: [], songs: [], cards: { frog: 1, zebra: 2 }, cases: {}, pass: false }) && !LFGifts.newer({ coins: 5, skins: ['gold'], songs: [], cards: { frog: 1 }, cases: { small: 1 }, pass: true })));
+
   // ---- 6. sent while their game is closed: it comes when it's opened ----
   await K.page.goto('about:blank');
   await send(O, ko, [['[data-k="bucks"]', 2]]);

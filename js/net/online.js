@@ -116,7 +116,13 @@ window.LFOnline = (() => {
     const R = {mid: m.mid, me: m.me, peer: m.peer, prof, over: false, away: false};
     const build = () => { snap = Object.freeze([Object.freeze({peer: R.me, by: null, isMe: true, sameTab: true, kind: 'viewer', guest: false, presence: Object.freeze(Object.assign({}, mine)), updatedAt: Date.now()})].concat(other ? [other] : [])); };
     const tell = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; for (const f of L) { try { f({peers: snap}); } catch (err) { console.error(err); } } }); };
-    const flush = () => { last = performance.now(); timer = 0; if (!R.over) send({t: 'p', p: mine}); };
+    // Each word is the whole of it, so on a slow line (still sending the one before) the next one waits and goes out as it is by then:
+    // queued up behind each other, they would reach the other phone later and later
+    const flush = () => {
+      timer = 0; if (R.over) return;
+      if (ws && ws.bufferedAmount > 4096) { timer = setTimeout(flush, 33); return; }
+      last = performance.now(); send({t: 'p', p: mine});
+    };
     const conn = c => { for (const f of CN) { try { f(c); } catch (err) {} } };
     R.hear = x => {
       if (R.over) return;

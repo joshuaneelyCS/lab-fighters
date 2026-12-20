@@ -14,7 +14,8 @@ LFUI.add('send', (() => {
     s.onGift(m => {
       if (!G().isId(m.id) || queue.some(q => q.id === m.id) || showing && showing.id === m.id) return;
       if (G().had(m.id)) return confirm(m.id);   // (in already: the server only needs to hear it)
-      if (G().empty(m.g)) return s.took(m.id);    // (nothing this game knows of: an older game would never answer)
+      if (G().newer(m.g)) return;   // (something newer than this copy of the game: the server keeps it, and it comes whole once the game has updated)
+      if (G().empty(m.g)) return s.took(m.id);    // (nothing in it at all)
       queue.push({id: m.id, from: m.from && typeof m.from === 'object' ? m.from : {}, g: m.g}); look();
     });
     s.onGave(m => {
@@ -26,8 +27,8 @@ LFUI.add('send', (() => {
 
   // ---------- receiving ----------
   const agreed = () => { const A = window.LFAccount; return !A || !A.can || ['saved', 'offline'].includes(A.info.state); };   // (a newer game may be on its way from another phone)
-  const calm = () => LFProgress.tutorialDone() && agreed() && ['home', 'shop', 'pass', 'social'].includes(U.H.scr) && !document.hidden && !U.$('shell').hidden && !U.busy() && !U.H.busy()
-    && !(window.LFIntro && LFIntro.on) && !document.querySelector('#boot,#mm,#giftBox') && !(U.exhibits && U.exhibits.on) && !(U.station && U.station.busy) && ![U.pour, U.passfill].some(f => f && (f.due || f.on));
+  const calm = () => LFProgress.tutorialDone() && agreed() && ['home', 'shop', 'pass', 'social', 'build'].includes(U.H.scr) && !document.hidden && !U.$('shell').hidden && !U.busy() && !U.H.busy()
+    && !(window.LFIntro && LFIntro.on) && !document.querySelector('#boot,#mm,#giftBox,#dpWrap:not([hidden])') && !(U.exhibits && U.exhibits.on) && !(U.station && U.station.busy) && ![U.pour, U.passfill].some(f => f && (f.due || f.on));
   function look() {
     clearTimeout(timer); timer = 0;
     if (showing || !queue.length) return;
@@ -62,7 +63,7 @@ LFUI.add('send', (() => {
     return o.join('');
   }
   function show(q) {
-    const got = G().apply(q.id, q.g);
+    const got = G().apply(q.id, q.g); U.H.relab();   // (the Laboratory, if that's what you are looking at, has them at once)
     if (!got) { confirm(q.id); return look(); }   // (it came in meanwhile)
     showing = q; confirm(q.id);
     const g = G().clean(q.g), from = String(q.from.name || '').slice(0, 16) || 'Bad Chemistry';

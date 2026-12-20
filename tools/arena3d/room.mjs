@@ -28,6 +28,7 @@ import {
 import { load as loadAsset, instance as assetInstance, imageTexture, loadImage, loadLayout, merge } from './assets.mjs';
 import { POP } from './look.mjs';
 import { sprayTape, sprayLine, sprayPipe } from './spray.mjs';
+import { painted } from './lost.mjs';
 
 const D2R = Math.PI / 180;
 const ADDB = { blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor };   // light added onto what is under it
@@ -42,7 +43,7 @@ function mix(a, b, k) { const A = srgb(a), B = srgb(b); return '#' + A.lerp(B, k
 const TEX = new Map();
 function texture(key, draw, o = {}) {   // a canvas texture made once for its key
   if (TEX.has(key)) return TEX.get(key);
-  const cv = draw(), t = new CanvasTexture(cv);
+  const t = painted(draw);
   t.colorSpace = o.data ? NoColorSpace : SRGBColorSpace;
   t.wrapS = t.wrapT = o.clamp ? ClampToEdgeWrapping : RepeatWrapping;
   t.minFilter = o.clamp ? LinearFilter : LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.generateMipmaps = !o.clamp;
@@ -552,7 +553,8 @@ export function makeRoom(o = {}) {
     const m = new Mesh(keep(floorQuad(0, W, 0, H, 0, uv)), mat); m.receiveShadow = true; m.name = 'floor'; bake.add(m);
     // the markings, drawn over the whole playfield at 2 px a unit
     const mk = spec.markings; if (mk.ends === 'spray') return buildSpray(mk, env);
-    const k = 2, cw = Math.round(W * k), chh = Math.round(H * k), c = cvs(cw, chh), g = c.getContext('2d');
+    const L = H, mt = painted(() => {       // (L: the playfield's length now)
+    const H = L, k = 2, cw = Math.round(W * k), chh = Math.round(H * k), c = cvs(cw, chh), g = c.getContext('2d');
     g.scale(k, k);
     const band = 12;
     for (const [y0, top] of [[0, true], [H - band, false]]) {
@@ -575,7 +577,8 @@ export function makeRoom(o = {}) {
       g.fillStyle = '#9aa4ae'; g.beginPath(); g.arc(x, y, r - 1.6, 0, 7); g.fill();
       g.fillStyle = '#2b323b'; for (let i = -3; i <= 3; i++) { const w = Math.sqrt(Math.max(0, (r - 3.5) ** 2 - (i * 2.6) ** 2)); g.fillRect(x - w, y + i * 2.6 - 0.8, w * 2, 1.6); }
     }
-    const mt = new CanvasTexture(c); mt.colorSpace = SRGBColorSpace; mt.anisotropy = 8; keep(mt);
+    return c;
+    }); mt.colorSpace = SRGBColorSpace; mt.anisotropy = 8; keep(mt);
     const mm = std({ base: '#ffffff', rough: f.rough, metal: f.metal * 0.5, env: f.env == null ? 0.38 : f.env }, Object.assign({ map: mt, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }, floorLit(U)));
     const marks = new Mesh(keep(floorQuad(0, W, 0, H, 0.05, (x, y) => [x / W, 1 - y / H])), mm); marks.receiveShadow = true; marks.renderOrder = 1; marks.name = 'markings'; bake.add(marks);
   }
