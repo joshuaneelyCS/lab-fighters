@@ -5,7 +5,7 @@
 const words = s => s.trim().split(/\s+/);
 export const MATCH = words(`bomb-dud knock-over mirror-deploy mirror-tick mirror-lock mirror-hit mirror-shatter bear-deploy bear-send bear-hit bear-gone water-ionize
   battery-deploy battery-discharge battery-empty frog-deploy frog-tongue frog-snatch frog-gulp frog-stick frog-spring frog-splat frog-squashed frog-burst
-  ball8-deploy ball8-knock ball8-hit ball8-implode ball8-fizzle thrown-landing laser-burn wall-block construct-removed not-allowed`);
+  ball8-deploy ball8-knock ball8-hit ball8-implode ball8-fizzle fungus-die thrown-landing laser-burn wall-block construct-removed not-allowed`);
 export const REST = words(`defeat-thud panel-whoosh reward-pop reward-count into-arena level-up clearance-scan clearance-slam barrel-in barrel-fly flask-cap barrel-pop
   chemx-pour pass-drops pass-fill pass-tier card-upgrade card-create forge-rise card-whoosh forge-burst`);
 // no sound wanted there: these moments stay silent (the Acid Crawler has enough of its own; short-circuit is one of its moments too)

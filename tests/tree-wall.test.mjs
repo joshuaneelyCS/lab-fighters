@@ -157,6 +157,15 @@ if (want(3)) {
   check('acid takes its health faster than it heals, but not all at once', r.b < r.a - 30 && r.there, r);
   r = await E(t.page, () => { T.fresh(); const w = T.plant(); LF.step(0.6); T.acid(200, w.y, 40, 30); LF.step(25); return { there: !!LF.treeOf('p'), how: T.ev('treegone').map(e => e.how) }; });
   check('left in acid it dissolves', !r.there && r.how.join() === 'acid', r);
+  // none is planted in acid (the owner, 2026-12-20)
+  r = await E(t.page, () => { const y = LF.H * 0.72, out = {}; for (const own of ['b', 'p']) { T.fresh(); T.acid(200, y, 40, 5); LF.G.acids[0].own = own; const ok = LF.cast('p', 'tree', 200, y); out[own] = { ok, there: !!LF.treeOf('p'), slots: LF.G.p.slots.filter(Boolean).length, why: T.ev('reject').map(e => e.msg).join(), beside: LF.cast('p', 'tree', 320, y) && !!LF.treeOf('p') }; } return out; });
+  check('one can\'t be planted in acid, anyone\'s, and the card isn\'t spent: it goes down beside it at once', ['b', 'p'].every(k => !r[k].ok && !r[k].there && r[k].slots === 0 && r[k].why === 'in acid' && r[k].beside), r);
+  r = await E(t.page, () => { const y = LF.H * 0.72, half = LF.treeWide(0) / 2; T.fresh(); T.acid(200, y, 40, 5); const edge = LF.cast('p', 'tree', 200 + 40 + half - 4, y), clear = LF.cast('p', 'tree', 200 + 40 + half + 2, y), w = LF.treeOf('p'); LF.step(0.1); const sour = w && w.sour; T.fresh(); T.acid(200, y, 40, 2); LF.step(2.2); const faded = LF.cast('p', 'tree', 200, y); return { edge, clear, sour, faded }; });
+  check('not with an end of it in the pool either; just clear of it, or once the acid has faded, it can', !r.edge && r.clear && !r.sour && r.faded, r);
+  r = await E(t.page, () => { const out = []; for (let i = 0; i < 24; i++) { T.fresh(i + 1); const y = LF.H * 0.72, x = 110 + i * 8; T.acid(200, y, 40, 9); LF.cast('p', 'wall', x, y + 24); T.free(); if (!LF.cast('p', 'tree', x, y + 48)) continue; LF.step(0.05); out.push(LF.treeOf('p').sour); } return out; });
+  check('making room beside something, it never moves into acid', r.length >= 12 && r.every(v => v === false), r);
+  r = await E(t.page, () => { const K = T.K, was = K.inAcid; K.inAcid = true; T.fresh(); T.acid(200, LF.H * 0.72, 40, 5); const ok = LF.cast('p', 'tree', 200, LF.H * 0.72); LF.step(0.1); const sour = LF.treeOf('p') && LF.treeOf('p').sour; K.inAcid = was; return { was, ok, sour }; });
+  check('the Balance Lab can allow it again', r.was === false && r.ok && r.sour, r);
 }
 
 // ---------- 4. an Acid Crawler eats it; killed first, it grows back ----------
@@ -189,6 +198,8 @@ if (want(5)) {
 if (want(6)) {
   const r = await E(t.page, () => { const out = []; for (let s = 1; s <= 6; s++) { LF.reset(s); LF.manual(true); LF.bot(true); LF.G.wait = 0; LF.G.phase = 'play'; const B = LF.G.bot; B.sk = null; B.deck = Object.assign({}, B.deck, { tree: true, spear: true }); let at = null, n = 0; while (n++ < 900 && at == null) { LF.step(1 / 30); if (LF.treeOf('b')) at = { t: +LF.G.t.toFixed(1), y: +(LF.treeOf('b').y / LF.H).toFixed(2) }; } out.push(at); } LF.bot(false); return out; });
   check('a bot with the card plants one, in its own half', r.filter(Boolean).length >= 4 && r.filter(Boolean).every(q => q.y < 0.5), r);
+  const a = await E(t.page, () => { const out = { tree: 0, fungus: 0, casts: 0, rejects: 0 }; for (let s = 1; s <= 4; s++) { LF.reset(s); LF.manual(true); LF.bot(true); LF.G.wait = 0; LF.G.phase = 'play'; const B = LF.G.bot; B.sk = null; B.deck = Object.assign({}, B.deck, { tree: true, fungus: true, spear: true }); for (const x of [60, 160, 260, 360]) T.acid(x, LF.H * 0.25, 110, 99); for (let n = 0; n < 600; n++) LF.step(1 / 30); out.tree += LF.treeOf('b') ? 1 : 0; out.fungus += LF.G.fungi.length; out.casts += T.ev('botcast').filter(e => e.kind !== 'tree' && e.kind !== 'fungus').length; out.rejects += T.ev('reject').filter(e => e.msg === 'in acid').length; } LF.bot(false); return out; });
+  check('its half all acid, it plants nothing and plays on', a.tree === 0 && a.fungus === 0 && a.rejects === 0, a);
 }
 if (want(7)) {
   // ---------- 7. the Lab ----------
@@ -238,6 +249,11 @@ if (want(9)) {
   if (ok) {
     for (const p of [host, guest]) await E(p.page, HELP);
     await E(host.page, () => { LF.bot(false); });
+    const acid = await E(host.page, () => { LF.G.acids.push({ id: LF.G.nid++, own: 'p', x: 200, y: LF.H * 0.22, sx: 200, sy: LF.H * 0.22, t: 0, fly: 0, zone: 1.5, r: 40, landed: true }); return true; });
+    const saw = await guest.page.waitForFunction(() => LF.G.acids.some(a => a.landed), null, { timeout: 3000 }).then(() => true, () => false);
+    const no = await E(guest.page, () => { T.free(); const n = LF.net.out.length; return { ok: LF.cast('p', 'tree', 200, LF.H * 0.78), sent: LF.net.out.length - n, why: T.ev('reject').map(e => e.msg).pop() }; });
+    check('the guest can\'t plant one in acid either: nothing is sent', acid && saw && !no.ok && no.sent === 0 && no.why === 'in acid', no);
+    await guest.page.waitForFunction(() => !LF.G.acids.length, null, { timeout: 6000 });
     await E(guest.page, () => { T.free(); LF.cast('p', 'tree', 200, LF.H * 0.78); });
     await sleep(2500);
     const both = async () => [await E(host.page, () => { const w = LF.treeOf('b'); return w && { x1: +(400 - w.x2).toFixed(1), x2: +(400 - w.x1).toFixed(1), y: +((LF.H - w.y) / LF.H).toFixed(3), hp: w.hp, grow: w.grow, fire: w.fire }; }),

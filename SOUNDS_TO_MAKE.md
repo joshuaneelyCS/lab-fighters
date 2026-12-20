@@ -129,7 +129,7 @@ When a chat adds one of these, it ticks it off here.
 | Laser Hit Robot | the beam burns into a robot | silent |
 | ~~Silica Wall Block~~ ✓ | ionized water stops at a wall: a crackle | ElevenLabs, 2026-12-18 |
 
-### Foxfire Fungus (none of yours yet, new 2026-12-18)
+### Foxfire Fungus (new 2026-12-18; its death is made, the rest is silent)
 
 | Export as | Plays when | Now |
 |---|---|---|
@@ -140,10 +140,10 @@ When a chat adds one of these, it ticks it off here.
 | Fungus Rot | something of theirs crumbles in it | silent |
 | Fungus Entangle | it closes round a robot's platform | silent |
 | Fungus Hit | something hits the mushroom | silent |
-| Fungus Gone | a mushroom is destroyed: a short wet squelch | Squashed, lower |
-| Fungus Die | the last mushroom of a colony is destroyed, and all its mycelium shrivels from there outward, about 2.5 seconds | Squashed and Laser Burn, lower |
+| ~~Fungus Gone~~ ✓ | a mushroom is destroyed while others of its colony live: the burst of Fungus Die | ElevenLabs, 2026-12-19 |
+| ~~Fungus Die~~ ✓ | the last mushroom of a colony is destroyed, and all its mycelium shrivels from there outward, about 2.5 seconds | ElevenLabs, 2026-12-19 |
 | Fungus Hub | grown big, two more mushrooms push up out of it | silent |
-| Fungus Wither | its time is up and it shrivels | silent |
+| ~~Fungus Wither~~ ✓ | its time is up and it shrivels: the crackle of Fungus Die, softer | ElevenLabs, 2026-12-19 |
 
 ### Any card
 
