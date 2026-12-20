@@ -1538,7 +1538,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=54"></script>
-<script src="js/balance.js?v=18"></script>
+<script src="js/balance.js?v=19"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=3"></script>
@@ -2479,10 +2479,10 @@ function bearRoute(x, y, ux, uy, own) {   // where a bear sent this way would wa
 // ---------- Croaker: a poison frog of purple slime (the owner's, 2026-12-18). The C sets it down where it was drawn and it waits there; a swipe from it shoots its sticky
 // tongue that way, any way at all, out to its reach. The first thing of the other side's the tongue touches, it takes: it eats other specimens, an Acid Crawler, a Water
 // Bear or another Croaker, each one's health coming off what its stomach can still hold (gut); with none of that left it swallows that last meal and bursts. A bomb it can
-// pull in too, but it goes off in its mouth. Stars its tongue goes past. A wall, a mirror, a cannon, a battery or a rubber hand it can't pull in: it tugs, finds it
+// pull in too, but it goes off in its mouth. Stars its tongue goes past. A wall, a mirror, a cannon or a rubber hand it can't pull in: it tugs, finds it
 // can't, and its tongue springs it into that instead: it hits it for its smash and is gone, leaving a small pool of acid where it hit (no wall comes up in
-// it for a while; the wall it hit is only hurt by the smash). That springing is switched off since 2026-12-20 (the owner: "we're going to get rid of that
-// mechanic"; CARDS.frog.spring), so its tongue goes past those, and a battery it now eats, charge and all (eatCell). Nothing in reach: its tongue snaps back and it waits to be sent again. Its own side's things it passes
+// it for a while; the wall it hit is only hurt by the smash). The owner had that springing taken out on 2026-12-20
+// and put back the same day ("let's actually keep that in the game for now"): CARDS.frog.spring turns it off. A battery it eats since then, charge and all (eatCell). Nothing in reach: its tongue snaps back and it waits to be sent again. Its own side's things it passes
 // over. A star or bomb that hits it hurts it as it would a water bear (frogTake); a beam or a shock takes it as it would one ----------
 const FST = ['idle', 'lick', 'reel', 'gulp', 'back', 'tug', 'leap'];   // a frog's states, in the order a duel sends them (gone ones aren't sent)
 const FROG = {mouth: 10, mz: 13, tz: 7, r: 2.6, grab: 6, back: 0.16, pop: 0.32};   // its tongue leaves its mouth this far ahead of its middle and this high (board units), its tip runs this high, it is this thick, and catches what comes

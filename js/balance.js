@@ -211,7 +211,7 @@
       onoff('ability', 'eatFrog', 'Eats other Croakers', true),
       onoff('ability', 'eatShot', 'Eats Salt Ninja Stars', false, 'off since the almanac: only specimens and batteries, and bombs that blow it up'),
       onoff('ability', 'eatCell', 'Eats Lithium Batteries', true, 'charge and all: its health comes off the stomach, as a specimen\u2019s does'),
-      onoff('ability', 'spring', 'Springs into what it can\u2019t eat', false, 'off since 2026-12-20: its tongue goes past walls, mirrors, cannons and hands'),
+      onoff('ability', 'spring', 'Springs into what it can\u2019t eat', true, 'walls, mirrors, cannons and hands. Off: its tongue goes past them'),
       ...grows('ability', 'smash', 'Spring damage', 70, 0, 5000, 1, '', '', [10, 20, 31.4286], {to: 'smash'}),
       st('react', 'acid', 'Its acid pool', 16, 0, 100, 1, 'units', 'where it springs'),
       st('react', 'zone', 'That acid lasts', 5, 0.2, 60, 0.5, 's'),
