@@ -255,12 +255,21 @@ window.LF_CONFIG = (() => {
                               // details, a hold, the cut into the arena); a tap goes straight in
     // a bot's level, by its own clearance (never by yours: the owner, 2026-12-17): [as the clearance opens, as the next one does]. It
     // climbs from one to the other with the bot's Chemical X, give or take botLevelVary (picked at random), and never leaves the
-    // two. In the last clearance it gets to the second number at botLevelTop of Chemical X. They are between what players who win 55% and 62% of the
+    // two. In the last clearance it gets to the second number at botTop of Chemical X. They are between what players who win 55% and 62% of the
     // time, claim every reward and spend every credit have by then (tools/progress-sim.mjs): run it again when the rewards or the prices
     // change. A bot's cards have the upgrades that level takes (LFLevel.botCards).
-    botLevels: {1: [1, 7], 2: [7, 12], 3: [12, 16], 4: [16, 19], 5: [19, 22], 6: [22, 25], 7: [25, 27], 8: [27, 28], 9: [28, 29], 10: [29, 30]}, botLevelTop: 7200, botLevelVary: [-1, 0, 0, 1],
-    // the chance an opponent brings each card beyond the Salt Ninja Star and the Silica Wall, by clearance (of those your clearance has opened, or you have)
-    extras: {1: 0.45, 2: 0.6, 3: 0.75, 4: 0.85, 5: 0.95}   // (past the last one here: the same)
+    botLevels: {1: [1, 7], 2: [7, 12], 3: [12, 16], 4: [16, 19], 5: [19, 22], 6: [22, 25], 7: [25, 27], 8: [27, 28], 9: [28, 29], 10: [29, 30]}, botTop: 7200, botLevelVary: [-1, 0, 0, 1],
+    // a bot's cards: the ones a player who climbed to its clearance would have, never because you have them (the owner, 2026-12-20: "a bot shouldn't have every
+    // card in the game... hyper cards are hard to get, so not all of them will have them"). js/core/matchmaking.js: cardsFor
+    cards: {
+      // how many it plays with, the star and the wall among them, by its own clearance: [as the clearance opens, as the next one does], climbing like its level, give
+      // or take vary (picked at random). Fewer, if its clearance hasn't opened that many. A cannon and its battery count as two
+      count: {1: [3, 4], 2: [4, 5], 3: [5, 6], 4: [6, 7], 5: [7, 8], 6: [8, 9], 7: [9, 10], 8: [9, 10], 9: [10, 11], 10: [10, 12]}, vary: [-1, 0, 0, 1],
+      // how likely it has a card at all, by rarity: [as the card's clearance opens, how much likelier with each clearance since], never more than most (a Standard: always)
+      has: {Standard: [1, 0], Variant: [0.6, 0.12], Prime: [0.3, 0.15], Hyper: [0.2, 0.1]}, most: 0.95,
+      // and how much rather it plays one it has, by rarity (a hard one to get is one you want to use); times its personality's own taste (personalities, deck)
+      play: {Standard: 1, Variant: 1.5, Prime: 2, Hyper: 4}
+    }
   };
 
   // ---------- playing people online ----------
@@ -290,23 +299,28 @@ window.LF_CONFIG = (() => {
   // gap: seconds between attacks; think: seconds between decisions; fumble: chance a gesture comes out wrong and makes nothing;
   // hunt: chance to squash your crawler; mirror: chance to answer your laser with a mirror; crawl, hand, ball, laser: how often
   // they play those cards (ballCool: a bomb while their star cools); curve: curve shots; combo: follow-ups (a throw through the
-  // hole their crawler made, a star ready while it eats, a hand where your stars come through); keepFree: keep a slot for blocking;
+  // hole their crawler made, a star ready while it eats, a hand where your stars come through); keepFree: how often they hold their last slot back for a block;
   // odd: chance of an unusual move (chaotic bots).
+  // The tiers below are spread over the whole climb, so that bots get better at every clearance up to the last, along with their cards (matchmaking.cards) and their
+  // level (the owner, 2026-12-20: "balance things along with the game skill"). Until then they stopped getting better at the fifth, and carried so many cards that
+  // they threw fewer stars: the third clearance was the hardest and the last ones easier. Placed by playing thousands of matches headless against scripted people
+  // of three skills: an average one wins about 9 in 10 at first, 2 in 3 halfway and a little under half at the top. A tier up wins more at every clearance.
   const skillKeys = ['react0', 'react1', 'pen', 'block', 'wallErr', 'aimErr', 'lanePick', 'guard', 'walls', 'gap0', 'gap1', 'think', 'fumble', 'hunt', 'mirror', 'crawl', 'hand', 'ball', 'ballCool', 'laser', 'curve', 'combo', 'keepFree', 'odd'];
   const sk = (a) => Object.fromEntries(skillKeys.map((k, i) => [k, a[i]]));
   //                       react0 react1 pen  block wallE aimE lane guard walls gap0 gap1 think fumb hunt mirr crawl hand ball bCool laser curve combo keep odd
   const anchors = [
     {rp: 0, tier: 'Very Easy', s: sk([1.1, 1.6, 1.9, 0.12, 34, 46, 0.2, 0.04, 1, 4.2, 6.0, 0.6, 0.2, 0.05, 0.05, 0.05, 0.03, 0.1, 0.4, 0.02, 0, 0, 0, 0])},
-    {rp: 100, tier: 'Easy', s: sk([0.9, 1.3, 1.7, 0.2, 28, 38, 0.35, 0.07, 1, 3.6, 5.2, 0.5, 0.15, 0.12, 0.12, 0.1, 0.06, 0.14, 0.5, 0.04, 0.02, 0.05, 0, 0])},
-    {rp: 200, tier: 'Easy to Moderate', s: sk([0.75, 1.1, 1.55, 0.28, 22, 30, 0.5, 0.1, 2, 3.0, 4.5, 0.42, 0.11, 0.22, 0.22, 0.15, 0.1, 0.18, 0.6, 0.06, 0.06, 0.15, 0.2, 0])},
-    {rp: 300, tier: 'Moderate', s: sk([0.6, 0.9, 1.4, 0.35, 18, 24, 0.62, 0.14, 2, 2.5, 3.8, 0.35, 0.08, 0.32, 0.35, 0.2, 0.13, 0.22, 0.7, 0.08, 0.12, 0.3, 0.4, 0])},
-    {rp: 500, tier: 'Moderate to Advanced', s: sk([0.48, 0.75, 1.28, 0.42, 14, 18, 0.75, 0.18, 2, 2.0, 3.3, 0.28, 0.05, 0.45, 0.5, 0.27, 0.17, 0.26, 0.8, 0.1, 0.2, 0.5, 0.6, 0])},
-    {rp: 700, tier: 'Advanced', s: sk([0.38, 0.62, 1.18, 0.5, 11, 13, 0.85, 0.22, 2, 1.6, 3.0, 0.22, 0.03, 0.58, 0.65, 0.33, 0.21, 0.3, 0.9, 0.13, 0.28, 0.7, 0.8, 0])},
-    {rp: 1200, tier: 'Expert', s: sk([0.3, 0.52, 1.1, 0.58, 9, 9, 0.93, 0.26, 3, 1.4, 2.7, 0.16, 0.015, 0.68, 0.78, 0.37, 0.24, 0.32, 1, 0.15, 0.34, 0.85, 1, 0])},
-    {rp: 1800, tier: 'Master', s: sk([0.24, 0.42, 1.0, 0.66, 7, 6, 0.97, 0.3, 3, 1.2, 2.4, 0.12, 0.005, 0.78, 0.88, 0.4, 0.26, 0.34, 1, 0.17, 0.4, 1, 1, 0])}
+    {rp: 100, tier: 'Easy', s: sk([0.9, 1.3, 1.7, 0.2, 28, 38, 0.35, 0.07, 1, 3.6, 5.2, 0.5, 0.15, 0.12, 0.12, 0.1, 0.06, 0.14, 0.5, 0.04, 0.02, 0.05, 0.1, 0])},
+    {rp: 350, tier: 'Easy to Moderate', s: sk([0.75, 1.1, 1.55, 0.28, 22, 30, 0.5, 0.1, 2, 3.0, 4.5, 0.42, 0.11, 0.22, 0.22, 0.15, 0.1, 0.18, 0.6, 0.06, 0.06, 0.15, 0.2, 0])},
+    {rp: 850, tier: 'Moderate', s: sk([0.6, 0.9, 1.4, 0.35, 18, 24, 0.62, 0.14, 2, 2.5, 3.8, 0.35, 0.08, 0.32, 0.35, 0.2, 0.13, 0.22, 0.7, 0.08, 0.12, 0.3, 0.35, 0])},
+    {rp: 1700, tier: 'Moderate to Advanced', s: sk([0.48, 0.75, 1.28, 0.42, 14, 18, 0.75, 0.18, 2, 2.0, 3.3, 0.28, 0.05, 0.45, 0.5, 0.27, 0.17, 0.26, 0.8, 0.1, 0.2, 0.5, 0.5, 0])},
+    {rp: 3000, tier: 'Advanced', s: sk([0.38, 0.62, 1.18, 0.5, 11, 13, 0.85, 0.22, 2, 1.6, 3.0, 0.22, 0.03, 0.58, 0.65, 0.33, 0.21, 0.3, 0.9, 0.13, 0.28, 0.7, 0.5, 0])},
+    {rp: 4200, tier: 'Expert', s: sk([0.3, 0.52, 1.1, 0.58, 9, 9, 0.93, 0.26, 3, 1.4, 2.7, 0.16, 0.015, 0.68, 0.78, 0.37, 0.24, 0.32, 1, 0.15, 0.34, 0.85, 0.4, 0])},
+    {rp: 5600, tier: 'Master', s: sk([0.24, 0.42, 1.0, 0.66, 7, 6, 0.97, 0.3, 3, 1.2, 2.4, 0.12, 0.005, 0.78, 0.88, 0.4, 0.26, 0.34, 1, 0.17, 0.4, 1, 0.25, 0])},
+    {rp: 7000, tier: 'Grandmaster', s: sk([0.2, 0.34, 0.92, 0.75, 5, 4, 1, 0.34, 3, 1.0, 2.0, 0.08, 0, 0.86, 0.95, 0.45, 0.31, 0.38, 1, 0.21, 0.46, 1, 0.1, 0])}
   ];
   // the tier names by Chemical X, as shown (the numbers above blend smoothly between their anchors, so difficulty never jumps)
-  const tiers = [[0, 'Very Easy'], [100, 'Easy'], [200, 'Easy to Moderate'], [300, 'Moderate'], [500, 'Moderate to Advanced'], [700, 'Advanced'], [1200, 'Expert'], [1800, 'Master']];
+  const tiers = anchors.map(a => [a.rp, a.tier]);
   // the first few matches are gentler still: multipliers on the blended numbers
   const newcomer = {matches: 3, block: 0.6, gap: 1.2, react: 1.25, aimErr: 1.25};
 

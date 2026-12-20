@@ -49,9 +49,8 @@ window.LFLevel = (() => {
   const sets = xp => 1 + Math.floor(of(xp).level / P().kitLevels);
   // a ranked bot's level: what a player with this much Chemical X usually has (LF_CONFIG.matchmaking.botLevels), whatever yours is
   function botLevel(rp) {
-    const M = LF_CONFIG.matchmaking, lab = LFLabs.of(rp), nx = LFLabs.next(lab), [lo, hi] = M.botLevels[lab.n] || [1, 1], d = M.botLevelVary || [0];
-    const k = Math.max(0, Math.min(1, (rp - lab.min) / ((nx ? nx.min : M.botLevelTop) - lab.min)));
-    return Math.min(top(), Math.max(lo, Math.min(hi, Math.round(lo + (hi - lo) * k) + d[Math.floor(Math.random() * d.length)])));
+    const M = LF_CONFIG.matchmaking, {lo, hi, at} = LFLabs.climb(rp, M.botLevels, M.botTop), d = M.botLevelVary || [0];
+    return Math.min(top(), Math.max(lo, Math.min(hi, Math.round(at) + d[Math.floor(Math.random() * d.length)])));
   }
   // the levels of its cards: the upgrades whose RP add up to its level, shared out over the cards it has (mostly the less upgraded ones, so no one card runs far ahead)
   function botCards(level, cards) {
