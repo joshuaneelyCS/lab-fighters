@@ -5,6 +5,7 @@
 //   LFMyc.make(W, H)        a bare grid over an arena W wide and H long
 //   LFMyc.step(g, dt, M)    it creeps out. M: each mushroom's patch, by id: {own: 1|2, v: units a second, reach: how far it may go from its mushroom}
 //   LFMyc.disc, line, box   cells cleared (and left bare or salted for a while); each returns how many there were
+//   LFMyc.kindle, race      fire: where it takes hold, and how it runs on through all that is joined up, water in its way
 //   LFMyc.parts(g, roots)   after a cut: the pieces that no longer reach their own mushroom
 //   LFMyc.spots(g, ...)     where a colony that has got big puts up more mushrooms
 //   LFMyc.at, cover         whose ground a spot is, and how much of the ground round it is theirs
@@ -69,6 +70,35 @@
   function fade(g, mind, x, y, r, u) { let n = 0; for (let i = 0; i < N; i++) if (g.mind[i] === mind && g.own[i] && off(g, i, x, y) <= r && hash(i, 3, 17) < u) n += free(g, i); if (n) g.rev++; return n; }   // ...or all over at once, cell by cell (u: 0 to 1, how far on it is)
   function span(g, mind, x, y) { let m = 0; for (let i = 0; i < N; i++) if (g.mind[i] === mind && g.own[i]) m = Math.max(m, off(g, i, x, y)); return m; }   // how far from there it reaches
   function root(g, cells) { let b = cells[0]; for (const i of cells) if (g.d[i] < g.d[b]) b = i; return {x: (b % NX + 0.5) * g.cw, y: (Math.floor(b / NX) + 0.5) * g.ch}; }   // where a piece was nearest the mushroom it grew from
+  // Fire. It takes hold of the cells within r of where it is (kindle: those dry(x, y) says it can get at), and runs on from them through all the ground that is joined up (race), whichever way
+  // is open to it: so it goes round water, and what it can't get to any way at all is left. A seam between two patches it jumps; a star's salt stops it. edge: the cells it gets to next, each
+  // with how far along its way that is; far: how far along it is by now. Returns how many burnt (they are put on out)
+  function kindle(g, x, y, r, who, dry) { const e = new Map(); each(g, x - r, y - r, x + r, y + r, (i, cx, cy) => { if (g.own[i] && (!who || g.own[i] === who) && (cx - x) ** 2 + (cy - y) ** 2 <= r * r && dry(cx, cy)) e.set(i, 0); }); return e; }
+  function race(g, edge, far, who, wet, salt, bare, out) {
+    const {own, shut, cw, ch} = g, cd = Math.hypot(cw, ch), S = [[-1, 0, cw], [1, 0, cw], [0, -1, ch], [0, 1, ch], [-1, -1, cd], [1, -1, cd], [-1, 1, cd], [1, 1, cd]], had = out.length;
+    for (let go = true; go;) {
+      go = false;
+      for (const [i, d] of edge) {
+        if (d > far) continue;
+        edge.delete(i);
+        if (!own[i] || who && own[i] !== who || wet(X(g, i), Y(g, i))) continue;   // (water: it goes out there)
+        free(g, i); mark(g, i, salt, bare); out.push(i);
+        const x = i % NX, y = (i - x) / NX;
+        for (const [a, b, L] of S) {
+          let u = x + a, v = y + b, k = 1; if (u < 0 || v < 0 || u >= NX || v >= NY) continue;
+          let j = v * NX + u;
+          if (!own[j]) {                                 // one bare cell: the seam between two patches, or what has just burnt
+            if (shut[j] || g.salt[j] > 0 || wet(X(g, j), Y(g, j))) continue;
+            u += a; v += b; k = 2; if (u < 0 || v < 0 || u >= NX || v >= NY) continue;
+            j = v * NX + u; if (!own[j]) continue;
+          }
+          const n = d + L * k * (0.7 + 0.6 * hash(j, 13, g.seed)), was = edge.get(j);   // (ragged: never a perfect ring)
+          if (was == null || n < was) { edge.set(j, n); if (n <= far) go = true; }
+        }
+      }
+    }
+    if (out.length > had) g.rev++; return out.length - had;
+  }
   const fresh = [];
   const SLOWBACK = 0.06;                                 // how fast it creeps back over bare ground, against its usual
   function step(g, dt, M) {                              // it creeps out into the cells beside it. Returns how many it took
@@ -180,5 +210,5 @@
     for (const [t, to] of [[a[4], g.salt], [a[5], g.bare]]) for (const p of String(t || '').split(',')) { const [j, v] = p.split(':').map(Number); if (j >= 0 && j < N && v > 0) to[j] = v; }
     return g;
   }
-  return {NX, NY, N, RL, SLOWBACK, make, size, idx, at, mindAt, X, Y, disc, line, box, kill, open, shutBox, shutDisc, wetDisc, scar, wilt, fade, span, root, step, seed, parts, spots, heart, adopt, cover, minds, count, holds, row, unrow, save, load, noise, hash};
+  return {NX, NY, N, RL, SLOWBACK, make, size, idx, at, mindAt, X, Y, disc, line, box, kill, open, shutBox, shutDisc, wetDisc, scar, wilt, fade, span, root, kindle, race, step, seed, parts, spots, heart, adopt, cover, minds, count, holds, row, unrow, save, load, noise, hash};
 })();
