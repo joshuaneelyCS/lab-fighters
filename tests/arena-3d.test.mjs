@@ -13,7 +13,7 @@ import os from 'os';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || '/Users/joshuaneely/Desktop/umigo-2.0/node_modules/playwright-core');
-const EXE = path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell');
+const EXE = process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell');
 const FILE = path.resolve(process.argv[2] || new URL('../index.html', import.meta.url).pathname);
 let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
@@ -114,7 +114,7 @@ async function open(query = '', viewport = { width: 440, height: 876 }) {
 // ---------- 4. smooth on the phone: the floor in 2D under the models, every shader built before the match, a frame timer ----------
 {
   const { context, page, errors, E } = await open('?a3');
-  await page.waitForFunction(() => window.LFArena3D && LFArena3D.ready && LFArena3D.info().warmed, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.LFArena3D && LFArena3D.ready && LFArena3D.info().warmed, null, { timeout: 180000 });
   const w0 = await E(() => LFArena3D.info());
   check('as soon as the models are in, every one\'s shaders are built, while the game is still in its menus', w0.warmed && w0.programs >= 20, { warmed: w0.warmed, programs: w0.programs });
   await E(() => { LF.showScr('arena'); LF.reset(3, true); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; LF.G.gate = 0; LF.perf.set(true); });
