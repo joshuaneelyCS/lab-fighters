@@ -1557,7 +1557,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/friends.js?v=2"></script>
 <script src="js/core/gifts.js?v=3"></script>
 <script src="js/net/account.js?v=2"></script>
-<script src="js/net/balance.js?v=3"></script>
+<script src="js/net/balance.js?v=4"></script>
 <script src="js/plays.js?v=7"></script>
 <script src="js/highlights.js?v=1"></script>
 <script src="js/sounds.js?v=2"></script>
@@ -1590,7 +1590,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/gift.js?v=5"></script>
 <script src="js/ui/tube.js?v=6"></script>
 <script src="js/ui/launch.js?v=8"></script>
-<script src="js/ui/match.js?v=17"></script>
+<script src="js/ui/match.js?v=18"></script>
 <script src="js/ui/results.js?v=23"></script>
 <script src="js/ui/daily.js?v=9"></script>
 <script src="js/ui/shop.js?v=20"></script>
@@ -12606,6 +12606,7 @@ function showScr(n, o = {}) {       // 'arena' (a battle), or a page: it slides 
   const a = PAGES.indexOf(fromSb ? 'sandbox' : prev), b = PAGES.indexOf(n);
   pageTo(n, fresh || o.instant || a < 0 ? 0 : Math.sign(b - a), o.fromX || 0);
   navUI();
+  LFBalanceNet.fresh(30000);       // (for what starts at once from here: practice, the Sandbox)
 }
 { // the arena under a solid menu page is hidden (body.mcov), once the menu has faded in; shown again the moment it can be seen
   const sh = $('shell'); let t = 0;
