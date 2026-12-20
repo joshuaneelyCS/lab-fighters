@@ -1553,6 +1553,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/heap.js?v=1"></script>
 <script src="js/core/strokes-net.js?v=1"></script>
 <script src="js/core/strokes.js?v=1"></script>
+<script src="js/core/drawn.js?v=1"></script>
 <script src="js/core/save.js?v=17"></script>
 <script src="js/core/inventory.js?v=5"></script>
 <script src="js/core/milestones.js?v=7"></script>
@@ -1564,7 +1565,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/net/online.js?v=19"></script>
 <script src="js/core/friends.js?v=2"></script>
 <script src="js/core/gifts.js?v=4"></script>
-<script src="js/net/account.js?v=2"></script>
+<script src="js/net/account.js?v=3"></script>
 <script src="js/net/balance.js?v=4"></script>
 <script src="js/plays.js?v=7"></script>
 <script src="js/highlights.js?v=1"></script>
@@ -5853,6 +5854,7 @@ function release(pts) {          // the stroke is gone the moment the finger lif
   if (G.phase !== 'play') return;
   const xp = G.xp.p;
   let g = readMark('p', pts, !!T.mode && !canUse('crawler'), {can: canUse, soon: k => locks() && !!cooling(G.p, k)});   // the lessons read an X once they teach it
+  if (LFDrawn.on()) LFDrawn.note(pts, g, {can: KINDS.filter(k => canUse(k)), soon: KINDS.filter(k => locks() && cooling(G.p, k)), m: T.mode ? 'lesson' : SB ? 'sandbox' : ''});   // (the game's maker's phone only: js/core/drawn.js)
   if (g.card && CARDS[g.card] && !cardOn(g.card)) g = {bad: `${CARDS[g.card].short} is switched off`};   // (in the balance this match is played with)
   if (g.card && !canUse(g.card)) g = !T.mode && ob.bp[g.card] ? {bad: `Create the ${CARDS[g.card].short} in the Lab first`} : UNREAD();   // only cards you have made (and, in the lessons, the ones taught so far)
   const a = pts[0], z = pts[pts.length - 1], mx = (a.x + z.x) / 2, my = Math.min(a.y, z.y);
@@ -15167,7 +15169,7 @@ const HOST = {
   train() { if (TUT.includes(ob.step)) tutStart(); else goHome(); },   // into the training lesson you're at (js/ui/guide.js: FIGHT)
   hold(on) { holdSim = !!on; T.hintT = 0; },    // the battle waits (while Dr. Sky talks over it)
   get training() { return {card: guide(), panel: P.k, busy: P.busy, forge: FG.on}; },   // what the Lab is at, in training
-  wipe() { const go = () => { LFSave.wipe(); LFSave.hold(); location.reload(); }; if (window.LFAccount && LFAccount.can) LFAccount.leave().then(go, go); else go(); },
+  wipe() { const go = () => { LFDrawn.wipe(); LFSave.wipe(); LFSave.hold(); location.reload(); }; if (window.LFAccount && LFAccount.can) LFAccount.leave().then(go, go); else go(); },
   dev: {
     skipTutorial() {               // as if both training games were won and their card made
       for (let i = ob.opened + 1; i < CHESTS.length; i++) { const ch = CHESTS[i]; for (const k in ch.mats) ob.mats[k] += ch.mats[k]; for (const k of [].concat(ch.bp || [])) ob.bp[k] = ob.own[k] = 1; }
