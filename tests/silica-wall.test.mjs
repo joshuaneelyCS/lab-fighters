@@ -193,7 +193,7 @@ async function phone(query = '') {
     return out;
   });
   const strong = r.filter(o => o.dmg > o.full), weak = r.filter(o => o.dmg <= o.full);
-  check('a star stronger than a full wall: the wall is gone, the star flies on and hits the robot with what it has left (both sides, a new wall or an old one)', strong.length === 12 && strong.every(o => o.gone && o.past > 0 && Math.abs(o.hit - o.past) < 0.1), strong.filter(o => !(o.gone && o.past > 0 && Math.abs(o.hit - o.past) < 0.1)).concat(strong.slice(0, 2)));
+  check('a star stronger than a full wall: the wall is gone, the star flies on and hits the robot for its full damage (both sides, a new wall or an old one)', strong.length === 12 && strong.every(o => o.gone && o.past > 0 && o.hit >= o.dmg), strong.filter(o => !(o.gone && o.past > 0 && o.hit >= o.dmg)).concat(strong.slice(0, 2)));
   check('...one that is not is stopped by it', weak.length === 4 && weak.every(o => !o.gone && !o.hit), weak);
   check('no errors', errors.length === 0, errors.join(' | '));
   await context.close();
@@ -281,7 +281,7 @@ async function phone(query = '') {
     await sleep(600); await B.E(() => LF.castWall('p', 'wall', 110, LF.H * 0.7)); await sleep(1500);   // (each phone tells the other its levels)
     const seen = P => P.E(() => new Promise(done => { const t0 = performance.now(), G = LF.G, hp = [G.p.hp, G.b.hp], out = { walls: G.p.walls.length + G.b.walls.length, left: 0 }; const tick = () => { for (const d of G.shots) if (!d.staged && G.p.walls.length + G.b.walls.length === 0) out.left++; if (performance.now() - t0 > 4000) { out.lost = [hp[0] - G.p.hp, hp[1] - G.b.hp]; out.still = G.p.walls.length + G.b.walls.length; return done(out); } requestAnimationFrame(tick); }; tick(); }));
     const b = seen(B), a = seen(A); await A.E(() => LF.shoot('p', 110, LF.H * 0.62)); const [x, y] = [await a, await b];
-    check(`duel: ${n}: the wall is gone, the star flies on and hits with what it has left, on both phones`, x.walls === 1 && !x.still && !y.still && x.left > 0 && y.left > 0 && x.lost[1] > 0 && x.lost[1] < 160 && y.lost[0] === x.lost[1], { thrower: x, other: y });
+    check(`duel: ${n}: the wall is gone, the star flies on and hits for its full damage, on both phones`, x.walls === 1 && !x.still && !y.still && x.left > 0 && y.left > 0 && x.lost[1] >= 160 && y.lost[0] === x.lost[1], { thrower: x, other: y });
   }
   check('duel: no errors on the host', host.errors.length === 0, host.errors.join(' | '));
   check('duel: no errors on the guest', guest.errors.length === 0, guest.errors.join(' | '));

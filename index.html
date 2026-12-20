@@ -1539,7 +1539,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=53"></script>
-<script src="js/balance.js?v=16"></script>
+<script src="js/balance.js?v=17"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=3"></script>
@@ -6791,8 +6791,8 @@ function stagedTouch(d) {          // a waiting star or ball meets the other sid
     if (!on) { d.dead = true; return; }
   }
 }
-function clash(d, q) {            // a thrown star or bomb d flies into q, the other side's star or bomb waiting where it was drawn: d hits it with its full damage (a worn star, with what it has left: starHit), and q, standing still, hits back with half of its own. A bomb that is hit goes off, and so does a bomb that hits. d flies on (true) only if q is gone and d has health left, as a star through a wall
-  const x = q.x, y = q.y - 13, hit = starHit(d), back = starHit(q) / 2;   // where it hovers; what each does (a worn star, only what it has left)
+function clash(d, q) {            // a thrown star or bomb d flies into q, the other side's star or bomb waiting where it was drawn: d hits it with its full damage (starHit), and q, standing still, hits back with half of its own. A bomb that is hit goes off, and so does a bomb that hits. d flies on (true) only if q is gone and d has health left, as a star through a wall
+  const x = q.x, y = q.y - 13, hit = starHit(d), back = starHit(q) / 2;   // where it hovers; what each does
   if (d.hp == null) d.hp = d.dmg;
   if (q.hp == null) q.hp = q.dmg;
   q.hp = q.el === 'ball' ? 0 : Math.max(0, q.hp - hit);
@@ -6804,8 +6804,8 @@ function clash(d, q) {            // a thrown star or bomb d flies into q, the o
   if (!through) { if (d.el === 'ball') boom(d, 'shot'); else crack(d, 'shot'); }
   return through;
 }
-function meet(d, q) {             // d, flying, meets q, the other side's star or bomb, flying too: each hits the other with its full damage (a worn star, with what it has left: starHit). A bomb goes off; a star with health left flies on (true: d does)
-  const dh = starHit(d), qh = starHit(q);   // what each hits with (a worn star, only what it has left)
+function meet(d, q) {             // d, flying, meets q, the other side's star or bomb, flying too: each hits the other with its full damage (starHit). A bomb goes off; a star with health left flies on (true: d does)
+  const dh = starHit(d), qh = starHit(q);   // what each hits with
   if (d.hp == null) d.hp = d.dmg;
   if (q.hp == null) q.hp = q.dmg;
   q.hp = q.el === 'ball' ? 0 : Math.max(0, q.hp - dh);
@@ -6821,7 +6821,7 @@ function meet(d, q) {             // d, flying, meets q, the other side's star o
   return dOn;
 }
 function goFx() { if (G.gate > 0) { say(C.W / 2, H * 0.62, 'Set up!', SIDE.p.text, 28); sfx('notch'); return; } say(C.W / 2, H * 0.62, 'Go!', SIDE.p.text, 32); sfx('wall'); }   // a duel starts: behind the striped wall (its drop says Go!)
-function starHit(d) { return d.el === 'ball' || d.hp == null || d.max && d.hp >= d.max ? d.dmg : Math.min(d.dmg, d.hp); }   // what a star hits with: its damage, or the health it has left once breaking through something wore it down (playtest 2026-12-18: one left with 1 health still hit a robot for 100). A bomb always hits with its damage
+function starHit(d) { return CARDS.spear.full || d.el === 'ball' || d.hp == null || d.max && d.hp >= d.max ? d.dmg : Math.min(d.dmg, d.hp); }   // what a star hits with: its full damage, however little health it has left (the owner, 2026-12-20: one that broke through a wall hit for less). Its health only decides how much it can break through. With the setting off, the health it has left once worn (as from 2026-12-18 to 12-20). A bomb always hits with its damage
 function block(d, f, w) {         // a star meets one of f's walls: the wall takes what the star hits with (starHit). If that breaks it, the star loses the health the wall had left, and if it has any still it flies on (true)
   const x = d.x, dmg = starHit(d), had = w.hp;
   if (d.hp == null) d.hp = dmg;
@@ -6855,7 +6855,7 @@ function wallBreak(w, push) {   // smashed: the ridge flies apart, away from the
   shatter(w.x1, w.x2, w.y, (w.seed || 0) > 4.5, 'break', push, ar3() && was.bites ? was.bites.filter(b => b.e) : null);
   for (let i = 0; i < 6; i++) burst('wall', fr(w.x1, w.x2), w.y + fr(-3, 3), 5, 150);
 }
-function strike(d, f) { hurt(f, starHit(d), d.x, {own: d.own, id: d.id}, d); }   // a star got through to the far end: it hits with the health it has left
+function strike(d, f) { hurt(f, starHit(d), d.x, {own: d.own, id: d.id}, d); }   // a star got through to the far end: it hits with its full damage, worn or not (starHit)
 function hurt(f, dmg, x, o, d) {  // f takes dmg at x (from a star d, or a crawler): double if it reached their robot (onStand). Returns the damage done
   const acid = !!o && o.by === 'acid', direct = !acid && onStand(x);   // (acid's poison is what it is: never doubled)
   if (direct) dmg *= STAND.k;
