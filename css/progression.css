@@ -154,8 +154,10 @@
 #nav .nv i{top:5px;left:calc(50% + 10px);width:12px;height:12px;background:radial-gradient(circle at 35% 30%,#ff9a8a,#f2321e 60%);box-shadow:0 0 0 2px var(--ol),0 0 8px #ff4a2e99}
 /* the Sandbox tab's spray can (tools/spray_can_embed.mjs): still while its tab is shut; open, it turns on and on, still leaning,
    round an upright line, like a can on a turntable: a full turn every 1.6 s */
-#nav .nvcan{display:none;position:relative;height:32px;aspect-ratio:var(--can-ar)}
-#nav .nv.on .nvcan{display:block}
+#nav .nvcan{display:block;position:absolute;opacity:.001;height:32px;aspect-ratio:var(--can-ar)}   /* (painted all along, out of sight: its picture came in half a second after the tab opened) */
+#nav .nv.on .nvcan{position:relative;opacity:1}
+#nav .nv:not(.on) .nvcs{filter:none}
+#nav .nv:not(.on) .nvcs::before{animation:none}
 #nav .nv.on .nvst{display:none}
 #nav .nvcs{position:absolute;inset:0;overflow:hidden;filter:drop-shadow(0 2px 0 #2a0a4c99) drop-shadow(0 0 6px #ffd6ff)}
 #nav .nvcs::before{content:"";position:absolute;top:0;bottom:0;left:0;width:calc(var(--can-n) * 100%);background:var(--can-spin) 0 0/100% 100% no-repeat;animation:canSpin 1.6s steps(var(--can-n)) infinite}

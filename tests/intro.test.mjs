@@ -1,6 +1,6 @@
 // Headless checks for the intro (index.html, #intro, LFIntro): the owner's ANYTH clip is the first thing on screen, on black
 // to every edge, its last words in the middle, up until 4.5 s (the chime has died away, and a quiet moment); the loading
-// screen comes up right after it and starts its title and its bar only then. It
+// screen comes up right after it and starts its title only then. It
 // plays once each time the game is opened, not on a reload; leaving ends it; less motion, or a phone that won't play video
 // by itself, gets its last picture instead; a clip that can't load never holds the game up; the game's Sound switch counts.
 // In the app it waits for an update about to go in, and the game's own sound waits for it. Served over http (its sound is fetched).
@@ -50,7 +50,7 @@ function watch() {
   const loop = () => {
     const i = document.getElementById('intro'), v = i && i.querySelector('video'), b = document.getElementById('boot');
     if (b || i) W.rows.push({ at: Math.round(performance.now()), intro: i ? +getComputedStyle(i).opacity : 0, out: i ? i.classList.contains('out') : true, t: v ? +v.currentTime.toFixed(2) : null,
-      how: window.LFIntro ? LFIntro.how : null, boot: !!b, go: !!document.querySelector('#boot .bt-logo.go'), bar: window.LOAD ? +LOAD.shown.toFixed(2) : 0 });
+      how: window.LFIntro ? LFIntro.how : null, boot: !!b, go: !!document.querySelector('#boot .bt-logo.go'), chem: document.getElementById('btChem') ? +getComputedStyle(document.getElementById('btChem')).opacity : 0, bar: window.LOAD ? +LOAD.shown.toFixed(2) : 0 });
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
@@ -102,7 +102,8 @@ const middle = (r, w, h) => [r[2] - r[0] > w * 0.4 && Math.abs(r[0] + r[2] - w) 
   check('it is on screen from the first frame', first.intro === 1, first);
   check('played as video, with room to breathe: up until about 4.5 s', play.length > 5 && play.at(-1).t >= 4.3 && play.at(-1).t <= 4.75, play.at(-1));
   check('its sound is over well before it goes', page.heard > 3 && page.heard < 3.7, page.heard);
-  check('the title and the bar wait for it', on.every(r => !r.go && r.bar === 0), on.filter(r => r.go || r.bar).slice(0, 2));
+  check('the title waits for it', on.every(r => !r.go && !(r.chem > 0)), on.filter(r => r.go || r.chem > 0).slice(0, 2));
+  check('the bar has been filling behind it already', on.at(-1).bar > 0.05, on.at(-1));
   const fade = w.rows.find(r => r.out), go = w.rows.find(r => r.go);
   check('the loading screen\'s title starts as it fades', fade && go && go.at - fade.at >= 100 && go.at - fade.at < 900, { fade: fade && fade.at, go: go && go.at });
   check('its sound plays once, in step with the picture', w.audio.length >= 1 && w.audio[0].off >= 0 && Math.abs(w.audio[0].off - w.audio[0].t) < 0.1, w.audio);

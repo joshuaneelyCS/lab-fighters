@@ -520,6 +520,7 @@ export function makeRoom(o = {}) {
   const U = { uLfEye: EYE, uLfPool: { value: none }, uLfPoolR: { value: new Vector4(0, 0, 1, 1) }, uLfWash: { value: new Vector3() }, uLfDay: { value: 1 }, uLfFl: { value: new Vector4(0.3, 0.1, 800, 1) }, uLfN: { value: 0 },
     uLfA: { value: V3() }, uLfB: { value: V3() }, uLfC: { value: V3() }, uLfS: { value: Array.from({ length: OVER }, () => new Vector4()) } };
   const own = [];                         // geometries and materials to let go when the room is rebuilt (not the kept pictures)
+  const worn = [];                        // the last room's materials, till this one has been drawn (drawn): three lets a shader go with the last material that uses it, and a room built again at another length (the Sandbox's is shorter than a match's) would have each of them built over
   const keep = x => { own.push(x); return x; };
   // env: how much of the room's reflections it shows (floors less, so they don't wash out: the scene's reflections are tuned for the
   // glossy models, and only a material with its own envMap takes its own strength)
@@ -531,7 +532,7 @@ export function makeRoom(o = {}) {
 
   function clear() {
     for (const g of [bake, live]) while (g.children.length) g.remove(g.children[0]);
-    for (const x of own.splice(0)) if (x.dispose) x.dispose();
+    for (const x of own.splice(0)) if (x.isMaterial) worn.push(x); else if (x.dispose) x.dispose();
     made = []; ticks = []; glow = pool = layoutTex = groundTex = aroundTex = null; U.uLfPool.value = none;
   }
 
@@ -944,7 +945,8 @@ export function makeRoom(o = {}) {
     get around() { return aroundTex ? [aroundPic.naturalWidth, aroundPic.naturalHeight] : null; },   // and the big picture's on it
     rest() { for (const t of [layoutTex, groundTex, aroundTex]) if (t) t.dispose(); },   // in a battle the floor is drawn once: its picture needn't stay on the GPU (it goes up again if it's drawn again)
     lamps: () => lamps.slice(),
-    dispose() { clear(); templates.clear(); },
+    drawn() { if (worn.length) for (const x of worn.splice(0)) x.dispose(); },
+    dispose() { clear(); this.drawn(); templates.clear(); },
     at
   };
 }
