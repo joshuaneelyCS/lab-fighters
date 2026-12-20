@@ -4,7 +4,7 @@
 // (the FIGHT button always says FIGHT). What comes next is worked out from the save and the screen you are on (want), so the game
 // can be closed at any moment and carries on from there; only what she has said is remembered for as long as the game is open.
 // In the arena the battle waits while she talks (say); then the line of words at the centre (#coach, index.html) keeps the move in
-// sight, the hand draws it (tip, from drawGuide), and she looks in from the side when something goes right or wrong (css/guide.css).
+// sight and the hand draws it (tip, from drawGuide). Her face is only ever at the bottom, with what she says: beside those words it covered the battle (the owner, 2026-12-20).
 // The training has six sections, on a bar above FIGHT: 1 the star, 2 the wall and the hand, 3 the first match, 4 the chest, an upgrade
 // and the crawler, 5 its lesson, the bomb and the second match, 6 the laser, the bear and the last match. Each is ticked off as it is
 // done: on Home on the bar itself, elsewhere the bar drops in for a moment (flash). A card she hands over comes up over her as she names it (card).

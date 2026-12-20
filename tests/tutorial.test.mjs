@@ -362,6 +362,21 @@ for (const bal of [null, OUT]) {
   await context.close();
 }
 
+// ---------- 7b2. the words at the middle and the top are only words: her face is never beside them, only at the bottom as she talks (the owner, 2026-12-20) ----------
+{
+  const { page, context, errors } = await open();
+  const r = await E(page, () => {
+    const faces = () => [...document.querySelectorAll('body *')].flatMap(e => [null, '::before', '::after'].map(q => [e, getComputedStyle(e, q)])).filter(([e, c]) => /media\/guide\//.test(c.backgroundImage) && c.visibility === 'visible' && c.content !== 'none' && e.getBoundingClientRect().width > 0 && !e.closest('#over')).length + [...document.images].filter(i => /media\/guide\//.test(i.src) && i.checkVisibility({ visibilityProperty: true }) && i.getBoundingClientRect().width > 0).length;
+    const out = { tips: [] }; LF.tutStart(); out.talk = faces(); let g = 0; while (LFUI.guide.talking && g++ < 12) LFUI.guide.clear();
+    for (const [t, tone] of [['Draw an M', ''], ['Robot hit!', 'ok'], ['Their laser! Draw an M across its line', 'warn']]) { LF.coach(t, tone); for (const a of document.getAnimations()) if (a.effect.target && a.effect.target.closest('#app')) a.currentTime = 600; out.tips.push([document.getElementById('coachT').textContent === t, faces()]); }
+    return out;
+  });
+  check('a tip at the middle or the top has no face beside it, whatever its tone', r.tips.every(([said, n]) => said && n === 0), r);
+  check('...though she is there at the bottom when she talks', r.talk > 0, r);
+  check('no page errors (tips)', errors.length === 0, errors.join(' | '));
+  await context.close();
+}
+
 // ---------- 7c. throwing is hold, slide, let go: the words follow your finger, and a flick that starts off the star says why nothing came ----------
 {
   const { page, context, errors } = await open();
