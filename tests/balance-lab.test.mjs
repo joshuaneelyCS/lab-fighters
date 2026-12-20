@@ -64,6 +64,12 @@ try {
   await p.click('[data-sel="hand"]'); await p.click('.row[data-p="hand.on"] .sw'); check('a card is switched off', /Switched off/.test(await txt('[data-sel="hand"]')));
   await p.click('[data-sel="ball"]'); await p.fill('#lvS', '10'); r = await txt('#lvT'); check('what it comes to at a level, and against things of other levels', /Level 10/.test(await txt('#lvls')) && /40%/.test(r) && /Damage/.test(r), r);
 
+  const at = k => txt(`.row[data-p="${k}"] .at`);
+  r = [await at('ball.dmg')]; await p.click('[data-sel="tree"]'); r.push(await at('tree.hp'), await txt('.head p')); const treeAt = v => E(v => { const c = LFBalance.defaults(); if (v) c.cards.tree.hp = v; return LFBalance.at(c, 'tree', 10).find(s => s.k === 'hp').value; }, v);
+  check('each growing number says which level it is for, and what a rarer card has at the level it comes at', r[0] === 'At level 1' && r[1] === `At level 1. It comes at level 10, with ${await treeAt()}` && / · comes at level 10$/.test(r[2]), r);
+  await p.fill(box('tree.hp'), '300'); r = await at('tree.hp'); check('...as you change it', r === `At level 1. It comes at level 10, with ${await treeAt(300)}`, r); await p.click('.row[data-p="tree.hp"] .rs');
+  await p.click('[data-sel="well"]'); r = await at('well.R').catch(() => null) || await E(() => [...document.querySelectorAll('.row .at')].map(e => e.textContent)); check('...a size is already the one it comes with', /At level 10, as it comes/.test([].concat(r).join()), r);
+
   // 4. the real game, beside it
   await p.click('[data-set=bot] [data-v=off]'); await p.click('#go'); await nap(400);
   r = await game('LF => ({ hp: LF.CARDS.spear.hp[0], hand: LF.cardOn("hand"), scr: LF.scr, live: LF.G.phase })');
@@ -71,6 +77,9 @@ try {
   await p.click('[data-sel="spear"]'); await p.click('[data-put="p"]'); await p.click('[data-put="b"]'); await p.click('[data-sel="hand"]'); await p.click('[data-put="p"]');
   r = await game('LF => LF.things().map(([k, o]) => [k, o.own, o.hp])'); check('one can be put down for either side; a card switched off can\'t', r.filter(x => x[0] === 'spear' && x[2] === n + 0.25).map(x => x[1]).sort().join() === 'b,p' && !r.some(x => x[0] === 'hand'), r);
   await p.fill('#lvFoe', '7'); await p.press('#lvFoe', 'Tab'); await p.click('[data-sel="wall"]'); await p.click('[data-put="b"]'); r = await game('LF => [LF.G.b.lv.wall, LF.G.p.lv.wall, LF.G.b.walls[0].max]'); check('at any level', r[0] === 7 && r[1] === 1 && r[2] === 210, r);
+  const lvs = () => game('LF => ({ p: [...new Set(LFALL(LF.G.p.lv))], b: [...new Set(LFALL(LF.G.b.lv))], sb: LF.prog.SB && [LF.prog.SB.mine, LF.prog.SB.cards] })'.replace(/LFALL/g, 'Object.values'));
+  await p.fill('#lvMe', '10'); await p.press('#lvMe', 'Tab'); await nap(200); r = await lvs(); check('your cards and theirs each at a level of their own, every one of them exactly there', r.p.join() === '10' && r.b.join() === '7' && r.sb.join() === '10,7', r);
+  await p.click('[data-set=mode] [data-v=practice]'); await nap(300); r = await lvs(); check('...in a whole match too', r.p.join() === '10' && r.b.join() === '7' && !r.sb, r); await p.click('[data-set=mode] [data-v=sandbox]'); await p.fill('#lvMe', '1'); await p.press('#lvMe', 'Tab');
   await p.fill('#lvFoe', '1'); await p.press('#lvFoe', 'Tab'); await p.click('[data-set=mode] [data-v=practice]'); await nap(300); r = await game('LF => ({ hp: LF.CARDS.spear.hp[0], pr: !!LF.prog.SB, clock: LF.G.clock })'); check('...and in a whole match against the bot', r.hp === n + 0.25 && !r.pr && r.clock > 100, r);
   await p.click('[data-set=mode] [data-v=sandbox]');
 

@@ -39,7 +39,7 @@ await t.page.tap('#sbOpt');
 r = await left(t, longest + 2, K); check(`on: whatever is set down is gone by itself within ${longest} s, with its time shown`, Object.values(r).every(q => q[0] === 1 && q[1] === 0 && q[2]), r);
 
 await life(t); r = await t.E(() => [LF.prog.SB.life, document.querySelector('#sbMenu [data-sbtog="life"]').getAttribute('aria-checked'), JSON.parse(localStorage.getItem('lf.sandbox')).life]); check('a tap switches it off, and it is kept', r[0] === false && r[1] === 'false' && r[2] === false, r);
-r = await left(t, longest * 3, K); check('off: every one of them still stands, on both halves, three times as long after, and shows no time', Object.values(r).every(q => q[0] === 1 && q[1] === 1 && !q[2]), r);
+r = await left(t, longest * 3, K); check('off: every one of them still stands, on both halves, three times as long after, and shows no time', Object.values(r).every(q => q[0] === 1 && q[1] >= 1 && !q[2]), r);   // (a fungus puts up more mushrooms)
 
 // the two that keep their own time
 const clear = () => t.E(() => { for (const a of ['shots', 'crawlers', 'hands', 'lasers', 'mirrors', 'bears', 'cells', 'frogs', 'wells', 'fungi', 'bags', 'puffs']) LF.G[a].length = 0; LF.G.p.walls.length = LF.G.b.walls.length = 0; });
