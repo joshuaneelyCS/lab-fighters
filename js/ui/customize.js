@@ -224,7 +224,8 @@ LFUI.add('customize', (() => {
   }
   const img = src => new Promise(res => { if (!src) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
   async function settingPic(it, px = 160) {   // the setting's ground with a light arena on it, its wall (or sky) behind, by day
-    const C = K().CATALOG, st = C.settings[it.ref], sky = st.sky[0], Wl = C.walls[st.walls], lit = Wl.glow ? Wl.trim : null;
+    const C = K().CATALOG, st = C.settings[it.ref]; if (st.thumb) return st.thumb;   // (one that brings a picture of itself)
+    const sky = st.sky[0], Wl = C.walls[st.walls], lit = Wl.glow ? Wl.trim : null;
     const [deck, wall] = await Promise.all([img(lab.thumb('deck', st.deck, px)), img(Wl && Wl.col ? lab.thumb('walls', st.walls, px) : null)]);
     const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d'), k = px / 128; g.scale(k, k);
     const q = g.createLinearGradient(0, 0, 0, 64); q.addColorStop(0, mixc(sky, '#000000', 0.3)); q.addColorStop(1, sky); g.fillStyle = q; g.fillRect(0, 0, 128, 64);
@@ -305,7 +306,7 @@ LFUI.add('customize', (() => {
   function tapItem(id) {
     const it = CO().item(id); if (!it) return;
     if (CO().isNew(id)) CO().seen(id);
-    if (!CO().owned(id)) { deny('Locked'); info(it); return; }
+    if (!CO().owned(id)) { deny(window.LFRacks && LFRacks.goods(it.part).includes(it.ref) ? 'In the Shop' : 'Locked'); info(it); return; }
     const was = E.equipped(id), r = E.equip(id);
     if (!r.ok) { deny(r.why); return; }
     if (ON[it.part] && S.view === 'orbit') lab.fly(ON[it.part](H()), 600);   // (so you see what changes)

@@ -63,14 +63,14 @@ try {
   const S = await page.evaluate(() => {
     const C = LF_CONFIG.skins, fresh = LFSave.fresh(), cl = o => LFSave.clean(Object.assign(LFSave.fresh(), {skins: ['red']}, o));
     return {
-      n: C.length, ids: C.map(s => s.id), first: C[0].id, free: C.filter(s => !s.lab && !s.pass && !s.dev).length, dev: C.filter(s => s.dev).map(s => s.id), won: C.filter(s => s.pass).map(s => s.id), labs: C.filter(s => s.lab).map(s => s.lab),
+      n: C.length, ids: C.map(s => s.id), first: C[0].id, free: C.filter(s => !s.lab && !s.pass && !s.dev && !s.shop).length, shop: C.filter(s => s.shop).map(s => s.id), dev: C.filter(s => s.dev).map(s => s.id), won: C.filter(s => s.pass).map(s => s.id), labs: C.filter(s => s.lab).map(s => s.lab),
       fresh: [fresh.skin, fresh.skins.length],
       keepFree: cl({skin: 'red'}).skin, dropUnknown: cl({skin: 'plaid'}).skin, dropLocked: cl({skin: 'gold', labMax: 1}).skin,
       keepByLab: cl({skin: 'gold', labMax: 4, rp: 1200}).skin, keepGiven: cl({skin: 'gold', skins: ['gold', 'gold', 'nope']}),
       suits: [LFAvatar.suit('classic'), LFAvatar.suit('red'), LFAvatar.suit('gold'), LFAvatar.suit('toxic'), LFAvatar.suit('quantum'), LFAvatar.suit('nope'), LFAvatar.suit('dev')]
     };
   });
-  check('fifteen colours: six for everyone, one for each lab after the first, four on the Bad Pass, the developer\'s own', S.n === 15 && S.free === 6 && S.labs.join() === '2,3,4,5' && S.won.join() === 'rubber,splat,chrome,graffiti' && S.dev.join() === 'dev', S.ids);
+  check('fifteen colours: six for everyone, one for each lab after the first, one on the Bad Pass, three the Shop sells, the developer\'s own', S.n === 15 && S.free === 6 && S.labs.join() === '2,3,4,5' && S.won.join() === 'graffiti' && S.shop.join() === 'rubber,splat,chrome' && S.dev.join() === 'dev', S.ids);
   check('a new save wears the robot\'s own white', S.fresh[0] === 'classic' && S.fresh[1] === 0 && S.first === 'classic');
   check('the save keeps a colour you have and drops one you don\'t', S.keepFree === 'red' && S.dropUnknown === 'classic' && S.dropLocked === 'classic' && S.keepByLab === 'gold', S);
   check('a colour handed out (pro.skins) is kept, once, and unknown ones go', S.keepGiven.skin === 'gold' && S.keepGiven.skins.join() === 'gold', S.keepGiven);
@@ -116,8 +116,9 @@ try {
   await shot(page, 'skins-profile-try-gold');
   await page.click('[data-skin="splat"]'); await sleep(300);
   const onPass = await page.evaluate(() => [LFProgress.pro.skin, document.getElementById('toast').textContent]);
-  check('one of the Bad Pass\'s says so', onPass[0] === 'red' && /Splat is on the Bad Pass/.test(onPass[1]), onPass);
+  check('one the Shop sells says so', onPass[0] === 'red' && /Splat is in the Shop/.test(onPass[1]), onPass);
   await shot(page, 'skins-profile-try-splat');
+  await page.click('[data-skin="graffiti"]'); await sleep(300); check('and one of the Bad Pass\'s says so', /Quantum Graffiti is on the Bad Pass/.test(await page.evaluate(() => document.getElementById('toast').textContent)));
   await page.evaluate(() => document.querySelectorAll('.sh').forEach(e => e.remove()));
   await sleep(300);
 
@@ -178,10 +179,10 @@ try {
   const lit = await page.evaluate(async () => {
     const A = LFAvatar, cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;left:0;top:0;width:200px;height:300px;z-index:-1'; document.body.appendChild(cv);
     const st = A.stage(cv), out = {}; await st.ready; st.size();
-    const c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = cv.height; const x = c2.getContext('2d', {willReadFrequently: true});
+    const c2 = document.createElement('canvas'); c2.width = st.cv.width; c2.height = st.cv.height; const x = c2.getContext('2d', {willReadFrequently: true});
     for (const skin of ['black', 'classic', 'blue']) for (const [name, key, rim, keyDir] of [['none'], ['gold', [1, 0.78, 0.34], [1, 0.55, 0.2]], ['green', [0.5, 1.5, 0.3], [0.6, 1.6, 0.35], [0, 0.55, -0.83]], ['pink', [0.7, 0.2, 0.6], [1.4, 0.25, 1.1]]]) {
       st.draw({views: [{cam: A.orbit([0, 2, 24], 60, -0.28, 0.13, 28), figs: [{pose: A.pose('flex', 1.2), suit: A.suit(skin), key, rim, keyDir}]}]});
-      x.clearRect(0, 0, c2.width, c2.height); x.drawImage(cv, 0, 0);
+      x.clearRect(0, 0, c2.width, c2.height); x.drawImage(st.cv, 0, 0);   // (st.cv: its own canvas, in the place of ours)
       const d = x.getImageData(0, 0, c2.width, c2.height).data, ch = [[], [], []];
       for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 250) for (let k = 0; k < 3; k++) ch[k].push(d[i + k]);
       out[skin + '-' + name] = ch.map(v => v.sort((p, q) => p - q)[v.length >> 1]);   // (the middle one: the thin line of light round its edge is meant to be there)

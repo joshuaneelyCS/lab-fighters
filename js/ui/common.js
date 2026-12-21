@@ -176,6 +176,7 @@ window.LFUI = (() => {
     return `<img src="${U.H ? U.H.caseIcon(tier) : ''}" alt="" style="filter:drop-shadow(0 3px 6px #0007)">`;
   };
   U.rwIcon = (reward, got) => {
+    if (reward.cards) return `<span class="rwic cd">${U.cdi(reward.card, 'own')}</span>`;
     if (reward.case) return `<span class="rwic">${U.caseImg(reward.case)}</span>`;
     if (reward.coins && !reward.lab) return `<span class="rwic cr">${U.ic('coin')}</span>`;
     if (reward.bundle) {
@@ -186,7 +187,7 @@ window.LFUI = (() => {
     return `<span class="rwic cr">${U.ic('coin')}</span>`;
   };
   // how many, the only number a reward needs beside its picture ('' for a case). Credits and atoms: what they come to at your level
-  U.rwQty = r => r.coins ? U.fmt(LFProgress.pays(r.coins)) : r.bucks ? U.fmt(r.bucks) : r.bundle ? '×' + LFRewards.atomsIn(r.bundle, LFProgress.pro.xp) : '';
+  U.rwQty = r => r.cards ? '×' + r.n : r.coins ? U.fmt(r.exact ? r.coins : LFProgress.pays(r.coins)) : r.bucks ? U.fmt(r.bucks) : r.bundle ? '×' + LFRewards.atomsIn(r.bundle, LFProgress.pro.xp) : '';
   U.matsLine = mats => Object.entries(mats || {}).filter(([, q]) => q > 0).map(([m, q]) => `${q} ${U.H.MATS[m] || m}`).join(', ');
   U.cash = s => U.esc(s).replace(/(&[#\w]+;)|[^\d.,\s]+/g, (m, e) => e || (/^[A-Za-z]*[$€]$/.test(m) ? m : `<u class="pc">${m}</u>`));   // a price as the App Store gives it: a sign the game's letters don't have (they have $ and €) is in plain letters
   // a glossy key's face (css/steel.css): its colour, what it says; and a price: in credits, in Platinum Credits

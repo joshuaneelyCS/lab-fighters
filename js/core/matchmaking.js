@@ -55,7 +55,7 @@ window.LFMatchmaking = (() => {
       cele: pick(LF_CONFIG.celebrations || [{id: 'flex'}]).id,     // what it does if it wins
       card: pick((LF_CONFIG.present && LF_CONFIG.present.botCards) || ['concrete']),            // its Title Card (js/present-cards.js) and how it
       entrance: pick((LF_CONFIG.present && LF_CONFIG.present.botEntrances) || ['point']),  // enters on the versus screen (js/present.js)
-      skin: pick((LF_CONFIG.skins || [{id: 'classic'}]).filter(s => !s.pass && !s.dev && (!s.lab || s.lab <= LFLabs.of(rp).n))).id   // its robot's colour: any it could have (the Bad Pass's are players' only, the developer's the maker's)
+      skin: pick((LF_CONFIG.skins || [{id: 'classic'}]).filter(s => !s.pass && !s.shop && !s.dev && (!s.lab || s.lab <= LFLabs.of(rp).n))).id   // its robot's colour: any it could have (the Bad Pass's are players' only, the developer's the maker's)
     };
   }
   const BotService = {

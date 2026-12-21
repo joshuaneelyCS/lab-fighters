@@ -1,8 +1,9 @@
-// The Shop (css/shop.css): everything in it stands on one dark concrete floor, lit magenta from behind (the owner's floor and concept
-// art; the pictures are tools/shop/floor.py's). The offer with its key art at the top; the daily deals (js/core/deals.js: construct cards
-// for credits, one thing free, new at midnight); specimen cases for Platinum Credits, and a bundle of them; atom kits; credits for
-// Platinum Credits and those for money (the App Store, in the iPhone app: js/core/store.js); and the Market, still to come
-// (LF_CONFIG.market). Tapping anything opens its sheet: a picture of it and its price.
+// The Shop (css/shop.css). From the top: the paid offers (the Bad Pass with its key art and what it pays, then the crate bundles); the daily
+// deals (js/core/deals.js: construct cards for credits, one thing free, new at midnight); the three keepers' shops (the owner's sketch,
+// 2026-12-21; LF_CONFIG.keepers, js/core/racks.js): each a sign on a shelf with its keeper behind it, moving, and shelves of things for
+// Platinum Credits under it, new at midnight; specimen cases; atom kits; credits for Platinum Credits and those for money (the App Store, in the
+// iPhone app: js/core/store.js). Everything stands on something: the keepers' shelves (tools/shop/keepers.py), a plain one under every other
+// name, and the owner's concrete floor (tools/shop/floor.py). Tapping anything opens its sheet: a picture of it and its price.
 // focus('bucks' | 'credits') scrolls to those two.
 // Its sounds are the owner's (2026-12-17): their purchase sound for anything bought, and the plain button click for everything else
 // (what you tap, the free deal, too little to pay with, a lock).
@@ -13,9 +14,9 @@ LFUI.add('shop', (() => {
   function init() {
     el = U.$('shopS'); el.classList.add('stl', 'dusk');
     el.addEventListener('click', e => {
-      const b = e.target.closest('[data-deal],[data-item],[data-pack],[data-cx],[data-soon]'); if (!b) return;
+      const b = e.target.closest('[data-deal],[data-item],[data-pack],[data-cx],[data-rack],[data-pass]'); if (!b) return;
       U.H.unlock(); const d = b.dataset;
-      if (d.deal) askDeal(+d.deal); else if (d.pack) askPack(d.pack); else if (d.cx) askOffer(d.cx); else if (d.soon) soon(b); else ask(d.item);
+      if (d.deal) askDeal(+d.deal); else if (d.pack) askPack(d.pack); else if (d.cx) askOffer(d.cx); else if (d.rack) askRack(d.rack); else if (d.pass) thePass(d.pass); else ask(d.item);
     });
     LFStore.start({dev: () => !!(U.dev && U.dev.on)});
     LFStore.on((what, out) => {
@@ -34,6 +35,10 @@ LFUI.add('shop', (() => {
   const img = (n, cls = 'pic') => `<img class="${cls}" src="${pic(n)}" alt="" draggable="false" decoding="async">`;   // a thing with its own shade and reflection: it stands on whatever floor is behind it
   const card = k => `<span class="pic crd" style="--rc:${LFRarity.of(k).col}">${U.cdi(k, 'own')}<span class="rf">${U.cdi(k, 'own')}</span></span>`;   // a construct's card, the one the Lab has, standing on the floor like everything else: its light and its reflection there (.rf) are css/shop.css's
   const gets = it => U.fmt(it.coins);    // the credits an exchange gives: the same at every level
+  const shopPic = n => `media/shop/${n}.webp?v=1`;
+  const goodPic = g => g.kind === 'skin' ? `media/social/stand-${g.id}.webp?v=2` : shopPic(`goods/${g.kind}-${g.id}`);
+  const song = id => C.songs.find(s => s.id === id) || {};
+  const good = g => g.kind === 'song' ? `<span class="pic rec" style="--sc:${song(g.id).col}">${U.looks.record((song(g.id)).cover)}</span>` : `<img class="pic g-${g.kind}" src="${goodPic(g)}" alt="" draggable="false" decoding="async">`;   // a thing on a keeper's shelf: a robot in its colour or in its move, a record, a canvas, or something for your lab (tools/shop/goods.py, goods.mjs)
   const casePic = (tier, n = 1) => 'c-' + tier + (tier === 'advanced' && n > 1 ? Math.min(n, 3) : '');
   const counts = mats => `<span class="qs n${Object.keys(mats).length}">${Object.values(mats).map(n => `<b>${n}</b>`).join('')}</span>`;   // how many of each atom, under it
   const glint = '<i class="gl"></i>', name = k => U.H.CARDS[k].name, fit = t => t.length > 12 ? ' sm' : '';
@@ -46,13 +51,20 @@ LFUI.add('shop', (() => {
   // Each section is drawn again only when something in it has changed: building the whole page on every visit, as fast tab switching
   // does, was more than an iPhone could take.
   const was = {};
-  const head = (t, right = '') => `<header class="sech"><h2>${t}</h2>${right}</header>`;
+  const head = (t, right = '') => `<header class="sech"><img class="ledge" src="${shopPic('k-lab')}" alt="" draggable="false"><h2>${t}</h2>${right}</header>`;   // a name, standing on a shelf
   const shelf = (kind, tiles) => { let h = ''; const n = kind === 'r3' ? 3 : 2; for (let i = 0; i < tiles.length; i += n) h += `<div class="bay ${kind}">${tiles.slice(i, i + n).join('')}</div>`; return h; };   // a row of things on one stretch of floor
   const DRAW = {
-    hero() {
-      const it = C.packs.find(i => i.hero && i.cases); if (!it) return '';
-      return `<button class="pk ho" type="button" data-pack="${it.id}" aria-label="${U.esc(it.name)}: ${caseCount(it)} cases, ${says(it.id)}">${img('hero', 'ho-a')}<i class="ho-l"></i>${'<i class="mo"></i>'.repeat(6)}
-        <span class="ho-f"><span class="ho-n">${it.tag ? `<em class="rb">${U.esc(it.tag)}</em>` : ''}<b>${U.esc(it.name)}</b></span>${buyKey(it.id, '', glint)}</span></button>`;
+    pass() {                             // the Bad Pass: its key art (tools/bad_pass/offer.py), everything it pays you as it stands in LF_CONFIG.pass, and its price
+      const own = P().pass.own, g = LFPass.gives('b', P()), price = C.pass.price, one = (cls, ic, n, what, st = '') => `<span class="${cls}"${st} role="img" aria-label="${what}">${ic}<b>${n}</b></span>`;
+      const list = [g.coins && one('co', U.ic('coin'), U.fmt(g.coins), U.fmt(g.coins) + ' credits'), g.bucks && one('co', U.ic('bucks'), U.fmt(g.bucks), `${U.fmt(g.bucks)} ${C.premium}`),
+        ...Object.keys(LFBalance.RARITIES).filter(k => g.cards[k]).map(k => one('rar', '<i></i>', g.cards[k], `${g.cards[k]} ${LFBalance.RARITIES[k].name} cards`, ` style="--rc:${LFBalance.RARITIES[k].col}"`)),
+        ...g.more.filter(x => !x.skin).map(x => one('mr', U.rwIcon(x), U.rwQty(x) || '', 'and more'))].filter(Boolean);
+      return `<div class="ps${own ? ' own' : ''}"><button class="ps-a" type="button" data-pass="see" aria-label="Bad Pass: see everything in it"><img src="media/badpass/offer.webp?v=1" alt="" draggable="false" decoding="async"><i class="ho-l"></i></button>
+        <h2>Bad Pass</h2><div class="ps-g">${list.join('')}</div>
+        ${own ? `<button class="key g" type="button" data-pass="see">${glint}<b>Open</b></button>` : `<button class="key p${P().bucks < price ? ' short' : ''}" type="button" data-pass="buy" aria-label="Unlock the Bad Pass: ${price} ${C.premium}">${glint}${U.price('bucks', price)}</button>`}</div>`;
+    },
+    packs() {                            // the crates by the bundle, for money
+      return `<div class="bay r2">${C.packs.filter(i => i.cases).map(it => `<button class="pk tl" type="button" data-pack="${it.id}" aria-label="${U.esc(it.name)}: ${caseCount(it)} cases, ${says(it.id)}">${it.tag ? `<em class="rb">${U.esc(it.tag)}</em>` : ''}<img class="pic" src="${shopPic('c-stack' + Math.min(3, caseCount(it)))}" alt="" draggable="false" decoding="async"><b class="n">×${caseCount(it)}</b>${buyKey(it.id, '', it.tag ? glint : '')}</button>`).join('')}</div>`;
     },
     deals() {
       const c = P().coins;
@@ -64,10 +76,9 @@ LFUI.add('shop', (() => {
           ${gone ? U.key('d', `${U.ic('check')}<b>Claimed</b>`, 'got') : U.key(free ? 'g' : 'v', free ? glint + '<b>Free</b>' : U.price('coins', d.price), 'price')}</button>`; }));
     },
     cases() {
-      const b = P().bucks, packs = C.packs.filter(i => i.cases && !i.hero);
-      return head('Cases') + shelf('r2', C.shop.filter(i => i.case).map(it => `<button class="sc tl${b < it.price ? ' poor' : ''}" type="button" data-item="${it.id}" aria-label="${U.esc(it.name)}: ${it.price} ${C.premium}">
-          ${img(casePic(it.case))}<b class="nm">${U.esc(C.cases[it.case].short)}</b>${U.key('p', U.price('bucks', it.price), 'price')}</button>`)) +
-        packs.map(it => `<div class="bay r1"><button class="pk tl" type="button" data-pack="${it.id}" aria-label="${U.esc(it.name)}: ${caseCount(it)} cases, ${says(it.id)}">${img(casePic(tierOf(it), caseCount(it)))}<b class="n">×${caseCount(it)}</b><span class="ft"><b class="nm">${U.esc(it.name)}</b>${buyKey(it.id)}</span></button></div>`).join('');
+      const b = P().bucks;
+      return head('Cases') + shelf('r3', C.shop.filter(i => i.case).map(it => `<button class="sc tl${b < it.price ? ' poor' : ''}" type="button" data-item="${it.id}" aria-label="${U.esc(it.name)}: ${it.price} ${C.premium}">
+          ${img(casePic(it.case))}<b class="nm">${U.esc(C.cases[it.case].name.split(' ')[0])}</b>${U.key('p', U.price('bucks', it.price), 'price')}</button>`));
     },
     atoms() {
       const c = P().coins;
@@ -84,21 +95,26 @@ LFUI.add('shop', (() => {
       const list = C.packs.filter(i => i.bucks && !i.cases), long = Math.max(...list.map(it => LFStore.state(it.id) === 'ok' ? LFStore.price(it.id).length : 0));   // how long the longest price is, in the player's own currency
       return head(C.premium) + shelf(slim.matches || long > 10 ? 'r2' : 'r3', list.map(it => `<button class="bkp tl${long > 7 ? ' lp' : ''}" type="button" data-pack="${it.id}" aria-label="${U.esc(it.name)}: ${U.fmt(it.bucks)} ${C.premium}, ${says(it.id)}">
           <b class="nm amt">${U.fmt(it.bucks)}</b>${img(it.pic)}<b class="nm${it.name.length > 14 ? ' xs' : fit(it.name)}">${U.esc(it.name)}</b>${buyKey(it.id)}</button>`));
-    },
-    market() {
-      return head('Market', '<p class="tm"><span>Coming soon</span></p>') + `<div class="mks">${C.market.map(m => `<button class="mk" type="button" data-soon="${m.id}" aria-label="${U.esc(m.name)}: coming soon">${img('p-' + m.id, 'mk-a')}<b class="nm">${U.esc(m.name)}</b>${U.ic('lock')}</button>`).join('')}</div>`;
     }
   };
+  for (const k of C.keepers.shops) DRAW[k.id] = () => {   // a keeper's shop: the sign on its shelf, the keeper behind it, and today's things under them
+    const b = P().bucks, all = LFProgress.racks().find(x => x.id === k.id).sells, rows = []; for (let i = 0; i < all.length; i += 3) rows.push(all.slice(i, i + 3));
+    return `<div class="kh ${k.side}"><h2 class="hid">${U.esc(k.name)}</h2><img class="kh-s" src="${shopPic('k-' + k.id)}" alt="" draggable="false"><img class="kh-b" data-bot="${k.id}" src="${shopPic(`k-${k.id}-still`)}" alt="" draggable="false"></div>` +
+      rows.map(r => `<div class="rk" style="background-image:url(${shopPic(`k-${k.id}-row`)})">${r.map(g => `<button class="gd tl${g.own ? ' own' : b < g.price ? ' poor' : ''}" type="button" data-rack="${g.key}" aria-label="${U.esc(g.name)}, ${U.esc(kindOf(g))}: ${g.own ? 'yours' : `${g.price} ${C.premium}`}">
+        ${good(g)}<b class="nm${g.name.length > 16 ? ' xs' : g.name.length > 12 ? ' sm' : ''}">${U.esc(g.name)}</b>${g.own ? U.key('d', `${U.ic('check')}<b>Owned</b>`, 'got') : U.key('p', U.price('bucks', g.price), 'price')}</button>`).join('')}</div>`).join('');
+  };
+  const kindOf = g => LFRacks.LAB.includes(g.kind) ? LFCosmetics.GROUPS[g.kind] || 'Arena' : LFLooks.name(g.kind);
+  const ORDER = ['pass', 'packs', 'deals', ...C.keepers.shops.map(k => k.id), 'cases', 'atoms', 'credits', 'bucks'];
   const slim = matchMedia('(max-width:359px)'); slim.addEventListener('change', () => refresh());   // too narrow for three packs side by side
-  const IDS = {credits: 'shopCredits', bucks: 'shopBucks', deals: 'shopDeals', market: 'shopMarket'};
+  const IDS = {credits: 'shopCredits', bucks: 'shopBucks', deals: 'shopDeals'};
   function render() {
     if (!el) return;
     if (!el.querySelector('.wl')) {
-      el.innerHTML = `<div class="pbody shopb"><div class="wl"><h1 class="hid">Shop</h1>${Object.keys(DRAW).map(k => `<section class="s-${k}"${IDS[k] ? ` id="${IDS[k]}"` : ''}></section>`).join('')}</div></div>`;
+      el.innerHTML = `<div class="pbody shopb"><div class="wl"><h1 class="hid">Shop</h1>${ORDER.map(k => `<section class="s-${k}"${IDS[k] ? ` id="${IDS[k]}"` : ''}></section>`).join('')}</div></div>`;
       for (const k in was) delete was[k];
     }
-    for (const k in DRAW) { const h = DRAW[k](); if (h === was[k]) continue; const first = was[k] == null; was[k] = h; const s = el.querySelector('.s-' + k); s.innerHTML = h; if (first) watch(s); }
-    waiting();
+    for (const k of ORDER) { const h = DRAW[k](); if (h === was[k]) continue; const first = was[k] == null; was[k] = h; const s = el.querySelector('.s-' + k); s.innerHTML = h; if (first) watch(s); }
+    waiting(); wake();
   }
   // what costs money can't be bought while the App Store isn't selling it (a tap says why), nor while another purchase is open: the one being bought turns, the rest wait
   function waiting() {
@@ -111,10 +127,27 @@ LFUI.add('shop', (() => {
   function watch(s) {
     if (U.reduce() || !window.IntersectionObserver) return;
     eye = eye || new IntersectionObserver(list => { let i = 0; for (const e of list) if (e.isIntersecting) { eye.unobserve(e.target); e.target.animate([{opacity: 0, transform: 'translateY(22px) scale(.92)'}, {opacity: 1, offset: 0.5}, {opacity: 1, transform: 'none'}], {duration: 380, delay: 45 * i++, easing: 'cubic-bezier(.2,.8,.3,1.12)', fill: 'backwards'}); } }, {root: el.querySelector('.pbody'), rootMargin: '0px 0px 40px 0px'});
-    for (const t of s.querySelectorAll('.tl,.mk')) eye.observe(t);
+    for (const t of s.querySelectorAll('.tl')) eye.observe(t);
   }
+  // the keepers move only while they can be seen: their moving picture (tools/shop/keepers_pack.py) is fetched as their shop comes near, takes the
+  // still one's place, and is let go of again once they are out of sight or the Shop is left
+  const near = new Set(); let look = null;
   const on = () => !!(el && U.H && U.H.scr === 'shop');
+  function wake() {
+    if (U.reduce() || !window.IntersectionObserver) return;
+    look = look || new IntersectionObserver(list => { for (const e of list) { near[e.isIntersecting ? 'add' : 'delete'](e.target); move(e.target); } }, {root: el.querySelector('.pbody'), rootMargin: '160px 0px 160px 0px'});
+    for (const b of el.querySelectorAll('[data-bot]:not([data-on])')) { b.dataset.on = '0'; look.observe(b); }
+    for (const b of near) if (!b.isConnected) near.delete(b);
+  }
+  function move(b) {
+    const go = on() && !document.hidden && near.has(b), still = shopPic(`k-${b.dataset.bot}-still`), film = shopPic(`k-${b.dataset.bot}-bot`);
+    if (b.dataset.on === (go ? '1' : '0')) return; b.dataset.on = go ? '1' : '0';
+    if (!go) { b.src = still; return; }
+    const i = new Image(); i.onload = () => { if (b.dataset.on === '1' && b.isConnected) b.src = film; }; i.src = film;
+  }
+  const moving = () => { if (el) for (const b of el.querySelectorAll('[data-bot]')) move(b); };
   function tick() {                      // the clock over the daily deals; at midnight the new ones come in
+    moving();
     if (!on() || document.hidden) return;
     const b = el.querySelector('[data-left]'); if (!b) return;
     const was_ = P().deals.day; LFProgress.deals(); if (P().deals.day !== was_) { render(); U.H.navUI(); return; }
@@ -134,8 +167,9 @@ LFUI.add('shop', (() => {
   // sells cases (their odds are behind the small i)}; resolves true when its key is pressed
   function sheet(o) {
     return new Promise(res => {
-      const s = U.sheet(`<div class="stg">${o.card ? card(o.card) : img(o.art, 'pic' + (/^c-\w+\d$/.test(o.art) ? ' wide' : ''))}${o.n ? `<b class="n">${o.n}</b>` : ''}</div>
-        <div class="ka2 one"><button class="key ${o.tone || 'v'}" type="button" data-v="1" data-buy>${glint}${o.yes}</button></div>`, {mid: true, cls: 'shsh dusk buy', onClose: v => res(!!v)});
+      const live = o.look && U.looks.live(o.look, 150), s = U.sheet(`<div class="stg${live ? ' lk' : ''}"${live ? ` style="--ar:${U.looks.W}/${U.looks.H};--sc:${song(o.look.id).col || '#fff'}"` : ''}>${live ? '' : o.good ? good(o.good) : o.card ? card(o.card) : img(o.art, 'pic' + (/^c-\w+\d$/.test(o.art) ? ' wide' : ''))}${o.n ? `<b class="n">${o.n}</b>` : ''}</div>
+        <div class="ka2 one"><button class="key ${o.tone || 'v'}" type="button" data-v="1" data-buy>${glint}${o.yes}</button></div>`, {mid: true, cls: 'shsh dusk buy', onClose: v => { cancelAnimationFrame(run); if (live) live.stop(); res(!!v); }}); let run = 0;
+      if (live) { s.el.querySelector('.stg').append(live.el); const t0 = performance.now(), go = t => { if (!s.el.isConnected) return live.stop(); live.draw((t - t0) / 1000 % 9); run = requestAnimationFrame(go); }; live.start(); run = requestAnimationFrame(go); }   // (something to wear or do: your own robot, in it or at it)
       if (o.cases) U.odds(s, s.el.querySelector('.stg'), o.cases);
       s.el.setAttribute('aria-label', o.title); s.el.querySelector('[data-v]').addEventListener('click', () => s.close(true));
       const a = s.el.querySelector('.stg .pic'); if (a && !U.reduce()) a.animate([{transform: 'translateY(-16px) scale(1.06)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 320, easing: 'cubic-bezier(.3,.9,.3,1)', fill: 'backwards'});
@@ -180,6 +214,18 @@ LFUI.add('shop', (() => {
     gold(at, plat ? U.BUCKS : U.CREDIT);
     if (out.mats) U.haul.deal(atoms(out.mats));
   }
+
+  // something off a keeper's shelf: yours at once, and seen going where it is kept (js/ui/haul.js)
+  async function askRack(key) {
+    const H = U.H, k = LFProgress.racks().find(k => k.sells.some(g => g.key === key)), g = k && k.sells.find(g => g.key === key); if (!g) return;
+    const lab = LFRacks.LAB.includes(g.kind), sel = `[data-rack="${key}"]`; if (g.own) return H.sfx('tick');
+    if (P().bucks < g.price) return poorB(g.price - P().bucks);
+    if (!await sheet({good: g, look: lab ? null : {kind: g.kind, id: g.id}, title: `${g.name}, ${kindOf(g)}`, yes: U.price('bucks', g.price), tone: 'p'})) return;
+    const b = el.querySelector(sel + ' .pic'), at = b && b.getBoundingClientRect(), out = LFProgress.takeRack(key); if (!out) { H.sfx('tick'); return render(); }
+    paid(); H.buzz(15); const sn = b && (b.tagName === 'IMG' ? b.cloneNode() : U.haul.snap(b)); render(); H.navUI(); gold(cardPoint(sel), U.BUCKS);
+    U.haul.send([{kind: 'look', to: lab ? 'arena' : 'style', pic: sn || undefined, at}], () => U.refresh(), {quiet: true});
+  }
+  function thePass(what) { U.H.sfx('tick'); U.H.page('pass'); if (what === 'buy') requestAnimationFrame(() => U.badpass.buy()); }   // its own screen; and there, what it costs
 
   // credits for Platinum Credits: never the other way round
   async function askOffer(id) {
@@ -231,10 +277,6 @@ LFUI.add('shop', (() => {
     if (r.status === 'busy') return H.toast('Finishing your last purchase…');
     H.sfx('tick'); H.buzz(30);
     H.toast(r.status === 'unavailable' ? 'The App Store isn\'t selling this right now.' : 'The purchase didn\'t go through. You weren\'t charged.');
-  }
-  function soon(b) {                     // not here yet: its lock rattles, and holds
-    U.H.sfx('tick'); U.H.buzz(8); if (U.reduce()) return;
-    b.querySelector('.ico').animate([0, -14, 11, -8, 5, 0].map(r => ({transform: `rotate(${r}deg)`})), {duration: 380, easing: 'ease-out'});
   }
   const cardPoint = sel => { const b = el && el.querySelector(sel); if (!b) return null; const r = b.getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height * 0.35}; };
 

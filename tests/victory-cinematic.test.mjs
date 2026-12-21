@@ -58,7 +58,7 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill', 'superhero', 'smooth', 'overl
     let bad = null; try { LFCine.add({ id: 'Bad Id!' }); } catch (e) { bad = e.message; }
     return { has: LFCine.has('test-wave'), keys: Object.fromEntries(Object.entries(B.T).map(([k, v]) => [k, v.length])), story: [B.story(1), B.story(1.2), B.story(1.4), B.story(1.6)], s: !!s, bad };
   });
-  check('a new film is just data: added from outside, with its own move, its components laid out into tracks', custom.has && custom.s && custom.keys.time === 2 && custom.keys.ui >= 6 && custom.keys.sfx >= 4, custom.keys);
+  check('a new film is just data: added from outside, with its own move, its components laid out into tracks', custom.has && custom.s && custom.keys.time === 2 && custom.keys.ui >= 6 && custom.keys.sfx === 2, custom.keys);
   check('the freeze stops the story clock, then it runs on', Math.abs(custom.story[1] - custom.story[0]) < 1e-3 && Math.abs(custom.story[2] - custom.story[0]) < 1e-3 && custom.story[3] > custom.story[2] + 0.15, custom.story);
   check('a bad id is refused', /id/.test(custom.bad || ''), custom.bad);
   check('and taken out again', await E(() => LFCine.remove('test-wave') && !LFCine.has('test-wave') && LFCine.list().length === 8 && !LFCosmetics.item('victory:test-wave')));
@@ -127,7 +127,7 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill', 'superhero', 'smooth', 'overl
   check('every film\'s word has its letters (capitals, nothing after them)', let1.words.length >= 4 && let1.words.every(w => /^[A-Z ]+$/.test(w)) && await E(ws => ws.every(w => { const d = document.createElement('div'); d.innerHTML = LFPresent.word(w); return [...d.querySelectorAll('g path')].length === w.replace(/ /g, '').length; }), let1.words), let1.words);
   const order = await E(() => __cues.map(c => c[1]));
   const at = n => order.indexOf(n);
-  check('the sounds come in order: the riser and reveal, footsteps, the whoosh, the impact with its stinger, then the pose', at('riser') === 0 && at('reveal') > 0 && at('step') > at('reveal') && at('whoosh') > at('step') && at('impact') > at('whoosh') && at('stinger') > at('impact') && at('pose') > at('stinger'), order.slice(0, 30));
+  check('the sounds come in order: the logo card, the film\'s own music, footsteps, the spin, the photo; then the pose is held in silence (tests/victory-sounds: the sound itself)', at('card') === 0 && at('st-showoff') > 0 && order.filter(n => /^step/.test(n)).length === 7 && at('step2') > at('step1') && at('spin') > at('step2') && at('photo') > at('spin') && order.filter(n => n === 'photo').length === 1 && at('photo') === order.length - 1, order);
   // the film fades to black and lets its pictures go, then moves on (onDone), then leaves: waited for, as a busy computer is slow to draw what was stepped
   const left = () => page.waitForFunction(() => window.__why && !document.getElementById('cine'), null, { timeout: 60000 }).catch(() => {});
   const held = await E(() => { for (let i = 0; i < 5; i++) __p.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return { why: window.__why, phase: __p.phase }; });
@@ -146,7 +146,7 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill', 'superhero', 'smooth', 'overl
   await E(() => __p.stop()); await left();
   await E(() => { __cues.length = 0; window.__why = null; window.__p = LFCine.play({ id: 'punk', preview: true, who: { name: 'Josh', card: 'comic' }, manual: true, onDone: w => { window.__why = w; } }); });
   await page.waitForFunction(() => __p.ready, null, { timeout: 20000 });
-  const sk = await E(() => { __p.step(1 / 30, 20); const t0 = __p.t, n0 = __cues.length; __p.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return { t0, t: __p.t, phase: __p.phase, name: __p.el.classList.contains('cn-name-on'), loud: __cues.slice(n0).filter(c => !c[2] && c[1] !== 'pose').map(c => c[1]) }; });
+  const sk = await E(() => { __p.step(1 / 30, 20); const t0 = __p.t, n0 = __cues.length; __p.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return { t0, t: __p.t, phase: __p.phase, name: __p.el.classList.contains('cn-name-on'), loud: __cues.slice(n0).filter(c => !c[2]).map(c => c[1]) }; });
   check('a preview: a tap mid-film jumps to the held pose, its name on, without replaying every sound on the way', sk.phase === 'hold' && sk.t >= 4.5 && sk.name && sk.loud.length === 0, sk);
   await E(() => __p.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
   await left();

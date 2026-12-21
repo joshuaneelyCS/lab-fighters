@@ -78,6 +78,8 @@
 .bpc .rwic img,.bpc .rwic svg{filter:drop-shadow(0 4px 0 #04141b80)}
 .bpc .rwic svg{width:88%;height:88%}
 .bpc .rwic:is(.cr,.bk) .ico{width:100%;height:84%}
+.bpc .rwic.cd .cdi,.bp-next .rwic.cd .cdi{width:100%}
+.bpc .rwic.cd{width:62px;height:70px}.bpc.b .rwic.cd{width:74px;height:84px}
 .bpc .rwic.atoms{gap:3px;width:70px}
 .bpc.b .rwic.atoms{width:82px}
 .bpc .rwic.atoms .atile{width:46%;font-size:13px}
@@ -145,14 +147,14 @@
 :where(#bpS,.bpsh) .rays{position:absolute;pointer-events:none;background:radial-gradient(closest-side,#fffbe0 0,#ffe25ccc 22%,#ffb01c66 52%,#ffb01c00),repeating-conic-gradient(from 4deg,#ffe9a0b3 0 8deg,#fff0 12deg 18deg,#ffe9a0b3 22.5deg);-webkit-mask:radial-gradient(closest-side,#000 36%,#0000);mask:radial-gradient(closest-side,#000 36%,#0000)}
 .bp-trio{position:relative;display:flex;align-items:flex-end;justify-content:center;height:clamp(96px,22vh,178px);margin-bottom:-4px}
 .bp-trio .rays{left:50%;top:50%;width:420px;height:330px;margin:-165px 0 0 -210px}
-.bp-trio img{position:relative;height:88%;width:auto;margin:0 -3%;filter:drop-shadow(0 4px 0 #04141b80)}
-.bp-trio img:nth-of-type(2){z-index:1;height:104%}
-.bp-trio.four img{height:78%;margin:0 -4.5%}.bp-trio.four img:nth-of-type(2){height:92%}.bp-trio.four img:nth-of-type(3){z-index:1;height:92%}
+.bp-trio img{position:relative;height:112%;width:auto;margin:0 -3%;filter:drop-shadow(0 4px 0 #04141b80)}
 .bp-trio:has(.bp-ar){margin-bottom:20px}   /* the arena that comes with the pass, lying under its robots: they stand on it */
 .bp-trio .bp-ar{position:absolute;left:50%;bottom:11px;width:0;height:0;transform:perspective(620px) rotateX(66deg);pointer-events:none}
 .bp-trio .bp-ar img{position:absolute;left:-92px;top:-164px;width:184px;height:328px;margin:0;transform:rotate(90deg);filter:none}
-.bp-trio.four:has(.bp-ar) img:nth-of-type(2){height:104%;z-index:2}
 .bp-all{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.bp-all>.w{grid-column:span 2}   /* (credits and Platinum Credits, over a card of each rarity) */
+.hexq{position:relative;display:block;width:34px;aspect-ratio:1/1.1547;margin:4px 0 9px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(160deg,color-mix(in srgb,var(--rc) 45%,#fff),var(--rc) 45%,color-mix(in srgb,var(--rc) 60%,#000))}
+.hexq::after{content:"";position:absolute;inset:14%;clip-path:inherit;background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--rc) 55%,#241544),#160b2c 78%)}
 .bp-all>span{display:grid;justify-items:center;gap:0;padding:6px 2px 8px;border-radius:14px;background:linear-gradient(#ffffff2b,#ffffff0d);box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #ffffff59}
 .bp-all .rwic{width:52px;height:46px}
 .bp-all .rwic:is(.cr,.bk) .ico{width:100%;height:88%}

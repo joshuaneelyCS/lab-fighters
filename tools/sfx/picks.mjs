@@ -1,7 +1,7 @@
 // What the owner said about each sound. embed.mjs puts MATCH and REST in the game; the listening page (page.mjs) asks about everything not here.
 // 2026-12-18: they went through the page down to the Lab and told Claude (nothing was ticked), naming what they didn't want; the rest they
 // called okay or passed over, and it went in. Being remade ('round: 2' in sounds.mjs): You win, You lose, VICTORY, DEFEAT, DRAW, the name slam,
-// the barrel's lid, the atoms going in, the card straining and NEW CARD!. Not answered yet: Menus, and the victory films.
+// the barrel's lid, the atoms going in, the card straining and NEW CARD!. Not answered yet: Menus. (The victory films have theirs from victory.mjs since 2026-12-21.)
 const words = s => s.trim().split(/\s+/);
 export const MATCH = words(`bomb-dud knock-over mirror-deploy mirror-tick mirror-lock mirror-hit mirror-shatter bear-deploy bear-send bear-hit bear-gone water-ionize
   battery-deploy battery-discharge battery-empty frog-deploy frog-tongue frog-snatch frog-gulp frog-stick frog-spring frog-splat frog-squashed frog-burst

@@ -110,7 +110,25 @@ const quiet = async keep => { const id = await E(() => LFBox.now().id); await E(
 await sleep(300); const k = await quiet(true); check('ended by iOS with the app still open: a crash, and it was in front', k.how === 'killed' && k.front, k);
 const c = await quiet(false); check('the app itself gone: closed', c.how === 'closed', c);
 await start(); await E(() => { setTimeout(() => { throw new Error('a test error'); }, 0); }); await sleep(200); const e1 = (await box()).now; check('an error in the page is kept with it', e1.err === 1 && /a test error/.test(e1.said[0]), e1.said);
-check('no page errors but that one', errors.filter(m => !/a test error/.test(m)).length === 0, errors.slice(0, 4));
+
+// ---------- 5. something goes wrong, and the game goes on ----------
+// one part of a frame failing, every frame (here the match's song): the match is still played and drawn, and the error told once, not sixty times a second
+await E(() => { LF.prog.startRanked(LFMatchmaking.makeOpponent(LFProgress.findRequest())); }); await until(() => LF.scr === 'arena' && LF.G.phase === 'play' && !(LF.G.gate > 0) && LF.arena3d().drawn);
+const seen = () => E(() => ({ t: LF.G.t, clock: LF.G.clock, says: document.getElementById('clock').textContent }));
+await E(() => { window.__fails = 0; let aux = LF.G.aux; Object.defineProperty(LF.G, 'aux', { configurable: true, enumerable: true, set(v) { aux = v; }, get() { if (/auxTick/.test(new Error().stack)) { __fails++; throw new Error('a part that fails'); } return aux; } }); });
+await sleep(400); const p0 = await seen(); await sleep(2600); const p1 = await seen(), fails = await E(() => __fails), told = errors.filter(m => /a part that fails/.test(m)).length;
+check('a part of each frame that fails doesn\'t stop the match: it goes on, and its clock with it', fails > 5 && p1.t - p0.t > 0.8 && p1.says !== p0.says, { p0, p1, fails });
+check('...and the error is told once', told === 1, told);
+// a phone short of memory may refuse to decode a picture ahead of time: once loaded it is drawn all the same
+await context.addInitScript(() => { HTMLImageElement.prototype.decode = () => Promise.reject(new Error('EncodingError')); });
+const p2 = await context.newPage(); p2.on('pageerror', e => errors.push(e.message)); await p2.goto(URL_ + '?a3&av&tube=1&station=1&case=1'); await p2.waitForFunction(() => window.LF && LF.G && window.LFAvatar && window.LFUI && LFUI.tube, null, { timeout: 60000 });
+const shown = await p2.evaluate(async () => {
+  const c = document.createElement('canvas'); document.body.append(c); const st = LFAvatar.stage(c, { size: [200, 300] }), ok = await st.ready; let n = 0;
+  if (ok) { st.draw({ views: [{ cam: LFAvatar.orbit([0, 0, 25], 60, -.28, .12, 28), figs: [{ pose: LFAvatar.pose('wiggle', .5), suit: LFAvatar.suit('classic') }] }] }); const g = st.cv.getContext('webgl2'), p = new Uint8Array(200 * 300 * 4); g.readPixels(0, 0, 200, 300, g.RGBA, g.UNSIGNED_BYTE, p); for (let k = 3; k < p.length; k += 4) if (p[k]) n++; }
+  st.destroy(); await LFUI.tube.prepare(); return { ok: !!ok, n, tube: !!LFUI.tube.ready };
+});
+check('a picture the phone won\'t decode ahead of time is drawn all the same: the robots, the tube', shown.ok && shown.n > 2000 && shown.tube, shown);
+check('no page errors but those two', errors.filter(m => !/a test error|a part that fails/.test(m)).length === 0, errors.slice(0, 6));
 await browser.close();
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

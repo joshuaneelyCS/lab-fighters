@@ -31,9 +31,10 @@
 //     bg     [t, layer, transition]           the backdrop: 'cut', 'fade', 'flash', 'slam'
 //     fx     [t, effect, options]             particles (FX below), from a part of the robot or a point
 //     ui     [t, what]                        'name', 'word', 'frame', 'unframe', 'card', 'cardOut'
-//     sfx    [t, sound, options]              a sound (SOUNDS below)
+//     sfx    [t, sound, {v, rate}]            a sound, by its name in js/cine-sounds.js (the film's own music is one of them, 'st-<id>'), or
+//                                              one of SOUNDS below. The moment it is about (its hit) lands on t, so it may start a little before
 //   beats    components: [name, t, options], each laid out into the tracks (COMP below: 'intro', 'impact', 'finale', 'whoosh',
-//            'steps', 'boom', 'spray', 'groove'), so a cinematic says "an impact here" rather than every key that makes one
+//            'steps', 'boom', 'spray'), so a cinematic says "an impact here" rather than every key that makes one
 //   props    [{kind, at, from, to, off, size}]  things in the robot's hands (a flask), drawn on it while from <= t < to
 //
 //   LFCine.add(def), get(id), list(), has(id), remove(id)   the registry
@@ -47,6 +48,7 @@
 //                                                   the cosmetics: the ones you wear (the game picks one at random each win),
 //                                                   whether you have one, why not, handing one out, the pick for your next win
 //   LFCine.sample(id, t, o)                         the robot's pose, joints and camera t s in (pure: the tests' composition checks)
+//   LFCine.warm()                                   fetches the films' sounds (js/cine-sounds.js), so they're there when one starts (a knockout does)
 //   LFCine.SOUNDS, sound(name, f), on(f), COMP, FX, PAINTERS, WALLS, speed
 window.LFCine = (() => {
   const AV = () => (window.LFAvatar && LFAvatar.ok ? LFAvatar : null);
@@ -89,48 +91,37 @@ window.LFCine = (() => {
   // ================================================================ components: one beat of a cinematic, laid out into its tracks
   // Each returns {track: [keys]} for the keys it adds; a cinematic lists them in beats as [name, t, options].
   const COMP = {
-    // the reveal: the logo card (up since before the clock started) blown away by a flash, a bass hit under it
-    intro: (t, o) => ({ui: [[t, 'card'], [t + (o.out || 0.28), 'cardOut']], flash: [[t + (o.out || 0.28), 0.85, 0.22]], sfx: [[t + (o.out || 0.28) - 0.02, 'reveal']]}),
+    // the reveal: the logo card (up since before the clock started) blown away by a flash, a rush of air with it. The film's music comes in here
+    intro: (t, o) => ({ui: [[t, 'card'], [t + (o.out || 0.28), 'cardOut']], flash: [[t + (o.out || 0.28), 0.85, 0.22]], sfx: [[t + (o.out || 0.28), 'card-off']]}),
     // the hit: the picture freezes (time 0) for o.freeze s into a comic panel: the burst backdrop, the robot inked dark with a
-    // hot rim, a punch in, a shake, a flash, the name slammed on and the stinger; then (o.back) the stage again for the hold
+    // hot rim, a punch in, a shake, a flash, the name slammed on, and the picture being taken: one sound, the loudest in the
+    // film, with the last hit of its music on it; then (o.back) the stage again for the hold
     impact: (t, o) => {
       const f = o.freeze || 1.1, b = o.bg || 'burst';
       const k = {time: [[t, 0], [t + f, o.after == null ? 1 : o.after, o.ramp || 0]], shake: [[t, o.shake || 13, 0.5]], zoom: [[t, o.punch || 0.12, 0.07, f - 0.07, 0], [t + 0.07, o.drift || 0.05, f - 0.07, 0, 0]],
         flash: [[t, 0.75, 0.13]], bg: [[t, b, 'cut']], ui: [[t + 0.05, 'name'], [t + 0.16, 'word'], [t, 'frame'], [t + f, 'unframe']],
         light: [[t, {lit: o.lit || 0.34, rim: o.rim || [1.5, 1.42, 1.25], key: 'cardHot', dim: 0}, 'cut'], [t + f, {lit: 1, rim: 'card', key: o.key || 'gold', dim: 0}, 'cut']],
-        sfx: [[t, 'impact', o.impactSnd || {}], [t, 'bass'], [t + 0.04, 'stinger', {style: o.style || 'hero'}], [t + 0.06, 'slam']],
+        sfx: [[t, 'photo']],
         fx: [[t, 'splatter', {at: o.at || 'chest', n: o.splat == null ? 26 : o.splat, pre: 0.11}], [t, 'streaks', {n: 10, ang: o.ang == null ? -0.42 : o.ang, scr: true, pre: 0.12}]]};
       if (o.back !== false) k.bg.push([t + f, o.back || 'stage', 'cut']);
       return k;
     },
-    // the hold: the final pose, alive; the accent that says it's done; the way on
-    finale: (t, o) => ({sfx: [[t, 'pose', {style: o.style}], [t + 0.25, 'glint']], fx: [[t + 0.22, 'glint', {at: 'visor'}]].concat(o.confetti === false ? [] : [[t, 'confetti', {n: o.confetti || 46}]]),
+    // the hold: the final pose, alive. No sound of its own (the owner, 2026-12-21): the music is over, and all there is to hear is the robot
+    finale: (t, o) => ({fx: [[t + 0.22, 'glint', {at: 'visor'}]].concat(o.confetti === false ? [] : [[t, 'confetti', {n: o.confetti || 46}]]),
       light: [[t, {floor: o.floor || 'cardPool'}, 'io']]}),
-    // the camera rushing round: a whoosh and paint streaks across the backdrop
-    whoosh: (t, o) => ({sfx: [[t, 'whoosh', {len: o.len || 0.35, up: o.up}]], fx: o.streaks === false ? [] : [[t, 'streaks', {n: o.n || 7, ang: o.ang == null ? -0.35 : o.ang, scr: true}]]}),
-    // footsteps: o.times (s), each a thump and a puff of dust from the boot that lands (alternating, from o.foot)
+    // the camera rushing round: paint streaks across the backdrop (o.snd: with a sound)
+    whoosh: (t, o) => ({sfx: o.snd ? [[t, o.snd]] : [], fx: [[t, 'streaks', {n: o.n || 7, ang: o.ang == null ? -0.35 : o.ang, scr: true}]]}),
+    // footsteps: o.times (s), each a boot on the floor, never the same one twice running, and a puff of dust from it (alternating, from o.first; o.run: running)
     steps: (t, o) => {
       const k = {sfx: [], fx: []};
-      (o.times || []).forEach((u, i) => { const ft = (i + (o.first === 'R' ? 1 : 0)) % 2 ? 'footR' : 'footL'; k.sfx.push([t + u, 'step', {i}]); k.fx.push([t + u, 'dust', {at: ft, n: 4}]); });
+      (o.times || []).forEach((u, i) => { const ft = (i + (o.first === 'R' ? 1 : 0)) % 2 ? 'footR' : 'footL'; k.sfx.push([t + u, o.run ? 'run' + (1 + i % 4) : 'step' + (1 + i % 6), {v: o.v || 1}]); k.fx.push([t + u, 'dust', {at: ft, n: 4}]); });
       return k;
     },
-    // something going off: fire, smoke, chunks and sparks at o.at, its light on the robot from that side, a shake, a boom
+    // something going off: fire, smoke, chunks and sparks at o.at, its light on the robot from that side, a shake, a boom (o.snd: which; o.v: how loud)
     boom: (t, o) => ({fx: [[t, 'explosion', {at: o.at || [0, 90, 0], big: o.big || 1, col: o.col}]], shake: [[t + 0.02, o.shake || 7, 0.45]], flash: [[t, (o.flash == null ? 0.35 : o.flash), 0.18]],
-      sfx: [[t, 'boom', {big: o.big || 1}]], light: [[t, {key: o.light || [1.4, 0.6, 0.2], keyDir: [0, 0.3, -1]}, 'cut'], [t + (o.fade || 0.9), {key: o.keyAfter || 'gold', keyDir: null}, 'out']]}),
-    // a tag sprayed onto the backdrop: the hiss, then the paint
-    spray: (t, o) => ({sfx: [[t, 'spray', {len: o.len || 0.3}]], fx: [[t + 0.05, 'tag', o]]}),
-    // a beat under it: kicks, snares, hats from t for o.beats beats at o.bpm (an electronic bed, timed with the moves)
-    groove: (t, o) => {
-      const B = 60 / (o.bpm || 128), n = o.beats || 8, k = {sfx: []}, pat = o.pat || 'four';
-      for (let i = 0; i < n; i++) {
-        const u = t + i * B;
-        if (pat === 'four' || i % 2 === 0) k.sfx.push([u, 'kick', {v: o.v || 1}]);
-        if (i % 2 === 1) k.sfx.push([u, 'snare', {v: o.v || 1}]);
-        k.sfx.push([u + B / 2, 'hat', {v: (o.v || 1) * 0.8}]);
-        if (o.chords && i % (o.every || 1) === 0) k.sfx.push([u, 'chord', {i, root: o.root || 82.4, v: o.v || 1}]);
-      }
-      return k;
-    }
+      sfx: [[t, o.snd || 'boom', {v: o.v || 1}]], light: [[t, {key: o.light || [1.4, 0.6, 0.2], keyDir: [0, 0.3, -1]}, 'cut'], [t + (o.fade || 0.9), {key: o.keyAfter || 'gold', keyDir: null}, 'out']]}),
+    // a tag sprayed onto the backdrop: the hiss (o.snd: 'spray1' to 'spray3'), then the paint
+    spray: (t, o) => ({sfx: [[t, o.snd || 'spray1']], fx: [[t + 0.05, 'tag', o]]})
   };
 
   // ================================================================ a cinematic made ready: its keys sorted, its clocks built
@@ -540,91 +531,65 @@ window.LFCine = (() => {
     }
   };
 
-  // ================================================================ sound: each a function playing it now (o: its options)
-  // Placeholders made in code until recorded ones replace them (sound(name, f), or REC: a recording the game already has).
-  // SOUNDS_TO_MAKE.md, section 7, says what each should be.
-  let AUD = null;                      // the sound playing for the film on screen: {ac, out, nodes}
-  const syn = {
-    t: at => AUD.ac.currentTime + (at || 0),
-    keep(n) { if (AUD) AUD.nodes.push(n); return n; },
-    tone(type, f0, f1, dur, vol, at = 0, pan = 0) {
-      const ac = AUD.ac, t = syn.t(at), o = ac.createOscillator(), g = ac.createGain();
-      o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g); syn.out(g, pan); o.start(t); o.stop(t + dur + 0.05); syn.keep(o);
-    },
-    noise(dur, vol, f0, f1, type = 'bandpass', q = 1, at = 0, attack = 0.01, pan = 0) {
-      const ac = AUD.ac, t = syn.t(at), s = ac.createBufferSource(), bq = ac.createBiquadFilter(), g = ac.createGain();
-      s.buffer = AUD.noise; s.loop = true; bq.type = type; bq.Q.value = q; bq.frequency.setValueAtTime(f0, t); bq.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.max(0.005, attack)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      s.connect(bq); bq.connect(g); syn.out(g, pan); s.start(t); s.stop(t + dur + 0.05); syn.keep(s);
-    },
-    // a distorted chord (power chords, stabs): sawtooths through a soft clipper and a closing filter
-    stab(freqs, dur, vol, at = 0, cut = 2400, drive = 3) {
-      const ac = AUD.ac, t = syn.t(at), sh = ac.createWaveShaper(), lp = ac.createBiquadFilter(), g = ac.createGain(), n = 512, curve = new Float32Array(n);
-      for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; curve[i] = Math.tanh(x * drive); }
-      sh.curve = curve; lp.type = 'lowpass'; lp.frequency.setValueAtTime(cut, t); lp.frequency.exponentialRampToValueAtTime(Math.max(200, cut * 0.25), t + dur);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      sh.connect(lp); lp.connect(g); syn.out(g);
-      for (const f of freqs) for (const d of [-6, 6]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; o.connect(sh); o.start(t); o.stop(t + dur + 0.05); syn.keep(o); }
-    },
-    out(node, pan) { const ac = AUD.ac; if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; node.connect(p); p.connect(AUD.out); } else node.connect(AUD.out); },
-    rec(k, rate = 1) { const h = HOST(); return !!(h && h.smp && h.smp(k, rate)); }
-  };
-  const NOTE = n => 440 * Math.pow(2, (n - 69) / 12);
+  // ================================================================ sound
+  // Recordings, made with ElevenLabs for these films: js/cine-sounds.js, which tools/sfx/victory.mjs makes. Each film has its own piece
+  // of music (one sound, 'st-<id>'): it builds for about three seconds, its last hit lands on the freeze, and it has rung away by the time the
+  // robot holds its pose. The rest is what you see: boots, arms, what blows up, and the picture being taken ('photo').
+  // The file is fetched once a film is near (warm), and a film's own few sounds are decoded while its logo card is up, and let go with it.
+  // SOUNDS: the ones that aren't in that file, each a function playing it now: the owner's own recordings the game already has, and any added from
+  // outside (sound(name, f)).
+  const BANK = 'js/cine-sounds.js?v=1';
+  let bank = null;                     // the file on its way, or here
+  const banked = () => window.LFCineSounds || null;
+  function warm() {
+    if (!bank) bank = banked() ? Promise.resolve(banked()) : new Promise(ok => {
+      const s = document.createElement('script'); s.src = BANK; s.async = true;
+      s.onload = () => ok(banked()); s.onerror = () => { bank = null; s.remove(); ok(null); }; document.head.appendChild(s);
+    });
+    return bank;
+  }
+  let AUD = null;                      // the sound of the film on screen: {ac, out (its own way out), buf (its sounds, decoded), nodes (playing), song}
+  // loud things together never crackle: the film goes out through a curve that is straight up to 1.2 and eases off above it
+  const EASE = (() => { const n = 1025, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i / (n - 1) * 2 - 1) * 3, a = Math.abs(x); c[i] = Math.sign(x) * (a < 1.2 ? a : 1.2 + 0.7 * Math.tanh((a - 1.2) / 0.7)) / 3; } return c; })();
+  function audioOn() {
+    const h = HOST(); let a = null;
+    try { a = h && h.audio ? h.audio() : null; } catch (e) {}
+    AUD = null; if (!a || !a.ac) return;
+    const ac = a.ac, out = ac.createGain(), sh = ac.createWaveShaper(), up = ac.createGain();
+    out.gain.value = 1 / 3; sh.curve = EASE; up.gain.value = 3; out.connect(sh); sh.connect(up); up.connect(a.out);
+    AUD = {ac, out, end: up, buf: {}, nodes: new Set(), song: null};
+  }
+  // the sounds this film uses, decoded (names: from its tracks)
+  function audioLoad(names) {
+    const me = AUD; if (!me) return Promise.resolve();
+    return warm().then(B => Promise.all([...new Set(names)].filter(n => B && B[n]).map(n => new Promise(ok => {
+      try { const b = atob(B[n].src.slice(B[n].src.indexOf(',') + 1)), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); me.ac.decodeAudioData(u.buffer, q => { me.buf[n] = q; ok(); }, () => ok()); } catch (e) { ok(); }
+    }))));
+  }
+  const early = name => { const d = (banked() || {})[name]; return d ? d.at || 0 : 0; };   // how long before its moment a sound starts
+  function hit(name, o) {              // a recording, from o.late s in (its start is past already)
+    const d = banked()[name], b = AUD.buf[name]; if (!b) return;
+    const ac = AUD.ac, s = ac.createBufferSource(), g = ac.createGain(), song = name.startsWith('st-'), late = Math.max(0, o.late || 0), nodes = AUD.nodes;
+    s.buffer = b; s.playbackRate.value = (o.rate || 1) * (song ? P.speed : 1); g.gain.value = (d.vol || 1) * (o.v == null ? 1 : o.v);
+    s.connect(g); g.connect(AUD.out); if (late >= b.duration) return;
+    s.start(ac.currentTime, late); nodes.add(s); s.onended = () => { nodes.delete(s); g.disconnect(); };
+    if (song) AUD.song = {at: ac.currentTime - late, t: o.t || 0, len: b.duration};
+  }
   const SOUNDS = {
-    reveal: () => { syn.noise(0.5, 0.18, 400, 7000, 'bandpass', 0.8, -0.2, 0.45); syn.tone('sine', 110, 38, 0.7, 0.55); syn.noise(0.4, 0.22, 5200, 2600, 'highpass', 0.7); },   // a rush up, a deep hit, a hiss of spray
-    whoosh: o => { const L = o.len || 0.35; syn.noise(L + 0.15, 0.28, o.up ? 500 : 3800, o.up ? 5200 : 420, 'bandpass', 1.1, 0, L * 0.7, o.pan || 0); syn.tone('sawtooth', 130, 55, L, 0.035); },
-    impact: o => { if (!syn.rec(o.rec || 'lhit', o.rate || 0.82)) { syn.tone('sine', 120, 32, 0.6, 0.7); syn.noise(0.4, 0.5, 2600, 120, 'lowpass', 0.8); } syn.tone('square', 1800, 260, 0.05, 0.06); syn.noise(0.2, 0.3, 9000, 3000, 'highpass', 0.7); },
-    bass: () => { syn.tone('sine', 72, 30, 1.1, 0.6); syn.tone('triangle', 144, 60, 0.5, 0.18); },
-    step: o => { syn.tone('sine', 150 + (o.i % 2) * 18, 62, 0.09, 0.32); syn.noise(0.05, 0.12, 1800, 600, 'bandpass', 1.2); },
-    // the victory sting, electronic, each in its own style: hero (rising, major), rock (power chords), lab (bubbly arps), chill (lazy sevenths)
-    stinger: o => {
-      const st = o.style || 'hero';
-      if (st === 'rock') { [[40, 47, 52], [43, 50, 55], [45, 52, 57]].forEach((c, i) => syn.stab(c.map(NOTE), i === 2 ? 1.2 : 0.22, 0.14, i * 0.16, 2600, 4)); syn.noise(1.2, 0.18, 7000, 3000, 'highpass', 0.6, 0.32); return; }
-      if (st === 'chill') { [57, 60, 64, 67, 71].forEach((n, i) => syn.tone('triangle', NOTE(n), NOTE(n), 1.1, 0.07, i * 0.05)); syn.tone('sine', NOTE(45), NOTE(45), 1.2, 0.2); return; }
-      const root = st === 'lab' ? 62 : 60, seq = st === 'lab' ? [0, 7, 12, 16, 19, 24, 28, 31] : [0, 4, 7, 12, 16, 19, 24];
-      syn.stab([NOTE(root - 12), NOTE(root - 5), NOTE(root)], 0.9, 0.09, 0, 3800, 1.6);
-      seq.forEach((n, i) => syn.tone(st === 'lab' ? 'square' : 'triangle', NOTE(root + n), NOTE(root + n), 0.22, st === 'lab' ? 0.035 : 0.07, 0.05 + i * 0.055));
-      syn.tone('sine', NOTE(root + 24), NOTE(root + 24) * 1.01, 0.9, 0.05, 0.45);
-    },
-    pose: o => { syn.noise(1.4, 0.2, 9000, 4000, 'highpass', 0.5); const r = o.style === 'rock' ? 52 : o.style === 'chill' ? 57 : 60; [0, 4, 7, 12].forEach((n, i) => syn.tone('triangle', NOTE(r + n), NOTE(r + n), 0.8, 0.05, i * 0.012)); syn.tone('sine', 90, 45, 0.5, 0.35); },
-    glint: () => { syn.tone('sine', 2637, 2637, 0.35, 0.06); syn.tone('sine', 3951, 3951, 0.25, 0.04, 0.05); },
-    ding: () => { syn.tone('sine', 1760, 1760, 0.9, 0.1); syn.tone('sine', 2637, 2637, 0.6, 0.05); },
-    slam: () => { const h = HOST(); if (h) h.sfx('pxSlam'); },
-    spray: o => { const L = o.len || 0.3; syn.tone('square', 900, 900, 0.03, 0.03); syn.tone('square', 1200, 1200, 0.03, 0.03, 0.06); syn.noise(L, 0.2, 4200, 5600, 'bandpass', 0.9, 0.1, 0.04); },
-    scratch: () => { syn.tone('sawtooth', 300, 1400, 0.12, 0.08); syn.tone('sawtooth', 1400, 200, 0.16, 0.08, 0.12); syn.noise(0.3, 0.2, 2500, 900, 'bandpass', 2); },
-    chord: o => { const prog = [[40, 47, 52], [40, 47, 52], [43, 50, 55], [38, 45, 50]]; syn.stab(prog[(o.i || 0) % 4].map(NOTE), 0.24, 0.07 * (o.v || 1), 0, 2200, 4); },
-    kick: o => { syn.tone('sine', 150, 42, 0.22, 0.6 * (o.v || 1)); syn.tone('square', 900, 200, 0.015, 0.05); },
-    snare: o => { syn.noise(0.16, 0.3 * (o.v || 1), 1800, 900, 'bandpass', 0.7); syn.tone('triangle', 220, 160, 0.08, 0.12); },
-    hat: o => syn.noise(0.04, 0.09 * (o.v || 1), 9000, 8000, 'highpass', 0.6),
-    crash: () => syn.noise(1.6, 0.22, 8000, 3500, 'highpass', 0.5),
-    boom: o => { if (!syn.rec('bboom', 0.95 + Math.random() * 0.1)) { syn.tone('sine', 90, 28, 1, 0.7); syn.noise(0.8, 0.5, 1800, 80, 'lowpass', 0.7); } if ((o.big || 1) > 1) syn.tone('sine', 60, 25, 1.4, 0.5); },
-    fizz: o => { for (let i = 0; i < (o.n || 14); i++) syn.tone('sine', 500 + Math.random() * 1200, 900 + Math.random() * 1600, 0.05, 0.03, i * 0.05); },
-    glass: () => { [2200, 3310, 5120].forEach((f, i) => syn.tone('sine', f, f, 0.25 - i * 0.05, 0.05)); },
-    boing: o => { const h = HOST(); if (h && h.sfx) h.sfx('boing'); else syn.tone('sine', 180, 520, 0.25, 0.1 * (o.v || 1)); },
-    uhoh: () => { if (!syn.rec('bl4', 1)) { syn.tone('triangle', 520, 520, 0.16, 0.08); syn.tone('triangle', 390, 390, 0.22, 0.08, 0.18); } },
-    whistle: () => [[76, 0, 0.2], [79, 0.22, 0.18], [83, 0.42, 0.5]].forEach(([n, at, d]) => syn.tone('sine', NOTE(n), NOTE(n) * 1.005, d, 0.05, at)),
-    alarm: o => { for (let i = 0; i < (o.n || 4); i++) syn.tone('square', 660, 880, 0.3, 0.025, i * 0.5); },
-    slide: o => o.down ? syn.tone('sine', 1400, 300, 0.5, 0.07) : syn.tone('sine', 300, 1400, 0.5, 0.07),
-    yawn: () => { syn.tone('sawtooth', 320, 180, 0.8, 0.03); syn.noise(0.8, 0.05, 900, 500, 'bandpass', 3); },
-    riser: o => syn.noise(o.len || 0.8, 0.2, 300, 6000, 'bandpass', 1, 0, (o.len || 0.8) * 0.9),
-    rumble: () => syn.noise(1.2, 0.3, 300, 60, 'lowpass', 0.7, 0, 0.2),
-    next: () => { const h = HOST(); if (h) h.sfx('notch'); }
+    boing: () => { const h = HOST(); if (h && h.smp) h.smp('bounce', 1); },   // (the owner's Bouncy Bomb, coming off something)
+    uhoh: () => { const h = HOST(); if (h && h.smp) h.smp('bl4', 1); }    // (the owner's Bouncy Bomb, saying so)
   };
   const ears = [];
   function cue(name, o = {}) {
     for (const f of ears) try { f(name, o); } catch (e) {}
     if (o.quiet || !AUD) return;
-    const f = SOUNDS[name]; if (!f) return;
-    try { f(o); } catch (e) { console.warn(e); }
+    try { if (SOUNDS[name]) SOUNDS[name](o); else if ((banked() || {})[name]) hit(name, o); } catch (e) { console.warn(e); }
   }
-  function audioOn() {
-    const h = HOST(); let a = null;
-    try { a = h && h.audio ? h.audio() : null; } catch (e) {}
-    AUD = a && a.ac ? {ac: a.ac, out: a.out, noise: a.noise, nodes: []} : null;
-  }
-  function audioOff() { if (!AUD) return; const t = AUD.ac.currentTime; for (const n of AUD.nodes) try { n.stop(t + 0.02); } catch (e) {} AUD = null; }
+  // how far behind its music the film is (s): a phone that stopped to think for a moment catches up, so the freeze still lands on the last hit
+  function behind(t) { const g = AUD && AUD.song; if (!g || P.speed !== 1 || AUD.ac.state !== 'running') return 0; const u = AUD.ac.currentTime - g.at, d = g.t + u - t; return u < g.len && d > 0.05 && d < 1.5 ? d : 0; }
+  function audioHush() { if (!AUD) return; const t = AUD.ac.currentTime; for (const n of AUD.nodes) try { n.stop(t + 0.02); } catch (e) {} AUD.nodes.clear(); AUD.song = null; }
+  function audioFade() { if (!AUD) return; const t = AUD.ac.currentTime, g = AUD.end.gain; try { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + 0.12); } catch (e) {} }   // (whatever still rings goes as the picture fades)
+  function audioOff() { if (!AUD) return; const a = AUD; audioHush(); AUD = null; setTimeout(() => { try { a.end.disconnect(); } catch (e) {} }, 80); }
 
   // ================================================================ the cosmetics: which you have, which you wear
   const owner = () => window.LFCosmetics && LFCosmetics.register ? LFCosmetics : null;
@@ -712,13 +677,16 @@ window.LFCine = (() => {
     const nm = $('.cn-nm'), fit = () => { nm.style.fontSize = ''; const w = nm.firstChild.offsetWidth, room = nm.parentNode.clientWidth; if (w > room) nm.style.fontSize = Math.max(9, Math.floor(parseFloat(getComputedStyle(nm).fontSize) * (room - 2) / w * 10) / 10) + 'px'; }; fit();   // (a long name: as big as the screen takes)
     if (o.over) el.classList.add('cn-over');
     audioOn();
-    // every keyed moment that fires once (ui, sfx, fx, bg), in order
+    const heard = audioLoad(['card'].concat(B.T.sfx.map(s => s[1])));
+    dispatchEvent(new Event('lf-film'));   // (the menu's music makes way for it: index.html)
+    // every keyed moment that fires once (ui, sfx, fx, bg), in order. A sound's is when it starts: known once the file of them is here, so they're lined up as the clock starts
     const CUES = [];
+    const lineUp = () => { for (const c of CUES) if (c.snd) c.at = c.t0 - early(c.snd); CUES.sort((a, b) => a.at - b.at); };
     for (const [t0, what, x] of B.T.ui) CUES.push({at: t0, f: q => uiCue(what, x, q)});
-    for (const [t0, s, x] of B.T.sfx) CUES.push({at: t0, f: q => cue(s, Object.assign({}, x || {}, {quiet: q}))});
+    for (const [t0, s, x] of B.T.sfx) { const c = {at: t0, t0, snd: s, f: q => cue(s, Object.assign({}, x || {}, {quiet: q, t, at: c.at, late: c.at < 0 ? t - c.at : 0}))}; CUES.push(c); }
     for (const [t0, k, x] of B.T.fx) CUES.push({at: t0, fx: true, f: q => { cueT = t0; if (!q || k === 'tag') fire(k, x || {}); }});
     for (const [t0, l, how] of B.T.bg) CUES.push({at: t0, f: () => { bgFrom = curBg; curBg = l; bgAt = t0; bgHow = how || 'cut'; }});
-    CUES.sort((a, b) => a.at - b.at);
+    lineUp();
     const J0 = () => SJ || A.joints(poseAt(B, t));
     const ctx = {R, pal, get J() { return J0(); }, at: a => anchor(a, J0()), layer: k => bgs[k], cur: () => curBg, sfx: (n, x) => cue(n, x), wall: wallAt};
     // where the film's camera sees the room's wall at x, y of the screen, as the effect comes: {g (what is painted on it), x, y there, k: how many of its pixels one screen's width is, done()}
@@ -807,19 +775,20 @@ window.LFCine = (() => {
     function tick(now) {
       raf = 0; if (!on) return;
       if (!el.isConnected) return stop();
-      const dt = last ? Math.min(0.1, (now - last) / 1000) * P.speed : 0; last = now;
+      let dt = last ? Math.min(0.1, (now - last) / 1000) * P.speed : 0; last = now;
+      if (phase === 'play' && !o.manual) dt += behind(t + dt);
       if (ready && phase !== 'prep' && !o.manual) { try { frame(dt); } catch (e) { console.warn(e); } }
       raf = requestAnimationFrame(tick);
     }
     // ---- the way in: the logo card is up at once (over the arena); the backdrops paint behind it; then the clock starts ----
     const go = () => {
-      if (!on || ready) return; ready = true; phase = 'play';
+      if (!on || ready) return; ready = true; phase = 'play'; lineUp();
       el.classList.add('cn-live');
       if (still) jump(d.len, true);
       last = 0; raf = raf || requestAnimationFrame(tick);
     };
     el.classList.add('cn-in');
-    cue('riser', {len: 0.55});
+    const up0 = performance.now(); heard.then(() => { if (on && performance.now() - up0 < 450) cue('card'); });   // (the logo hits the screen: heard, if it's in time)
     requestAnimationFrame(() => {
       if (!on) return;
       const t0 = performance.now(), pic = window.LFRoom ? LFRoom.load().catch(() => null) : Promise.resolve(null); let stone = null; pic.then(p => { stone = p; });
@@ -835,7 +804,8 @@ window.LFCine = (() => {
             if (stone) room = LFRoom.make(st.gl, stone, {wall: (d.room || {}).wall, paint: wallCv});
           } catch (e) { console.warn(e); if (!air) { finish('nogl'); return; } }
           const wait = Math.max(0, (o.fast ? 0 : 520) - (performance.now() - t0));   // the card stays at least this long
-          setTimeout(() => { if (!on) return; draw(0); go(); }, wait);
+          const after = ms => new Promise(r => setTimeout(r, ms));
+          Promise.all([after(wait), Promise.race([heard, after(Math.max(100, 1200 - (performance.now() - t0)))])]).then(() => { if (!on) return; draw(0); go(); });   // (never kept waiting for its sounds for long)
         });
       });
     });
@@ -846,17 +816,16 @@ window.LFCine = (() => {
       t = to; lastSt = B.story(t); PT.clear(); SJ = null;
       $('.cn-card').classList.remove('on'); el.classList.remove('cn-frame-on');
       phase = 'hold'; holdAt = t; el.classList.add('cn-hold', 'cn-name-on', 'cn-word-on');
-      if (!quiet) cue('pose', {style: (B.T.sfx.find(s => s[1] === 'stinger') || [0, 0, {}])[2].style});
       draw(0);
     }
-    function skip() { if (!ready) { o.fast = true; return; } if (phase === 'play') { audioOff(); audioOn(); jump(d.len, true); cue('pose', {}); } else if (phase === 'hold') finish('next'); }
+    function skip() { if (!ready) { o.fast = true; return; } if (phase === 'play') { audioHush(); jump(d.len, true); } else if (phase === 'hold') finish('next'); }
     function finish(why) {
       if (done) return; done = true;
       const on2 = () => { if (o.onDone) try { o.onDone(why); } catch (e) { console.error(e); } };
       if (o.over) { on2(); el.classList.add('out'); setTimeout(stop, 320); return; }
       // a quick fade to black, and the film's pictures let go before what comes next (the results) makes its own: the two
       // together were the most the game ever held, and on the phone that could get it closed
-      el.classList.add('cn-cut');
+      el.classList.add('cn-cut'); audioFade();
       setTimeout(() => { shut(); setTimeout(() => { on2(); el.classList.add('out'); setTimeout(stop, 320); }, 50); }, 140);
     }
     let shutD = false;
@@ -866,7 +835,7 @@ window.LFCine = (() => {
       U.drop(el); stageEl.remove();
     }
     let gone = false;
-    function stop() { if (!gone) { gone = true; live = Math.max(0, live - 1); } shut(); U.uncover(el); if (el.isConnected) el.remove(); if (!done) { done = true; if (o.onDone) try { o.onDone('stopped'); } catch (e) {} } }
+    function stop() { if (!gone) { gone = true; live = Math.max(0, live - 1); dispatchEvent(new Event('lf-film')); } shut(); U.uncover(el); if (el.isConnected) el.remove(); if (!done) { done = true; if (o.onDone) try { o.onDone('stopped'); } catch (e) {} } }
     if (o.preview) {                   // (a match's film takes no taps: it is watched to its end)
       el.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; skip(); });
       $('[data-act="skip"]').addEventListener('click', () => { if (!ready) { o.fast = true; } finish('skip'); });
@@ -889,7 +858,8 @@ window.LFCine = (() => {
     return {t, story: B.story(t), pose, J, cam, pts, eyeR: Math.hypot(cam.eye[0] - J.root[0], cam.eye[1] - J.root[1]), len: d.len};
   }
 
-  return {add, remove, get, has, list, play, can, sample, forWinner, worn, wear, owned, lock, grant, roll, cue, build,
+  return {add, remove, get, has, list, play, can, sample, forWinner, worn, wear, owned, lock, grant, roll, cue, build, warm,
+    get audio() { return AUD ? {song: AUD.song, have: Object.keys(AUD.buf), playing: AUD.nodes.size} : null; },   // (the tests)
     sound(name, f) { SOUNDS[name] = f; }, on(f) { ears.push(f); return () => { const i = ears.indexOf(f); if (i >= 0) ears.splice(i, 1); }; },
     component(name, f) { COMP[name] = f; }, effect(name, f) { FX[name] = f; }, painter(name, f) { PAINTERS[name] = f; },
     SOUNDS, COMP, FX, PAINTERS, WALLS, RARITY, E, get busy() { return live > 0; }, get speed() { return P.speed; }, set speed(v) { P.speed = Math.max(0.05, Math.min(2, +v || 1)); }};

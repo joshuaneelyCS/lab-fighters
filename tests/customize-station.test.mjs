@@ -137,7 +137,9 @@ const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math
   check('a colour you have not earned is sprayed on to try, and yours stays yours (its price: tests/look-prices)', no.r === true && no.act === 'spray' && no.tried === 'gold' && no.skin === 'green', no);
   await E(p, () => LFUI.station.tap('colour', 'green')); await until(p, () => { const s = LFUI.station.state(); return s.skin === 'green' && !s.tried && !s.painting && !s.act; }, null, 9000);
   const onPass = await E(p, () => LF_CONFIG.skins.filter(s => s.pass).map(s => { const b = document.querySelector(`.st-it[data-id="${s.id}"]`); return b.classList.contains('lk') && !!b.querySelector('.st-lk em .ico') && /Bad Pass/.test(b.getAttribute('aria-label')); }));
-  check('the colours on the Bad Pass show it as their lock', onPass.length === 4 && onPass.every(Boolean), onPass);
+  check('the colour on the Bad Pass shows it as its lock', onPass.length === 1 && onPass.every(Boolean), onPass);
+  const inShop = await E(p, () => LF_CONFIG.skins.filter(s => s.shop).map(s => { const b = document.querySelector(`.st-it[data-id="${s.id}"]`); return b.classList.contains('lk') && !!b.querySelector('.st-lk em .ico') && /in the Shop, or \d+ Platinum/.test(b.getAttribute('aria-label')); }));
+  check('and those the Shop sells say that', inShop.length === 3 && inShop.every(Boolean), inShop);
 
   // ---------- 3b. tapped again and again: it always ends up facing you ----------
   const facing = s => Math.abs(s.spin - 2 * Math.PI * Math.round(s.spin / (2 * Math.PI))) < .01, idle = () => until(p, () => { const s = LFUI.station.state(); return !s.painting && s.act !== 'spray' && Math.abs(s.spin) < .001; }, null, 9000), ends = [];

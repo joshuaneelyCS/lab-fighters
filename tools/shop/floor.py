@@ -51,6 +51,10 @@ def bundles():                                                                  
     for n, at in ((2, ((-1.75, 0.55, 3.45, 24), (1.65, -0.2, 3.8, 14))), (3, ((-2.85, 0.75, 2.95, 26), (2.85, 0.75, 2.95, -20), (0, -0.5, 3.65, 10)))):
         wipe(); dusk(1.1, 1.2, 1.8); g = ground(); [case('crate', (x, y, 0), s, t) for x, y, s, t in at]; area((0, -8, 5), (0, 0, 1), 5, '#fff6f0', 240); view(370, 168, 0.80, wide=9.4, eye=1.75); take('c-advanced%d' % n, 'c%d' % n, g)
 
+def stacks():                                                                          # the same two bundles, stacked, to stand side by side at the top of the Shop
+    for n, low, top in ((2, ((0, 0.2, 3.7, 16),), (0.10, 0.1, 3.5, -14)), (3, ((-1.62, 0.35, 3.0, 18), (1.62, 0.35, 3.0, -16)), (0, 0.1, 3.1, 8))):
+        wipe(); dusk(1.1, 1.2, 1.3); g = ground(); r = [case('crate', (x, y, 0), s, t) for x, y, s, t in low]; case('crate', (top[0], top[1], lid_top(r[-1]) - 0.13), *top[2:]); area((0, -8, 5), (0, 0, 1), 5, '#fff6f0', 240); view(180, 180, 0.84, wide=6.9, eye=2.2); take('c-stack%d' % n, 's%d' % n, g)
+
 # ---------- credits by the pile (the Platinum Credits packs: tools/shop/packs.py) ----------
 def copper(k=1.0): shine((-1.6, -10, 8.6), (0, 0, 0.8), (12, 6), '#ffe2d4', 3600 * k); shine((-3.5, -8, 6), (0, 0, 0.8), (5, 2), '#fff0e6', 520 * k); shine((4, -8, 2.5), (0, 0, 0.8), (3, 3), '#ffd2c0', 200 * k); shine((3.5, 3, 4), (0, 0, 0.8), (1.5, 4), '#ff6ad8', 420 * k)
 def piles():
