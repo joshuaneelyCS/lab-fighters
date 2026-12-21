@@ -1,0 +1,17 @@
+/* The mystery crate on Home (js/ui/crate.js, which places all of it): its canvas, COLLECT on its lock once it is full, and the button over it. It stands behind the hub, so FIGHT
+   is in front of its corner; it lets every touch through but its own button's. */
+#homeCrate{position:absolute;z-index:1;pointer-events:none;will-change:transform}
+#homeCrate[hidden]{display:none}
+#homeCrate canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#homeCrate canvas[hidden]{display:none}
+#homeCrate button{position:absolute;margin:0;padding:0;border:0;border-radius:14px;background:none;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#homeCrate button:disabled{pointer-events:none}
+#homeCrate button:focus-visible{outline:2px solid #8ff3ff;outline-offset:2px}
+/* COLLECT: a button's own look and letters, as it is one (the whole crate is) */
+#homeCrate .cr-c{position:absolute;transform:translate(-50%,-50%);padding:5px 9px 6px;border-radius:11px;background:linear-gradient(#ffb36e,#ff7f2a 46%,#f2600c 54%,#de4c04);box-shadow:0 0 0 2.5px var(--sp-ink),inset 0 -3px 0 #b33b02,0 4px 0 2px #04141bcc;font:900 calc(var(--k)*27px)/1 var(--spray);color:#fff;white-space:nowrap}
+#homeCrate .cr-c[hidden]{display:none}
+/* where it can't be drawn: its plain picture, and its number */
+#homeCrate .cr-p{position:absolute;inset:0}
+#homeCrate .cr-p img{position:absolute;inset:0;width:100%;height:100%}
+#homeCrate .cr-p b{position:absolute;left:42.5%;top:46.8%;width:25%;transform:rotate(-7.2deg);text-align:center;font:900 calc(var(--k)*14px)/1 var(--text);text-transform:uppercase;white-space:nowrap;color:#fff}
+#homeCrate .cr-p.lit img{filter:drop-shadow(0 0 8px var(--lq))}

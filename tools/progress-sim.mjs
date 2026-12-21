@@ -42,7 +42,7 @@ export function play(w, {win = 0.55, perDay = 8, rnd = Math.random, maxMatches =
     LFDaily.claim(pro, inv, pro.labMax, day); LFDeals.today(pro, inv, pro.labMax, day); LFDeals.take(pro, inv, 0, pro.labMax, day); open();
     for (let i = 0; i < perDay && pro.labMax < C.labs.length; i++) {
       const was = pro.labMax; LFRanked.settle(pro, LFRanked.begin(pro, {name: 'x'}), rnd() < win ? 'win' : 'loss'); n++;
-      make(); for (const m of M.ready(pro)) LFRewards.claim(pro, inv, m.id, pro.labMax);
+      make(); for (const m of [...M.ready(pro), ...M.crates(pro)]) LFRewards.claim(pro, inv, m.id, pro.labMax);
       for (let t = 1; t <= C.pass.tiers.length; t++) LFPass.claim(pro, inv, 'f', t, pro.labMax);
       open(); if (buys()) waitCoins++; else waitCards++;   // what holds them back now: credits (the cards are there), or cards
       if (pro.labMax > was) { snap(); if (at) at(pro.labMax, pro, inv); }

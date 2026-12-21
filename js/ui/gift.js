@@ -17,14 +17,17 @@ LFUI.add('gift', (() => {
   const stop = () => { for (const a of anims) a.cancel(); anims = []; clearTimeout(timer); timer = 0; };
   const play = (n, kf, ms, o = {}) => { const a = n.animate(kf, {duration: ms, fill: 'backwards', ...o}); anims.push(a); a.onfinish = () => { if (o.fill !== 'both') anims = anims.filter(b => b !== a); if (o.done) o.done(); }; return a; };
 
-  // it stands just above FIGHT's corner, at the side of the screen: as big as the room there allows
-  function place() {
-    const pg = U.$('pgHome'), f = document.querySelector('#hub .hbattle'), p = f && f.offsetParent, W = pg.clientWidth; if (!p || !W) return false;
+  // it stands just above FIGHT's corner, at the side of the screen: as big as the room there allows. (stand: the mystery crate stands the same way across the room, js/ui/crate.js)
+  function stand() {
+    const pg = U.$('pgHome'), f = document.querySelector('#hub .hbattle'), p = f && f.offsetParent, W = pg.clientWidth; if (!p || !W) return null;
     const a = p.getBoundingClientRect(), b = pg.getBoundingClientRect(), right = a.left - b.left + f.offsetLeft + f.offsetWidth, top = a.top - b.top + f.offsetTop;
-    w = BIG * Math.max(72, Math.min(104, W - EDGE - right + 10));
+    let w = BIG * Math.max(72, Math.min(104, W - EDGE - right + 10));
     const g = typeof HOMEBOT !== 'undefined' && HOMEBOT.geo && HOMEBOT.geo(), sky = g ? g.oy + CAN * g.s : 0, tall = (BODY[3] - BODY[1]) / (BODY[2] - BODY[0]), fh = f.offsetHeight;
     const foot = Math.min(Math.max(top + fh * 0.3, sky + w * tall), top + fh * 0.6); w = Math.min(w, (foot - sky) / tall);      // (a short screen: further down behind FIGHT first, then smaller)
-    const k = w / (BODY[2] - BODY[0]), x = Math.min(W - EDGE - w, right + 14) - BODY[0] * k, y = foot - BODY[3] * k, px = v => v.toFixed(1) + 'px';
+    const k = w / (BODY[2] - BODY[0]); return {w, k, x: Math.min(W - EDGE - w, right + 14) - BODY[0] * k, y: foot - BODY[3] * k, edge: EDGE, left: right - f.offsetWidth};
+  }
+  function place() {
+    const s = stand(); if (!s) return false; w = s.w; const {k, x, y} = s, px = v => v.toFixed(1) + 'px';
     for (const n of [el, floor]) Object.assign(n.style, {left: px(x), top: px(y), width: px(BOX[0] * k), height: px(BOX[1] * k)});
     body.style.transformOrigin = floor.style.transformOrigin = `${px(FOOT[0] * k)} ${px(FOOT[1] * k)}`;
     Object.assign(btn.style, {left: px(BODY[0] * k), top: px(BODY[1] * k), width: px(w), height: px((BODY[3] - BODY[1]) * k)});
@@ -106,5 +109,5 @@ LFUI.add('gift', (() => {
     document.addEventListener('visibilitychange', sync);
     sync();
   }
-  return {init, refresh: sync, count, open, back, leave, state: () => ({here, gone, waiting, hops, loaded, shown: !!el && !el.hidden, moving: anims.length, due: !!timer, w})};
+  return {init, refresh: sync, count, open, back, leave, stand, state: () => ({here, gone, waiting, hops, loaded, shown: !!el && !el.hidden, moving: anims.length, due: !!timer, w})};
 })());

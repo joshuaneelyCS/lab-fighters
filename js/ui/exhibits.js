@@ -23,7 +23,7 @@ LFUI.add('exhibits', (() => {
   }
 
   // ---------- the page ----------
-  const steps = () => LFMilestones.all().filter(m => m.rp > 0);   // every mark on the pipe, lowest first: the rewards, and the clearances' own (kind 'lab')
+  const steps = () => LFMilestones.all().filter(m => m.rp > 0 && m.kind !== 'crate');   // every mark on the pipe, lowest first: the rewards, and the clearances' own (kind 'lab')
   const given = L => U.secret(L) ? 0 : L.cards.length + LFProgress.skinsAt(L.n).length, gives = L => (U.secret(L) ? U.secretCard : L.cards.map(k => U.H.cardIcon(k)).join('')) + LFProgress.skinsAt(L.n).map(k => `<i class="bot"><img src="media/social/bot-${k.id}.webp?v=2" alt="" decoding="async"></i>`).join('');   // what a clearance opens: its cards, and a colour for your robot
   function pod(m) {                     // a reward: just the item, and Claim on it once you have reached its mark
     const p = LFProgress.pro, st = LFMilestones.stateOf(m, p), nx = LFMilestones.next(p), q = U.rwQty(m.reward), name = LFMilestones.describe(m.reward).title;
@@ -34,8 +34,8 @@ LFUI.add('exhibits', (() => {
   const mark = m => `<span class="xb-tick${m.kind === 'lab' ? ' door' : ''}${LFProgress.pro.rp >= m.rp ? ' on' : ''}" data-v="${m.rp}">${m.rp}</span>`;
   function html() {
     const c = C(), mine = LFProgress.pro.rp, have = LFProgress.pro.labMax, at = LFLabs.byN(have), pays = LF_CONFIG.coins.promotion;
-    const clr = k => { const L = LFLabs.byN(k.lab), open = have >= L.n, x = U.secret(L);        // a clearance: open or not, what stands in its tank for you, and the credits it pays the moment you reach it
-      return `<div class="xb-clr${open ? ' open' : L.n > have + 1 ? ' far' : ''}${k.exhibit ? ' busy' : ''}" data-lab="${L.n}" role="group" aria-label="Clearance ${L.n}, ${open ? 'open' : `at ${L.min} Chemical X`}: ${[...(x ? ['a secret construct'] : L.cards.map(q => U.H.CARDS[q].name)), ...LFProgress.skinsAt(L.n).map(q => q.name + ' robot'), ...(x ? [] : [`${pays} credits`])].map(q => U.esc(q)).join(', ')}"><b>${U.ic(open ? 'check' : 'lock')}Clearance ${L.n}</b><span class="gv" data-n="${given(L)}">${gives(L)}</span>${x ? '' : `<span class="pay">${U.rwIcon({coins: pays})}${pays}</span>`}</div>`; };
+    const clr = k => { const L = LFLabs.byN(k.lab), open = have >= L.n, x = U.secret(L);        // a clearance: open or not, what stands in its tank for you, the credits it pays the moment you reach it, and the crate on Home it unlocks (js/ui/crate.js)
+      return `<div class="xb-clr${open ? ' open' : L.n > have + 1 ? ' far' : ''}${k.exhibit ? ' busy' : ''}" data-lab="${L.n}" role="group" aria-label="Clearance ${L.n}, ${open ? 'open' : `at ${L.min} Chemical X`}: ${[...(x ? ['a secret construct'] : L.cards.map(q => U.H.CARDS[q].name)), ...LFProgress.skinsAt(L.n).map(q => q.name + ' robot'), ...(x ? [] : [`${pays} credits`]), 'a mystery crate'].map(q => U.esc(q)).join(', ')}"><b>${U.ic(open ? 'check' : 'lock')}Clearance ${L.n}</b><span class="gv" data-n="${given(L)}">${gives(L)}</span>${x ? '' : `<span class="pay">${U.rwIcon({coins: pays})}${pays}</span>`}<span class="crt">${U.crateIcon}</span></div>`; };
     return `<div class="xb" tabindex="-1" role="dialog" aria-modal="true" aria-label="Lab clearances and rewards">
       <canvas class="xb-lab" aria-hidden="true"></canvas>
       <header class="xb-top"><button class="xb-back" type="button" data-a="back" aria-label="Back"><svg aria-hidden="true"><use href="#i-arr"/></svg></button>

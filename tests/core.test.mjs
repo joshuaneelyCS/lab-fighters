@@ -68,7 +68,19 @@ const r3 = LFRewards.claim(P, inv, 'l1:100', 2);
 ok(r3.case && r3.case.tier === 'small' && P.cases.length === 1, 'small case onto the shelf');
 // a reached milestone stays claimable after RP drops
 const P2 = LFSave.fresh(); P2.best = 260; P2.rp = 120;
-eq(LFMilestones.stateOf(LFMilestones.byId('l1:250'), P2), 'ready', 'reached milestone stays claimable after a drop');
+eq(LFMilestones.stateOf(LFMilestones.byId('l1:200'), P2), 'ready', 'reached milestone stays claimable after a drop');
+// the mystery crates: one a clearance, unlocked by reaching the next; what it holds was the clearance's last reward until 2026-12-21, under the same name
+{ const M = LFMilestones, all = M.all().filter(m => m.kind === 'crate'), C = LF_CONFIG.crates, p = LFSave.fresh(); p.tutorial = true; const go = n => { p.rp = n; p.best = Math.max(p.best, n); p.labMax = Math.max(p.labMax, LFLabs.of(n).n); };
+  eq(all.map(m => [m.id, m.lab, m.rp]), LF_CONFIG.labs.slice(0, -1).map((l, i) => [`l${l.n}:${C[l.n].was}`, l.n, LF_CONFIG.labs[i + 1].min]), 'a crate for every clearance but the last, which the next clearance opens');
+  eq([all[0].id, all[2].id, all[8].id], ['l1:250', 'l3:1150', 'l9:5850'], 'named as the rewards they were');
+  ok(new Set(M.all().map(m => m.id)).size === M.all().length && !Object.keys(C).some(n => LF_CONFIG.milestones[n].some(m => m[0] === C[n].was)), 'and no longer on the road as well');
+  eq(M.crate(p), {n: 1, id: 'l1:250', ready: false, last: false}, 'you start with a locked one'); go(299); eq([M.crate(p).ready, LFRewards.claim(p, inv, 'l1:250', 1)], [false, null], 'locked right up to the next clearance');
+  go(300); eq([M.crate(p), M.crates(p).length, M.ready(p).some(m => m.kind === 'crate')], [{n: 1, id: 'l1:250', ready: true, last: false}, 1, false], 'there: it is unlocked, and not one of the road\'s rewards');
+  go(1250); p.rp = 1200; eq([M.crate(p).n, M.crates(p).length], [1, 3], 'three waiting: the first of them first');
+  const got = LFRewards.claim(p, inv, 'l1:250', 1); eq([got.case.tier, p.claimed['l1:250'] != null, M.crate(p).n, LFRewards.claim(p, inv, 'l1:250', 1)], ['large', true, 2, null], 'opened: a large case, once; the next one takes its place');
+  LFRewards.claim(p, inv, 'l2:650', 1); LFRewards.claim(p, inv, 'l3:1150', 1); eq([M.crate(p), p.cases.map(c => c.tier)], [{n: 4, id: 'l4:1750', ready: false, last: false}, ['large', 'large', 'advanced']], 'all opened: your clearance\'s, locked');
+  const old = LFSave.fresh(); old.rp = old.best = 320; old.labMax = 2; old.claimed = {'l1:250': 1}; eq([M.crate(old).n, M.crate(old).ready], [2, false], 'whoever claimed it on the road before has had it');
+  go(6200); for (const m of M.crates(p)) LFRewards.claim(p, inv, m.id, 1); eq(M.crate(p), {n: 10, id: null, ready: false, last: true}, 'the last clearance: nothing opens its yet'); }
 
 // cases: construct cards first, atoms to go with them, credits; ranges, opened once
 const coinsB = P.coins, opened = LFRewards.openCase(P, inv, r3.case.id, 2);

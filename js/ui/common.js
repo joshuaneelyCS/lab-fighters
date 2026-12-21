@@ -29,6 +29,7 @@ window.LFUI = (() => {
   U.chemx = n => `<span class="chemx">${U.ic('chemx')}<b>${U.fmt(n)}</b></span>`;
   // what a clearance opens is a secret (mystery in LF_CONFIG.labs: Construct X) until you are there, and for as long as there is no card for it: a ? in its place
   U.secret = lab => !!lab.mystery && (LFProgress.pro.labMax < lab.n || !lab.cards.length);
+  U.crateIcon = '<span class="rwic crate"><img src="media/crate/icon.webp?v=1" alt="" decoding="async"></span>';      // the mystery crate (js/ui/crate.js), small
   U.secretCard = `<span class="card-ic secret" style="--rc:${LFBalance.RARITIES.Secret.col}"><svg viewBox="0 0 100 112" aria-hidden="true"><path d="M50 4 95 30v52L50 108 5 82V30z"/><path d="M50 12 88 34v44L50 100 12 78V34z"/><text x="50" y="80" text-anchor="middle">?</text></svg></span>`;
   U.labVars = lab => `--lt:${lab.tint};--lg:${lab.glow}`;
   U.BUCKS = ['#ffffff', '#e6eeff', '#ffc2ea', '#d9ccff'];    // a Platinum Credit's sparkles: white, ice, and the pink and violet its facets catch

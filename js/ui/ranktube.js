@@ -2,7 +2,7 @@
 // clamp that holds it (amount(v) while a barrel still pours it in, js/ui/pour.js). How full it is, is how far you are toward your next lab clearance
 // (LFLabs.progress: LF_CONFIG.labs, each with its `liquid` colour). Win and it
 // rises; reach the next clearance and it fills to the top, flashes, and starts again in the new colour. A tap opens your
-// clearances and their rewards (js/ui/exhibits.js). Under it stands the glass case of the clearance you are on (js/ui/homecase.js), whose place is worked out here too: spot().
+// clearances and their rewards (js/ui/exhibits.js). Under it stands the mystery crate of the clearance you are on (js/ui/crate.js), whose lock fills with it: shows().
 //   Round the glass, a ring of light at the mark the next reward takes, and beside it the reward (LFMilestones.next; a clearance
 //   shows the card it opens). The liquid reaches it, it pops, and the next one takes its place. On the cap, how many wait to be
 //   claimed or opened. In the last clearance the top of the glass is the last reward there is.
@@ -267,7 +267,8 @@ void main() {
 
   // ---------- what it shows ----------
   const ms = (a, b) => 500 + 1300 * Math.abs(a - b);
-  const way = (was, p, from) => p.n > was.n ? [{to: 1, ms: ms(from, 1)}, {to: 1, ms: 260, flash: true}, {to: 0, ms: 620, col: p.col}, {to: p.k, ms: ms(0, p.k)}]   // the next clearance: full, a flash, and its own liquid from the bottom
+  let old = 0;                                                      // (the clearance whose liquid still stands in it while the next one's is on its way)
+  const way = (was, p, from) => p.n > was.n ? (old = was.n, [{to: 1, ms: ms(from, 1)}, {to: 1, ms: 260, flash: true}, {to: 0, ms: 620, col: p.col}, {to: p.k, ms: ms(0, p.k)}])   // the next clearance: full, a flash, and its own liquid from the bottom
     : [{to: p.k, ms: ms(from, p.k), col: p.n === was.n ? null : p.col}];
   function fill() {                                                 // to where you are now, from what it last showed
     const p = now(), due = U.pour && U.pour.due; say(p);
@@ -297,10 +298,10 @@ void main() {
   }
 
   // ---------- the next reward ----------
-  const picture = r => {                                            // what it is, as small as it goes: a clearance is the card it opens, or its robot
+  const picture = r => {                                            // what it is, as small as it goes: a clearance is the card it opens, or the mystery crate on Home (js/ui/crate.js)
     if (!r.lab) return U.rwIcon(r) + (U.rwQty(r) ? `<b>${U.rwQty(r)}</b>` : '');
-    const lab = LFLabs.byN(r.lab), card = lab.cards[0], bot = LFProgress.skinsAt(r.lab)[0];
-    return U.secret(lab) ? U.secretCard : card ? U.H.cardIcon(card) : bot ? `<span class="rwic"><img src="media/social/bot-${bot.id}.webp?v=2" alt=""></span>` : U.rwIcon({coins: r.coins});
+    const lab = LFLabs.byN(r.lab), card = lab.cards[0];
+    return U.secret(lab) ? U.secretCard : card ? U.H.cardIcon(card) : U.crateIcon;
   };
   function say(p) {
     const m = LFMilestones.next(LFProgress.pro), d = m && LFMilestones.describe(m.reward);
@@ -333,17 +334,15 @@ void main() {
   }
 
   // ---------- where it is ----------
-  // Down Home's left side: under the Bad Pass the flask, its cap with room to flip open; at the bottom, on the floor and over FIGHT, the glass case (js/ui/homecase.js). The case is as
-  // big as the room between the screen's edge and your robot, the flask as long as it likes; on a short screen first the flask is shorter, then the case smaller.
+  // Down Home's left side: under the Bad Pass the flask, its cap with room to flip open; at the bottom, on the floor, the mystery crate (js/ui/crate.js), as big as the present across the
+  // room. The flask is as long as it likes over it; on a short screen it is shorter, then smaller.
   // The flask stands where the middle of the neon rank frame once was. WIDE: that frame's size, at most and at least
   const RIGHT = 346, WIDE = [136, 240], MARGIN = 10, LONG = [6, 8], GLASS = 35, THIN = [13.5, 33];   // (the painting's px, but for 136, MARGIN and THIN, the screen's; LONG: the flask's height in radii, at least and at most; GLASS: its radius, THIN: at least and at most)
-  const FLOOR = 1185, FEET = 324, WIDTH = 236, TALL = [1.1, 1.18], BACK = 0.54;   // where the case's front stands on the painting's floor, how far to the right it reaches (your robot's foot) and how wide it is at most; how tall it is, for how wide; and how deep
-  function spot(g) {                  // g: HOMEBOT.geo(). In Home's px: the flask's middle, its top and bottom, its radius; and the case's front, box, with where the painting is seen from
+  function spot(g) {                  // g: HOMEBOT.geo(). In Home's px: the flask's middle, its top and bottom, its radius
     const pg = U.$('pgHome'), f = pg.querySelector('.hbattle'), foot = U.pass && U.pass.foot(); if (!f || foot == null) return null;
-    const right = g.ox + RIGHT * g.s, w = Math.min(Math.max(WIDE[0], WIDE[1] * g.s), right - MARGIN), x = right - w / 2, r = clamp(GLASS * g.s, ...THIN), eye = [g.ox + 470.5 * g.s, g.oy + EYE[0] * g.s, EYE[1] * g.s];
-    const base = Math.min(f.getBoundingClientRect().top - pg.getBoundingClientRect().top - 7, g.oy + FLOOR * g.s), lid = (h, w) => Math.max(0, base - h - eye[1]) * BACK * w / (eye[2] + BACK * w);      // (lid: how much of its top shows over its front)
-    const side = g.ox + FEET * g.s; let cw = Math.min(side - MARGIN - 2, WIDTH * g.s), room = base - foot - 14, long = clamp((room - cw * TALL[1] - lid(cw * TALL[1], cw)) / r, ...LONG), tall = Math.min(cw * TALL[1], room - long * r - lid(cw, cw)); cw = Math.min(cw, tall / TALL[0]);
-    const over = clamp((room + 14 - long * r - tall - lid(tall, cw)) * 0.4, 5, 1.2 * r), top = foot + over; return {x, top, bottom: top + long * r, r, box: {x: Math.max(side - cw, MARGIN + 2), y: base - tall, w: cw, h: tall, eye}};
+    const right = g.ox + RIGHT * g.s, w = Math.min(Math.max(WIDE[0], WIDE[1] * g.s), right - MARGIN), x = right - w / 2, roof = U.crate && U.crate.roof();
+    const room = (roof == null ? f.getBoundingClientRect().top - pg.getBoundingClientRect().top - 120 : roof) - foot - 14, r = Math.min(clamp(GLASS * g.s, ...THIN), room / LONG[0]), long = clamp(room / r - 0.6, ...LONG);
+    const over = clamp((room + 14 - long * r) * 0.34, 5, 1.2 * r), top = foot + over; return {x, top, bottom: top + long * r, r};
   }
   function place() {
     const g = typeof HOMEBOT !== 'undefined' && HOMEBOT.geo ? HOMEBOT.geo() : null, c = g && spot(g); if (!c) return false;
@@ -355,7 +354,7 @@ void main() {
     Object.assign(btn.style, {left: (-X0 * r - b).toFixed(1) + 'px', right: (SIDE * r - b).toFixed(1) + 'px', top: ((OVER - 1.2) * r).toFixed(1) + 'px', bottom: ((UNDER - 1.2) * r).toFixed(1) + 'px'});
     const q = SCREEN.map(v => v / R * r), p = v => v.toFixed(2) + 'px'; Object.assign(kn.style, {left: p(-X0 * r + q[0]), top: p(OVER * r + q[1]), width: p(q[2]), height: p(q[3])}); kn.style.setProperty('--u', p(r / R)); tell();
     behind(g, c.x, top); const y0 = (top - g.oy) / g.s; map.t = [Math.max((y0 - EYE[0]) / EYE[1], 0.02), r / g.s / EYE[1]];
-    aim(); if (U.homecase) U.homecase.moved(); return true;
+    aim(); return true;
   }
   const after = (ms, f) => { const i = setTimeout(() => { timers.delete(i); f(); }, ms); timers.add(i); };
   const stop = () => { timers.forEach(clearTimeout); timers.clear(); };
@@ -405,6 +404,7 @@ void main() {
   }
   return {init, refresh: sync, count, amount, open, leave, pour, takes,
     mouth: () => here && !gone && cw && G && !G.plain ? {x: (-X0 - PAST) * r, y: parseFloat(el.style.top) + OVER * r, r} : null,   // where its mouth is, in Home's px
+    shows: () => shown && here && !gone ? {n: legs.length > 2 ? old : shown.n, k: S.level} : null,   // which clearance's liquid is in it, and how high (js/ui/crate.js: its lock fills with it)
     settled: () => here && !gone && !!cw && !going && !legs.length && Math.abs(M.x.x) < 2 && Math.abs(M.x.v) < 30, color: () => S.col,
     lid(v) { if (!cw && v) return; el.classList.toggle('pours', !!v); M.lid.to = v ? 1 : 0; M.lid.k = v ? 210 : 260; M.lid.c = v ? 13 : 18; wake(); },
     // what a barrel pours in, as it is now (J, above), in the glass's radii from the middle of its mouth; null once the last of it has landed. (S.run: what of it is in the glass)

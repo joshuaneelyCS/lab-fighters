@@ -26,7 +26,7 @@ await E(() => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.tak
 await E(() => document.fonts.ready); await sleep(800);
 
 // every word in sight: which face it is in, and whether it is on something you press that looks like a button
-const KEYS = '.key,.pbtn,.btn,.big,.dp-go,.bp-buy,.bp-go,.bp-no,.bp-line button,.bpc .cl,.gb-t .cl,.pf-st,.pf-try,.pf-cl button,#sbEdit,#sbOpt,#sbClear,.sbseg button,.sblv button,#rematch,.pt-b,.cn-skip,.tool,#talkP button';
+const KEYS = '.key,.pbtn,.btn,.big,.dp-go,.bp-buy,.bp-go,.bp-no,.bp-line button,.bpc .cl,.gb-t .cl,.pf-st,.pf-try,.pf-cl button,#sbEdit,#sbOpt,#sbClear,.sbseg button,.sblv button,#rematch,.pt-b,.cn-skip,.tool,#talkP button,#homeCrate button';
 const words = () => E(keys => {
   const out = { drip: [], clean: 0, other: [], cut: [], wrong: [] }, w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
   while (n = w.nextNode()) {
