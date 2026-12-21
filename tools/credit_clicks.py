@@ -5,7 +5,9 @@
 #   - each hit at a pitch of its own: "the pitches make it sound weird", "what makes it sound AI". Credits are all one metal and one size;
 #   - low notes made in code under it, for weight, and its rings lifted out and weighed one by one: "I still hear the toned sound".
 # So every hit is the recording at its own pitch, only let go sooner (less ring), but never cut dead: "a little bit too much of a dud... just a tad
-# more ring... instead of sounding like a brick" (the owner, later that day). Some of its own ring is left sounding quietly under the thud.
+# more ring... instead of sounding like a brick" (the owner, later that day). Some of its own ring is left sounding quietly under the thud. On 2026-12-21
+# they still "sound like duds", "more of a ring to it": more of it is left, for longer, and each hit has a longer SLOT to ring out in. (The touch of room
+# round them is js/ui/credits.js's.)
 # What differs is how the bars touch: each hit starts at another moment of the clatter in the recording, and has one or more further touches
 # over it, sooner or later, harder or softer.
 # Writes one WAV with every hit in its own SLOT seconds: METAL on credits, then FLOOR on the floor, TICK settling, SLAM the last one.
@@ -13,13 +15,14 @@
 #
 #   <python with numpy> tools/credit_clicks.py <click.mp3> <out.wav> [a folder for every hit as a WAV of its own]
 #   e.g. /Applications/Blender.app/Contents/Resources/4.3/python/bin/python3.11 tools/credit_clicks.py source_assets/sounds/credit-click.mp3 source_assets/sounds/credit-hits.wav
-#        python3 tools/sound_embed.py source_assets/sounds/credit-hits.wav --name CREDITHITS --keep 6.9 --fade 0.02 --vol 1
-# Knob (environment): CC_RING (how long the thud itself lasts: 1) and CC_LEFT (how much of the recording's own ring is left after it: 0 is the brick, 1 the whole ring, which was too much).
+#        python3 tools/sound_embed.py source_assets/sounds/credit-hits.wav --name CREDITHITS --keep 11.5 --fade 0.02 --vol 1
+# Knob (environment): CC_RING (how long the thud itself lasts: 1) and CC_LEFT (how much of the recording's own ring is left after it: 0 is the brick, 1 the whole ring, which was too much; 0.35 was still a dud),
+#   CC_OUT (how soon that ring dies away, s: 0.15 until 2026-12-21).
 import os, subprocess, sys, wave
 import numpy as np
 
 SRC, OUT = sys.argv[1:3]; APART = sys.argv[3] if len(sys.argv) > 3 else None
-RING, LEFT = float(os.environ.get('CC_RING', 1)), float(os.environ.get('CC_LEFT', 0.35)); SR, SLOT = 48000, 0.3
+RING, LEFT = float(os.environ.get('CC_RING', 1)), float(os.environ.get('CC_LEFT', 0.7)); DIES = float(os.environ.get('CC_OUT', 0.26)); SR, SLOT = 48000, 0.5
 raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', SRC, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
 x = np.frombuffer(raw, '<f4').astype(float); x /= abs(x).max(); x = np.concatenate([x, np.zeros(SR // 2)])
 rnd = np.random.default_rng(20261217)
@@ -28,7 +31,7 @@ def loud(s):                                                 # how loud its firs
     s = np.concatenate([s, np.zeros(SR)]); n = int(0.08 * SR); f = np.fft.rfftfreq(n, 1 / SR) + 1e-6; w = 12194 ** 2 * f ** 4 / ((f ** 2 + 20.6 ** 2) * np.sqrt((f ** 2 + 107.7 ** 2) * (f ** 2 + 737.9 ** 2)) * (f ** 2 + 12194 ** 2))
     return np.sqrt((np.fft.irfft(np.fft.rfft(s[:n]) * w, n) ** 2).mean())
 def touch(at, whole, tail, left):                            # the recording from `at` on: untouched for `whole` s, then let go over `tail` s, all but `left` of it, which rings on
-    n = int(0.28 * SR); t = np.arange(n) / SR; u = np.maximum(0, t - whole); s = x[int(at * SR):int(at * SR) + n] * ((1 - left) * np.exp(-u / (tail * RING)) + left * np.exp(-u / 0.15)) * np.minimum(1, t / 0.0004); return s / loud(s) * 0.1
+    n = int(min(SLOT - 0.02, len(x) / SR - at) * SR); t = np.arange(n) / SR; u = np.maximum(0, t - whole); s = x[int(at * SR):int(at * SR) + n] * ((1 - left) * np.exp(-u / (tail * RING)) + left * np.exp(-u / DIES)) * np.minimum(1, t / 0.0004); return s / loud(s) * 0.1
 # the moments its bars touch: the first two are its clacks at their sharpest, the rest the clatter after them
 A, A2, B2, B, C2, C = 0.0252, 0.0336, 0.0468, 0.0622, 0.0790, 0.0935; LATER = (A2, B2, B, C2, C)
 # each: where it starts, how much of it is whole (s), and its further touches [(s after, how hard)]
@@ -45,7 +48,7 @@ def hit(at, whole, more, tail, to, left=LEFT):
     return h * (to / loud(h))                                # (all of a set as loud as each other: how hard each lands is the game's to say)
 hits = [hit(*q, 0.019, 0.1) for q in METAL] + [hit(*q, 0.022, 0.115) for q in FLOOR] + [hit(*q, 0.011, 0.08, LEFT / 2) for q in TICK] + [hit(*q, 0.034, 0.16) for q in SLAM]
 
-fade = int(0.02 * SR); sheet = np.zeros(int(len(hits) * SLOT * SR))
+fade = int(0.06 * SR); sheet = np.zeros(int(len(hits) * SLOT * SR))
 for i, h in enumerate(hits): h[-fade:] *= np.linspace(1, 0, fade); k = int(round(i * SLOT * SR)); sheet[k:k + len(h)] = h
 top = abs(sheet).max()
 def save(path, s):
