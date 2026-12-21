@@ -87,7 +87,7 @@ await shop();
 h = await tap('[data-pack="pack-advanced3"]'); await sheet(); check('a bundle tapped: the click', h === 'click', h);
 h = await tap(PRICE, 500); let lead = await page.evaluate(() => { const B = LF.sounds(), s = __snd.find(s => s.b === B.buy); return s && __buys[0] ? Math.round(__buys[0] - s.now) : null; });
 check('its price pressed: the purchase sound first, then Apple\'s sheet, about half a second in', h === 'buy' && lead >= 400 && lead < 800, { h, lead });
-await page.waitForFunction(() => LF.kit.K.on, null, { timeout: 5000 }); await sleep(200); h = await heard();
+await page.waitForFunction(() => LF.kit.K.on, null, { timeout: 20000 }); /* (its credits fall into your balance first) */ await sleep(200); h = await heard();
 check('...once it has gone through: the first of the three cases opens, and it isn\'t played again', once(h) && await page.evaluate(() => LFProgress.pro.cases.length === 2 && LF.kit.K.title.join(' ') === 'Advanced Specimen Case 1/3'), h);
 await collect(); await settle();
 for (const [status, what] of [['cancelled', 'called off in Apple\'s sheet: nothing more is heard'], ['failed', 'it didn\'t go through: only a click as it says so']]) {

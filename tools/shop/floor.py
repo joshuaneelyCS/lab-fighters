@@ -51,9 +51,19 @@ def bundles():                                                                  
     for n, at in ((2, ((-1.75, 0.55, 3.45, 24), (1.65, -0.2, 3.8, 14))), (3, ((-2.85, 0.75, 2.95, 26), (2.85, 0.75, 2.95, -20), (0, -0.5, 3.65, 10)))):
         wipe(); dusk(1.1, 1.2, 1.8); g = ground(); [case('crate', (x, y, 0), s, t) for x, y, s, t in at]; area((0, -8, 5), (0, 0, 1), 5, '#fff6f0', 240); view(370, 168, 0.80, wide=9.4, eye=1.75); take('c-advanced%d' % n, 'c%d' % n, g)
 
-def stacks():                                                                          # the same two bundles, stacked, to stand side by side at the top of the Shop
-    for n, low, top in ((2, ((0, 0.2, 3.7, 16),), (0.10, 0.1, 3.5, -14)), (3, ((-1.62, 0.35, 3.0, 18), (1.62, 0.35, 3.0, -16)), (0, 0.1, 3.1, 8))):
-        wipe(); dusk(1.1, 1.2, 1.3); g = ground(); r = [case('crate', (x, y, 0), s, t) for x, y, s, t in low]; case('crate', (top[0], top[1], lid_top(r[-1]) - 0.13), *top[2:]); area((0, -8, 5), (0, 0, 1), 5, '#fff6f0', 240); view(180, 180, 0.84, wide=6.9, eye=2.2); take('c-stack%d' % n, 's%d' % n, g)
+def cash_only(f, light):                                                                # credits beside something else: what makes them shine falls on them alone (the crates are white, and lit already)
+    a = set(sc.objects); f(); new = [o for o in sc.objects if o not in a]; c = bpy.data.collections.get('cash') or bpy.data.collections.new('cash'); a = set(sc.objects)
+    for o in new:
+        for x in [o, *o.children_recursive]:
+            if x.type in ('MESH', 'CURVE') and x.name not in c.objects: c.objects.link(x)
+    light()
+    for l in sc.objects:
+        if l not in a and l.type == 'LIGHT': l.light_linking.receiver_collection = c
+def stacks():                                                                          # the same two bundles, stacked, to stand side by side at the top of the Shop, each with the credits that come with it
+    def few(): bars(1.60, -0.15, 9, 1.6, -9, seed=4, kind='credit'); credit((1.44, -1.35, 0.46), 1.75, (-18, 2, -6), kind='credit')
+    def many(): bars(-0.30, -0.6, 9, 1.4, 8, seed=2, kind='credit'); bars(0.32, -0.45, 14, 1.4, -7, seed=8, kind='credit'); credit((0.02, -1.75, 0.46), 1.7, (-18, 2, -4), kind='credit')
+    for n, low, top, cash in [q for q in ((2, ((-1.06, 0.35, 3.6, 16),), (-0.98, 0.25, 3.4, -14), few), (3, ((-1.66, 0.35, 3.0, 18), (1.66, 0.35, 3.0, -16)), (0, 0.1, 3.1, 8), many)) if str(q[0]) in os.environ.get('ONLY', '2,3')]:
+        wipe(); dusk(1.1, 1.2, 1.3); g = ground(); r = [case('crate', (x, y, 0), s, t) for x, y, s, t in low]; case('crate', (top[0], top[1], lid_top(r[-1]) - 0.13), *top[2:]); area((0, -8, 5), (0, 0, 1), 5, '#fff6f0', 240); cash_only(cash, lambda: copper(0.62)); view(180, 180, 0.84, wide=6.9, eye=2.2); take('c-stack%d' % n, 's%d' % n, g)
 
 # ---------- credits by the pile (the Platinum Credits packs: tools/shop/packs.py) ----------
 def copper(k=1.0): shine((-1.6, -10, 8.6), (0, 0, 0.8), (12, 6), '#ffe2d4', 3600 * k); shine((-3.5, -8, 6), (0, 0, 0.8), (5, 2), '#fff0e6', 520 * k); shine((4, -8, 2.5), (0, 0, 0.8), (3, 3), '#ffd2c0', 200 * k); shine((3.5, 3, 4), (0, 0, 0.8), (1.5, 4), '#ff6ad8', 420 * k)
