@@ -49,7 +49,7 @@ const shut = page => E(page, () => document.querySelectorAll('.ov,.sh').forEach(
   const { context, page, errors } = await open();
   const w = await words(page);
   check('your badge: your robot and your name; nothing else', w.name === 'SynthZed' && w.photo === 'classic' && w.seen && w.all === 'SynthZed' && w.label === 'SynthZed. Your profile', w);
-  check('your Chemical X is not on it: it stands over the flask', await E(page, () => !document.querySelector('#homeName .nm-x') && document.querySelector('#rankTube .rt-x b').textContent === '140'));
+  check('your Chemical X is not on it: it is on the flask', await E(page, () => !document.querySelector('#homeName .nm-x') && document.querySelector('#rankTube .rt-x').textContent === '140'));
   check('the card itself is there, from behind the bar', await E(page, async () => { const n = document.querySelector('#homeName .nm-n'), m = getComputedStyle(n, '::before').backgroundImage.match(/url\("(.*?)"\)/); const i = new Image(); i.src = m[1]; await i.decode(); return i.naturalWidth === 1008 && i.naturalHeight === 440 && +getComputedStyle(document.getElementById('homeName')).zIndex < +getComputedStyle(document.getElementById('resbar')).zIndex; }));
   check('the hologram is gone', await E(page, () => !document.getElementById('homePlate') && !LFUI.plate));
   await shot(page, 'home');
@@ -100,7 +100,7 @@ for (const [w, h, top] of [[320, 568, 0], [360, 640, 0], [360, 780, 32], [375, 6
   for (const n of NAMES) {
     await E(page, n => { LFUI.H.setName(n); LFProgress.pro.rp = 12345; LFUI.refresh(); }, n); const g = await where(page); fs_.push(+g.f.toFixed(1));
     if (g.name.l < g.line.l - 1 || g.name.r > g.line.r + 1 || g.name.l < g.photo.r) bad.push([n, 'off its line', g.name, g.line]); if (g.box.r > g.W - 8 || g.box.l < 8) bad.push([n, 'off the screen', g.box]);
-    if (g.f < 8.5) bad.push([n, 'too small to read', g.f]); if (g.name.t < g.bar.b) bad.push([n, 'on the bar', g.name]); if (g.box.t < g.bar.b - 2 || g.box.t > g.bar.b + 4) bad.push([n, 'not hanging from the bar', g.box, g.bar]);
+    if (g.f < 8.5) bad.push([n, 'too small to read', g.f]); if (g.name.t < g.bar.b) bad.push([n, 'on the bar', g.name]); if (g.box.t - 25.5 * g.u > g.bar.b) bad.push([n, 'not hanging from the bar', g.box, g.bar]); if (g.box.t < g.bar.b + 7 || g.box.t > g.bar.b + 18) bad.push([n, 'too near the bar, or too far from it', g.box, g.bar]);      // (its strap goes up behind the bar; the card is clear of it)
     if (g.box.b > g.pass.t && g.box.r > g.pass.l) bad.push([n, 'on the Bad Pass', g.box, g.pass]); if (g.box.r + 2 * g.u > g.holo.l && g.box.b > g.holo.t) bad.push([n, 'on the hologram', g.box, g.holo]);
     if (g.box.b > g.joy.t + 6 && g.box.r > g.joy.l) bad.push([n, 'on the assistant', g.box, g.joy]);
     if (n[0] === 'W' && [320, 393, 768].includes(w)) await shot(page, `home-${w}`);

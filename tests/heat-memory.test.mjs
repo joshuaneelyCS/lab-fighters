@@ -32,7 +32,7 @@ await page.addInitScript(() => {
   window.__pourGL = 0; const g = HTMLCanvasElement.prototype.getContext;   // (every WebGL context the pour makes)
   HTMLCanvasElement.prototype.getContext = function (k, ...a) { if (this.id === 'pourCv' && /webgl/.test(k)) window.__pourGL++; return g.call(this, k, ...a); };
 });
-await page.goto(URL_ + '?a3&av&tube=1');
+await page.goto(URL_ + '?a3&av&tube=1&case=1');
 await page.waitForFunction(() => window.LF && LF.G && window.LFProgress && typeof HOMEBOT !== 'undefined' && HOMEBOT.state().ready && LF.arena3d().on, null, { timeout: 90000 });
 await E(() => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); document.querySelectorAll('.ov').forEach(e => e.remove()); LF.goHome(); });
 await sleep(1500);

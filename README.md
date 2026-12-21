@@ -176,7 +176,7 @@ Home shows the lab painting exactly as it was painted, whatever your lab clearan
 
 ## The top of Home
 
-The bar along the top is the same over Home, the Lab and the Shop: your level with the Research Points (RP) toward the next one, your credits, your Platinum Credits. Under it, at the top left, hangs your researcher badge: your robot's portrait and your name. It drops in and swings the first time Home shows. A tap on your level or on the badge opens your profile. (Your Chemical X is over the flask, below.)
+The bar along the top is the same over Home, the Lab and the Shop: your level with the Research Points (RP) toward the next one, your credits, your Platinum Credits. Under it, at the top left, hangs your researcher badge on its strap: your robot's portrait and your name. It drops in and swings the first time Home shows. A tap on your level or on the badge opens your profile. (Your Chemical X is over the flask, below.)
 
 - **Code**: `js/ui/hub.js` (`#resbar`, `#homeName`), `css/progression.css`. A long name is set smaller, never cut. The portrait is the Social tab's picture of the robot you wear (`media/social/bot-*.webp`). Both make way for FIGHT (`js/ui/launch.js`) and Customize (`js/ui/station.js`).
 - **The badge's picture**: `media/home/badge.webp`, after the owner's reference picture and Meshy clipboard, in the app's own colours: pearl plate, indigo frame, steel clip. `tools/home_badge/print.py` draws what is printed on it, `tools/home_badge/badge.py` (Blender, headless) models and renders it, and `tools/home_badge/pack.py` packs it.
@@ -228,17 +228,26 @@ The names, amounts, colours and rewards from 6 up are first guesses, made 2026-1
 
 ## Your flask of Chemical X on Home
 
-Under the Bad Pass, two arms come out of the left wall. The upper one carries a showcase: a barrel of Chemical X in a lit glass case, with how much you have on the plaque under it. The lower one ends in a clamp that holds a glass flask. How full it is, is how far you are toward your next lab clearance; each clearance's colour is its `liquid` in `LF_CONFIG.labs`. When your Chemical X moves, it rises or falls; reach the next clearance and it fills to the top, flashes, empties, and starts again in the new colour. A tap on either opens your clearances (`LFUI.exhibits.open()`, below: The clearances screen).
+Under the Bad Pass an arm comes out of the left wall. The clamp at its end holds a glass flask, and on the clamp's dark screen is how much Chemical X you have. How full it is, is how far you are toward your next lab clearance; each clearance's colour is its `liquid` in `LF_CONFIG.labs`. When your Chemical X moves, it rises or falls; reach the next clearance and it fills to the top, flashes, empties, and starts again in the new colour. A tap opens your clearances (`LFUI.exhibits.open()`, below: The clearances screen).
 
 Beside the glass is your next reward, with a ring round the flask at the height the liquid must reach for it. The number on its cap counts the rewards you can claim in there. In the last clearance the top of the glass is the last reward.
 
 - **Code**: `js/ui/ranktube.js`, `css/ranktube.css`. Where its glass can't be drawn, a plain flask stands there instead: it is the only way to the rewards. All but the cap and the clamp is worked out in one shader on a small WebGL canvas: the glass bends the painting behind it and reflects the lab's lamps, and the liquid has a surface, currents, bubbles, and a weight. The flask swings a little in its clamp, and the liquid with it. It draws every other frame at rest, and nothing off Home.
-- **Place**: `spot()` there: the showcase under the Bad Pass's hand, the flask under that, and the room that is left shared out between them, down to FIGHT. Its size is `GLASS` (with `THIN`, the least and the most it may be); its button never gets thinner than 46 px.
-- **Art**: the cap (after the owner's Meshy "Cyan Calibration Tube"), the clamp and the showcase, `media/ranktube`, all modelled by `tools/rank_tube/metal.py` (Blender, headless) and packed by `tools/rank_tube/pack.py`. The lights on them are white in the pictures: the game gives them the liquid's colour.
+- **Place**: `spot()` there: the flask under the Bad Pass's hand, and under that the glass case (next), standing on the floor over FIGHT. On a short screen first the flask gets shorter, then the case smaller. Its size is `GLASS` (with `THIN`, the least and the most it may be); its button never gets thinner than 46 px.
+- **Art**: the cap (after the owner's Meshy "Cyan Calibration Tube") and the clamp with its screen, `media/ranktube`, both modelled by `tools/rank_tube/metal.py` (Blender, headless) and packed by `tools/rank_tube/pack.py`. The lights on them are white in the pictures: the game gives them the liquid's colour.
 - **Stepping aside**: the arm draws it back into the wall for FIGHT and Customize.
-- **The showcase** is a picture painted once in the liquid's colour, on a canvas of its own. Its picture missing, the barrel's icon and the number stand there plain. The number shrinks to fit its plaque.
+- **The number** is lit in the liquid's colour and shrinks to fit its screen. Until 2026-12-21 it stood on a plaque under a barrel in a glass case of its own; the owner wanted just the vial with its number.
 - **Its cap** flips open on a hinge at the left, and a stream falls through the glass, when what you won is poured in (next).
 - **Test**: `node tests/rank-flask.test.mjs [folder for pictures]`.
+
+## The glass case on Home
+
+At the bottom left, on the floor under the flask, stands one of the clearances' glass cases. Its nameplate says your lab clearance. Inside, the Rubber Hand plays catch with the Bouncy Bomb, whichever clearance you are on: a first look, asked for by the owner on 2026-12-21. A tap opens your clearances, as the flask does.
+
+- **What plays in it**: `home` in `LF_CONFIG.exhibits` (`js/config.js`), the name of any exhibit the clearances screen has (below: A new exhibit for a case).
+- **Code**: `js/ui/homecase.js`, `css/homecase.css`. The 3D is `tools/arena3d/cases/home.mjs`: the same case as the clearances' (`case.mjs`), seen from where Home's painting is seen from, with the room showing through its glass, its shadow on the floor and its reflection in it. Its place is worked out with the flask's, in `spot()` in `js/ui/ranktube.js`.
+- **Heat and memory**: it is drawn only on Home with nothing over it, and every other frame while nothing flies. In a match, under the clearances and when the app is put away, all of its memory goes back; it is built again on Home. The loading screen has it built the first time.
+- **Tests** draw WebGL in software, too slowly for it, so they have it only with `?case=1` in the address: `node tests/home-case.test.mjs`.
 
 ## What you won, poured in
 

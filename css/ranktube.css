@@ -1,4 +1,4 @@
-/* Your Chemical X on Home (js/ui/ranktube.js, which places and draws it): the showcase with how much you have on its plaque, and under it the flask: its canvas, the next reward beside the glass at the mark it
+/* Your Chemical X on Home (js/ui/ranktube.js, which places and draws it): the flask, its canvas; how much you have, on the screen of the clamp that holds it; the next reward beside the glass at the mark it
    takes, how many wait to be claimed, and the button over all of it. */
 #rankTube{position:absolute;z-index:2;pointer-events:none;will-change:transform}
 #rankTube[hidden]{display:none}
@@ -27,13 +27,6 @@
 #rankTube .rt-b .rwic.atoms em{display:none}
 #rankTube .rt-b b{font:900 calc(var(--s)*.31)/1 var(--num);font-variant-numeric:tabular-nums;text-shadow:0 1px 0 #04141b,1px 0 0 #04141b,-1px 0 0 #04141b,0 -1px 0 #04141b}
 #rankTube .rt-b .card-ic{display:block;width:calc(var(--s)*.74);height:calc(var(--s)*.85);margin:0}
-/* the showcase, behind the flask so that the cap flips open in front of it. --u: one px of Home's painting, as it lies on this screen; its picture runs from 178 of them over the plaque's foot to 8 under, and 100 to the right of its middle */
-#rankTube .rt-case{position:absolute;z-index:-1}
-#rankTube .rt-x{right:calc(var(--u)*6);bottom:calc(var(--u)*2);width:max(calc(var(--u)*188),44px);height:calc(var(--u)*180);border-radius:calc(var(--u)*14)}
-#rankTube .rt-x b{position:absolute;left:0;right:0;bottom:calc(var(--u)*7);height:calc(var(--u)*47);display:grid;place-items:center;font:900 calc(var(--u)*52*var(--k,1))/1 var(--num);font-variant-numeric:tabular-nums;letter-spacing:.01em;color:#fff;text-shadow:0 0 calc(var(--u)*3) var(--lq,#fff),0 0 calc(var(--u)*16) var(--lq,#fff)}
-#rankTube .rt-x i{display:none}
-/* (its picture did not load: the barrel's icon, and the number on a plain plate) */
-#rankTube .rt-case.bare canvas{display:none}
-#rankTube .rt-case.bare .rt-x i{position:absolute;display:block;left:0;right:0;bottom:calc(var(--u)*62);height:calc(var(--u)*92)}
-#rankTube .rt-case.bare .rt-x .ico{display:block;width:calc(var(--u)*62);height:100%;margin:auto}
-#rankTube .rt-case.bare .rt-x b{left:calc(var(--u)*18);right:calc(var(--u)*18);background:#0b1030;border-radius:calc(var(--u)*10);box-shadow:0 0 0 2px #8fa3d8,0 0 0 4px #04141b}
+/* how much you have, on the clamp's screen. --u: one px of the flask's pictures, as it lies on this screen */
+#rankTube .rt-x{position:absolute;box-sizing:border-box;padding-top:calc(var(--u)*6);display:grid;place-items:center;font:900 calc(var(--u)*56*var(--k,1))/1 var(--num);font-variant-numeric:tabular-nums;letter-spacing:.01em;color:#fff;text-shadow:0 0 calc(var(--u)*3) var(--lq,#fff),0 0 calc(var(--u)*16) var(--lq,#fff)}
+#rankTube .rt-p~.rt-x{background:#0b1030;border-radius:6px;box-shadow:0 0 0 2px #8fa3d8,0 0 0 4px #04141b}   /* (its glass can't be drawn: the number on a plain plate) */

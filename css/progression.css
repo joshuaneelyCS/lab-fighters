@@ -222,8 +222,8 @@
 :is(#hub,#resbar) .tube .lvbar{position:absolute;inset:5px 0;width:auto;height:auto;margin:0;border-radius:6px;background:#ffffff0f;box-shadow:inset 0 1px 2px #000b}
 :is(#hub,#resbar) .tube .lvbar i{min-width:6px;border-radius:6px;background:linear-gradient(#bff9ff,#3ec9ef 50%,#0f92c3);box-shadow:inset 0 1.5px 0 #ffffffb8,inset 0 -2px 0 #0b6f99}
 .tube-in b{position:relative;font:900 clamp(10px,3.1vw,13px)/1 var(--num);letter-spacing:-.01em;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
-/* your researcher badge on Home (js/ui/hub.js): it hangs from behind the bar. --u: one unit of the card (236 x 66 of them, its hump 10.5 more: tools/home_badge/badge.py), so all on it keeps its place at any size */
-#homeName{--u:min(.254vw,1.06px);position:absolute;z-index:3;left:0;right:0;top:calc(max(12px,env(safe-area-inset-top)) + 37px);max-width:560px;margin:0 auto;padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));pointer-events:none}
+/* your researcher badge on Home (js/ui/hub.js): it hangs by its strap from behind the bar, clear of it, as far from it as from the Bad Pass under it (the owner, 2026-12-21: it was too high). --u: one unit of the card (236 x 66 of them, its hump 10.5 more: tools/home_badge/badge.py), so all on it keeps its place at any size */
+#homeName{--u:min(.254vw,1.06px);position:absolute;z-index:3;left:0;right:0;top:calc(max(12px,env(safe-area-inset-top)) + 37px + clamp(8px,1.6vh,14px));max-width:560px;margin:0 auto;padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));pointer-events:none}
 #hub[hidden]~#homeName{display:none}
 #homeName .nm-n{position:relative;display:block;width:calc(var(--u)*236);height:calc(var(--u)*76.5);margin:0;padding:0;border:0;background:none;transform-origin:50% 0;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .12s}
 #homeName .nm-n::before{content:'';position:absolute;left:calc(var(--u)*-8);top:calc(var(--u)*-25.5);width:calc(var(--u)*252);height:calc(var(--u)*110);background:url(../media/home/badge.webp?v=1) 0 0/100% 100% no-repeat}

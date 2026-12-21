@@ -676,7 +676,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 .bt-logo.kept,.bt-logo.kept #btChem,.bt-logo.kept::before,.bt-logo.early,.bt-logo.early #btChem{animation:none!important}   /* (early: the same two, begun ahead of time by the script) */
 @media (prefers-reduced-motion:reduce){.bt-logo.go,.bt-logo.go #btChem,.bt-logo.go::before{animation:none}}
 </style>
-<link rel="stylesheet" href="css/progression.css?v=24">
+<link rel="stylesheet" href="css/progression.css?v=25">
 <link rel="stylesheet" href="css/steel.css?v=11">
 <link rel="stylesheet" href="css/shop.css?v=18">
 <link rel="stylesheet" href="css/level.css?v=6">
@@ -697,8 +697,9 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/exhibits.css?v=5">
 <link rel="stylesheet" href="css/assistant.css?v=2">
 <link rel="stylesheet" href="css/news.css?v=1">
-<link rel="stylesheet" href="css/homekeys.css?v=1">
-<link rel="stylesheet" href="css/ranktube.css?v=5">
+<link rel="stylesheet" href="css/homekeys.css?v=2">
+<link rel="stylesheet" href="css/ranktube.css?v=6">
+<link rel="stylesheet" href="css/homecase.css?v=1">
 <link rel="stylesheet" href="css/pour.css?v=2">
 <link rel="stylesheet" href="css/passfill.css?v=2">
 <link rel="stylesheet" href="css/gift.css?v=4">
@@ -1607,7 +1608,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=54"></script>
+<script src="js/config.js?v=55"></script>
 <script src="js/balance.js?v=22"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
@@ -1657,12 +1658,13 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/credits.js?v=6"></script>
 <script src="js/ui/haul.js?v=1"></script>
 <script src="js/ui/level.js?v=4"></script>
-<script src="js/ui/hub.js?v=26"></script>
+<script src="js/ui/hub.js?v=27"></script>
 <script src="js/ui/news.js?v=1"></script>
 <script src="js/ui/assistant.js?v=8"></script>
 <script src="js/ui/badpass.js?v=17"></script>
-<script src="js/ui/pass.js?v=16"></script>
-<script src="js/ui/ranktube.js?v=13"></script>
+<script src="js/ui/pass.js?v=17"></script>
+<script src="js/ui/ranktube.js?v=14"></script>
+<script src="js/ui/homecase.js?v=1"></script>
 <script src="js/ui/pour.js?v=10"></script>
 <script src="js/ui/passfill.js?v=1"></script>
 <script src="js/ui/exhibits.js?v=9"></script>
@@ -1690,7 +1692,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/station-rig.js?v=2"></script>
 <script src="js/ui/station-gl.js?v=6"></script>
 <script src="js/ui/looks.js?v=4"></script>
-<script src="js/ui/station.js?v=27"></script>
+<script src="js/ui/station.js?v=28"></script>
 <script src="js/club.js?v=4"></script>
 <script src="js/ui/chamber.js?v=2"></script>
 <script src="js/ui/playtest.js?v=3"></script>
@@ -10953,7 +10955,7 @@ function modFloor() {              // the playfield's floor as the modular arena
 const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'graze', 'climb', 'feed', 'chew', 'gnaw', 'held', 'fly']);   // the crawler states it is seen in (a model in each)
 let engine = null;
 function engine3d() {              // the 3D engine and its models (window.LFArena3D, LFArenaModels): fetched once, for whoever asks first (the arena, the progression cases); asked again if it couldn't be
-  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=57'), loadJs('js/arena-models.js?v=13')]).catch(e => { engine = null; throw e; }));
+  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=58'), loadJs('js/arena-models.js?v=13')]).catch(e => { engine = null; throw e; }));
 }
 const MODELS3 = {spear: ['star'], wall: ['ridge'], crawler: ['egg', 'crawler'], hand: ['hand', 'arm', 'socket', 'cap'], ball: ['bomb'], laser: ['cannon'], mirror: ['mirror'], bear: ['bear'], battery: ['battery'], frog: ['frog', 'tongue'], well: ['well'],
   fungus: ['fungus'], tree: ['tree'], puffs: ['puff', 'pufftop', 'puffs']};   // each construct's 3D models: those you own are got ready first (the rest of them right after)
@@ -15350,6 +15352,7 @@ function getReady() {
   if (A3YES) L.push(['room', 6, arenaFirst, 8000]);
   if (!match) L.push(['tabs', 1, pages, 8000]);
   if (!match && done && GL && GL.possible && !navigator.webdriver) L.push(['arm', 1, () => GL.prepareArm()]);
+  if (!match && done && LFUI.homecase && LFUI.homecase.possible && A3YES) L.push(['case', 1, () => LFUI.homecase.prepare(), 5000]);   // the glass case on Home
   // a fresh install builds about a hundred of them, once, and is given till 14 s after the tap; after that the phone has them, and a start never
   // waits longer for them than the title takes (8 s). What isn't done by then goes on gently behind the menus. 'lf.warm': this phone has had them all
   const HAD = 'lf.warm'; let had = false; try { had = !!localStorage.getItem(HAD); } catch (err) {}

@@ -232,7 +232,9 @@ window.LF_CONFIG = (() => {
   // cards and what it takes are in labs).
   // exhibit: what plays in it, by its name in EXHIBITS (tools/arena3d/cases/index.mjs, which says how to make one); without one it stands
   // empty, with one pedestal turning or two. tag: what's sprayed on its back wall (TAGS in tools/arena3d/cases/paint.mjs), tagAt: where, if not in its usual place [across, up].
+  // home: what plays in the case on Home that says your clearance (js/ui/homecase.js): the same for every clearance for now.
   const exhibits = {
+    home: 'catch',
     cases: [
       {id: 'chain', lab: 2, exhibit: 'catch', tag: 'skull', tagAt: [17, 0.6]},
       {id: 'ricochet', lab: 3, pedestals: 'two', tag: 'anarchy'},

@@ -29,7 +29,7 @@ await page.addInitScript(() => {       // every WebGL context the page ever make
 const E = (f, a) => page.evaluate(f, a), until = (f, a, ms = 30000) => page.waitForFunction(f, a, { timeout: ms }).then(() => true, () => false);
 const home = () => E(() => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); document.querySelectorAll('.ov').forEach(e => e.remove()); LF.goHome(); });
 const start = async () => { await page.waitForFunction(() => window.LF && LF.G && window.LFCine && window.LFProgress && LF.arena3d().on); await home(); };
-await page.goto(URL_ + '?a3&av&tube=1&station=1'); await start();
+await page.goto(URL_ + '?a3&av&tube=1&station=1&case=1'); await start();
 
 // ---------- 1. one canvas of each kind, as good as new each time ----------
 const clean = await E(() => {

@@ -3,7 +3,8 @@
 // on the floor between its feet and the bar. (Your lab is changed from the Sandbox: its Edit Lab button, js/ui/customize.js.)
 // Under the tubes, at the top left, your researcher badge hangs by its snap from behind them: your robot in its photo, in the colour it wears, and your
 // name (#homeName, the card itself media/home/badge.webp from tools/home_badge). It drops in and swings as Home first shows; a tap opens your profile. It is in a layer of its own, over the Bad Pass's arm.
-// Under the Bad Pass your Chemical X stands in its showcase on the wall, and under that a clamp holds your flask of it, as full as you are far toward your next lab clearance, the next reward marked on it (js/ui/ranktube.js).
+// Under the Bad Pass a clamp holds your flask of Chemical X, how much you have on the clamp's screen, as full as you are far toward your next lab clearance, the next reward marked on it (js/ui/ranktube.js).
+// Under that, on the floor at the bottom left, a glass case says your clearance, an exhibit playing in it (js/ui/homecase.js).
 // The tubes are a bar of their own (#resbar) that stays pinned at the top over Home, the Lab and the Shop; the level tube opens
 // your profile. The flask opens your clearances and their rewards (js/ui/exhibits.js) and counts those waiting; the present on the
 // floor (js/ui/gift.js) opens the daily gifts. Your robot opens nothing. Practice and
