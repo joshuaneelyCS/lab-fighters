@@ -77,7 +77,7 @@
   }
   function footInto(o, k, f) {
     if (f.at) { o[k + 'o'] = f.at[0]; o[k + 'f'] = f.at[1]; o[k + 'u'] = f.at[2] || 0; }
-    if (f.turn != null) o[k + 'y'] = f.turn * D2R; if (f.heel != null) o[k + 'p'] = f.heel * D2R; if (f.knee != null) o[k + 'k'] = f.knee * D2R; if (f.air != null) o[k + 'h'] = f.air;
+    if (f.turn != null) o[k + 'y'] = f.turn * D2R; if (f.heel != null) o[k + 'p'] = f.heel * D2R; if (f.knee != null) o[k + 'k'] = f.knee * D2R; if (f.air != null) o[k + 'h'] = f.air; if (f.square != null) o[k + 's'] = f.square;
   }
   const BODY = {hips: {shift: 'sx', fwd: 'sy', drop: 'drop', bend: 'hb', lean: 'hs', turn: 'ht'}, torso: {bend: 'cb', lean: 'cs', turn: 'ct', puff: 'puff'}, head: {nod: 'nb', tilt: 'ns', turn: 'nt'}, root: {x: 'x', y: 'y', z: 'z', turn: 'yaw', flip: 'pitch', roll: 'roll'}};
   const ANGLE = /^(hb|hs|ht|cb|cs|ct|nb|ns|nt|yaw|pitch|roll)$/, NAMED = {visor: 'glow', balance: 'bal', squash: 'squash'};

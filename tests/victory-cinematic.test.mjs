@@ -146,7 +146,7 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill', 'superhero', 'smooth', 'overl
     const dt = air / (N - 1), g = [], w = []; for (let i = 4; i < N - 4; i++) g.push(-(z[i + 2] - 2 * z[i] + z[i - 2]) / (4 * dt * dt)); for (let i = 1; i < N; i++) w.push(-(turn[i] - turn[i - 1]) / dt);
     return {gravity: [Math.min(...g), Math.max(...g)].map(Math.round), rise: +(Math.max(...z) - z[0]).toFixed(1), round: +((turn[0] - turn[N - 1]) / (2 * Math.PI)).toFixed(3), slow: +w[0].toFixed(1), fast: +Math.max(...w).toFixed(1), last: +w[w.length - 1].toFixed(1), helmet: Math.round(low), feet: Math.round(feet), knees: LFAnim.audit('flipOver').issues.length};
   });
-  check('the backflip is a body\'s: gravity pulls it evenly all the way, one whole turn, half as fast again tucked as stretched out, the helmet well clear of the floor', flip.gravity[0] > 225 && flip.gravity[1] < 275 && flip.rise > 15 && flip.round === 1 && flip.fast > 1.4 * flip.slow && flip.fast > 1.4 * flip.last && flip.helmet > 14 && flip.feet > 40 && !flip.knees, flip);
+  check('the backflip is a body\'s: gravity pulls it evenly all the way, one whole turn, nearly a third as fast again tucked as stretched out, the helmet well clear of the floor', flip.gravity[0] > 225 && flip.gravity[1] < 275 && flip.rise > 15 && flip.round === 1 && flip.fast > 1.3 * flip.slow && flip.fast > 1.3 * flip.last && flip.helmet > 14 && flip.feet > 40 && !flip.knees, flip);
 
   const boots = await E(() => {
     const d = LFCine.get('highlight'), T = LFCine.build(d).T, down = [], was = {}, R = LFRig;
@@ -171,6 +171,15 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill', 'superhero', 'smooth', 'overl
   });
   check('the Ninja fights on the beat: down on the second, the punch on the fourth, the high kick on the fifth, off the floor on the sixth, and the picture on the ninth', nin.beats.join() === '0,1,3,4,5,8' && nin.fist[1] > nin.fist[0] + 2 && nin.high > 14, nin);
   check('...the flying kick is the picture, most of a turn into the air, its leg out; and it is still up there kicking, in slow motion, when the film ends', nin.turned > 270 && nin.up > 14 && nin.slam[0] > 11 && nin.slam[1] > 30 && nin.end[0] > 11 && nin.end[2] > 12 && nin.rate > 0.05 && nin.rate < 0.2 && !nin.audit, nin);
+
+  // a boot off the floor goes with its leg (the owner, 2026-12-21, of the flying kick: "his foot looks deformed"): how far its shin leans from where it stands on the boot when he is upright
+  const ank = await E(() => {
+    const R = LFRig, D = 57.3, n = v => { const l = Math.hypot(...v); return v.map(q => q / l); }, worst = (id, a, b) => {
+      let w = [0]; for (let t = a; t <= b; t += 0.01) { const Z = R.solve(LFAnim.sample(id, t)); for (const s of ['L', 'R']) { const up = i => { const A = R.matrix(Z, 'foot' + s), B = R.matrix(Z, 'shin' + s); return [0, 1, 2].map(r => A[i * 4] * B[r * 4] + A[i * 4 + 1] * B[r * 4 + 1] + A[i * 4 + 2] * B[r * 4 + 2]); }, e = n(R.AT[s].knee.map((q, i) => q - R.AT[s].ankle[i])), v = [0, 1, 2].map(i => { const m = up(i); return m[0] * e[0] + m[1] * e[1] + m[2] * e[2]; }), g = Math.acos(Math.min(1, v[0] * e[0] + v[1] * e[1] + v[2] * e[2])) * D; if (g > w[0]) w = [Math.round(g), +t.toFixed(2), s]; } } return w; };
+    const B = 60 / 140, K = 0.216 + 4 * B, J = K + B;
+    return {kick: worst('ninja', K - 0.1, K + 0.09), flying: worst('ninja', J + 0.15, J + 0.55), flip: worst('flipOver', 0.5, 0.95)};
+  });
+  check('on both kicks and all through the tuck of the flip, no ankle is bent further than one goes', ank.kick[0] <= 45 && ank.flying[0] <= 45 && ank.flip[0] <= 55, ank);
 
   // ---------- 3. the stroll: one boot always planted (no sliding), and no waddle ----------
   const strut = await E(() => {

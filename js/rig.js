@@ -145,7 +145,8 @@
   //   lfc lix lth       the fingers' curl (+ a fist, - open), the index pointing (0-1), the thumb out (0-1); lmu: the upper arm's muscle swelled
   //   ro ... rmu        the same for the right arm
   //   Fo Ff Fu Fy Fp    the left foot moved out, forward, up from where it stands, its toes turned out, its heel raised (- its toes);
-  //   Fk Fh             its knee swung out, and 0-1: the foot going with the hips instead of the floor (in the air); Go ... Gh the right
+  //   Fk Fh             its knee swung out, and 0-1: the foot going with the hips instead of the floor (in the air); Go ... Gs the right
+  //   Fs                0-1: the boot square on the end of its leg, as it is built, however the leg is thrown (a kick): Fp then bends its ankle from there
   //   bal               0-1: the hips moved by themselves to keep the weight over the feet; puff: the chest filled; glow: the visor's glow
   const DEF = {x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, squash: 0, drop: 0, sx: 0, sy: 0, hb: 0, hs: 0, ht: 0, cb: 0, cs: 0, ct: 0, nb: 0, ns: 0, nt: 0, bal: 0, puff: 0, glow: 0.1};
   for (const [k, sd] of [['l', 'L'], ['r', 'R']]) {
@@ -153,7 +154,7 @@
     Object.assign(DEF, {[k + 'o']: s * (A.grip[0] - MID[0]), [k + 'f']: MID[1] - A.grip[1], [k + 'u']: A.grip[2]});
     for (const n of ['sp', 'hp', 'hd', 'po', 'pf', 'pu', 'pw', 'cu', 'cf', 'wt', 'wb', 'ws', 'qo', 'qf', 'qu', 'qw', 'ko', 'kf', 'ku', 'kw', 'fc', 'ix', 'th', 'mu']) DEF[k + n] = 0;
   }
-  for (const k of ['F', 'G']) for (const n of 'ofuypkh') DEF[k + n] = 0;
+  for (const k of ['F', 'G']) for (const n of 'ofuypkhs') DEF[k + n] = 0;
   const KEYS = Object.keys(DEF);
   const full = p => Object.assign({}, DEF, p), isFull = p => { if (!p) return false; for (let i = 0; i < KEYS.length; i++) if (p[KEYS[i]] === undefined) return false; return true; };   // (each number looked for: a pose can have any few of them)
   const bodyPt = (s, o, f, u) => [MID[0] + s * o, MID[1] - f, u], bodyDir = (s, o, f, u) => [s * o, -f, u];
@@ -243,7 +244,7 @@
     // the feet's goals on the floor, so the hips can come down to what the legs reach
     const feet = [['L', 'F', 1], ['R', 'G', -1]].map(([sd, k, s]) => {
       const A = AT[sd], L = LEG[sd], up = p[k + 'u'], pl = 1 - cl(up / 1.2, 0, 1), off = bodyDir(s, p[k + 'o'], p[k + 'f'], up);
-      return {sd, k, s, A, L, pl, off, pitch: p[k + 'p'], yaw: s * p[k + 'y'], air: cl(p[k + 'h'], 0, 1)};
+      return {sd, k, s, A, L, pl, off, pitch: p[k + 'p'], yaw: s * p[k + 'y'], air: cl(p[k + 'h'], 0, 1), set: cl(p[k + 's'], 0, 1)};
     });
     const ankleGoal = (F, pitch) => {                    // the ankle for a foot standing there, turned, its heel raised about the ball (or its toes about the heel)
       const tq = qa([0, 0, 1], F.yaw), pq = pitch ? qm(tq, qa(F.L.pitch, pitch)) : tq, pv = pitch >= 0 ? F.A.ball : F.A.heel;
@@ -263,7 +264,7 @@
     const hipOf = F => add(hipAt, qr(qm(qc(rq), hq), sub(F.A.hip, AT.pelvis)));   // in the root's frame
     let low = 0; const fly = sstep(0, 4, p.z);              // off the floor, a leg that can't reach its foot's place hangs: it doesn't pull the hips down
     for (const F of feet) {
-      F.pitchUsed = F.pitch; F.goal = ankleGoal(F, F.pitch);
+      F.pitchUsed = F.pitch; F.goal = ankleGoal(F, F.pitch * (1 - F.set));
       if (F.air > 0.98) continue;
       const h = hipOf(F), R = F.L.D * 0.9999;
       const miss = g => { const r = Math.hypot(g.at[0] - h[0], g.at[1] - h[1]); return [h[2] - g.at[2] - Math.sqrt(Math.max(0, R * R - r * r)), r]; };
@@ -300,7 +301,8 @@
         // the knee goes over the toes: between the way the foot points and the way the hips face, swung out by Fk
         const toe = qr(tq, L.k), hk = qr(hq, FWD), pole = qr(qa(dir, L.fix), qr(qa([0, 0, 1], s * p[F.k + 'k']), add(toe, sc(hk, 0.6))));
         const uq = aim(L.a, L.e, L.h, b, dir, pole);
-        return {C: add(At, sc(dir, D)), fq, tq, uq, b, sq: qm(uq, qa(L.h, b)), over: D0 - D, short};
+        const sq = qm(uq, qa(L.h, b)); if (F.set) fq = part(fq, qm(sq, qa(L.pitch, F.pitch)), F.set);
+        return {C: add(At, sc(dir, D)), fq, tq, uq, b, sq, over: D0 - D, short};
       };
       let R = solveLeg();
       // a shin leaned further over its foot than an ankle goes: the heel comes up (less and less as the foot lifts, or its toes do: it never lets go all at once)

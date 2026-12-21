@@ -152,7 +152,9 @@ LFAnim.define('everything', {
   left: 'hip',                                       // a named place, with its elbow, palm and hand shape
   right: {on: 'vee', at: [14.6, 2, 33], hand: 'point'},   // a named place, changed
   feet: {at: [1.6, 0], turn: 8},                     // both; or leftFoot and rightFoot: at [out, forward, up], turn, heel, knee,
-                                                     // air: 1 for a foot lifted along with the hips (a knee up, a kick: see 'yuh')
+                                                     // air: 1 for a foot lifted along with the hips (a knee up, a kick: see 'yuh'),
+                                                     // square: 1 for a boot that goes with its leg (a kick: without it the boot stays level and its
+                                                     // ankle folds; heel then points its toes, + , or pulls them up, -, from there: 'ninja')
   visor: 0.5, balance: 0.5
 });
 ```
