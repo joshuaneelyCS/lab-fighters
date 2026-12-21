@@ -468,6 +468,7 @@ window.LF_CONFIG = (() => {
     // seen). tag: new, event or offer. card: the construct it shows, whose page it opens; or pic, its picture, and to, the page it opens
     // ('pass', 'shop', 'social'). Take an entry out once it is over.
     news: [
+      {id: 'keepers', tag: 'new', name: 'Three new shops', pic: 'media/shop/k-dizzy-still.webp', to: 'shop'},
       {id: 'hazard-puffs', tag: 'new', name: 'Hazard Puffs', card: 'puffs'},
       {id: 'foxfire-fungus', tag: 'new', name: 'Foxfire Fungus', card: 'fungus'},
       {id: 'tree-wall', tag: 'new', name: 'Tree Wall', card: 'tree'},

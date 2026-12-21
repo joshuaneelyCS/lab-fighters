@@ -107,7 +107,7 @@
 /* the crates by the bundle, next to it */
 .dusk .s-packs .bay.r2{min-height:0;padding-bottom:10px}
 .dusk .s-packs .pk .pic{aspect-ratio:1}.dusk .s-packs .pk>.key{width:88%;margin-top:-4px}
-.dusk .s-packs .pk .n{right:8%;bottom:calc(clamp(40px,11.5vw,50px) + 18px)}
+.dusk .s-packs .pk .n{top:auto;right:8%;bottom:calc(clamp(40px,11.5vw,50px) + 18px)}
 .dusk .s-packs .pk .rb{position:absolute;z-index:1;left:50%;top:2px;transform:translateX(-50%)}
 
 /* ---------- a keeper's shop (tools/shop/keepers.py): the sign on its shelf, the keeper behind it with his head out over the top, and shelves with things on them.
