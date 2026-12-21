@@ -474,7 +474,7 @@ The hand:
 
 Nine low, wide glass tanks in one column (the owner, 2026-12-21: the first ones were too tall), one for each clearance to come, from Chain Reaction at the bottom to Construct X at the top. Each says its clearance, whether you have it, the cards it opens and the credits it pays. One glass pipe winds up from each tank to the next, back and forth, full of your Chemical X, in your clearance's colour. Every reward stands over the pipe at its mark, at most three to a run. Where the pipe goes into the foot of a tank, that clearance is yours.
 
-Every reward your Chemical X earns stands at its mark on the scale, just its item: ticked once you have it, with Claim on it when you have reached it, the next one outlined. Claimed, credits fall into your balance, and atoms and cases open on the spot. What the rewards are: `LF_CONFIG.labs` and `js/core/milestones.js`.
+Every reward your Chemical X earns stands over its mark on the pipe, just its item: ticked once you have it, with Claim on it when you have reached it, the next one outlined. Claimed, credits fall into your balance, and atoms and cases open on the spot. What the rewards are: `LF_CONFIG.labs` and `js/core/milestones.js`.
 
 - **To open it**: tap the flask on Home (`js/ui/ranktube.js`), or DEV → **Clearances**. On the website, `?dev=1&exhibits` in the address opens it at once. In the iPhone app, five quick taps in the top left corner turn DEV on (and off again).
 - **What it does**: it opens where you are, or at the lowest reward you can claim. The liquid rises to what you have from where you last saw it (from nothing, the first time after the game is started) and settles. Past the last tank it stands at its top, and the number goes on. In Chain Reaction the Rubber Hand throws the Bouncy Bomb, here a ball of see-through violet jelly with a face, in a loop of 6.5 seconds: off the wall, SPLAT on the front glass, down it slowly, peeling off, onto the floor, and one hop back into the hand (`catch.mjs`; its moments are `T`). In a match the bomb looks as it always has. In Construct X a mass of black liquid hangs in the air and never keeps a shape (`mystery.mjs`). The others wait for their exhibits, a pedestal turning for each thing in them and a light passing over the glass. A case whose glass is off the screen stands still.
@@ -486,7 +486,7 @@ Every reward your Chemical X earns stands at its mark on the scale, just its ite
   2. Name it in `EXHIBITS` in `index.mjs`.
   3. Put that name on the case in `LF_CONFIG.exhibits`.
   4. Run the build, and raise the `?v=` on `js/arena3d.js` and `js/config.js` in `index.html`.
-- **The models**: the bomb is the battle's own. The hand is the owner's same Meshy Rubber Hand, cut finer so each finger can bend (`js/case-hand.js`, made by `tools/blender/case_hand.py`, which says how to run it).
+- **The models**: the bomb is made in code (`bomb.mjs`). The hand is the owner's same Meshy Rubber Hand, cut finer so each finger can bend (`js/case-hand.js`, made by `tools/blender/case_hand.py`, which says how to run it).
 - **Shadows** in the cases are compared in the shader (`index.mjs`): WebKit drew the hand dull, all in shadow, with three's usual kind.
 - **Tests**: `node tests/exhibits.test.mjs`.
 
