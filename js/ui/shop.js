@@ -8,7 +8,7 @@
 // Its sounds are the owner's (2026-12-17): their purchase sound for anything bought, and the plain button click for everything else
 // (what you tap, the free deal, too little to pay with, a lock).
 LFUI.add('shop', (() => {
-  const U = LFUI, PV = 7, pic = n => `media/shop/${n}.webp?v=${PV}`, P = () => LFProgress.pro, C = LF_CONFIG;
+  const U = LFUI, PV = 8, pic = n => `media/shop/${n}.webp?v=${PV}`, P = () => LFProgress.pro, C = LF_CONFIG;
   let el = null;
 
   function init() {
@@ -23,15 +23,15 @@ LFUI.add('shop', (() => {
       if (what === 'prices') return refresh();
       if (what === 'buying') return waiting();
       if (what === 'arrived' && out) {            // a purchase finished outside the shop (on launch, or a parent approved it)
-        U.H.play('buy'); U.H.toast(`Your ${out.item.name} arrived${out.bucks ? `: ${U.fmt(out.bucks)} ${LF_CONFIG.premium}` : ''}.`);
-        const n = out.bucks || 0; if (n && on()) U.hold(0, n); refresh(); U.H.navUI(); if (n && on()) flyTo('bucks', {x: innerWidth / 2, y: innerHeight * 0.45}, n); U.openLeft();
+        U.H.play('buy'); U.H.toast(`Your ${out.item.name} arrived${out.bucks ? `: ${U.fmt(out.bucks)} ${LF_CONFIG.premium}` : out.coins ? `, with ${U.fmt(out.coins)} Credits` : ''}.`);
+        landed(out, {x: innerWidth / 2, y: innerHeight * 0.45}, () => U.openLeft());
       }
     });
     setInterval(tick, 1000);
   }
 
   // ---------- what's on sale ----------
-  const tierOf = it => Object.keys(it.cases || {})[0] || 'small', caseCount = it => Object.values(it.cases || {}).reduce((a, b) => a + b, 0);
+  const caseCount = it => Object.values(it.cases || {}).reduce((a, b) => a + b, 0);
   const img = (n, cls = 'pic') => `<img class="${cls}" src="${pic(n)}" alt="" draggable="false" decoding="async">`;   // a thing with its own shade and reflection: it stands on whatever floor is behind it
   const card = k => `<span class="pic crd" style="--rc:${LFRarity.of(k).col}">${U.cdi(k, 'own')}<span class="rf">${U.cdi(k, 'own')}</span></span>`;   // a construct's card, the one the Lab has, standing on the floor like everything else: its light and its reflection there (.rf) are css/shop.css's
   const gets = it => U.fmt(it.coins);    // the credits an exchange gives: the same at every level
@@ -39,7 +39,8 @@ LFUI.add('shop', (() => {
   const goodPic = g => g.kind === 'skin' ? `media/social/stand-${g.id}.webp?v=2` : shopPic(`goods/${g.kind}-${g.id}`);
   const song = id => C.songs.find(s => s.id === id) || {};
   const good = g => g.kind === 'song' ? `<span class="pic rec" style="--sc:${song(g.id).col}">${U.looks.record((song(g.id)).cover)}</span>` : `<img class="pic g-${g.kind}" src="${goodPic(g)}" alt="" draggable="false" decoding="async">`;   // a thing on a keeper's shelf: a robot in its colour or in its move, a record, a canvas, or something for your lab (tools/shop/goods.py, goods.mjs)
-  const casePic = (tier, n = 1) => 'c-' + tier + (tier === 'advanced' && n > 1 ? Math.min(n, 3) : '');
+  const casePic = tier => 'c-' + tier, stackPic = it => 'c-stack' + Math.min(3, caseCount(it));   // a case; and a bundle: its crates and its credits (tools/shop/floor.py, stacks)
+  const packNs = it => `<b class="n">×${caseCount(it)}</b>${it.coins ? `<b class="n cn">+${U.fmt(it.coins)}</b>` : ''}`;   // how many crates, by the crates, and how many credits, by the credits
   const counts = mats => `<span class="qs n${Object.keys(mats).length}">${Object.values(mats).map(n => `<b>${n}</b>`).join('')}</span>`;   // how many of each atom, under it
   const glint = '<i class="gl"></i>', name = k => U.H.CARDS[k].name, fit = t => t.length > 12 ? ' sm' : '';
   const priceLabel = (st, pr) => ({ok: pr, loading: '···', web: 'In the app', old: 'Update app'}[st] || 'Soon');
@@ -64,7 +65,7 @@ LFUI.add('shop', (() => {
         ${own ? `<button class="key g" type="button" data-pass="see">${glint}<b>Open</b></button>` : `<button class="key p${P().bucks < price ? ' short' : ''}" type="button" data-pass="buy" aria-label="Unlock the Bad Pass: ${price} ${C.premium}">${glint}${U.price('bucks', price)}</button>`}</div>`;
     },
     packs() {                            // the crates by the bundle, for money
-      return `<div class="bay r2">${C.packs.filter(i => i.cases).map(it => `<button class="pk tl" type="button" data-pack="${it.id}" aria-label="${U.esc(it.name)}: ${caseCount(it)} cases, ${says(it.id)}">${it.tag ? `<em class="rb">${U.esc(it.tag)}</em>` : ''}<img class="pic" src="${shopPic('c-stack' + Math.min(3, caseCount(it)))}" alt="" draggable="false" decoding="async"><b class="n">×${caseCount(it)}</b>${buyKey(it.id, '', it.tag ? glint : '')}</button>`).join('')}</div>`;
+      return `<div class="bay r2">${C.packs.filter(i => i.cases).map(it => `<button class="pk tl" type="button" data-pack="${it.id}" aria-label="${U.esc(it.name)}: ${caseCount(it)} cases${it.coins ? ` and ${U.fmt(it.coins)} credits` : ''}, ${says(it.id)}">${it.tag ? `<em class="rb">${U.esc(it.tag)}</em>` : ''}${img(stackPic(it))}${packNs(it)}${buyKey(it.id, '', it.tag ? glint : '')}</button>`).join('')}</div>`;
     },
     deals() {
       const c = P().coins;
@@ -167,7 +168,7 @@ LFUI.add('shop', (() => {
   // sells cases (their odds are behind the small i)}; resolves true when its key is pressed
   function sheet(o) {
     return new Promise(res => {
-      const live = o.look && U.looks.live(o.look, 150), s = U.sheet(`<div class="stg${live ? ' lk' : ''}"${live ? ` style="--ar:${U.looks.W}/${U.looks.H};--sc:${song(o.look.id).col || '#fff'}"` : ''}>${live ? '' : o.good ? good(o.good) : o.card ? card(o.card) : img(o.art, 'pic' + (/^c-\w+\d$/.test(o.art) ? ' wide' : ''))}${o.n ? `<b class="n">${o.n}</b>` : ''}</div>
+      const live = o.look && U.looks.live(o.look, 150), s = U.sheet(`<div class="stg${live ? ' lk' : ''}${o.ns ? ' pks' : ''}"${live ? ` style="--ar:${U.looks.W}/${U.looks.H};--sc:${song(o.look.id).col || '#fff'}"` : ''}>${live ? '' : o.good ? good(o.good) : o.card ? card(o.card) : img(o.art)}${o.ns || (o.n ? `<b class="n">${o.n}</b>` : '')}</div>
         <div class="ka2 one"><button class="key ${o.tone || 'v'}" type="button" data-v="1" data-buy>${glint}${o.yes}</button></div>`, {mid: true, cls: 'shsh dusk buy', onClose: v => { cancelAnimationFrame(run); if (live) live.stop(); res(!!v); }}); let run = 0;
       if (live) { s.el.querySelector('.stg').append(live.el); const t0 = performance.now(), go = t => { if (!s.el.isConnected) return live.stop(); live.draw((t - t0) / 1000 % 9); run = requestAnimationFrame(go); }; live.start(); run = requestAnimationFrame(go); }   // (something to wear or do: your own robot, in it or at it)
       if (o.cases) U.odds(s, s.el.querySelector('.stg'), o.cases);
@@ -238,8 +239,14 @@ LFUI.add('shop', (() => {
     U.hold(out.coins); render(); H.navUI();      // the credits chip shows the old balance until they land
     flyTo('coin', at, out.coins);
   }
-  function flyTo(kind, at, n) {          // what you got flies up into its tube at the top of the screen
-    const chip = document.querySelector(`#resbar [data-${kind}]`), land = () => { U.hold(0); U.chips(); };
+  // what a purchase paid out besides cases, seen going into your balance while the Shop is up; then next()
+  function landed(out, at, next) {
+    const c = out.coins || 0, b = out.bucks || 0, show = on() && !!(c || b);
+    if (show) U.hold(c, b); refresh(); U.H.navUI();
+    if (show) flyTo(c ? 'coin' : 'bucks', at, c || b, next); else next();
+  }
+  function flyTo(kind, at, n, next) {    // what you got flies up into its tube at the top of the screen; next: once, when it has
+    let over = false; const chip = document.querySelector(`#resbar [data-${kind}]`), land = () => { if (over) return; over = true; U.hold(0); U.chips(); if (next) next(); };
     if (at && chip && n) U.flyCoins(at, chip, n, {n: Math.min(12, Math.max(5, Math.round(n / 100))), bucks: kind === 'bucks', done: land}); else land();
     if (U.reduce()) land();
   }
@@ -255,9 +262,9 @@ LFUI.add('shop', (() => {
     if (st === 'loading') { LFStore.load(); return H.toast('Getting prices from the App Store…'); }
     if (st !== 'ok') { LFStore.load(true); H.sfx('tick'); return H.toast('The App Store isn\'t selling this right now. Try again in a little while.'); }
     if (LFStore.busy) return H.toast('Finishing your last purchase…');
-    const tier = tierOf(it), n = caseCount(it), buy = `<b>${U.cash(LFStore.price(id))}</b>`;
+    const buy = `<b>${U.cash(LFStore.price(id))}</b>`;
     if (!isB) H.warmCase();
-    const yes = await sheet(isB ? {art: it.pic, n: U.fmt(it.bucks), title: `${U.fmt(it.bucks)} ${LF_CONFIG.premium}`, yes: buy, tone: 'g'} : {art: casePic(tier, n), n: n > 1 ? '×' + n : '', title: it.name, yes: buy, tone: 'g', cases: it.cases});
+    const yes = await sheet(isB ? {art: it.pic, n: U.fmt(it.bucks), title: `${U.fmt(it.bucks)} ${LF_CONFIG.premium}`, yes: buy, tone: 'g'} : {art: stackPic(it), ns: packNs(it), title: it.name, yes: buy, tone: 'g', cases: it.cases});
     if (!yes) return;
     const r = await LFStore.buy(id, paid() ? LEAD : 0);   // the purchase sound, then Apple's sheet (its key turns meanwhile: waiting())
     if (r.status === 'ok' && r.out) {
@@ -269,7 +276,7 @@ LFUI.add('shop', (() => {
         flyTo('bucks', at, got);
         return;
       }
-      render(); H.navUI(); opened(r.out.cases);
+      landed(r.out, cardPoint(`[data-pack="${id}"]`), () => opened(r.out.cases));   // its credits first, then its crates open
       return;
     }
     if (r.status === 'cancelled') return;

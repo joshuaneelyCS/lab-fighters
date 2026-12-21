@@ -198,10 +198,11 @@ window.LF_CONFIG = (() => {
   // tag: a ribbon on the card. pic: its picture (media/shop).
   // js/core/store.js sells them; LFProgress.grantPack hands them out, once per purchase.
   const packs = [
-    // Advanced Cases. One costs 250 Platinum Credits in the Shop since 2026-12-21 (the owner), so a dollar goes only a little further here
-    // than on Platinum Credits: 7% in the Duo, 15% in the Trio (tests/rarity.test.mjs). (Their product ids are from when they held 3 Small and 2 Large cases; nobody sees them.)
-    {id: 'pack-advanced2', product: 'com.joshuaneely.labfighters.cases.small3', name: 'Advanced Case Duo', cases: {advanced: 2}, price: '$3.99'},
-    {id: 'pack-advanced3', product: 'com.joshuaneely.labfighters.cases.large2', name: 'Advanced Case Trio', cases: {advanced: 3}, price: '$4.99', tag: 'Best value', hero: true},
+    // Advanced Cases, and credits to upgrade with what is in them (the owner, 2026-12-21: "Add something extra"). A crate costs 250 Platinum
+    // Credits in the Shop, so on their own the crates were hardly the better buy; with the credits a dollar goes about 1.4 times as far here as
+    // on Platinum Credits in the Duo, 1.7 in the Trio (tests/rarity.test.mjs). (Their product ids are from when they held 3 Small and 2 Large cases; nobody sees them.)
+    {id: 'pack-advanced2', product: 'com.joshuaneely.labfighters.cases.small3', name: 'Advanced Case Duo', cases: {advanced: 2}, coins: 10000, price: '$3.99'},
+    {id: 'pack-advanced3', product: 'com.joshuaneely.labfighters.cases.large2', name: 'Advanced Case Trio', cases: {advanced: 3}, coins: 20000, price: '$4.99', tag: 'Best value', hero: true},
     // Platinum Credits, smallest to largest: what each pack is in one line (its product, what it gives, its name, its price in the US, its
     // picture: tools/shop/packs.py). The product ids name a size, not an amount or a thing, so both can change without a new product.
     {id: 'pack-bucks-s', product: 'com.joshuaneely.labfighters.bucks.small', name: 'Stack', bucks: 100, price: '$0.99', pic: 'pc-stack'},

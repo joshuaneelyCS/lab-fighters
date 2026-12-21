@@ -107,7 +107,9 @@
 /* the crates by the bundle, next to it */
 .dusk .s-packs .bay.r2{min-height:0;padding-bottom:10px}
 .dusk .s-packs .pk .pic{aspect-ratio:1}.dusk .s-packs .pk>.key{width:88%;margin-top:-4px}
-.dusk .s-packs .pk .n{top:auto;right:8%;bottom:calc(clamp(40px,11.5vw,50px) + 18px)}
+/* how many crates, by the crates; how many credits, on the credits (they stand apart: right of the two, in front of the three) */
+.dusk .s-packs .pk .n{top:auto;right:auto;left:7%;bottom:calc(clamp(40px,11.5vw,50px) + 16px)}
+.dusk .s-packs .pk .n.cn{left:auto;right:7%;font-size:clamp(21px,6vw,27px)}
 .dusk .s-packs .pk .rb{position:absolute;z-index:1;left:50%;top:2px;transform:translateX(-50%)}
 
 /* ---------- a keeper's shop (tools/shop/keepers.py): the sign on its shelf, the keeper behind it with his head out over the top, and shelves with things on them.
@@ -149,7 +151,6 @@
 .dusk .stg>.pic{position:absolute;inset:-3% 0 auto;margin:0 auto;width:auto;height:103%;aspect-ratio:auto}
 .dusk .stg>.pic.crd{position:absolute;inset:4% 0 20%;height:auto;padding:0}.dusk .stg>.crd>.cdi{width:auto;height:100%}
 .dusk .stg>.crd::before{left:14%;right:14%;top:54%;height:70%}.dusk .stg>.crd>.rf{left:50%;top:100%;width:auto;height:30%;transform:translateX(-50%);aspect-ratio:1/.346}
-.dusk .stg>.pic.wide{top:13%;width:100%;height:auto;aspect-ratio:370/168}
 .dusk .stg>.n{position:absolute;right:8%;bottom:16%;font-size:38px}
 /* something to buy: the picture fills the panel, rounded like it all the way round, and its price stands under it */
 .sh.buy.mid .card{gap:12px;padding:10px 10px 18px}
@@ -159,7 +160,7 @@
 .sh.buy .oi{top:16px;left:16px}
 .sh.buy .od{--oh:52px;padding-bottom:8px;background:#0d0718b8}
 .sh.buy .odds>.pic{transition:opacity .16s}
-.sh.buy .stg>.n{bottom:9%;font-size:42px}
+.sh.buy .stg>.n{bottom:9%;font-size:42px}.sh.buy .stg.pks>.n{right:auto;left:11%}.sh.buy .stg.pks>.n.cn{left:auto;right:8%;font-size:clamp(22px,7.4vw,30px)}
 .dusk .ka2 .key{--kh:54px;width:100%}.dusk .ka2 .key.d{font-size:20px}
 
 /* the Shop's loops run only while it's on screen */
