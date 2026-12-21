@@ -60,8 +60,9 @@ void main() {
   gl_FragColor = vec4(c * uDim, 0.0);
 }` });
 
-let KIT = null;
-function kit() {                       // what every case shares: made once for each time the screen opens
+let KIT = null, users = 0;
+export const holdKit = () => { users++; };   // (each stage that makes cases, as it opens: the clearances screen, and the one on Home)
+function kit() {                       // what every case shares: made once, for whoever has cases open
   if (KIT) return KIT;
   const a = metal(3), b = metal(8);
   const steel = (c, o) => new MeshStandardMaterial(Object.assign({ color: new Color(c), metalness: 0.82, roughness: 0.8, map: a.map, roughnessMap: a.rough, bumpMap: a.rough, bumpScale: 0.35, envMapIntensity: 1 }, o));
@@ -73,7 +74,7 @@ function kit() {                       // what every case shares: made once for 
     trash: [a, b],
   };
 }
-export function dropKit() { if (!KIT) return; for (const t of KIT.trash) { t.map.dispose(); t.rough.dispose(); } for (const m of Object.values(KIT)) if (m.dispose) m.dispose(); KIT = null; }
+export function dropKit() { users = Math.max(0, users - 1); if (!KIT || users) return; for (const t of KIT.trash) { t.map.dispose(); t.rough.dispose(); } for (const m of Object.values(KIT)) if (m.dispose) m.dispose(); KIT = null; }
 
 function boxUV(geo, k = 0.012) {       // a flat-sided piece's picture laid on it at one size, whichever way each side faces
   const P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv; if (!U) return geo;
@@ -110,15 +111,19 @@ export function pedestal(K, r, h) {
 }
 
 // the whole case, its height set by the page's layout. o: {tall, tag, seed, dim: 0-1 how bright, pedestals: [{x, z, r, h}]}
+// The one on Home stands in the room instead of on a page (home.mjs): clear: you see the room through it, plinth: its plinth's height (a bigger
+// nameplate, nothing on it but the name), eye: [x, y, how far]: where it is seen from, pad: [left, top, right, bottom] round it in its picture
 export function makeCase(env, o) {
   const K = kit(), H = o.tall, S = new Scene(), g = new Group(), dim = o.dim == null ? 1 : o.dim, u = { sweep: { value: 0 }, pulseL: { value: 0 }, pulseR: { value: 0 } };
   S.environment = env; S.environmentIntensity = 0.95 * (0.55 + 0.45 * dim); S.add(g);
-  const mine = [], own = m => (mine.push(m), m), fl = PLINTH, up = H - ROOF, inH = up - fl;
+  const mine = [], own = m => (mine.push(m), m), PL = o.plinth || PLINTH, fl = PL, up = H - ROOF, inH = up - fl;
   // ---------- behind the glass ----------
+  if (!o.clear) {
   const bc = document.createElement('canvas'); bc.width = 240; bc.height = Math.round(240 * inH * 1.22 / (WIDE * 1.3)); lab(bc, o.seed || 1);
   const bt = own(tex(bc, true)), back = new Mesh(new PlaneGeometry(WIDE * 1.3, inH * 1.22), own(new MeshBasicMaterial({ map: bt, color: new Color().setScalar(0.7 + 0.3 * dim) }))); back.position.set(0, fl + inH / 2, -DEPTH - 2); g.add(back);
+  }
   const wash = new Mesh(new PlaneGeometry(WIDE * 1.1, inH), own(glowMat(CYAN, 0.16 * dim, 'a = max(0.0, 1.0 - length(vec2(p.x * 0.9, (1.0 - p.y) * 0.62))); a *= a;'))); wash.position.set(0, fl + inH / 2, -DEPTH - 1); g.add(wash);   // the roof's light on the back wall
-  const pane = new Mesh(new PlaneGeometry(WIDE - 3, inH), own(new MeshBasicMaterial({ color: 0x02100f, transparent: true, opacity: 0.34, depthWrite: false }))); pane.position.set(0, fl + inH / 2, -DEPTH - 1.5); g.add(pane);   // the back's own glass: what is through it a little dimmer
+  const pane = new Mesh(new PlaneGeometry(WIDE - 3, inH), own(new MeshBasicMaterial({ color: o.clear ? 0x020a18 : 0x02100f, transparent: true, opacity: o.clear ? 0.62 : 0.34, depthWrite: false }))); pane.position.set(0, fl + inH / 2, -DEPTH - 1.5); g.add(pane);   // the back's own glass: what is through it a little dimmer
   if (o.tag) { const t = own(tag(o.tag)), m = new Mesh(new PlaneGeometry(36, 36), own(new MeshBasicMaterial({ map: t, transparent: true, opacity: 0.3, depthWrite: false }))); m.position.set(o.tagAt ? o.tagAt[0] : 17, fl + inH * (o.tagAt ? o.tagAt[1] : 0.74), -DEPTH - 0.6); m.renderOrder = 1; g.add(m); }
   const catchS = new Mesh(new PlaneGeometry(WIDE, inH), own(new ShadowMaterial({ color: 0x000808, opacity: 0.34, depthWrite: false }))); catchS.position.set(0, fl + inH / 2, -DEPTH - 0.4); catchS.receiveShadow = true; catchS.renderOrder = 2; g.add(catchS);
   // ---------- floor and roof ----------
@@ -142,16 +147,21 @@ export function makeCase(env, o) {
     const ridge = new Mesh(new PlaneGeometry(DEPTH, 1.4), own(new MeshBasicMaterial({ color: rgb(CYAN, 0.3 * dim), transparent: true, opacity: 0.5, side: DoubleSide, depthWrite: false }))); ridge.rotation.y = w.rotation.y; ridge.position.set(s * 48.4, fl + 0.7, -DEPTH / 2); g.add(ridge);
     return { s, hit };
   });
-  const front = new Mesh(new PlaneGeometry(94, tallG), own(sheetMat(u.sweep))); front.position.set(0, mid, 0); front.renderOrder = 8; g.add(front);
+  if (o.eye) {                          // seen from over its top: the glass lid, and the edges that run back along it
+    const lid = new Mesh(new PlaneGeometry(WIDE - 3, DEPTH), own(new ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: UVV, fragmentShader: `varying vec2 vUv; void main() { float s = vUv.x + vUv.y * 0.5, a = 0.20 + 0.34 * smoothstep(0.30, 0.34, s) * (1.0 - smoothstep(0.62, 0.66, s)) + 0.16 * smoothstep(0.72, 0.74, s) * (1.0 - smoothstep(0.80, 0.82, s)); gl_FragColor = vec4(vec3(0.10, 0.42, 0.52) * a, a * 0.55); }` })));
+    lid.rotation.x = -Math.PI / 2; lid.position.set(0, H - 1.6, -DEPTH / 2); lid.renderOrder = 7; g.add(lid);
+    for (const x of [-48.2, 48.2]) { const e = new Mesh(new PlaneGeometry(2.4, DEPTH), own(new MeshBasicMaterial({ color: rgb(CYAN, 0.55 * dim), transparent: true, opacity: 0.8, depthWrite: false }))); e.rotation.x = -Math.PI / 2; e.position.set(x, H - 1.2, -DEPTH / 2); e.renderOrder = 7; g.add(e); }
+  }
+  const front = new Mesh(new PlaneGeometry(94, tallG), own(sheetMat(u.sweep))); front.position.set(0, mid, 0); if (o.clear) front.material.uniforms.uDim.value = 2.6; front.renderOrder = 8; g.add(front);
   // ---------- the steel ----------
-  const body = rbox(98, PLINTH, 12, 1.2, K.dark); body.position.set(0, PLINTH / 2, -5.2); g.add(body);
-  const lip = rbox(82, 2.3, 4, 0.7, K.gun); lip.position.set(0, PLINTH - 1.1, 0.2); const foot = rbox(82, 3, 4, 0.8, K.gun); foot.position.set(0, 1.5, 0.2); g.add(lip, foot);
-  const plate = rbox(81, PLINTH - 5.4, 1.4, 0.4, K.plate); plate.position.set(0, (PLINTH + 0.8) / 2, 0.7); g.add(plate);
-  for (let i = 0; i < 3; i++) { const s = plateShape([[0, 0], [2.6, 0], [5.6, 5.8], [3, 5.8]], 0.2, 0.08, K.slash); s.position.set(26.2 + i * 4.1, (PLINTH + 0.8) / 2 - 2.9, 1.5); g.add(s); }
+  const body = rbox(98, PL, 12, 1.2, K.dark); body.position.set(0, PL / 2, -5.2); g.add(body);
+  const lip = rbox(82, 2.3, 4, 0.7, K.gun); lip.position.set(0, PL - 1.1, 0.2); const foot = rbox(82, 3, 4, 0.8, K.gun); foot.position.set(0, 1.5, 0.2); g.add(lip, foot);
+  const plate = rbox(81, PL - 5.4, 1.4, 0.4, K.plate); plate.position.set(0, (PL + 0.8) / 2, 0.7); g.add(plate);
+  if (!o.clear) for (let i = 0; i < 3; i++) { const s = plateShape([[0, 0], [2.6, 0], [5.6, 5.8], [3, 5.8]], 0.2, 0.08, K.slash); s.position.set(26.2 + i * 4.1, (PL + 0.8) / 2 - 2.9, 1.5); g.add(s); }
   for (const s of [-1, 1]) {
-    const end = plateShape([[0, 0.4], [2.6, -1.4], [9, -1.4], [9, PLINTH - 3], [6.6, PLINTH + 1.4], [0, PLINTH + 1.4]].map(p => [s * (-51 + p[0]) * -1, p[1]]), 5, 0.55, K.gun); end.position.z = -2.6; g.add(end);   // the plinth's corner
+    const end = plateShape([[0, 0.4], [2.6, -1.4], [9, -1.4], [9, PL - 3], [6.6, PL + 1.4], [0, PL + 1.4]].map(p => [s * (-51 + p[0]) * -1, p[1]]), 5, 0.55, K.gun); end.position.z = -2.6; g.add(end);   // the plinth's corner
     const top = plateShape([[0, 0], [0, -8.6], [4.2, -8.6], [5.4, -5.6], [8.8, -4.6], [9.8, 0], [2.4, 0]].map((p, i) => [s * (51 - p[0] - (i === 0 ? 1.8 : 0)), H + 1 + p[1]]), 4.4, 0.5, K.gun); top.position.z = -2.2; g.add(top);   // the roof's
-    g.add(bolt(K, s * 46.6, 4.6, 3.2), bolt(K, s * 46.6, PLINTH - 4.2, 3.2), bolt(K, s * 48, H - 3, 2.9, 1.05));
+    g.add(bolt(K, s * 46.6, 4.6, 3.2), bolt(K, s * 46.6, PL - 4.2, 3.2), bolt(K, s * 48, H - 3, 2.9, 1.05));
     const far = rbox(4.6, 4.6, 3, 0.8, K.dark); far.position.set(s * 47, H - 6, -DEPTH + 1); g.add(far);
   }
   // ---------- its pedestals ----------
@@ -164,7 +174,7 @@ export function makeCase(env, o) {
   const P = { key, cy, mg, hemi };
   return {
     scene: S, group: g, peds, lights: P, tall: H, floor: fl, roof: up, uniforms: u,
-    camera: makeCamera(H),
+    camera: makeCamera(H, o.eye, o.pad),
     sweep(v) { u.sweep.value = v; },
     // something struck a side wall (s: -1 left, 1 right) at height y and depth z, age seconds ago, this hard (0-1)
     struck(s, y, z, age, k) { const w = walls[s > 0 ? 1 : 0], on = age >= 0 && age < 1.2; w.hit.value.set((s > 0 ? 1 : -1) * (z + DEPTH / 2), y - (fl + inH / 2), on ? age : 9, on ? k : 0); (s > 0 ? u.pulseR : u.pulseL).value = on ? k * Math.exp(-age * 7) : 0; },
@@ -173,10 +183,11 @@ export function makeCase(env, o) {
 }
 
 // straight on, its front filling its picture exactly (with PAD round it): an eye a little above the middle, its view slid so the front stays square
-function makeCamera(H) {
-  const c = new Camera(), ex = 0, ey = H * 0.54, n = EYE * 0.5, f = EYE + DEPTH + 60, k = n / EYE;
+// (or the eye of the room it stands in: eye, pad, as makeCase has them)
+function makeCamera(H, eye, pad) {
+  const [ex, ey, far] = eye || [0, H * 0.54, EYE], [pl, pt, pr, pb] = pad || [PAD, PAD, PAD, PAD], c = new Camera(), n = far * 0.5, f = far + DEPTH + 60, k = n / far;
   c.matrixAutoUpdate = false; c.matrixWorldAutoUpdate = false;
-  c.matrixWorld.makeTranslation(ex, ey, EYE); c.matrixWorldInverse.copy(c.matrixWorld).invert();
-  c.projectionMatrix.makePerspective((-WIDE / 2 - PAD - ex) * k, (WIDE / 2 + PAD - ex) * k, (H + PAD - ey) * k, (-PAD - ey) * k, n, f); c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
+  c.matrixWorld.makeTranslation(ex, ey, far); c.matrixWorldInverse.copy(c.matrixWorld).invert();
+  c.projectionMatrix.makePerspective((-WIDE / 2 - pl - ex) * k, (WIDE / 2 + pr - ex) * k, (H + pt - ey) * k, (-pb - ey) * k, n, f); c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
   return c;
 }

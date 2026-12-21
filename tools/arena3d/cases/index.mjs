@@ -15,14 +15,14 @@ import { WebGLRenderer, WebGLRenderTarget, HalfFloatType, LinearFilter, NeutralT
   ShaderMaterial, PlaneGeometry, OrthographicCamera, CustomBlending, AddEquation, OneFactor, OneMinusSrcAlphaFactor, Vector2 } from 'three';
 import { picsStay } from '../lost.mjs';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { makeCase, dropKit, WIDE, PAD, GLASS } from './case.mjs';
+import { makeCase, holdKit, dropKit, WIDE, PAD, GLASS } from './case.mjs';
 import { makePipette } from './pipette.mjs';
 import { makeCatch } from './catch.mjs';
 import { makeMystery } from './mystery.mjs';
 import { lab } from './paint.mjs';
 
 export const EXHIBITS = { catch: makeCatch, mystery: makeMystery };
-const EMPTY = { one: [{ x: 0, z: -26, r: 26, h: 6.6 }], two: [{ x: -22, z: -26, r: 18.5, h: 6 }, { x: 22, z: -26, r: 17, h: 6 }] };   // an empty case's pedestals
+export const EMPTY = { one: [{ x: 0, z: -26, r: 26, h: 6.6 }], two: [{ x: -22, z: -26, r: 18.5, h: 6 }, { x: 22, z: -26, r: 17, h: 6 }] };   // an empty case's pedestals
 
 // Soft shadows, compared here in the shader: WebKit can take the graphics card's own comparing (three's usual soft shadows) to say that
 // everything is in shadow, and the rubber went dull on an iPhone. Nine soft-edged looks at the map, in three's plain shadows' place (the
@@ -32,7 +32,7 @@ if (!PLAIN.test(ShaderChunk.shadowmap_pars_fragment)) throw new Error('three has
 ShaderChunk.shadowmap_pars_fragment = ShaderChunk.shadowmap_pars_fragment.replace(PLAIN, `vec2 lfP = shadowCoord.xy * shadowMapSize - 0.5, lfB = floor( lfP ), lfF = lfP - lfB; vec4 lfX = vec4( 1.0 - lfF.x, 1.0, 1.0, lfF.x ), lfY = vec4( 1.0 - lfF.y, 1.0, 1.0, lfF.y ); shadow = 0.0;
 				for ( int j = 0; j < 4; j ++ ) for ( int i = 0; i < 4; i ++ ) shadow += lfX[ i ] * lfY[ j ] * step( shadowCoord.z, texture2D( shadowMap, ( lfB + vec2( float( i ), float( j ) ) - 0.5 ) / shadowMapSize ).r ) / 9.0;`);
 
-function surroundings(R) {             // what the steel, glass and rubber reflect: a dark lab, a big soft lamp up in front, the cyan tube, a strip of magenta
+export function surroundings(R) {             // what the steel, glass and rubber reflect: a dark lab, a big soft lamp up in front, the cyan tube, a strip of magenta
   const s = new Scene(), box = (c, k, x, y, z, w, h, d) => { const m = new Mesh(new BoxGeometry(w, h, d), new MeshBasicMaterial({ color: new Color(c).multiplyScalar(k) })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
   s.add(new Mesh(new SphereGeometry(40, 16, 12), new MeshBasicMaterial({ color: new Color(0x1b2729), side: BackSide })));
   box(0xfff6ee, 26, -14, 17, 19, 9, 5.5, 0.2); box(0xe8f2ff, 5, 19, 9, 18, 3, 13, 0.2); box(0x7ffcf0, 8, 0, 21, -4, 20, 1.8, 0.2); box(0xdfeaf0, 1.7, 0, 24, 8, 34, 16, 0.2); box(0xff2aa6, 4.5, 21, -7, 4, 1.6, 12, 0.2); box(0xff2aa6, 2.4, -20, -9, 2, 1.4, 9, 0.2); box(0x9aa4ac, 1.5, 0, 2, 27, 36, 12, 0.2); box(0x18282c, 1, 0, -20, 0, 30, 0.4, 30);
@@ -44,7 +44,7 @@ export function casesStage({ rubber, b64 }) {
     const R = new WebGLRenderer({ canvas: o.canvas, alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, powerPreference: 'high-performance' });
     R.setPixelRatio(1); R.outputColorSpace = SRGBColorSpace; R.toneMapping = NeutralToneMapping; R.toneMappingExposure = 1.08; R.setClearColor(0, 0); R.autoClear = false;
     R.shadowMap.enabled = true; R.shadowMap.type = BasicShadowMap;   // (its own soft kind, above)
-    let dead = false, rt = null, L = null, K = 1, frames = 0, calls = 0; const env = surroundings(R), pip = makePipette(o.liquid);
+    holdKit(); let dead = false, rt = null, L = null, K = 1, frames = 0, calls = 0; const env = surroundings(R), pip = makePipette(o.liquid);
     const skin = Object.assign(rubber(), { emissiveIntensity: 0.07, clearcoatRoughness: 0.09, roughness: 0.4, envMapIntensity: 1 }), gltf = await picsStay(new GLTFLoader()).parseAsync(b64(o.models.bomb), '');
     const units = o.cases.map((c, i) => ({ c, i, t: 0, box: null, stage: null, ex: null, on: false, drawn: 0 }));
     // a case's picture is drawn off to one side, smooth-edged, then laid on the page's canvas, toned as the battle's models are (their

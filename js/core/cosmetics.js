@@ -45,7 +45,7 @@
   const DRESS = {
     'floor:lab-tile': ['Classic lab tiles.', 'common'],
     'floor:concrete-pad': ['Poured concrete.', 'common'],
-    'floor:quantum-graffiti': ['Sprayed concrete.', 'legendary'],
+    'floor:quantum-graffiti': ['Dark violet.', 'legendary'],
     'markings:lab-hazard': ['Hazard stripes, dashed middle.', 'common'],
     'markings:clean': ['Plain lines.', 'common'],
     'markings:disco-lines': ['Pink stripes, neon middle.', 'epic'],

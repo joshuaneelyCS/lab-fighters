@@ -77,7 +77,7 @@
       tex: {gen: 'concrete', rep: 100, base: '#d3d0c9', tint: '#c9c6bf', joint: '#aeaba4', seam: '#98958e', grain: 0.07}},
     // set: the parts that go on with it in My Lab (js/core/mylab.js): this floor is a whole arena, and each part can be changed after
     'quantum-graffiti': {name: 'Quantum Graffiti', theme: 'graffiti', rough: 0.8, metal: 0.02, gloss: 0.4, set: {setting: 'yard', markings: 'spray-tape', railing: 'pipe-rail', lights: 'spray'},
-      tex: {gen: 'concrete', rep: 100, base: '#50515b', tint: '#494a54', joint: '#3b3c45', seam: '#33343c', grain: 0.07}}
+      tex: {gen: 'concrete', rep: 100, base: '#362f3f', tint: '#322b3b', joint: '#2a2432', seam: '#251f2c', grain: 0.07}}
   };
   // A painted floor is one picture of the whole playfield (its far end at the top), not a pattern that repeats: the entry has a
   // layout, {id, src (the script that holds the picture, fetched when the floor is put on) or img (the picture itself)}. Its tex is
@@ -145,7 +145,7 @@
   // (LIGHTS, below), so any wall goes with any lights
   // pipes: a spray-painted pipe along each side, held by steel clamps with a light in each, between corner posts; a low steel beam across each end
   // (r: how thick the pipe is, from its middle; sprays: the paint on it)
-  const SPRAY = ['#16cbe0', '#f52bb6', '#b4f011', '#7d2fd6'];   // the paint of the Quantum Graffiti floor (cyan, pink, lime, violet), after its picture
+  const SPRAY = ['#16cbe0', '#f52bb6', '#b4f011', '#7d2fd6'];   // the Quantum Graffiti arena's paint (cyan, pink, lime, violet), after the owner's first picture of its floor (plain dark violet since 2026-12-21)
   const RAILINGS = {
     'glass-rail': {name: 'Glass', theme: 'lab', style: 'glass', h: 30, post: '#3a424d', glass: '#58cdb6', glassA: 0.2, spacing: 110},
     'bar-rail': {name: 'Bars', theme: 'lab', style: 'bars', h: 26, post: '#343b46', glass: '#000000', glassA: 0, spacing: 110},

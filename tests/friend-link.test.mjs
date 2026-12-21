@@ -1,5 +1,5 @@
-// Add-me links that open the iPhone app (server/src/index.js, "Add-me links"; js/ui/social.js; js/app/native.js): the server says
-// which of its addresses are the app's (Apple's file) and shows a page for /add/CODE to whoever hasn't the app (on an iPhone, Open the
+// Add-me links that open the app (server/src/index.js, "Add-me links"; js/ui/social.js; js/app/native.js): the server says
+// which of its addresses are the app's (Apple's file, and Android's) and shows a page for /add/CODE to whoever hasn't the app (on a phone, Open the
 // app or Play in browser; anywhere else, straight to the website, which adds the friend); Share hands out that link; and a link that
 // opens the app (LF_LINKS, as js/app/native.js leaves it), even one that started it, adds the friend. Against a local server:
 //   npm run server:dev, then node tests/friend-link.test.mjs [ws url]   (PLAYWRIGHT_CORE / CHROME_SHELL as in the other tests)
@@ -7,6 +7,7 @@ import { createRequire } from 'module';
 import { pathToFileURL, fileURLToPath } from 'url';
 import path from 'path';
 import os from 'os';
+import fs from 'fs';
 import { needServer } from './need-server.mjs';
 
 const require = createRequire(import.meta.url);
@@ -25,6 +26,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const browser = await chromium.launch({ executablePath: EXE, headless: true });
 const allErrors = [];
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+const ANDROID = 'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36';
 
 async function phone(name, links) {   // links: what the app was opened with (js/app/native.js puts them in LF_LINKS before the game starts)
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
@@ -54,7 +56,9 @@ try {
   check('/add/CODE is a page with the code, Open the app (badchemistry://) and Play in browser (?friend=)', /ABCD-2345/.test(pg) && pg.includes('href="badchemistry://add/ABCD2345"') && pg.includes(`href="${SITE}?friend=ABCD2345"`) && /Open the app/.test(pg) && /Play in browser/.test(pg));
   const bad = await (await fetch(HTTP + '/add/ABCD-2O45')).text();
   check('a code that can\'t be one gets no page', !/Open the app/.test(bad));
-  for (const [who, ua, stays] of [['an iPhone', IPHONE, true], ['a computer', undefined, false]]) {
+  const dal = await fetch(HTTP + '/.well-known/assetlinks.json'), dj = await dal.json().catch(() => null), app = JSON.parse(fs.readFileSync(path.join(here, '../tools/app/app.json'), 'utf8'));
+  check('Android\'s file says they are the Android app\'s, signed by the owner', dal.status === 200 && dj && dj[0].target.package_name === app.appId && dj[0].target.sha256_cert_fingerprints[0].replace(/:/g, '').toLowerCase() === app.androidCert, dj);
+  for (const [who, ua, stays] of [['an iPhone', IPHONE, true], ['an Android phone', ANDROID, true], ['a computer', undefined, false]]) {
     const ctx = await browser.newContext(ua ? { userAgent: ua } : {});
     await ctx.route(SITE + '**', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>the website</p>' }));
     const p = await ctx.newPage(); await p.goto(HTTP + '/add/ABCD2345'); await sleep(500);

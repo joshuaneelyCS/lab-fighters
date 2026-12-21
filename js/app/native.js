@@ -1,8 +1,8 @@
-// The iPhone app's side of the game (loaded only in the app: tools/app/build-web.mjs puts it in the app's bundle).
+// The iPhone and Android apps' side of the game (loaded only in the apps: tools/app/build-web.mjs puts it in their bundle).
 // - haptics: the game's buzz() calls navigator.vibrate, which iOS doesn't have; here it taps the Taptic Engine. Its rumble()
 //   (the FIGHT button) calls LF_RUMBLE instead: a short continuous hum of the Taptic Engine, lasting as long as it asks
 // - updates: the app carries a copy of the game, and on launch and on coming back to it asks the app's own updater
-//   (ios/App/App/WebUpdatePlugin.swift) for a newer one published from main. The updater fetches it only from the one
+//   (ios/App/App/WebUpdatePlugin.swift; on Android WebUpdatePlugin.java) for a newer one published from main. The updater fetches it only from the one
 //   address built into the app, only if it is signed with the owner's key and made for this build's native code, and
 //   checks every byte before switching. A newer copy is downloaded while you play, and never switched to in front of you
 //   (switching reloads the game: just after opening the app it loaded twice, and later it looked like a crash). It goes in
@@ -14,11 +14,13 @@
 //   build was made, days or weeks old, and played that the whole first time (a friend's first evening, 2026-12-19: bugs long
 //   fixed, and cooldowns that weren't the other phone's). So the first time, before there is anything of yours to lose, the
 //   loading screen waits for today's game (FIRST at most) and goes straight into it
+// - Android alone: its Back button, and a newer build of the app itself, which TestFlight would bring to an iPhone
 (() => {
   const C = window.Capacitor, A = window.LF_APP || {};
   if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
   document.documentElement.classList.add('native-app');
   const native0 = n => (C.PluginHeaders || []).some(h => h && h.name === n);   // the plugins the app was built with
+  const android = C.getPlatform && C.getPlatform() === 'android';
   const plug = n => { try { return (C.Plugins && C.Plugins[n]) || (native0(n) && C.registerPlugin ? C.registerPlugin(n) : null); } catch (err) { return null; } };
   const Haptics = plug('Haptics'), Update = plug('WebUpdate'), App = plug('App');
   const log = (...a) => { try { console.log('[app]', ...a); } catch (err) {} };
@@ -37,6 +39,18 @@
   // handed to the game (js/ui/social.js) as they come; one that opened the app waits in LF_LINKS until the game is up to take it
   window.LF_LINKS = window.LF_LINKS || [];
   if (App) App.addListener('appUrlOpen', e => { const u = e && e.url; if (!u) return; window.LF_LINKS.push(String(u)); window.dispatchEvent(new CustomEvent('lf-link')); });
+
+  // ---------- Android's Back (its button, or a swipe in from the side) ----------
+  // it closes what is on top (whatever shows a Close or a Back of its own), then goes Home, then puts the app away. Never out of a match
+  if (App && android) App.addListener('backButton', () => {
+    const seen = b => { const r = b.getBoundingClientRect(), e = r.width && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && b.contains(e); };
+    const x = [...document.querySelectorAll('button[aria-label^="Close"],button[aria-label^="Back"]')].filter(seen).pop();
+    if (x) return x.click();
+    if (document.querySelector('body > .sh:not(.out)') || document.body.classList.contains('st-on')) return void window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));   // (a question without an x: no)
+    if (!onMenu()) return;
+    const at = window.LF && LF.scr, home = document.querySelector('.nv[data-go="home"]');
+    if (at && at !== 'home' && home && seen(home)) home.click(); else if (at === 'home') App.minimizeApp().catch(() => {});
+  });
 
   // ---------- haptics ----------
   if (Haptics) {
@@ -111,11 +125,30 @@
     Update.ready().catch(() => {});
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => started.then(sayStarted)); else started.then(sayStarted);
+  // Android: a newer build of the app (.github/workflows/android-app.yml), asked about once for each one, on Home. If the game has moved on
+  // to what only that build can run (old), no more updates come till it is in: then at every start. The button opens the phone's browser,
+  // which downloads it; Android puts it over this one, and the saved game stays
+  const canAsk = (C.PluginHeaders || []).some(h => h && h.name === 'WebUpdate' && (h.methods || []).some(m => m.name === 'newer'));
+  let old = false, asked = 0;
+  async function newer() {
+    if (!canAsk || asked) return;
+    const r = await Update.newer().catch(() => null), k = 'lf.app.asked';
+    if (!r || !(r.newest > r.build) || asked || !old && localStorage.getItem(k) === String(r.newest)) return;
+    asked = r.newest;
+    const calm = () => onMenu() && window.LF.scr === 'home' && !document.querySelector('#boot:not(.out)') && !(window.LFIntro && LFIntro.on) && LFProgress.tutorialDone() && !document.querySelector('body > .sh') && !document.body.classList.contains('st-on') && !document.hidden;
+    const t = setInterval(() => {
+      if (!calm()) return;
+      clearInterval(t); localStorage.setItem(k, String(asked));
+      const s = LFUI.sheet('<h2>New app version</h2><div class="ka2 one"><button class="key g" type="button" data-v="get">Update</button></div>', {mid: true, cls: 'shsh dusk'});
+      s.el.querySelector('[data-v="get"]').addEventListener('click', () => { s.close(); Update.install().catch(() => toast('No browser to download it with')); });
+    }, 1500);
+  }
   async function check(why) {
     if (!Update || checking || switching || ready) return;
     checking = true; lastCheck = Date.now();
     try {
       const r = await Update.check({current: Number(A.time) || 0});
+      if (r.status === 'incompatible') { old = r.runtime > A.runtime; asked = 0; newer(); }
       if (r.status !== 'ready') return log('update:', r.status, r.version || '', r.error || '');
       ready = r.version;
       log('downloaded', ready, why, ': it goes in at the next start, or when you come back after a while');
@@ -135,7 +168,7 @@
       let done = null; try { done = sessionStorage.getItem('lf.app.updated'); sessionStorage.removeItem('lf.app.updated'); } catch (err) {}
       if (done) (window.LFIntro ? LFIntro.done : Promise.resolve()).then(() => setTimeout(() => toast('Updated to the latest version'), 900));
     }
-    setTimeout(() => check('launch'), 600);
-    if (App) App.addListener('appStateChange', s => { if (s.isActive && Date.now() - lastCheck > CHECK_EVERY) check('resume'); });
+    setTimeout(() => { check('launch'); newer(); }, 600);
+    if (App) App.addListener('appStateChange', s => { if (s.isActive && Date.now() - lastCheck > CHECK_EVERY) { check('resume'); newer(); } });
   }
 })();
