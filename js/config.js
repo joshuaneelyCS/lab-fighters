@@ -253,24 +253,24 @@ window.LF_CONFIG = (() => {
   const daily = {gifts: [{coins: 40}, {bundle: 'small'}, {coins: 60}, {bundle: 'elements'}, {coins: 80}, {bundle: 'big'}, {coins: 120}, {case: 'small'}, {case: 'advanced'}]};
 
   // ---------- the clearances screen: js/ui/exhibits.js ----------
-  // Your Chemical X in one long pipette, every reward of the research road (milestones) beside it at the mark it takes, past a glass case
-  // for each clearance to come. cases: from the bottom of the screen up, in the order of their clearances (lab: which one; its name, its
-  // cards and what it takes are in labs).
-  // exhibit: what plays in it, by its name in EXHIBITS (tools/arena3d/cases/index.mjs, which says how to make one); without one it stands
-  // empty, with one pedestal turning or two. tag: what's sprayed on its back wall (TAGS in tools/arena3d/cases/paint.mjs), tagAt: where, if not in its usual place [across, up].
+  // A low glass tank for each clearance to come, and one glass pipe of Chemical X winding from tank to tank, past every reward of the research
+  // road (milestones). cases: from the bottom of the screen up, in the order of their clearances (lab: which one; its name, what it gives and
+  // what it takes are in labs; its cards and robot colours stand on pedestals in its tank).
+  // exhibit: what plays in it, by its name in EXHIBITS (tools/arena3d/cases/index.mjs, which says how to make one). tag: what's sprayed on its
+  // back wall (TAGS in tools/arena3d/cases/paint.mjs), tagAt: where, if not in its usual place [across, up].
   // home: what plays in the case on Home that says your clearance (js/ui/homecase.js): the same for every clearance for now.
   const exhibits = {
     home: 'catch',
     cases: [
-      {id: 'chain', lab: 2, exhibit: 'catch', tag: 'skull', tagAt: [17, 0.6]},
-      {id: 'ricochet', lab: 3, pedestals: 'two', tag: 'anarchy'},
-      {id: 'voltage', lab: 4, pedestals: 'one', tag: 'bolt'},
-      {id: 'quantum', lab: 5, pedestals: 'two', tag: 'skull'},
-      {id: 'volatile', lab: 6, pedestals: 'one', tag: 'trefoil'},
-      {id: 'critical', lab: 7, pedestals: 'two', tag: 'anarchy'},
-      {id: 'meltdown', lab: 8, pedestals: 'one', tag: 'bolt'},
-      {id: 'singularity', lab: 9, pedestals: 'two', tag: 'eye'},
-      {id: 'x', lab: 10, exhibit: 'mystery', tag: 'x', tagAt: [30, 0.8]}
+      {id: 'chain', lab: 2, exhibit: 'catch', tag: 'skull'},
+      {id: 'ricochet', lab: 3, tag: 'anarchy'},
+      {id: 'voltage', lab: 4, tag: 'bolt'},
+      {id: 'quantum', lab: 5, tag: 'skull'},
+      {id: 'volatile', lab: 6, tag: 'trefoil'},
+      {id: 'critical', lab: 7, tag: 'anarchy'},
+      {id: 'meltdown', lab: 8, tag: 'bolt'},
+      {id: 'singularity', lab: 9, tag: 'eye'},
+      {id: 'x', lab: 10, exhibit: 'mystery', tag: 'x'}
     ]
   };
 

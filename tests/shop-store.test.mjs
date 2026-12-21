@@ -168,7 +168,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   const t = await open({ query: '?dev=1' });
   await toShop(t.page);
   const lab = await E(t.page, () => [...document.querySelectorAll('#shopS .pk-buy')].map(b => b.textContent.trim()));
-  check('dev tools: bundles and bucks packs show the config prices', lab.join() === '$4.99,$3.99,$0.99,$2.99,$4.99,$9.99,$19.99,$49.99', lab);
+  check('dev tools: bundles and bucks packs show the config prices', lab.join() === '$3.99,$4.99,$0.99,$2.99,$4.99,$9.99,$19.99,$49.99', lab);
   await t.page.click('[data-pack="pack-advanced3"]');
   await t.page.waitForSelector('.sh [data-v="1"]');
   const sh = await sheetOf(t.page);
@@ -190,7 +190,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   const t = await open({ store: { products: PRODUCTS } });
   await toShop(t.page);
   const lab = await E(t.page, () => [...document.querySelectorAll('#shopS .pk-buy')].map(b => b.textContent.trim()));
-  check('app: prices come from the App Store, in the player\'s currency; packs it doesn\'t sell yet say Soon', lab.join() === '5,49 €,4,49 €' + ',Soon'.repeat(6), lab);
+  check('app: prices come from the App Store, in the player\'s currency; packs it doesn\'t sell yet say Soon', lab.join() === '4,49 €,5,49 €' + ',Soon'.repeat(6), lab);
   const calls = await E(t.page, () => __store.calls.map(c => c[0]));
   check('app: at start it asks for prices and for unfinished purchases', calls.includes('products') && calls.includes('pending'), calls);
   await t.page.click('[data-pack="pack-advanced2"]');

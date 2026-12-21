@@ -694,7 +694,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/looks.css?v=1">
 <link rel="stylesheet" href="css/pass.css?v=3">
 <link rel="stylesheet" href="css/badpass.css?v=12">
-<link rel="stylesheet" href="css/exhibits.css?v=5">
+<link rel="stylesheet" href="css/exhibits.css?v=6">
 <link rel="stylesheet" href="css/assistant.css?v=2">
 <link rel="stylesheet" href="css/news.css?v=1">
 <link rel="stylesheet" href="css/homekeys.css?v=2">
@@ -1608,7 +1608,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=57"></script>
+<script src="js/config.js?v=58"></script>
 <script src="js/balance.js?v=22"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
@@ -1665,10 +1665,10 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/badpass.js?v=18"></script>
 <script src="js/ui/pass.js?v=17"></script>
 <script src="js/ui/ranktube.js?v=14"></script>
-<script src="js/ui/homecase.js?v=1"></script>
+<script src="js/ui/homecase.js?v=2"></script>
 <script src="js/ui/pour.js?v=10"></script>
 <script src="js/ui/passfill.js?v=1"></script>
-<script src="js/ui/exhibits.js?v=9"></script>
+<script src="js/ui/exhibits.js?v=10"></script>
 <script src="js/ui/gift.js?v=5"></script>
 <script src="js/ui/tube.js?v=8"></script>
 <script src="js/ui/launch.js?v=11"></script>
@@ -10957,7 +10957,7 @@ function modFloor() {              // the playfield's floor as the modular arena
 const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'graze', 'climb', 'feed', 'chew', 'gnaw', 'held', 'fly']);   // the crawler states it is seen in (a model in each)
 let engine = null;
 function engine3d() {              // the 3D engine and its models (window.LFArena3D, LFArenaModels): fetched once, for whoever asks first (the arena, the progression cases); asked again if it couldn't be
-  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=58'), loadJs('js/arena-models.js?v=13')]).catch(e => { engine = null; throw e; }));
+  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=59'), loadJs('js/arena-models.js?v=13')]).catch(e => { engine = null; throw e; }));
 }
 const MODELS3 = {spear: ['star'], wall: ['ridge'], crawler: ['egg', 'crawler'], hand: ['hand', 'arm', 'socket', 'cap'], ball: ['bomb'], laser: ['cannon'], mirror: ['mirror'], bear: ['bear'], battery: ['battery'], frog: ['frog', 'tongue'], well: ['well'],
   fungus: ['fungus'], tree: ['tree'], puffs: ['puff', 'pufftop', 'puffs']};   // each construct's 3D models: those you own are got ready first (the rest of them right after)

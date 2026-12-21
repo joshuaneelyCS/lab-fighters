@@ -36,8 +36,9 @@ void main() {
 }` });
 
 // a sheet of clean glass: nearly nothing, a few long slanted reflections, and now and then a light passing over it (uSweep 0-1 across)
-const sheetMat = u => new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uSweep: u, uDim: { value: 1 } }, vertexShader: UVV,
-  fragmentShader: `uniform float uSweep, uDim; varying vec2 vUv;
+// and where something hits it, it rings (uHit: x, y, how long ago, how hard)
+const sheetMat = (u, hit) => new ShaderMaterial({ transparent: true, premultipliedAlpha: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uSweep: u, uHit: hit, uDim: { value: 1 } }, vertexShader: UVV,
+  fragmentShader: `uniform float uSweep, uDim; uniform vec4 uHit; varying vec2 vUv; varying vec3 vP;
 float band(float x, float a, float b, float s) { return smoothstep(a - s, a + s, x) * (1.0 - smoothstep(b - s, b + s, x)); }
 void main() {
   float s = vUv.x + (vUv.y - 0.5) * 0.42;
@@ -45,11 +46,12 @@ void main() {
   a *= smoothstep(0.0, 0.5, vUv.y) * (1.0 - 0.4 * vUv.y);
   float w = mix(-0.5, 1.5, uSweep), on = step(0.001, uSweep) * step(uSweep, 0.999);
   float sw = (band(s, w, w + 0.14, 0.05) * 0.10 + band(s, w + 0.18, w + 0.21, 0.015) * 0.12) * on;
-  gl_FragColor = vec4(vec3(0.72, 1.0, 0.97) * (a + sw) * uDim, 0.0);
+  float age = uHit.z, r = distance(vP.xy, uHit.xy), ring = exp(-pow((r - 9.0 - age * 95.0) / (1.6 + age * 9.0), 2.0)) * exp(-age * 5.5) + 0.5 * exp(-pow((r - 6.0 - age * 58.0) / (1.4 + age * 7.0), 2.0)) * exp(-age * 7.0);
+  gl_FragColor = vec4(vec3(0.72, 1.0, 0.97) * (a + sw) * uDim + vec3(0.35, 0.85, 1.0) * ring * uHit.w * 0.13, 0.0);
 }` });
 
 // a side wall seen at a slant: it catches the roof's light at its top and the ring's at its foot, and rings where something hits it
-const wallMat = hit => new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending, uniforms: { uHit: hit, uTall: { value: 1 }, uDim: { value: 1 } }, vertexShader: UVV,
+const wallMat = hit => new ShaderMaterial({ transparent: true, premultipliedAlpha: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending, uniforms: { uHit: hit, uTall: { value: 1 }, uDim: { value: 1 } }, vertexShader: UVV,
   fragmentShader: `uniform vec4 uHit; uniform float uTall, uDim; varying vec2 vUv; varying vec3 vP;
 void main() {
   vec3 c = vec3(0.10, 0.50, 0.47) * (0.10 + 0.34 * pow(vUv.y, 3.0)) + vec3(0.55, 0.03, 0.34) * 0.16 * pow(1.0 - vUv.y, 4.0);
@@ -57,7 +59,7 @@ void main() {
   float age = uHit.z, r = distance(vP.xy, uHit.xy);          // a ring running out through the glass from where it was struck
   float ring = exp(-pow((r - 4.0 - age * 62.0) / (2.2 + age * 7.0), 2.0)) * exp(-age * 6.0) + exp(-r * r / 60.0) * exp(-age * 11.0);
   c += vec3(0.62, 1.0, 0.97) * ring * uHit.w * 1.5;
-  gl_FragColor = vec4(c * uDim, 0.0);
+  gl_FragColor = vec4(c * uDim * 0.55, 0.0);
 }` });
 
 let KIT = null, users = 0;
@@ -111,6 +113,7 @@ export function pedestal(K, r, h) {
 }
 
 // the whole case, its height set by the page's layout. o: {tall, tag, seed, dim: 0-1 how bright, pedestals: [{x, z, r, h}]}
+// low: how long its lamp is (lamp), how big its tag (tagSize), no marks on its nameplate (plain).
 // The one on Home stands in the room instead of on a page (home.mjs): clear: you see the room through it, plinth: its plinth's height (a bigger
 // nameplate, nothing on it but the name), eye: [x, y, how far]: where it is seen from, pad: [left, top, right, bottom] round it in its picture
 export function makeCase(env, o) {
@@ -124,17 +127,17 @@ export function makeCase(env, o) {
   }
   const wash = new Mesh(new PlaneGeometry(WIDE * 1.1, inH), own(glowMat(CYAN, 0.16 * dim, 'a = max(0.0, 1.0 - length(vec2(p.x * 0.9, (1.0 - p.y) * 0.62))); a *= a;'))); wash.position.set(0, fl + inH / 2, -DEPTH - 1); g.add(wash);   // the roof's light on the back wall
   const pane = new Mesh(new PlaneGeometry(WIDE - 3, inH), own(new MeshBasicMaterial({ color: o.clear ? 0x020a18 : 0x02100f, transparent: true, opacity: o.clear ? 0.62 : 0.34, depthWrite: false }))); pane.position.set(0, fl + inH / 2, -DEPTH - 1.5); g.add(pane);   // the back's own glass: what is through it a little dimmer
-  if (o.tag) { const t = own(tag(o.tag)), m = new Mesh(new PlaneGeometry(36, 36), own(new MeshBasicMaterial({ map: t, transparent: true, opacity: 0.3, depthWrite: false }))); m.position.set(o.tagAt ? o.tagAt[0] : 17, fl + inH * (o.tagAt ? o.tagAt[1] : 0.74), -DEPTH - 0.6); m.renderOrder = 1; g.add(m); }
+  if (o.tag) { const t = own(tag(o.tag)), m = new Mesh(new PlaneGeometry(o.tagSize || 36, o.tagSize || 36), own(new MeshBasicMaterial({ map: t, transparent: true, opacity: 0.3, depthWrite: false }))); m.position.set(o.tagAt ? o.tagAt[0] : 17, fl + inH * (o.tagAt ? o.tagAt[1] : 0.74), -DEPTH - 0.6); m.renderOrder = 1; g.add(m); }
   const catchS = new Mesh(new PlaneGeometry(WIDE, inH), own(new ShadowMaterial({ color: 0x000808, opacity: 0.34, depthWrite: false }))); catchS.position.set(0, fl + inH / 2, -DEPTH - 0.4); catchS.receiveShadow = true; catchS.renderOrder = 2; g.add(catchS);
   // ---------- floor and roof ----------
   const floor = new Mesh(new PlaneGeometry(WIDE, DEPTH + 2), own(new MeshStandardMaterial({ color: 0x23292e, metalness: 0.55, roughness: 0.5, map: K.gun.map, roughnessMap: K.gun.roughnessMap, envMapIntensity: 0.9 }))); floor.rotation.x = -Math.PI / 2; floor.position.set(0, fl, -DEPTH / 2); floor.receiveShadow = true; g.add(floor);
   const sheen = new Mesh(new PlaneGeometry(64, DEPTH * 0.7), own(glowMat(CYAN, 0.2 * dim, ROUND))); sheen.rotation.x = -Math.PI / 2; sheen.position.set(0, fl + 0.05, -DEPTH * 0.5); sheen.renderOrder = 1; g.add(sheen);
   const roof = new Mesh(new PlaneGeometry(WIDE, DEPTH + 2), own(new MeshBasicMaterial({ color: 0x0a1a1a, transparent: true, opacity: 0.8 }))); roof.rotation.x = Math.PI / 2; roof.position.set(0, up, -DEPTH / 2); g.add(roof);
-  const tubeY = up - 3.6, tubeZ = -DEPTH * 0.42, tube = new Group();   // the lamp under the roof
-  const glass = new Mesh(new CapsuleGeometry(1.25, 42, 8, 20), own(new MeshBasicMaterial({ color: rgb([0.5, 1, 0.94], 2.6 * (0.45 + 0.55 * dim)) }))); glass.rotation.z = Math.PI / 2;
-  const holder = rbox(52, 2.2, 5.4, 1, K.dark); holder.position.y = 2.1; tube.add(glass, holder);
-  for (const s of [-1, 1]) { const c = new Mesh(new CylinderGeometry(1.7, 1.7, 2.6, 24), K.gun); c.rotation.z = Math.PI / 2; c.position.x = s * 22.6; tube.add(c); }
-  const halo = new Mesh(new PlaneGeometry(74, 22), own(glowMat(CYAN, 0.62 * dim, LONG))); halo.position.z = 3; halo.renderOrder = 6; tube.add(halo); tube.position.set(0, tubeY, tubeZ); g.add(tube);
+  const tubeY = up - 3.6, tubeZ = -DEPTH * 0.42, tube = new Group(), lamp = o.lamp || 42;   // the lamp under the roof
+  const glass = new Mesh(new CapsuleGeometry(1.25, lamp, 8, 20), own(new MeshBasicMaterial({ color: rgb([0.5, 1, 0.94], 2.6 * (0.45 + 0.55 * dim)) }))); glass.rotation.z = Math.PI / 2;
+  const holder = rbox(lamp + 10, 2.2, 5.4, 1, K.dark); holder.position.y = 2.1; tube.add(glass, holder);
+  for (const s of [-1, 1]) { const c = new Mesh(new CylinderGeometry(1.7, 1.7, 2.6, 24), K.gun); c.rotation.z = Math.PI / 2; c.position.x = s * (lamp / 2 + 1.6); tube.add(c); }
+  const halo = new Mesh(new PlaneGeometry(lamp + 32, 22), own(glowMat(CYAN, 0.62 * dim, LONG))); halo.position.z = 3; halo.renderOrder = 6; tube.add(halo); tube.position.set(0, tubeY, tubeZ); g.add(tube);
   // ---------- the glass ----------
   const edges = [], bar = (w, h, x, y, z, rot, p, k) => { const m = own(edgeMat(p)); m.uniforms.uDim.value = k * (0.6 + 0.4 * dim); m.uniforms.uLong.value = h; m.uniforms.uSeed.value = edges.length + (o.seed || 1); const e = new Mesh(new PlaneGeometry(w, h), m); e.position.set(x, y, z); e.rotation.z = rot || 0; e.renderOrder = 5; g.add(e); edges.push(e); return e; };
   const mid = (fl + H - 3) / 2, tallG = H - 3 - fl;
@@ -152,12 +155,12 @@ export function makeCase(env, o) {
     lid.rotation.x = -Math.PI / 2; lid.position.set(0, H - 1.6, -DEPTH / 2); lid.renderOrder = 7; g.add(lid);
     for (const x of [-48.2, 48.2]) { const e = new Mesh(new PlaneGeometry(2.4, DEPTH), own(new MeshBasicMaterial({ color: rgb(CYAN, 0.55 * dim), transparent: true, opacity: 0.8, depthWrite: false }))); e.rotation.x = -Math.PI / 2; e.position.set(x, H - 1.2, -DEPTH / 2); e.renderOrder = 7; g.add(e); }
   }
-  const front = new Mesh(new PlaneGeometry(94, tallG), own(sheetMat(u.sweep))); front.position.set(0, mid, 0); if (o.clear) front.material.uniforms.uDim.value = 2.6; front.renderOrder = 8; g.add(front);
+  const hitF = { value: new Vector4(0, 0, 9, 0) }, front = new Mesh(new PlaneGeometry(94, tallG), own(sheetMat(u.sweep, hitF))); front.position.set(0, mid, 0); if (o.clear) front.material.uniforms.uDim.value = 2.6; front.renderOrder = 8; g.add(front);
   // ---------- the steel ----------
   const body = rbox(98, PL, 12, 1.2, K.dark); body.position.set(0, PL / 2, -5.2); g.add(body);
   const lip = rbox(82, 2.3, 4, 0.7, K.gun); lip.position.set(0, PL - 1.1, 0.2); const foot = rbox(82, 3, 4, 0.8, K.gun); foot.position.set(0, 1.5, 0.2); g.add(lip, foot);
   const plate = rbox(81, PL - 5.4, 1.4, 0.4, K.plate); plate.position.set(0, (PL + 0.8) / 2, 0.7); g.add(plate);
-  if (!o.clear) for (let i = 0; i < 3; i++) { const s = plateShape([[0, 0], [2.6, 0], [5.6, 5.8], [3, 5.8]], 0.2, 0.08, K.slash); s.position.set(26.2 + i * 4.1, (PL + 0.8) / 2 - 2.9, 1.5); g.add(s); }
+  if (!o.clear && !o.plain) for (let i = 0; i < 3; i++) { const s = plateShape([[0, 0], [2.6, 0], [5.6, 5.8], [3, 5.8]], 0.2, 0.08, K.slash); s.position.set(26.2 + i * 4.1, (PL + 0.8) / 2 - 2.9, 1.5); g.add(s); }
   for (const s of [-1, 1]) {
     const end = plateShape([[0, 0.4], [2.6, -1.4], [9, -1.4], [9, PL - 3], [6.6, PL + 1.4], [0, PL + 1.4]].map(p => [s * (-51 + p[0]) * -1, p[1]]), 5, 0.55, K.gun); end.position.z = -2.6; g.add(end);   // the plinth's corner
     const top = plateShape([[0, 0], [0, -8.6], [4.2, -8.6], [5.4, -5.6], [8.8, -4.6], [9.8, 0], [2.4, 0]].map((p, i) => [s * (51 - p[0] - (i === 0 ? 1.8 : 0)), H + 1 + p[1]]), 4.4, 0.5, K.gun); top.position.z = -2.2; g.add(top);   // the roof's
@@ -176,8 +179,8 @@ export function makeCase(env, o) {
     scene: S, group: g, peds, lights: P, tall: H, floor: fl, roof: up, uniforms: u,
     camera: makeCamera(H, o.eye, o.pad),
     sweep(v) { u.sweep.value = v; },
-    // something struck a side wall (s: -1 left, 1 right) at height y and depth z, age seconds ago, this hard (0-1)
-    struck(s, y, z, age, k) { const w = walls[s > 0 ? 1 : 0], on = age >= 0 && age < 1.2; w.hit.value.set((s > 0 ? 1 : -1) * (z + DEPTH / 2), y - (fl + inH / 2), on ? age : 9, on ? k : 0); (s > 0 ? u.pulseR : u.pulseL).value = on ? k * Math.exp(-age * 7) : 0; },
+    // something struck a side wall (s: -1 left, 1 right) at height y and depth z, age seconds ago, this hard (0-1); or the front (s: 0), z then being how far across
+    struck(s, y, z, age, k) { const on0 = age >= 0 && age < 1.2; if (!s) { hitF.value.set(z, y - mid, on0 ? age : 9, on0 ? k : 0); const p = on0 ? k * 0.7 * Math.exp(-age * 6) : 0; u.pulseL.value = p; u.pulseR.value = Math.max(u.pulseR.value, p); return; } const w = walls[s > 0 ? 1 : 0], on = age >= 0 && age < 1.2; w.hit.value.set((s > 0 ? 1 : -1) * (z + DEPTH / 2), y - (fl + inH / 2), on ? age : 9, on ? k : 0); (s > 0 ? u.pulseR : u.pulseL).value = on ? k * Math.exp(-age * 7) : 0; },
     drop() { for (const m of mine) m.dispose(); g.traverse(q => { if (q.geometry) q.geometry.dispose(); }); if (key.shadow && key.shadow.map) key.shadow.map.dispose(); }
   };
 }

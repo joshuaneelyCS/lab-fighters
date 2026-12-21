@@ -8,7 +8,7 @@
 //   Tests draw WebGL in software, far too slowly for it: they have it only with ?case=1 in the address.
 LFUI.add('homecase', (() => {
   const U = LFUI, POSSIBLE = !navigator.webdriver || /[?&]case\b/.test(location.search);
-  const FLIES = [0.75, 2.75];                                     // the part of the loop that is drawn at full speed (the throw and the catch)
+  const FLIES = [0.75, 5.0];                                      // the part of the loop that is drawn at full speed (from the throw to the catch)
   let el = null, cv, name, btn, st = null, making = null, tries = 0, raf = 0, last = 0, t = 0, odd = false, frames = 0, said = 0, unit = 1;
   let here = false, gone = true, going = false, anim = null, box = null; const timers = new Set();
   const reduce = () => U.reduce(), after = (ms, f) => { const i = setTimeout(() => { timers.delete(i); f(); }, ms); timers.add(i); }, stop = () => { timers.forEach(clearTimeout); timers.clear(); if (anim) { anim.onfinish = null; anim.cancel(); anim = null; } };
@@ -21,7 +21,7 @@ LFUI.add('homecase', (() => {
       await Promise.all([U.H.engine3d(), window.LFCaseHand ? 0 : U.H.load('js/case-hand.js?v=1')]); if (making !== me) return false;
       const b = spot(); if (!b) return false;
       const g = LFGL.take('homecase', {alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, powerPreference: 'high-performance'}, cv); if (!g) throw new Error('no WebGL'); cv = g.cv;
-      let s; try { s = await LFArena3D.homeCase({canvas: cv, hand: LFCaseHand, models: LFArenaModels, exhibit: LF_CONFIG.exhibits.home, pixels: Math.min(Math.max(devicePixelRatio || 1, 2), 3)}); box = s.layout(b); await s.ready(); } catch (e) { if (s) s.close(); else LFGL.give(cv); fresh(); throw e; }
+      let s; try { s = await LFArena3D.homeCase({canvas: cv, hand: LFCaseHand, exhibit: LF_CONFIG.exhibits.home, pixels: Math.min(Math.max(devicePixelRatio || 1, 2), 3)}); box = s.layout(b); await s.ready(); } catch (e) { if (s) s.close(); else LFGL.give(cv); fresh(); throw e; }
       if (making !== me) { s.close(); return false; }             // (let go meanwhile)
       const c = cv; c.addEventListener('webglcontextlost', () => { if (c === cv && st) { free(); setTimeout(sync, 400); } });      // the phone took the graphics away: all of it again
       st = s; tries = 0; return true;
