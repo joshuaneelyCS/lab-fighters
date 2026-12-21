@@ -1,7 +1,7 @@
 // Headless checks for the fire rules (the owner, 2026-12-20: common sense fire). What would burn burns until it is gone or water puts it out; on stone, metal, glass and salt a
 // fire goes out by itself; a Lithium Battery heats up and explodes; fire races through all the mycelium that is joined up and burns its mushrooms down; water (a puddle, a Water
 // Bear) stops it and lights nothing, and a Water Bear walking over the other side's bag puts it out. And a Rubber Hand: it catches a puff, swings it round and throws it, one thing at
-// a time. Chrome headless shell, no windows.
+// a time. And a Bouncy Bomb (the owner, 2026-12-21): bouncing off a tree it lights nothing, going off it lights a tree and a fungus. Chrome headless shell, no windows.
 // Usage: node tests/fire.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=1,3 runs just those sections)
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
@@ -267,15 +267,15 @@ if (want(6)) {
       const p = LF.G.puffs[0]; return { n: H.length, turn: Math.round(turn * 180 / Math.PI), jump: +jump.toFixed(1), st: [...new Set(H.map(q => q[6]))], own: p && p.own, held: p && p.held }; });
     check('the guest\'s hand catches the host\'s puff and swings it round on the guest\'s phone too', sent && g.n > 10 && Math.abs(g.turn) > 250 && g.st.includes('hold') && g.own === 'p' && g.held == null, { sent, g });
     await sleep(2500);
-    // the guest's fungus, lit by the host: it burns on both phones
+    // the guest's fungus, lit by the host's bomb going off on its mushroom: it burns on both phones
     await E(host.page, () => { LF.G.bags = []; LF.G.hands = []; LF.G.puds = []; }); await E(guest.page, () => { TP.free(); LF.fungus('p', 200, LF.H * 0.72); }); await sleep(900);
     await E(host.page, () => { LF.manual(true); for (let i = 0; i < 20; i++) LF.step(1); LF.G.p.hp = LF.G.b.hp = 250; LF.G.clock = 100; LF.manual(false); LF.net.dirty = true; }); await sleep(3500);
     await E(guest.page, () => { window.__f = 0; const f = () => { window.__f = Math.max(window.__f, LF.G.flares.length); window.__raf = requestAnimationFrame(f); }; f(); });
     const mine = await E(guest.page, () => cells(1)), h0 = await E(host.page, () => cells(2));
-    await E(host.page, () => { const m = LF.G.fungi[0]; LF.mycFire([[m.x + 40, m.y + 40]], 30, { id: 900, own: 'p', lv: 1, dps: 6 }); window.__t = LF.G.t; });
+    await E(host.page, () => { const m = LF.G.fungi[0]; TP.free(); LF.ball('p', m.x, m.y + 60, 0, -1); window.__t = LF.G.t; });
     await sleep(2200); const seen = await E(guest.page, () => { cancelAnimationFrame(window.__raf); return window.__f; });
-    const g1 = await E(guest.page, () => ({ n: cells(1), lit: LF.G.fungi.some(m => m.flame) })), h1 = await E(host.page, () => ({ n: cells(2), lit: LF.G.fungi.some(m => m.flame), log: LF.G.log.filter(e => /mycfire|mycburnt/.test(e.type)).length }));
-    check('fire races through the guest\'s mycelium on both phones', h0 > 150 && mine > h0 * 0.8 && seen > 5 && h1.n < h0 * 0.1 && g1.n < h0 * 0.12 && h1.lit && g1.lit, { h0, mine, seen, h1, g1 });
+    const g1 = await E(guest.page, () => ({ n: cells(1), lit: LF.G.fungi.some(m => m.flame) })), h1 = await E(host.page, () => ({ n: cells(2), lit: LF.G.fungi.some(m => m.flame), log: LF.G.log.filter(e => /mycfire|mycburnt/.test(e.type)).length, boom: LF.G.log.filter(e => e.type === 'boom').map(e => e.on) }));
+    check('a bomb going off on the guest\'s mushroom sends fire racing through its mycelium on both phones', h1.boom.join() === 'fungus' && h0 > 150 && mine > h0 * 0.8 && seen > 5 && h1.n < h0 * 0.1 && g1.n < h0 * 0.12 && h1.lit && g1.lit, { h0, mine, seen, h1, g1 });
     await sleep(7000); const e1 = await Promise.all([host, guest].map(p => E(p.page, () => LF.G.fungi.length))); check('...and the mushroom burns down on both', e1.join() === '0,0', e1);
     // a slow connection: all of it has burnt before the guest's phone hears of it. It goes up in flames there all the same
     await E(guest.page, () => { TP.free(); LF.fungus('p', 200, LF.H * 0.72); }); await sleep(900);
@@ -309,6 +309,52 @@ if (want(7)) {
   await E(t.page, () => { again(); TP.put('b', 'hand', 200, LF.H * 0.34); LF.step(1.6); shot(200, LF.H * 0.34); let s = 0; while (!TP.logs('grab').length && s < 3) { LF.step(1 / 60, 60); s += 1 / 60; } LF.step(0.22); }); await frames(3); await shotP(t, 'hand-swings-puff');
   await E(t.page, () => LF.step(0.2)); await frames(3); await shotP(t, 'hand-swings-puff-2'); await E(t.page, () => { let s = 0; while (!TP.logs('puffbat').length && s < 3) { LF.step(1 / 60, 60); s += 1 / 60; } LF.step(0.12); }); await frames(3); await shotP(t, 'hand-throws-puff');
   check('no page errors (3D: its shaders compile)', t.errors.length === 0, t.errors.join(' | ')); await t.context.close();
+}
+
+// ---------- 8. a Bouncy Bomb: only one that goes off lights a tree or a fungus (the owner, 2026-12-21) ----------
+if (want(8)) {
+  const t = await open(OWNED()); await go(t);
+  await E(t.page, () => {
+    // a bomb of s's from (x, y) straight on; last: its next hit sets it off
+    window.bomb = (s, x, y, uy, last) => { const G = LF.G; TP.free(); LF.ball(s, x, y, 0, uy); TP.free(); const d = G.shots[G.shots.length - 1]; if (last) { d.bnc = 0; d.hp = d.max * 0.03; } return d; };
+    window.till = (d, max = 8) => { let s = 0; while (LF.G.shots.includes(d) && !d.dead && s < max) { LF.step(1 / 60, 60); s += 1 / 60; } return s; };
+    window.oldTree = () => { LF.CARDS.tree.lifeOn = false; TP.free(); LF.tree('p', 200, LF.H * 0.7); LF.step(20); return LF.treeOf('p'); };
+    window.lit = () => TP.logs('ignite').filter(e => e.by === 'ball').length;
+  });
+  const r = await E(t.page, () => {
+    const H = LF.H, out = {};
+    const off = (s, set) => { const G = again(), w = oldTree(); LF.CARDS.tree.bounceLit = set; const hp = w.hp, d = bomb(s, 200, s === 'b' ? H * 0.5 : w.y + 60, s === 'b' ? 1 : -1); let s0 = 0; while (d.sqT == null && s0 < 5) { LF.step(1 / 60, 60); s0 += 1 / 60; } LF.step(0.3); LF.CARDS.tree.bounceLit = false; return { off: TP.logs('rebound').length, on: TP.logs('rebound')[0] && TP.logs('rebound')[0].wall === w.id, booms: TP.logs('boom').length, fire: w.fire, lit: lit(), hurt: Math.round(hp - w.hp) }; };
+    out.theirs = off('b', false); out.yours = off('p', false); out.set = off('b', true);
+    { again(); const w = oldTree(), hp = w.hp, d = bomb('b', 200, H * 0.5, 1, true); till(d); out.blast = { on: TP.logs('boom').map(e => e.wall === w.id), fire: w.fire > 5, lit: lit(), hurt: w.hp < hp }; }
+    { again(); const w = oldTree(); TP.put('p', 'crawler', 200, w.y - 30); LF.step(0.3); const c = LF.G.crawlers[0], d = bomb('b', 200, H * 0.45, 1); for (let i = 0; i < 400 && !TP.logs('boom').length; i++) { c.x = 200; c.y = w.y - 5; LF.step(1 / 60, 60); } const b = TP.logs('boom')[0]; out.near = { on: b && b.on, far: b && Math.round(w.y - b.y), fire: w.fire > 4, off: TP.logs('rebound').length }; }
+    LF.CARDS.tree.lifeOn = true; return out;
+  });
+  check('a bomb of theirs that bounces off a Tree Wall doesn\'t light it, or hurt it', r.theirs.off >= 1 && r.theirs.on && !r.theirs.booms && r.theirs.fire === 0 && r.theirs.lit === 0 && r.theirs.hurt === 0, r.theirs);
+  check('...nor does one of your own, which flies past it', r.yours.off === 0 && r.yours.fire === 0 && r.yours.lit === 0, r.yours);
+  check('one that goes off on it does', r.blast.on.join() === 'true' && r.blast.fire && r.blast.lit === 1 && r.blast.hurt, r.blast);
+  check('...and so does one that goes off on something close by', r.near.on === 'crawler' && r.near.far <= 40 && r.near.fire && r.near.off === 0, r.near);
+  check('the Balance Lab can let a bounce light it again', r.set.off >= 1 && r.set.fire > 0 && r.set.lit === 1, r.set);
+
+  const f = await E(t.page, () => {
+    const H = LF.H, F = LF.CARDS.fungus, out = {}; F.lifeOn = F.hubsOn = false; LF.CARDS.wall.lifeOn = false;
+    // the other side's fungus, grown; a wall of theirs standing in it for the bomb to meet
+    const grown = () => { const G = again(); TP.free(); LF.fungus('b', 200, H * 0.25); LF.step(26); TP.put('b', 'wall', 200, H * 0.4); LF.step(1.4); return G; };
+    const from = (w, last) => bomb('p', (w.x1 + w.x2) / 2, w.y + 70, -1, last);
+    { const G = grown(), w = G.b.walls[0], n0 = cells(2), d = from(w); let s = 0; while (d.sqT == null && s < 5) { LF.step(1 / 60, 60); s += 1 / 60; } LF.step(0.2); out.off = { off: TP.logs('rebound').length, booms: TP.logs('boom').length, fires: TP.logs('mycfire').length + TP.logs('mycburn').length, lit: !!G.fungi[0].flame, kept: cells(2) / n0 }; }
+    const blast = (o = {}) => { const G = grown(), w = G.b.walls[0], n0 = cells(2), m = G.fungi[0]; F.bombLit = o.set !== false; LF.CARDS.puffs.both = o.both !== false; if (o.wet) for (let x = -16; x <= 16; x += 8) for (let y = -8; y <= 16; y += 8) pud((w.x1 + w.x2) / 2 + x, w.y + y, 10);
+      const d = from(w, true); d.own = o.own || d.own; till(d); LF.step(1.5); const q = { booms: TP.logs('boom').map(e => e.on), fires: TP.logs('mycfire').length, holes: TP.logs('mycburn').length, n0, left: cells(2) / n0, lit: !!m.flame, wall: !!w.flame }; if (o.on) { LF.step(14); q.how = TP.logs('fungusgone').map(e => e.how); q.fungi = G.fungi.length; q.end = cells(2); } F.bombLit = LF.CARDS.puffs.both = true; return q; };
+    out.blast = blast({ on: true }); out.wet = blast({ wet: true }); out.off2 = blast({ set: false });
+    { const G = again(); TP.free(); LF.fungus('b', 200, H * 0.3); LF.step(12); const m = G.fungi[0]; m.hp = m.max = 5000; const d = bomb('p', m.x, m.y + 60, -1); till(d); LF.step(0.1); out.hit = { on: TP.logs('boom').map(e => e.on), took: Math.round(5000 - m.hp) > 0, lit: !!m.flame }; LF.step(3); out.hit.on3 = !!m.flame; }
+    { const G = again(); TP.free(); LF.fungus('b', 200, H * 0.3); LF.step(1); const m = G.fungi[0]; m.hp = m.max = 5000; if (LF.myc) LF.mycBurn(m.x, m.y, 60); const d = bomb('p', m.x, m.y + 60, -1); LF.CARDS.puffs.both = false; till(d); out.bare = !!m.flame; LF.CARDS.puffs.both = true; }
+    F.lifeOn = F.hubsOn = LF.CARDS.wall.lifeOn = true; return out;
+  });
+  check('a bomb that bounces off a wall in the mycelium burns nothing', f.off.off >= 1 && !f.off.booms && !f.off.fires && !f.off.lit && f.off.kept > 0.97, f.off);
+  check('one that goes off there sets it on fire: it races through the mycelium and lights the mushroom, not the stone', f.blast.booms.length === 1 && f.blast.fires >= 1 && f.blast.n0 > 200 && f.blast.left < 0.1 && f.blast.lit && !f.blast.wall, f.blast);
+  check('...and burns it down', f.blast.how.join() === 'burnt' && f.blast.fungi === 0 && f.blast.end === 0, f.blast);
+  check('a mushroom a bomb goes off on burns, on bare ground too', f.hit.on.join() === 'fungus' && f.hit.took && f.hit.lit && f.hit.on3 && f.bare, [f.hit, f.bare]);
+  check('a bomb that goes off on water lights nothing', f.wet.booms.length === 1 && !f.wet.fires && !f.wet.lit && f.wet.left > 0.9, f.wet);
+  check('switched off, its blast only burns a hole', f.off2.booms.length === 1 && !f.off2.fires && f.off2.holes >= 1 && !f.off2.lit && f.off2.left > 0.7, f.off2);
+  check('no page errors (bombs)', t.errors.length === 0, t.errors.join(' | ')); await t.context.close();
 }
 
 await browser.close();

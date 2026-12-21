@@ -152,8 +152,8 @@ if (want(3)) {
   check('a burning sapling doesn\'t grow', r.same, r);
   r = await E(t.page, () => { const burn = wet => { T.fresh(); const w = T.plant('p', 200, 0.72, true); if (wet) T.water(w.x1 + 40, w.y, 22, 'p'); LF.treeFire('p', 'b'); let s = 0; while (w.fire > 0 && s < 12) { LF.step(0.1); s += 0.1; } return s; }; return [burn(0), burn(1)]; });
   check('water puts it out sooner', r[1] < r[0] * 0.6, r);
-  r = await E(t.page, () => { T.fresh(); const w = T.plant('p', 200, 0.72, true); T.free(); LF.ball('b', 200, LF.H * 0.44, 0, 1); for (let i = 0; i < 100 && !(w.fire > 0); i++) LF.step(0.05); return { fire: w.fire, hp: w.hp, ev: T.ev('ignite', 'boom', 'block').map(e => [e.type, e.by || '']) }; });
-  check('a bomb of theirs sets it alight as it bounces off it', r.fire > 0 && r.ev.some(e => e[0] === 'ignite' && e[1] === 'ball'), r);
+  r = await E(t.page, () => { const run = last => { T.fresh(); const w = T.plant('p', 200, 0.72, true); T.free(); LF.ball('b', 200, LF.H * 0.44, 0, 1); const d = LF.G.shots[LF.G.shots.length - 1]; if (last) { d.bnc = 0; d.hp = d.max * 0.03; } for (let i = 0; i < 100 && !T.ev('rebound', 'boom').length; i++) LF.step(0.05); return { fire: w.fire, ev: T.ev('ignite', 'boom', 'rebound').map(e => [e.type, e.by || '']) }; }; return { off: run(false), on: run(true) }; });
+  check('a bomb of theirs that bounces off it lights nothing, one that goes off on it sets it alight (the owner, 2026-12-21; tests/fire)', r.off.fire === 0 && r.off.ev[0][0] === 'rebound' && r.on.fire > 0 && r.on.ev.some(e => e[0] === 'ignite' && e[1] === 'ball'), r);
   r = await E(t.page, () => { T.fresh(); const w = T.plant('p', 200, 0.72, true); T.free(); LF.ball('p', 200, w.y + 60, 0, -1); LF.step(0.6); return { own: w.fire }; });
   check('your own doesn\'t', r.own === 0, r);
   r = await E(t.page, () => { T.fresh(); const w = T.plant('p', 200, 0.72, true); T.acid(200, w.y, 30, 5); const a = w.hp; LF.step(3); const b = w.hp; return { a, b, sour: w.sour, there: !!LF.treeOf('p') }; });

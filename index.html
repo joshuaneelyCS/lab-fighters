@@ -1608,7 +1608,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=54"></script>
-<script src="js/balance.js?v=21"></script>
+<script src="js/balance.js?v=22"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=3"></script>
@@ -3918,7 +3918,7 @@ function mycCut(d, x0, y0) {       // a star flies over the other side's myceliu
   for (let i = 0; i < Math.min(3, n); i++) if (Math.random() < 0.6) fxSpore(d.x + fr(-9, 9), d.y + fr(-9, 9), 1.6);
   if (!d.sliced) { d.sliced = G.t; sfx('mycCut'); if (net.role !== 'guest') log('slice', {own: d.own, id: d.id, x: +d.x.toFixed(1), y: +d.y.toFixed(1)}); }
 }
-function mycBurn(x, y, r, dmg = 0, own = null) {   // fire (a bomb's blast; a fire card's flames, whenever there is one): it burns all the mycelium it reaches, anyone's, and a mushroom in it takes dmg. Returns how much burnt
+function mycBurn(x, y, r, dmg = 0, own = null) {   // fire that only burns a hole (round a tree a bomb or a laser lit; a bomb's blast with bombLit off): it burns all the mycelium it reaches, anyone's, and a mushroom in it takes dmg. Returns how much burnt
   const g = G.myc; if (!g || !(r > 0) || net.role === 'guest') return 0;
   const n = LFMyc.disc(g, x, y, r, 0, 0, 5);
   if (dmg > 0) for (const m of G.fungi.slice()) if (m.st !== 'gone' && m.own !== own && Math.hypot(m.x - x, m.y - y) <= r + CARDS.fungus.size) fungusHurt(m, dmg, 'burnt');
@@ -4246,7 +4246,7 @@ function drawFungus(m) {           // the 2D arena's mushroom
 // keeps it alive: its trunks thicken, its health rises, and it spreads outward until it covers more of the arena than any wall. Mature, it heals all the time.
 // It stands in its side's walls (el: 'tree'), so stars, bombs, beams, bears, croakers and crawlers meet it as they meet a wall. What is its own:
 //   water  (a puddle touching it, or a water bear on it, anyone's) makes it grow and heal faster, and puts it out sooner. The other side's bear feeds it most, and for a while after
-//   fire   (the other side's bomb hitting it, any bomb going off on it or near it, a laser's beam: treeFire) burns it, and while it burns it neither grows nor heals
+//   fire   (any bomb going off on it or near it, not one that only bounces off it; a laser's beam: treeFire) burns it, and while it burns it neither grows nor heals
 //   acid   lying on it takes its health faster than it can heal. Unlike rock, it doesn't melt at once
 //   a crawler climbs it and eats its way along it; the more there is of it, the longer that takes. Killed before it is done, what it ate grows back (w.eaten), at any age
 //   an 8 Ball drags it like a wall, roots and all (the owner, 2026-12-19; until then its roots held it). When its time is up it withers
@@ -5133,7 +5133,7 @@ function rebound(d, what, w, nx, ny, key, on = w) {   // a bomb meets a wall or 
   if (d.max) spend(d, shareCost(CARDS.ball, bombGap(d, what, on)));
   if (d.max ? d.hp <= 0 : d.bnc <= 0) { boom(d, what, w); return what; }   // its last hit, whatever it hit: it goes off
   d.bnc = d.max ? bncOf(d) : d.bnc - 1;
-  if (isTree(w) && w.own !== d.own) treeFire(w, d.own, 'ball');   // its fuse is lit, and wood burns: it bounces off, and leaves the tree on fire
+  if (isTree(w) && w.own !== d.own && CARDS.tree.bounceLit) treeFire(w, d.own, 'ball');   // (off: a bomb that only bounces off a tree lights nothing, only one that goes off does; the owner, 2026-12-21)
   if (nx && ny) { const k = d.vx * nx + d.vy * ny, ku = (d.ux || 0) * nx + (d.uy || 0) * ny; d.vx -= 2 * k * nx; d.vy -= 2 * k * ny; d.ux = (d.ux || 0) - 2 * ku * nx; d.uy = (d.uy || 0) - 2 * ku * ny; }   // off a turned mirror's face: mirrored about it
   else {
     if (nx) { d.vx = -d.vx; d.ux = -(d.ux || 0); }
@@ -5240,13 +5240,20 @@ function boom(d, on, w) {         // the bomb goes off where it is: on its third
   if (f) { w.hp = rest(w, w.hp - d.dmg); hitNote('ball', d.own, w.el, w.id, d.dmg, d.x, w.y); broke = w.hp <= 0; if (broke) f.walls = f.walls.filter(o => o !== w); }
   else if (w && G.mirrors.includes(w)) { const gone = mirrorHurt(w, d.dmg, d); fxMirrorHit(d.x, w.y, gone); }   // a mirror it goes off on takes its damage too
   else if (w && G.wells.includes(w) && w.st !== 'gone') wellHurt(w, d.dmg, d);   // and an 8 Ball
-  mycBurn(d.x, d.y, CARDS.fungus.blast);   // and it burns a hole in any mycelium it goes off over
+  boomFire(d);                     // and it sets a Foxfire Fungus alight
   log('boom', {own: d.own, id: d.id, on, wall: f ? w.id : null, dmg: d.dmg, wallHp: f ? Math.ceil(w.hp) : null, broke, x: +d.x.toFixed(1), y: +d.y.toFixed(1)});
   netEv('m', f ? f.side : d.own, r1(d.x), r1(d.y), f ? (broke ? 2 : 1) : 0, f ? w.id : -1, d.dmg, on === 'end' ? 1 : 0);
   fxBoom(d.x, d.y, f ? f.side : null, f ? w : null, broke, d.dmg, on, d);
   if (T.mode && d.own === 'p') tutBoom(on);
   for (const s of [G.p, G.b]) for (const o of s.walls) if (isTree(o) && (o === w || onTree(o, d.x, d.y, CARDS.tree.spark))) treeFire(o, d.own, 'ball');   // fire catches on wood
   if (f && f.side === 'b') G.bot.next = Math.min(G.bot.next, G.t + rr(0.3, 0.65));   // counter after a blast on its wall
+}
+function boomFire(d) {             // a bomb's blast is fire to a Foxfire Fungus, anyone's (the owner, 2026-12-21): the mycelium it reaches catches and burns as from a puff, and so does a mushroom. Not on water, nor across it
+  const K = CARDS.fungus, x = d.x, y = d.y; if (net.role === 'guest' || !G.fungi.length && !G.myc) return;
+  if (!K.bombLit) { mycBurn(x, y, K.blast); return; }   // (only a hole, as before)
+  const f = {id: d.id, own: d.own, lv: d.lv, dps: CARDS.puffs.burn[clamp(levelOf(d, 'ball'), 1, MAXLV) - 1]};
+  mycFire([[x, y]], K.blast, f);
+  if (!wetAt(x, y)) for (const t of targets()) if (t.k === 'fungus' && !t.o.flame && (CARDS.puffs.both || t.o.own !== d.own) && segGap(t.p, [x, y, x, y, 0]).gap <= K.blast && dryTo(x, y, t.p)) ignite(t, f);
 }
 function crack(d, on) {           // a star meets a wall it can't hurt or the arena's edge: it shatters
   log('crack', {own: d.own, id: d.id, on, x: +d.x.toFixed(1), y: +d.y.toFixed(1)}); netEv('c', d.own, r1(d.x), r1(d.y), 0);
