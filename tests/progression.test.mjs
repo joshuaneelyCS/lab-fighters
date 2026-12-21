@@ -95,14 +95,18 @@ async function resultsHome(page) {
   check('no daily gifts during training', await page.evaluate(() => { LFUI.daily.open(); return !LFUI.daily.state().open; }));
   await page.evaluate(() => document.querySelector('.nv[data-go="shop"]').click());
   check('a locked section says why and stays shut', (await page.evaluate(() => LF.scr)) === 'home' && /Finish training/.test(await toastText(page)));
-  check('Home shows the training\'s bar over FIGHT', await page.evaluate(() => !document.getElementById('hub').hidden && document.querySelectorAll('#hub .trb li').length === 6 && document.querySelector('#hub .hbattle').textContent === 'FIGHT'));
+  check('Home shows the training\'s bar over FIGHT', await page.evaluate(() => !document.getElementById('hub').hidden && document.querySelectorAll('#hub .trb li').length === 3 && document.querySelector('#hub .hbattle').textContent === 'FIGHT'));
   // the last training chest, opened the real way
-  await page.evaluate(() => { const o = LF.ob; for (let i = o.won + 1; i < LF.CHESTS.length; i++) LF.awardChest(i); LF.openChest(); o.own.crawler = 1; LF.goHome(); });
+  await page.evaluate(() => { const o = LF.ob; for (let i = o.won + 1; i < LF.CHESTS.length; i++) LF.awardChest(i); LF.openChest(); LF.openChest(); o.step = 'chest'; o.own.crawler = 1; LF.goHome(); });
   await page.waitForTimeout(200);
-  await page.evaluate(() => document.getElementById('crate').click());   // the chest you won waits on the platform: tap it
+  await page.evaluate(() => LFUI.H.openTraining());
+  await page.waitForFunction(() => LF.kit.K.on && LF.kit.K.ready, null, { timeout: 5000 });
+  check('the last briefcase opened: Dr. Sky\'s goodbye is next, and training isn\'t over before it', await page.evaluate(() => LF.ob.step === 'bye' && !LFProgress.tutorialDone() && LFProgress.coins() === 300));
+  await page.evaluate(() => { LF.kit.close(); }); await page.waitForFunction(() => !LF.kit.K.on, null, { timeout: 5000 });
+  await page.evaluate(() => LFUI.H.farewell());                            // (her goodbye, line by line: tests/guide)
   await page.waitForFunction(() => LF.kit.K.on && LF.kit.K.ready, null, { timeout: 5000 });
   const mid = await pro(page);
-  check('opening the last chest finishes training (saved before the reveal plays)', mid.tutorial && mid.coins === 100 + 300 && mid.rp === 0 && mid.labMax === 1, JSON.stringify({ t: mid.tutorial, c: mid.coins, rp: mid.rp, lab: mid.labMax }));
+  check('her present finishes training (saved before it opens)', mid.tutorial && mid.coins === 100 + 300 && mid.rp === 0 && mid.labMax === 1, JSON.stringify({ t: mid.tutorial, c: mid.coins, rp: mid.rp, lab: mid.labMax }));
   await page.evaluate(() => { LF.kit.skip(); });
   await page.waitForTimeout(400);
   await page.waitForFunction(() => !document.getElementById('kitGo').hidden, null, { timeout: 6000 }).catch(() => {});

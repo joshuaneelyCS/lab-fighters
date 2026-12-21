@@ -1,4 +1,4 @@
-// Headless checks for mirrors you can turn, salt stars against glass and water, walls cutting water, and lesson 5's counter-bounce:
+// Headless checks for mirrors you can turn, salt stars against glass and water, walls cutting water (the lesson with its mirrors: tests/tutorial):
 // dragging a mirror's end turns it and a beam leaves at its angle; a beam goes on mirror to mirror, as often as it meets one; salt stars crack the other side's mirror, then shatter it
 // and flies on; it ionizes the other side's water the moment it touches it, and all of a water bear's water when it takes the bear out;
 // the lesson teaches turning a bounced beam away with your own mirror; and a live duel between two headless phones agrees on all of it.
@@ -148,13 +148,15 @@ if (want(2)) {
     const G = LF.G, H = LF.H, free = s => { G[s].slots = G[s].slots.map(() => null); };
     free('p'); LF.mirror('p', 200, H * 0.62); LF.turnMirror(G.mirrors[0], a * Math.PI / 180);
     free('b'); LF.laserB('b', 200, H * 0.2); LF.aim('b', 0, 1);
-    const c = G.lasers[0], legs = LF.beamPath(c.x, c.y, c.ux, c.uy, c).map(L => ({ ux: +L.ux.toFixed(3), uy: +L.uy.toFixed(3), x1: +L.x1.toFixed(1), y1: +L.y1.toFixed(1), end: L.end, stop: L.stop }));
+    const c = G.lasers[0], legs = LF.beamPath(c.x, c.y, c.ux, c.uy, null, c).map(L => ({ ux: +L.ux.toFixed(3), uy: +L.uy.toFixed(3), x1: +L.x1.toFixed(1), y1: +L.y1.toFixed(1), end: L.end, stop: L.stop }));
     const hp = [G.p.hp, G.b.hp];
     LF.step(LF.CARDS.laser.charge + LF.CARDS.laser.beam + 0.4);
     return { legs, hurt: [hp[0] - G.p.hp, hp[1] - G.b.hp], reflects: G.log.filter(e => e.type === 'reflect').length, mirrors: G.mirrors.length, hit: G.log.filter(e => e.type === 'hit').map(e => ({ t: e.target, x: e.x, back: e.back })), base: LF.C.base, H, W: LF.C.W };
   }, [seed, a]);
-  const lv = await run(11, 0);
-  check('level, it bounces the beam straight back at whoever fired it', lv.legs.length === 2 && lv.legs[1].uy === -1 && lv.hurt[0] === 0 && lv.hurt[1] > 0 && lv.hit[0].back === true, lv);
+  const sf = await run(11, 0);
+  check('level, it bounces the beam straight back into the cannon that fired it, and burns that down (tests/laser-bank)', sf.legs.length === 2 && sf.legs[1].uy === -1 && sf.legs[1].end == null && sf.hurt.join() === '0,0', sf);
+  await E(t.page, () => { LF.CARDS.laser.selfHit = false; }); const lv = await run(11, 0); await E(t.page, () => { LF.CARDS.laser.selfHit = true; });
+  check('...and with a cannon out of its way, on to whoever fired it', lv.legs.length === 2 && lv.legs[1].uy === -1 && lv.hurt[0] === 0 && lv.hurt[1] > 0 && lv.hit[0].back === true, lv);
   check('...and is still standing: a mirror turns every beam that meets it', lv.mirrors === 1 && lv.reflects === 1, lv);
   const r45 = await run(12, 45);
   check('turned 45°, it sends a beam that came straight at you off to the side: nobody is hit', r45.legs.length === 2 && Math.abs(r45.legs[1].ux - 1) < 0.01 && Math.abs(r45.legs[1].uy) < 0.01 && r45.legs[1].end === 'edge' && r45.hurt[0] === 0 && r45.hurt[1] === 0, r45);
@@ -362,50 +364,6 @@ if (want(7)) {
   check('a wall swiped across a trail already ionized: the shock still can\'t run through it', late.below[0] > 0 && late.discharge === 1 && late.star === 1, late);
   await shot(t, 'mirror-wall-cut');
   check('no errors (wall cuts water)', t.errors.length === 0, t.errors.join(' | '));
-  await t.context.close();
-}
-
-// ---------- 5. the lesson: their mirror bounces your laser back; yours on its way back turns it away ----------
-if (want(5)) {
-  const t = await open();   // the lesson played from the Lab (in training it ends once your mirror has answered their laser: tests/tutorial)
-  await E(t.page, () => { for (const k of ['battery', 'laser', 'mirror']) LF.ob.own[k] = 1; LF.lesson('laser'); LF.manual(true); LF.step(0.2); });
-  const st = s => E(t.page, s => { if (s) LF.step(s); const T = LF.T; return { part: T.part, coach: document.getElementById('coach') ? document.getElementById('coach').textContent : '', foeM: !!T.foeM, mirrors: LF.G.mirrors.map(m => m.own), lasers: LF.G.lasers.map(c => c.own + ':' + c.st), step: T.step }; }, s);
-  // fire, then bounce theirs back
-  await E(t.page, () => { const H = LF.H; LF.laserB('p', 200, H * 0.76); LF.aim('p', 0, -1); LF.step(LF.CARDS.laser.charge + LF.CARDS.laser.beam + 0.5); });
-  let s1 = await st(2.6);
-  check('lesson 5 starts as before: zap them, then their laser comes', s1.part === 'block' && s1.lasers.some(l => l.startsWith('b:')), s1);
-  await E(t.page, () => { const c = LF.T.foeC; LF.mirror('p', c.x, LF.H * 0.68); });
-  let s2 = await st(14);   // its beam burns for a while before the lesson goes on
-  check('your mirror bounces theirs back, then they stand a mirror up too', s2.part === 'counter' && s2.foeM && s2.mirrors.join() === 'b' && /Mirror too/.test(s2.coach), s2);
-  // a drawn M (board points: up, down, up, down), set at its middle
-  const M = (cx, cy, w = 72, h = 40, v = 0.3) => { const c = [[-w / 2, h / 2], [-w / 4, -h / 2], [0, h / 2 - v * h], [w / 4, -h / 2], [w / 2, h / 2]], o = []; for (let i = 0; i < 4; i++) for (let k = 0; k < 8; k++) { const q = k / 8; o.push({ x: cx + c[i][0] + (c[i + 1][0] - c[i][0]) * q, y: cy + c[i][1] + (c[i + 1][1] - c[i][1]) * q }); } o.push({ x: cx + w / 2, y: cy + h / 2 }); return o; };
-  const early = await E(t.page, pts => { LF.release(pts.map(p => ({ x: 200 + p.x, y: 0.68 * LF.H + p.y }))); return { mirrors: LF.G.mirrors.map(m => m.own), coach: document.getElementById('coach').textContent }; }, M(0, 0));
-  check('before your laser is charging, an M is not the move yet: it makes nothing and says draw an L', early.mirrors.join() === 'b' && /Draw an L/.test(early.coach), early);
-  // your laser at their mirror: told where it will come back
-  const back = await E(t.page, () => { const m = LF.T.foeM, H = LF.H; LF.laserB('p', m.x, H * 0.76); LF.aim('p', 0, -1); LF.step(0.2); const c = LF.G.lasers.find(c => c.own === 'p'); return { b: LF.T.back && { x: +LF.T.back.x.toFixed(1), y: +(LF.T.back.y / H).toFixed(3) }, cx: c.x, cy: +(c.y / H).toFixed(3), t: c.t, coach: document.getElementById('coach').textContent }; });
-  check('aimed at their mirror, it warns the beam will come back and shows where to stand yours', back.b && Math.abs(back.b.x - back.cx) < 2 && back.b.y > back.cy && /bounce back/.test(back.coach), back);
-  await E(t.page, ([pts, b]) => LF.release(pts.map(p => ({ x: b.x + p.x, y: b.y * LF.H + p.y }))), [M(0, 0), back.b]);   // a drawn M, on the line
-  const s3 = await st(0.1);
-  check('an M drawn on the line it comes back along makes your mirror: "Right on its way back"', s3.mirrors.filter(o => o === 'p').length === 1 && /Right on its way back/.test(s3.coach), s3);
-  const fired = await E(t.page, () => { const hp = [LF.G.p.hp, LF.G.b.hp]; LF.step(12); /* its long lesson charge, then the beam's burn */ return { hurt: [hp[0] - LF.G.p.hp, hp[1] - LF.G.b.hp], reflects: LF.G.log.filter(e => e.type === 'reflect').slice(-2).map(e => e.own) }; });
-  const s4 = await st(0);
-  check('the beam bounces off theirs, then off yours and away: nobody hurt', fired.reflects.join() === 'b,p' && fired.hurt[0] === 0 && fired.hurt[1] === 0, fired);
-  check('...and the lesson says so', s4.part === 'done' && /Saved|every time/.test(s4.coach), s4);
-  const s5 = await st(3);
-  check('then it shows you can turn a mirror', /turn it/.test(s5.coach), s5);
-  const s6 = await st(3.5);
-  check('...and on to its practice match', s6.step === 'match4', s6);
-  // a miss: their bounce reaches you, and the step starts again
-  await E(t.page, () => { LF.tutGo('laser'); LF.T.part = 'counter'; });
-  const miss = await E(t.page, () => {
-    LF.G.mirrors = []; LF.G.lasers = [];
-    const T = LF.T, H = LF.H; T.foeM = null; T.after = null;
-    LF.mirror('b', 200, H * 0.3); T.foeM = LF.G.mirrors[0]; LF.G.p.slots = LF.G.p.slots.map(() => null);
-    LF.laserB('p', 200, H * 0.76); LF.aim('p', 0, -1); const hp = LF.G.p.hp; LF.step(12); return { hurt: hp - LF.G.p.hp, part: T.part, coach: document.getElementById('coach').textContent };
-  });
-  const again = await st(2);
-  check('no mirror of yours on its way back: it hits you, and you try again', miss.hurt > 0 && again.part === 'counter' && /Ouch/.test(again.coach) && again.mirrors.join() === 'b', { miss, again });
-  check('no errors (lesson)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
 

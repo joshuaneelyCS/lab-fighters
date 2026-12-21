@@ -25,13 +25,13 @@ export function pageHelpers() {
 export const PLAYS = [
   // ---------- Salt Ninja Star ----------
   {
-    card: 'spear', id: 'hit', title: 'Draw it, flick it: a hit',
+    card: 'spear', id: 'hit', title: 'Draw it, throw it: a hit',
     script: [['draw', 'spear', 200, 560], ['wait', 0.35], ['throw', [[0, 0], [0, -90]]], ['until', G => G.log.some(e => e.type === 'hit'), 6], ['wait', 1]],
     focus: G => { const d = mine(G); return d ? d.y - 40 : null; },
     expect: G => G.log.some(e => e.type === 'hit' && e.target === 'b')
   },
   {
-    card: 'spear', id: 'curve', title: 'Bend the flick to curve it round a wall',
+    card: 'spear', id: 'curve', title: 'Slide it in a curve, round a wall',
     setup: (G, LF) => { LF.castWall('b', 'wall', 200, 300); LF.step(2.5); },
     script: [['draw', 'spear', 200, 600], ['wait', 0.35],
       ['throw', Array.from({ length: 13 }, (_, i) => [-Math.sin(Math.PI * i / 12) * 26, -i * 8.5])],
@@ -63,7 +63,7 @@ export const PLAYS = [
   },
   // ---------- Acid Crawler ----------
   {
-    card: 'crawler', id: 'bite', title: 'Draw an X, flick it: it walks over and bursts',
+    card: 'crawler', id: 'bite', title: 'Draw an X, send it: it walks over and bursts',
     script: [['draw', 'crawler', 200, 520], ['wait', 0.35], ['throw', [[0, 0], [0, -80]]], ['wait', 1], ['until', G => saw(G, 'arrive'), 10, 2], ['wait', 1.1]],
     focus: G => { const y = crawlY(G); return y == null ? null : y - 30; },
     expect: G => saw(G, 'arrive', e => e.own === 'p') && saw(G, 'hit', e => e.target === 'b')

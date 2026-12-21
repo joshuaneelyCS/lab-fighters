@@ -153,6 +153,8 @@
 
     {id: 'laser', name: 'Laser Cannon', short: 'Laser', also: 'Laser Cannon', formula: 'CO₂', need: {C: 1, O: 2}, stat: 'Damage', rarity: 'Prime', type: 'Structure', stats: [
       ...health(50),
+      onoff('basics', 'solid', 'Stars and bombs hit it', true, 'they take health off it, as off a battery. Off: a star flies over it, and a bomb only knocks it'),
+      onoff('basics', 'selfHit', 'Its own beam can hit it', true, 'sent back at it by a mirror, the beam burns its own cannon. Off: it passes through it'),
       ...grows('basics', 'dmg', 'Damage', 90, 0, 5000, 1, '', 'a whole beam\u2019s, to a player', [10, 20, 33.3333], {to: 'lv'}),
       cool(28), ...lives(-10, 20, 'with no placement lifetime it runs from being set down, else from being aimed'),
       st('ability', 'charge', 'Charge time', 5, 0.2, 30, 0.1, 's'),
@@ -173,6 +175,7 @@
       ...grows('ability', 'width', 'Width', 70, 15, 300, 1, 'units', '', [8.5714, 17.1429, 28.5714], {to: 'lv'}),
       st('level', 'most', 'Width stops growing at', 120, 15, 360, 1, 'units'),
       st('ability', 'turn', 'Turns either way', 90, 0, 90, 1, '°'),
+      onoff('ability', 'lock', 'A beam locks it', true, 'once a beam has turned off it, it can\u2019t be turned any more. Off: it still can, if you haven\u2019t turned it yet'),
       st('react', 'laserK', 'Light damage taken', 0.3, 0, 5, 0.05, '×', 'of what the beam does to a player, for a whole beam')]},
 
     {id: 'bear', name: 'Water Bear', short: 'Bear', also: 'Water Bear', formula: 'H₂O', need: {H: 2, O: 1}, stat: 'Trail', rarity: 'Standard', type: 'Specimen', stats: [

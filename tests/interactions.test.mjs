@@ -154,7 +154,7 @@ if (want(2)) {
     check('...the bomb comes off it, a hit like any other', r.vy > 0 && r.bomb[0] === (what === 'battery' ? 'cell' : 'cannon'), r);
     check('...and it springs back up where it slid to', r.after < 0.05 && r.rest >= r.moved && r.still, r);
     if (what === 'battery') check('...its charge down by the bomb\'s damage (20 at level 1)', r.dmg === 20 && r.hp === r.max - 20, r);
-    else check('...unhurt', r.hp === r.max, r);
+    else check('...its health down by the bomb\'s damage too (since 2026-12-21)', r.dmg === 20 && r.hp === r.max - 20, r);
   }
   await fresh(t);
   const own = await E(t.page, () => {
