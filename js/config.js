@@ -162,7 +162,21 @@ window.LF_CONFIG = (() => {
       victory: {name: 'Victory', base: 'showoff', pool: ['chill', 'eureka', 'punk', 'superhero', 'smooth', 'highlight', 'overload']}
     },
     first: ['skin', 'dance', 'song'],
-    chance: {small: 0.2, large: 0.35, advanced: 0.6}
+    chance: {small: 0.2, large: 0.35, advanced: 0.6},
+    // prices: what each costs in Platinum Credits, for someone who would rather have that very one now (the owner, 2026-12-21). It is tried on and
+    // bought in Customize (js/ui/station.js). any: what one of the kind costs that isn't named here, so a new one is for sale as soon as it is in the
+    // game. The colours of the clearances and the Bad Pass are for sale too; but a Bad Pass colour on a tier you have reached (Quantum
+    // Graffiti is on the first) is sold as the pass itself, which hands it over at once with all the rest (LFProgress.lookOffer). Never the maker's own suit (dev).
+    // For scale: 100 are $0.99, 1,400 are $9.99, a Large Case is 125 and the Bad Pass 300.
+    prices: {
+      skin: {any: 150, black: 200, toxic: 250, frost: 300, gold: 400, quantum: 500, rubber: 400, splat: 500, chrome: 600, graffiti: 800},
+      dance: {any: 150, wave: 100, bow: 100, shh: 100, crossed: 100, nap: 100, robot: 200, kicks: 200, aura: 200, tubeman: 200, sixseven: 200, dance: 250, floss: 250,
+        shuffle: 250, backflip: 250, airspin: 300, moonwalk: 300, gangnam: 350, yuh: 350},
+      song: {any: 250, 'concrete-veil': 300},
+      card: {any: 200, manga: 250},
+      entrance: {any: 100, warmup: 150, tpose: 150, powerup: 200, hero: 250},
+      victory: {any: 350, chill: 250, punk: 500, smooth: 500, overload: 600}
+    }
   };
   // ---------- the rest of the Market: coming later ----------
   // Placeholders for now, each with its picture (media/shop). Give one `open: 'page'` once there's something to sell in it.
