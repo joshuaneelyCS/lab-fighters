@@ -70,6 +70,7 @@
     'setting:night-lab': ['A dark dance club.', 'rare'],
     'setting:toxic-lab': ['The containment wing.', 'epic'],
     'setting:yard': ['A concrete paint yard.', 'legendary'],
+    'setting:quantum-tide': ['Afloat on living paint.', 'legendary'],
     'setting:rooftop': ['A sunny rooftop.', 'rare'],
     'setting:cave': ['A cave lit by crystals.', 'epic'],
     'setting:mansion': ['A mansion\'s ballroom.', 'epic'],
@@ -77,7 +78,7 @@
   };
   // what comes with a robot suit (its id in LF_CONFIG.skins) and no other way: the Bad Pass's Quantum Graffiti brings its own arena. The
   // game's maker (the phone with the 'dev' suit: LFProgress.maker) has them too, to look at them
-  const WITH = {'floor:quantum-graffiti': 'graffiti', 'markings:spray-tape': 'graffiti', 'railing:pipe-rail': 'graffiti', 'lights:spray': 'graffiti', 'setting:yard': 'graffiti'};
+  const WITH = {'floor:quantum-graffiti': 'graffiti', 'markings:spray-tape': 'graffiti', 'railing:pipe-rail': 'graffiti', 'lights:spray': 'graffiti', 'setting:yard': 'graffiti', 'setting:quantum-tide': 'graffiti'};
   const THEMEOF = {graffiti: 'Quantum Graffiti', lab: 'Classic Lab', 'night-shift': 'Disco', toxic: 'Toxic Lab'};
 
   // ---------------------------------------------------------------- the registry, made from the catalogue

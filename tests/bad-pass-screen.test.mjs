@@ -152,7 +152,7 @@ const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfi
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'gift-arena.png') });
   await tap(page, '.sh [data-v="1"]'); await sleep(500);
   const h1 = await page.evaluate(() => { const c = LFArenaKit.home(); return { on: LFArenaKit.chosen(), all: [c.floor, c.markings, c.railing.style, c.lights, c.deck].join(), sheet: !!document.querySelector('.sh') }; });
-  check('a tap and it is the arena you fight in, all of it', h1.on && h1.all === 'quantum-graffiti,spray-tape,pipe-rail,spray,yard-concrete' && !h1.sheet, h1);
+  check('a tap and it is the arena you fight in, all of it', h1.on && h1.all === 'quantum-graffiti,spray-tape,pipe-rail,spray,quantum-void' && !h1.sheet, h1);
   // ---- the next tier, for Platinum Credits ----
   await page.evaluate(() => LFUI.badpass.render()); await sleep(200); const q0 = await pro(page), at0 = await page.evaluate(() => LFPass.at(LFProgress.pro));
   const line = await page.evaluate(() => { const b = document.querySelector('[data-fill]'), r = b.closest('.bpr'), g = document.querySelector('.bp-line').getBoundingClientRect(), me = document.querySelector('.bpr.at').getBoundingClientRect(); return { n: document.querySelectorAll('[data-fill]').length, t: +r.dataset.t, cost: +b.textContent, want: LFPass.fillCost(LFProgress.pro), gap: Math.round(g.top - me.bottom) }; });
