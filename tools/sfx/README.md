@@ -1,6 +1,6 @@
 # ElevenLabs sounds for the moments that had a code-made beep
 
-**None of these is in the game until the owner has said yes to it.** 56 are, 55 since 18 December 2026 and the fungus's death since the 19th (`js/sounds.js`); 10 were turned down and made again; the menus' and the victory films' are still to be picked.
+**None of these is in the game until the owner has said yes to it.** 56 are, 55 since 18 December 2026 and the fungus's death since the 19th (`js/sounds.js`); 10 were turned down and made again; the menus' are still to be picked. The victory films' are the exception: the owner asked for them outright on 21 December 2026, so they are in (`js/cine-sounds.js`) before being picked, and may still be sent back.
 
 | File | What it does |
 |---|---|
@@ -9,7 +9,8 @@
 | `picks.mjs` | what the owner said: which are in the game, and which moments are to stay silent |
 | `embed.mjs` | puts the ones they said yes to in the game: `js/sounds.js` |
 | `listen.swift` | Apple's sound classifier, on this Mac; `make.mjs` ranks with it. Nobody has heard a take until the owner does |
-| `films.mjs` | the four victory films with the new sounds laid on their cues (headless) |
+| `victory.mjs` | the victory films' music, photo and movement: asks, cuts, lines them up with the films and builds `js/cine-sounds.js` (CINEMATICS_GUIDE.md, section 7) |
+| `films.mjs` | the victory films as they look and sound in the game, as videos (headless) |
 | `page.mjs`, `page.html` | the owner's listening page, as a folder to put up as a **private** artifact |
 
 ```bash
@@ -33,7 +34,6 @@ Each pick is a document in the page's database, `picks/<sound id>`: `pick` is `a
 
    - It plays wherever the game says `sfx('<its id>')`, or an older name listed in `SFXREC` in `index.html`. `SFXHOW` there says how: pitch, loudness, cut to a length. One name, one moment: a moment with no sound keeps a name with none.
    - `MATCH` sounds are unpacked as a match starts, the others the first time they are wanted. Keep it so: the iPhone's web view is short of memory.
-   - The victory films still make their own sounds: `LFCine.sound(name, f)` in `js/cine.js`.
    - `tLoud` in `list.json` is when a sound's loudest moment comes, in seconds. Time the animation to it.
    - Raise `js/sounds.js?v=` in `index.html`, and run `tests/picked-sounds.test.mjs`.
 3. **No, or out:** into `NO` in `picks.mjs`, and embed again.

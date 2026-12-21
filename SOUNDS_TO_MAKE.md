@@ -310,52 +310,20 @@ in `LFPresent.SOUNDS`, timed to the picture.
 
 ## 7. Victory cinematics
 
-The winner's short film after a ranked knockout (js/cine.js, CINEMATICS_GUIDE.md). Each is a cue in `LFCine.SOUNDS`, timed to
-the picture; a recording replaces the code version with `LFCine.sound(name, f)`. Keep them dry (no long reverb tails): the
-film cuts fast. Original sounds only: nothing sampled from other games.
+**Done with ElevenLabs, 2026-12-21** (the owner asked for them; the takes are waiting for their ear). The winner's short film after a knockout
+(js/cine.js, CINEMATICS_GUIDE.md section 7). `tools/sfx/victory.mjs` makes them all: `js/cine-sounds.js`. The match's music fades out at the win, and nothing plays in the held pose but
+the robot.
 
-**Shared by every film**
+| What | Where |
+|---|---|
+| ~~Each film's own music~~ ✓ | hip hop (the Showoff), a synth arpeggio (Experiment Gone Right), a fast guitar solo into a power chord (the Punk), lo-fi electric piano (the Unbothered), strings and war drums (the Superhero), slap bass funk (the Smooth One), a dubstep build and drop (the Overload), phonk (the Highlight) |
+| ~~The photo~~ ✓ | the freeze: a boom and a crack with sparks falling off it, a trailer slam and a camera's clack, after a breath of quiet; the loudest sound there is in them |
+| ~~Boots~~ ✓ | six steps, four running ones, landings, jumps, the moonwalk's slides, a squeak as it stops |
+| ~~The suit and its arms~~ ✓ | swishes, a spin, a slow flip, the suit rustling, gloves, a small motor, dusting its hands, polishing its nails, the visor coming on |
+| ~~What happens round it~~ ✓ | the flask shaken and smashed, eruptions and explosions, a fist into the floor, a take-off, energy charging and humming, the alarm, a yawn, spray cans, the logo card |
+| Uh-Oh, the bomb's bounce | yours: the Bouncy Bomb's |
 
-| Export as | Plays when | What it should sound like | Now |
-|---|---|---|---|
-| Cine Riser | the logo card wipes on | a short (0.5 s) rising noise sweep into the card, like a spray can's hiss pitching up | beep |
-| Cine Reveal | the card is blown away by a flash | a punchy reverse-cymbal "whump" into a sub-bass thump; bright on top | beep |
-| Cine Whoosh | the camera whips round | an airy swish, 0.2-0.5 s, with a little paint-spatter texture at its end | beep |
-| Cine Impact | the picture freezes (the loudest moment) | a big broadband comic hit: a snare-crack transient, a deep boom under it, a glassy crunch on top; 0.8 s | the line break, lower |
-| Cine Bass Drop | under the impact | a sub-bass drop (60 to 30 Hz), 0.6 s | beep |
-| Cine Slam | the name slams on | a heavy wooden-ish thud with a small paper slap | beep, new takes to pick |
-| Cine Pose | the final pose lands | a bright electronic chord stab with a short sparkle; one per film's key (below) | beep |
-| Cine Glint | a glint runs across the visor | a tiny high "ting" (2.6 kHz), very short | beep |
-| Cine Next | NEXT appears | a soft UI tick | the tick |
-
-**The stingers** (2 s each, starting on the impact): the film's signature, like a jingle.
-
-| Export as | Film | What it should sound like | Now |
-|---|---|---|---|
-| Stinger Hero | The Showoff | a triumphant synth-brass hit and a fast arpeggio up, glossy, confident; ends on a held major chord | beep |
-| Stinger Lab | Experiment Gone Right | a bubbling, fizzy synth riff that resolves on a bright "eureka" bell chord | beep |
-| Stinger Rock | The Punk | a distorted power-chord slam and a short pick-slide, drums crash; raw, garage | beep |
-| Stinger Chill | The Unbothered | a laid-back lo-fi electric piano chord with a vinyl crackle, deliberately unimpressed | beep |
-
-The four films added on 2026-12-18 borrow these: the Superhero and the Highlight have Stinger Hero, the Smooth One has Stinger Chill, the Overload has Stinger Lab.
-
-**Each film's own**
-
-| Export as | Plays when | What it should sound like | Now |
-|---|---|---|---|
-| Strut Step | each of the Showoff's 7 steps | a rubber hazmat boot on concrete with a little squeak; 4 variations | beep |
-| Showoff Groove | under the strut (111 bpm, 4 beats) | a tight electronic beat: kick, snare, hats; swaggering | beep |
-| Flask Shake | the flask shaken by the visor | liquid sloshing in glass, fizzing | beep |
-| Flask Glass | the flask lands behind | a glass clink and crack, small | beep |
-| Eruption | the experiment goes off | a foamy, bubbling whoosh-boom, rising, gloopy; 1.5 s | the bomb's boom |
-| Punk Riff | under the air guitar (150 bpm, 8 beats) | a short garage-punk riff on a distorted guitar, drums under it | beep |
-| Record Scratch | before the punk's jump | a vinyl scratch back and forth | beep |
-| Crash Cymbal | the punk lands | a trashy crash | beep |
-| Spray Tag | each tag sprayed on the wall | a spray can's rattle and a hiss, 0.3 s | beep |
-| Uh-Oh | the bomb starts bouncing | a cartoon "uh-oh" from a robot voice, or two falling notes | your Bouncy Bomb line |
-| Lab Alarm | the lab's alarm, under the Unbothered | a lab klaxon, two tones, looping, a bit distant | beep |
-| Lazy Whistle | it whistles while checking its nails | three idle whistled notes | beep |
-| Yawn | it stretches | a robot's lazy yawn (a filtered, descending vocal-like tone) | beep |
+To swap one for a recording of yours: put the file with the takes and name it in the recipe (`S` or `M`).
 
 ## 8. Customize: the robot arms on Home
 

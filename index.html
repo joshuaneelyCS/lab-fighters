@@ -1651,8 +1651,8 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/present-cards.js?v=6"></script>
 <script src="js/present.js?v=20"></script>
 <script src="js/cine-room.js?v=1"></script>
-<script src="js/cine.js?v=11"></script>
-<script src="js/cine-wins.js?v=7"></script>
+<script src="js/cine.js?v=12"></script>
+<script src="js/cine-wins.js?v=8"></script>
 <script src="js/ui/common.js?v=24"></script>
 <script src="js/ui/credits-gl.js?v=3"></script>
 <script src="js/ui/credits.js?v=7"></script>
@@ -8417,16 +8417,18 @@ function musicStop(fade) {
   for (const s of srcs) { s.onended = null; try { s.stop(t + fade + 0.05); } catch (err) {} }
   setTimeout(() => g.disconnect(), (fade + 0.3) * 1000);
 }
+const filmOn = () => !!(window.LFCine && LFCine.busy);   // a victory film is on the screen (js/cine.js)
 function musicSync() {             // play it exactly when it should be playing
   if (!AC) return;
-  const want = !muted && AC.state === 'running' && !document.hidden && scr !== 'arena' && !AUX.demo;   // (AUX.demo: a song being tried out on Home)
-  if (!want && MUSIC.bus) musicStop(document.hidden ? QUIET : scr === 'arena' && SB || AUX.demo ? MUSIC.swap : MUSIC.fadeOut);   // (gone first, so what comes next waits for it)
+  const film = filmOn(), want = !muted && AC.state === 'running' && !document.hidden && scr !== 'arena' && !AUX.demo && !film;   // (AUX.demo: a song being tried out on Home; film: a victory film, which has its own music)
+  if (!want && MUSIC.bus) musicStop(document.hidden ? QUIET : scr === 'arena' && SB || AUX.demo || film ? MUSIC.swap : MUSIC.fadeOut);   // (gone first, so what comes next waits for it)
   auxTick();                       // (and the match's music, AUX)
   if (!want && MUSIC.buf && (document.hidden || scr === 'arena' && !SB)) MUSIC.buf = null;   // (29 MB, decoded: made again in a moment once it is wanted. What is fading out has its own hold on it)
   if (!want) return;
   if (!MUSIC.buf) { musicLoad(); return; }
   if (!MUSIC.bus && !LFIntro.on) musicStart();
 }
+addEventListener('lf-film', () => musicSync());           // a victory film starts, or has gone
 addEventListener('lf-music', () => musicSync());          // the track arrived (after a first tap, if it was slow)
 for (const ev of ['pointerdown', 'pointerup', 'keydown'])   // a browser lets sound start only from a tap or a key: any of them will do
   addEventListener(ev, () => { if (!AC || AC.state !== 'running') { unlockAudio(); audioWake(); } }, {capture: true, passive: true});
@@ -8469,10 +8471,10 @@ function audioRebuild() {          // a fresh AudioContext in place of a stuck o
 // decoded. It is timed so its drop lands just as the striped wall drops ("Go!"); a match that outlasts it crossfades, over a beat,
 // from the end of its loop back into it (LF_SONGS[id].loop: two bars at the same place in their phrase, so the swap isn't heard). A
 // board without the wall (the lessons) is yours, from the top, with no banner. Quiet under the sound effects, as the
-// menu music is; off with the sound; it fades out when you leave the arena or put the app away, and coming back it picks up where
-// the match is (by the wall's drop on the match's own clock). In a duel the host tells the other phone (its 'au': [1 when
+// menu music is; off with the sound; it fades away once somebody has won (AUX.winOut s, under the knockout: the winner's film has music
+// of its own), and when you leave the arena or put the app away; coming back it picks up where the match is (by the wall's drop on the match's own clock). In a duel the host tells the other phone (its 'au': [1 when
 // the host is on Aux, the song]); the guest tells the host which of its records it would play (its own 'au').
-const AUX = {vol: 0.34, fadeIn: 0.3, fadeOut: 1.1, xf: 1, bufs: {}, env: {}, ask: {}, loading: null, bad: {}, bus: null, srcs: [], timer: 0, g: null, id: null, pass: null, next: null, shown: null, ban: 0, sb: false, at: 0, off: 0, have: false};   // off: when it last fell quiet; have: a song is decoded
+const AUX = {vol: 0.34, fadeIn: 0.3, fadeOut: 1.1, winOut: 2, xf: 1, bufs: {}, env: {}, ask: {}, loading: null, bad: {}, bus: null, srcs: [], timer: 0, g: null, id: null, pass: null, next: null, shown: null, ban: 0, sb: false, at: 0, off: 0, have: false};   // off: when it last fell quiet; have: a song is decoded
 // The Sandbox has music of its own, the owner's "Lab Game Loop" (js/songs/lab-loop.js, its bass taken down: tools/song_embed.py --af).
 // It isn't a record anyone owns. Chill and well under everything (about 5 dB under the menu music), it fades in slowly as you come
 // into the Sandbox (an S-curve over fadeIn s, once the menu music has gone) and out quickly as you go to another tab (the menu music
@@ -8579,10 +8581,11 @@ function auxTick() {              // each frame (and whenever the sound changes)
   const a = scr === 'arena' ? G && G.aux : AUX.demo;
   if (a && a.match && G.phase === 'play' && AUX.shown !== G) { AUX.shown = G; auxBanner(); }
   if (!AC) return;
-  const want = !!a && !muted && AC.state === 'running' && !document.hidden && (a.demo || G.phase !== 'wait');
+  const won = !!a && !a.demo && !a.sb && (G.phase === 'ko' || G.phase === 'over');   // somebody has won: the song fades away under the knockout, and what comes after (the winner's film, the results) has none of it (the owner, 2026-12-21)
+  const want = !!a && !muted && AC.state === 'running' && !document.hidden && !filmOn() && !won && (a.demo || G.phase !== 'wait');
   if (!want) {
-    if (AUX.bus) { auxStop(document.hidden ? QUIET : AUX.sb ? SBMUS.fadeOut : scr === 'arena' ? AUX.fadeOut : 0.5); AUX.off = performance.now(); }
-    else if (AUX.have && !a && !AUX.loading && performance.now() - AUX.off > (SB ? 10000 : 2000)) { AUX.bufs = {}; AUX.env = {}; AUX.buf = null; AUX.have = false; }   // away from the match: decoded, its song is tens of megabytes (the Sandbox's waits a little: you may be right back)
+    if (AUX.bus) { auxStop(document.hidden ? QUIET : AUX.sb ? SBMUS.fadeOut : won ? AUX.winOut : scr === 'arena' ? AUX.fadeOut : 0.5); AUX.off = performance.now(); }
+    else if (AUX.have && (!a || won) && !AUX.loading && performance.now() - AUX.off > (SB ? 10000 : 2000)) { AUX.bufs = {}; AUX.env = {}; AUX.buf = null; AUX.have = false; }   // away from the match: decoded, its song is tens of megabytes (the Sandbox's waits a little: you may be right back)
     return;
   }
   if (AUX.bad[a.id]) { const alt = everySong().find(x => !AUX.bad[x]); if (!alt) return; a.id = alt; }
@@ -8769,6 +8772,7 @@ function koSnd() {                 // once for a knockout, even when both sides 
   let k = -1; KO.said = null;
   if (koSay()) { k = Math.floor(Math.random() * (KO.lines.length - (KO.last < 0 ? 0 : 1))); if (KO.last >= 0 && k >= KO.last) k++; KO.last = k; KO.said = KO.words[k]; koFx(k); }
   if (muted || !AC) return;
+  if (k >= 0 && window.LFCine) LFCine.warm();   // (the winner's film is a moment away: its sounds)
   if (SMP.kohit.buf) smpPlay(SMP.kohit); else { sfx('ko'); smpLoad(SMP.kohit); }
   if (k < 0) return;
   const L = SMP[KO.lines[k]];
