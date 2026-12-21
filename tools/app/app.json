@@ -6,5 +6,7 @@
   "site": "https://joshuaneelycs.github.io/lab-fighters/",
   "updates": "https://github.com/joshuaneelyCS/lab-fighters/releases/download/app-web/",
   "updateKey": "nX+vsVqreWZGMTC8Vzh8KdaFeNiHdwqBJxscm5nmGzw=",
+  "androidUpdates": "https://github.com/joshuaneelyCS/lab-fighters/releases/download/android-app/",
+  "androidCert": "7d73a98b367ab99b432514bb2289ee18669e0b3cd35c8594b65d6e8a1e49ff6a",
   "runtime": 1
 }

@@ -1,5 +1,5 @@
 // The app icon (1024, opaque) from tools/app/icon-art.webp (the owner's picture: the robot in headphones, 2026-12-14). (The launch screen is plain black, into the intro: LaunchScreen.storyboard.)
-// node tools/app/make-icon.mjs   (headless Chrome via playwright-core, as the tests use; writes into ios/App/App/Assets.xcassets)
+// node tools/app/make-icon.mjs   (headless Chrome via playwright-core, as the tests use; writes into ios/App/App/Assets.xcassets and android/app/src/main/res)
 // A picture drawn as a rounded tile on white keeps its art: the white outside its corners is filled from the art around it, since iOS rounds the icon itself.
 import { createRequire } from 'module';
 import fs from 'fs'; import os from 'os'; import path from 'path';
@@ -53,7 +53,20 @@ const out = await p.evaluate(async artSrc => {
     }
     const c = lv[0].c; for (let i = 0; i < n * n; i++) if (hole[i]) for (let ch = 0; ch < 3; ch++) d[i * 4 + ch] = Math.round(c[i * 4 + ch] / c[i * 4 + 3]);
   }
-  return {icon: icon()};
+  // Android's icon: a bigger square, of which the phone shows the middle two thirds, cut to its own shape (a circle, say), and slides it a little
+  // as you move it. The picture fills that middle, and what is round it is the picture's own colours, out of focus
+  async function android(src) {
+    const im = new Image(); im.src = src; await im.decode();
+    const S = 432, A = 300, at = (S - A) / 2, c = document.createElement('canvas'), d = document.createElement('canvas'); c.width = c.height = d.width = d.height = S;
+    const g = c.getContext('2d'), h = d.getContext('2d'); g.imageSmoothingQuality = h.imageSmoothingQuality = 'high';
+    g.filter = 'blur(26px)'; g.drawImage(im, -40, -40, S + 80, S + 80); g.filter = 'none';
+    h.filter = 'blur(5px)'; h.fillRect(at + 7, at + 7, A - 14, A - 14); h.filter = 'none';   // (a soft edge)
+    h.globalCompositeOperation = 'source-in'; h.drawImage(im, at, at, A, A);
+    g.drawImage(d, 0, 0);
+    return c.toDataURL('image/png');
+  }
+  const i = icon();
+  return {icon: i, android: await android(i)};
 }, art);
 fs.writeFileSync(path.join(OUT, 'icon.jpg'), Buffer.from(out.icon.split(',')[1], 'base64'));
 await b.close();
@@ -62,3 +75,7 @@ import {execFileSync} from 'child_process';
 const A = path.join(ROOT, 'ios/App/App/Assets.xcassets');
 execFileSync('sips', ['-s', 'format', 'png', path.join(OUT, 'icon.jpg'), '--out', path.join(A, 'AppIcon.appiconset/AppIcon-512@2x.png')]);
 console.log('icon written to', path.relative(ROOT, A));
+const D = path.join(ROOT, 'android/app/src/main/res/mipmap-xxxhdpi');
+fs.mkdirSync(D, {recursive: true});
+fs.writeFileSync(path.join(D, 'ic_launcher_art.png'), Buffer.from(out.android.split(',')[1], 'base64'));
+console.log('icon written to', path.relative(ROOT, D));

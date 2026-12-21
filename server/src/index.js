@@ -106,6 +106,7 @@ export default {
     }
     if (url.pathname === '/stat') return lobby().fetch(new Request(url.origin + '/stat'));
     if (url.pathname === '/.well-known/apple-app-site-association') return Response.json(LINKS, {headers: {'Cache-Control': 'max-age=3600'}});
+    if (url.pathname === '/.well-known/assetlinks.json') return Response.json(DROID, {headers: {'Cache-Control': 'max-age=3600'}});
     const add = /^\/add\/([2-9A-HJ-NP-Z]{4}-?[2-9A-HJ-NP-Z]{4})\/?$/i.exec(url.pathname);
     if (add) return addPage(add[1].toUpperCase().replace('-', ''));
     return new Response('Bad Chemistry matchmaking. Games connect a WebSocket to /ws.\n', {headers: {'content-type': 'text/plain; charset=utf-8', ...CORS}});
@@ -128,12 +129,15 @@ function profile(p) {               // what a phone may say about its player, an
     vic: /^[a-z][a-z0-9-]{1,23}$/.test(String(p.vic || '')) ? String(p.vic) : ''};   // the victory cinematic their win plays (js/cine.js)
 }
 const isCode = c => typeof c === 'string' && /^[2-9A-HJ-NP-Z]{8}$/.test(c);
-// Add-me links (the Social tab's Share): https://<this server>/add/CODE. On an iPhone with the app, iOS opens the app with it (a universal
-// link: the app's entitlements name this server, and LINKS here says which of its addresses are the app's), and the game adds the friend.
-// Without the app, the page: on an iPhone, Open the app (badchemistry://, for one that opened the page in Safari) or Play in browser; on
+// Add-me links (the Social tab's Share): https://<this server>/add/CODE. On a phone with the app, the phone opens the app with it (a universal
+// link on an iPhone: the app's entitlements name this server, and LINKS here says which of its addresses are the app's; an app link on
+// Android: its AndroidManifest.xml names this server, and DROID says whose signature the app has), and the game adds the friend.
+// Without the app, the page: on a phone, Open the app (badchemistry://, for one that opened the page in the browser) or Play in browser; on
 // anything else, straight to the website, which adds the friend itself (?friend=CODE).
 const SITE = 'https://joshuaneelycs.github.io/lab-fighters/';
 const LINKS = {applinks: {details: [{appIDs: ['CAM8XG27L4.com.joshuaneely.labfighters'], components: [{'/': '/add/*'}]}]}};
+const DROID = [{relation: ['delegate_permission/common.handle_all_urls'], target: {namespace: 'android_app', package_name: 'com.joshuaneely.labfighters',
+  sha256_cert_fingerprints: ['7D:73:A9:8B:36:7A:B9:9B:43:25:14:BB:22:89:EE:18:66:9E:0B:3C:D3:5C:85:94:B6:5D:6E:8A:1E:49:FF:6A']}}];   // (tools/app/app.json "androidCert")
 function addPage(code) {
   const show = code.slice(0, 4) + '-' + code.slice(4), web = SITE + '?friend=' + code, app = 'badchemistry://add/' + code;
   const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -144,7 +148,7 @@ img{width:min(70vw,300px)}b{font-size:38px;letter-spacing:.08em}
 a{display:block;width:min(80vw,320px);padding:16px 0;border-radius:30px;color:#fff;text-decoration:none}
 .go{background:linear-gradient(#b5ff4a,#58c80f);color:#10240a;font-size:24px}.web{background:#2a1c45;box-shadow:inset 0 0 0 1.5px #d9b8ff59}</style></head>
 <body><main><img src="${SITE}media/social/duel.webp" alt=""><b>${show}</b><a class="go" href="${app}">Open the app</a><a class="web" href="${web}">Play in browser</a></main>
-<script>if (!/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent))) location.replace(${JSON.stringify(web)});</script></body></html>`;
+<script>if (!/iPhone|iPad|iPod|Android/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent))) location.replace(${JSON.stringify(web)});</script></body></html>`;
   return new Response(html, {headers: {'content-type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...CORS}});
 }
 // what a gift may hold: amounts within reason and ids of the right shape (which ids are real is the phone's to know). Null: nothing in it
