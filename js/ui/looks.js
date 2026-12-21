@@ -53,5 +53,5 @@ LFUI.add('looks', (() => {
     if (!LFLooks.left(p).length) return null;
     return Object.fromEntries(tiers.map(t => [t, sure > 0 && all <= sure ? 1 : LF_CONFIG.looks.chance[t] || 0]));   // (more cases at once than are certain: the chance each has after those)
   }
-  return {live, record, rgb, odds, W, H, UP};
+  return {live, record, rgb, odds, move: moveOf, W, H, UP};
 })());

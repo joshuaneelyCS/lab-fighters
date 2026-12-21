@@ -134,7 +134,8 @@ window.LF_CONFIG = (() => {
     {id: 'kit-optics', name: 'Optics Kit', price: 120, mats: {C: 3, O: 6, Ag: 3}, pic: 'a-optics', for: ['laser', 'mirror']},
     {id: 'kit-lithium', name: 'Lithium Kit', price: 170, mats: {Li: 3, C: 18}, pic: 'a-lithium', for: ['battery']},
     {id: 'case-small', name: 'Small Specimen Case', price: 50, pay: 'bucks', case: 'small'},
-    {id: 'case-large', name: 'Large Specimen Case', price: 125, pay: 'bucks', case: 'large'}
+    {id: 'case-large', name: 'Large Specimen Case', price: 125, pay: 'bucks', case: 'large'},
+    {id: 'case-advanced', name: 'Advanced Specimen Case', price: 250, pay: 'bucks', case: 'advanced'}   // twice the toolbox (the owner, 2026-12-21)
   ];
   // ---------- daily deals: js/core/deals.js, at the top of the Market ----------
   // Six a day, new at midnight, each sold once. The first is free. Then construct cards for credits (cards: how many
@@ -143,6 +144,18 @@ window.LF_CONFIG = (() => {
   const deals = {
     free: [{coins: 30}, {bundle: 'small'}, {coins: 50}, {bundle: 'small'}],   // one of these, at random
     cards: [5, 10, 15, 25, 40], card: 12, off: [0, 0, 0, 0.1, 0.2]
+  };
+  // ---------- the Shop's three keepers: js/core/racks.js, js/ui/shop.js; their shops and themselves are made in tools/shop/keepers.py ----------
+  // Each has a sign, a shelf under it and things on it that are new at midnight, for Platinum Credits (the owner's sketch, 2026-12-21).
+  // shelf: its rows, and what stands where ('a|b': either). side: where the keeper stands. A new kind of thing for a keeper: add it to a row.
+  // price: what a thing costs: its own (kind:id), or its kind's, or for a lab item what its rarity costs (js/core/cosmetics.js). First guesses.
+  const keepers = {
+    shops: [
+      {id: 'beau', name: 'Beau\'s Boutique', side: 'left', shelf: [['skin', 'skin', 'card'], ['skin', 'skin', 'card']]},
+      {id: 'dizzy', name: 'Dizzy\'s DJ Shop', side: 'right', shelf: [['song', 'dance', 'victory'], ['song', 'dance', 'entrance']]},
+      {id: 'brick', name: 'Brick \'Em and Sons', side: 'left', shelf: [['railing', 'floor', 'markings'], ['dj|speakers', 'setting', 'lights|speakers|dj']]}
+    ],
+    price: {skin: 150, 'skin:rubber': 400, 'skin:splat': 400, 'skin:chrome': 500, card: 150, song: 120, dance: 100, entrance: 80, victory: 200, common: 50, rare: 100, epic: 200, legendary: 400}
   };
   // ---------- looks: what you wear, do and play, won out of specimen cases. js/core/looks.js ----------
   // Every player starts with one of each kind (base); the rest (pool) are locked until one comes out of a case. Never one you have, and a
@@ -164,21 +177,15 @@ window.LF_CONFIG = (() => {
     first: ['skin', 'dance', 'song'],
     chance: {small: 0.2, large: 0.35, advanced: 0.6}
   };
-  // ---------- the rest of the Market: coming later ----------
-  // Placeholders for now, each with its picture (media/shop). Give one `open: 'page'` once there's something to sell in it.
-  const market = [
-    {id: 'arenas', name: 'Arenas'}, {id: 'skins', name: 'Skins'}, {id: 'dances', name: 'Dances'},
-    {id: 'songs', name: 'Songs'}, {id: 'backgrounds', name: 'Backgrounds'}, {id: 'assets', name: 'Arena Props'}
-  ];
   // ---------- bundles for real money: in the iPhone app, through the App Store ----------
   // product: the App Store product id (a consumable with this exact id in App Store Connect; ids can never be reused).
   // price: shown only until the App Store answers with the real price in the player's own currency, and in dev tools.
   // What one purchase gives: cases {tier: how many} (they open at once), and optionally mats {element: n}, coins and bucks.
-  // tag: a ribbon on the card. hero: the offer at the top of the Shop, with its key art (media/shop/hero). pic: its picture (media/shop).
+  // tag: a ribbon on the card. pic: its picture (media/shop).
   // js/core/store.js sells them; LFProgress.grantPack hands them out, once per purchase.
   const packs = [
-    // Advanced Cases, which the Shop sells nowhere else. A case of them is worth about 375 Platinum Credits (three Large ones), so a dollar
-    // goes about half as far again here as on Platinum Credits. (Their product ids are from when they held 3 Small and 2 Large cases; nobody sees them.)
+    // Advanced Cases. One costs 250 Platinum Credits in the Shop since 2026-12-21 (the owner), so a dollar goes only a little further here
+    // than on Platinum Credits: 7% in the Duo, 15% in the Trio (tests/rarity.test.mjs). (Their product ids are from when they held 3 Small and 2 Large cases; nobody sees them.)
     {id: 'pack-advanced2', product: 'com.joshuaneely.labfighters.cases.small3', name: 'Advanced Case Duo', cases: {advanced: 2}, price: '$3.99'},
     {id: 'pack-advanced3', product: 'com.joshuaneely.labfighters.cases.large2', name: 'Advanced Case Trio', cases: {advanced: 3}, price: '$4.99', tag: 'Best value', hero: true},
     // Platinum Credits, smallest to largest: what each pack is in one line (its product, what it gives, its name, its price in the US, its
@@ -199,31 +206,36 @@ window.LF_CONFIG = (() => {
     {id: 'cr-large', coins: 30000, bucks: 500, tag: 'Best value', pic: 'cr-l'}
   ];
 
-  // ---------- the Bad Pass (the battle pass): js/core/pass.js, its screen js/ui/badpass.js ----------
+  // ---------- the Bad Pass (the battle pass): js/core/pass.js, its screen js/ui/badpass.js, its offer at the top of the Shop js/ui/shop.js ----------
   // It runs on the liquid in your flask on Home (chemical.name): whatever a match adds to the flask (rating.win) goes into the
   // pass too. Losing takes some out of the flask, never out of the pass. need: how much of it fills a tier (you start on tier 1).
   // price: Platinum Credits to unlock the Bad lane. fill: what it costs to fill a whole tier yourself; one partly full costs that much less.
-  // tiers: [the free reward, the Bad one] from tier 1. Rewards: {coins}, {bucks}, {bundle}, {case: tier} as on the road, and
+  // bad, free: what each lane gives over the whole pass (the owner, 2026-12-21; the free one is about a third of the other): credits (coins),
+  // Platinum Credits (bucks) and construct cards of each rarity. n: of it, and level: so many more for every level you are, when you claim.
+  // tiers: [the free reward, the Bad one] from tier 1. A name is an even share of what its lane gives of that. Anything else is the reward itself:
   // {skin: id}, a robot colour, with {arena: id} if an arena of its own comes with it (its floor: js/arena-kit.js FLOORS set, and
-  // js/core/cosmetics.js WITH: whoever has the suit has it). Tier 1's Bad reward is the gift you get for buying the pass: the screen
-  // hands it over at once. big: every so many tiers is a big one, which the foot of the screen looks ahead to. id: change it
-  // for a new pass, and everyone starts again at tier 1.
+  // js/core/cosmetics.js WITH: whoever has the suit has it); {look: kind, id}, a dance, song, Title Card, entrance or victory (looks, above);
+  // {case: tier}; {bundle}. Whatever is put on a tier shows by itself on the pass, in its offer and in the Shop. Tier 1's Bad reward is the
+  // gift you get for buying the pass: the screen hands it over at once. big: every so many tiers is a big one, which the foot of the screen
+  // looks ahead to. id: change it for a new pass, and everyone starts again at tier 1.
   const chemical = {name: 'Chemical X'};
   const pass = {
     id: 1, price: 300, need: 50, fill: 30, big: 10,
+    bad: {coins: {n: 50000, level: 6000}, bucks: {n: 500, level: 25}, Standard: {n: 200}, Variant: {n: 100}, Prime: {n: 30}, Hyper: {n: 4}},
+    free: {coins: {n: 17000, level: 2000}, bucks: {n: 168, level: 8}, Standard: {n: 70}, Variant: {n: 35}, Prime: {n: 10}, Hyper: {n: 1}},
     tiers: [
-      [{coins: 60}, {skin: 'graffiti', arena: 'quantum-graffiti'}], [{bundle: 'elements'}, {coins: 150}], [{coins: 60}, {case: 'small'}], [{case: 'small'}, {bundle: 'big'}], [{coins: 100}, {bucks: 20}],
-      [{bundle: 'elements'}, {coins: 200}], [{coins: 80}, {case: 'large'}], [{bucks: 5}, {bundle: 'big'}], [{bundle: 'elements'}, {coins: 200}], [{case: 'large'}, {skin: 'splat'}],
-      [{coins: 80}, {case: 'small'}], [{bundle: 'elements'}, {coins: 200}], [{coins: 80}, {bundle: 'big'}], [{case: 'small'}, {bucks: 25}], [{bucks: 5}, {case: 'large'}],
-      [{coins: 100}, {coins: 250}], [{bundle: 'elements'}, {bundle: 'big'}], [{coins: 100}, {case: 'small'}], [{case: 'small'}, {coins: 250}], [{case: 'large'}, {skin: 'rubber'}],
-      [{coins: 100}, {bucks: 25}], [{bundle: 'big'}, {case: 'large'}], [{coins: 120}, {coins: 300}], [{case: 'small'}, {bundle: 'big'}], [{bucks: 10}, {case: 'advanced'}],
-      [{coins: 120}, {coins: 300}], [{bundle: 'big'}, {case: 'large'}], [{coins: 150}, {bucks: 30}], [{case: 'large'}, {case: 'advanced'}], [{case: 'advanced'}, {skin: 'chrome'}]
+      ['coins', {skin: 'graffiti', arena: 'quantum-graffiti'}], ['Standard', 'coins'], ['Variant', 'Standard'], ['coins', 'Variant'], ['Standard', 'bucks'],
+      ['bucks', 'Prime'], ['coins', 'Standard'], ['Variant', 'coins'], ['Standard', 'Variant'], ['Prime', 'Hyper'],
+      ['coins', 'bucks'], ['bucks', 'Standard'], ['Standard', 'coins'], ['Variant', 'Prime'], ['Prime', 'Variant'],
+      ['Standard', 'bucks'], ['coins', 'Standard'], ['Variant', 'Prime'], ['Standard', 'coins'], ['Prime', 'Hyper'],
+      ['bucks', 'Variant'], ['coins', 'bucks'], ['Variant', 'Prime'], ['coins', 'Standard'], ['Prime', 'Hyper'],
+      ['bucks', 'coins'], ['coins', 'Variant'], ['Standard', 'Prime'], ['Prime', 'bucks'], ['Hyper', 'Hyper']
     ]
   };
 
   // ---------- the daily gift: the present on Home. js/core/daily.js, shown by js/ui/daily.js ----------
   // One gift a day, in this order, then from the start again: small ones first, the big one last. A missed day costs nothing: the next one
-  // waits. Nine, as the box has nine pockets (tools/gift/box.py). Gifts: {coins}, {bucks}, {bundle} and {case: tier}, as on the Bad Pass.
+  // waits. Nine, as the box has nine pockets (tools/gift/box.py). Gifts: {coins}, {bucks}, {bundle} and {case: tier}.
   const daily = {gifts: [{coins: 40}, {bundle: 'small'}, {coins: 60}, {bundle: 'elements'}, {coins: 80}, {bundle: 'big'}, {coins: 120}, {case: 'small'}, {case: 'advanced'}]};
 
   // ---------- the clearances screen: js/ui/exhibits.js ----------
@@ -365,7 +377,7 @@ window.LF_CONFIG = (() => {
   return {
     premium,
     save: {key: 'labfighters', version: 2, history: 20, settled: 60},
-    labs, home, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, looks, bundles, milestones, shop, deals, market, packs, exchange, chemical, pass, daily, exhibits, matchmaking, online, resume,
+    labs, home, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, looks, bundles, milestones, shop, deals, keepers, packs, exchange, chemical, pass, daily, exhibits, matchmaking, online, resume,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random
@@ -385,7 +397,7 @@ window.LF_CONFIG = (() => {
     // on: whether they play at all; onLoss: whether you see the winner's when you lose (theirs, as their phone picked it)
     cine: {on: true, onLoss: true},
     // your robot's colour (js/avatar.js paints its suit; pro.skin is yours). The first is everyone's, and those in looks (above) come out of
-    // cases. lab: n unlocks it when you first reach that clearance; pass: won on the Bad Pass. Any skin can also be handed out another way (a case, the shop) into pro.skins.
+    // cases. lab: n unlocks it when you first reach that clearance; pass: won on the Bad Pass; shop: only sold in the Shop's Boutique. Any skin can also be handed out another way (a case, a gift) into pro.skins.
     // finish: plastic (the default), metal (the chrome's reflections, coloured), glow (lit from inside at its edges),
     // shimmer (its colour turns as it moves), graffiti (a suit of its own: painted cloth, shell, rubber and steel armour, and the
     // paint lifting off it in a wave of spray every few seconds: js/bot-graffiti.js). spray: the paint it is sprayed on with, if not its own colour.
@@ -404,9 +416,9 @@ window.LF_CONFIG = (() => {
       {id: 'frost', name: 'Frost', col: '#6cbcff', finish: 'metal', lab: 3},
       {id: 'gold', name: 'Gold', col: '#ffbf3a', finish: 'metal', lab: 4},
       {id: 'quantum', name: 'Quantum', col: '#9b5cff', finish: 'shimmer', lab: 5},
-      {id: 'rubber', name: 'Rubber', col: '#ff5f22', pass: true},
-      {id: 'splat', name: 'Splat', col: '#ff2a96', finish: 'glow', pass: true},
-      {id: 'chrome', name: 'Chrome', col: '#dfe9f2', finish: 'metal', pass: true},
+      {id: 'rubber', name: 'Rubber', col: '#ff5f22', shop: true},
+      {id: 'splat', name: 'Splat', col: '#ff2a96', finish: 'glow', shop: true},
+      {id: 'chrome', name: 'Chrome', col: '#dfe9f2', finish: 'metal', shop: true},
       {id: 'graffiti', name: 'Quantum Graffiti', short: 'Graffiti', col: '#2c2e33', finish: 'graffiti', spray: '#ff0087', pass: true},
       {id: 'dev', name: 'Developer', short: 'Dev', col: '#0d0f16', finish: 'dev', spray: '#19e3ff', dev: true}
     ],
@@ -448,9 +460,9 @@ window.LF_CONFIG = (() => {
       {id: 'eight-ball', tag: 'new', name: 'Gravity 8 Ball', card: 'well'}
     ],
     // your own lab (the Customize Lab screen: js/ui/customize.js, js/core/mylab.js, js/core/cosmetics.js). devUnlockAll: every
-    // item is yours to try (nothing is sold or won yet; turn it off once items are handed out). inBattle: saving your lab makes it
+    // item is yours to try (off since 2026-12-21: Brick sells them in the Shop, and whoever played before then keeps them all). inBattle: saving your lab makes it
     // the room your matches are fought in, your duels too (everyone who hasn't is in the classic lab, and duels in the club)
-    lab: {devUnlockAll: true, inBattle: true},
+    lab: {devUnlockAll: false, inBattle: true},
     // developer tools: off unless the URL says ?dev=1 (remembered until ?dev=0), or the page is served from this computer
     dev: {param: 'dev', hosts: ['localhost', '127.0.0.1'], key: 'labfighters.dev'}
   };

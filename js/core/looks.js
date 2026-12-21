@@ -12,7 +12,7 @@
 //   LFLooks.left(pro)              what you haven't won, [{kind, id}]
 //   LFLooks.chance(pro, tier)      how likely a case has one for you: 1 for your first ones, 0 once you have them all
 //   LFLooks.roll(pro, tier, seed)  what that case holds, {kind, id} or null. The same seed, the same answer
-//   LFLooks.win(pro, look)         it is yours (the caller saves)
+//   LFLooks.win(pro, look, bought) it is yours (the caller saves)
 //   LFLooks.item(look)             what there is to show of it: {kind, id, name, type, col}
 //   LFLooks.isFresh(kind, id), fresh(kind), seen(kind)   the New! marks in Customize
 window.LFLooks = (() => {
@@ -33,11 +33,11 @@ window.LFLooks = (() => {
     const want = sure(p) ? C().first[p.looks.first] : null, k = kinds.includes(want) ? want : pick(none.length ? none : kinds);
     return pick(L.filter(l => l.kind === k));
   }
-  function win(p, l) {
+  function win(p, l, bought) {          // bought: in the Shop, so the first ones are still to come out of cases
     if (!l || !inPool(l.kind, l.id) || has(l.kind, l.id, p)) return false;
     bag(p, l.kind).push(key(l.kind, l.id));
     p.looks.fresh.push(l.kind + ':' + l.id);
-    if (sure(p)) p.looks.first++;
+    if (!bought && sure(p)) p.looks.first++;
     return true;
   }
   // ---------- in the save ----------

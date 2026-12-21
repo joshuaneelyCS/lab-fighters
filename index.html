@@ -1629,6 +1629,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/milestones.js?v=7"></script>
 <script src="js/core/rewards.js?v=7"></script>
 <script src="js/core/deals.js?v=5"></script>
+<script src="js/core/racks.js?v=1"></script>
 <script src="js/core/botskill.js?v=4"></script>
 <script src="js/core/matchmaking.js?v=15"></script>
 <script src="js/core/store.js?v=4"></script>
@@ -1883,7 +1884,7 @@ function loadOb(o) {             // only known steps and sane counts, so a damag
   }
   if (o.cards && typeof o.cards === 'object') for (const k in n.cards) { n.cards[k] = cnt(o.cards[k]); }
   if (Array.isArray(o.comb)) n.comb = o.comb.slice(0, 99).map(k => CRAFT.includes(k) ? k : null);   // how you arranged the Lab: a construct in each space (null: an empty one), checked as it is laid out (combSlots)
-  for (const k in n.bp) if (!n.bp[k]) { n.own[k] = 0; copies[k] = 0; n.lvl[k] = LFRarity.of(k).start; n.cards[k] = 0; }
+  for (const k in n.bp) if (!n.bp[k]) { n.own[k] = 0; copies[k] = 0; n.lvl[k] = LFRarity.of(k).start; }   // (cards of one your clearance hasn't opened yet, off the Bad Pass, wait for it)
   if (o.v < 8) for (const k in copies) for (const m in CARDS[k].need) n.mats[m] = cnt(n.mats[m] + copies[k] * CARDS[k].need[m]);   // a card's copies are its atoms now: each crafted copy turns back into its recipe
   n.got = n.won > 0; n.chest = n.won - n.opened;
   n.cp = o.cp != null ? clamp(cnt(o.cp), 0, n.opened) : n.step === 'done' ? n.opened : 0;   // before chests held coins: the ones already opened pay out now, unless training is over
@@ -15601,7 +15602,7 @@ const HOST = {
 function start(data) {
   if (data && data.rec) rec = data.rec;
   if (data && typeof data.muted === 'boolean') muted = data.muted;
-  LFCosmetics.bind({get: () => LFSave.pro ? (LFSave.pro.cosmetics = LFSave.pro.cosmetics || {v: 1, own: {}}) : null, save: () => LFSave.persist(), skins: () => LFSave.pro ? LFSave.pro.skins : []});   // lab items you own live in the save (js/core/cosmetics.js)
+  LFCosmetics.bind({get: () => LFSave.pro ? (LFSave.pro.cosmetics = LFSave.pro.cosmetics || {v: 2, own: {}}) : null, save: () => LFSave.persist(), skins: () => LFSave.pro ? LFSave.pro.skins : []});   // lab items you own live in the save (js/core/cosmetics.js)
   LFProgress.init(HOST); LFUI.init(HOST);
   if (!window.LF_LAB) LFBalanceNet.start(balanceSet);   // the balance that is out: the one this phone heard of last, and a newer one when the server says (js/net/balance.js)
   fit(); reset();

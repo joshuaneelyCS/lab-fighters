@@ -2,6 +2,7 @@
    things on it (each with its own shade and reflection) and the keys are pictures (tools/shop/floor.py and floor_pack.py → media/shop);
    this sheet only places them and the words. There are no cards: what is for sale stands on the floor, its key under it.
    .dusk: this look, on the page and on its sheets (the bones are css/steel.css)
+   .sech: a section's name, on its shelf · .kh: a keeper's sign and the keeper · .rk: one of his shelves · .gd: a thing on it
    .bay: a stretch of floor with a row of things on it (.r3 three, .r2 two, .r1 one) · .tl: one of them, with its .pic, .n, .nm, .key
    .key: v credits, p Platinum Credits, g free or money, d not now */
 .dusk{--pg:#0f091b;--hl:#d9b8ff}
@@ -10,9 +11,8 @@
 .stl.dusk::after{height:calc(max(14px,env(safe-area-inset-top)) + 62px);background:linear-gradient(#0f091bf5 0,#0f091bdb 58%,#0f091b00)}
 .dusk section{position:relative}
 .dusk section+section{margin-top:14px}
-.dusk .s-hero+section{margin-top:18px}
-.dusk .sech{position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 -10px;padding:0 16px}
-.dusk :is(.s-cases,.s-atoms) .sech{margin-bottom:-24px}.dusk :is(.s-credits,.s-bucks) .sech{margin-bottom:-32px}.dusk .s-market .sech{margin-bottom:4px}
+.dusk .sech{position:relative;z-index:0;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;aspect-ratio:390/98;margin:0;padding:0 16px min(8.4vw,44px)}   /* (a name stands on a shelf, like the keepers' signs: tools/shop/keepers.py, lab) */
+.dusk .ledge{position:absolute;z-index:-1;inset:0;width:100%;height:100%;pointer-events:none}
 .dusk .sech h2{margin:0;color:#fff;font:800 clamp(27px,7.9vw,36px)/1 var(--text);white-space:nowrap;text-shadow:var(--one)}
 .dusk .s-bucks .sech h2{font-size:clamp(23px,6.9vw,32px)}
 .dusk .sech .tm{display:flex;align-items:baseline;gap:6px;margin:0 0 3px;font:800 clamp(14px,4vw,17px)/1 var(--text);white-space:nowrap;text-shadow:var(--one)}
@@ -76,7 +76,6 @@
 .dusk .kt.shut .pic{filter:saturate(.35) brightness(.5)}.dusk .kt.shut :is(.qs,.nm){opacity:.5}
 
 /* Platinum Credits by the pack: how many over the thing they come in, its name under it */
-.dusk .s-bucks .sech{margin-bottom:6px}
 .dusk .s-bucks .bay{background-position:50% 24px;padding-bottom:20px}.dusk .s-bucks .bay+.bay{margin-top:2px}
 .dusk .s-bucks .bay.r2{background-position:50% 58px}
 .dusk .bkp .nm.amt{position:relative;z-index:1;margin:0 0 -20px;font-size:clamp(28px,8.4vw,38px)}
@@ -87,28 +86,54 @@
 .dusk .tl:disabled{cursor:default}.dusk .tl:disabled:not(.pk-wait) .key{opacity:.5}
 
 /* ---------- the offer at the top: its key art the whole width, going down into the page ---------- */
-.dusk .ho{position:relative;display:block;width:100%;margin:0;padding:0 0 16px;border:0;background:none;color:#fff;text-align:left;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.dusk .ho-a{display:block;width:100%;aspect-ratio:1170/990}
 .dusk .ho-l{position:absolute;left:24%;top:3%;width:40%;aspect-ratio:1/.8;background:radial-gradient(closest-side,#f07bff52,#b14bff1f 50%,#b14bff00);animation:dkLamp 5.2s linear infinite;pointer-events:none}
 @keyframes dkLamp{0%,100%{opacity:.5}30%{opacity:1}52%{opacity:.75}53%{opacity:.2}54.5%{opacity:.9}56%{opacity:.35}58%{opacity:1}80%{opacity:.7}}   /* (a tube that isn't quite well) */
-.dusk .ho .mo{position:absolute;left:16%;bottom:30%;width:5px;height:5px;border-radius:50%;background:radial-gradient(closest-side,#fff,#f3a8ff00);opacity:0;animation:hoM 6s linear infinite;pointer-events:none}
-.dusk .ho .mo:nth-of-type(3){left:27%;animation-delay:-1.2s;width:7px;height:7px}.dusk .ho .mo:nth-of-type(4){left:36%;animation-delay:-2.6s}.dusk .ho .mo:nth-of-type(5){left:45%;animation-delay:-3.9s;width:8px;height:8px}.dusk .ho .mo:nth-of-type(6){left:8%;animation-delay:-.7s}.dusk .ho .mo:nth-of-type(7){left:52%;animation-delay:-4.9s;width:4px;height:4px}
-@keyframes hoM{0%{opacity:0;transform:none}15%{opacity:.9}75%{opacity:.6}100%{opacity:0;transform:translate(10px,-170px)}}
-.dusk .ho-f{position:absolute;z-index:1;left:16px;right:12px;bottom:4px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
-.dusk .ho-n{display:grid;gap:7px;min-width:0}
-.dusk .ho-n b{font:800 clamp(27px,8vw,38px)/.98 var(--text);text-shadow:0 3px 0 var(--ol),0 0 16px #0f091b;text-wrap:balance}
 .dusk .rb{justify-self:start;padding:5px 11px 6px;border-radius:8px;background:linear-gradient(#ff9d3c,#f4590a);box-shadow:inset 0 1.5px 0 #ffd9a8,0 3px 10px #0009;font:800 14px/1 var(--text);font-style:normal;white-space:nowrap;text-shadow:0 1px 0 var(--ol)}
-.dusk .ho .key{--kh:clamp(54px,15.4vw,66px);flex:none;min-width:46%;margin-bottom:2px}
-.dusk .ho .key.d{font-size:20px}
-.dusk .ho:active .key{transform:translateY(2px) scale(.98)}
 
-/* ---------- the Market: what is still to come ---------- */
-.dusk .mks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:8px 12px 0}
-.dusk .mk{position:relative;display:block;aspect-ratio:183/150;margin:0;padding:0;overflow:hidden;border:0;border-radius:18px;background:var(--pg);color:#fff;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .11s}
-.dusk .mk:active{transform:scale(.97)}
-.dusk .mk-a{display:block;width:100%;height:100%;object-fit:cover}
-.dusk .mk .nm{position:absolute;z-index:1;left:12px;right:8px;bottom:10px;font:800 clamp(18px,5.3vw,24px)/1.05 var(--text);text-align:left;white-space:nowrap;text-shadow:0 2px 0 var(--ol)}
-.dusk .mk .ico{position:absolute;z-index:1;right:10px;top:10px;width:22px;height:22px;color:#efe2ff;opacity:.85;filter:drop-shadow(0 2px 3px #000a)}
+/* ---------- the Bad Pass, at the very top: its key art, what it pays you, and its price ---------- */
+.dusk .ps{position:relative;display:grid;justify-items:center;padding:0 12px 6px}
+.dusk .ps-a{position:relative;display:block;width:calc(100% + 24px);margin:0 -12px;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.dusk .ps-a img{display:block;width:100%;aspect-ratio:1170/1010}
+.dusk .ps .ho-l{left:26%;top:16%;width:50%;background:radial-gradient(closest-side,#ffe48a66,#ff9ad621 55%,#ff9ad600)}
+.dusk .ps h2{position:relative;z-index:1;margin:-38px 0 0;padding:0 .1em;font:900 clamp(44px,13.4vw,66px)/.95 var(--text);letter-spacing:-.01em;white-space:nowrap;background:linear-gradient(#fff9d2 18%,#ffd84a 48%,#f79a12 56%,#ffe07a 92%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #5a2204) drop-shadow(0 4px 8px #0009);pointer-events:none}
+.dusk .ps-g{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:center;gap:10px clamp(8px,2.8vw,16px);margin:12px 0 14px}
+.dusk .ps-g>span{display:grid;justify-items:center;gap:5px;font:900 clamp(16px,4.7vw,22px)/1 var(--num);font-variant-numeric:tabular-nums;text-shadow:0 2px 0 var(--ol)}
+.dusk .ps-g>span b{font:inherit}
+.dusk .ps-g .co .ico{width:clamp(48px,14vw,66px);height:clamp(26px,7.7vw,36px)}
+.dusk .ps-g .rar i{position:relative;display:block;width:clamp(28px,8.4vw,40px);aspect-ratio:1/1.1547;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(160deg,color-mix(in srgb,var(--rc) 45%,#fff),var(--rc) 45%,color-mix(in srgb,var(--rc) 60%,#000))}
+.dusk .ps-g .rar i::after{content:"";position:absolute;inset:14%;clip-path:inherit;background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--rc) 55%,#241544),#160b2c 78%)}
+.dusk .ps-g .mr .rwic{width:44px;height:40px}
+.dusk .ps>.key{--kh:clamp(54px,15.4vw,66px);min-width:62%}
+/* the crates by the bundle, next to it */
+.dusk .s-packs .bay.r2{min-height:0;padding-bottom:10px}
+.dusk .s-packs .pk .pic{aspect-ratio:1}.dusk .s-packs .pk>.key{width:88%;margin-top:-4px}
+.dusk .s-packs .pk .n{right:8%;bottom:calc(clamp(40px,11.5vw,50px) + 18px)}
+.dusk .s-packs .pk .rb{position:absolute;z-index:1;left:50%;top:2px;transform:translateX(-50%)}
+
+/* ---------- a keeper's shop (tools/shop/keepers.py): the sign on its shelf, the keeper behind it with his head out over the top, and shelves with things on them.
+   All of it is made for 390 px across and only grows with it, so a thing's foot, its name and its key are places on the pictures ---------- */
+.dusk :is(.s-beau,.s-dizzy,.s-brick){margin-top:0;padding-top:min(66px,17vw)}
+.dusk .kh{position:relative;aspect-ratio:390/196}
+.dusk .kh img{position:absolute;display:block;pointer-events:none}
+.dusk .kh-s{inset:0;width:100%;height:100%}
+.dusk .kh-b{left:0;bottom:19.88%;width:46.154%;height:auto;aspect-ratio:360/416;will-change:transform}   /* (a layer of its own: only it is drawn again as he moves) */
+.dusk .kh.right .kh-b{left:auto;right:0}
+.dusk .rk{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));aspect-ratio:390/206;margin-top:-1px;background:50% 0/100% 100% no-repeat}
+.dusk .rk .gd{height:100%;padding:0}
+.dusk .rk .gd::before{content:"";position:absolute;left:14%;right:14%;bottom:39.5%;height:8%;border-radius:50%;background:radial-gradient(closest-side,#05020cb3,#05020c00);pointer-events:none}
+.dusk .rk .pic{position:absolute;left:0;right:0;bottom:41.2%;width:100%;height:55%;aspect-ratio:auto;object-fit:contain;object-position:50% 100%}
+.dusk .rk .pic.g-skin{bottom:42.5%;height:53%}
+.dusk .rk .pic.rec{display:grid;place-items:center}.dusk .pic.rec .st-rec{position:relative;left:auto;top:auto;display:block}.dusk .rk .rec .st-rec{transform:translateY(3px) scale(1.1)}
+.dusk .pic.rec .st-lab{border-radius:50%;background:var(--sc)}.dusk .pic.rec .st-cov[src*=blank]{opacity:.42}   /* (a song with no cover yet has a label in its own colour) */
+.dusk .rk .nm{position:absolute;left:2px;right:2px;top:66.2%;margin:0;font-size:clamp(14px,4.1vw,21px);line-height:1.15}
+.dusk .rk .nm.sm{font-size:clamp(11.5px,3.3vw,17px);line-height:1.42}
+.dusk .rk .key{--kh:min(9.7vw,51px);position:absolute;left:5%;bottom:2.6%;width:90%;margin:0}
+.dusk .rk .own .key.d{font-size:calc(var(--kh)*.38)}
+.dusk .s-brick{margin-bottom:26px}
+
+.dusk .stg.lk .lkx{inset:auto;left:50%;top:-17%;width:auto;height:136%;aspect-ratio:var(--ar);transform:translateX(-50%)}   /* (its sheet: your own robot in it, or at it; a record, playing) */
+.dusk .stg.lk .lkx-rec .st-lab{border-radius:50%;background:var(--sc)}.dusk .stg.lk .st-cov[src*=blank]{opacity:.42}
+.dusk .stg>.pic:not(.rec){object-fit:contain}
 
 /* ---------- waiting for the App Store (a pack alone: a friend who has yet to answer waits too, on the Social tab, and you can still cancel) ---------- */
 .dusk .pk-wait{pointer-events:none}
@@ -140,8 +165,10 @@
 .pg-shop:not(.on):not(.peek) *,.pg-shop:not(.on):not(.peek) *::before,.pg-shop:not(.on):not(.peek) *::after{animation:none!important}
 /* wider than a phone: the floor goes into the dark at both sides too */
 @media (min-width:521px){
-  .dusk .bay::before,.dusk .ho::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--pg),#0f091b00 14%,#0f091b00 86%,var(--pg));pointer-events:none}
+  .dusk .bay::before,.dusk :is(.ps-a,.kh,.rk,.sech)::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--pg),#0f091b00 14%,#0f091b00 86%,var(--pg));pointer-events:none}
+  .dusk .sech::after{z-index:-1}.dusk .rk .gd{z-index:1}   /* (under what is written on them) */
+  .dusk .kh::after{background:linear-gradient(90deg,var(--pg),#0f091b00 5%,#0f091b00 95%,var(--pg))}
   .dusk .tl .n{top:calc(488px/3*.80)}
 }
 @media (max-height:620px){.dusk .stg{aspect-ratio:340/150}.sh.dusk .card{gap:8px}.sh.buy .od{--oh:50px;padding-bottom:3px}}
-@media (prefers-reduced-motion:reduce){.dusk .ho-l,.dusk .ho .mo,.dusk .dl.free:not(.gone) .key::before{animation:none}.dusk .ho .mo{opacity:.5}.dusk .pic,.dusk .mk{transition:none}}
+@media (prefers-reduced-motion:reduce){.dusk .ho-l,.dusk .dl.free:not(.gone) .key::before{animation:none}.dusk .pic{transition:none}}

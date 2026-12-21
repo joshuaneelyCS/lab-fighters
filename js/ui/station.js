@@ -172,7 +172,7 @@ LFUI.add('station', (() => {
     const K = LFLooks, box = `<img class="st-ci" src="${H.caseIcon('small')}" alt="">`, boxed = (k, id) => K.has(k, id) ? {} : {lock: 'comes out of cases', lockN: box}, nw = (k, id) => ({nw: K.isFresh(k, id)});
     const mine = L => [...L.filter(x => !x.lock), ...L.filter(x => x.lock)].map(tile);
     const FILL = {
-      colour: () => mine(skins().filter(s => !s.dev || LFProgress.hasSkin(s.id)).map(s => { const own = LFProgress.hasSkin(s.id), of = s.pass || s.lab ? 0 : boxed('skin', s.id); return Object.assign({kind: 'colour', id: s.id, name: s.name, short: s.short, on: P.skin === s.id, cls: 'c f-' + (s.finish || 'plastic') + (bluish(s.col) ? ' st-warm' : ''), lock: own ? '' : s.pass ? 'won on the Bad Pass' : `unlocks at Clearance ${s.lab}`, lockN: own ? '' : s.pass ? U.ic('pass') : 'Clr ' + s.lab}, of, nw('skin', s.id)); })),
+      colour: () => mine(skins().filter(s => !s.dev || LFProgress.hasSkin(s.id)).map(s => { const own = LFProgress.hasSkin(s.id), of = s.pass || s.shop || s.lab ? 0 : boxed('skin', s.id); return Object.assign({kind: 'colour', id: s.id, name: s.name, short: s.short, on: P.skin === s.id, cls: 'c f-' + (s.finish || 'plastic') + (bluish(s.col) ? ' st-warm' : ''), lock: own ? '' : s.pass ? 'won on the Bad Pass' : s.shop ? 'in the Shop' : `unlocks at Clearance ${s.lab}`, lockN: own ? '' : s.pass ? U.ic('pass') : s.shop ? U.ic('bucks') : 'Clr ' + s.lab}, of, nw('skin', s.id)); })),
       dance: () => mine(LFAvatar.CELEBRATIONS.map(c => Object.assign({kind: 'dance', id: c.id, name: c.name, on: P.cele === c.id, cls: 'd'}, boxed('dance', c.id), nw('dance', c.id)))),
       music: () => [tile({kind: 'music', id: '', name: 'Shuffle', on: !P.song, cls: 'm', pic: record('media/vinyl/shuffle.webp?v=1')})].concat(mine((LF_CONFIG.songs || []).filter(s => LFProgress.songs().includes(s.id) || K.inPool('song', s.id)).map(s => Object.assign({kind: 'music', id: s.id, name: s.name, short: s.short, on: P.song === s.id, cls: 'm', pic: record(s.cover)}, boxed('song', s.id), nw('song', s.id))))),
       card: () => mine(LFCards.list().map(c => Object.assign({kind: 'card', id: c.id, name: c.name, short: c.short, on: look().card === c.id, cls: 'k', css: `--sk:${c.pal.base}`, pic: '<canvas class="st-art" aria-hidden="true"></canvas>'}, boxed('card', c.id), nw('card', c.id)))),
@@ -222,7 +222,7 @@ LFUI.add('station', (() => {
       const no = msg => { H.sfx('deny'); H.buzz(20); H.toast(msg); begin('no'); return false; };
       if (!K.has(of, id)) return no(`${b ? b.getAttribute('aria-label').split(',')[0] : 'It'} comes out of cases`);
       if (kind === 'colour') {
-        const s = skinOf(id); if (!LFProgress.hasSkin(id)) return no(s.pass ? `${s.name} is on the Bad Pass` : `${s.name} unlocks at Clearance ${s.lab}`);
+        const s = skinOf(id); if (!LFProgress.hasSkin(id)) return no(s.pass ? `${s.name} is on the Bad Pass` : s.shop ? `${s.name} is in the Shop` : `${s.name} unlocks at Clearance ${s.lab}`);
         if (id === P.skin) { H.sfx('tick'); if (!(act && act.kind === 'spray')) begin('thumb'); return true; }   // (it's yours, or going on already)
         LFProgress.setSkin(id); tick(id); H.buzz(8); spray(id); return true;
       }
