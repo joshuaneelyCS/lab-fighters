@@ -10535,7 +10535,8 @@ function restRect(el) {            // where something on the battle screen is wh
   return {left, top, width, height, right: left + width, bottom: top + height};
 }
 function render() {
-  if (GPU.gone || NAP.on && (scr !== 'arena' || covered() || arenaWake())) return;   // asleep under a menu or a film; a battle wakes it (GPU.gone: nothing to draw on just now)
+  if (GPU.gone || NAP.on && (scr !== 'arena' && !NAP.up || covered() || arenaWake())) return;   // asleep under a menu or a film; a battle wakes it (GPU.gone: nothing to draw on just now)
+  if (cv.width < 40 && scr === 'arena') { NAP.mend++; fit(); return; }   // a battle on an arena a pixel big, however that came about: put right at once (fit draws it)
   shakeScreen(G.shake);
   roomTick();
   if (SB) hitsUI();
@@ -12391,10 +12392,12 @@ let FIT = null;
 // holds, and iOS closes the page at about 2 GB. A match, then Home, then FIGHT used to have the arena, the tube and the versus
 // screen's robots all in memory at once, and that was too much. Asleep it is a pixel big; the next time it is drawn, it is all there
 // again (what took long to paint, the room and its floor, is kept).
-const NAP = {on: false, deep: false, fit: false, w: 0, h: 0, n: 0};   // fit: something changed size meanwhile; n: how often it has slept under a menu (tests); deep: it has (not just under a film)
-const napOk = () => scr !== 'arena' && scr !== 'lab' && !MOD.hold && !MOD.busy && (A3.on || !A3.want || !!A3.err);   // (not while its engine is still on the way: that ends with a first picture, which gets everything ready)
+const NAP = {on: false, deep: false, fit: false, w: 0, h: 0, n: 0, up: false, mend: 0};   // fit: something changed size meanwhile; n: how often it has slept under a menu (tests); deep: it has (not just under a film); up: kept awake out of sight for now (arenaFirst); mend: how often a battle found its arena a pixel big (render)
+const napOk = () => scr !== 'arena' && scr !== 'lab' && !NAP.up && !MOD.hold && !MOD.busy && (A3.on || !A3.want || !!A3.err);   // (not while its engine is still on the way: that ends with a first picture, which gets everything ready)
+// (Its size is noted as it falls asleep, never while it sleeps: noted twice, that was a pixel, and it woke a pixel big. A battle in your own lab was
+// then one dark colour from edge to edge under its bars and cards, until the screen changed shape: the owner, 2026-12-21)
 function napPx() {                // its canvases a pixel big (the 3D scene's buffers with them)
-  Object.assign(NAP, {on: true, fit: false, w: cv.width, h: cv.height});
+  if (!NAP.on) Object.assign(NAP, {on: true, fit: false, w: cv.width, h: cv.height});
   for (const c of [cv, A3.fl, BL].concat(ar3() && ptFloor ? floor : [])) if (c) c.width = c.height = 1;   // (the flat floor: only the flat arena shows it)
   if (A3.on) LFArena3D.nap();
 }
@@ -12430,16 +12433,17 @@ document.addEventListener('visibilitychange', () => {
 });
 function arenaWake() {             // true: it has been drawn already (fit)
   if (!NAP.on) return false;
-  if (NAP.fit) { fit(); return true; }
+  if (NAP.fit || NAP.w < 40 || NAP.h < 40) { fit(); return true; }   // (no size worth going back to: measured again)
   NAP.on = NAP.deep = false; cv.width = NAP.w; cv.height = NAP.h;
   return false;
 }
 function fit() {
-  if (NAP.on) { if (scr !== 'arena' || covered()) { NAP.fit = true; return; } NAP.on = NAP.deep = false; }   // (it is fitted as it wakes)
+  if (NAP.on && (scr !== 'arena' && !NAP.up || covered())) { NAP.fit = true; return; }   // (it is fitted as it wakes)
   shakeScreen(0, SHK.tr ? STILL : '');   // (measured at rest)
   const r = stage.getBoundingClientRect();
   let w = r.width, h = r.height, nH;
-  if (w < 40 || h < 40) return;
+  if (w < 40 || h < 40) { if (NAP.on) NAP.fit = true; return; }   // (nothing to fit it into just now: it sleeps on, and is fitted the next time)
+  NAP.on = NAP.deep = NAP.fit = false;
   if (!document.body.classList.contains('pt')) {
     w = Math.floor(w); h = Math.floor(h);
     // the far glass's rail tucks just under the top bar (it sits over the equipment beyond), the near end's tape just under your slots
@@ -15335,7 +15339,9 @@ async function arenaFirst() {
   if (!LOCKED('sandbox')) dummy3d();
   while (MOD.busy) await MOD.busy;
   await LFArena3D.roomReady();
-  for (let i = 0; i < 3 && scr !== 'arena' && !GPU.gone; i++) { if (NAP.on && arenaWake()) continue; render3d(); await new Promise(r => requestAnimationFrame(r)); }
+  NAP.up = true;                   // (awake until it's done: Home's own clock would put it to sleep in between)
+  try { for (let i = 0; i < 3 && scr !== 'arena' && !GPU.gone; i++) { if (!(NAP.on && arenaWake())) render3d(); await new Promise(r => requestAnimationFrame(r)); } }
+  finally { NAP.up = false; }
   if (napOk()) napPx();
 }
 function getReady() {
@@ -15495,7 +15501,7 @@ window.LF = {
     club: ARENA === ROOMS.club, arIn: net.arIn, arOut: net.arOut && {k: net.arOut.k, on: net.arOut.on}, sent: !!(net.room && net.room.peers().some(p => p.sameTab && p.presence.ar))}),   // the modular arena, for the tests
   arenaSet: cfg => { MOD.want = true; return (window.LFArenaAssets ? Promise.resolve() : loadJs('js/arena-assets.js?v=1')).then(() => modSet(cfg, 'home')).then(() => LF.arenaKit()); }, arenaOff: () => modOff(),
   gpu: GPU,   // the pictures painted again after the phone took the graphics memory (tests)
-  nap: {get on() { return NAP.on; }, get n() { return NAP.n; }, px: () => [cv, A3.fl, A3.cv, BL].map(c => c ? c.width * c.height : 0), words: () => [COUNT.art, ...Object.values(KO.art || {})].filter(Boolean).length, song: () => AUX.have},   // the arena asleep under a menu (arenaNap), and what else a match lets go (tests)
+  nap: {get on() { return NAP.on; }, get n() { return NAP.n; }, get mend() { return NAP.mend; }, sleep: () => arenaNap(), px: () => [cv, A3.fl, A3.cv, BL].map(c => c ? c.width * c.height : 0), words: () => [COUNT.art, ...Object.values(KO.art || {})].filter(Boolean).length, song: () => AUX.have},   // the arena asleep under a menu (arenaNap), and what else a match lets go (tests)
   pixels(x, y, w, h) { render(); const k = document.createElement('canvas'); k.width = w; k.height = h; const g = k.getContext('2d');   // what's on screen there (device pixels): the floor, the 3D scene over it, the 2D canvas over that
     if (ar3() && A3.fl) g.drawImage(A3.fl, -x, -y); if (ar3() && A3.cv) g.drawImage(A3.cv, -x, -y, cv.width, cv.height); g.drawImage(cv, -x, -y); return Array.from(g.getImageData(0, 0, w, h).data); },
   craft, upgrade, maxCopies, upHave, goHome, openBuild, showScr, openSheet: openPanel, closeSheet: panelClose, openChest, awardChest, tutGo, coach, tutStart, lesson, lessonOf, toLearn, LESSONS, CHESTS, hintPaths, guide,
