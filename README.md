@@ -469,7 +469,7 @@ The owner's Meshy robot hovers beside the player's robot on Home and throws a ho
 
 Two keys at the top right of Home, under the bar and level with the researcher badge (`#homeKeys`, `js/ui/news.js`, `css/homekeys.css`, `css/news.css`).
 
-- **News** lists what is new, the events and the offers. A light stays on the key until the player has looked (`lf_news`). **To add news**, put an entry first in `LF_CONFIG.news` (`js/config.js`): an `id` of its own, a `tag` (`new`, `event` or `offer`), a `name`, and either `card` (a construct: its card is shown and opened) or `pic` and `to` (a picture, and the page it opens). Take it out once it is over.
+- **News** lists what is new, the events and the offers. A light stays on the key until the player has looked (`lf_news`). **To add news**, put an entry first in `LF_CONFIG.news` (`js/config.js`): an `id` of its own, a `tag` (`new`, `event` or `offer`), a `name`, and either `card` (a construct: its card is shown and opened), or `pic` (a picture) with `to` (the page it opens) or `look` (the tab of Customize it opens). Take it out once it is over.
 - **Settings** has the sound and the account. Both are still on the profile too.
 - **Test**: `node tests/home-keys.test.mjs [folder for pictures]`.
 

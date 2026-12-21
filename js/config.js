@@ -178,7 +178,7 @@ window.LF_CONFIG = (() => {
       song: {name: 'Record', base: 'bass-house', pool: ['bass-battle', 'concrete-veil']},
       card: {name: 'Title Card', base: 'concrete', pool: ['comic', 'manga']},
       entrance: {name: 'Entrance', base: 'guard', pool: ['point', 'beckon', 'flex', 'dab', 'shh', 'salute', 'tpose', 'hero', 'warmup', 'powerup']},
-      victory: {name: 'Victory', base: 'showoff', pool: ['chill', 'eureka', 'punk', 'superhero', 'smooth', 'highlight', 'overload']}
+      victory: {name: 'Victory', base: 'showoff', pool: ['chill', 'eureka', 'punk', 'superhero', 'smooth', 'highlight', 'overload', 'ninja']}
     },
     first: ['skin', 'dance', 'song'],
     chance: {small: 0.2, large: 0.35, advanced: 0.6},
@@ -471,8 +471,9 @@ window.LF_CONFIG = (() => {
     assistant: {board: 9, plays: 2, rows: 5, fresh: 120},
     // the News key at the top of Home (js/ui/news.js), the newest first. id: its own for good (it is how a phone remembers what you have
     // seen). tag: new, event or offer. card: the construct it shows, whose page it opens; or pic, its picture, and to, the page it opens
-    // ('pass', 'shop', 'social'). Take an entry out once it is over.
+    // ('pass', 'shop', 'social'), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
     news: [
+      {id: 'ninja', tag: 'new', name: 'The Ninja victory', pic: 'media/news/ninja.webp', look: 'victory'},
       {id: 'keepers', tag: 'new', name: 'Three new shops', pic: 'media/shop/k-dizzy-still.webp', to: 'shop'},
       {id: 'hazard-puffs', tag: 'new', name: 'Hazard Puffs', card: 'puffs'},
       {id: 'foxfire-fungus', tag: 'new', name: 'Foxfire Fungus', card: 'fungus'},

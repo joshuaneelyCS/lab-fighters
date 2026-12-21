@@ -1,6 +1,6 @@
 // The two keys at the top right of Home (#homeKeys, css/homekeys.css), level with your researcher badge:
 //   News       everything new in the game, its events and its offers, in one list (LF_CONFIG.news): a picture, what kind it is and its name;
-//              a tap goes to the thing itself. A light on the key till you have looked (remembered on this phone).
+//              a tap goes to the thing itself (a look: its tab in Customize, or your profile on a phone that can't draw that). A light on the key till you have looked (remembered on this phone).
 //   Settings   the sound, and your account.
 LFUI.add('news', (() => {
   const U = LFUI, KEY = 'lf_news', TAG = {new: 'New', event: 'Event', offer: 'Offer'};
@@ -18,7 +18,7 @@ LFUI.add('news', (() => {
   }
   function pic(n) { return n.card ? U.cdi(n.card, 'own') : `<img src="${n.pic}" alt="" draggable="false">`; }
   function go(n) {                                                // to the thing itself
-    if (n.card) U.H.openCard(n.card); else U.H.page(n.to);
+    if (n.card) U.H.openCard(n.card); else if (n.look) { U.station.refresh(); setTimeout(() => { if (!U.station.open(n.look)) U.profile.open(); }, 320); } else U.H.page(n.to);
   }
   function open() {
     if (open_) return open_;

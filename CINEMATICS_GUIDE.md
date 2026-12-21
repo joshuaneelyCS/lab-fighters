@@ -2,7 +2,7 @@
 
 After a knockout in a ranked match, the winner's robot gets a short film of its own before the results screen: a cut
 through the logo, a moving camera on the robot doing its thing, one hit where the picture freezes into a comic panel with
-the name slammed on, then the hero pose held, alive, for a second, and straight on to the results. Eight come with the game; each is a cosmetic you can
+the name slammed on, then the hero pose held, alive, for a second, and straight on to the results. Nine come with the game; each is a cosmetic you can
 win, wear and preview. This explains what they are built from and how to make more.
 
 Files: `js/cine.js` (the engine), `js/cine-room.js` (the room they happen in, and all that flies about), `js/cine-wins.js` (the four films and their moves), `css/cine.css` (the layers, the name,
@@ -85,18 +85,19 @@ preview (WIN in the profile, `preview: true`) has SKIP, and there a tap jumps to
 done silently) and a second tap closes it. With reduced motion
 it opens straight on the held pose, with no particles.
 
-## 4. The eight films
+## 4. The nine films
 
 | Film | Rarity, unlock | Shots |
 |---|---|---|
-| **The Showoff** (`showoff`) | common, everyone's | close behind it as it struts (7 planted steps on a 111 bpm groove); the camera comes round its side to the front and floats up and away on a tilt; it crouches and hop-spins, and lands pointing straight down the lens; a rush in low, and the freeze lands on the hero pose, index to the sky past its big head; the hold breathes |
+| **The Showoff** (`showoff`) | common, everyone's | it strolls in, chest up and in no hurry (5 long planted steps, 0.45 s each: its head hardly sways or rocks, which is what made the walk before it a waddle); the camera close behind, then round its side to the front, up and away on a tilt; it stops and points straight down the lens; a rush in low, and the freeze lands on the hero pose, index to the sky past its big head; the hold breathes. To the owner's own "An energetic victory" |
 | **Experiment Gone Right** (`eureka`) | rare, from cases | from the side, close on a fizzing glass flask, held by the neck, whose green liquid sloshes as it shakes it in front of its visor, and round to the front; it tosses it over its shoulder and dusts off its hands; the camera swings out and far back as a towering toxic eruption goes off behind; it jumps in fright, looks back, then leaps for joy and the camera rushes in; the freeze is the top of the leap, arms in a V; it lands fists on hips |
 | **The Punk** (`punk`) | epic, from cases | a red electric guitar in a graffiti basement at 150 bpm, in three swoops cut together on the beat (up off the floor; round its head; from the guitar's neck out to the far corner of the room on a steep tilt), the rim light changing colour and a tag sprayed on the wall as they go; a windmill; a jump into a deep power stance, the last chord struck as it lands; the freeze as its fist flies up and it snaps its head back; ROCKS and paint dripping down the screen in the hold |
 | **The Unbothered** (`chill`) | common, from cases | close on the nails it is checking, the camera drifting round and out until the whole lab blowing up behind it is in the picture: a bomb bounces past, alarms, fire; it buffs its nails, yawns and stretches; a rush in on one lazy thumbs up (the freeze); the alarm keeps going, it waves, it glances back |
 | **The Superhero** (`superhero`) | rare, from cases | the camera dives with it from high up behind and round to the floor as it drops onto one knee and a fist, dust and a ring going out; close past the fist and up to its visor as it lifts its eyes and lights up; out to the side as it sinks and shoots straight up, and in underneath it, a fist at the sky (the freeze); it lands and folds its arms |
 | **The Smooth One** (`smooth`) | epic, from cases | low by its boots as it moonwalks in from the side on a 130 bpm groove; the camera comes round and up, high and far on a tilt; a spin, the camera swinging past it, and it stops dead up on its toes, a hand at its brim (the freeze); a tip of the helmet, and it stands rocking its knee |
 | **The Overload** (`overload`) | epic, from cases | a spiral: from high above it, most of the way round and down and in, faster and faster, to its visor, as it crouches with light and bubbles climbing, shaking worse and worse; everything goes off behind it and the camera is thrown right back, then in on it flung off the floor, arms out (the freeze); it hangs there, humming |
-| **The Highlight** (`highlight`) | rare, from cases | it runs at the camera, hops onto both feet, sits into it with its arms back and goes up and over backward: long off the floor, tucked with its hands on its shins (slowed there, while the camera flies right round it), its head finding the floor, its legs reaching down for it; its knees take the landing, and it dabs (the freeze); both palms up: too easy. Its height and its turn are worked out from its poses (`over` in js/cine-wins.js): its weight keeps to the arc of a thrown thing, and it turns faster the tighter it is tucked |
+| **The Ninja** (`ninja`) | rare, from cases | it drops into the picture and lands in a low ninja stance, one hand out; in on its eyes over its guard; a punch; a high kick; a crouch, and a jump that spins it 285 degrees in the air into a flying side kick (the freeze); and it goes on kicking up there in slow motion (0.12) to the end: it never lands. Every move is on a beat of the owner's own song, "Apex Challenger" (140 bpm): `BEAT` and `B1` in js/cine-wins.js |
+| **The Highlight** (`highlight`) | rare, from cases | it runs at the camera, hops onto both feet, sits into it with its arms back and goes up and over backward: the owner's action film shot: the camera goes up with it, climbs over it and closes in on its visor, in slow motion (0.15), as it goes over backward; then full speed again, the camera falling away and right back as it comes round; its knees take the landing, and it dabs (the freeze); both palms up: too easy. Its height and its turn are worked out from its poses (`over` in js/cine-wins.js): its weight keeps to the arc of a thrown thing, and it turns faster the tighter it is tucked |
 
 ## 5. Making a new one
 
@@ -105,7 +106,7 @@ it opens straight on the held pose, with no particles.
 2. **Check the poses** from three sides: `node tools/cine/pose-lab.mjs out.png "M('myMove', 1.2)"`, or as a film strip:
    `node tools/rig/film.mjs myMove`.
 3. **Add the film**: `LFCine.add({id, name, short, rarity, unlock, price, icon, word, room, layers, len, wait, props, tracks, beats})`.
-   Start from one of the eight. Put the action in 3-3.5 s, the impact near the end of it (`['impact', t, {freeze}]`), the
+   Start from one of the nine. Put the action in 3-3.5 s, the impact near the end of it (`['impact', t, {freeze}]`), the
    `finale` just when the freeze ends, and keep the hold's pose alive. The camera: `fly` keys from the start to the freeze (at least 150 degrees round,
    from close in to 130 or more high, on a tilt), then **the same shot, carried on** (the owner's rule, 2026-12-21: no cut after the slam): `[end, {}, 'stay']`,
    `[end + 1.15, {...}, 'glide']`, a little further round the way it was going, and back until the whole robot is in the picture. The robot has to carry
@@ -156,6 +157,12 @@ freeze) is the biggest sound of all.
 - `tools/sfx/victory.mjs` makes `js/cine-sounds.js`: what ElevenLabs was asked for (`WORDS`), each film's music (`M`: which take, and how its last hit
   lines up with the freeze), and the rest (`S`: which part of which take, how loud, how much of the room is on it). Move a freeze in js/cine-wins.js
   and `M` has to follow; the test says so if it doesn't.
+- **A song of the owner's own** goes in `takes` as `own-<name>.mp3`, and `M` cuts a film's three seconds out of it. A short piece with one clear last hit:
+  just `hit` (where that hit is in the file) and `at` (the freeze). A whole song: `join: [[from, to], [from, to]]`, its best bar and then its **own last hit**,
+  cut on a downbeat, with the same number of beats between as the song would have had (work out its tempo first, to a hundredth of a beat, from the
+  whole file decoded: seeking in an mp3 is not exact). Its real ending rings out by itself, so it never sounds cut off. `glue` puts a little of the
+  same room under the last part, `low` and `gain` lift what a phone's speaker loses, `breath: false` leaves out the dip before the photo. Then time the
+  film's moves to its beats.
 - New takes: `node tools/sfx/victory.mjs --ask <id> <how many>`. They land in `source_assets/sounds/elevenlabs/victory/takes` (never in git); put the one you
   like in the recipe, build, and raise `BANK`'s `?v=` in js/cine.js.
 - `node tools/sfx/films.mjs [film ...]` films them with their sound, headless.

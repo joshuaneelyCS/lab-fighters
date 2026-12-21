@@ -9,7 +9,7 @@
 // silent but for the robot (the owner, 2026-12-21). The sounds' names are tools/sfx/victory.mjs's, where the music is lined up with the film:
 // move a freeze here and it has to move there too (M), and the file be made again.
 //
-//   showoff  The Showoff: struts, the camera coming round from behind it, spins, and snaps into the hero pose
+//   showoff  The Showoff: strolls in, the camera coming round from behind it, points at you, and snaps into the hero pose
 //   eureka   The Experiment Gone Right: shakes a glass flask, tosses it over its shoulder; it erupts; the camera swings round and
 //            back to show it, then rushes in on the robot's leap for joy
 //   punk     The Punk: a red electric guitar (a real one: js/cine-props.js) in the basement, three swoops cut together on the beat, tags sprayed on the wall, a windmill, a jump into
@@ -18,7 +18,8 @@
 //   superhero  The Superhero: drops in from above onto a knee and a fist, then shoots up off the floor, a fist to the sky
 //   smooth   The Smooth One: moonwalks in from the side, spins, stops dead on its toes; a tip of the helmet
 //   overload The Overload: shakes in a crouch as it charges, then the lab goes off behind it and it is thrown up, hanging in the air
-//   highlight  The Highlight: runs at the camera, a backflip (worked out as a body does one), lands it and dabs
+//   highlight  The Highlight: runs at the camera, a backflip (worked out as a body does one), the camera on its face all the way over in slow motion, lands it and dabs
+//   ninja    The Ninja: drops into a low stance, punches, kicks, and leaps into a turning kick that hangs in the air
 (() => {
   if (!window.LFAnim) return;
   const LFCine = window.LFCine || {add() {}, get: () => ({tracks: {fx: []}})};   // (tools/rig's checks run in Node, where there are only the moves)
@@ -30,49 +31,51 @@
   const film = (id, def) => clip(id, Object.assign({tags: ['film']}, def));
 
   // ================================================================ The Showoff
-  // a strut toward the camera: seven quick steps, shoulders rolling, arms swinging, leaning back, head bobbing on each step;
-  // it ends standing where the next move starts (the walk's own distance taken off)
-  const STRUT = {T: 0.27, s: 5, n: 7, lift: 1.7, swagger: 1.5, drop: 0.6}, STRUT_END = gait(1e9, STRUT).y;
-  film('showStrut', {name: 'Showoff: strut', len: 2.2, base: ['stand', {both: {at: [12.4, 0.8, 15.8], elbow: [0.7, -1, 0], hand: 'fist'}, torso: {bend: -7, puff: 0.4}, head: {nod: -4}, feet: {at: [0.3, 0], turn: 2}, visor: 0.25}], follow: {head: 0.05, wrists: 0.06},
+  // A stroll toward the camera, in no hurry (the owner, 2026-12-21: "confidently just like strolling in", the quick strut before it was "a waddle"):
+  // five long slow steps, heel first. What waddles is short quick steps and a body that rocks from side to side, so this one hardly rocks: the hips turn with
+  // the leg going forward, the shoulders the other way, the arms swing loose from them a little late, and the head stays level, looking ahead.
+  // It ends standing where the next move starts (the walk's own distance taken off)
+  const STROLL = {T: 0.45, s: 12.4, n: 5, lift: 2.1, swagger: 0.3, drop: 1.0}, STROLL_END = gait(1e9, STROLL).y, STROLLT = STROLL.T * STROLL.n;
+  film('showStroll', {name: 'Showoff: stroll', len: 2.4, base: ['stand', {both: {at: [11.7, 0.4, 15.4], elbow: [0.6, -1, 0], hand: 'loose'}, torso: {bend: -6, puff: 0.7}, head: {nod: -2}, feet: {at: [-2.7, 0], turn: -7}, visor: 0.3}], follow: {wrists: 0.07},
     add: t => {
-      const w = gait(t, STRUT), sw = w.lead, bob = Math.abs(w.side), o = {}; for (const k of ['Ff', 'Fu', 'Fp', 'Gf', 'Gu', 'Gp', 'drop', 'sx', 'hs', 'ht', 'cs', 'ct', 'nt']) o[k] = w[k];
-      return Object.assign(o, {y: w.y - STRUT_END, nb: 0.07 * bob, ns: 0.05 * w.side, lf: -3.6 * sw, rf: 3.6 * sw, lu: 0.8 * Math.abs(sw), ru: 0.8 * Math.abs(sw), lcu: 0.1 * Math.max(0, w.side), rcu: 0.1 * Math.max(0, -w.side)});
+      const w = gait(t, STROLL), k = w.lead, a = gait(Math.max(0, t - 0.06), STROLL).lead, o = {}; for (const n of ['Ff', 'Fu', 'Fp', 'Gf', 'Gu', 'Gp', 'drop', 'sx']) o[n] = w[n];
+      const arm = v => ({f: 1.0 * Math.abs(v) + 6.2 * v, u: 0.4 * Math.abs(v) + (v > 0 ? 4.2 * v * v : 0.8 * v * v), o: v > 0 ? -1.0 * v * v : 0.3 * v * v}), L = arm(-a), R = arm(a);      // (forward further than back, the elbow closing on the way up)
+      return Object.assign(o, {y: w.y - STROLL_END, ht: -0.16 * k, ct: 0.30 * a, nt: -0.14 * a, hs: 0.03 * w.side, cs: -0.03 * w.side, nb: 0.03 * Math.abs(w.side), lf: L.f, lu: L.u, lo: L.o, rf: R.f, ru: R.u, ro: R.o});
     }});
-  // the spin and the poses: a crouch, a hop that spins it right round (feet off the floor), landing pointing straight down
-  // the lens, then the right arm shoots up, index to the sky, the left fist on its hip, its hip popped: the hero pose, held
+  // the poses, out of its last step: the right hand drawn back, then thrown out pointing straight down the lens; then the arm shoots up, index to the
+  // sky, the left fist on its hip, its hip popped: the hero pose, held
   const POINT = {hips: {drop: 1.1, turn: 10, fwd: 0.6, bend: 3}, torso: {bend: 3, turn: 14, lean: -6, puff: 0.4}, head: {turn: -27, tilt: 7, nod: -3}, right: {at: [13.6, 8.6, 27.8], elbow: [1, -0.4, -0.8], palm: 'down', knuckles: [0.7, 0.72, 0.12], hand: 'point'}, left: 'hip', leftFoot: {at: [1.6, -0.8], turn: 14}, rightFoot: {at: [1.3, 1.8], turn: 4}, visor: 0.45};
   const HERO = {hips: {drop: 1.0, shift: 1.5, lean: 8, turn: 4, bend: -2}, torso: {bend: -10, lean: -4, turn: 6, puff: 0.9}, head: {nod: -15, turn: -8, tilt: -6}, right: {at: [14.0, 1.8, 33.6], elbow: [1, -0.1, -0.7], turn: 5, hand: 'point'}, left: 'hip', leftFoot: {at: [1.0, 0], turn: 8}, rightFoot: {at: [2.4, 1.4], turn: 24}, visor: 0.55};   // (the arm out past the big head, so it reads)
-  const TUCKED = {hips: {drop: 0.8}, torso: {bend: 7}, head: {nod: 5}, both: {at: [4.6, 8.6, 23.4], elbow: [1, -0.1, -1], hand: 'fist'}, feet: {at: [1.0, 0], turn: 8}};
-  film('showHero', {name: 'Showoff: spin and pose', len: 4, hits: [1.18], base: 'stand', follow: {head: 0.05, wrists: 0.05},
-    keys: [[0, {hips: {drop: 0.8}, torso: {bend: -5}, both: {at: [12.4, 0.8, 15.8], hand: 'fist'}}], [0.12, also(TUCKED, {hips: {drop: 2.2, bend: 6}, torso: {bend: 12, turn: 16}}), 'out'], [0.3, TUCKED, 'io'], [0.6, POINT, 'back'], [1.0, POINT], [1.18, also(POINT, {hips: {drop: 2.2, turn: -4, fwd: 0.2, bend: 8}, torso: {bend: 14, turn: -6, lean: 0}, head: {turn: 0, nod: 8, tilt: 0}, right: {at: [10.8, 5.8, 19.6], elbow: [0.7, -0.8, -0.3], hand: 'point'}}), 'io'], [1.34, also(HERO, {hips: {drop: 0.2, shift: 1.2, lean: 6, turn: 4, bend: -4}, torso: {bend: -15, lean: -4, turn: 6, puff: 1}}), 'out'], [1.6, HERO, 'io'], [4, HERO]],
-    jumps: [[0.12, 0.46, 4.8, {spin: -1, crouch: 0, land: 1.0, tuck: 0.25}]], layers: [alive(1.5), ['sway', {k: 0.4, from: 1.6}]],
-    add: t => ({rf: 0.5 * S((t - 0.6) * 14) * (t > 0.6 ? Math.exp(-(t - 0.6) * 6) : 0)})});
+  const DRAWN = {hips: {drop: 1.5, turn: -10, bend: 3}, torso: {bend: 1, turn: -20, puff: 0.5}, head: {turn: 14, nod: -2}, right: {at: [11.6, -2.6, 20.4], elbow: [0.6, -1, 0.1], hand: 'point'}, left: {at: [13.8, -0.4, 18.4], elbow: [1, -0.8, 0], hand: 'loose'}, leftFoot: {at: [0.6, -0.4], turn: 8}, rightFoot: {at: [0.4, 1.4], turn: 2}, visor: 0.4};
+  film('showHero', {name: 'Showoff: the point', len: 4, hits: [0.9], base: 'stand', follow: {head: 0.05, wrists: 0.05},
+    keys: [[0, Object.assign({}, N.sample('showStroll', STROLLT), {y: 0})], [0.18, DRAWN, 'out'], [0.38, POINT, 'back'], [0.74, POINT], [0.9, also(POINT, {hips: {drop: 2.2, turn: -4, fwd: 0.2, bend: 8}, torso: {bend: 14, turn: -6, lean: 0}, head: {turn: 0, nod: 8, tilt: 0}, right: {at: [10.8, 5.8, 19.6], elbow: [0.7, -0.8, -0.3], hand: 'point'}}), 'io'], [1.06, also(HERO, {hips: {drop: 0.2, shift: 1.2, lean: 6, turn: 4, bend: -4}, torso: {bend: -15, lean: -4, turn: 6, puff: 1}}), 'out'], [1.32, HERO, 'io'], [4, HERO]],
+    layers: [alive(1.25), ['sway', {k: 0.4, from: 1.35}]],
+    add: t => ({rf: 0.5 * S((t - 0.38) * 14) * (t > 0.38 ? Math.exp(-(t - 0.38) * 6) : 0)})});
 
-  LFCine.add({id: 'showoff', name: 'The Showoff', short: 'Showoff', rarity: 'common', unlock: {starter: true}, desc: 'Struts in. Spins. Points. Poses.',
+  LFCine.add({id: 'showoff', name: 'The Showoff', short: 'Showoff', rarity: 'common', unlock: {starter: true}, desc: 'Strolls in. Points.',
     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.6 5.5 6 .7-4.5 4.1 1.3 5.9L12 16.1 6.6 19l1.3-5.9-4.5-4.1 6-.7z"/></svg>',
     layers: {stage: {room: true}, burst: {paint: 'burst', par: 0.12, focus: [0.5, 0.4]}},
     len: 4.5, wait: 1, orbit: 0.07,
     tracks: {
-      act: [[0, 'showStrut'], [2.0, 'showHero', {blend: 0.12}]],
+      act: [[0, 'showStroll'], [STROLLT, 'showHero', {blend: 0}]],
       cam: [
         [0, {at: 'feet', off: [0, 0, 9], h: 36, az: 2.7, el: 0.02, roll: -0.2, fov: 46, cy: 0.58, free: true}],
         [0.6, {at: 'pelvis', off: [0, 0, 4], h: 50, az: 1.75, el: -0.04, roll: -0.12, fov: 44, cy: 0.54, free: true}, 'fly'],
         [1.25, {at: 'chest', off: [0, 0, 3], h: 82, az: 0.8, el: -0.06, roll: 0.1, fov: 44, cy: 0.5}, 'fly'],
-        [2.0, {at: 'chest', off: [0, 0, 6], h: 150, az: 0.05, el: 0.16, roll: 0.24, fov: 46, cy: 0.5}, 'fly'],
-        [2.55, {at: 'chest', off: [0, 0, 4], h: 124, az: -0.5, el: 0.02, roll: 0.12, fov: 44, cy: 0.5}, 'fly'],
+        [2.0, {at: 'chest', off: [0, 0, 6], h: 142, az: 0.05, el: 0.12, roll: 0.2, fov: 46, cy: 0.5}, 'fly'],
+        [2.6, {at: 'chest', off: [0, 0, 4], h: 104, az: -0.45, el: -0.02, roll: 0.1, fov: 44, cy: 0.5}, 'fly'],
         [2.98, {at: 'chest', off: [0, 0, 4], h: 104, az: -0.62, el: -0.08, roll: -0.04, fov: 42, cy: 0.5}, 'fly'],
         [3.32, {at: 'chest', off: [0, 0, 7], h: 82, az: -0.3, el: -0.22, roll: 0.05, fov: 38, cy: 0.5, cx: 0.57}, 'fly'],
         [4.47, {}, 'stay'],
         [5.62, {at: 'chest', off: [0, 0, 5], h: 84, az: -0.12, el: -0.13, fov: 36, cy: 0.46, cx: 0.56}, 'glide']
       ],
-      light: [[0, {key: 'gold', glow: 0}], [2.6, {glow: 0.25}, 'io', 0.6]],
-      sfx: [[0.25, 'st-showoff'], [2.13, 'jump', {v: 0.7}], [2.34, 'spin'], [2.58, 'land-soft'], [3.22, 'swish2']],
-      fx: [[2.6, 'dust', {at: 'feet', n: 8}], [2.6, 'ring', {at: 'root', r1: 40, col: '#ffffff88'}]]
+      light: [[0, {key: 'gold', glow: 0}], [2.5, {glow: 0.25}, 'io', 0.6]],
+      sfx: [[0.3, 'st-showoff'], [2.58, 'swish1'], [3.18, 'swish2']]
     },
     beats: [
       ['intro', 0, {}],
-      ['steps', 0, {times: [0.27, 0.54, 0.81, 1.08, 1.35, 1.62, 1.89]}],
-      ['whoosh', 2.06, {ang: -0.2}],
+      ['steps', 0, {times: [1, 2, 3, 4, 5].map(i => i * STROLL.T)}],
+      ['whoosh', 2.52, {ang: -0.2}],
       ['impact', 3.32, {freeze: 1.15, at: 'chest'}],
       ['finale', 4.47, {}]
     ]});
@@ -439,33 +442,108 @@
   LFCine.add({id: 'highlight', name: 'The Highlight', short: 'Highlight', rarity: 'rare', unlock: {via: ['case']}, desc: 'Runs. Flips. Dabs.',
     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7"/><path d="M19.8 2.8v4.4h-4.4"/><path d="M10.2 9v6l5-3z"/></svg>',
     layers: {stage: {room: true}, burst: {paint: 'burst', par: 0.12, focus: [0.5, 0.42]}},
-    len: 4.5, wait: 1, orbit: 0.07,
+    len: 5.36, wait: 1, orbit: 0.07,
+    // The shot (the owner, 2026-12-21: "like in an action movie... the camera follows them and zooms on their face in slow motion while they're flying backwards"): it chases
+    // the run from behind, comes round in front, goes up with the robot as it leaves the floor and closes in on its face, over it as it goes over backward, all in
+    // slow motion; then lets go: out to its side and right back as it comes round and lands, and in again on the dab.
     tracks: {
       act: [[0, 'flipRun', {speed: 0.02}], [0.3, 'flipRun', {blend: 0}], [0.3 + RUNT, 'flipOver', {blend: 0}]],
-      time: [[1.68, 0.42, 0.14], [2.3, 1, 0.14]],      // (slow while it is a ball upside down: the push off and the landing are at their own speed)
+      time: [[1.5, 0.153, 0.14], [2.92, 1, 0.16]],      // (slow from just off the floor until its face goes over backward: the push off and the landing are at their own speed. It lands at 3.45)
       cam: [
-        [0, {at: [0, 0, 20], h: 48, az: -0.75, el: 0.0, roll: -0.24, fov: 50, cy: 0.54, free: true}],
-        [0.55, {at: [0, 0, 20], h: 62, az: -0.2, el: -0.03, roll: -0.12, fov: 50, cy: 0.54, free: true}, 'fly'],
-        [1.1, {at: [0, 0, 21], h: 82, az: 0.72, el: -0.05, roll: 0.08, fov: 48, cy: 0.54}, 'fly'],
-        [1.42, {at: [0, 0, 31], h: 116, az: 1.36, el: -0.06, roll: 0.12, fov: 46, cy: 0.5}, 'fly'],
-        [1.72, {at: [0, 1, 39], h: 122, az: 1.95, el: -0.06, roll: 0.1, fov: 46, cy: 0.5}, 'fly'],
-        [2.02, {at: [0, 0, 41], h: 100, az: 2.8, el: -0.04, roll: 0.06, fov: 46, cy: 0.5}, 'fly'],
-        [2.44, {at: [0, 0, 32], h: 118, az: 4.6, el: 0.06, roll: -0.14, fov: 46, cy: 0.5}, 'fly'],
-        [2.75, {at: [0, 0, 26], h: 118, az: 5.75, el: 0.0, roll: -0.16, fov: 44, cy: 0.5}, 'fly'],
-        [3.02, {at: 'chest', off: [0, 0, 5], h: 80, az: 6.223, el: -0.14, roll: 0.06, fov: 38, cy: 0.5, cx: 0.48}, 'fly'],
-        [4.32, {}, 'stay'],
-        [5.47, {at: 'chest', off: [0, 0, 5], h: 86, az: 6.42, el: -0.09, fov: 36, cy: 0.46, cx: 0.53}, 'glide']
+        [0, {at: 'pelvis', off: [0, 0, -3], h: 42, az: -2.9, el: 0.02, roll: 0.24, fov: 50, cy: 0.54, free: true}],
+        [0.55, {at: 'pelvis', off: [0, 0, 0], h: 54, az: -2.3, el: -0.03, roll: 0.16, fov: 50, cy: 0.54, free: true}, 'fly'],
+        [1.02, {at: 'pelvis', off: [0, 0, 4], h: 84, az: -1.15, el: -0.05, roll: 0.02, fov: 48, cy: 0.52, free: true}, 'fly'],
+        [1.4, {at: 'chest', off: [0, 0, 2], h: 104, az: -0.3, el: 0.0, roll: -0.12, fov: 48, cy: 0.5, free: true}, 'fly'],
+        [1.66, {at: 'head', off: [0, 0, 0], h: 76, az: -0.14, el: 0.55, roll: -0.1, fov: 44, cy: 0.5, free: true}, 'fly'],
+        [2.0, {at: 'head', off: [0, 0, 0], h: 54, az: -0.11, el: 0.8, roll: -0.05, fov: 40, cy: 0.5, free: true}, 'fly'],
+        [2.4, {at: 'head', off: [0, 0, 0], h: 47, az: -0.12, el: 1.02, roll: 0.0, fov: 38, cy: 0.5, free: true}, 'fly'],
+        [2.7, {at: 'head', off: [0, 0, 0], h: 45, az: -0.13, el: 1.26, roll: 0.05, fov: 38, cy: 0.5, free: true}, 'fly'],
+        [2.93, {at: 'head', off: [0, 0, 0], h: 49, az: -0.2, el: 1.44, roll: 0.08, fov: 40, cy: 0.5, free: true}, 'fly'],
+        [3.17, {at: 'pelvis', off: [0, 0, 6], h: 108, az: -1.05, el: 0.56, roll: 0.14, fov: 46, cy: 0.5, free: true}, 'fly'],
+        [3.46, {at: [0, 0, 24], h: 146, az: -0.8, el: 0.08, roll: 0.16, fov: 48, cy: 0.5}, 'fly'],
+        [3.877, {at: 'chest', off: [0, 0, 5], h: 80, az: -0.06, el: -0.14, roll: 0.06, fov: 38, cy: 0.5, cx: 0.48}, 'fly'],
+        [5.177, {}, 'stay'],
+        [6.327, {at: 'chest', off: [0, 0, 5], h: 86, az: 0.137, el: -0.09, fov: 36, cy: 0.46, cx: 0.53}, 'glide']
       ],
-      light: [[0, {key: 'gold', glow: 0}], [1.5, {glow: 0.3}, 'io', 0.4]],
-      shake: [[2.61, 7, 0.4]],
-      sfx: [[0.21, 'st-highlight'], [1.18, 'land-soft', {v: 0.9}], [1.4, 'jump'], [1.86, 'flip'], [2.59, 'land'], [2.93, 'swish1'], [5.0, 'rustle']],   // (its music goes dull while the flip is in slow motion)
-      fx: [[1.19, 'dust', {at: 'feet', n: 8}], [1.42, 'dust', {at: 'feet', n: 14}], [1.42, 'ring', {at: 'root', r1: 40, col: '#ffffff88'}], [2.61, 'dust', {at: 'feet', n: 18}], [2.61, 'ring', {at: 'root', r1: 60}]]
+      light: [[0, {key: 'gold', glow: 0}], [1.5, {glow: 0.45}, 'io', 0.5], [3.1, {glow: 0.3}, 'io', 0.3]],
+      shake: [[3.46, 7, 0.4]],
+      sfx: [[0.21, 'st-highlight'], [1.18, 'land-soft', {v: 0.9}], [1.4, 'jump'], [1.95, 'flip'], [3.04, 'fall', {v: 0.8}], [3.44, 'land'], [3.78, 'swish1'], [5.85, 'rustle']],   // (its music goes dull while the flip is in slow motion)
+      fx: [[1.19, 'dust', {at: 'feet', n: 8}], [1.42, 'dust', {at: 'feet', n: 14}], [1.42, 'ring', {at: 'root', r1: 40, col: '#ffffff88'}], [3.46, 'dust', {at: 'feet', n: 18}], [3.46, 'ring', {at: 'root', r1: 60}]]
     },
     beats: [
       ['intro', 0, {}],
       ['steps', 0.3, {times: [0.18, 0.36, 0.54, 0.72], run: true}],
-      ['whoosh', 2.3, {ang: 0.5}],
-      ['impact', 3.02, {freeze: 1.3, at: 'handR'}],
-      ['finale', 4.32, {}]
+      ['whoosh', 1.5, {ang: -1.4}],
+      ['whoosh', 3.08, {ang: 1.4}],
+      ['impact', 3.877, {freeze: 1.3, at: 'handR'}],
+      ['finale', 5.177, {}]
     ]});
+
+  // ================================================================ The Ninja
+  // Drops in out of the air into a low stance, a hand out in front; a punch, a high kick; then it coils and leaps, turns right round in the air (slowly, its back to you), and
+  // the kick shoots out: the freeze is on that, off the floor, and after it the robot hangs there, still kicking, in slow motion (the owner, 2026-12-21).
+  // It is cut to its music, the owner's song (140 beats a minute, B1 its first): down on the second beat, the punch on the fourth, the high kick as the chorus comes in, off the floor on the
+  // sixth, and the flying kick on the last one, its boom. One clip for all of it, on the film's own clock until the leap. It is a side kick with its left leg: it turns to its own left, looking over that shoulder, 285 degrees of it.
+  {
+  const BEAT = 60 / 140, B1 = 0.216, FALLEN = B1 + BEAT, HITP = B1 + 3 * BEAT, HITK = B1 + 4 * BEAT, OFF = B1 + 5 * BEAT, SLAM = B1 + 8 * BEAT, ALOFT = 0.76, WHIP = 0.38, G = PULL;      // on the floor; the punch and the kick land; off the floor, how long for, and how far into that the last kick is out
+  const LOW = {leftFoot: {at: [5.6, 1.0], turn: 20}, rightFoot: {at: [3.9, 0], turn: 22}}, NEXT = {root: {y: -3.4}, leftFoot: {at: [0.4, 4.6], turn: 18}, rightFoot: {at: [3.9, -3.4], turn: 14, heel: 32}};      // (it steps forward out of its stance by its left foot: the right one stays where it stands)
+  const DROP = {hips: {bend: 14}, torso: {bend: 16, turn: 10}, head: {nod: 8}, left: {at: [13.4, 3.0, 28.0], elbow: [1, -0.4, -0.4], palm: 'down', hand: 'flat'}, right: {at: [13.6, -1.6, 29.0], elbow: [1, -0.5, -0.4], palm: 'down', hand: 'flat'}, leftFoot: {at: [3.0, 2.4, 3.4], turn: 12, heel: 20}, rightFoot: {at: [1.6, -0.6, 4.4], turn: 12, heel: 26}, visor: 0.1};
+  const STANCE = also({hips: {drop: 9.4, shift: -3.0, lean: -6, bend: 12, turn: -14}, torso: {bend: 16, turn: 24, lean: 8}, head: {nod: -20, turn: -8, tilt: -4}, left: {at: [10.8, 6.4, 24.2], elbow: [1, -0.4, -0.6], reach: 12, palm: 'fwd', knuckles: [0, 0, 1], hand: 'flat'}, right: {at: [14.4, -3.0, 29.6], elbow: [0.8, -0.8, -0.1], palm: 'down', knuckles: [0.6, 0.6, 0.1], hand: 'flat'}, visor: 0.9}, LOW);
+  const DOWNED = also(STANCE, {hips: {drop: 7.0, shift: -2.6, bend: 8}, torso: {bend: 8, turn: 16, lean: 4}, head: {nod: 2}}, LOW), SUNKIN = also(STANCE, {hips: {drop: 10.0, bend: 10}, torso: {bend: 21}, head: {nod: 0, turn: -4}, visor: 0.3}, LOW);
+  const COCKED = also({hips: {drop: 3.4, fwd: -0.6, bend: 6, turn: -16, shift: 0.6}, torso: {bend: 7, turn: -24}, head: {nod: -6, turn: 34}, left: {at: [9.6, 8.8, 25.6], elbow: [1, -0.4, -0.5], hand: 'fist'}, right: {at: [12.2, -4.2, 21.6], elbow: [0.5, -1, 0], hand: 'tight'}, visor: 0.9}, NEXT);
+  const STRIKE = also({hips: {drop: 3.6, fwd: 1.0, bend: 4, turn: 20}, torso: {bend: 7, turn: 34, lean: -3}, head: {nod: -4, turn: -62}, right: {at: [6.2, 12, 27], elbow: [1, -0.2, -0.4], shrug: 10, reach: 16, palm: 'down', knuckles: [0, 1, 0], hand: 'tight'}, left: {at: [12.4, -3.6, 20], elbow: [0.5, -1, 0], hand: 'tight'}, visor: 0.9}, NEXT);
+  const STAND = {at: [0.4, 4.6], turn: 18};
+  const ON = {root: {y: -3.4}}, KNEE = {root: ON.root, hips: {drop: 1.0, shift: 5.0, fwd: 4.2, bend: -6, lean: 4, turn: 10}, torso: {bend: 4, turn: -8}, head: {nod: -4}, leftFoot: STAND, rightFoot: {at: [0.9, 7, 8.0], air: 1, heel: 26, turn: 0, knee: -20}, left: {at: [10.0, 7.6, 25.0], elbow: [1, -0.5, -0.4], hand: 'fist'}, right: {at: [12.4, 2.6, 21.0], elbow: [0.8, -0.9, 0], hand: 'fist'}, visor: 0.9};
+  const KICK = {root: ON.root, hips: {drop: 0.8, shift: 5.0, fwd: 3.6, bend: -21, lean: 12, turn: 14}, torso: {bend: -6, turn: -16, lean: 6}, head: {nod: 14}, leftFoot: also(STAND, {turn: 22}), rightFoot: {at: [0.9, 11.0, 11.4], air: 1, heel: -48, turn: 17, knee: 0}, left: {at: [10.6, 7.2, 25.0], elbow: [1, -0.5, -0.4], hand: 'fist'}, right: {at: [14, -2, 19], elbow: [0.8, -1, 0], hand: 'fist'}, visor: 1};
+  const COIL = {root: ON.root, hips: {drop: 5.4, shift: 1.6, fwd: 3.6, bend: 13, turn: -18}, torso: {bend: 18, turn: -28}, head: {nod: -10, turn: 40}, leftFoot: STAND, rightFoot: {at: [2.6, 3.6], turn: 12}, left: {at: [10.2, 7.4, 21.0], elbow: [0.9, -0.7, -0.2], hand: 'tight'}, right: {at: [13.0, -3.8, 20.0], elbow: [0.6, -1, 0], hand: 'tight'}, visor: 0.9};
+  const SPRING = {root: ON.root, hips: {drop: 1.6, shift: 1.6, fwd: 3.8, bend: -2, turn: 16}, torso: {bend: -4, turn: 26}, head: {nod: -8, turn: 10}, leftFoot: also(STAND, {heel: 34}), rightFoot: {at: [2.6, 3.6], turn: 12, heel: 40}, left: {at: [13.4, 3.0, 24.6], elbow: [1, -0.6, -0.2], hand: 'tight'}, right: {at: [12.6, 2.4, 23.6], elbow: [1, -0.7, -0.2], hand: 'tight'}, visor: 0.9};
+  const WHIRL = {root: ON.root, hips: {bend: 10, turn: 8}, torso: {bend: 12, turn: 22}, head: {turn: 40, nod: -2}, leftFoot: {at: [1.8, 5.2, 7.2], air: 1, heel: 20}, rightFoot: {at: [0.4, 2.8, 6.4], air: 1, heel: 36}, left: {at: [9.2, 7.6, 23.6], elbow: [1, -0.5, -0.4], hand: 'tight'}, right: {at: [8.6, 8.0, 25.0], elbow: [1, -0.5, -0.4], hand: 'tight'}, visor: 0.9};      // in close, so it turns fast
+  const FLYING = {root: {y: -3.4, roll: -16}, hips: {lean: -30}, torso: {lean: -12, turn: 25}, head: {turn: 48, tilt: 12}, leftFoot: {at: [11, 1, 11.5], air: 1, heel: -10}, rightFoot: {at: [-2.0, 3.4, 7.8], air: 1, heel: 40}, left: {at: [13.4, 1, 21], elbow: [1, -0.6, -0.2], hand: 'tight'}, right: {at: [8, 8.6, 26], elbow: [1, -0.5, -0.4], hand: 'tight'}, visor: 1};
+  const LANDED = also(STANCE, ON, {hips: {drop: 6.9, shift: -2.4, turn: -10}, torso: {bend: 12, turn: 18, lean: 4}, head: {nod: -14}});
+  film('ninja', {name: 'Ninja: the fight', len: 6, hits: [FALLEN, HITP, HITK, OFF + WHIP, OFF + ALOFT], base: 'stand', follow: {head: 0.04, wrists: 0.03},
+    keys: [[0, DROP], [FALLEN - 0.12, DROP], [FALLEN, DOWNED, 'in'], [FALLEN + 0.12, SUNKIN, 'out'], [FALLEN + 0.3, STANCE, 'io'], [HITP - 0.3, STANCE], [HITP - 0.2, also(COCKED, {root: {y: -1.7}, hips: {drop: 6.0, shift: -1.4, fwd: 0, turn: -14}, torso: {bend: 12, turn: 0}, head: {nod: -12, turn: 14}, leftFoot: {at: [3.0, 2.8, 1.6]}, rightFoot: {at: [3.9, -1.7], heel: 12}}), 'in'], [HITP - 0.09, COCKED, 'out'], [HITP, STRIKE, 'in'], [HITP + 0.16, also(STRIKE, {hips: {fwd: 0.8}, torso: {turn: 31}})], [HITK - 0.12, KNEE, 'io'], [HITK, KICK, 'in'], [HITK + 0.09, KICK], [OFF - 0.12, COIL, 'io'], [OFF, SPRING, 'io'],
+      [OFF + 0.15, WHIRL, 'soft'], [OFF + WHIP - 0.1, WHIRL], [OFF + WHIP, FLYING, 'in'], [OFF + 0.58, FLYING], [OFF + ALOFT, LANDED, 'io'], [OFF + ALOFT + 0.14, also(STANCE, ON), 'out'], [6, also(STANCE, ON)]],
+    layers: [alive(OFF + ALOFT + 0.4)],
+    add: t => {
+      const s = t - OFF, up = s > 0 && s < ALOFT;
+      return {z: t < FALLEN ? G / 2 * (FALLEN * FALLEN - t * t) : up ? G / 2 * s * (ALOFT - s) : 0,
+        yaw: (285 * EASE.soft(cl(s / WHIP, 0, 1)) + 8 * sstep(WHIP, 0.58, s) + 67 * sstep(0.56, ALOFT, s)) * PI / 180};
+    }});
+
+  LFCine.add({id: 'ninja', name: 'The Ninja', short: 'Ninja', rarity: 'rare', unlock: {via: ['case']}, desc: 'Punch. Kick. Flying kick.',
+    icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.6 6.9 6.9 2.6-6.9 2.6-2.6 6.9-2.6-6.9L2.5 12l6.9-2.6z"/><circle cx="12" cy="12" r="1.7"/></svg>',
+    layers: {stage: {room: true}, burst: {paint: 'burst', par: 0.12, focus: [0.55, 0.4]}},
+    len: SLAM + 1.19, wait: 1, orbit: 0.05,
+    tracks: {
+      act: [[0, 'ninja']],
+      time: [[OFF + 0.1, 0.163, 0.08], [SLAM - 0.114, 1, 0.07]],      // (slow while it turns, its back to you; at full speed as the kick goes out, which is on the boom. After the picture: `impact`'s after)
+      cam: [
+        [0, {at: [0, 0, 20], h: 74, az: 2.35, el: 0.02, roll: 0.22, fov: 52, cy: 0.54, free: true}],
+        [0.6, {at: [0, 0, 18], h: 96, az: 1.2, el: -0.02, roll: 0.15, fov: 50, cy: 0.56, free: true}, 'fly'],
+        [0.88, {at: 'chest', off: [0, 0, 3], h: 82, az: 0.34, el: 0.0, roll: 0.02, fov: 46, cy: 0.52, free: true}, 'fly'],
+        [1.2, {at: 'head', off: [0, 0, -2], h: 50, az: 0.02, el: -0.03, roll: -0.09, fov: 40, cy: 0.47, free: true}, 'fly'],     // (in on its eyes, over its guard)
+        [HITP, {at: 'chest', off: [0, 0, 1], h: 82, az: -0.38, el: -0.06, roll: -0.12, fov: 50, cy: 0.5}, 'fly'],
+        [HITK, {at: 'chest', off: [0, 0, 2], h: 98, az: -0.9, el: -0.07, roll: 0.06, fov: 48, cy: 0.52}, 'fly'],
+        [OFF, {at: 'chest', off: [0, 0, 4], h: 136, az: -1.5, el: 0.0, roll: 0.2, fov: 48, cy: 0.54}, 'fly'],
+        [2.95, {at: 'chest', off: [0, 0, 1], h: 94, az: -1.3, el: -0.1, roll: 0.15, fov: 48, cy: 0.5}, 'fly'],
+        [3.36, {at: 'chest', off: [0, 0, 1], h: 88, az: -0.85, el: -0.17, roll: 0.02, fov: 48, cy: 0.5}, 'fly'],
+        [SLAM, {at: 'chest', off: [2, -3, 1], h: 86, az: -0.4, el: -0.2, roll: -0.08, fov: 46, cy: 0.48, cx: 0.5}, 'fly'],
+        [SLAM + 1.15, {}, 'stay'],
+        [SLAM + 2.3, {at: 'chest', off: [2, -2, 1], h: 96, az: -0.3, el: -0.15, roll: -0.03, fov: 42, cy: 0.47, cx: 0.5}, 'glide']
+      ],
+      light: [[0, {glow: 0}], [0.8, {glow: 0.35}, 'io', 0.3]],
+      shake: [[FALLEN, 11, 0.45], [HITP, 5, 0.25], [HITK, 8, 0.3]],
+      zoom: [[HITP, 0.05, 0.03, 0.05, 0.25], [HITK, 0.06, 0.03, 0.05, 0.3]],
+      sfx: [[B1, 'st-ninja'], [FALLEN - 0.04, 'fall'], [FALLEN, 'land'], [0.9, 'visor', {v: 0.6}], [HITP - 0.1, 'step2', {v: 0.8}], [HITP, 'punch'], [HITK, 'kick'], [OFF - 0.17, 'step4', {v: 0.8}], [OFF, 'jump'], [2.95, 'flip', {v: 0.8}], [SLAM - 0.04, 'spinkick']],
+      fx: [[FALLEN, 'dust', {at: 'root', n: 22}], [FALLEN, 'ring', {at: 'root', r1: 70, w: 2}], [HITP + 0.05, 'sparks', {at: 'handR', n: 9}], [HITK + 0.06, 'sparks', {at: 'footR', n: 14}], [OFF, 'dust', {at: 'feet', n: 16}], [OFF, 'ring', {at: 'root', r1: 50, col: '#ffffff99'}]]
+    },
+    beats: [
+      ['intro', 0, {}],
+      ['whoosh', HITP - 0.05, {ang: -0.1, n: 5}],
+      ['whoosh', HITK - 0.05, {ang: 0.2, n: 5}],
+      ['whoosh', SLAM - 0.1, {ang: 0.5}],
+      ['impact', SLAM, {freeze: 1.15, at: 'footL', ang: 0.35, after: 0.12, ramp: 0.02, snap: 0.5}],
+      ['finale', SLAM + 1.15, {}]
+    ]});
+  }
 })();

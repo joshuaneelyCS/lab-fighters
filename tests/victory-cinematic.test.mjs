@@ -1,4 +1,4 @@
-// Headless checks for the victory cinematics (js/cine.js, the engine; js/cine-wins.js, the eight that come with the game):
+// Headless checks for the victory cinematics (js/cine.js, the engine; js/cine-wins.js, the nine that come with the game):
 // the registry and adding one from outside, the camera keeping the winner in the picture on three phone sizes (never inside
 // it, never under the floor), the Punk's hand in front of its guitar's strings and never in it, the flask in the fist, a backflip that keeps to gravity, feet that stay planted as it struts, the clock (the freeze holds the robot still), the hold and
 // the way on (tap: to the end; SKIP; NEXT), the sounds in order, the cosmetics (worn, saved, locked), the profile's Victory row
@@ -40,7 +40,7 @@ async function open(o = {}) {
   await sleep(200);
   return { context, page, errors, E: (fn, arg) => page.evaluate(fn, arg) };
 }
-const IDS = ['showoff', 'eureka', 'punk', 'chill', 'superhero', 'smooth', 'overload', 'highlight'];
+const IDS = ['showoff', 'eureka', 'punk', 'chill', 'superhero', 'smooth', 'overload', 'highlight', 'ninja'];
 
 {
   const { context, page, errors, E } = await open();
@@ -49,8 +49,8 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill', 'superhero', 'smooth', 'overl
     cos: LFCine.list().map(d => LFCosmetics.item('victory:' + d.id)).map(i => i && { part: i.part, cat: i.cat, rarity: i.rarity }),
     inLab: LFCosmetics.items().some(i => i.part === 'victory'), extras: LFCosmetics.extras('victory').length }));
   check('the robot can be drawn here, so the films can play', reg.can);
-  check('eight films come with the game, each named, timed, with an icon', reg.list.length === 8 && IDS.every(id => reg.list.some(d => d.id === id)) && reg.list.every(d => d.name && d.len > 3 && d.len < 6 && d.icon), reg.list);
-  check('each is a cosmetic (victory:<id>) with its rarity, outside the Customize Lab\'s inventory', reg.cos.every(c => c && c.part === 'victory' && c.cat === null) && !reg.inLab && reg.extras === 8, reg.cos);
+  check('nine films come with the game, each named, timed, with an icon', reg.list.length === 9 && IDS.every(id => reg.list.some(d => d.id === id)) && reg.list.every(d => d.name && d.len > 3 && d.len < 6 && d.icon), reg.list);
+  check('each is a cosmetic (victory:<id>) with its rarity, outside the Customize Lab\'s inventory', reg.cos.every(c => c && c.part === 'victory' && c.cat === null) && !reg.inLab && reg.extras === 9, reg.cos);
   const custom = await E(() => {
     LFAvatar.addMove('tstWave', t => ({ ro: 12, ru: 30 + Math.sin(t * 9) * 2 }));
     LFCine.add({ id: 'test-wave', name: 'Test Wave', len: 2, tracks: { act: [[0, 'tstWave']], cam: [[0, { at: 'chest', h: 80 }]] }, beats: [['intro', 0, {}], ['impact', 1, { freeze: 0.4 }], ['finale', 1.8, {}]] });
@@ -61,7 +61,7 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill', 'superhero', 'smooth', 'overl
   check('a new film is just data: added from outside, with its own move, its components laid out into tracks', custom.has && custom.s && custom.keys.time === 2 && custom.keys.ui >= 6 && custom.keys.sfx === 2, custom.keys);
   check('the freeze stops the story clock, then it runs on, coming back up to speed over a quarter of a second', Math.abs(custom.story[1] - custom.story[0]) < 1e-3 && Math.abs(custom.story[2] - custom.story[0]) < 1e-3 && custom.story[3] > custom.story[2] + 0.06 && custom.story[3] < custom.story[2] + 0.12, custom.story);
   check('a bad id is refused', /id/.test(custom.bad || ''), custom.bad);
-  check('and taken out again', await E(() => LFCine.remove('test-wave') && !LFCine.has('test-wave') && LFCine.list().length === 8 && !LFCosmetics.item('victory:test-wave')));
+  check('and taken out again', await E(() => LFCine.remove('test-wave') && !LFCine.has('test-wave') && LFCine.list().length === 9 && !LFCosmetics.item('victory:test-wave')));
 
   // ---------- 2. the camera: the winner in the picture on three phones, never inside it, never under the floor ----------
   for (const [W, H] of [[390, 844], [375, 667], [430, 932]]) {
@@ -79,7 +79,7 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill', 'superhero', 'smooth', 'overl
       }
       return out;
     }, [W, H, IDS]);
-    check(`${W}x${H}: every frame of all eight keeps the winner's head and middle in the picture, the lens outside the robot and above the floor; the held pose whole, once the camera has eased off to it`, r.length === 0, r.slice(0, 6));
+    check(`${W}x${H}: every frame of all nine keeps the winner's head and middle in the picture, the lens outside the robot and above the floor; the held pose whole, once the camera has eased off to it`, r.length === 0, r.slice(0, 6));
   }
 
   // ---------- 2b. the camera swoops: never still before the picture is taken, most of the way round the robot, from close to far out ----------
@@ -102,7 +102,7 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill', 'superhero', 'smooth', 'overl
     const az = c => Math.atan2(c.eye[0] - c.at[0], c.at[1] - c.eye[1]);
     return {id: d.id, turned: Math.round(turned * 57.3), still: +still.toFixed(2), near: Math.round(near), far: Math.round(far), tilt: +up.toFixed(2), cutAfter: T.cam.some(k => k[0] >= F && k[2] === 'cut'), hop: +hop.toFixed(1), slide: Math.round(slide), on: Math.round(Math.abs(az(E1) - az(E0)) * 57.3)};
   }));
-  check('every film\'s camera swoops: it never stands still before the picture is taken, turns at least 150 degrees round the robot, and goes from close in to far out, on a tilt', fly.length === 8 && fly.every(f => f.still < 0.05 && f.turned >= 150 && f.far > f.near * 2.2 && f.far >= 120 && f.tilt > 0.12), fly);
+  check('every film\'s camera swoops: it never stands still before the picture is taken, turns at least 150 degrees round the robot, and goes from close in to far out, on a tilt', fly.length === 9 && fly.every(f => f.still < 0.05 && f.turned >= 150 && f.far > f.near * 2.2 && f.far >= 120 && f.tilt > 0.12), fly);
   check('after the picture the same shot carries on to the end: no cut, no jump from one frame to the next (camera or robot), and hardly round from where it was taken', fly.every(f => !f.cutAfter && f.hop < 2.5 && f.slide < 30 && f.on <= 20), fly.map(f => [f.id, f.cutAfter, f.hop, f.slide, f.on]));
 
   // ---------- 2c. the real things in its hands (js/cine-props.js) ----------
@@ -155,21 +155,41 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill', 'superhero', 'smooth', 'overl
   });
   check('its run is heard as its boots come down, and so is the hop onto both feet', boots.heard.length === 5 && boots.heard.every(h => boots.down.some(t => Math.abs(t - h[1]) < 0.03)), boots);
 
-  // ---------- 3. the strut: one boot always planted (no sliding) ----------
+  // the flip's slow motion is on its face (the owner, 2026-12-21): the camera climbs over it as it goes over backward, close in, its visor to the lens all the while
+  const face = await E(() => {
+    const D = LFCine.build(LFCine.get('highlight')), K = D.T.time.filter(k => k[1] !== 0), slow = K[0], end = K[1][0], a = []; let up = [], near = [];
+    for (let t = slow[0] + slow[2]; t <= end; t += 0.04) { const s = LFCine.sample('highlight', t), Z = LFRig.solve(s.pose), H = LFRig.matrix(Z, 'head'), f = [-H[4], -H[5], -H[6]], n = Math.hypot(...f), v = s.cam.eye.map((q, i) => q - s.J.head[i]), d = Math.hypot(...v); a.push(Math.acos((f[0] * v[0] + f[1] * v[1] + f[2] * v[2]) / n / d) * 57.3); up.push(Math.asin(v[2] / d) * 57.3); near.push(2 * d * Math.tan(s.cam.fov * Math.PI / 360)); }
+    return {secs: +(end - slow[0]).toFixed(2), rate: slow[1], off: Math.round(Math.max(...a)), from: Math.round(up[0]), to: Math.round(up[up.length - 1]), sees: Math.round(near[near.length - 1])};
+  });
+  check('its slow motion is on its face: over a second of it, the visor never more than 50 degrees off the lens, the camera climbing from in front to over it, close', face.secs > 1.2 && face.rate < 0.25 && face.off < 50 && face.from < 45 && face.to > 65 && face.sees < 60, face);
+
+  // the Ninja: its moves are on the beats of its music (140 a minute), the last kick on the last one; and it is still kicking, off the floor, in slow motion, at the end
+  const nin = await E(() => {
+    const d = LFCine.get('ninja'), T = LFCine.build(d).T, B = 60 / 140, F = T.time.find(k => k[1] === 0)[0], b1 = F - 8 * B, R = LFRig, at = t => { const s = LFCine.sample('ninja', t), Z = R.solve(s.pose), P = R.parts(Z); return {z: s.pose.z, yaw: s.pose.yaw, story: s.story, fist: Math.hypot(...P.handR.map((v, i) => v - Z.x[R.IX.upperR][i])), kickR: P.footR[2], legL: Math.hypot(...P.footL.map((v, i) => v - Z.x[R.IX.thighL][i])), footL: P.footL[2]}; };
+    const cue = n => T.sfx.find(k => k[1] === n)[0], beat = t => +((t - b1) / B).toFixed(2), E = d.len + d.wait, s = at(F + 0.001), e = at(E), o = at(b1 + 5 * B - 0.02);
+    return {beats: ['st-ninja', 'land', 'punch', 'kick', 'jump', 'photo'].map(n => beat(cue(n))), fist: [at(b1 + 2.6 * B).fist, at(b1 + 3 * B).fist].map(v => +v.toFixed(1)), high: +at(b1 + 4 * B + 0.02).kickR.toFixed(1), turned: Math.round((s.yaw - o.yaw) * 57.3), up: +s.z.toFixed(1), slam: [+s.legL.toFixed(1), +s.footL.toFixed(1)], end: [+e.legL.toFixed(1), +e.footL.toFixed(1), +e.z.toFixed(1)], rate: +((at(E).story - at(E - 0.5).story) / 0.5).toFixed(3), audit: LFAnim.audit('ninja').issues.length};
+  });
+  check('the Ninja fights on the beat: down on the second, the punch on the fourth, the high kick on the fifth, off the floor on the sixth, and the picture on the ninth', nin.beats.join() === '0,1,3,4,5,8' && nin.fist[1] > nin.fist[0] + 2 && nin.high > 14, nin);
+  check('...the flying kick is the picture, most of a turn into the air, its leg out; and it is still up there kicking, in slow motion, when the film ends', nin.turned > 270 && nin.up > 14 && nin.slam[0] > 11 && nin.slam[1] > 30 && nin.end[0] > 11 && nin.end[2] > 12 && nin.rate > 0.05 && nin.rate < 0.2 && !nin.audit, nin);
+
+  // ---------- 3. the stroll: one boot always planted (no sliding), and no waddle ----------
   const strut = await E(() => {
     const dt = 1 / 120, sp = [];
     // a boot rolls from its heel to its toes as it bears weight: it stands still where it touches, at its heel or its ball
-    const soles = t => { const S = LFRig.solve(LFAvatar.pose('showStrut', t)); return ['L', 'R'].map(s => ['heel', 'ball'].map(e => LFRig.place(S, 'foot' + s, LFRig.AT[s][e]))); };
+    const soles = t => { const S = LFRig.solve(LFAvatar.pose('showStroll', t)); return ['L', 'R'].map(s => ['heel', 'ball'].map(e => LFRig.place(S, 'foot' + s, LFRig.AT[s][e]))); };
     let a = soles(0.05);
-    for (let t = 0.05 + dt; t < 1.85; t += dt) {
+    for (let t = 0.05 + dt; t < 2.2; t += dt) {
       const b = soles(t);
       sp.push(Math.min(...b.flatMap((f, i) => f.map((q, j) => q[2] < 0.6 ? Math.hypot(q[0] - a[i][j][0], q[1] - a[i][j][1]) / dt : 99)))); a = b;
     }
     const s = sp.slice().sort((x, y) => x - y);
-    const end = LFAvatar.joints(LFAvatar.pose('showStrut', 2.2)).root, st = LFAvatar.joints(LFAvatar.pose('showStrut', 0)).root;
-    return { p90: s[Math.floor(s.length * 0.9)], travel: Math.hypot(end[0] - st[0], end[1] - st[1]), endY: end[1] };
+    const end = LFAvatar.joints(LFAvatar.pose('showStroll', 2.4)).root, st = LFAvatar.joints(LFAvatar.pose('showStroll', 0)).root;
+    const head = []; for (let t = 0.3; t < 2; t += 0.02) { const S = LFRig.solve(LFAvatar.pose('showStroll', t)), h = LFRig.parts(S).head, M = LFRig.matrix(S, 'head'); head.push([h[0], Math.asin(M[2] / Math.hypot(M[0], M[1], M[2])) * 57.3]); }
+    const span = i => +(Math.max(...head.map(h => h[i])) - Math.min(...head.map(h => h[i]))).toFixed(1);
+    return { p90: s[Math.floor(s.length * 0.9)], travel: Math.hypot(end[0] - st[0], end[1] - st[1]), endY: end[1], sway: span(0), rock: span(1), steps: LFCine.build(LFCine.get('showoff')).T.sfx.filter(k => /^step/.test(k[1])).map(k => +k[0].toFixed(2)) };
   });
-  check('the strut walks (over 14 units: a third of its height) with a boot on the floor at all times: what it stands on barely moves (90% of the time under 4 units/s)', strut.travel > 14 && strut.p90 < 4, strut);
+  check('the stroll walks (over 24 units: half its height) with a boot on the floor at all times: what it stands on barely moves (90% of the time under 4 units/s)', strut.travel > 24 && strut.p90 < 4, strut);
+  check('in no hurry and with no waddle: under two and a half steps a second, its head hardly swaying or rocking from side to side', strut.steps.length === 5 && strut.steps.every((t, i) => !i || t - strut.steps[i - 1] > 0.4) && strut.sway < 1.6 && strut.rock < 5, strut);
   check('it ends where the next move starts (on its mark)', Math.abs(strut.endY) < 1.2, strut.endY);
 
   // ---------- 4. a film played: the card, the freeze, the hold, NEXT ----------
@@ -200,7 +220,7 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill', 'superhero', 'smooth', 'overl
   check('every film\'s word has its letters (capitals, nothing after them)', let1.words.length >= 4 && let1.words.every(w => /^[A-Z ]+$/.test(w)) && await E(ws => ws.every(w => { const d = document.createElement('div'); d.innerHTML = LFPresent.word(w); return [...d.querySelectorAll('g path')].length === w.replace(/ /g, '').length; }), let1.words), let1.words);
   const order = await E(() => __cues.map(c => c[1]));
   const at = n => order.indexOf(n);
-  check('the sounds come in order: the logo card, the film\'s own music, footsteps, the spin, the photo; then the pose is held in silence (tests/victory-sounds: the sound itself)', at('card') === 0 && at('st-showoff') > 0 && order.filter(n => /^step/.test(n)).length === 7 && at('step2') > at('step1') && at('spin') > at('step2') && at('photo') > at('spin') && order.filter(n => n === 'photo').length === 1 && at('photo') === order.length - 1, order);
+  check('the sounds come in order: the logo card, the film\'s own music, footsteps, its arm going up, the photo; then the pose is held in silence (tests/victory-sounds: the sound itself)', at('card') === 0 && at('st-showoff') > 0 && order.filter(n => /^step/.test(n)).length === 5 && at('step2') > at('step1') && at('swish1') > at('step5') && at('photo') > at('swish1') && order.filter(n => n === 'photo').length === 1 && at('photo') === order.length - 1, order);
   // the film fades to black and lets its pictures go, then moves on (onDone), then leaves: waited for, as a busy computer is slow to draw what was stepped
   const left = () => page.waitForFunction(() => window.__why && !document.getElementById('cine'), null, { timeout: 60000 }).catch(() => {});
   const held = await E(() => { for (let i = 0; i < 5; i++) __p.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return { why: window.__why, phase: __p.phase }; });
@@ -284,7 +304,7 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill', 'superhero', 'smooth', 'overl
   await page.click('#homeName .nm-n', { timeout: 8000 }).catch(async () => { await E(() => LFUI.profile && LFUI.profile.open ? LFUI.profile.open() : null); });
   await page.waitForSelector('.pf-vi', { timeout: 6000 }).catch(() => {});
   const pf = await E(() => { const v = document.querySelector('.pf-vi'); return v && { n: v.querySelectorAll('[data-vic]').length, on: [...v.querySelectorAll('[aria-checked="true"]')].map(b => b.dataset.vic), win: !!document.querySelector('[data-act="win"]'), words: v.textContent.trim().split(/\s+/).length }; });
-  check('the profile has a Victory row: all eight, a word each, the worn one lit, and WIN on the robot\'s stage', pf && pf.n === 8 && pf.on.join() === 'showoff' && pf.win && pf.words <= 5, pf);
+  check('the profile has a Victory row: all nine, a word each, the worn one lit, and WIN on the robot\'s stage', pf && pf.n === 9 && pf.on.join() === 'showoff' && pf.win && pf.words <= 5, pf);
   await page.click('.pf-vi [data-vic="chill"]').catch(() => {});
   await page.click('.pf-vi [data-vic="showoff"]').catch(() => {});
   const pf2 = await E(() => ({ on: [...document.querySelectorAll('.pf-vi [aria-checked="true"]')].map(b => b.dataset.vic), worn: LFCine.worn() }));

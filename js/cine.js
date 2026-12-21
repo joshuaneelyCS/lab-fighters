@@ -103,14 +103,15 @@ window.LFCine = (() => {
     // the hit: the picture freezes (time 0) for o.freeze s into a comic panel: the burst backdrop, the robot inked dark with a
     // hot rim, a punch in, a shake, a flash, the name slammed on, and the picture being taken: one sound, the loudest in the
     // film, with the last hit of its music on it. Then the same shot carries on (the owner, 2026-12-21: no cut after the slam): the burst melts into the
-    // room (o.back: another layer), the light (o.then: what differs) comes up, the robot comes back to life and the punch in eases off. The camera's
+    // room (o.back: another layer), the light (o.then: what differs) comes up, the robot comes back to life and the punch in eases off (o.after: how fast its clock
+    // goes on, 1 unless it stays in slow motion; o.snap: how loud the picture being taken is, for a film whose music ends on a boom of its own). The camera's
     // own way on is the film's: a 'stay' key where the freeze ends, then a 'glide' to the held pose
     impact: (t, o) => {
       const f = o.freeze || 1.1, b = o.bg || 'burst';
       const k = {time: [[t, 0], [t + f, o.after == null ? 1 : o.after, o.ramp == null ? WAKE : o.ramp]], shake: [[t, o.shake || 13, 0.5]], zoom: [[t, o.punch || 0.12, 0.07, f - 0.07, GLIDE], [t + 0.07, o.drift || 0.05, f - 0.07, 0, GLIDE]],
         flash: [[t, 0.75, 0.13]], bg: [[t, b, 'cut']], ui: [[t + 0.05, 'name'], [t + 0.16, 'word'], [t, 'frame'], [t + f, 'unframe']],
         light: [[t, {lit: o.lit || 0.34, rim: o.rim || [1.5, 1.42, 1.25], key: 'cardHot', dim: 0}, 'cut'], [t + f, Object.assign({lit: 1, rim: 'card', key: 'gold', dim: 0}, o.then), 'io', MELT]],
-        sfx: [[t, 'photo']],
+        sfx: [[t, 'photo', {v: o.snap || 1}]],
         fx: [[t, 'splatter', {at: o.at || 'chest', n: o.splat == null ? 26 : o.splat, pre: 0.11}], [t, 'streaks', {n: 10, ang: o.ang == null ? -0.42 : o.ang, scr: true, pre: 0.12}]]};
       if (o.back !== false) k.bg.push([t + f, o.back || 'stage', 'fade']);
       return k;
@@ -240,7 +241,7 @@ window.LFCine = (() => {
   // the camera for the renderer: where it is, what it looks at, kept out of the robot (never inside its suit or under the floor)
   function lens(c, J, W, Hh, sh) {
     const fov = clamp(c.fov, 16, 62), h = Math.max(c.h, (c.w || 0) * Hh / Math.max(1, W));
-    const el = clamp(c.el + sh.y * 0.0016, -1.2, 1.2), az = c.az + sh.x * 0.0016, D = h / (2 * Math.tan(fov * PI / 360));
+    const el = clamp(c.el + sh.y * 0.0016, -1.2, 1.5), az = c.az + sh.x * 0.0016, D = h / (2 * Math.tan(fov * PI / 360));
     const at = c.at;
     let eye = [at[0] + D * S(az) * C(el), at[1] - D * C(az) * C(el), at[2] + D * S(el)];
     const R = J ? J.root : [0, 0, 0], dx = eye[0] - R[0], dy = eye[1] - R[1], r = Math.hypot(dx, dy), MIN = 21;
@@ -535,7 +536,7 @@ window.LFCine = (() => {
   // The file is fetched once a film is near (warm), and a film's own few sounds are decoded while its logo card is up, and let go with it.
   // SOUNDS: the ones that aren't in that file, each a function playing it now: the owner's own recordings the game already has, and any added from
   // outside (sound(name, f)).
-  const BANK = 'js/cine-sounds.js?v=1';
+  const BANK = 'js/cine-sounds.js?v=2';
   let bank = null;                     // the file on its way, or here
   const banked = () => window.LFCineSounds || null;
   function warm() {

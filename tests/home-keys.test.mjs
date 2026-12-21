@@ -34,7 +34,7 @@ async function open(w = 393, h = 852, top = 59, training = false) {
   await until(page, () => { const s = LFUI.assistant.state(), p = LFUI.pass.state(); return s.out && p.shown && !p.away && Math.abs(p.slide) < .03 && document.fonts.status === 'loaded'; }, null, 15000); await sleep(1200);
   return { context, page, errors };
 }
-const tap = async (page, q) => { const b = await page.evaluate(q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, q); await page.touchscreen.tap(...b); };
+const tap = async (page, q) => { const b = await page.evaluate(q => { const e = document.querySelector(q); e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, q); await page.touchscreen.tap(...b); };
 const light = page => page.evaluate(() => !!document.querySelector('#homeKeys .hk-n i'));
 const gone = page => until(page, () => !document.querySelector('.sh'));
 
@@ -49,9 +49,10 @@ const gone = page => until(page, () => !document.querySelector('.sh'));
   check('it fits the screen', await page.evaluate(() => { const c = document.querySelector('.nwsh .card').getBoundingClientRect(); return c.left >= 8 && c.right <= innerWidth - 8 && c.top >= 0 && c.bottom <= innerHeight && [...document.querySelectorAll('.nw-t b')].every(b => b.scrollWidth <= b.clientWidth + 1); }));
   await page.click('.nwsh .x'); await gone(page); check('seen: the light is out', !await light(page));
   for (const n of list) {
+    if (n.look) await page.evaluate(() => LFUI.station.ready());
     await tap(page, '.hk-n'); await page.waitForSelector('.nwsh'); check(`${n.id}: seen before, so no light on its row`, !await page.$('.nw-d')); await sleep(250); await tap(page, `.nw-r[data-n="${n.id}"]`);
-    const ok = n.card ? await until(page, k => LF.scr === 'build' && LF.panel.k === k, n.card) : await until(page, to => LFUI.H.scr === to, n.to);
-    check(`${n.id}: a tap goes to ${n.card ? 'its card' : n.to}`, ok && await gone(page), await page.evaluate(() => [LF.scr, LF.panel])); await sleep(400); await shot(page, 'to-' + n.id);
+    const ok = n.card ? await until(page, k => LF.scr === 'build' && LF.panel.k === k, n.card) : n.look ? await until(page, tab => LFUI.station.state().open && LFUI.station.state().tab === tab, n.look) : await until(page, to => LFUI.H.scr === to, n.to);
+    check(`${n.id}: a tap goes to ${n.card ? 'its card' : n.look ? 'Customize' : n.to}`, ok && await gone(page), await page.evaluate(() => [LF.scr, LF.panel])); await sleep(400); await shot(page, 'to-' + n.id);
     await page.reload(); await page.waitForFunction(() => window.LF && LF.G && window.LFUI && LFUI.news); await page.evaluate(() => { LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove()); }); await until(page, () => LFUI.assistant.state().out, null, 15000); await sleep(500);
   }
   check('opened again another day: still out', !await light(page));

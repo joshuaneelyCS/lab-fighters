@@ -18,7 +18,6 @@ const SR = 44100, arg = k => { const i = process.argv.indexOf(k); return i > 0 ?
 // ---------- what ElevenLabs was asked for (eleven_text_to_sound_v2): [seconds, words] ----------
 const MUS = ' Instrumental, no vocals.', FOL = ' Realistic close foley recording, dry, no music, no voice.', FX = ' Cinematic sound effect, no music.';
 export const WORDS = {
-  'st-showoff': [6, 'Short cocky hip hop victory sting at 111 bpm: swaggering trap drums with claps and a sliding 808 bass under a funky muted electric guitar lick for three seconds, building to one huge final 808 and clap hit that rings out and fades to silence. Modern professional game soundtrack mix.' + MUS],
   'st-eureka3': [5, 'The last few seconds of a quirky electronic science lab theme: a bubbly synth arpeggio races upward over a punchy electronic beat, then everything stops together on one bright huge synth chord that rings out alone and fades to silence.' + MUS],
   'st-punk2': [5.5, 'Virtuoso electric guitar shred solo: a lead guitarist plays a blazing run of very fast sixteenth notes up the neck with sweep picking and tapping over punk rock drums at 150 bpm, then slams one huge distorted power chord with a cymbal crash that rings out and fades. Tight studio recording, bright lead tone, no vocals.'],
   'st-chill4': [7, 'A laid-back lo-fi hip hop tag at 85 bpm: dusty boom bap drums, warm bass and a jazzy electric piano lick play for two bars, then the whole band stops together on one final warm electric piano chord that rings out alone and fades to silence.' + MUS],
@@ -26,6 +25,9 @@ export const WORDS = {
   'st-smooth': [6, 'Short super smooth 80s funk victory sting at 130 bpm: slap bass groove with finger snaps, tight drums and a clean wah guitar for three seconds, then the whole band stops dead on one tight stab that echoes and fades to silence. Modern professional game soundtrack mix.' + MUS],
   'st-overload2': [5.5, 'Dubstep build-up: a snare roll gets faster and a siren synth rises for two and a half seconds, everything goes silent for a moment, then one gigantic growling bass drop hits once and fades to silence.' + MUS],
   'st-highlight2': [5.5, 'Aggressive drift phonk beat at 140 bpm with a dark cowbell melody, distorted sliding 808 bass and hard drums plays for three seconds and stops on one huge final 808 hit, then only its tail fades to silence. Modern professional game soundtrack mix.' + MUS],
+  punch: [1, 'A martial artist throws one lightning fast punch into the air: a sharp quick whoosh of a heavy sleeve ending in a hard snapping crack.' + FX],
+  kick: [1, 'A martial artist throws one powerful high kick into the air: a deep fast whoosh ending in one hard heavy snap of thick fabric.' + FX],
+  spinkick: [1.5, 'A martial artist leaps into a flying spinning kick: a fast swirling whoosh winding up, then one huge heavy whoosh straight past the listener.' + FX],
   snap: [2.5, 'A gigantic cinematic impact as a photo is taken: a deep explosive boom with a hard crack on top, then glittering sparks scattering and fading. Powerful, punchy, modern trailer sound design. No music.'],
   snap2: [2, 'One massive cinematic trailer slam: a huge punchy low hit with a cracking transient and a short dark reverb tail. Modern sound design, no music.'],
   shutter: [1, 'A big professional camera shutter fires once, loud and crisp: a hard mechanical clack-clack with a flash bulb pop.' + FOL],
@@ -55,17 +57,22 @@ export const WORDS = {
 
 // ---------- the recipes ----------
 // music: hit: where its last hit is in the take; at: where that goes in the film; in: where it comes in; photo: the freeze (a breath of quiet just
-//        before it, so it lands harder); ring: [a, b, s] a last chord that stops dead at b: held on, out of what is between a and b, dying away over s; hold: where the pose is held, and the music is gone. db: its level; gain: [[film s, dB]...], more or less of it on the way
+//        before it, so it lands harder; breath: false: none); join: [[a, b], [c, d]...]: played as one piece, those parts of the take one straight after another, each swapped for the next in 6 ms (cut
+//        on a beat, where the next hit hides it: nothing is heard but the song going on), with hit counted in the joined piece; glue: how much of the room of what came before still rings on under the last part, in dB; ring: [a, b, s] a last chord that stops dead at b: held on, out of what is between a and b, dying away over s; hold: where the pose is held, and the music is gone. db: its level; low: more or less under 150 Hz, in dB; gain: [[film s, dB]...], more or less of it on the way
 const V = 'victory/takes/';
 export const M = {
-  'st-showoff':   {f: V + 'st-showoff.6de562.4', rate: 0.973, hit: 3.835, at: 3.32, in: 0.25, photo: 3.32, hold: 4.47},
+  // the owner's own track, sent for this film (2026-12-21), as it is: it climbs for three seconds and its crash and boom are the picture
+  'st-showoff':   {f: V + 'own-energetic', hit: 3.03, at: 3.32, in: 0.3, photo: 3.32, hold: 4.47, breath: false},
   'st-eureka':    {f: V + 'st-eureka3.0968ed.10', hit: 3.77, at: 3.12, in: 0.235, photo: 3.12, hold: 4.22},
   'st-punk':      {f: V + 'st-punk2.4443cb.5', hit: 3.44, at: 3.2, in: 0, photo: 3.48, hold: 4.52, db: 1, gain: [[3.1, 0], [3.2, 4]], ring: [3.5, 4.04, 1.1]},   // (the fast run while it plays, a beat on every cut, the long bent note for the windmill, the big chord as it lands)
   'st-chill':     {f: V + 'st-chill4.a68cbd.8', hit: 4.69, at: 3.32, in: 0.12, photo: 3.32, hold: 4.27},
   'st-superhero': {f: V + 'st-superhero2.69adf1.7', hit: 2.53, at: 3.02, in: 0.49, photo: 3.02, hold: 4.42},
   'st-smooth':    {f: V + 'st-smooth.6109bb.6', hit: 3.3, at: 3.06, in: 0.285, photo: 3.06, hold: 4.35},
   'st-overload':  {f: V + 'st-overload2.02757d.5', hit: 3.4, at: 2.6, in: 0.18, photo: 2.98, hold: 4.32, rise: 0.2, gain: [[0, -9], [1.6, -5], [2.5, -1], [2.52, -26], [2.585, -26], [2.6, 7], [4, 7]]},   // (its drop with the explosion)
-  'st-highlight': {f: V + 'st-highlight2.28b7c2.6', hit: 3.05, at: 3.02, in: 0.21, photo: 3.02, hold: 4.47, dull: [1.42, 1.56, 2.14, 2.3]}   // (muffled while the flip is in slow motion)
+  'st-highlight': {f: V + 'st-highlight2.28b7c2.6', join: [[0, 2.163], [1.3059, 5.5]], hit: 3.907, at: 3.877, in: 0.21, photo: 3.877, hold: 5.327, dull: [1.5, 1.66, 2.9, 3.08]},   // (two beats of it twice over: the flip in slow motion is that much longer; muffled while it is)
+  // cut out of a whole song of the owner's ("Apex Challenger", 140 bpm, all of it on E; 2026-12-21: "I don't want to sound like it was just part of a song that was cut off"). The bar of hi-hat rolls
+  // before its chorus and the chorus's first bar, just as they are in the song; then, on the very next downbeat, the song's own last hit, which rings out to silence by itself. One cut, on the beat, under a hit as loud as the one it stands in for
+  'st-ninja':     {f: V + 'own-apex-challenger', join: [[39.445, 42.876], [173.166, 177.6]], glue: -9, hit: 3.434, at: 3.644, in: 0.21, photo: 3.644, hold: 4.805, breath: false, low: -5, db: 1, gain: [[0.55, 0], [0.75, 3], [1.7, 3], [1.9, 0], [3.63, 0], [3.642, 3], [4.3, 3]]}   // (the rolls and the boom up a little; less of its deepest end, which a phone can't play and which holds the rest down)
 };
 // the rest: parts laid over each other: f: the take, a..b: the part of it, at: where in the sound it starts, db: how loud next to the others, rate: its pitch.
 //        hit: the moment that is meant to be heard on the film's key (the sound starts that much early); ph: how loud it comes out (dB, as a phone plays it); room: how much of the concrete room is on it
@@ -80,7 +87,7 @@ const S = {
   'card-off': {p: [{f: 'ready/cine-whoosh-a', a: 0, b: 0.49}], hit: 0.22, ph: -21},
   // boots: six different steps, four running ones, and coming down
   step1: step('walk.47f873.2', 1.02), step2: step('walk.47f873.2', 1.6), step3: step('walk.47f873.2', 2.17), step4: step('walk.47f873.2', 2.77),
-  step5: step('walk.47f873.2', 3.96), step6: step('walk.47f873.2', 4.57),
+  step5: step('walk.47f873.2', 3.96),
   run1: step('run.d2f000.2', 0.4, -16), run2: step('run.d2f000.2', 0.93, -16), run3: step('run.d2f000.2', 1.74, -16), run4: step('run.d2f000.2', 2.3, -16),
   land: {p: [{f: V + 'land.78b9d9.4', a: 0.02, b: 0.5}, {f: V + 'land.78b9d9.3', a: 0.06, b: 0.35, db: -5}], hit: 0.03, ph: -13.5, low: -4, drive: 1.5, room: 0.45},
   'land-soft': {p: [{f: V + 'landsoft.2d5916.1', a: 0.02, b: 0.35}], hit: 0.03, ph: -17, room: 0.4},
@@ -90,6 +97,9 @@ const S = {
   // the suit and its arms
   swish1: {p: [{f: V + 'swish.ac4f72.2', a: 0.04, b: 0.4}], hit: 0.12, ph: -19}, swish2: {p: [{f: V + 'swish.ac4f72.3', a: 0.05, b: 0.5}], hit: 0.2, ph: -19},
   spin: {p: [{f: V + 'spin.91af6d.4', a: 0.05, b: 0.65}], hit: 0.24, ph: -17.5, room: 0.15},
+  punch: {p: [{f: V + 'punch.xb935s.2', a: 0.05, b: 0.62}], hit: 0.105, ph: -13.5, low: -5, drive: 1.5, room: 0.35},
+  kick: {p: [{f: V + 'kick.xb935s.3', a: 0.0, b: 0.6}, {f: V + 'punch.xb935s.2', a: 0.08, b: 0.5, at: 0.02, rate: 0.86, db: -5}], hit: 0.1, ph: -12.5, low: -4, drive: 1.6, room: 0.4},
+  spinkick: {p: [{f: V + 'spinkick.xb935s.4', a: 0.32, b: 1.1}], hit: 0.25, ph: -13, low: -4, drive: 1.4, room: 0.25},
   flip: {p: [{f: V + 'flip.9bed84.2', a: 0.1, b: 1.1, rate: 0.82}], hit: 0.42, ph: -16, room: 0.2},
   rustle: {p: [{f: V + 'suit.d76231.4', a: 0.1, b: 0.95}], hit: 0.3, ph: -24, room: 0.2},
   glove: {p: [{f: V + 'clench.70e426.2', a: 0, b: 0.6}], hit: 0.1, ph: -23, room: 0.15},
@@ -168,19 +178,34 @@ function room(x, wet) {
 }
 const along = (keys, t) => { if (t <= keys[0][0]) return keys[0][1]; for (let i = 1; i < keys.length; i++) if (t < keys[i][0]) return lerp(keys[i - 1][1], keys[i][1], (t - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0])); return keys[keys.length - 1][1]; };
 
+// parts of a take, one straight after another: each comes up over 6 ms as the one before goes down, ending where the next one starts
+function joined(src, parts, glue) {
+  const X = Math.round(0.006 * SR), n = parts.map(([a, b]) => Math.round((b - a) * SR)), len = n.reduce((a, b) => a + b, 0), out = src.map(() => new Float32Array(len)); let at = 0;
+  parts.forEach(([a], k) => {
+    const a0 = Math.round(a * SR), pre = k ? X : 0, last = k === parts.length - 1;
+    src.forEach((c, h) => { for (let i = -pre; i < n[k]; i++) { let g = 1; if (k && i < 0) g = Math.sin((i + X) / X * Math.PI / 2); if (!last && i >= n[k] - X) g = Math.cos((i - n[k] + X) / X * Math.PI / 2); out[h][at + i] += (c[a0 + i] || 0) * g; } });
+    at += n[k];
+  });
+  if (glue) {                          // what the last beat before the last part leaves ringing in the room (its echoes only, not itself)
+    const j = len - n[n.length - 1], w = Math.round(0.4 * SR), tail = room([mono(out)[0].slice(j - w, j)], 1)[0], g = dB(glue);
+    out.forEach(c => { for (let i = 0; w + i < tail.length && j + i < len; i++) c[j + i] += tail[w + i] * g; });
+  }
+  return out;
+}
 function music(id) {
-  const m = M[id], r = m.rate || 1, end = m.hold + 0.06, from = m.hit - (m.at - m.in) * r;
-  let x = cut(load(m.f), Math.max(0, from), Math.max(0, from) + (end - m.in) * r, r);
+  const m = M[id], r = m.rate || 1, end = m.hold + 0.06, from = m.hit - (m.at - m.in) * r, src = m.join ? joined(load(m.f), m.join, m.glue) : load(m.f);
+  let x = cut(src, Math.max(0, from), Math.max(0, from) + (end - m.in) * r, r);
   if (m.dull) { const lo = biquad(biquad(x, 'lp', 650), 'lp', 900), [a, b, c, d] = m.dull; x = x.map((ch, k) => ch.map((v, i) => { const t = m.in + i / SR, w = clamp((t - a) / (b - a)) * clamp((d - t) / (d - c)); return v * (1 - w) + lo[k][i] * w * 1.5; })); }
   if (m.ring) {                        // little overlapping pieces of the chord, from here and there in it (90 ms apart, 180 ms long): it goes on without a seam
     const [a, b, secs] = m.ring, src = cut(load(m.f), a, b, r), w = Math.round(0.18 * SR), h = w >> 1, at0 = Math.round((m.at - m.in + (b - m.hit) / r) * SR) - h, n = src[0].length - w; let seed = 7;
     x = x.map(c => c.map((v, i) => i < at0 ? v : v * clamp(1 - (i - at0) / h)));
     for (let k = 0; at0 + k * h < x[0].length; k++) { seed = (seed * 16807) % 2147483647; const from = Math.round(n * (0.35 + 0.65 * seed / 2147483647)), g = Math.pow(10, -1.6 * (k * h / SR) / secs); for (let c = 0; c < x.length; c++) for (let i = 0; i < w && at0 + k * h + i < x[c].length; i++) x[c][at0 + k * h + i] += src[c][from + i] * g * Math.sin(Math.PI * i / w) * 0.75; }
   }
+  if (m.low) x = shelf(x, 150, m.low);
   const lift = dB(-19 + (m.db || 0) - level(x).avg);
   each(x, (v, u) => {
     const t = m.in + u, P = m.photo; let g = m.gain ? along(m.gain, t) : 0;
-    g += along([[P - 0.085, 0], [P - 0.03, -20], [P - 0.004, -20], [P, m.at === P ? 0 : -3], [P + 0.35, -2], [m.hold - 0.35, -8]], t);   // (the breath before the picture, and out of its way after)
+    g += along(m.breath === false ? [[P + 0.35, 0], [m.hold - 0.35, -5]] : [[P - 0.085, 0], [P - 0.03, -20], [P - 0.004, -20], [P, m.at === P ? 0 : -3], [P + 0.35, -2], [m.hold - 0.35, -8]], t);   // (the breath before the picture, and out of its way after)
     return v * lift * dB(g) * clamp(u / (m.rise || 0.004)) * Math.pow(clamp((m.hold + 0.02 - t) / 0.5), 1.4);
   });
   return {x: limit(x), at: 0, wide: true};
