@@ -6,11 +6,12 @@
 //   - purchases that complete later (Ask to Buy approved by a parent) arrive as "purchase" events, handed out the same way
 //   - one purchase at a time: while the App Store has one open, `buying` is its bundle and nothing else can be bought ('buying' is
 //     emitted as it starts and as it ends). A purchase event for the same product meanwhile waits until then, and is handed out after
-//   - on the website and in app builds from before the plugin, bundles can't be bought (mode 'web' / 'old');
+//   - on the website, in the Android app and in app builds from before the plugin, bundles can't be bought (mode 'web' / 'old');
 //     with developer tools on in a browser, a pretend store sells them instantly, without money (mode 'dev')
 window.LFStore = (() => {
   const C = window.Capacitor;
   const app = !!(C && C.isNativePlatform && C.isNativePlatform());
+  const android = app && !!C.getPlatform && C.getPlatform() === 'android';   // (nothing is sold in the Android app: that takes Google Play)
   const built = app && (C.PluginHeaders || []).some(h => h && h.name === 'Store');
   let S = null, devOn = () => false, started = false;
   const st = {prices: {}, loaded: false, loading: null, failed: false, buying: null};
@@ -25,7 +26,7 @@ window.LFStore = (() => {
   function mode() {
     if (built) return 'app';
     if (!app && devOn()) return 'dev';
-    return app ? 'old' : 'web';
+    return app && !android ? 'old' : 'web';
   }
   // the price to show: the App Store's (in the player's currency) once it has answered; the config's in dev tools
   function price(id) {
