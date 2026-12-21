@@ -234,7 +234,7 @@ for (const [w, h] of [[320, 568], [375, 667], [360, 840], [393, 852], [440, 956]
   const { context, page, errors } = await open({ width: 390, height: 844 }, { reduce: true, xp: 50, bucks: 300 });
   await tap(page, '#passHand button'); await sleep(400); const a = await page.evaluate(() => LFUI.pass.state()); await sleep(300); const b = await page.evaluate(() => LFUI.pass.state());
   check('less motion: the screen is there at once, the hand in it, still', a.at === 'pass' && a.shown && !a.running && a.frames === b.frames, a);
-  await tap(page, '.bpc.f[data-n="1"]'); await sleep(80); check('a claim still pays and shows the balance', await page.evaluate(() => +document.querySelector('.bp-cash [data-coin] b').textContent === LFProgress.coins() && !!LFProgress.pro.pass.got.f1) && !errors.length, errors);
+  await tap(page, '.bpc.f[data-n="1"]'); await sleep(80); check('a claim still pays and shows the balance', await page.evaluate(() => +document.querySelector('.bp-cash [data-coin] b').textContent.replace(/\D/g, '') === LFProgress.coins() && !!LFProgress.pro.pass.got.f1) && !errors.length, errors);
   await context.close();
 }
 await browser.close();
