@@ -150,7 +150,7 @@ LFUI.add('exhibits', (() => {
     if (S !== me || me.over) return;
     if (!me.painted) { me.painted = true; const lab = me.el.querySelector('.xb-lab'); lab.width = 120; lab.height = 250; LFArena3D.labPicture(lab, {shelves: [[-0.05, 0.16, 0.3], [0.86, 1.06, 0.22], [-0.05, 0.14, 0.52], [0.9, 1.06, 0.62], [-0.05, 0.12, 0.8]], lamps: [[0.03, 0.17, 12, -0.06, '255,30,170'], [0.97, 0.4, 10, -0.5, '214,22,140']]}); }
     const g = LFGL.take('cases', {alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, powerPreference: 'high-performance'}, me.gl); if (!g) throw new Error('no WebGL'); me.gl = g.cv;
-    const st = await LFArena3D.cases({canvas: me.gl, hand: LFCaseHand, cases: tanks(), liquid: me.liquid, pixels: Math.min(Math.max(devicePixelRatio || 1, 2), 2.5, 8100 / me.L.h, Math.sqrt(6.4e6 / me.L.w / me.L.h))}).catch(e => { LFGL.give(g.cv); throw e; });     // (the column is ten clearances tall: past 8192 px a phone may not draw it, and its picture is all held at once)
+    const st = await LFArena3D.cases({canvas: me.gl, hand: LFCaseHand, models: LFArenaModels, cases: tanks(), liquid: me.liquid, pixels: Math.min(Math.max(devicePixelRatio || 1, 2), 2.5, 8100 / me.L.h, Math.sqrt(6.4e6 / me.L.w / me.L.h))}).catch(e => { LFGL.give(g.cv); throw e; });     // (the column is ten clearances tall: past 8192 px a phone may not draw it, and its picture is all held at once)
     if (S !== me || me.over) return st.close();
     me.st = st; st.layout(me.L); await st.ready(); if (S !== me || me.over) return;
     const cv = me.gl; cv.addEventListener('webglcontextlost', () => { if (me.gl === cv && !me.over) lost(); });

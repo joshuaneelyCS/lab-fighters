@@ -1,7 +1,7 @@
 // The clearances screen's 3D (js/ui/exhibits.js lays the page out and scrolls it): a low, wide glass tank for each clearance and the glass pipe that winds from one
 // to the next, all on one canvas as tall as the page, so they scroll with it as any picture does. Only what is on the screen is drawn, and only its clock runs.
 //
-//   const st = await LFArena3D.cases({canvas, hand: LFCaseHand, cases: [{id, exhibit, tag, dim, pedestals, ...}], liquid, pixels})
+//   const st = await LFArena3D.cases({canvas, hand: LFCaseHand, models: LFArenaModels, cases: [{id, exhibit, tag, dim, pedestals, ...}], liquid, pixels})
 //     liquid: its colour, '#rrggbb' (a lab clearance's, from LF_CONFIG.labs); dim: how brightly a case is lit, 0-1; pedestals: how many an empty one has, 1-3
 //   st.layout({w, h, cases: [{x, y, w, h}, ...], pipe: {r, parts}})   the page (CSS px), and where each thing is on it (parts: pipette.mjs)
 //   st.draw({now, top, bottom, spare, level, tilt, busy})             the part of the page in view; the liquid (CSS px along the pipe, its slosh)
@@ -19,6 +19,8 @@ import { makePipette } from './pipette.mjs';
 import { makeCatch } from './catch.mjs';
 import { makeMystery } from './mystery.mjs';
 import { lab } from './paint.mjs';
+import { picsStay } from '../lost.mjs';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 export const EXHIBITS = { catch: makeCatch, mystery: makeMystery };
 const EMPTY = [[], [0], [-20, 20], [-30, 0, 30]].map((a, n) => a.map(x => ({ x, z: -24, r: [0, 17, 14.5, 12.5][n], h: 4.6 })));   // the pedestals of a case with no exhibit: one, two or three
@@ -40,13 +42,13 @@ export function surroundings(R) {             // what the steel, glass and rubbe
 }
 
 const PLINTH = 13.5;                          // how tall a tank's foot is
-export function casesStage({ rubber }) {
+export function casesStage({ rubber, b64 }) {
   return async function open(o) {
     const R = new WebGLRenderer({ canvas: o.canvas, alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, powerPreference: 'high-performance' });
     R.setPixelRatio(1); R.outputColorSpace = SRGBColorSpace; R.toneMapping = NeutralToneMapping; R.toneMappingExposure = 1.08; R.setClearColor(0, 0); R.autoClear = false;
     R.shadowMap.enabled = true; R.shadowMap.type = BasicShadowMap;   // (its own soft kind, above)
     holdKit(); let dead = false, rt = null, L = null, K = 1, frames = 0, calls = 0; const env = surroundings(R), pip = makePipette(o.liquid);
-    const skin = Object.assign(rubber(), { emissiveIntensity: 0.07, clearcoatRoughness: 0.09, roughness: 0.4, envMapIntensity: 1 });
+    const skin = Object.assign(rubber(), { emissiveIntensity: 0.07, clearcoatRoughness: 0.09, roughness: 0.4, envMapIntensity: 1 }), gltf = await picsStay(new GLTFLoader()).parseAsync(b64(o.models.bomb), '');      // (the battle's own bomb)
     const units = o.cases.map((c, i) => ({ c, i, t: 0, box: null, stage: null, ex: null, on: false, drawn: 0 }));
     // a case's picture is drawn off to one side, smooth-edged, then laid on the page's canvas, toned as the battle's models are (their
     // richer colour, look.mjs's POP, is already in it, a little of it taken back: untoned, it goes further)
@@ -58,7 +60,7 @@ export function casesStage({ rubber }) {
     function furnish(U, tall) {        // the case built (again, when the page's shape changes), its exhibit put in it
       const c = U.c, make = EXHIBITS[c.exhibit]; if (U.stage) { if (U.ex) U.ex.drop(); U.stage.drop(); }
       U.stage = makeCase(env, { tall, plinth: PLINTH, lamp: 26, plain: true, tagSize: 20, tag: c.tag, tagAt: c.tagAt || [35, 0.62], seed: U.i + 2, dim: c.dim == null ? 1 : c.dim, shadows: !!make && make.shadows !== false, pedestals: pedestals(make, tall - ROOF - PLINTH, c.pedestals) });
-      U.ex = make ? make({ floor: U.stage.floor, roof: U.stage.roof, wall: GLASS, wide: WIDE, rubber: skin, hand: o.hand, struck: U.stage.struck }) : null;
+      U.ex = make ? make({ floor: U.stage.floor, roof: U.stage.roof, wall: GLASS, wide: WIDE, rubber: skin, hand: o.hand, bomb: gltf, struck: U.stage.struck }) : null;
       if (U.ex) U.stage.group.add(U.ex.group);
     }
     function layout(l) {

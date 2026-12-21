@@ -51,8 +51,8 @@ function curve(c) {                    // channel c as a smooth closed curve thr
 const CH = [1, 2, 3, 4, 5, 6].map(curve);
 const ring = (t, at, f, die, end) => { const a = t - at; return a < 0 || a > end ? 0 : Math.sin(a * f * Math.PI * 2) * Math.exp(-a * die) * (1 - ss(end * 0.6, end, a)); };   // a spring let go at `at`: f swings a second, dying away, gone by `end`
 
-export function makeCatch(K) {          // K: {floor, roof, rubber, hand, struck(side, y, z, age, hard)} (see index.mjs)
-  const hand = makeHand(K.hand, K.rubber), arm = makeArm(hand, K.rubber), bomb = makeBomb(), g = new Group(), hold = new Group(), L = room(K.roof - K.floor), k = L.k;
+export function makeCatch(K) {          // K: {floor, roof, rubber, hand, bomb, struck(side, y, z, age, hard)} (see index.mjs)
+  const hand = makeHand(K.hand, K.rubber), arm = makeArm(hand, K.rubber), bomb = makeBomb(K.bomb), g = new Group(), hold = new Group(), L = room(K.roof - K.floor), k = L.k;
   g.scale.setScalar(k); g.position.y = K.floor; hand.mesh.scale.setScalar(HS); hold.add(hand.mesh); g.add(hold, arm.mesh, bomb.group); bomb.group.scale.setScalar(BR);
   const r = BR / HS, palm = 3.1; SEAT[2] = palm + r * 0.93;
   const flat = [0.12, 0.1, 0.1, 0.12, 0.1], shut = hand.grip(SEAT, r, [0, 0, 0, 0, 0]), top = PED.h, foot = new Vector3(L.x, top + 0.6, L.z);
@@ -71,12 +71,12 @@ export function makeCatch(K) {          // K: {floor, roof, rubber, hand, struck
   const W = new Vector3(wallX, wallY, mix(A.z, -BR * 1.6, 0.42)), G = new Vector3(L.hit, hitY, -BR), PULL = 2.15, HANG = 1.25;                                                              // the wall, the front; how far it is drawn out as it peels, and how much lower than where it sticks
   const arc = (a, b, t0, t1) => { const d = t1 - t0, vy = (b.y - a.y) / d + GRAV * d / 2; return { vy, x: (b.x - a.x) / d, at: (t, o) => { const s = t - t0; return o.set(mix(a.x, b.x, s / d), a.y + vy * s - GRAV * s * s / 2, mix(a.z, b.z, s / d)); }, way: (t, o) => o.set((b.x - a.x) / d, vy - GRAV * (t - t0), (b.z - a.z) / d).normalize() }; };
   const slid = t => { const u = Math.min(1, Math.max(0, (t - T.glass - 0.26) / (T.snap - T.glass - 0.26))); return hitY - SLIDE * (u * u * (3 - 2 * u) + 0.022 * Math.sin(u * Math.PI * 6)); };                                      // down the glass, sticking and slipping
-  const s = ROUND(), face = [0, 0], tip = t => { const a = HANG * ss(T.peel, T.snap, t); return s.axis.set(a * 0.3, a, 1).normalize(); };
+  const s = ROUND(), tip = t => { const a = HANG * ss(T.peel, T.snap, t); return s.axis.set(a * 0.3, a, 1).normalize(); };
   function onGlass(t) {                 // how it lies on the front
     const a = t - T.glass, u = Math.min(1, Math.max(0, (t - T.peel) / (T.snap - T.peel))), lie = 0.19 + 0.17 * ss(T.glass + 0.35, T.peel, t), w = Math.exp(-6.5 * a);
     s.front = u > 0 ? mix(0.36, PULL, u * u * (0.65 + 0.35 * u)) : Math.max(0.11, lie + (1 - lie) * w * (Math.cos(20 * a) - 0.38 * Math.sin(20 * a)));
     const b = Math.max(0, a - 0.035); s.back = mix(0.27 + 0.73 * Math.exp(-17 * b) + 0.09 * Math.exp(-4.5 * b) * Math.sin(17 * b) + 0.17 * ss(T.glass + 0.4, T.peel, t), 0.9, u);
-    s.form = 1 / mix(mix(1 / 2, 1 / 8, ss(0, 0.05, a)), 1 / 1.28, ss(0, 0.9, u)); s.rag = 0.17 * ss(0, 0.06, a) * (1 - 0.7 * ss(0.12, 0.8, a)) * (1 - u); s.sag = 0.34 * ss(0.2, 1.0, a) * (1 - 0.6 * u); return tip(t);
+    s.form = 1 / mix(mix(1 / 2, 1 / 8, ss(0, 0.05, a)), 1 / 1.28, ss(0, 0.9, u)); s.rag = 0.10 * ss(0, 0.06, a) * (1 - 0.7 * ss(0.12, 0.8, a)) * (1 - u); s.sag = 0.34 * ss(0.2, 1.0, a) * (1 - 0.6 * u); return tip(t);
   }
   const stuck = (t, o) => { const a = onGlass(t); return o.set(L.hit, slid(t), 0).addScaledVector(a, -s.front * BR); };
   const off = stuck(T.snap - 1e-6, new Vector3()).clone(), D = new Vector3(mix(L.hit, B.x, 0.22), BR, Math.min(-BR * 2, L.z * 0.8));                                                      // where it lets go, and where it lands
@@ -102,9 +102,8 @@ export function makeCatch(K) {          // K: {floor, roof, rubber, hand, struck
     if (t < T.glass) return m(0.28, TAU - 0.20, ((t - T.off) / (T.glass - T.off)) ** 0.85); if (t < T.snap) return TAU + mix(-0.20, 0.16, ss(T.glass + 0.2, T.snap, t));
     if (t < T.land) return TAU + m(0.16, 0, (t - T.snap) / (T.land - T.snap)); if (t < T.leap) return TAU; const u = (t - T.leap) / (C - T.leap); return m(TAU, wrist(C).lean + HELD + TAU * 2, u * (0.86 + 0.14 * u));
   }
-  const blink = (t, a, b, i = 0.05, o = 0.12) => ss(a - i, a, t) * (1 - ss(b, b + o, t));
   const curl = [0, 0, 0, 0, 0], side = [0, 0, 0, 0, 0], LAG = [0.0, 0.012, 0.028, 0.045, -0.012], FAN = [0.14, 0.02, -0.12, -0.2, 0.16];
-  const st = { t: 0, ball: new Vector3(), held: true, curl, squash: 1, wide: 1, lean: 0, face, on: '' };
+  const st = { t: 0, ball: new Vector3(), held: true, curl, squash: 1, wide: 1, lean: 0, on: '' };
 
   function at_(t) {                     // everything as it is at t seconds into the loop
     t = ((t % LOOP) + LOOP) % LOOP;
@@ -117,16 +116,12 @@ export function makeCatch(K) {          // K: {floor, roof, rubber, hand, struck
       curl[j] = open + (shut[j] - open) * h + drag * (j === 4 ? 0.4 : 1) + jig * (j === 4 ? 0.5 : 1) - 0.42 * tap; side[j] = FAN[j] * CH[5](t - LAG[j]);
     }
     hand.pose(curl, side);
-    // the bomb: where it is, its shape, its face
+    // the bomb: where it is and its shape
     const free = t > T.let && t < C, b = st.ball;
     if (free) fly(t, b); else { seat(t, b); s.form = 2; s.sag = s.rag = 0; const a = t - C, c = t >= C ? (a < 0.16 ? -0.26 * Math.sin(a / 0.16 * Math.PI) : 0) + 0.10 * ring(t, C + 0.16, 5, 5, 1.0) : 0.05 * Math.sin(Math.PI * ss(0.55, 1.0, t)); s.axis.set(0.88, 0.48, 0); s.front = s.back = 1 + c; s.jig = t >= C ? 0.05 * ring(t, C + 0.1, 7, 5, 0.9) : 0; }
     s.spin.setFromEuler(e.set(0, free && t > T.off && t < T.leap ? 0.16 * (1 - ss(T.off, T.off + 0.2, t)) : 0.16, roll(t), 'ZYX'));
-    face[0] = Math.max(0.9 * blink(t, T.wall, T.off + 0.02), blink(t, T.glass, T.glass + 0.62, 0.02, 0.16), 0.85 * blink(t, T.peel + 0.12, T.snap, 0.1), blink(t, T.land, T.leap - 0.12), 0.8 * blink(t, C, C + 0.12));
-    face[1] = Math.max(blink(t, T.glass - 0.02, T.land - 0.02, 0.08, 0.12), 0.7 * blink(t, T.wall, T.off + 0.1));
     s.pane = -b.z / BR;                 // (however it hangs, it goes flat on the front glass, never through it)
-    // its fuse trails behind its spin and swings when it is stopped
-    const ws = (roll(t - 0.03) - roll(t - 0.06)) / 0.03, w2 = Math.abs(ws) > 40 ? 0 : ws, lag = Math.max(-1.1, Math.min(1.1, w2 * 0.06));
-    bomb.pose(s, face, 0.6 + lag + 0.6 * ring(t, T.wall + 0.02, 5, 5, 0.5) + 0.7 * ring(t, T.glass, 4.6, 4.2, 1.0) + 0.55 * ring(t, T.snap, 5, 5, 0.6) + 0.55 * ring(t, C + 0.03, 4.2, 4.5, 1.1), 0.25 - 0.5 * ring(t, T.glass, 3.7, 4, 1.0) + 0.3 * ring(t, C + 0.05, 3.4, 4, 1.2), t, 0.9 + 0.1 * Math.sin(t / LOOP * Math.PI * 16) + 0.7 * ring(t, T.glass, 2, 5, 0.8));
+    bomb.pose(s, t);
     bomb.group.position.copy(b);
     K.struck(1, K.floor + wallY * k, W.z * k, t - T.wall, 1); K.struck(0, K.floor + hitY * k, L.hit * k, t - T.glass, 1);
     st.t = t; st.held = !free; st.squash = s.front; st.wide = bomb.wide; st.lean = w.lean; st.on = !free ? 'hand' : t >= T.wall && t <= T.off ? 'wall' : t >= T.glass && t <= T.snap ? 'glass' : t >= T.land && t <= T.leap ? 'floor' : ''; return st;
