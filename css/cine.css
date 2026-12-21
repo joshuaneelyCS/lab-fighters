@@ -20,7 +20,7 @@
 .cine .cn-frame{position:absolute;inset:0;opacity:0;pointer-events:none;
   background:linear-gradient(var(--ink),var(--ink)) top/100% 0 no-repeat,linear-gradient(var(--ink),var(--ink)) bottom/100% 0 no-repeat;
   box-shadow:inset 0 0 0 10px var(--ink),inset 0 0 0 14px #fff,inset 0 0 0 19px var(--ink)}
-.cine:not(.cn-frame-on) :is(.cn-tone,.cn-frame){visibility:hidden}   /* (not only clear: a clear one still keeps a screen-sized picture) */
+.cine:not(.cn-frame-on) :is(.cn-tone,.cn-frame){visibility:hidden;transition:opacity .4s,visibility 0s .4s}   /* (not only clear: a clear one still keeps a screen-sized picture) */
 .cine.cn-frame-on .cn-tone{opacity:.32}
 .cine.cn-frame-on .cn-frame{opacity:1;animation:cnFrame .2s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes cnFrame{from{transform:scale(1.12);opacity:0}}

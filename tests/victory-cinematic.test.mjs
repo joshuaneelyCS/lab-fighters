@@ -59,7 +59,7 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill', 'superhero', 'smooth', 'overl
     return { has: LFCine.has('test-wave'), keys: Object.fromEntries(Object.entries(B.T).map(([k, v]) => [k, v.length])), story: [B.story(1), B.story(1.2), B.story(1.4), B.story(1.6)], s: !!s, bad };
   });
   check('a new film is just data: added from outside, with its own move, its components laid out into tracks', custom.has && custom.s && custom.keys.time === 2 && custom.keys.ui >= 6 && custom.keys.sfx === 2, custom.keys);
-  check('the freeze stops the story clock, then it runs on', Math.abs(custom.story[1] - custom.story[0]) < 1e-3 && Math.abs(custom.story[2] - custom.story[0]) < 1e-3 && custom.story[3] > custom.story[2] + 0.15, custom.story);
+  check('the freeze stops the story clock, then it runs on, coming back up to speed over a quarter of a second', Math.abs(custom.story[1] - custom.story[0]) < 1e-3 && Math.abs(custom.story[2] - custom.story[0]) < 1e-3 && custom.story[3] > custom.story[2] + 0.06 && custom.story[3] < custom.story[2] + 0.12, custom.story);
   check('a bad id is refused', /id/.test(custom.bad || ''), custom.bad);
   check('and taken out again', await E(() => LFCine.remove('test-wave') && !LFCine.has('test-wave') && LFCine.list().length === 8 && !LFCosmetics.item('victory:test-wave')));
 
@@ -72,19 +72,19 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill', 'superhero', 'smooth', 'overl
         for (let t = 0.3; t < d.len + d.wait; t += 0.05) {
           const s = LFCine.sample(id, t, { W, H }), P = s.pts, top = P.top, mid = P.chest, e = s.cam.eye;
           const inRobot = e[2] < 56 && s.eyeR < 20.5, under = e[2] < 1, fov = s.cam.fov < 16 || s.cam.fov > 62;
-          const headOut = !free(t) && (!top || top[1] < H * 0.06), midOut = !mid || mid[0] < 0 || mid[0] > W, hold = t >= d.len;
+          const headOut = !free(t) && (!top || top[1] < H * 0.06), midOut = !mid || mid[0] < 0 || mid[0] > W, hold = t >= d.len + 0.55;
           const holdBad = hold && (top[1] < H * 0.06 || P.footL[1] > H * 0.98 || mid[0] < W * 0.25 || mid[0] > W * 0.8);
           if (inRobot || under || fov || headOut || midOut || holdBad) out.push({ id, t: +t.toFixed(2), inRobot, under, fov, headOut, midOut, holdBad, top: top && Math.round(top[1]), mid: mid && Math.round(mid[0]) });
         }
       }
       return out;
     }, [W, H, IDS]);
-    check(`${W}x${H}: every frame of all eight keeps the winner's head and middle in the picture, the lens outside the robot and above the floor; the held pose whole`, r.length === 0, r.slice(0, 6));
+    check(`${W}x${H}: every frame of all eight keeps the winner's head and middle in the picture, the lens outside the robot and above the floor; the held pose whole, once the camera has eased off to it`, r.length === 0, r.slice(0, 6));
   }
 
   // ---------- 2b. the camera swoops: never still before the picture is taken, most of the way round the robot, from close to far out ----------
   const fly = await E(() => LFCine.list().map(d => {
-    const T = LFCine.build(d).T, f = T.time.findIndex(k => k[1] === 0), F = T.time[f][0], open = T.time[f + 1][0], cut = T.cam.filter(k => k[2] === 'cut').pop()[0], dt = 1 / 60;
+    const T = LFCine.build(d).T, f = T.time.findIndex(k => k[1] === 0), F = T.time[f][0], open = T.time[f + 1][0], dt = 1 / 60;
     let turned = 0, still = 0, near = 1e9, far = 0, a = null, up = 0;
     for (let t = 0.3; t < F; t += dt) {
       const c = LFCine.sample(d.id, t).cam, v = c.eye.map((q, i) => q - c.at[i]), D = Math.hypot(...v), h = 2 * D * Math.tan(c.fov * Math.PI / 360), b = {e: c.eye, w: Math.atan2(v[0], -v[1])};
@@ -92,11 +92,18 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill', 'superhero', 'smooth', 'overl
       if (a) { const m = Math.hypot(...b.e.map((q, i) => q - a.e[i])) / dt; if (m < 1600) { turned += Math.abs(((b.w - a.w + 3 * Math.PI) % (2 * Math.PI)) - Math.PI); if (m < 12) still += dt; } }
       a = b;
     }
-    const s = t => LFCine.sample(d.id, t).cam.eye, gap = (p, q) => Math.hypot(...p.map((v, i) => v - q[i]));
-    return {id: d.id, turned: Math.round(turned * 57.3), still: +still.toFixed(2), near: Math.round(near), far: Math.round(far), tilt: +up.toFixed(2), lag: +(cut - open).toFixed(3), glide: Math.round(gap(s(cut + 0.02), s(cut + 0.6)))};
+    // after the picture: the same shot carries on. Frame by frame, how far the camera goes, and the robot's head and middle across the screen
+    let hop = 0, slide = 0, eye0 = null, p0 = null; const E0 = LFCine.sample(d.id, open - 0.02).cam, E1 = LFCine.sample(d.id, d.len + d.wait).cam, W = 390;
+    for (let t = open - 0.1; t < d.len + d.wait; t += dt) {
+      const s = LFCine.sample(d.id, t), p = [s.pts.top, s.pts.chest];
+      if (eye0) { hop = Math.max(hop, Math.hypot(...s.cam.eye.map((q, i) => q - eye0[i]))); slide = Math.max(slide, ...p.map((q, i) => Math.hypot(q[0] - p0[i][0], q[1] - p0[i][1]))); }
+      eye0 = s.cam.eye; p0 = p;
+    }
+    const az = c => Math.atan2(c.eye[0] - c.at[0], c.at[1] - c.eye[1]);
+    return {id: d.id, turned: Math.round(turned * 57.3), still: +still.toFixed(2), near: Math.round(near), far: Math.round(far), tilt: +up.toFixed(2), cutAfter: T.cam.some(k => k[0] >= F && k[2] === 'cut'), hop: +hop.toFixed(1), slide: Math.round(slide), on: Math.round(Math.abs(az(E1) - az(E0)) * 57.3)};
   }));
   check('every film\'s camera swoops: it never stands still before the picture is taken, turns at least 150 degrees round the robot, and goes from close in to far out, on a tilt', fly.length === 8 && fly.every(f => f.still < 0.05 && f.turned >= 150 && f.far > f.near * 2.2 && f.far >= 120 && f.tilt > 0.12), fly);
-  check('...and it swoops in on the held pose too, straight from the picture: the old angle never shows again in between', fly.every(f => Math.abs(f.lag) < 0.012 && f.glide > 40), fly.map(f => [f.id, f.lag, f.glide]));
+  check('after the picture the same shot carries on to the end: no cut, no jump from one frame to the next (camera or robot), and hardly round from where it was taken', fly.every(f => !f.cutAfter && f.hop < 2.5 && f.slide < 30 && f.on <= 20), fly.map(f => [f.id, f.cutAfter, f.hop, f.slide, f.on]));
 
   // ---------- 3. the strut: one boot always planted (no sliding) ----------
   const strut = await E(() => {

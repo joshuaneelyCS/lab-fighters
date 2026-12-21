@@ -22,7 +22,8 @@
 //                                              off from it), seeing h units of height (at least w wide), from round its left az and
 //                                              above el, the robot's middle cx, cy across and down the screen. ease 'cut': a hard cut;
 //                                              'fly': keys one after another are one unbroken curve the camera flies along, never stopping at any
-//                                              of them (az may run past a half turn: it goes right round). A cut may share its time with the last of them
+//                                              of them (az may run past a half turn: it goes right round). A cut may share its time with the last of them.
+//                                              'stay' (with {}): the shot of the key before, kept until then; 'glide': off from a standstill, softly
 //     time   [t, rate, ramp]                  the story clock's speed from t (0: a freeze frame; 0.3: slow motion), reached over ramp s
 //     shake  [t, amp, dur]                    the camera knocked, dying away over dur
 //     zoom   [t, amount, attack, hold, release]  a punch in (amount of the height) on top of the camera's own move
@@ -61,7 +62,7 @@ window.LFCine = (() => {
   const PI = Math.PI, S = Math.sin, C = Math.cos;
   const E = {lin: k => k, out: k => 1 - (1 - k) ** 3, out5: k => 1 - (1 - k) ** 5, in: k => k ** 3, io: k => k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2,
     back: k => 1 + 2.70158 * (k - 1) ** 3 + 1.70158 * (k - 1) ** 2, snap: k => k >= 1 ? 1 : 1 - Math.pow(2, -10 * k),
-    whip: k => k < 0.5 ? 16 * k ** 5 : 1 - (-2 * k + 2) ** 5 / 2, cut: k => k >= 1 ? 1 : 0};
+    glide: k => 0.5 - 0.5 * Math.cos(PI * k), whip: k => k < 0.5 ? 16 * k ** 5 : 1 - (-2 * k + 2) ** 5 / 2, cut: k => k >= 1 ? 1 : 0};
   const reduced = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
@@ -93,20 +94,23 @@ window.LFCine = (() => {
 
   // ================================================================ components: one beat of a cinematic, laid out into its tracks
   // Each returns {track: [keys]} for the keys it adds; a cinematic lists them in beats as [name, t, options].
+  const WAKE = 0.24, MELT = 0.42, GLIDE = 1.15;      // out of the freeze (s): the robot's clock back up to speed, the burst melting into the room, the camera easing off to the held pose
   const COMP = {
     // the reveal: the logo card (up since before the clock started) blown away by a flash, a rush of air with it. The film's music comes in here
     intro: (t, o) => ({ui: [[t, 'card'], [t + (o.out || 0.28), 'cardOut']], flash: [[t + (o.out || 0.28), 0.85, 0.22]], sfx: [[t + (o.out || 0.28), 'card-off']]}),
     // the hit: the picture freezes (time 0) for o.freeze s into a comic panel: the burst backdrop, the robot inked dark with a
     // hot rim, a punch in, a shake, a flash, the name slammed on, and the picture being taken: one sound, the loudest in the
-    // film, with the last hit of its music on it; then (o.back) the stage again for the hold
+    // film, with the last hit of its music on it. Then the same shot carries on (the owner, 2026-12-21: no cut after the slam): the burst melts into the
+    // room (o.back: another layer), the light (o.then: what differs) comes up, the robot comes back to life and the punch in eases off. The camera's
+    // own way on is the film's: a 'stay' key where the freeze ends, then a 'glide' to the held pose
     impact: (t, o) => {
       const f = o.freeze || 1.1, b = o.bg || 'burst';
-      const k = {time: [[t, 0], [t + f, o.after == null ? 1 : o.after, o.ramp || 0]], shake: [[t, o.shake || 13, 0.5]], zoom: [[t, o.punch || 0.12, 0.07, f - 0.07, 0], [t + 0.07, o.drift || 0.05, f - 0.07, 0, 0]],
+      const k = {time: [[t, 0], [t + f, o.after == null ? 1 : o.after, o.ramp == null ? WAKE : o.ramp]], shake: [[t, o.shake || 13, 0.5]], zoom: [[t, o.punch || 0.12, 0.07, f - 0.07, GLIDE], [t + 0.07, o.drift || 0.05, f - 0.07, 0, GLIDE]],
         flash: [[t, 0.75, 0.13]], bg: [[t, b, 'cut']], ui: [[t + 0.05, 'name'], [t + 0.16, 'word'], [t, 'frame'], [t + f, 'unframe']],
-        light: [[t, {lit: o.lit || 0.34, rim: o.rim || [1.5, 1.42, 1.25], key: 'cardHot', dim: 0}, 'cut'], [t + f, {lit: 1, rim: 'card', key: o.key || 'gold', dim: 0}, 'cut']],
+        light: [[t, {lit: o.lit || 0.34, rim: o.rim || [1.5, 1.42, 1.25], key: 'cardHot', dim: 0}, 'cut'], [t + f, Object.assign({lit: 1, rim: 'card', key: 'gold', dim: 0}, o.then), 'io', MELT]],
         sfx: [[t, 'photo']],
         fx: [[t, 'splatter', {at: o.at || 'chest', n: o.splat == null ? 26 : o.splat, pre: 0.11}], [t, 'streaks', {n: 10, ang: o.ang == null ? -0.42 : o.ang, scr: true, pre: 0.12}]]};
-      if (o.back !== false) k.bg.push([t + f, o.back || 'stage', 'cut']);
+      if (o.back !== false) k.bg.push([t + f, o.back || 'stage', 'fade']);
       return k;
     },
     // the hold: the final pose, alive. No sound of its own (the owner, 2026-12-21): the music is over, and all there is to hear is the robot
@@ -138,6 +142,7 @@ window.LFCine = (() => {
       for (const k in out) if (T[k]) T[k].push(...out[k]);
     }
     for (const k of TRACKS) T[k].sort((a, b) => a[0] - b[0]);
+    T.cam.forEach((k, i) => { if (k[2] === 'stay' && i) k[1] = T.cam[i - 1][1]; });
     for (const b of T.bg) if (b[2] === 'flash') T.flash.push([b[0], 0.9, 0.16]);
     T.flash.sort((a, b) => a[0] - b[0]);
     // the story clock: how far the robot's own time has run by each moment of screen time (a table, 1/240 s apart)
@@ -751,17 +756,17 @@ window.LFCine = (() => {
       ck.h *= zoomAt(B.T.zoom, t);
       const cam = lens(ck, J, W, Hh, sh), L = lightAt(B, t, pal), pr = projector(cam, W, Hh);
       const fl = Math.min(1, B.T.flash.reduce((s, [t0, amt, dec]) => t >= t0 ? s + amt * Math.exp(-(t - t0) / (dec || 0.15)) : s, 0));
-      const inRoom = !!(d.layers[curBg] || {}).room && !!room, pool = L.floor || [0, 0, 0, 0], sNow = B.story(t);
+      const inRoom = !!(d.layers[curBg] || {}).room && !!room, pool = L.floor || [0, 0, 0, 0], sNow = B.story(t), show = bgHow === 'fade' ? clamp((t - bgAt) / MELT) : 1;   // (show: how far the room has come up through the burst)
       st.draw({views: [{rect: [cam.cx - 0.5, cam.cy - 0.5, 1, 1], cam,
-        under: inRoom ? v => room.under(v, {at: [J.root[0], J.root[1]], key: [0, 1, 2].map(i => 0.75 + pool[i] * pool[3] * 1.5), back: L.rim.map(v => 0.35 + v * 0.9), tube: L.rim.map(v => 0.1 + v * 0.8), amb: [0.035, 0.037, 0.04], dim: clamp(L.dim),
+        under: inRoom ? v => room.under(v, {show, at: [J.root[0], J.root[1]], key: [0, 1, 2].map(i => 0.75 + pool[i] * pool[3] * 1.5), back: L.rim.map(v => 0.35 + v * 0.9), tube: L.rim.map(v => 0.1 + v * 0.8), amb: [0.035, 0.037, 0.04], dim: clamp(L.dim),
           lights: PT.lights().slice(0, 2).concat(L.room[0] + L.room[1] + L.room[2] > 0 ? [{p: [J.root[0], Math.min(70, room.wall - 10), 92], r: 120, col: L.room}] : [],
             room.wall < 120 ? [{p: [J.root[0], room.wall - 44, 26], r: 120, col: L.rim.map(v => 0.35 + v * 2.3)}] : []), rings: PT.rings()}) : null,
-        over: v => { air.begin(W, Hh, cam); props(pr, J, sNow); if (!still) { if (inRoom) motes(cam, pr, W, Hh, J, L.rim, dt, sNow); PT.draw(air, pr, W, Hh); } air.draw(); },
+        over: v => { air.begin(W, Hh, cam); props(pr, J, sNow); if (!still) { if (inRoom) motes(cam, pr, W, Hh, J, L.rim.map(v => v * show), dt, sNow); PT.draw(air, pr, W, Hh); } air.draw(); },
         figs: [{pose, tint: who.tint || null, suit: A.suit(who.skin), rim: L.rim, key: L.key, keyDir: L.keyDir || undefined, lit: L.lit, flash: Math.min(0.7, fl * 0.55), shadow: inRoom}].map(f => (f.pose = Object.assign({}, f.pose, {glow: (f.pose.glow || 0.1) + L.glow}), f))}]});
       // the flat layers follow the camera: the backdrop slides as it turns, rises as it lifts, grows as it closes in, tilts as it rolls
       const sw = el.clientWidth, shh = el.clientHeight;
       for (const [id, cv] of Object.entries(bgs)) {
-        const vis = id === curBg ? (bgHow === 'fade' ? clamp((t - bgAt) / 0.35) : 1) : id === bgFrom && bgHow === 'fade' && t - bgAt < 0.35 ? 1 : 0;
+        const vis = id === curBg ? (bgHow === 'fade' ? clamp((t - bgAt) / MELT) : 1) : id === bgFrom && bgHow === 'fade' && t - bgAt < MELT ? 1 : 0;
         const par = d.layers[id].par == null ? 1 : d.layers[id].par;
         const az0 = d.layers[id].az0 || 0, x = -(ck.az - az0) * 0.3 * sw * par + sh.x, y = (ck.el * 0.32 * shh) * par + sh.y;
         const s = (1 + par * (clamp(Math.pow(62 / Math.max(10, ck.h), 0.16), 0.9, 1.3) - 1)) * (bgHow === 'slam' && id === curBg ? 1 + 0.08 * (1 - E.out(clamp((t - bgAt) / 0.3))) : 1);
@@ -779,7 +784,7 @@ window.LFCine = (() => {
     const MOTES = (() => { const R = rng(hash(d.id) ^ 0x5bd1e995); return Array.from({length: 110}, () => { const a = R() * PI * 2, r = 15 + 150 * R() ** 0.8; return {x: r * C(a), y: r * S(a), z: 3 + 92 * R() ** 1.3, s: 0.16 + 0.3 * R() ** 3, a: 0.25 + 0.75 * R(), n: R() * 6.28}; }); })();
     function motes(cam, pr, W, Hh, J, rim, dt, s) {
       const was = motePr, f = nrm(sub(cam.at, cam.eye)), jump = !was || dt <= 0 || dot(f, moteCam.f) < 0.82 || Math.abs(Math.log(moteCam.d / Math.hypot(...sub(cam.at, cam.eye)))) > 0.5, sh = jump ? 0 : Math.min(1, 0.02 / dt), m = Math.max(0.3, ...rim), wall = Math.min(room.wall, 150) - 4;
-      const c = rim.map(v => 0.45 + 0.55 * v / m), bx = J.root[0], by = J.root[1];
+      const lit = Math.min(1, Math.max(...rim) * 2), c = rim.map(v => (0.45 + 0.55 * v / m) * lit), bx = J.root[0], by = J.root[1];
       for (const p of MOTES) {
         const y = Math.min(wall, p.y + 1.5 * C(s * 0.5 + p.n)), P3 = [bx + p.x + 1.5 * S(s * 0.6 + p.n), by + y, p.z + 1.2 * S(s * 0.8 + p.n * 2)], q = pr(P3); if (!q || q[2] < 14) continue;
         const q0 = sh ? was(P3) : null, dx = q0 ? (q[0] - q0[0]) * sh : 0, dy = q0 ? (q[1] - q0[1]) * sh : 0, l = Math.hypot(dx, dy); if (q[0] < -l - 20 || q[0] > W + l + 20 || q[1] < -l - 20 || q[1] > Hh + l + 20) continue;
@@ -844,7 +849,7 @@ window.LFCine = (() => {
     function jump(to, quiet = true) {
       el.classList.add('cn-skip-on');
       while (iCue < CUES.length && CUES[iCue].at <= to) { const c = CUES[iCue++]; try { c.f(quiet); } catch (e) { console.error(e); } }
-      t = to; lastSt = B.story(t); PT.clear(); SJ = null;
+      t = to; lastSt = B.story(t); PT.clear(); SJ = null; bgHow = 'cut';
       $('.cn-card').classList.remove('on'); el.classList.remove('cn-frame-on');
       phase = 'hold'; holdAt = t; el.classList.add('cn-hold', 'cn-name-on', 'cn-word-on');
       draw(0);

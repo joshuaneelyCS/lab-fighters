@@ -5,7 +5,7 @@
 //   LFRoom.make(gl, pic, o)    a room on that WebGL canvas, walls on all four sides, so the camera can fly right round. o: {wall: how far
 //                              behind the robot the back one stands (units), side, front: the others, paint: a canvas of graffiti for the back one, see DECAL}. Gives {under(v, S), tagged() (the canvas was painted on), free()}
 //     under(v, S): the room in view v = {pr, vw, cam, mirror()}, lit by S = {at [x, y]: the robot, key, tint [r, g, b]: the light over it,
-//       back: the light behind, tube: the light strips let into the walls, lights: [{p [x, y, z], col, r}] (up to four: fires, alarms), rings: [{x, y, r, w, col}] (up to two), dim}.
+//       back: the light behind, tube: the light strips let into the walls, show: how solid the room is (under 1: what is behind the canvas shows through), lights: [{p [x, y, z], col, r}] (up to four: fires, alarms), rings: [{x, y, r, w, col}] (up to two), dim}.
 //       mirror() draws the robots' mirror images: they show in the floor where it is polished
 //   LFRoom.sprites(gl, pics)   everything that flies about (dust, smoke, fire, paint, sparks...), in one drawing: {cells, begin(W, H, cam),
 //                              quad(x, y, hw, hh, rot, depth, cell, rgba, add), draw(), free()}. Each has its own depth, so an arm hides what is behind it
@@ -148,6 +148,9 @@ void main() {
       }
       if (v.mirror) v.mirror();
       U = use(fl, v, S); plane(U, [S.at[0], S.at[1], 0], [REACH, 0, 0], [0, REACH, 0]); if (U.uRp) { gl.uniform4fv(U.uRp, rp); gl.uniform3fv(U.uRc, rc); } gl.uniform4fv(U.uRm, rm); gl.uniform1f(U.uRt, paint ? 0 : 1); quad(fl);
+      if (S.show != null && S.show < 1) {      // coming up through the flat picture behind this canvas: all of it so far, made that much see-through (the robot is drawn after)
+        use(ai, v, S); gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, S.show); gl.blendFunc(gl.ZERO, gl.CONSTANT_ALPHA); quad(ai); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.BLEND);
+      }
     }
     return {under, wall: wy, tagged() { dirty = true; }, free() { for (const p of P) gl.deleteProgram(p.p); for (const t of [tex, paint]) if (t) gl.deleteTexture(t); gl.deleteBuffer(qb); }};
   }
