@@ -80,7 +80,7 @@ await money(0, 5000); await shop();
 h = await tap(`[data-item="${openKit}"]`, 1100); check('too few credits, with Platinum Credits to buy some: the click, and to the credits', h === 'click' && await top('#shopCredits') > 0 && await top('#shopCredits') < 420, { h, credits: await top('#shopCredits'), bucks: await top('#shopBucks') });
 if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'short-credits.png') });
 if (shut) { h = await tap(`[data-item="${shut}"]`); check('a kit still locked: only the click', h === 'click', h); }
-h = await tap('[data-soon]'); check('something coming soon, its lock rattling: only the click', h === 'click', h);
+{ const own = await page.evaluate(() => { const b = document.querySelector('#shopS .gd.own'); return b && b.dataset.rack; }); if (own) { h = await tap(`[data-rack="${own}"]`); check('something on a keeper\'s shelf that is yours already: only the click', h === 'click', h); } }
 
 // ---------- 3. for money: the purchase sound, then Apple's sheet ----------
 await shop();

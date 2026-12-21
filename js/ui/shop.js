@@ -101,7 +101,7 @@ LFUI.add('shop', (() => {
     const b = P().bucks, all = LFProgress.racks().find(x => x.id === k.id).sells, rows = []; for (let i = 0; i < all.length; i += 3) rows.push(all.slice(i, i + 3));
     return `<div class="kh ${k.side}"><h2 class="hid">${U.esc(k.name)}</h2><img class="kh-s" src="${shopPic('k-' + k.id)}" alt="" draggable="false"><img class="kh-b" data-bot="${k.id}" src="${shopPic(`k-${k.id}-still`)}" alt="" draggable="false"></div>` +
       rows.map(r => `<div class="rk" style="background-image:url(${shopPic(`k-${k.id}-row`)})">${r.map(g => `<button class="gd tl${g.own ? ' own' : b < g.price ? ' poor' : ''}" type="button" data-rack="${g.key}" aria-label="${U.esc(g.name)}, ${U.esc(kindOf(g))}: ${g.own ? 'yours' : `${g.price} ${C.premium}`}">
-        ${good(g)}<b class="nm${g.name.length > 12 ? ' sm' : ''}">${U.esc(g.name)}</b>${g.own ? U.key('d', `${U.ic('check')}<b>Owned</b>`, 'got') : U.key('p', U.price('bucks', g.price), 'price')}</button>`).join('')}</div>`).join('');
+        ${good(g)}<b class="nm${g.name.length > 16 ? ' xs' : g.name.length > 12 ? ' sm' : ''}">${U.esc(g.name)}</b>${g.own ? U.key('d', `${U.ic('check')}<b>Owned</b>`, 'got') : U.key('p', U.price('bucks', g.price), 'price')}</button>`).join('')}</div>`).join('');
   };
   const kindOf = g => LFRacks.LAB.includes(g.kind) ? LFCosmetics.GROUPS[g.kind] || 'Arena' : LFLooks.name(g.kind);
   const ORDER = ['pass', 'packs', 'deals', ...C.keepers.shops.map(k => k.id), 'cases', 'atoms', 'credits', 'bucks'];

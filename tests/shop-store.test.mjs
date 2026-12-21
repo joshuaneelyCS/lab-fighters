@@ -84,17 +84,17 @@ async function layout(page) {
   return E(page, () => {
     const out = [], R = e => e.getBoundingClientRect(), body = document.querySelector('#shopS .pbody');
     const text = e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); };
-    const tiles = [...document.querySelectorAll('#shopS .tl, #shopS .mk, #shopS .ho')];
+    const tiles = [...document.querySelectorAll('#shopS .tl, #shopS .ps')];
     for (const c of tiles) {
       c.scrollIntoView({ block: 'center' });
-      const r = R(c), id = c.dataset.item || c.dataset.pack || c.dataset.cx || c.dataset.deal || c.dataset.soon, key = c.querySelector('.key');
-      for (const n of c.querySelectorAll('.nm,.n,.qs b,.ho-n b')) { const t = text(n); if (n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).overflow === 'hidden') out.push(`${id}: "${n.textContent}" is cut short`); if (t.left < r.left - 1 || t.right > r.right + 1) out.push(`${id}: "${n.textContent}" sticks out`); if (key && t.bottom > R(key).top + 2 && t.top < R(key).bottom && t.right > R(key).left + 1 && t.left < R(key).right) out.push(`${id}: "${n.textContent}" runs into the price`); }
+      const r = R(c), id = c.dataset.item || c.dataset.pack || c.dataset.cx || c.dataset.deal || c.dataset.rack || 'pass', key = c.querySelector('.key');
+      for (const n of c.querySelectorAll('.nm,.n,.qs b,.ps-g b')) { const t = text(n); if (n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).overflow === 'hidden') out.push(`${id}: "${n.textContent}" is cut short`); if (t.left < r.left - 1 || t.right > r.right + 1) out.push(`${id}: "${n.textContent}" sticks out`); if (key && t.bottom > R(key).top + 2 && t.top < R(key).bottom && t.right > R(key).left + 1 && t.left < R(key).right) out.push(`${id}: "${n.textContent}" runs into the price`); }
       if (key) { const k = R(key), t = text(key); if (k.left < r.left - 1 || k.right > r.right + 1 || k.bottom > r.bottom + 2) out.push(`${id}: its key spills out`); if (t.left < k.left - 1 || t.right > k.right + 1) out.push(`${id}: "${key.textContent}" doesn't fit its key`); }
       for (const p of c.querySelectorAll('.pic')) { const t = R(p); if (t.left < r.left - 4 || t.right > r.right + 4) out.push(`${id}: its picture sticks out`); }
     }
     if (body.scrollWidth > body.clientWidth + 1) out.push('the page scrolls sideways');
     body.scrollTop = 0;
-    return { out, n: tiles.length, heads: [...document.querySelectorAll('#shopS .sech h2')].map(h => h.textContent), imgs: [...document.querySelectorAll('#shopS img')].filter(i => i.complete && !i.naturalWidth).map(i => i.src) };
+    return { out, n: tiles.length, heads: [...document.querySelectorAll('#shopS h2')].map(h => h.textContent), imgs: [...document.querySelectorAll('#shopS img')].filter(i => i.complete && !i.naturalWidth).map(i => i.src) };
   });
 }
 
@@ -103,8 +103,8 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   const t = await open({ viewport: vp, query: '?dev=1' });
   await toShop(t.page);
   const bad = await layout(t.page);
-  check(`${vp.width}×${vp.height}: every tile's picture, words and price are whole, and nothing overlaps`, bad.out.length === 0 && bad.n === 31 && !bad.imgs.length, { out: bad.out, n: bad.n, imgs: bad.imgs });
-  if (vp.width === 390) check('the Shop, from the top: the offer, the daily deals, cases, atoms, credits, Platinum Credits, and the Market', bad.heads.join() === 'Daily Deals,Cases,Atoms,Credits,Platinum Credits,Market', bad.heads);
+  check(`${vp.width}×${vp.height}: every tile's picture, words and price are whole, and nothing overlaps`, bad.out.length === 0 && bad.n === 45 && !bad.imgs.length, { out: bad.out, n: bad.n, imgs: bad.imgs });
+  if (vp.width === 390) check('the Shop, from the top: the Bad Pass, the crate bundles, the daily deals, the three keepers, cases, atoms, credits and Platinum Credits', bad.heads.join() === 'Bad Pass,Daily Deals,Beau\'s Boutique,Dizzy\'s DJ Shop,Brick \'Em and Sons,Cases,Atoms,Credits,Platinum Credits', bad.heads);
   await shot(t.page, `shop-${vp.width}`);
   check(`${vp.width}×${vp.height}: no errors`, t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
@@ -406,12 +406,6 @@ for (const [name, prices, want] of [['rupiah, as long as they come', ['Rp 19.000
   await E(t.page, () => { LFProgress.pro.coins = 5; LFProgress.save(); LFUI.refresh(); });
   await t.page.click('[data-deal="2"]'); await sleep(250);
   check('without the credits it says how many more', /\d+ more credits needed/.test(await toastText(t.page)) && (await got()).coins === 5 && !(await E(t.page, () => !!document.querySelector('.sh'))));
-  const ids = await E(t.page, () => [...document.querySelectorAll('#shopMarket [data-soon]')].map(b => [b.dataset.soon, /coming soon/.test(b.getAttribute('aria-label'))]));
-  check('the Market\'s shelves for what comes later, each marked', ids.length >= 6 && ids.every(x => x[1]) && ['arenas', 'skins', 'dances', 'songs', 'backgrounds', 'assets'].every(k => ids.some(x => x[0] === k)), ids);
-  // (Social's posters share their class, and their fade once lay over the top half of these as a dark sheet)
-  check('nothing lies over the Market\'s pictures but their name and their lock', await E(t.page, () => [...document.querySelectorAll('#shopMarket .mk')].every(b => ['::before', '::after'].every(q => ['none', 'normal'].includes(getComputedStyle(b, q).content)) && [...b.children].every(c => c.matches('img.mk-a, b.nm, svg.ico')))));
-  const p0 = JSON.stringify(await pro(t.page)); await t.page.click('[data-soon="skins"]'); await sleep(300);
-  check('tapping one sells nothing', JSON.stringify(await pro(t.page)) === p0 && !(await E(t.page, () => !!document.querySelector('.sh'))));
   await E(t.page, () => LF.showScr('home')); await sleep(400);
   check('the dot is gone once the free deal is taken', !(await dot()));
   await t.page.reload(); await t.page.waitForFunction(() => window.LF && window.LF.G && LFProgress.pro);

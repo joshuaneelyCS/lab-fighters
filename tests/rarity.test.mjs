@@ -77,11 +77,13 @@ check('no atom kit sells a card for less than the daily deals do: those are the 
   // (since 2026-12-20 everyone starts with nine constructs, so at clearances 2 to 4 a case's cards are spread thinner and cases are the weaker buy there: about 70 to 80% of what credits would do)
   const late = V.filter(r => r.lab > 4), mid = k => sum(late.map(r => r[k])) / late.length;
   check('Platinum Credits go about as far in briefcases as in credits from Clearance 5, not far less before it, further in toolboxes, and not absurdly far', mid('small') > 0.9 && mean('large') > mean('small') * 1.08 && V.every(r => r.small > (r.lab > 4 ? 0.7 : 0.55) && r.large < 2.8), V.map(r => [r.lab, +r.small.toFixed(2), +r.large.toFixed(2)]));
-  // the bundles for money: what a dollar gets you in them, against the same dollar as Platinum Credits spent on Large Cases
-  const usd = p => +p.price.slice(1), big = C.shop.find(i => i.case === 'large').price, plat = C.packs.filter(p => p.bucks && !p.cases), near = p => plat.reduce((a, b) => Math.abs(usd(b) - usd(p)) < Math.abs(usd(a) - usd(p)) ? b : a);
-  const more = C.packs.filter(p => p.cases).map(p => { const q = near(p), got = r => sum(Object.entries(p.cases).map(([k, n]) => n * r.share[k][1])) / usd(p), same = r => q.bucks / usd(q) / big * r.share.large[1]; return [p.name, +(sum(V.map(r => got(r) / same(r))) / V.length).toFixed(2), !!p.tag]; });
+  // the bundles for money: what a dollar gets you in them, against the same dollar in the pack of Platinum Credits nearest in price, spent on whichever case gives the most for it
+  // (since 2026-12-21 the Advanced Case is sold for Platinum Credits too, at twice a Large one: the owner, so they are only a little ahead of it)
+  const usd = p => +p.price.slice(1), sold = C.shop.filter(i => i.case && i.case !== 'small'), plat = C.packs.filter(p => p.bucks && !p.cases), near = p => plat.reduce((a, b) => Math.abs(usd(b) - usd(p)) < Math.abs(usd(a) - usd(p)) ? b : a);
+  const more = C.packs.filter(p => p.cases).map(p => { const q = near(p), got = r => sum(Object.entries(p.cases).map(([k, n]) => n * r.share[k][1])) / usd(p), same = r => q.bucks / usd(q) * Math.max(...sold.map(i => r.share[i.case][1] / i.price)); return [p.name, +(sum(V.map(r => got(r) / same(r))) / V.length).toFixed(2), !!p.tag]; });
+  check('an Advanced Case costs twice what a Large one does, in Platinum Credits', C.shop.find(i => i.case === 'advanced').price === 2 * C.shop.find(i => i.case === 'large').price && C.shop.find(i => i.case === 'advanced').pay === 'bucks');
   console.log('     a dollar in each bundle, against Platinum Credits:', more.map(m => m[0] + ' ' + m[1]).join(', '));
-  check('a case bundle for money beats Platinum Credits for the same money, by a quarter at least and not absurdly, and the one that says so is the best of them', more.length === 2 && more.every(m => m[1] > 1.25 && m[1] < 2.5) && more.find(m => m[2])[1] === Math.max(...more.map(m => m[1])), more); }
+  check('a case bundle for money is never the worse buy than Platinum Credits for the same money, and the one that says so is the best of them', more.length === 2 && more.every(m => m[1] > 1 && m[1] < 2.5) && more.find(m => m[2])[1] === Math.max(...more.map(m => m[1])), more); }
 
 // ---------- 4. the whole climb: the rarities rise together, and the bots are about where the players are ----------
 const runs = Array.from({ length: 48 }, () => play(w)), avg = (lab, f) => { const a = runs.map(r => r.find(s => s.lab === lab)).filter(Boolean).map(f).filter(x => x != null); return sum(a) / a.length; };

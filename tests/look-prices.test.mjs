@@ -48,8 +48,8 @@ async function rules() {
   check('no case holds one you bought', await E(() => !LFLooks.left().some(l => l.id === 'wiggle' || l.id === 'bass-battle')));
   check('bought ones are still yours after a save is read back', await E(() => { const p = LFSave.clean ? LFSave.clean(JSON.parse(JSON.stringify(LFProgress.pro))) : LFProgress.pro; return p.skins.includes('toxic') && p.songs.includes('bass-battle') && p.looks.own.includes('dance:wiggle') && p.looks.own.includes('victory:chill'); }));
   // the Bad Pass's colours
-  const bp = await E(() => { const P = LFProgress.pro, o = id => JSON.stringify(LFProgress.lookOffer('skin', id)), out = [o('graffiti'), o('splat')]; P.pass.xp = 9 * LF_CONFIG.pass.need; out.push(o('splat')); P.pass.own = true; out.push(o('splat'), o('chrome')); return out; });
-  check('a Bad Pass colour: its own price while its tier is far off, the pass\'s once you are there, and never a price for one you can claim', bp.join('|') === '{"n":300,"pass":true}|{"n":500}|{"n":300,"pass":true}|{"n":0,"pass":true,"claim":true}|{"n":600}', bp);
+  const bp = await E(() => { const P = LFProgress.pro, o = id => JSON.stringify(LFProgress.lookOffer('skin', id)), T = LF_CONFIG.pass.tiers, swap = () => { [T[0][1], T[8][1]] = [T[8][1], T[0][1]]; }, out = [o('graffiti'), o('splat')]; swap(); out.push(o('graffiti')); P.pass.xp = 9 * LF_CONFIG.pass.need; out.push(o('graffiti')); P.pass.own = true; out.push(o('graffiti'), o('chrome')); swap(); P.pass.own = false; P.pass.xp = 0; return out; });
+  check('a Bad Pass colour: its own price while its tier is far off, the pass\'s once you are there, and never a price for one you can claim; a suit out of the Shop always has its own', bp.join('|') === '{"n":300,"pass":true}|{"n":500}|{"n":800}|{"n":300,"pass":true}|{"n":0,"pass":true,"claim":true}|{"n":600}', bp);
   await ctx.close();
 }
 

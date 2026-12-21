@@ -112,7 +112,7 @@
 
 /* ---------- a keeper's shop (tools/shop/keepers.py): the sign on its shelf, the keeper behind it with his head out over the top, and shelves with things on them.
    All of it is made for 390 px across and only grows with it, so a thing's foot, its name and its key are places on the pictures ---------- */
-.dusk :is(.s-beau,.s-dizzy,.s-brick){margin-top:0;padding-top:min(66px,17vw)}
+.dusk :is(.s-beau,.s-dizzy,.s-brick){margin-top:0;padding-top:17%}   /* (his head: as wide as the page is, so is he) */
 .dusk .kh{position:relative;aspect-ratio:390/196}
 .dusk .kh img{position:absolute;display:block;pointer-events:none}
 .dusk .kh-s{inset:0;width:100%;height:100%}
@@ -127,6 +127,7 @@
 .dusk .pic.rec .st-lab{border-radius:50%;background:var(--sc)}.dusk .pic.rec .st-cov[src*=blank]{opacity:.42}   /* (a song with no cover yet has a label in its own colour) */
 .dusk .rk .nm{position:absolute;left:2px;right:2px;top:66.2%;margin:0;font-size:clamp(14px,4.1vw,21px);line-height:1.15}
 .dusk .rk .nm.sm{font-size:clamp(11.5px,3.3vw,17px);line-height:1.42}
+.dusk .rk .nm.xs{font-size:clamp(9.5px,2.75vw,14.5px);line-height:1.7;letter-spacing:-.01em}
 .dusk .rk .key{--kh:min(9.7vw,51px);position:absolute;left:5%;bottom:2.6%;width:90%;margin:0}
 .dusk .rk .own .key.d{font-size:calc(var(--kh)*.38)}
 .dusk .s-brick{margin-bottom:26px}

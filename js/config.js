@@ -178,8 +178,8 @@ window.LF_CONFIG = (() => {
     chance: {small: 0.2, large: 0.35, advanced: 0.6},
     // prices: what each costs in Platinum Credits, for someone who would rather have that very one now (the owner, 2026-12-21). It is tried on and
     // bought in Customize (js/ui/station.js). any: what one of the kind costs that isn't named here, so a new one is for sale as soon as it is in the
-    // game. The colours of the clearances and the Bad Pass are for sale too; but a Bad Pass colour on a tier you have reached (Quantum
-    // Graffiti is on the first) is sold as the pass itself, which hands it over at once with all the rest (LFProgress.lookOffer). Never the maker's own suit (dev).
+    // game. The Shop's keepers sell them for the same (keepers, above). The colours of the clearances and the Bad Pass are for sale too; but a
+    // Bad Pass colour on a tier you have reached (Quantum Graffiti is on the first) is sold as the pass itself, which hands it over at once with all the rest (LFProgress.lookOffer). Never the maker's own suit (dev).
     // For scale: 100 are $0.99, 1,400 are $9.99, a Large Case is 125 and the Bad Pass 300.
     prices: {
       skin: {any: 150, black: 200, toxic: 250, frost: 300, gold: 400, quantum: 500, rubber: 400, splat: 500, chrome: 600, graffiti: 800},
