@@ -7,5 +7,9 @@
 .auxb div{display:grid;gap:3px;min-width:0}
 .auxb b{font:800 22px/1 var(--text);letter-spacing:.03em;text-transform:uppercase;text-shadow:0 2px 0 var(--ol,#04141b),1.5px 0 0 var(--ol,#04141b),-1.5px 0 0 var(--ol,#04141b),0 -1.5px 0 var(--ol,#04141b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .auxb small{font:700 13px/1 var(--text);color:var(--sc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* (while Dr. Sky talks it waits, and in the training it stands clear of the cheat sheet: css/guide.css) */
+#app.tut .auxb{left:calc(50% - 38px);max-width:calc(100% - 100px)}
+#app.tut .auxb b{font-size:min(17px,3.7vw)}
+#app.tut .auxb .rec{width:32px;height:32px}
 @keyframes auxSpin{to{transform:rotate(1turn)}}
 @media (prefers-reduced-motion:reduce){.auxb .rec{animation:none}.auxb.in,.auxb.out{transition:opacity .2s}}

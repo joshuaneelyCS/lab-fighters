@@ -35,7 +35,7 @@ async function open(viewport, opts = {}) {
   await page.goto(URL_ + (opts.a3 ? '?a3' : ''));
   await page.waitForFunction(() => window.LF && window.LF.G && window.LF.kit);
   // a fresh profile that has just won its first training game (or n of them)
-  await page.evaluate(([n, hold]) => { LFUI.credits.off = true; const o = LF.ob; o.step = 'match'; o.won = 0; o.opened = 0; o.chest = 0; o.old = false; LF.kit.K.hold = hold; for (let i = 1; i <= n; i++) LF.awardChest(i); LF.goHome(); if (n) document.getElementById('crate').click(); }, [opts.chests ?? 1, !!opts.hold]);   // (tapped: it waits on the platform)
+  await page.evaluate(([n, hold]) => { LFUI.credits.off = true; const o = LF.ob; o.step = 'match'; o.won = 0; o.opened = 0; o.chest = 0; o.old = false; LF.kit.K.hold = hold; for (let i = 1; i <= n; i++) LF.awardChest(i); LF.goHome(); if (n) LFUI.H.openTraining(); }, [opts.chests ?? 1, !!opts.hold]);   // (as a tap on the win card's briefcase opens it: tests/guide)
   await page.waitForTimeout(150);
   return { context, page, errors };
 }
@@ -69,7 +69,7 @@ for (const a3 of [true, false]) {
   // ---- the case: drops in, lands, strains, bursts open ----
   const { page, errors, context } = await open({ width: 390, height: 844 }, { hold: true, a3 });
   await ready(page);
-  check(`${tag}: a won chest is tapped open: its reveal comes up over everything`, await page.evaluate(() => document.getElementById('crate').hidden && !document.getElementById('kit').hidden && LF.ob.opened === 1 && !LF.kit.K.seq.started));
+  check(`${tag}: a won chest is tapped open: its reveal comes up over everything`, await page.evaluate(() => !document.getElementById('kit').hidden && LF.ob.opened === 1 && !LF.kit.K.seq.started));
   check(`${tag}: ${a3 ? 'the case is a lit 3D model' : 'it goes straight to the burst, with no case drawn'}`, await page.evaluate(a3 => { const K = LF.kit.K; return a3 ? !!K.st && K.t === 0 : !K.st && K.t > 2.4 && K.t < LF.kit.KT.pop; }, a3));
   if (a3) {
     const at = await page.evaluate(() => { const out = {}; let now = 0; for (const t of [0.45, 0.84, 1.03, 1.2, 2.45, 2.76, 3.0]) { LF.kit.step(t - now); now = t; const K = LF.kit.K, p = K.pose; out[t] = { y: Math.round(p.y), a: p.a, lid: p.lid, rot: p.rot, parts: K.parts.length }; } return out; });
@@ -80,12 +80,12 @@ for (const a3 of [true, false]) {
   await shot(page, `${tag}-burst`);
   await through(page);
   await shot(page, `${tag}-training-chest`);
-  check(`${tag}: the title and the Collect button show`, await page.evaluate(() => document.getElementById('kitT').textContent === 'Chest opened!' && !document.getElementById('kitGo').hidden));
+  check(`${tag}: the title and the Collect button show`, await page.evaluate(() => document.getElementById('kitT').textContent === 'Briefcase opened!' && !document.getElementById('kitGo').hidden));
   await page.tap('#kitGo', { force: true });
   await page.waitForFunction(() => document.getElementById('kit').hidden, null, { timeout: 3000 });
   await page.waitForTimeout(400);
-  const home = await page.evaluate(() => ({ go: document.querySelector('#hub .hbattle').textContent, done: document.querySelectorAll('#hub .trb .ok').length, step: LF.ob.step, crate: document.getElementById('crate').hidden }));
-  check(`${tag}: back home, and the guide moves on`, home.go === 'FIGHT' && home.done === 3 && home.step === 'upgrade' && home.crate, home);
+  const home = await page.evaluate(() => ({ go: document.querySelector('#hub .hbattle').textContent, done: document.querySelectorAll('#hub .trb .ok').length, step: LF.ob.step }));
+  check(`${tag}: back home, and the guide moves on`, home.go === 'FIGHT' && home.done === 1 && home.step === 'upgrade', home);
 
   // ---- what comes out, and in what order ----
   await play(page, LOOT); await ready(page, 'large');
@@ -173,11 +173,11 @@ for (const a3 of [true, false]) {
   await page.waitForTimeout(900);
   await page.tap('#kitGo', { force: true });
   await page.waitForFunction(() => !LF.kit.K.on && document.getElementById('kit').hidden, null, { timeout: 3000 });
-  await page.evaluate(() => document.getElementById('crate').click());
+  await page.evaluate(() => { LF.ob.step = 'chest'; LFUI.H.openTraining(); });
   await page.waitForFunction(() => LF.ob.opened === 2, null, { timeout: 3000 });
   await page.waitForTimeout(300);
-  const next = await page.evaluate(() => ({ crate: !document.getElementById('crate').hidden, reveal: LF.kit.K.on && !document.getElementById('kit').hidden, step: LF.ob.step, opened: LF.ob.opened, won: LF.ob.won }));
-  check('with more chests won, the next one waits there, and opens with a tap', !next.crate && next.reveal && next.opened === 2 && next.won === 2, next);
+  const next = await page.evaluate(() => ({ reveal: LF.kit.K.on && !document.getElementById('kit').hidden, step: LF.ob.step, opened: LF.ob.opened, won: LF.ob.won }));
+  check('with more chests won, the next one opens too', next.reveal && next.opened === 2 && next.won === 2, next);
   check('no page errors (skip run)', errors.length === 0, errors.join(' | '));
   await context.close();
 }

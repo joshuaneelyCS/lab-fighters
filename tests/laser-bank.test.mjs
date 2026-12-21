@@ -76,13 +76,56 @@ check('aimed back and missing every mirror, it fires and burns out at your end: 
 await fresh(8);
 const bank = await E(t.page, () => {
   const G = LF.G, H = LF.H, hp = [G.p.hp, G.b.hp]; free('p'); LF.mirror('p', 200, H * 0.8); const m = G.mirrors[0];
-  free('p'); LF.laserB('p', 200, H * 0.62); const c = G.lasers.find(o => o.own === 'p'); LF.aim('p', 0, 1);
+  free('p'); LF.laserB('p', 200, H * 0.62); const c = G.lasers.find(o => o.own === 'p'); LF.aim('p', 0.15, 1);
   const legs = LF.beamPath(c.x, c.y, c.ux, c.uy, c).map(L => [+L.ux.toFixed(2), +L.uy.toFixed(2), L.m ? L.m.own : null, L.end]);
   LF.step(LF.CARDS.laser.charge + LF.CARDS.laser.beam + 0.2);
   return { legs, reflects: G.log.filter(e => e.type === 'reflect').map(e => e.own), hurt: [hp[0] - G.p.hp, hp[1] - G.b.hp], mirror: G.mirrors.includes(m), dmg: c.dmg };
 });
-check('aimed back into your own level mirror, its line bounces straight up at them', bank.legs.length === 2 && bank.legs[0][1] === 1 && bank.legs[0][2] === 'p' && bank.legs[1][1] === -1 && bank.legs[1][3] === 'b', bank.legs);
-check('...its beam turns off your mirror (still standing after) and hurts them its full damage, not you (doubled: it comes back up the middle, into their robot)', bank.reflects.join() === 'p' && bank.mirror && bank.hurt[1] === 2 * bank.dmg && bank.hurt[0] === 0, bank);
+check('aimed back at a slant into your own level mirror, its line bounces up past your cannon at them', bank.legs.length === 2 && bank.legs[0][1] > 0.9 && bank.legs[0][2] === 'p' && bank.legs[1][1] < -0.9 && bank.legs[1][3] === 'b', bank.legs);
+check('...its beam turns off your mirror (still standing after) and hurts them its full damage, not you', bank.reflects.join() === 'p' && bank.mirror && bank.hurt[1] === bank.dmg && bank.hurt[0] === 0, bank);
+// ...straight back, it comes back into the cannon that fired it (the owner, 2026-12-21: a laser is a thing in the arena, and its own beam hits it too)
+const straight = on => E(t.page, on => {
+  LF.CARDS.laser.selfHit = on;
+  const G = LF.G, H = LF.H, hp = [G.p.hp, G.b.hp]; free('p'); LF.mirror('p', 200, H * 0.8);
+  free('p'); LF.laserB('p', 200, H * 0.62); const c = G.lasers.find(o => o.own === 'p'); LF.aim('p', 0, 1);
+  const legs = LF.beamPath(c.x, c.y, c.ux, c.uy, null, c); let gone = null;
+  for (let q = 0; q < LF.CARDS.laser.charge + LF.CARDS.laser.beam + 0.2; q += 1 / 60) { LF.step(1 / 60); if (gone == null && !G.lasers.includes(c)) gone = +(q - LF.CARDS.laser.charge).toFixed(2); }
+  LF.CARDS.laser.selfHit = true; const e = G.log.find(x => x.type === 'beamend');
+  return { legs: legs.length, stops: Math.round(Math.abs(legs[1].y1 - c.y)), end: legs[1].end, gone, self: e && e.self, hurt: [hp[0] - G.p.hp, hp[1] - G.b.hp], hp: LF.CARDS.laser.hp };
+}, on);
+await fresh(9); const own = await straight(true);
+check('aimed straight back into it, the beam comes back into its own cannon and burns it down: the shot is over, nobody hurt', own.stops < 40 && own.end == null && own.self === true && own.gone > 0 && own.gone < 3 && own.hurt.join() === '0,0', own);
+await fresh(9); const thru = await straight(false);
+check('...with that switched off (Balance Lab), it passes its own cannon as it used to, and hits them', thru.end === 'b' && !thru.self && thru.hurt[1] > 0, thru);
+
+// ---------- 3b. a cannon has health, and stars and bombs hit it ----------
+await fresh(10);
+const solid = await E(t.page, () => {
+  const G = LF.G, H = LF.H, K = LF.CARDS.laser, o = {}, clear = () => { G.lasers = []; G.cells = []; G.shots = []; G.log.length = 0; }, wait = f => { for (let q = 0; q < 6 && !f(); q += 1 / 60) LF.step(1 / 60); };
+  const theirs = () => { clear(); free('b'); free('p'); LF.laserB('b', 200, H * 0.35); return G.lasers.find(c => c.own === 'b'); }, hits = () => G.log.filter(e => e.type === 'cannonhit');
+  let c = theirs(), hp = G.b.hp; o.max = c.max || K.hp; LF.shoot('p', 200, H * 0.75); wait(() => hits().length || G.b.hp < hp); o.star = { hits: hits().length, dmg: hits()[0] && hits()[0].dmg, gone: !G.lasers.includes(c), foe: hp - G.b.hp, stars: G.shots.length };
+  c = theirs(); hp = G.b.hp; free('p'); LF.ball('p', 200, H * 0.75, 0, -1); wait(() => hits().length || G.b.hp < hp); o.bomb = { hits: hits().length, left: c.hp, foe: hp - G.b.hp, there: G.lasers.includes(c), dmg: LF.CARDS.ball.dmg };
+  K.solid = false; c = theirs(); hp = G.b.hp; LF.shoot('p', 200, H * 0.75); wait(() => G.b.hp < hp); o.off = { hits: hits().length, there: G.lasers.includes(c), foe: hp - G.b.hp }; K.solid = true;
+  return o;
+});
+check('a star that meets their cannon hits it, for its damage, and goes no further: 50 breaks a cannon of 50', solid.star.hits === 1 && solid.star.dmg === 50 && solid.star.gone && solid.star.foe === 0 && solid.star.stars === 0, solid);
+check('a bomb takes its damage off it and bounces: it still stands', solid.bomb.hits >= 1 && solid.bomb.left === solid.max - solid.bomb.dmg && solid.bomb.there && solid.bomb.foe === 0, solid);
+check('...with that switched off (Balance Lab), a star flies over it as it used to', solid.off.hits === 0 && solid.off.there && solid.off.foe > 0, solid);
+
+// ---------- 3c. a mirror is locked by the first beam that hits it ----------
+await fresh(11);
+const lock = await E(t.page, () => {
+  const G = LF.G, H = LF.H, o = {}, K = LF.CARDS;
+  const go = (on, drag) => {
+    K.mirror.lock = on; G.lasers = []; G.cells = []; G.mirrors = []; G.log.length = 0; free('p'); free('b'); LF.mirror('p', 200, H * 0.65); const m = G.mirrors[0];
+    LF.laserB('b', 200, H * 0.2); LF.aim('b', 0, 1); LF.step(K.laser.charge - 0.4); const before = !!m.set; LF.turnMirror(m, 0.12);
+    LF.step(0.8); const r = { before, a: +m.a.toFixed(2), set: !!m.set, logs: G.log.filter(e => e.type === 'lock').length }; K.mirror.lock = true; return r;
+  };
+  o.on = go(true); o.off = go(false); return o;
+});
+check('a mirror turns freely while a laser charges at it, and is locked the moment the beam hits it', !lock.on.before && lock.on.a === 0.12 && lock.on.set && lock.on.logs === 1, lock);
+check('...with that switched off (Balance Lab), a beam leaves it free to turn', !lock.off.set && lock.off.logs === 0, lock);
+
 await fresh(9);
 const angled = await E(t.page, () => {
   const G = LF.G, H = LF.H, hp = [G.p.hp, G.b.hp]; free('p'); LF.mirror('p', 330, H * 0.8); LF.turnMirror(G.mirrors[0], -55 * Math.PI / 180);

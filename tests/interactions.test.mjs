@@ -152,7 +152,7 @@ if (want(2)) {
     check('...the bomb comes off it, a hit like any other', r.vy > 0 && r.bomb[0] === (what === 'battery' ? 'cell' : 'cannon'), r);
     check('...and it springs back up where it slid to', r.after < 0.05 && r.rest >= r.moved && r.still, r);
     if (what === 'battery') check('...its charge down by the bomb\'s damage (20 at level 1)', r.dmg === 20 && r.hp === r.max - 20, r);
-    else check('...unhurt', r.hp === r.max, r);
+    else check('...its health down by the bomb\'s damage too (since 2026-12-21)', r.dmg === 20 && r.hp === r.max - 20, r);
   }
   await fresh(t);
   const own = await E(t.page, () => {
@@ -199,7 +199,7 @@ if (want(2)) {
 // ---------- 3. a live duel: a burning beam and a knocked battery, the same on both phones ----------
 if (want(3)) {
   const host = await open(OWNED(), { peer: true });
-  await tap(host, '.nv[data-go="social"]'); await sleep(400); await tap(host, '#socS [data-act="duel"]');
+  await tap(host, '.nv[data-go="social"]'); for (let i = 0; i < 12 && await E(host.page, () => document.getElementById('link').hidden); i++) { await sleep(400); if (await E(host.page, () => LF.scr === 'social')) await tap(host, '#socS [data-act="duel"]'); await sleep(300); }
   await host.page.waitForFunction(() => LF.net.state === 'link' && !document.getElementById('link').hidden, null, { timeout: 5000 });
   await host.page.fill('#lnName', 'Hosty'); await tap(host, '#lnGo');
   await host.page.waitForFunction(() => LF.link.state === 'waiting', null, { timeout: 5000 });

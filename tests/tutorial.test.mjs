@@ -1,7 +1,8 @@
-// Headless checks for the training (the owner, 2026-12-20: all nine starter cards): each lesson starts with both sides healed and every match at
+// Headless checks for the training (the owner, 2026-12-20 and 21: all nine starter constructs, what Dr. Sky says waits for a tap, a briefcase after each of the
+// three matches): each lesson starts with both sides healed and every match at
 // full health; each lesson makes only the move it is teaching; a throw is taught as hold, slide, let go; the curve lesson (a star bent round their
 // wall); the crawler's lesson stopping time once it eats the wall, until you throw, then their wall melting in the acid; the bomb banked round
-// their walls; the laser and the mirror; the water bear's shock; the three matches and their chests; training chests paying the coins their upgrades now cost; and the Lab's upgrades and new cards, in any order,
+// their walls; the laser, the mirror that sends theirs back and the one you turn; the water bear's experiment; cooldowns; the three matches and their cases; training cases paying the coins their upgrades now cost; and the Lab's upgrades and new cards, in any order,
 // always leading on to the next lesson (never past the rest of training). Chrome's headless shell, no windows.
 // Usage: node tests/tutorial.test.mjs [path/to/index.html]   (PLAYWRIGHT_CORE: path to playwright-core; CHROME_SHELL: path to chrome-headless-shell)
 import { createRequire } from 'module';
@@ -37,7 +38,8 @@ async function open(ob) {           // a phone; ob: a save to start from (none: 
       x1: (x, y, s = 50) => seg([{ x: x - s / 2, y: y - s / 2 }, { x: x + s / 2, y: y + s / 2 }], 10), x2: (x, y, s = 50) => seg([{ x: x + s / 2, y: y - s / 2 }, { x: x - s / 2, y: y + s / 2 }], 10),
       flick: (d, dx, dy) => seg([{ x: d.x, y: d.y }, { x: d.x + dx, y: d.y + dy }]),
       bow: (d, L, side) => Array.from({ length: 13 }, (_, i) => ({ x: d.x - Math.sin(Math.PI * i / 12) * 0.32 * L * side, y: d.y - L * i / 12 })),   // the guide's curved flick
-      until: (f, sec) => { for (let t = 0; t < sec && !f(); t += 1 / 30) LF.step(1 / 30, 30); return !!f(); },
+      said: [], talk: () => { if (!LFUI.guide.talking) return ''; const l = LFUI.guide.lines; TT.said.push(...l); LFUI.guide.skip(); return l.join(' '); },   // everything Dr. Sky is saying, heard and tapped through
+      until: (f, sec) => { for (let t = 0; t < sec && !f(); t += 1 / 30) { TT.talk(); LF.step(1 / 30, 30); } return !!f(); },
       hits: s => LF.G.log.filter(e => e.type === 'hit' && e.target === s).length,
       coach: () => document.getElementById('coach').hidden ? '' : document.getElementById('coachT').textContent
     };
@@ -55,16 +57,26 @@ const FULL = 250;
   check('training starts with the star lesson', a.mode === 'tut' && a.step === 'spear' && a.hp[0] === 250 && a.hp[1] === 250, a);
   check('a swipe reads as a wall and a ^ as a star (sanity)', await E(page, () => LF.gesture(TT.swipe(200, LF.H * 0.75), 'p').card === 'wall' && LF.gesture(TT.hat(200, LF.H * 0.75), 'p').card === 'spear'));
 
+  const say = await E(page, () => TT.talk());
+  check('she says what drawing does, and hands you the Salt Ninja Star', /comes to life/.test(say) && /Salt Ninja Star/.test(say), say);
   const w = await E(page, () => { LF.release(TT.swipe(200, LF.H * 0.75)); return { walls: LF.G.p.walls.length, coach: TT.coach() }; });
   check('the star lesson makes only stars: a swipe raises no wall, and the guide says what to draw', w.walls === 0 && /Draw \^/.test(w.coach), w);
 
+  const s0 = await E(page, () => {
+    LF.release(TT.hat(200, LF.H * 0.75)); const at = s => { while (LF.T.clock < t0 + s) LF.step(1 / 30, 30); return [TT.coach(), LF.T.hint && LF.T.hint.kind, LFUI.guide.talking]; }, t0 = LF.T.clock;
+    const o = { early: at(0.1), mid: at(1.9), late: at(2.5), say: TT.talk(), then: [TT.coach(), LF.T.hint && LF.T.hint.kind], stars: LF.stars('p').length }; return o;
+  });
+  check('your first star drawn: two seconds to watch it form, with nothing said and nothing shown', s0.early.join() === ',,false' && s0.mid.join() === ',,false', s0);
+  check('...then "It\'s real!", and how to throw it', s0.late[2] === true && /It’s real!/.test(s0.say) && /don’t flick it/.test(s0.say) && /Hold/.test(s0.then[0]) && s0.then[1] === 'flick' && s0.stars === 1, s0);
   const s1 = await E(page, () => {
-    LF.release(TT.hat(200, LF.H * 0.75)); const d = LF.stars('p')[0]; if (!d) return { star: false };
+    const d = LF.stars('p')[0]; if (!d) return { star: false };
     LF.flickStar(TT.flick(d, 0, -90));
     const hit = TT.until(() => TT.hits('b') > 0, 8);
-    const hp = LF.G.b.hp; TT.until(() => LF.T.step !== 'spear', 4);
-    return { star: true, hit, hp, step: LF.T.step, after: LF.G.b.hp, walls: LF.G.b.walls.length, coach: TT.coach() };
+    const hp = LF.G.b.hp; let held = 0; for (let t = 0; t < 6; t += 0.1) { LF.step(0.1, 30); if (LFUI.guide.talking) held++; } const stay = LF.T.step;   // (what she says about it stays till it is tapped, and so does the lesson)
+    TT.until(() => LF.T.step !== 'spear', 4); return Object.assign({ held, stay }, {
+    star: true, hit, hp, step: LF.T.step, after: LF.G.b.hp, walls: LF.G.b.walls.length, coach: TT.coach() });
   });
+  check('the next lesson waits for your tap on what she says about this one', s1.held > 30 && s1.stay === 'spear', s1);
   check('a thrown star hits their robot, for double: 250 → 150', s1.star && s1.hit && s1.hp === 150, s1);
   check('next: the curve lesson, their wall in the way, and their health back', s1.step === 'curve' && s1.after === 250 && s1.walls === 1 && /wall/i.test(s1.coach), s1);
 
@@ -119,7 +131,7 @@ const FULL = 250;
   const busy = () => LF.G.p.slots.filter(Boolean).map(o => o.card);
   const a = await E(page, () => {
     const busy = () => LF.G.p.slots.filter(Boolean).map(o => o.card);
-    LF.release(TT.hat(200, LF.H * 0.75)); const one = LF.stars('p').length, s1 = busy();
+    LF.release(TT.hat(200, LF.H * 0.75)); const one = LF.stars('p').length, s1 = busy(); LF.step(2.4, 30); TT.talk();
     LF.release(TT.hat(120, LF.H * 0.75)); LF.release(TT.hat(280, LF.H * 0.75));
     return { one, s1, stars: LF.stars('p').length, slots: busy(), coach: TT.coach(), hint: LF.T.hint && LF.T.hint.kind };
   });
@@ -142,6 +154,14 @@ const FULL = 250;
     return { came, coach, walls, slots, after: LF.G.p.walls.length, x1: LF.G.p.walls[0] && LF.G.p.walls[0].x1 < LF.T.lane.x };
   });
   check('a wall off the red lane is taken back, so the next swipe makes the only wall', w.came && /red lane/.test(w.coach) && w.walls === 0 && w.slots.length === 0 && w.after === 1 && w.x1, w);
+  const cd = await E(page, () => {
+    LF.tutGo('hand'); TT.until(() => LF.T.hint && LF.T.hint.kind === 'u', 6); TT.talk(); const K = LFUI.H.cdOf, o = { cd: [Math.round(K('hand')), Math.round(K('wall'))] }; TT.said.length = 0;
+    const f = () => { const P = LF.hintPaths(LF.T.hint)[0].flatMap((q, i, a) => i ? Array.from({ length: 8 }, (_, k) => ({ x: a[i - 1].x + (q.x - a[i - 1].x) * (k + 1) / 8, y: a[i - 1].y + (q.y - a[i - 1].y) * (k + 1) / 8 })) : [q]); if (LF.T.hint.kind === 'flick') LF.flickStar(P); else LF.release(P); };
+    for (let t = 0; t < 40 && LF.T.step === 'hand'; t += 0.1) { if (LFUI.guide.talking && /cooldown/.test(LFUI.guide.lines.join())) { o.slots = LF.G.p.slots.filter(Boolean).map(s => [s.card, Math.round(s.dur)].join(':')); o.lit = LFUI.guide.now; o.lines = LFUI.guide.lines; } TT.talk(); if (LF.T.hint && !LF.T.after && !LF.drawing) f(); LF.step(0.1, 30); }
+    o.step = LF.T.step; o.left = LF.G.p.slots.filter(Boolean).length; return o;
+  });
+  check('after the hand: why not use it every time? Cooldowns, with the real seconds, and a hand and a wall cooling in your slots', cd.slots && cd.slots.slice().sort().join() === [`hand:${cd.cd[0]}`, `wall:${cd.cd[1]}`].join() && cd.lines.length === 4 && /slots/.test(cd.lines[1]) && cd.lines[2].includes(cd.cd[0] + ' seconds') && cd.lines[2].includes('only ' + cd.cd[1]) && /can’t make another/.test(cd.lines[2]) && cd.cd[0] > cd.cd[1], cd);
+  check('...then your slots are free again, and the first match begins', cd.step === 'match' && cd.left === 0, cd);
   check('one of each: no page errors', errors.length === 0, errors.join(' | '));
   await context.close();
 }
@@ -187,7 +207,7 @@ const FULL = 250;
   });
   check('the throw starts time again', d.runs, d);
   check('their bot tries to wall off the gap, in the acid, and the wall melts at once', d.tried && d.dissolved && d.standing === 1 && /melted/i.test(d.melt), d);
-  check('the star goes through the gap and hits (−50)', d.hit && d.after === d.hp - 50 && /acid/i.test(d.coach), d);
+  check('the star goes through the gap and hits (−50)', d.hit && d.after === d.hp - 50 && /Hit! −50/.test(d.coach), d);
   check('on to the bomb\'s lesson, both sides healed', d.step === 'ball' && d.end[0] === 250 && d.end[1] === 250, d);
   check('the crawler: no page errors', errors.length === 0, errors.join(' | '));
   await context.close();
@@ -221,31 +241,46 @@ const FULL = 250;
   await context.close();
 }
 
-// ---------- 3b. the laser lesson goes on to the mirror: zap the bot, then an M across their laser bounces it back ----------
+// ---------- 3b. the laser lesson: zap the bot; an M across their laser sends it back into their own cannon; then your own beam banked round their wall by a mirror you turn ----------
 {
   const { page, context, errors } = await open();
   const r = await E(page, () => {
-    const y = LF.H * 0.72, seen = [];
+    const y = LF.H * 0.72, seen = [], o = {}, G = () => LF.G;
     const seg = pts => pts.flatMap((p, i, a) => i ? Array.from({ length: 8 }, (_, k) => ({ x: a[i - 1].x + (p.x - a[i - 1].x) * (k + 1) / 8, y: a[i - 1].y + (p.y - a[i - 1].y) * (k + 1) / 8 })) : [p]);
     const M = (x, y, s = 60) => seg([{ x: x - s / 2, y: y + s / 3 }, { x: x - s / 4, y: y - s / 3 }, { x, y: y + s / 6 }, { x: x + s / 4, y: y - s / 3 }, { x: x + s / 2, y: y + s / 3 }]);
     const note = () => { const c = TT.coach(); if (c && seen[seen.length - 1] !== c) seen.push(c); };
-    const run = (sec, f) => { for (let t = 0; t < sec; t += 1 / 30) { LF.step(1 / 30, 30); note(); if (f()) return true; } return false; };
-    LF.tutGo('laser');
+    const run = (sec, f) => { for (let t = 0; t < sec; t += 1 / 30) { TT.talk(); LF.step(1 / 30, 30); note(); if (f()) return true; } return false; };
+    LF.tutGo('laser'); o.first = TT.talk(); o.sheet = [...document.querySelectorAll('#cheat li')].map(l => l.dataset.k);
     LF.release(seg([{ x: 216, y: y + 32 }, { x: 192, y: y + 62 }, { x: 208, y: y + 58 }, { x: 184, y: y + 88 }]));   // a lightning bolt
     const cell = LF.G.cells.find(c => c.own === 'p');
     LF.release(seg([{ x: cell.x - 10, y: cell.y - 70 }, { x: cell.x - 10, y: cell.y - 20 }, { x: cell.x + 40, y: cell.y - 20 }]));   // L inside its ring
     const can = LF.G.lasers.find(c => c.own === 'p');
     LF.flickStar(TT.flick({ x: can.x, y: can.y }, 0, -140));   // aimed up at the bot
-    const asked = run(14, () => LF.T.part === 'block' && /Draw an M/.test(TT.coach()));
-    const hint = LF.T.hint && LF.T.hint.kind, fc = LF.T.foeC;
+    o.asked = run(14, () => LF.T.part === 'block' && /Draw an M/.test(TT.coach()));
+    o.hint = LF.T.hint && LF.T.hint.kind; const fc = LF.T.foeC;
     if (fc) LF.release(M(fc.x, LF.H * 0.6));
-    const mirrors = LF.G.mirrors.filter(m => m.own === 'p').length;
-    const bounced = run(12, () => LF.T.part === 'counter'); run(4, () => LF.T.step !== 'laser');
-    return { asked, hint, mirrors, bounced, seen, next: LF.T.step };
+    o.mirrors = LF.G.mirrors.filter(m => m.own === 'p').length;
+    o.back = run(12, () => LF.T.part === 'done'); o.own = fc && fc.st; o.hp = [LF.G.p.hp, LF.G.b.hp];
+    o.bank = run(6, () => LF.T.part === 'bank'); o.saidBank = TT.said.slice(-3).join(' '); note();
+    // the bank shot
+    const c = LF.T.bankC, W = LF.G.b.walls[0], st = LF.stagedOf('p'); o.wall = !!W; o.ch = c.st; o.hint2 = LF.T.hint && LF.T.hint.kind; LF.step(3, 30); o.held = c.st === 'charge';
+    LF.release(M(c.x + c.ux * 40, LF.H * 0.9)); o.off = { m: LF.G.mirrors.length, coach: TT.coach(), slots: LF.G.p.slots.filter(Boolean).length };
+    LF.release(M(LF.T.hint.x, LF.T.hint.fy * LF.H)); const m = LF.G.mirrors[0]; o.made = !!m; o.onLine = m && Math.abs((m.x - c.x) * c.uy - (m.y - c.y) * c.ux) < 1; o.hint3 = LF.T.hint && LF.T.hint.kind; o.want = LF.T.turnA; o.coach3 = TT.coach();
+    const arc = to => Array.from({ length: 17 }, (_, i) => ({ x: m.x + Math.cos(to * i / 16) * m.w / 2, y: m.y + Math.sin(to * i / 16) * m.w / 2 }));
+    LF.dragMirror(m, arc(LF.T.turnA * 0.45)); o.short = { set: !!m.set, coach: TT.coach(), st: c.st }; LF.step(1, 30); o.stillHeld = c.st === 'charge' && c.hold;
+    LF.turnMirror(m, 0); LF.dragMirror(m, arc(LF.T.turnA + 0.1)); o.set = !!m.set; o.snap = Math.abs(m.a - LF.T.turnA) < 1e-6; o.coach4 = TT.coach(); const hp = LF.G.b.hp;
+    o.hit = run(12, () => LF.T.part === 'done'); o.took = hp - LF.G.b.hp; o.whole = LF.G.b.walls.length === 1; o.lock = LF.G.log.some(e => e.type === 'lock') || m.set;
+    run(8, () => LF.T.step !== 'laser'); o.next = LF.T.step; o.seen = seen; o.dmg = LF.CARDS.laser.dmg; return o;
   });
+  check('she says a laser needs a battery to work; the sheet has the battery first', /need others to work/.test(r.first) && r.sheet.at(-1) === 'battery', [r.first, r.sheet]);
   check('the laser lesson: once your laser zaps the bot, theirs charges and the guide says to draw an M (with its hint)', r.asked && r.hint === 'm' && r.seen.some(c => /Zapped/.test(c)), r);
-  check('an M across their line makes your Mirror, and it bounces their beam back: on to the Water Bear', r.mirrors === 1 && r.bounced && r.seen.some(c => /Right back at them/.test(c)) && r.next === 'bear', r);
-  check('the laser lesson\'s mirror: no page errors', errors.length === 0, errors.join(' | '));
+  check('an M across their line makes your Mirror, and their beam goes straight back and burns their own cannon', r.mirrors === 1 && r.back && r.own === 'gone' && r.seen.some(c => /their own cannon/.test(c)) && r.hp[0] === 250, r);
+  check('she tells you mirrors turn, and lock once a beam hits them', r.bank && /turn a Mirror/.test(r.saidBank) && /locked in place/.test(r.saidBank), r.saidBank);
+  check('the bank: your cannon stands ready and waits, its line off to the side past their wall; an M off the line is taken back', r.wall && r.held && r.hint2 === 'm' && r.off.m === 0 && r.off.slots === 0 && /Not on the line/.test(r.off.coach), r);
+  check('...an M on it is set right on the line, and the hand shows how to turn it', r.made && r.onLine && r.hint3 === 'turn' && Math.abs(r.want) > 0.2 && /drag it round/.test(r.coach3), r);
+  check('...not turned far enough: another go, and the cannon still waits', !r.short.set && /Not quite/.test(r.short.coach) && r.stillHeld, r);
+  check('...turned near enough it snaps to the line that works, and the beam goes round their wall onto their robot, for double', r.set && r.snap && /Locked on/.test(r.coach4) && r.hit && r.took === 200 && r.whole && r.seen.some(c => /Bank shot/.test(c)) && r.next === 'bear', r);
+  check('the laser lesson\'s mirrors: no page errors', errors.length === 0, errors.join(' | '));
   await context.close();
 }
 
@@ -269,7 +304,7 @@ const FULL = 250;
   const stage = (n, acts) => E(page, ({ n, acts }) => {   // chest n just won (the cards of the chests before it made), then the Lab's moves in this order
     const o = LF.ob;
     for (let i = 1; i < n; i++) for (const k of [].concat(LF.CHESTS[i].bp || [])) { o.bp[k] = 1; o.own[k] = 1; }
-    for (const k of n > 1 ? ['hand', 'ball', 'battery', 'laser', 'mirror', 'bear'] : ['hand']) { o.bp[k] = 1; o.own[k] = 1; }   // (handed over in the lessons before it)
+    for (const k of n > 2 ? ['hand', 'battery', 'laser', 'mirror', 'bear'] : ['hand']) { o.bp[k] = 1; o.own[k] = 1; }   // (handed over before it)
     Object.assign(o, { step: 'chest', won: n, opened: n - 1, chest: 1, got: true, cp: n - 1 });
     LF.openChest(); const seen = [o.step], ok = [];
     for (const a of acts) { const [v, k] = a.split(':'); ok.push(v === 'c' ? LF.craft(k) : LF.upgrade(k)); seen.push(o.step); }
@@ -278,20 +313,20 @@ const FULL = 250;
   }, { n, acts });
   const fresh = async () => { await page.evaluate(() => { localStorage.clear(); }); await page.reload(); await page.waitForFunction(() => window.LF && window.LF.G); };
   const ORDERS = [
-    [1, ['u:spear', 'c:crawler'], 'crawl'], [1, ['c:crawler', 'u:spear'], 'crawl'], [1, ['c:crawler', 'u:spear', 'u:wall'], 'crawl'],
-    [2, [], 'done'], [2, ['u:crawler', 'u:spear'], 'done']   // the second chest is training's last
+    [1, ['u:spear', 'c:crawler', 'c:ball'], 'crawl'], [1, ['c:ball', 'c:crawler', 'u:spear'], 'crawl'], [1, ['c:crawler', 'u:spear', 'u:wall', 'c:ball'], 'crawl'], [1, ['c:ball', 'u:spear'], 'create'],
+    [2, [], 'laser'], [3, [], 'bye'], [3, ['u:crawler', 'u:spear'], 'bye']   // the second hands over four constructs, ready made; the third is training's last
   ];
   for (const [n, acts, les] of ORDERS) {
     await fresh();
     const r = await stage(n, acts);
-    check(`after chest ${n}: ${acts.join(', ')} → ${les}, and FIGHT still says FIGHT`, r.ok.every(Boolean) && (les === 'done' || !r.seen.includes('done')) && r.seen.at(-1) === les && r.go === 'FIGHT', r);
+    check(`after chest ${n}: ${acts.join(', ')} → ${les}, and FIGHT still says FIGHT`, r.ok.every(Boolean) && !r.seen.includes('done') && r.seen.at(-1) === les && r.go === 'FIGHT', r);
   }
   check('the Lab in any order: no page errors', errors.length === 0, errors.join(' | '));
   await context.close();
 }
 
 // ---------- 6. a save the old order sent to "done" after game 1 loads back into training ----------
-for (const [what, mats, want] of [['a card still to upgrade', { Si: 2, O: 4 }, 'upgrade'], ['nothing left to upgrade', {}, 'crawl']]) {
+for (const [what, mats, want] of [['a card still to upgrade', { Si: 2, O: 4 }, 'upgrade'], ['nothing left to upgrade', {}, 'create']]) {
   const STUCK = { v: 9, step: 'done', got: true, won: 1, opened: 1, chest: 0, cp: 0, old: false,
     mats: Object.assign({ Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0, Li: 0 }, mats), lvl: { spear: 2, wall: 1 }, own: { spear: 1, wall: 1, crawler: 1 }, bp: { crawler: 1 } };
   const { page, context, errors } = await open(STUCK);
@@ -299,7 +334,7 @@ for (const [what, mats, want] of [['a card still to upgrade', { Si: 2, O: 4 }, '
   check(`stuck at "done" after game 1, ${what}: back in training at ${want}`, a.step === want && !a.done, a);
   if (want === 'upgrade') {
     const b = await E(page, () => ({ ok: LF.upgrade('wall'), step: LF.ob.step }));
-    check('...and the upgrade leads on to the crawler\'s lesson', b.ok && b.step === 'crawl', b);
+    check('...and the upgrade leads on to the bomb, whose blueprint and atoms the first case holds now', b.ok && b.step === 'create' && await E(page, () => LF.ob.bp.ball === 1 && !LF.ob.own.ball && LF.craft('ball') && LF.ob.step === 'crawl'), b);
   }
   check(`stuck save (${what}): no page errors`, errors.length === 0, errors.join(' | '));
   await context.close();
@@ -327,7 +362,7 @@ for (const [what, mats, want] of [['a card still to upgrade', { Si: 2, O: 4 }, '
   check('its panel has Learn: the hand lesson starts', c && c.mode === 'tut' && c.step === 'hand' && /Draw a U/.test(c.coach), c);
   const d = await E(page, () => { const won = [LF.ob.won, LF.ob.opened]; LF.tutGo('match4'); const les = LF.ob.les.hand; LF.prog.hurt('b', 999); TT.until(() => !document.getElementById('over').hidden, 4);
     const t = document.getElementById('over').textContent; document.getElementById('rematch').click(); return { les, t, scr: LF.scr, step: LF.ob.step, same: LF.ob.won === won[0] && LF.ob.opened === won[1], learn: LF.toLearn('hand') }; });
-  check('the lesson, then a match: learnt once, no chest, and Home again', d.les === 1 && /Lesson complete/.test(d.t) && d.scr === 'home' && d.step === 'done' && d.same && d.learn === null, d);
+  check('the lesson, then a match: learnt once, no case, and Home again', d.les === 1 && /Lesson complete/.test(d.t) && d.scr === 'home' && d.step === 'done' && d.same && d.learn === null, d);
   await E(page, () => { LFProgress.save(); }); await page.reload(); await page.waitForFunction(() => window.LF && window.LF.G);
   const e = await E(page, () => ({ les: LF.ob.les, own: LF.ob.own.hand && LF.ob.own.bear }));
   check('...and all of it is still so after a reload', e.les.hand === 1 && !e.les.laser && e.own, e);
@@ -344,20 +379,20 @@ for (const bal of [null, OUT]) {
   const r = await E(page, () => {
     const out = { path: [], has: {}, words: new Set(), hold: {}, saved: {} }, G = () => LF.G;
     const own = () => Object.keys(LF.ob.own).filter(k => LF.ob.own[k]).length;
-    const follow = () => { const h = LF.T.hint, P = LF.hintPaths(h); if (/^(flick|curve|bank)$/.test(h.kind)) { const s = LF.G; const st = [...s.shots.filter(d => d.staged && d.own === 'p'), ...s.crawlers.filter(c => c.own === 'p' && c.st === 'idle'), ...s.bears.filter(b => b.own === 'p' && b.st === 'idle'), ...s.lasers.filter(c => c.own === 'p' && c.st === 'idle')].pop(); LF.flickStar(P[0].flatMap((p, i, a) => i ? Array.from({ length: 8 }, (_, k) => ({ x: a[i - 1].x + (p.x - a[i - 1].x) * (k + 1) / 8, y: a[i - 1].y + (p.y - a[i - 1].y) * (k + 1) / 8 })) : [p]), st); } else for (const p of P) LF.release(p.flatMap((q, i, a) => i ? Array.from({ length: 8 }, (_, k) => ({ x: a[i - 1].x + (q.x - a[i - 1].x) * (k + 1) / 8, y: a[i - 1].y + (q.y - a[i - 1].y) * (k + 1) / 8 })) : [q])); };
-    const says = () => { let g = 0; while (LFUI.guide.talking && g++ < 12) { out.words.add(LFUI.guide.now && LFUI.guide.now.say); LFUI.guide.clear(); } };
+    const follow = () => { const h = LF.T.hint, P = LF.hintPaths(h); if (h.kind === 'turn') return LF.dragMirror(LF.G.mirrors.find(m => m.own === 'p'), P[0]); if (/^(flick|curve|bank)$/.test(h.kind)) { const s = LF.G; const st = [...s.shots.filter(d => d.staged && d.own === 'p'), ...s.crawlers.filter(c => c.own === 'p' && c.st === 'idle'), ...s.bears.filter(b => b.own === 'p' && b.st === 'idle'), ...s.lasers.filter(c => c.own === 'p' && c.st === 'idle')].pop(); LF.flickStar(P[0].flatMap((p, i, a) => i ? Array.from({ length: 8 }, (_, k) => ({ x: a[i - 1].x + (p.x - a[i - 1].x) * (k + 1) / 8, y: a[i - 1].y + (p.y - a[i - 1].y) * (k + 1) / 8 })) : [p]), st); } else for (const p of P) LF.release(p.flatMap((q, i, a) => i ? Array.from({ length: 8 }, (_, k) => ({ x: a[i - 1].x + (q.x - a[i - 1].x) * (k + 1) / 8, y: a[i - 1].y + (q.y - a[i - 1].y) * (k + 1) / 8 })) : [q])); };
+    const says = () => { let g = 0; while (LFUI.guide.talking && g++ < 12) { out.words.add('x'); LFUI.guide.lines.forEach(l => out.words.add(l)); LFUI.guide.skip(); } out.words.delete('x'); };
     const win = () => { LF.prog.hurt('b', 999); LF.step(3, 30); };
-    const play = (from, end) => { LF.tutStart(); let tries = 0, t = 0; while (LF.T.step !== end && t < 200 && tries < 60) { says(); if (out.path.at(-1) !== LF.T.step) { out.path.push(LF.T.step); out.has[LF.T.step] = own(); out.saved[LF.T.step] = LF.ob.step; } if (LF.T.hint && !LF.T.after) { tries++; follow(); } LF.step(0.1, 30); t += 0.1; } says(); out.path.push(LF.T.step); out.hold[LF.T.step] = { tries, t: Math.round(t) }; };
-    play('spear', 'match'); win(); out.c1 = [LF.ob.step, LF.ob.won, LF.ob.chest]; LF.goHome(); LF.openChest(); LF.upgrade('spear'); LF.craft('crawler'); out.lab = LF.ob.step; LF.goHome();
-    play('crawl', 'match2'); win(); out.c2 = [LF.ob.step, LF.ob.won, LF.ob.chest]; LF.goHome(); play('laser', 'match3');
-    LF.step(0.2, 30); win(); out.c3 = [LF.ob.step, LF.ob.won, LF.ob.chest]; LF.goHome(); LF.openChest(); out.end = [LF.ob.step, own()]; out.les = Object.keys(LF.ob.les).sort().join();
-    out.words = [...out.words]; out.long = out.words.filter(w => w && w.length > 90); return out;
+    const play = (from, end) => { LF.tutStart(); let tries = 0, t = 0; while (LF.T.step !== end && t < 200 && tries < 60) { says(); if (LF.T.step === end) break; if (out.path.at(-1) !== LF.T.step) { out.path.push(LF.T.step); out.has[LF.T.step] = own(); out.saved[LF.T.step] = LF.ob.step; } if (LF.T.hint && !LF.T.after) { tries++; follow(); } LF.step(0.1, 30); t += 0.1; } says(); out.path.push(LF.T.step); out.hold[LF.T.step] = { tries, t: Math.round(t) }; };
+    play('spear', 'match'); win(); out.c1 = [LF.ob.step, LF.ob.won, LF.ob.chest]; LF.goHome(); LF.openChest(); LF.upgrade('spear'); LF.craft('crawler'); LF.craft('ball'); out.lab = LF.ob.step; LF.goHome();
+    play('crawl', 'match2'); win(); out.c2 = [LF.ob.step, LF.ob.won, LF.ob.chest]; LF.goHome(); LF.openChest(); out.lab2 = [LF.ob.step, own()]; play('laser', 'match3');
+    LF.step(0.2, 30); win(); out.c3 = [LF.ob.step, LF.ob.won, LF.ob.chest]; LF.goHome(); LF.openChest(); out.bye = [LF.ob.step, LFProgress.tutorialDone()]; LFUI.guide.skip(); LFUI.H.farewell(); out.gift = [LF.kit.K.on, document.getElementById('kit').textContent, LFProgress.tutorialDone()]; out.end = [LF.ob.step, own()]; out.les = Object.keys(LF.ob.les).sort().join();
+    out.words = [...out.words]; out.long = out.words.filter(w => w && w.length > 150); out.wrong = out.words.filter(w => /\bcards?\b|\bchests?\b|counter/i.test(w)); return out;
   });
   check(on + 'every lesson is passed by copying the moving hand, in order', r.path.join() === 'spear,curve,wall,hand,match,crawl,ball,match2,laser,bear,match3', r.path);
-  check(on + '...each card yours from the moment its lesson begins: 2, then the hand, the crawler (made in the Lab), the bomb, the laser\'s three and the bear', [r.has.spear, r.has.hand, r.has.crawl, r.has.ball, r.has.laser, r.has.bear].join() === '2,3,4,5,8,9', r.has);
+  check(on + '...each card yours from the moment its lesson begins: 2, then the hand, the crawler and the bomb (built in the Lab), and the second case\'s four', [r.has.spear, r.has.hand, r.has.crawl, r.has.ball, r.has.laser, r.has.bear].join() === '2,3,5,5,9,9', r.has);
   check(on + '...and each step saved as it begins', Object.keys(r.saved).every(k => r.saved[k] === k), r.saved);
-  check(on + 'the first match gives a chest, the second goes on to the laser, the last gives the second chest; then training is done with all nine', r.c1.join() === 'chest,1,1' && r.lab === 'crawl' && r.c2.join() === 'laser,1,0' && r.c3.join() === 'chest,2,1' && r.end.join() === 'done,9' && r.les === 'ball,bear,hand,laser', r);
-  check(on + 'Dr. Sky\'s lines all fit (90 letters at most)', r.words.length >= 12 && !r.long.length, [r.words.length, r.long]);
+  check(on + 'each match gives a case: the first the Lab\'s, the second the next four constructs, the last leads to Dr. Sky\'s goodbye, whose present ends the training, with all nine', r.c1.join() === 'chest,1,1' && r.lab === 'crawl' && r.c2.join() === 'chest,2,1' && r.lab2.join() === 'laser,9' && r.c3.join() === 'chest,3,1' && r.bye.join() === 'bye,false' && r.gift[0] && r.gift[2] && r.end.join() === 'done,9' && r.les === 'ball,bear,hand,laser', r);
+  check(on + 'Dr. Sky\'s lines all fit (150 letters at most), and say constructs, never cards, chests or counters', r.words.length >= 40 && !r.long.length && !r.wrong.length, [r.words.length, r.long, r.wrong]);
   check(on + 'the whole training: no page errors', errors.length === 0, errors.join(' | '));
   await context.close();
 }
@@ -382,7 +417,7 @@ for (const bal of [null, OUT]) {
   const { page, context, errors } = await open();
   const cdp = await context.newCDPSession(page), ev = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p.x, y: p.y, id: 1 }] : [] });
   const at = (x, y) => E(page, ([x, y]) => LF.toScreen(x, y), [x, y]);
-  await E(page, () => { LFUI.guide.clear(); LF.release(TT.hat(200, LF.H * 0.75)); LF.step(0.7, 30); LFUI.guide.clear(); LFUI.guide.clear(); LF.step(0.1, 30); });
+  await E(page, () => { TT.talk(); LF.release(TT.hat(200, LF.H * 0.75)); LF.step(2.4, 30); TT.talk(); LF.step(0.1, 30); });
   const st = await E(page, () => { const d = LF.stars('p')[0]; return { x: d.x, y: d.y, coach: TT.coach(), hint: LF.T.hint.kind }; });
   const words = await E(page, () => { const w = []; LF.T.hintT = 0; for (let i = 0; i < 60; i++) { LF.step(0.05, 20); const b = document.querySelector('#gdHand b').textContent; if (w.at(-1) !== b) w.push(b); } return w.slice(0, 3); });
   check('a star waiting: the hand shows HOLD, then SLIDE, then LET GO', /Hold.*slide.*let go/i.test(st.coach) && words.join() === 'HOLD,SLIDE,LET GO', { st, words });
@@ -404,30 +439,36 @@ for (const bal of [null, OUT]) {
 {
   const { page, context, errors } = await open();
   const r = await E(page, () => {
-    const G = LF.G, talk = () => { LF.step(1, 30); LFUI.guide.clear(); LFUI.guide.clear(); }, o = {};
+    const G = LF.G, talk = () => { LF.step(1, 30); TT.talk(); }, o = {};
     LF.tutGo('ball'); talk(); const walls = G.b.walls.map(w => w.x2 - w.x1).length;
     LF.ball('p', 200, LF.H * 0.68, 0, -1); o.walls = walls; o.off = TT.until(() => /Off the walls/.test(TT.coach()), 12); o.left = LF.G.shots.length; o.free = !LF.G.p.slots.some(Boolean); o.hp = LF.G.b.hp; o.hint = LF.T.hint && LF.T.hint.kind;
     LF.tutGo('bear'); talk();
     const W = LF.hintPaths(LF.T.hint)[0].flatMap((q, i, a) => i ? Array.from({ length: 8 }, (_, k) => ({ x: a[i - 1].x + (q.x - a[i - 1].x) * (k + 1) / 8, y: a[i - 1].y + (q.y - a[i - 1].y) * (k + 1) / 8 })) : [q]);
     LF.release(W); let b = LF.G.bears[0]; LF.flickStar(TT.flick({ x: b.x, y: b.y }, -120, 10), b); o.side = { coach: TT.coach(), bears: LF.G.bears.length, part: LF.T.part };
-    LF.release(W); b = LF.G.bears[0]; LF.flickStar(TT.flick({ x: b.x, y: b.y }, 0, -140), b); o.sent = LF.T.part;
-    LF.battery('p', 60, LF.H * 0.7); LF.step(0.1, 30); o.far = { cells: LF.G.cells.length, coach: TT.coach(), part: LF.T.part };
-    LF.battery('p', LF.T.bear.x0 - 45, LF.H * 0.68); LF.step(0.1, 30); o.near = { cells: LF.G.cells.length, part: LF.T.part };
-    o.came = TT.until(() => LF.T.part === 'star', 12); LF.step(0.2, 30);
+    LF.release(W); b = LF.G.bears[0]; LF.flickStar(TT.flick({ x: b.x, y: b.y }, 0, -140), b); o.sent = LF.T.part; LF.release(W); o.wait = LF.G.bears.length;
+    o.trail = TT.until(() => LF.T.part === 'cell', 14); o.gone = !LF.G.bears.length; o.top = Math.min(...LF.G.puds.filter(q => q.own === 'p').map(q => q.y)) / LF.H; o.say1 = TT.said.slice(-2).join(' ');
+    LF.battery('p', 60, LF.H * 0.7); LF.step(0.1, 30); o.far = { cells: LF.G.cells.length, coach: TT.coach(), part: LF.T.part }; { const a = document.getElementById('coach').getBoundingClientRect(), b = document.getElementById('cheat').getBoundingClientRect(); o.clear = { coach: [a.left, a.right].map(Math.round), sheet: Math.round(b.left), n: document.querySelectorAll('#cheat li').length }; }
+    LF.battery('p', LF.T.bear.x0 - 20, LF.H * 0.68); LF.step(0.1, 30); o.near = { cells: LF.G.cells.length, part: LF.T.part, hp: LF.G.b.hp };
+    o.came = TT.until(() => LF.T.part === 'star', 12); o.hpStar = LF.G.b.hp; o.say2 = TT.said.slice(-3).join(' '); LF.step(0.2, 30);
     LF.cast('p', 'spear', 320, LF.H * 0.8); LF.launch('p', 0, -1); o.miss = TT.until(() => /Missed the water/.test(TT.coach()), 8);
-    LF.cast('p', 'spear', LF.T.bear.x0, LF.H * 0.86); LF.launch('p', 0, -1); o.shock = TT.until(() => LF.T.part === 'done', 8); o.words = TT.coach(); o.hp2 = LF.G.b.hp; o.me = LF.G.p.hp;
+    LF.cast('p', 'spear', LF.T.bear.x0, LF.H * 0.86); LF.launch('p', 0, -1);
+    for (let t = 0; t < 8 && !LFUI.guide.talking; t += 1 / 30) LF.step(1 / 30, 30); o.brink = { hp: LF.G.b.hp, ion: LF.G.puds.some(q => q.ion), cells: LF.G.cells.length }; LF.step(2, 30); o.brink.still = LF.G.b.hp === o.brink.hp && LF.G.cells.length === 1; o.say3 = TT.talk(); o.shock = TT.until(() => LF.T.part === 'done', 8); o.words = TT.coach(); o.hp2 = LF.G.b.hp; o.me = LF.G.p.hp;
     o.next = TT.until(() => LF.T.step === 'match3', 6); return o;
   });
   check('the bomb\'s lesson: three walls side by side; a bomb straight at them is taken back, with why', r.walls === 3 && r.off && r.left === 0 && r.free && r.hp === 250 && r.hint === 'o', r);
-  check('the bear\'s lesson: sent off to the side, it is taken back; up at them, it goes', /up at them/.test(r.side.coach) && r.side.bears === 0 && r.side.part === 'bear' && r.sent === 'cell', r);
-  check('...a battery too far from the water is taken back; one beside it stays', r.far.cells === 0 && /Closer/.test(r.far.coach) && r.far.part === 'cell' && r.near.cells === 1 && r.near.part === 'walk', r);
+  check('the bear\'s lesson: sent off to the side, it is taken back; up at them, it goes', /up at them/.test(r.side.coach) && r.side.bears === 0 && r.side.part === 'bear' && r.sent === 'walk' && r.wait === 1, r);
+  check('...it walks all the way first, and then she shows you the water it left', r.trail && r.gone && r.top < 0.25 && /trail/.test(r.say1), r);
+  check('...a battery too far from the water is taken back; one beside it stays', r.far.cells === 0 && /Right in the water/.test(r.far.coach) && r.far.part === 'cell' && r.near.cells === 1 && r.near.part === 'still' && r.near.hp === r.hpStar, r);
+  check('...and the words over the floor stand clear of the cheat sheet', r.clear.n > 6 && r.clear.coach[0] >= 0 && r.clear.coach[1] <= r.clear.sheet, r.clear);
+  check('...and nothing happens: pure water doesn\'t conduct, it needs something dissolved in it', r.came && /Nothing/.test(r.say2) && /solute/.test(r.say2) && /ninja star made of/i.test(r.say2), r.say2);
+  check('...salt in it, and everything stops on the brink of the shock while she says why', r.brink.ion && r.brink.cells === 1 && r.brink.still && /ionized/.test(r.say3) && /MASSIVE damage/.test(r.say3), [r.brink, r.say3]);
   check('...a star that misses the water is asked for again; one along it sets off the shock: 300 off their robot, none off yours', r.came && r.miss && r.shock && /MASSIVE SHOCK! −300/.test(r.words) && r.hp2 === 10 && r.me === 250 && r.next, r);
   const m = await E(page, () => {
-    LFUI.guide.clear(); LFUI.guide.clear(); LFUI.guide.clear(); const o = { none: LF.G.lasers.length };
+    TT.talk(); const o = { none: LF.G.lasers.length };
     TT.until(() => LF.G.lasers.some(c => c.own === 'b' && c.st === 'charge'), 9); const c = LF.G.lasers.find(c => c.own === 'b'); o.laser = !!c && { uy: c.uy, gate: LF.G.gate }; o.early = TT.coach(); LF.step(1.4, 30); o.coach = TT.coach(); o.hint = LF.T.hint && LF.T.hint.kind;
-    const at = LF.G.b.hp; LF.step(1.2, 30); LF.mirror('p', c.x, LF.H * 0.7); o.back = TT.until(() => LF.G.b.hp < at || LF.G.lasers.every(q => q !== c), 14); o.hp = LF.G.b.hp; return o;
+    const at = LF.G.b.hp; LF.step(2.6, 30); LF.mirror('p', c.x, LF.H * 0.7); o.back = TT.until(() => LF.G.b.hp < at || LF.G.lasers.every(q => q !== c), 14); o.self = LF.G.log.some(e => e.type === 'beamend' && e.self); o.hp = LF.G.b.hp; return o;
   });
-  check('the last match opens with their laser; the words say Mirror, and a Mirror sends it back at them', m.none === 0 && m.laser && m.laser.uy === 1 && /Draw an M/.test(m.coach) && m.hint === 'm' && m.hp < 250, m);
+  check('the last match opens with their laser; the words say Mirror, and a Mirror sends it back, into their own cannon', m.none === 0 && m.laser && m.laser.uy === 1 && /Draw an M/.test(m.coach) && m.hint === 'm' && m.back && m.self, m);
   check('what goes wrong: no page errors', errors.length === 0, errors.join(' | '));
   await context.close();
 }
@@ -437,7 +478,7 @@ for (const bal of [null, OUT]) {
   const { page, context, errors } = await open({ v: 9, step: 'done', got: true, won: 2, opened: 2, chest: 0, cp: 2, old: false, les: { hand: 1 }, mats: { Na: 3 }, lvl: { spear: 5, wall: 3 }, own: { spear: 1, wall: 1, crawler: 1, hand: 1 }, bp: { spear: 1, wall: 1, crawler: 1, hand: 1 } });
   const r = await E(page, () => {
     document.querySelectorAll('.ov').forEach(e => e.remove()); const was = JSON.stringify(LF.ob), o = { path: [] }; LFUI.H.tour();
-    for (const s of ['match', 'match2', 'match3']) { LF.tutGo(s); while (LFUI.guide.talking) LFUI.guide.clear(); o.path.push(s); o.lv = [LF.G.p.lv.spear, LF.G.b.lv.spear]; o.hp = [LF.G.p.max, LF.G.b.max]; LF.prog.hurt('b', 999); TT.until(() => !document.getElementById('over').hidden, 5); document.getElementById('rematch').click(); o.path.push(LF.scr === 'arena' ? LF.T.step : LF.scr); }
+    for (const s of ['match', 'match2', 'match3']) { LF.tutGo(s); TT.talk(); o.path.push(s); o.lv = [LF.G.p.lv.spear, LF.G.b.lv.spear]; o.hp = [LF.G.p.max, LF.G.b.max]; LF.prog.hurt('b', 999); TT.until(() => !document.getElementById('over').hidden, 5); document.getElementById('rematch').click(); o.path.push(LF.scr === 'arena' ? LF.T.step : LF.scr); }
     o.same = JSON.stringify(LF.ob) === was; return o;
   });
   check('the training played again: match, crawler; match, laser; match, Home; a beginner\'s cards and health, and nothing in the save changed', r.path.join() === 'match,crawl,match2,laser,match3,home' && r.same && r.lv.join() === '1,1' && r.hp.join() === '250,250', r);
@@ -457,6 +498,21 @@ for (const [what, o, cards, les] of [
   check(`an old save, ${what}: training done, every card kept, lessons it had finished aren't asked again`, a.step === 'done' && a.done && a.own === cards && a.les === les && a.lvl === 3 && a.lab === 1, a);
   check(`an old save, ${what}: no page errors`, errors.length === 0, errors.join(' | '));
   await context.close();
+}
+
+// ---------- 9. saves from the training that had two chests (till 2026-12-21) go on where they were, with what the new cases hold ----------
+{
+  const nine = 'ball,battery,bear,crawler,hand,laser,mirror,spear,wall', S = (step, won, opened, own, x = {}) => Object.assign({ v: 9, step, got: true, won, opened, chest: 0, cp: Math.min(opened, 1), old: false, clr: 1, nine: 1, les: {}, mats: { C: 0, H: 0 }, lvl: { spear: 2, wall: 1 }, own: Object.fromEntries(own.map(k => [k, 1])), bp: Object.fromEntries(own.map(k => [k, 1])) }, x), A = ['spear', 'wall', 'hand', 'crawler'];
+  const rows = await Promise.all([
+    ['before its first match', S('hand', 0, 0, ['spear', 'wall', 'hand']), 'hand,0,0', 'hand,spear,wall', 0],
+    ['in the crawler\'s lesson', S('crawl', 1, 1, A), 'create,1,1', 'crawler,hand,spear,wall', 4],
+    ['at the bomb\'s lesson, its bomb in hand', S('ball', 1, 1, [...A, 'ball']), 'ball,1,1', 'ball,crawler,hand,spear,wall', 0],
+    ['past the second match, at the laser', S('laser', 1, 1, [...A, 'ball']), 'laser,2,2', nine, 0],
+    ['the last match won, its chest not opened', S('chest', 2, 1, [...A, 'ball', 'battery', 'laser', 'mirror', 'bear']), 'chest,3,2', nine, 0],
+    ['finished', S('done', 2, 2, [...A, 'ball', 'battery', 'laser', 'mirror', 'bear'], { cp: 2 }), 'done,3,3', nine, 0],
+    ['(a new one) at Dr. Sky\'s goodbye', S('bye', 3, 3, [...A, 'ball', 'battery', 'laser', 'mirror', 'bear'], { cp: 3, kits: 1 }), 'bye,3,3', nine, 0]
+  ].map(async ([what, o, at, own, c]) => { const { page, context, errors } = await open(o); const a = await E(page, () => ({ at: [LF.ob.step, LF.ob.won, LF.ob.opened].join(), own: Object.keys(LF.ob.own).filter(k => LF.ob.own[k]).sort().join(), c: LF.ob.mats.C, coins: LFProgress.coins(), kits: LF.ob.kits, bp: LF.ob.bp.ball })); await context.close(); return [what, a, at, own, c, errors]; }));
+  for (const [what, a, at, own, c, errors] of rows) check(`an old save ${what}: on from there`, a.at === at && a.own === own && a.c === c && a.kits === 1 && !errors.length, [a, at, errors]);
 }
 
 await browser.close();

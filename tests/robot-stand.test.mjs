@@ -38,7 +38,7 @@ async function open(query = '', tutorial = false) {
   await page.evaluate(() => {
     const seg = (cs, n = 8) => { const o = [cs[0]]; for (let i = 1; i < cs.length; i++) for (let k = 1; k <= n; k++) o.push({ x: cs[i - 1].x + (cs[i].x - cs[i - 1].x) * k / n, y: cs[i - 1].y + (cs[i].y - cs[i - 1].y) * k / n }); return o; };
     window.TT = {
-      until: (f, sec) => { for (let t = 0; t < sec && !f(); t += 1 / 30) LF.step(1 / 30, 30); return !!f(); },
+      until: (f, sec) => { for (let t = 0; t < sec && !f(); t += 1 / 30) { if (LFUI.guide.talking) LFUI.guide.skip(); LF.step(1 / 30, 30); } return !!f(); },   // (what Dr. Sky says over the battle is tapped away as it comes)
       hits: s => LF.G.log.filter(e => e.type === 'hit' && e.target === s),
       free: () => { for (const s of ['p', 'b']) LF.G[s].slots = LF.G[s].slots.map(() => null); },
       coach: () => document.getElementById('coach').hidden ? '' : document.getElementById('coachT').textContent,
@@ -130,7 +130,7 @@ async function open(query = '', tutorial = false) {
   const a = await E(() => {
     LF.manual(true);
     const H = LF.H;
-    LF.release(TT.hat(200, H * 0.75)); const d = LF.stars('p')[0], ask = TT.coach();
+    LF.release(TT.hat(200, H * 0.75)); TT.until(() => /hold/i.test(TT.coach()), 6); const d = LF.stars('p')[0], ask = TT.coach();   // (it forms first, and she says so)
     if (!d) return { none: true, ask };
     LF.flickStar(TT.flick(d, 0, -90)); const hp = LF.G.b.hp;
     TT.until(() => LF.G.b.hp < hp, 8);
@@ -143,7 +143,7 @@ async function open(query = '', tutorial = false) {
   const b = await E(() => {
     LF.tutGo('spear'); LF.manual(true);
     const H = LF.H;
-    LF.release(TT.hat(90, H * 0.75)); const d = LF.stars('p')[0];
+    LF.release(TT.hat(90, H * 0.75)); TT.until(() => /hold/i.test(TT.coach()), 6); const d = LF.stars('p')[0];
     if (!d) return { none: true };
     LF.flickStar(TT.flick(d, 0, -90)); const hp = LF.G.b.hp;
     TT.until(() => LF.G.b.hp < hp, 8);

@@ -320,10 +320,10 @@ if (want(3)) {
   check('top right: the big name, "Level 3" under it, then Rarity and Type side by side', pan.name === 'Salt Ninja Star' && pan.nameR.l > pan.art.r && pan.lv === 'Level 3' && pan.lvR.t >= pan.nameR.b - 2 && JSON.stringify(pan.chips) === '["RARITY Standard","TYPE Projectile"]' && Math.abs(pan.chipR[0].t - pan.chipR[1].t) < 1 && pan.chipR[0].r <= pan.chipR[1].l && pan.chipR[0].t >= pan.lvR.b - 1, pan);
   check('a red ✕ at the panel\'s top right', pan.x.r > pan.box.r - 20 && pan.x.t < pan.box.t + 10 && /224, 40, 58/.test(pan.xBg), pan.x);
   check('the middle: a framed pager of two pages, on the construct in action (its recorded plays, or its sketch)', JSON.stringify(pan.pages) === '["In action","Statistics"]' && pan.dots.join() === 'true,false' && pan.shown === 0 && pan.cast === 'Draw ^, then hold, slide, let go' && (pan.clip || pan.anims >= 2) && pan.frame.t > pan.art.b && pan.frame.b < pan.footR.t + 1, pan);
-  check('the bottom: Upgrade with its coin cost, greyed, and what it\'s short of: cards, or the atoms that stand in for them', pan.up && pan.up.t === 'Upgrade 200' && pan.up.off && /7 more cards or Cl 7/.test(pan.foot) && pan.footR.b <= pan.box.b && !pan.qty, pan);
+  check('the bottom: Upgrade with its coin cost, greyed, and what it\'s short of: cards, or the atoms that stand in for them', pan.up && pan.up.t === 'Upgrade 200' && pan.up.off && /7 more constructs or Cl 7/.test(pan.foot) && pan.footR.b <= pan.box.b && !pan.qty, pan);
   const starH = pan.hero.h;
   await tap(t, '#dpUp'); await sleep(120);
-  check('tapping Upgrade while short says what\'s missing and changes nothing', await E(t.page, () => LF.ob.lvl.spear === 3 && LFProgress.coins() === 5000 && LF.ob.mats.Na === 20 && /Needs 7 more cards, or 7 Cl/.test(document.getElementById('toast').textContent)));
+  check('tapping Upgrade while short says what\'s missing and changes nothing', await E(t.page, () => LF.ob.lvl.spear === 3 && LFProgress.coins() === 5000 && LF.ob.mats.Na === 20 && /Needs 7 more constructs, or 7 Cl/.test(document.getElementById('toast').textContent)));
   await shot(t, '03-panel-owned');
   // swipe the pager to the statistics, tap the dot for the atoms
   const pr = await rect(t.page, '#dpSc');
@@ -349,7 +349,7 @@ if (want(3)) {
   check('upgrade: its 10 copies\' atoms stream into the card', flying >= 2, flying);
   check('it spends 10 Na, 10 Cl and 200 coins: level 4, glow and level pop, all saved', up.lv === 4 && up.na === 10 && up.cl === 12 && up.coins === 4800 && up.saved.ob.lvl.spear === 4 && up.saved.ob.mats.Na === 10 && up.saved.pro.coins === 4800 && !('copies' in up.saved.ob) && up.text === 'Level 4' && up.pop === 'Level 4!' && up.glow, { ...up, saved: undefined });
   pan = await panelInfo(t.page);
-  check('no top level: level 4 goes on to 5 for 20 copies and 350 coins, its gain in green', pan.up && pan.up.t === 'Upgrade 350' && pan.up.off && pan.bar && pan.bar.t === '10/20' && /10 more cards or Na 10 Cl 8/.test(pan.foot) && /^Damage 66 ?\+6$/.test(pan.stats[0]) && pan.over.every(o => o <= 0), pan);
+  check('no top level: level 4 goes on to 5 for 20 copies and 350 coins, its gain in green', pan.up && pan.up.t === 'Upgrade 350' && pan.up.off && pan.bar && pan.bar.t === '10/20' && /10 more constructs or Na 10 Cl 8/.test(pan.foot) && /^Damage 66 ?\+6$/.test(pan.stats[0]) && pan.over.every(o => o <= 0), pan);
   await sleep(900);
   await shot(t, '03d-panel-level-4');
 
@@ -422,9 +422,10 @@ if (want(4)) {
 // ---------- 5. the first chest → upgrade with its atoms → create, all in the panel ----------
 if (want(5)) {
   const t = await open(CHEST1());
-  check('a won chest waits on Home, on the platform', await E(t.page, () => LF.scr === 'home' && !document.getElementById('crate').hidden && !LF.kit.K.on));
-  await guided(t, '#crate'); await sleep(300);
-  check('tapped, its reveal opens', await E(t.page, () => document.getElementById('crate').hidden && LF.kit.K.on && !document.getElementById('kit').hidden && LF.ob.opened === 1));
+  await t.page.waitForFunction(() => LFUI.guide.now && LFUI.guide.now.at0 === 'talk', null, { timeout: 8000 });   // the game was closed on the win card: Dr. Sky brings you the briefcase you left behind
+  check('a won briefcase that wasn\'t opened: Dr. Sky has it, on Home', await E(t.page, () => LF.scr === 'home' && /briefcase/.test(LFUI.guide.now.say) && document.getElementById('gdGo').textContent === 'Open it' && !LF.kit.K.on));
+  await sleep(500); await t.page.touchscreen.tap(60, 120); await sleep(300);
+  check('tapped, its reveal opens', await E(t.page, () => LF.kit.K.on && !document.getElementById('kit').hidden && LF.ob.opened === 1));
   await t.page.waitForFunction(() => LF.kit.K.ready, null, { timeout: 5000 });
   for (let i = 0; i < 14 && !(await E(t.page, () => LF.kit.K.shown)); i++) { await t.page.touchscreen.tap(195, 300); await sleep(350); }   // like a player: a tap per reward
   await t.page.waitForFunction(() => LF.kit.K.shown, null, { timeout: 15000 });
@@ -448,7 +449,12 @@ if (want(5)) {
   await guided(t, '.hcell[data-k="crawler"] .hex'); await sleep(450);
   await guided(t, '#dpMake'); await forgeThrough(t);
   const s3 = await E(t.page, () => ({ step: LF.ob.step, own: LF.ob.own.crawler, mats: LF.ob.mats }));
-  check('Acid Crawler made: game 2\'s lesson is next', s3.step === 'crawl' && s3.own === 1 && s3.mats.H === 0 && s3.mats.F === 0, s3);
+  check('Acid Crawler made: the Bouncy Bomb is next, its atoms still there', s3.step === 'create' && s3.own === 1 && s3.mats.H === 6 && s3.mats.C === 4 && s3.mats.F === 0, s3);
+  await guided(t, '#dpX'); await sleep(450);
+  await guided(t, '.hcell[data-k="ball"] .hex'); await sleep(450);
+  await guided(t, '#dpMake'); await forgeThrough(t);
+  const s4 = await E(t.page, () => ({ step: LF.ob.step, own: LF.ob.own.ball, mats: LF.ob.mats }));
+  check('...built too: their lessons are next, every atom used', s4.step === 'crawl' && s4.own === 1 && s4.mats.H === 0 && s4.mats.C === 0, s4);
   await guided(t, '.nv[data-go="home"]'); await sleep(400);
   check('Home: FIGHT is next', await guided(t, '#hub .hbattle', true));
   check('no errors in the first-run flow', t.errors.length === 0, t.errors.join(' | '));
