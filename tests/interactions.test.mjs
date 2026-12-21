@@ -199,7 +199,7 @@ if (want(2)) {
 // ---------- 3. a live duel: a burning beam and a knocked battery, the same on both phones ----------
 if (want(3)) {
   const host = await open(OWNED(), { peer: true });
-  await tap(host, '.nv[data-go="social"]'); await sleep(400); await tap(host, '#socS [data-act="duel"]');
+  await tap(host, '.nv[data-go="social"]'); for (let i = 0; i < 12 && await E(host.page, () => document.getElementById('link').hidden); i++) { await sleep(400); if (await E(host.page, () => LF.scr === 'social')) await tap(host, '#socS [data-act="duel"]'); await sleep(300); }
   await host.page.waitForFunction(() => LF.net.state === 'link' && !document.getElementById('link').hidden, null, { timeout: 5000 });
   await host.page.fill('#lnName', 'Hosty'); await tap(host, '#lnGo');
   await host.page.waitForFunction(() => LF.link.state === 'waiting', null, { timeout: 5000 });

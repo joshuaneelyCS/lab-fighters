@@ -50,7 +50,6 @@ LFUI.add('guide', (() => {
   //  while she says it; wait: ms before it comes; bare: the hand alone, nothing dark (there is just the one button); go: what her button says; act: done
   //  as you tap it; form: your name, asked for; fig: the picture over her}
   const STEPS = ['spear', 'curve', 'wall', 'hand', 'match', 'chest', 'upgrade', 'create', 'crawl', 'ball', 'match2', 'laser', 'bear', 'match3', 'bye'];
-  let warm = false;
   const says = (id, say, pose, o) => said.has(id) ? null : Object.assign({id, say, pose}, o);
   const recipe = k => { const n = U.H.CARDS[k].need, l = Object.keys(n).map(m => `${n[m]} ${U.H.mats[m]}`); return l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0]; };
   const MADE = {crawler: ['It’s alive! The Acid Crawler eats walls for lunch. Don’t name it. You’ll get attached.', 'cheer'], ball: ['Two new constructs in one day! My first one took me a month.', 'cheer']};
@@ -58,7 +57,7 @@ LFUI.add('guide', (() => {
   const formula = k => `<div class="gd-rec">${Object.entries(U.H.CARDS[k].need).map(([m, n]) => `<span>${U.H.atile(m)}<b>×${n}</b></span>`).join('<i>+</i>')}<i>=</i>${U.H.cardIcon(k)}</div>`;   // what one of it takes, as a picture
   function rarities() {               // the four of them, a construct of each, and how many levels an upgrade gives it (js/balance.js: RARITIES)
     const EG = {Standard: 'spear', Variant: 'hand', Prime: 'laser', Hyper: 'well'}, R = U.H.rarities;
-    return `<div class="gd-rar">${Object.keys(EG).map((r, i) => `<div style="--rc:${R[r].col};--i:${i}">${U.H.cardIcon(EG[r])}<b>${R[r].name}</b><span>+${R[r].step}<small>level${R[r].step > 1 ? 's' : ''}</small></span></div>`).join('')}</div>`;
+    return `<div class="gd-rar">${Object.keys(EG).map((r, i) => `<div style="--rc:${R[r].col};--i:${i}">${U.H.cardIcon(EG[r])}<b>${R[r].name}</b><span class="n">+${R[r].step}<small>level${R[r].step > 1 ? 's' : ''}</small></span></div>`).join('')}</div>`;
   }
   function want() {
     const H = U.H, o = H.ob, G = H.training, s = o.step, boot = $('boot');
@@ -84,7 +83,6 @@ LFUI.add('guide', (() => {
       return null;
     }
     if (H.scr === 'build') {
-      if (!warm && root) { warm = true; root.append(U.el(`<div class="gd-warm" aria-hidden="true">${rarities()}</div>`)); }   // (the rarities' picture, drawn once unseen: ready when she shows it)
       if (G.busy) return {id: 'busy', hold: 1};
       const c = G.card, p = G.panel;
       if (c && !p) return {id: 'cell-' + c.k, say: c.act === 'up' ? 'Constructs level up, and every level makes them stronger. Let’s start with your star.' : BUILD[c.k], pose: 'talk', at: `.hcell[data-k="${c.k}"] .hex`, wait: 350};

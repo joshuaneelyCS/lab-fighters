@@ -136,15 +136,14 @@ body.sky-on #coach{visibility:hidden}
 #gdCard.in .card-ic{animation:gdGive .55s cubic-bezier(.2,1.5,.4,1) both}
 #gdCard.in::before{animation:gdIn .5s ease-out both}
 #gd.g-away #gdCard{animation:fadeOut .2s ease-in forwards}
-.gd-warm{position:absolute;left:0;top:0;opacity:.004;pointer-events:none;z-index:-1}
 /* a picture of what the rarities are, in the same place */
 .gd-rar{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(420px,calc(100vw - 20px))}
 .gd-rar>div{position:relative;display:grid;justify-items:center;gap:8px;padding:12px 4px 11px;border-radius:16px;background:linear-gradient(#1d1140f2,#0d0622f2);box-shadow:inset 0 0 0 2px var(--rc),0 0 0 2.5px #04141b,0 0 20px -4px var(--rc);animation:gdRar .5s cubic-bezier(.2,1.5,.4,1) calc(var(--i)*.13s + .1s) both}
 #gdCard .gd-rar .card-ic{--cw:min(70px,17.5vw);animation:none}
 .gd-rar b{color:var(--rc);font:800 clamp(14px,4.1vw,17px)/1 var(--text)}
-.gd-rar span{display:grid;justify-items:center;gap:2px;color:#fff;font:900 clamp(24px,7.4vw,31px)/1 var(--num,var(--text));visibility:hidden}
+.gd-rar .n{display:grid;justify-items:center;gap:2px;color:#fff;font:900 clamp(24px,7.4vw,31px)/1 var(--num,var(--text));visibility:hidden}
 .gd-rar small{font:700 12px/1 var(--text);opacity:.8}
-#gdCard.steps .gd-rar span{visibility:visible;animation:gdStep .4s cubic-bezier(.2,1.7,.4,1) calc(var(--i)*.16s + .1s) both}
+#gdCard.steps .gd-rar .n{visibility:visible;animation:gdStep .4s cubic-bezier(.2,1.7,.4,1) calc(var(--i)*.16s + .1s) both}
 .gd-rec{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;padding:14px 18px;border-radius:20px;background:linear-gradient(#1d1140f2,#0d0622f2);box-shadow:inset 0 0 0 2px #c9a5ff80,0 0 0 2.5px #04141b,0 10px 24px #0008}
 .gd-rec span:has(>b){display:grid;justify-items:center;gap:6px}
 .gd-rec .atile{width:min(60px,15vw);font-size:14px}

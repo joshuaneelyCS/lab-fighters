@@ -57,11 +57,13 @@ async function walk(vp, full) {
     if (Date.now() - quiet > 20000) { check(`${tag}: the training is never stuck`, false, s); break; }
     if (s.tdone && !s.kit) break;
     if (s.at0 === 'talk') {
-      await sleep(560); const n = await state(page); if (n.at0 !== 'talk' || n.id !== s.id) continue;
+      await sleep(560); await page.waitForFunction(() => document.getElementById('gd').getAnimations({ subtree: true }).every(a => a.playState !== 'running' || a.effect.getComputedTiming().endTime === Infinity), null, { timeout: 4000 }).catch(() => {});   // (she stands still before she is measured, however slow the computer)
+      const n = await state(page); if (n.at0 !== 'talk' || n.id !== s.id) continue;
       const nk = n.free ? n.say : n.id;
       if (!seen.includes(nk + ':talk')) { seen.push(nk + ':talk'); lines.push(n.say);
         if (!n.sky || n.sky[1] < 0 || n.sky[0] > 10 || n.sky[2] < n.vw * 0.5 || !n.box || n.box[0] < 0 || n.box[2] > n.vw || n.box[3] > n.vh || n.sky[3] < n.box[1]) bad.off.push([n.say, n.sky, n.box]);
         if (!n.go || n.go[2] - n.go[0] < 80 || n.go[3] - n.go[1] < 30 || n.go[0] < n.box[0] || n.go[2] > n.box[2] || n.go[3] > n.box[3] + 2 || !n.goT) bad.go.push([n.say, n.go, n.goT]);
+        if (/^(rar|up2)/.test(n.id)) { await sleep(500); const f = await E(page, () => [...document.querySelectorAll('#gdCard .hx-pic')].map(e => [getComputedStyle(e).visibility, e.naturalWidth > 0, e.getBoundingClientRect().width > 20].join())); check(`${tag}: ${n.id}: what she shows can be seen`, f.length === (n.id === 'up2' ? 1 : 4) && f.every(v => v === 'visible,true,true'), f); }
         await shot('say-' + (n.free ? n.T : n.id)); }
       if (full && waited < 3 && (waited === 0 || n.free || n.at)) { waited++; await sleep(5200); const m = await state(page); if (m.id !== n.id || m.at0 !== 'talk') bad.auto.push([n.id, m.id]); }   // (she waits: nothing scrolls on by itself)
       if (n.free && held == null) { const a = n.clock; await sleep(400); held = (await state(page)).clock === a; }   // the battle waits
