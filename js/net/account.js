@@ -2,7 +2,8 @@
 // Nobody is asked to sign up. Once training is done the phone makes an account by itself and keeps its key, and from then on
 // every change reaches the account a few seconds later. The phone's own save always comes first: with no connection the game
 // plays on as ever and catches up later. The account is how a game comes back, to a new phone or after the app was deleted:
-//   - the iPhone app keeps the key in the Keychain, which outlives the app: installed again, it finds its game by itself
+//   - the iPhone app keeps the key in the Keychain, which outlives the app: installed again, it finds its game by itself. The Android
+//     app keeps it where Google's backup finds it: the same, with that backup on
 //   - Sign in with Apple (in the app), or a code read off a phone that is in (anywhere), bring another phone into the account
 // Two phones on one account take turns: a phone names the save it built on (rev), and the server turns it away if there is a
 // newer one. A phone with nothing new of its own then simply loads the newer one. If both were played on, the player picks; the
@@ -28,8 +29,9 @@ window.LFAccount = (() => {
   const read = () => { try { const s = JSON.parse(get(KEY) || 'null'); st = s && typeof s.key === 'string' ? Object.assign({rev: 0, print: '', sent: []}, s) : null; } catch (err) { st = null; } return st; };
   const write = () => set(KEY, st && JSON.stringify(st));
 
-  // ---------- the iPhone app's part (ios/App/App/AccountPlugin.swift): the Keychain and Sign in with Apple ----------
+  // ---------- the apps' part: the Keychain and Sign in with Apple (ios/App/App/AccountPlugin.swift); on Android the key alone, in the phone's backup (AccountPlugin.java) ----------
   const C = window.Capacitor, built = !!(C && C.isNativePlatform && C.isNativePlatform() && (C.PluginHeaders || []).some(h => h && h.name === 'Account'));
+  const appled = built && !(C.getPlatform && C.getPlatform() === 'android');
   let P = null; if (built) try { P = C.Plugins && C.Plugins.Account || C.registerPlugin('Account'); } catch (err) {}
   const chain = {                      // (never in the way: a Keychain that doesn't answer is one without a key)
     get: async () => { try { return P ? (await P.key()).key || null : null; } catch (err) { return null; } },
@@ -201,7 +203,7 @@ window.LFAccount = (() => {
   });
   const join = tried(async c => { const r = await call('join', {code: c}); return r.ok ? enter(r) : r.e === 'code' ? 'code' : 'offline'; });
   const apple = tried(async () => {
-    if (!P) return 'none';
+    if (!P || !appled) return 'none';
     const raw = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
     const h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw))), b => b.toString(16).padStart(2, '0')).join('');
     const a = await P.apple({nonce: h}); if (!a || a.status !== 'ok') return a && a.status || 'failed';
@@ -249,7 +251,7 @@ window.LFAccount = (() => {
     if (bare && window.LOAD) LOAD.hold(Promise.race([settled.then(on => on ? new Promise(() => {}) : 0), new Promise(r => setTimeout(r, 12000))]));   // the app on a phone with no game on it: the loading screen stays until it is known whose game this is, and until the page starts again with it
   }
   return {start, settled, sync, code, join, apple, out, remove, leave, top, pack, print, on: f => { subs.add(f); return () => subs.delete(f); },
-    get can() { return !!base(); }, get hasApple() { return !!P; }, get blank() { return blank(); },
+    get can() { return !!base(); }, get hasApple() { return !!P && appled; }, get blank() { return blank(); },
     get info() { return {on: !!st, id: st && st.id, apple: !!(st && st.apple), rev: st ? st.rev : 0, state, t: st && st.t || 0}; },
     get said() { let s = null; try { s = sessionStorage.getItem(SAID); sessionStorage.removeItem(SAID); } catch (err) {} return s; }};
 })();

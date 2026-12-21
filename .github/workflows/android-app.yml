@@ -1,0 +1,62 @@
+# The Android app itself: when something of the app's own changes on main (android/, a setting it is built with), this builds it, signs it with
+# the owner's key (the LF_ANDROID_KEY and LF_ANDROID_KEY_PASS secrets) and puts it on the "android-app" release: bad-chemistry.apk, at one address
+# that never changes, and app.json, which says which build it is. The app reads app.json and offers the newer build (js/app/native.js).
+# Game changes don't need this: app-web.yml publishes them, and both apps take them by themselves.
+name: Android app
+
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', 'capacitor.config.json', 'tools/app/app.json', 'tools/app/ship-android.mjs', '.github/workflows/android-app.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-app
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: android-app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: corretto
+          java-version: 21
+          cache: gradle
+
+      - run: npm ci
+
+      - name: The game, and the app's project brought up to date
+        run: npm run android:sync
+
+      - name: The app takes good updates and refuses bad ones
+        run: node tests/web-update-android.test.mjs
+
+      - name: Build the app and sign it
+        env:
+          LF_ANDROID_KEY: ${{ secrets.LF_ANDROID_KEY }}
+          LF_ANDROID_KEY_PASS: ${{ secrets.LF_ANDROID_KEY_PASS }}
+        run: node tools/app/ship-android.mjs
+
+      - name: Publish on the android-app release
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --target "$GITHUB_SHA" \
+            --title "Bad Chemistry for Android" --notes "Open bad-chemistry.apk on an Android phone to install the game. It keeps itself up to date from then on."
+          # the app first, so app.json never names a build that isn't there yet
+          gh release upload "$TAG" dist/android/bad-chemistry.apk --clobber
+          gh release upload "$TAG" dist/android/app.json --clobber
