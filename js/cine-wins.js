@@ -10,15 +10,15 @@
 // move a freeze here and it has to move there too (M), and the file be made again.
 //
 //   showoff  The Showoff: struts, the camera coming round from behind it, spins, and snaps into the hero pose
-//   eureka   The Experiment Gone Right: shakes a flask, tosses it over its shoulder; it erupts; the camera swings round and
+//   eureka   The Experiment Gone Right: shakes a glass flask, tosses it over its shoulder; it erupts; the camera swings round and
 //            back to show it, then rushes in on the robot's leap for joy
-//   punk     The Punk: air guitar in the basement, three swoops cut together on the beat, tags sprayed on the wall, a windmill, a jump into
+//   punk     The Punk: a red electric guitar (a real one: js/cine-props.js) in the basement, three swoops cut together on the beat, tags sprayed on the wall, a windmill, a jump into
 //            a power stance
 //   chill    The Unbothered: checks its nails while the lab blows up behind it; one lazy thumbs up
 //   superhero  The Superhero: drops in from above onto a knee and a fist, then shoots up off the floor, a fist to the sky
 //   smooth   The Smooth One: moonwalks in from the side, spins, stops dead on its toes; a tip of the helmet
 //   overload The Overload: shakes in a crouch as it charges, then the lab goes off behind it and it is thrown up, hanging in the air
-//   highlight  The Highlight: runs at the camera, a backflip in slow motion, lands it and dabs
+//   highlight  The Highlight: runs at the camera, a backflip (worked out as a body does one), lands it and dabs
 (() => {
   if (!window.LFAnim) return;
   const LFCine = window.LFCine || {add() {}, get: () => ({tracks: {fx: []}})};   // (tools/rig's checks run in Node, where there are only the moves)
@@ -80,7 +80,9 @@
   // ================================================================ The Experiment Gone Right
   // shaking a flask in front of its visor, its other hand under it; holds it up to peek
   const SQUAT = {hips: {drop: 1.8, bend: 4}, torso: {bend: 8}, feet: {at: [1.6, 0], turn: 14}};
-  const FLASK = {at: [3.0, 8.8, 24.6], elbow: [1, -0.1, -0.6], palm: 'in', hand: 'grip'}, UNDER = {at: [2.4, 8.4, 19.4], elbow: [1, 0, -0.2], palm: 'up', hand: 'cup'};
+  // the flask (js/cine-props.js) is held by its neck, in the fist: along the way its thumb points, a little out from the palm
+  const GRIP = (() => { const A = LFRig.ARM.R, g = LFRig.AT.R.grip; return {size: 5.3, pin: [0, 0, 0.76], at: g.map((v, i) => v + A.p[i] * 0.9 + A.d[i] * 0.2), neck: A.f, front: A.d}; })();
+  const FLASK = {at: [2.6, 8.7, 26.4], elbow: [1, -0.1, -0.6], palm: 'in', knuckles: [-0.25, 1, 0], hand: 'grip'}, UNDER = {at: [3.4, 7.6, 17.7], elbow: [1, 0, -0.2], palm: 'up', hand: 'cup'};
   const SHAKING = also(SQUAT, {head: {nod: 8, turn: 5}, right: FLASK, left: UNDER, visor: 0.25}), PEEK = also(SQUAT, {torso: {bend: 2}, head: {nod: -4, tilt: 13, turn: -6}, right: {at: [4.6, 10.0, 28.4], elbow: [0.9, 0, -1], palm: 'in', hand: 'grip'}, left: 'hip', visor: 0.35});
   film('labShake', {name: 'Eureka: the flask', len: 1.5, base: 'stand', follow: {head: 0.07},
     keys: [[0, SHAKING], [0.9, SHAKING], [1.2, PEEK, 'io'], [1.5, PEEK]],
@@ -103,15 +105,15 @@
     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6.2l-5.6 9.4A1.7 1.7 0 0 0 5.9 21h12.2a1.7 1.7 0 0 0 1.5-2.4L14 9.2V3"/><path d="M7.2 15.5h9.6"/></svg>',
     layers: {stage: {room: true}, burst: {paint: 'burst', par: 0.12, focus: [0.5, 0.38]}},
     len: 4.25, wait: 1, orbit: -0.07,
-    props: [{kind: 'flask', at: 'handR', from: 0, to: 1.62, off: [0, -2.2, 3.5], size: 4.6, wob: 0.18, hz: 31}],
+    props: [{kind: 'flask', on: 'handR', seat: GRIP, to: 1.62, toss: {to: [6, 88, 2], dur: 0.4, g: 560, spin: 2.6}, slosh: t => { const k = t < 1 ? 1 : Math.exp(-(t - 1) * 3.2); return [0.34 * k * S(t * 31 - 1.1), 0.22 * k * S(t * 31 + 0.6)]; }}],
     tracks: {
       act: [[0, 'labShake'], [1.4, 'labToss', {blend: 0.1}]],
       cam: [
         [0, {at: 'handR', off: [0, 0, 2], h: 40, az: 1.75, el: 0.3, roll: 0.2, fov: 40, cy: 0.5, cx: 0.34, free: true}],
         [0.6, {at: 'handR', off: [0, 0, 3], h: 36, az: 0.85, el: 0.12, roll: 0.06, fov: 38, cy: 0.5, cx: 0.4, free: true}, 'fly'],
-        [1.2, {at: 'chest', off: [0, 0, 6], h: 54, az: 0.05, el: -0.02, roll: -0.12, fov: 38, cy: 0.48}, 'fly'],
-        [1.75, {at: 'chest', off: [0, 0, 4], h: 80, az: -0.75, el: -0.05, roll: -0.18, fov: 40, cy: 0.5}, 'fly'],
-        [2.08, {at: 'chest', off: [0, 14, 8], h: 124, az: -0.62, el: 0.02, roll: -0.1, fov: 44, cy: 0.5}, 'fly'],
+        [1.2, {at: 'chest', off: [0, 0, 5], h: 60, az: 0.05, el: 0.0, roll: -0.12, fov: 38, cy: 0.5}, 'fly'],
+        [1.75, {at: 'chest', off: [-4, 14, 10], h: 102, az: -0.5, el: 0.03, roll: -0.18, fov: 42, cy: 0.5}, 'fly'],
+        [2.08, {at: 'chest', off: [0, 20, 8], h: 132, az: -0.62, el: 0.02, roll: -0.1, fov: 44, cy: 0.5}, 'fly'],
         [2.5, {at: [0, 45, 50], h: 186, az: -0.12, el: 0.13, roll: 0.1, fov: 46, cy: 0.5}, 'fly'],
         [2.84, {at: [0, 34, 46], h: 160, az: 0.18, el: 0.06, roll: 0.14, fov: 44, cy: 0.5}, 'fly'],
         [3.12, {at: 'chest', off: [0, 0, 8], h: 74, az: -0.14, el: -0.28, roll: -0.08, fov: 38, cy: 0.52, cx: 0.55}, 'fly'],
@@ -121,7 +123,7 @@
       light: [[0, {key: [0.5, 0.75, 0.3], glow: 0}], [2.02, {rim: [0.6, 1.6, 0.35], key: [0.5, 1.5, 0.3], keyDir: [0, 0.55, -0.83], dim: 0}, 'cut'], [3.1, {rim: 'card', key: [0.5, 0.9, 0.3], keyDir: null}, 'io', 0.5]],
       pulse: [[2.02, {prop: 'rim', col: [0.4, 0.6, 0.1], hz: 6, dur: 1.0}]],
       sfx: [[0, 'shake'], [0.235, 'st-eureka'], [1.57, 'toss'], [1.83, 'pat'], [1.98, 'smash'], [2.32, 'land-soft'], [2.92, 'jump'], [4.82, 'land'], [5.0, 'step2', {v: 0.6}], [5.15, 'step3', {v: 0.6}]],
-      fx: [[0.1, 'bubbles', {at: 'handR', dur: 1.5, rate: 12}], [1.62, 'toss', {at: 'handR', to: [6, 88, 2], dur: 0.4, size: 4.6}], [2.02, 'eruption', {at: [4, 88, 0]}], [2.32, 'eruption', {at: [-14, 96, 0]}], [2.6, 'bubbles', {at: [0, 90, 20], dur: 1.2, rate: 20, col: '#ff8ae6'}]]
+      fx: [[0.1, 'bubbles', {at: 'handR', dur: 1.5, rate: 12}], [2.02, 'eruption', {at: [4, 88, 0]}], [2.32, 'eruption', {at: [-14, 96, 0]}], [2.6, 'bubbles', {at: [0, 90, 20], dur: 1.2, rate: 20, col: '#ff8ae6'}]]
     },
     beats: [
       ['intro', 0, {}],
@@ -134,46 +136,58 @@
 
   // ================================================================ The Punk
   const B = 60 / 150;                  // a beat at 150 bpm
-  const FRETS = {at: [12.8, 5.2, 23.0], elbow: [0.7, -0.6, -1], palm: 'up', knuckles: [0.2, 0.6, 0.6], hand: 'grip'}, STRUM = {at: [4.4, 7.4, 20.2], elbow: [1, -0.3, 0.2], palm: 'back', knuckles: [-1, 0.1, -0.5], hand: {fc: 0.2, ix: 0.3, th: 0.3}};
+  // its guitar (js/cine-props.js) hangs in front of its belly, fixed to its chest as its hands are, so they stay where they are put on it however it moves. Where they go
+  // is said on the guitar itself: x across it (- the top edge as it is held), y out of its strings (- toward you), z along it (+ up the neck)
+  const AXE = {size: 16.7, pin: [0, -0.056, -0.40], at: [-4.0, -6.65, 21.5], neck: [1, 0, 0.57], front: [-0.6, -1, 0.31]}, AXM = LFProps.seat(AXE), GLOVE = 3.7;      // (GLOVE: from the middle of its strumming glove to the ends of its fingers, which brush the strings)
+  const onAxe = (side, x, out, z) => { const p = LFProps.to(AXM, [x, -0.056 - out / AXE.size, z]); return [side * (p[0] - 1.05), -0.2 - p[1], p[2]]; };      // (out: units in front of the strings)
+  const FRETS = {at: onAxe(1, 0.08, -0.9, 0.24), elbow: [0.6, -0.3, -1], palm: [-0.2, -0.5, 1], knuckles: [-0.3, 1, 0.3], hand: 'grip'}, PICK = {elbow: [1, -0.26, 1], palm: 'back', knuckles: [-1, 0.5, -1], reach: 18, shrug: 6.5, hand: {fc: -0.4, th: -0.05}}      // (measured: every point of its glove and sleeve in front of the guitar, none of it in the wood, and the arm long enough: tests/victory-cinematic);
+  const strum = (x, out = GLOVE, z = -0.40) => onAxe(-1, x, out, z), S0 = strum(0), STRUM = Object.assign({at: S0}, PICK), off = q => ({ro: q[0] - S0[0], rf: q[1] - S0[1], ru: q[2] - S0[2]});      // (off: from the strings, to add to a pose that has its hand there)
   const STANCE = {hips: {drop: 2.2, bend: 2}, torso: {turn: 9, bend: 5}, left: FRETS, right: STRUM, feet: {at: [2.8, 0], turn: 18}, visor: 0.3};
-  // air guitar: a wide stance, the left hand on the neck, the right strumming eighths, headbanging on every beat, knees pumping
-  film('punkRiff', {name: 'Punk: riff', loop: true, len: B * 8, base: 'stand', follow: {head: 0.04, wrists: 0.03}, keys: [[0, STANCE], [B * 8, STANCE]],
+  // the riff: a wide stance, the left hand on the neck, sliding along it on each bar, the right strumming eighths across the strings, always in front of
+  // them, a little further out on its way back up; headbanging on every beat, knees pumping
+  film('punkRiff', {name: 'Punk: riff', loop: true, len: B * 8, base: 'stand', follow: {head: 0.04}, keys: [[0, STANCE], [B * 8, STANCE]],
     add: t => {
-      const n = t / B, bang = beat(n % 1), down = Math.cos(n * PI * 4), side = S(n * PI);   // (down: its strumming hand, twice a beat)
-      return {drop: 0.8 * bang, cb: 0.16 * bang, nb: 0.1 + 0.3 * bang - 0.12 * (1 - bang), hb: 0.05 * bang, sx: 0.7 * side, hs: 0.05 * side, cs: -0.06 * side, ns: 0.06 * side, glow: 0.45 * bang, ru: 2.2 * down, ro: 0.8 * down, rwb: 0.25 * S(n * PI * 4), lu: 0.6 * bang, lo: 0.7 * S(n * PI * 0.5), Gp: 0.22 * Math.max(0, side), Fp: 0.22 * Math.max(0, -side)};
+      const n = t / B, bang = beat(n % 1), a = n * PI * 4, x = -0.03 - 0.10 * C(a), side = S(n * PI), f = 0.05 * S(n * PI * 0.5), N = onAxe(1, 0.08, -0.9, 0.24 + f), N0 = FRETS.at;   // (x: its strumming hand across the strings, twice a beat: down on the beat)
+      return Object.assign(off(strum(x, GLOVE + 0.5 * Math.max(0, -S(a)))), {lo: N[0] - N0[0], lf: N[1] - N0[1], lu: N[2] - N0[2], drop: 0.8 * bang, cb: 0.16 * bang, nb: 0.1 + 0.3 * bang - 0.12 * (1 - bang), hb: 0.05 * bang, sx: 0.7 * side, hs: 0.05 * side, cs: -0.06 * side, ns: 0.06 * side, glow: 0.45 * bang, rwb: 0.22 * C(a), Gp: 0.22 * Math.max(0, side), Fp: 0.22 * Math.max(0, -side)});
     }});
-  // the windmill: the strumming arm thrown round in big circles, head back on each downstroke
-  film('punkMill', {name: 'Punk: windmill', loop: true, len: B * 2, base: 'stand', follow: {head: 0.05}, keys: [[0, also(STANCE, {torso: {turn: 12, bend: -2}, head: {nod: -10}, right: {at: [4.4, 8.4, 19.6], elbow: [0.5, -1, -0.3], turn: -10, hand: 'fist'}})], [B * 2, also(STANCE, {torso: {turn: 12, bend: -2}, head: {nod: -10}, right: {at: [4.4, 8.4, 19.6], elbow: [0.5, -1, -0.3], turn: -10, hand: 'fist'}})]],
+  // the windmill: the strumming arm thrown right round, once a beat: over the top beside its helmet, down in front, across the strings, off them and out over the
+  // top edge of the guitar, and up again. (Its arms are too short to go round the end of it.) The way is a closed curve through these places: when in the round, where (out, forward, up)
+  const WHEEL = [[0, S0], [0.08, strum(0.09, GLOVE + 0.4, -0.43)], [0.20, [9.4, 9.2, 26.0]], [0.36, [13.8, 5.0, 27.6]], [0.52, [15.0, 1.6, 31.4]], [0.68, [13.4, 3.0, 34.6]], [0.82, [10.4, 7.8, 31.0]], [0.93, strum(-0.24, GLOVE + 1.0, -0.40)]];
+  const wheel = u => { u = ((u % 1) + 1) % 1; const n = WHEEL.length, at = i => { const k = Math.floor(i / n), w = WHEEL[i - k * n]; return [w[0] + k, w[1]]; }; let i = 0; while (i < n && at(i + 1)[0] <= u) i++;
+    const [a, b, c, d] = [-1, 0, 1, 2].map(j => at(i + j)), h = c[0] - b[0], k = (u - b[0]) / h; return [0, 1, 2].map(j => { const m0 = (c[1][j] - a[1][j]) / (c[0] - a[0]) * h, m1 = (d[1][j] - b[1][j]) / (d[0] - b[0]) * h; return b[1][j] * (1 + 2 * k) * (1 - k) ** 2 + m0 * k * (1 - k) ** 2 + c[1][j] * k * k * (3 - 2 * k) + m1 * k * k * (k - 1); }); };
+  const SWING = also(STANCE, {torso: {turn: 12, bend: -2}, head: {nod: -10}, right: STRUM});
+  film('punkMill', {name: 'Punk: windmill', loop: true, len: B * 2, base: 'stand', follow: {head: 0.05}, keys: [[0, SWING], [B * 2, SWING]],
     add: (u, o, t) => {
-      const th = -PI / 2 - PI * 2 * t / (B * 2) * 2, k = sstep(0, 0.14, t), bang = beat((t / B) % 1);   // right round, in front of it and out past its helmet
-      return {ro: (13.0 + 0.8 * S(th) - 4.4) * k, rf: (1.6 + 5.0 * C(th) - 8.4) * k, ru: (25.4 + 6.6 * S(th) - 19.6) * k, rpo: 0.2 * k, cs: -0.07 * C(th) * k, ct: 0.1 * C(th) * k, drop: 0.6 * bang, nb: 0.26 * bang, glow: 0.2 + 0.5 * bang};
+      const w = t / B - 0.5, q = wheel(w), k = sstep(0, 0.1, t), on = Math.max(0, 1 - Math.hypot(...q.map((v, i) => v - S0[i])) / 7), bang = beat(((w % 1) + 1) % 1);   // (it crosses the strings on the half beat: 2.2 and 2.6 s into the film)
+      return Object.assign(off(q.map((v, i) => S0[i] + (v - S0[i]) * k)), {rqw: -k * (1 - on), rkw: -k * (1 - on), rpw: -0.75 * k * (1 - on), rfc: 0.75 * k * (1 - on), rcf: -0.25 * k * (1 - on), cs: -0.05 * S(w * PI * 2) * k, ct: 0.08 * S(w * PI * 2) * k, drop: 0.6 * bang, nb: 0.3 * bang, cb: 0.08 * bang, glow: 0.2 + 0.5 * bang});
     }});
-  // the jump and the landing: a crouch, up with the fist raised and the knees tucked, down hard into a deep, wide power stance,
-  // fist high, the other arm pointing at the floor, head down; then it snaps up (the freeze lands there), nodding on the beat
-  const POWER = {hips: {drop: 4.2, bend: 8, turn: 6}, torso: {bend: 9, turn: 4, puff: 0.6}, head: {nod: 20}, right: {at: [14.2, 2.0, 33.2], elbow: [1, -0.1, -0.6], turn: 5, hand: 'tight'}, left: {at: [14.2, 4.0, 17.8], elbow: [1, -0.6, 0.2], turn: 20, hand: 'point'}, feet: {at: [3.4, 0], turn: 26}, visor: 0.3};
-  const SNAP = also(POWER, {torso: {bend: -5, turn: 4, puff: 1}, head: {nod: -13, turn: -7, tilt: 8}, visor: 0.95});
+  // the jump and the landing, its guitar with it: a crouch, up with the fist raised and the knees tucked, down hard into a deep, wide power stance with the last
+  // chord struck as it lands, head down; then the fist that struck it flies up and its head snaps back (the freeze lands there), nodding on the beat
+  const AFTER = also(STRUM, {at: strum(0.09, GLOVE + 0.4, -0.43)}), WOUND = {at: wheel(0.5), elbow: [1, -0.1, -0.4], hand: 'fist'};      // (WOUND: up where the windmill leaves it)
+  const POWER = {hips: {drop: 4.2, bend: 8, turn: 6}, torso: {bend: 9, turn: 4, puff: 0.6}, head: {nod: 20}, right: AFTER, left: FRETS, feet: {at: [3.4, 0], turn: 26}, visor: 0.3}, FIST = {at: [12.9, 2.4, 31.4], elbow: [1, -0.1, -0.6], turn: 5, shrug: 4, reach: 0, hand: 'tight'};
+  const SNAP = also(POWER, {torso: {bend: -5, turn: 4, puff: 1}, head: {nod: -13, turn: -7, tilt: 8}, right: FIST, visor: 0.95});
   film('punkLand', {name: 'Punk: power stance', len: 4, hits: [0.46, 0.7], base: 'stand', follow: {head: 0.04},
-    keys: [[0, STANCE], [0.12, also(STANCE, {hips: {drop: 3.8, bend: 12}, torso: {bend: 16, turn: 0}, head: {nod: 8}, both: {at: [11.2, 1.6, 17.4], elbow: [0.6, -1, 0], hand: 'fist'}}), 'out'],
-      [0.3, {hips: {drop: 0.6}, torso: {bend: -7}, head: {nod: -9}, right: {at: [12.6, 2.4, 35], elbow: [1, 0, -0.5], hand: 'tight'}, left: {at: [13.4, 2, 21], elbow: [0.7, -0.6, -0.8], hand: 'fist'}, feet: {at: [2.4, 0], turn: 18}, visor: 0.5}, 'out'],
-      [0.46, also(POWER, {hips: {drop: 4.8, bend: 10}}), 'in'], [0.55, POWER, 'io'], [0.62, POWER], [0.72, SNAP, 'back'], [4, SNAP]],
+    keys: [[0, also(STANCE, {right: WOUND})], [0.12, also(STANCE, {hips: {drop: 3.4, bend: 7}, torso: {bend: 8, turn: 0}, head: {nod: 8}, right: {at: [15.0, 0.4, 27.6], elbow: [1, -0.4, -0.4], hand: 'fist'}}), 'out'],
+      [0.3, {hips: {drop: 0.6}, torso: {bend: -7}, head: {nod: -9}, right: {at: [13.2, 2.4, 34], elbow: [1, 0, -0.5], hand: 'tight'}, left: FRETS, feet: {at: [2.4, 0], turn: 18}, visor: 0.5}, 'out'], [0.39, {hips: {drop: 1.6}, torso: {bend: 0}, head: {nod: 4}, right: {at: [10.2, 8.2, 30.0], elbow: [1, -0.1, 0.4], hand: 'fist'}, left: FRETS, feet: {at: [2.9, 0], turn: 22}, visor: 0.4}, 'soft'],
+      [0.455, also(POWER, {hips: {drop: 4.6, bend: 10}, right: STRUM}), 'in'], [0.51, POWER, 'out'], [0.54, POWER], [0.72, SNAP, 'swing'], [4, SNAP]],
     jumps: [[0.12, 0.33, 6.5, {crouch: 0, land: 0.8, tuck: 0.35}]],
     add: t => { if (t < 0.7) return {}; const k = sstep(0.95, 1.2, t), nod = beat(((t - 0.7) % B) / B) * k; return {nb: 0.12 * nod, ru: 0.8 * nod, drop: 0.3 * nod, cb: 0.03 * nod, glow: 0.3 * nod - 0.25 * k}; }});
 
-  LFCine.add({id: 'punk', name: 'The Punk', short: 'Punk', rarity: 'epic', unlock: {via: ['case']}, desc: 'Air guitar, hard cuts, a power stance.',
+  LFCine.add({id: 'punk', name: 'The Punk', short: 'Punk', rarity: 'epic', unlock: {via: ['case']}, desc: 'A guitar, hard cuts, a power stance.',
     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 2 4.5 13.6h6.6L10 22l9.5-12.4h-6.8z"/></svg>',
     room: {wall: 62, paint: 'graffiti'}, layers: {stage: {room: true}, burst: {paint: 'burst', ink: true, par: 0.1, focus: [0.5, 0.42]}},
     len: 4.55, wait: 1, orbit: 0.07, word: 'ROCKS',
-    props: [{kind: 'guitar', a: 'handL', b: 'pelvis', off: [-1.5, -6, 5], from: 0, to: 2.84}],
+    props: [{kind: 'guitar', on: 'chest', seat: AXE}],
     tracks: {
       act: [[0, 'punkRiff'], [2.0, 'punkMill', {blend: 0.08}], [2.8, 'punkLand', {blend: 0.06}]],
       cam: [
-        [0, {at: 'feet', off: [0, 0, 10], h: 44, az: 1.25, el: -0.04, roll: 0.34, fov: 48, cy: 0.56, free: true}],
-        [0.4, {at: 'chest', off: [0, 0, 0], h: 66, az: 0.55, el: -0.16, roll: 0.24, fov: 46, cy: 0.5}, 'fly'],
+        [0, {at: 'pelvis', off: [0, -4, 2], h: 40, az: 1.25, el: -0.04, roll: 0.34, fov: 48, cy: 0.52, free: true}],
+        [0.4, {at: 'chest', off: [0, 0, 0], h: 60, az: 0.55, el: -0.16, roll: 0.24, fov: 46, cy: 0.5}, 'fly'],
         [0.8, {at: 'chest', off: [0, 0, 4], h: 112, az: -0.3, el: -0.1, roll: -0.05, fov: 46, cy: 0.5}, 'fly'],
-        [0.8, {at: 'head', h: 38, az: -1.3, el: 0.12, roll: -0.32, fov: 42, cy: 0.46, free: true}, 'cut'],
+        [0.8, {at: 'chest', off: [-3, -5, 0], h: 40, az: -1.2, el: 0.14, roll: -0.32, fov: 42, cy: 0.52, free: true}, 'cut'],
         [1.2, {at: 'chest', off: [0, 0, 4], h: 58, az: -0.45, el: 0.2, roll: -0.12, fov: 42, cy: 0.48}, 'fly'],
         [1.6, {at: 'chest', off: [0, 0, 2], h: 108, az: 0.55, el: 0.34, roll: 0.22, fov: 46, cy: 0.5}, 'fly'],
-        [1.6, {at: 'handL', off: [0, 0, 2], h: 40, az: 1.35, el: 0.1, roll: 0.3, fov: 44, cy: 0.5, free: true}, 'cut'],
+        [1.6, {at: 'chest', off: [1, -5, -1], h: 42, az: 1.12, el: 0.16, roll: 0.3, fov: 44, cy: 0.52, free: true}, 'cut'],
         [2.0, {at: 'chest', off: [0, 0, 3], h: 64, az: 0.6, el: -0.2, roll: 0.2, fov: 46, cy: 0.5}, 'fly'],
         [2.45, {at: 'chest', off: [0, 0, 4], h: 96, az: -0.25, el: -0.24, roll: -0.2, fov: 46, cy: 0.5}, 'fly'],
         [2.95, {at: 'chest', off: [0, 0, 4], h: 134, az: -0.75, el: -0.1, roll: -0.3, fov: 46, cy: 0.5}, 'fly'],
@@ -377,18 +391,50 @@
     ]});
 
   // ================================================================ The Highlight
-  // Runs at the camera, plants both feet and goes over backward, slowed right down at the top; lands it and dabs (the freeze); then both palms up:
-  // too easy
-  const RUN = {T: 0.2, s: 8.4, n: 4, lift: 2.8, swagger: 1, drop: 1.0}, RUN_END = gait(1e9, RUN).y, RUNT = RUN.T * RUN.n;
+  // Runs at the camera, hops onto both feet, sits into it with the arms swung back, and goes up and over backward; lands on its feet, its knees
+  // taking its weight, and dabs (the freeze); then both palms up: too easy.
+  // In the air nothing can push it, and the flip keeps to that: its weight goes along the arc of a thrown thing, and it turns as fast as its shape lets
+  // it. Long off the floor, slowly; tucked into a ball, over twice as fast; opened out again to land, slowly. So it is only posed (the keys of
+  // flipOver); how high it is and how far round are worked out from those (`over`), and a change to a pose changes the turn with it.
+  const RUN = {T: 0.18, s: 8.0, n: 4, lift: 2.8, swagger: 1, drop: 1.0}, RUN_END = gait(1e9, RUN).y, RUNT = RUN.T * RUN.n, HOP = 0.17, UP = 0.4, AIR = 0.82, DOWN = UP + AIR, PULL = 250;      // (HOP: the hop onto both feet; UP, DOWN: off the floor, and on it again; PULL: gravity, for a robot 50 tall)
+  const PARTS = (() => { const A = LFRig.AT; return [['head', LFRig.HEAD.c, 0.26, 50], ['chest', [1, 0.5, 25], 0.28, 16], ['pelvis', [1, -0.2, 18.5], 0.2, 12], ['handL', A.L.grip, 0.035, 3], ['handR', A.R.grip, 0.035, 3], ['shinL', A.L.knee, 0.05, 4], ['shinR', A.R.knee, 0.05, 4], ['footL', [8.8, 0.8, 2], 0.045, 6], ['footR', [-8.5, -0.3, 2], 0.045, 6]]; })();   // what weighs what (as LFRig.balance has it), and how hard each is to turn
+  const over = (() => {
+    const HZ = 120, MY = LFRig.MID[1], MZ = 22; let T = null, busy = false;      // (the rig tumbles a body about MID, 22 up; it is weighed 9 off the floor, where no foot holds it)
+    const work = () => {
+      busy = true; const n = Math.round(AIR * HZ), c = [], w = [0];
+      for (let i = 0; i <= n; i++) {
+        const Z = LFRig.solve(Object.assign({}, N.sample('flipOver', UP + AIR * i / n), {x: 0, y: 0, z: 9, yaw: 0, pitch: 0})), at = PARTS.map(([j, p, m, own]) => [LFRig.place(Z, j, p), m, own]);
+        let y = 0, z = 0, I = 0; for (const [p, m] of at) { y += p[1] * m; z += p[2] * m; } for (const [p, m, own] of at) I += m * ((p[1] - y) ** 2 + (p[2] - z) ** 2 + own);
+        c.push([y, z - 9, 1 / I]); if (i) w.push(w[i - 1] + (c[i - 1][2] + c[i][2]) / 2);
+      }
+      busy = false; return {n, c, w};
+    };
+    const f = t => {
+      if (busy || t <= UP) return {}; if (t >= DOWN) return {pitch: -2 * PI};
+      T = T || work(); const x = (t - UP) / AIR * T.n, i = Math.min(T.n - 1, Math.floor(x)), k = x - i, mix = (a, b) => a + (b - a) * k, s = t - UP, A = T.c[0], B = T.c[T.n];
+      const cy = mix(T.c[i][0], T.c[i + 1][0]), cz = mix(T.c[i][1], T.c[i + 1][1]), pitch = -2 * PI * mix(T.w[i], T.w[i + 1]) / T.w[T.n], v = (B[1] - A[1]) / AIR + PULL * AIR / 2;
+      const ty = A[0] + (B[0] - A[0]) * s / AIR, tz = A[1] + v * s - PULL * s * s / 2, dy = cy - MY, dz = cz - MZ;      // where its weight has to be, and where it is about the middle it tumbles round
+      return {pitch, y: ty - MY - (dy * C(pitch) - dz * S(pitch)), z: tz - MZ - (dy * S(pitch) + dz * C(pitch))};
+    };
+    f.ready = () => { if (!T && !busy && N.has('flipOver')) T = work(); return T; }; return f;
+  })();
   film('flipRun', {name: 'Highlight: the run', len: RUNT, base: ['stand', {both: {at: [11.4, 3.2, 21.2], elbow: [0.8, -1, -0.3], hand: 'fist'}, torso: {bend: 14}, head: {nod: -8}, feet: {at: [0.3, 0], turn: 2}, visor: 0.3}], follow: {head: 0.05},
-    add: t => { const w = gait(t, RUN), o = {}; for (const k of ['Ff', 'Fu', 'Fp', 'Gf', 'Gu', 'Gp', 'drop', 'sx', 'hs', 'ht', 'cs', 'ct', 'nt']) o[k] = w[k]; return Object.assign(o, {y: w.y - RUN_END, lf: -5 * w.lead, rf: 5 * w.lead, lu: 1.6 * Math.max(0, -w.lead), ru: 1.6 * Math.max(0, w.lead)}); }});
-  const LOAD = {hips: {drop: 2.6, bend: 10}, torso: {bend: 16}, head: {nod: -8}, both: {at: [11.6, -6, 17], elbow: [0.5, -1, 0], hand: 'fist'}, feet: {at: [1.0, 0], turn: 8}, visor: 0.4};
-  const UPGO = {torso: {bend: -8}, head: {nod: -10}, both: {at: [12.8, 4.4, 33.0], elbow: [0.9, -0.2, -0.6], palm: 'fwd', hand: 'open'}, feet: {at: [1.0, 0], turn: 8}, visor: 0.5}, BALL = {torso: {bend: 22}, head: {nod: 16}, both: {at: [12.6, 6.6, 20.4], elbow: [1, -0.2, 0], palm: 'in', hand: 'cup'}, feet: {at: [1.0, 0], turn: 8}, visor: 0.7};
+    add: t => { const w = gait(t, RUN), o = {}; for (const k of ['Ff', 'Fu', 'Fp', 'Gf', 'Gu', 'Gp', 'drop', 'sx', 'hs', 'ht', 'cs', 'ct', 'nt']) o[k] = w[k]; over.ready(); return Object.assign(o, {y: w.y - RUN_END + RUN.s / RUN.T * HOP, lf: -5 * w.lead, rf: 5 * w.lead, lu: 1.6 * Math.max(0, -w.lead), ru: 1.6 * Math.max(0, w.lead)}); }});      // (the flip is worked out in the run's first frame, under the logo)
+  const FEET = {at: [0.8, 3.4], turn: 6}, PLANT = {hips: {drop: 2.0, bend: 4, fwd: -2.4}, torso: {bend: 6}, head: {nod: -4}, both: {at: [12.6, -5.4, 18.4], elbow: [0.5, -1, 0], hand: 'fist'}, feet: FEET, visor: 0.4};      // both feet down ahead of it: what stops the run is what tips it back
+  const SIT = {hips: {drop: 5.8, bend: 17, fwd: -2.8}, torso: {bend: 25}, head: {nod: -18}, both: {at: [11.2, -8.4, 21.2], elbow: [0.5, -1, 0.3], hand: 'loose'}, feet: FEET, visor: 0.45}, DRIVE = {hips: {drop: 2.9, bend: 0, fwd: -0.6}, torso: {bend: 2}, head: {nod: -12}, both: {at: [11.4, 7.6, 22.0], elbow: [0.8, -0.6, -0.4], palm: 'in', hand: 'flat'}, feet: also(FEET, {heel: 14}), visor: 0.5};
+  const REACH = {hips: {drop: -1.0, bend: -8, fwd: 1.0}, torso: {bend: -13}, head: {nod: -14}, both: {at: [9.4, 5.0, 34.0], elbow: [0.8, 0.3, -0.6], palm: 'in', hand: 'flat'}, feet: also(FEET, {heel: 46}), visor: 0.55};
+  const LIFT = also(REACH, {hips: {drop: 0, bend: -4, fwd: 0.6}, torso: {bend: -10}, head: {nod: -10}, both: {at: [9.8, 7.4, 32.0]}, feet: {at: [1.0, 3.8, 2.2], heel: 44}});      // still long: the arms up, the toes only just gone
+  const BALL = {hips: {drop: 0, bend: 26}, torso: {bend: 31}, head: {nod: 2}, both: {at: [6.3, 11.2, 24.6], elbow: [1, -0.1, 0.1], palm: 'in', knuckles: [-0.3, 1, -0.2], hand: 'grip'}, feet: {at: [3.5, 8.7, 9.5], turn: 3, heel: 28}, visor: 0.7}, KNEES = also(BALL, {hips: {bend: 13}, torso: {bend: 12}, head: {nod: -4}, both: {at: [8.4, 11.1, 27.3], hand: 'open'}, feet: {at: [2.8, 7, 6.8], heel: 34}}), SPOT = also(BALL, {head: {nod: -12}, both: {at: [5, 10.5, 28], hand: 'open'}});      // knees coming up, to the chest, a glove on each shin; then the head goes back to find the floor, and the hands let go
+  const OPEN = {hips: {drop: 0, bend: 10}, torso: {bend: 18}, head: {nod: -4}, both: {at: [13.4, 9.0, 26.0], elbow: [0.9, -0.4, -0.4], palm: 'down', hand: 'open'}, feet: {at: [2.0, 1.4, 0.6], turn: 8, heel: 14}, visor: 0.6};
+  const TOUCH = {hips: {drop: 1.4, bend: 12, fwd: -1.2}, torso: {bend: 18}, head: {nod: -6}, both: {at: [13.6, 8.6, 27.0], elbow: [0.9, -0.5, -0.4], palm: 'down', hand: 'open'}, feet: {at: [2.0, 0], turn: 8}, visor: 0.5}, SOAK = also(TOUCH, {hips: {drop: 5.4, bend: 18, fwd: -2.0}, torso: {bend: 28}, head: {nod: -16}, both: {at: [14.0, 8.4, 24.6], elbow: [0.8, -0.7, -0.2]}});
   const DAB = {hips: {drop: 1.6, shift: 1.2, lean: 5, bend: 3}, torso: {bend: -3, lean: 13, turn: 2}, head: {nod: 25, turn: 16, tilt: 14}, left: {at: [4.4, 11.1, 29.4], elbow: [1, 0.5, 0.2], palm: 'down', knuckles: [-0.8, 0.2, 0.6], shrug: 14, reach: 16, hand: 'flat'}, right: {at: [16.0, 1.4, 32.6], elbow: [0.4, -0.6, -0.8], palm: 'fwd', knuckles: [0.8, 0, 0.6], hand: 'flat'}, feet: {at: [2.0, 0], turn: 8}, visor: 0.5};
   const SOWHAT = {hips: {drop: 0.8, shift: 1.2, lean: 6}, torso: {bend: -5, lean: -6, puff: 0.5}, head: {nod: -5, tilt: 11, turn: -6}, both: {at: [13.6, 5.4, 21.6], elbow: [0.9, -0.6, -0.5], palm: 'up', knuckles: [0.8, 0.5, 0.1], shrug: 8, hand: 'open'}, feet: {at: [2.0, 0], turn: 8}, visor: 0.45};
-  film('flipOver', {name: 'Highlight: over and dab', len: 6, hits: [1.02, 1.3], base: 'stand', follow: {head: 0.05, wrists: 0.05},
-    keys: [[0, N.sample('flipRun', RUNT)], [0.16, LOAD, 'io'], [0.2, LOAD], [0.34, UPGO, 'out'], [0.56, BALL, 'io'], [0.78, BALL], [1.0, also(LOAD, {hips: {drop: 0.6, bend: 0}, torso: {bend: 2}, head: {nod: 0}, both: {at: [14.4, 4.4, 23], elbow: [0.8, -0.6, -0.6], palm: 'down', hand: 'open'}, feet: {at: [2.0, 0], turn: 8}}), 'io'], [1.14, also(DAB, {hips: {drop: 2.0, shift: 0, lean: 0}, torso: {bend: -2, lean: 0}, head: {nod: 0, turn: 0, tilt: 0}, both: {at: [13.4, 5.4, 24.0], elbow: [0.8, -0.5, -0.8], palm: 'fwd', hand: 'open'}}), 'io'], [1.32, DAB, 'in'], [1.8, DAB, 'settle'], [2.1, SOWHAT, 'io'], [6, SOWHAT]],
-    jumps: [[0.22, 0.78, 14, {crouch: 0, land: 1.6, tuck: 0.3, flip: -1}]], layers: [alive(2.1)], add: t => ({lu: 0.5 * bump(t, 2.6, 0.5, 0.15), ru: 0.5 * bump(t, 2.6, 0.5, 0.15), lcu: 0.2 * bump(t, 2.6, 0.5, 0.15), rcu: 0.2 * bump(t, 2.6, 0.5, 0.15), nt: 0.12 * S((t - 2.2) * 1.3) * sstep(2.2, 3, t)})});
+  const PUSH = k => k * k, GIVE = k => 1 - (1 - k) ** 2;      // legs pushing off: faster and faster till the toes leave; legs taking a landing: from its full speed down to nothing
+  film('flipOver', {name: 'Highlight: over and dab', len: 6, hits: [DOWN, DOWN + 0.39], base: 'stand', follow: {head: 0.05, wrists: 0.05},
+    keys: [[0, Object.assign({}, N.sample('flipRun', RUNT), {y: 0})], [HOP, PLANT, 'io'], [UP - 0.12, SIT, GIVE], [UP - 0.05, DRIVE, PUSH], [UP, REACH, k => 0.7 * k + 0.3 * k * k], [UP + 0.09, LIFT, 'lin'], [UP + 0.2, KNEES, k => 0.35 * k + 0.65 * k * k], [UP + 0.3, BALL, GIVE], [UP + 0.42, BALL], [UP + 0.5, SPOT, 'soft'], [UP + 0.73, OPEN, 'soft'], [DOWN, TOUCH, 'lin'],
+      [DOWN + 0.13, SOAK, GIVE], [DOWN + 0.16, SOAK], [DOWN + 0.3, also(DAB, {hips: {drop: 2.0, shift: 0, lean: 0}, torso: {bend: 2, lean: 0}, head: {nod: 0, turn: 0, tilt: 0}, both: {at: [13.4, 5.4, 24.0], elbow: [0.8, -0.5, -0.8], palm: 'fwd', hand: 'open'}}), 'io'], [DOWN + 0.39, DAB, 'in'], [DOWN + 0.91, DAB, 'settle'], [DOWN + 1.21, SOWHAT, 'io'], [6, SOWHAT]],
+    jumps: [[0.02, HOP - 0.02, 1.4, {crouch: 0, land: 0, tuck: 0.2}], [UP, AIR, 1e-4, {crouch: 0, land: 0, tuck: 0, stretch: 0}]], layers: [alive(DOWN + 1.2)],      // (the second is only for its feet, which are off the floor: `over` does the rest)
+    add: t => { const x = t - DOWN - 1.78, k = bump(t, DOWN + 1.78, 0.5, 0.15), o = over(t); return Object.assign(o, {lu: 0.5 * k, ru: 0.5 * k, lcu: 0.2 * k, rcu: 0.2 * k, nt: 0.12 * S((x + 0.4) * 1.3) * sstep(-0.4, 0.4, x)}, t < HOP ? {y: RUN.s / RUN.T * (HOP - t)} : 0); }});
 
   LFCine.add({id: 'highlight', name: 'The Highlight', short: 'Highlight', rarity: 'rare', unlock: {via: ['case']}, desc: 'Runs. Flips. Dabs.',
     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7"/><path d="M19.8 2.8v4.4h-4.4"/><path d="M10.2 9v6l5-3z"/></svg>',
@@ -396,23 +442,24 @@
     len: 4.5, wait: 1, orbit: 0.07,
     tracks: {
       act: [[0, 'flipRun', {speed: 0.02}], [0.3, 'flipRun', {blend: 0}], [0.3 + RUNT, 'flipOver', {blend: 0}]],
-      time: [[1.5, 0.28, 0.12], [2.25, 1, 0.12]],
+      time: [[1.68, 0.42, 0.14], [2.3, 1, 0.14]],      // (slow while it is a ball upside down: the push off and the landing are at their own speed)
       cam: [
         [0, {at: [0, 0, 20], h: 48, az: -0.75, el: 0.0, roll: -0.24, fov: 50, cy: 0.54, free: true}],
         [0.55, {at: [0, 0, 20], h: 62, az: -0.2, el: -0.03, roll: -0.12, fov: 50, cy: 0.54, free: true}, 'fly'],
-        [1.1, {at: [0, 0, 22], h: 84, az: 0.5, el: -0.05, roll: 0.08, fov: 48, cy: 0.54}, 'fly'],
-        [1.5, {at: 'pelvis', off: [0, 0, 3], h: 120, az: 1.5, el: -0.02, roll: 0.16, fov: 46, cy: 0.5}, 'fly'],
-        [1.95, {at: 'pelvis', off: [0, 0, 3], h: 112, az: 3.1, el: 0.08, roll: 0.06, fov: 46, cy: 0.5}, 'fly'],
-        [2.4, {at: [0, 0, 28], h: 116, az: 4.75, el: 0.12, roll: -0.14, fov: 46, cy: 0.5}, 'fly'],
-        [2.75, {at: 'chest', off: [0, 0, 5], h: 124, az: 5.75, el: 0.0, roll: -0.16, fov: 44, cy: 0.5}, 'fly'],
+        [1.1, {at: [0, 0, 21], h: 82, az: 0.72, el: -0.05, roll: 0.08, fov: 48, cy: 0.54}, 'fly'],
+        [1.42, {at: [0, 0, 31], h: 116, az: 1.36, el: -0.06, roll: 0.12, fov: 46, cy: 0.5}, 'fly'],
+        [1.72, {at: [0, 1, 39], h: 122, az: 1.95, el: -0.06, roll: 0.1, fov: 46, cy: 0.5}, 'fly'],
+        [2.02, {at: [0, 0, 41], h: 100, az: 2.8, el: -0.04, roll: 0.06, fov: 46, cy: 0.5}, 'fly'],
+        [2.44, {at: [0, 0, 32], h: 118, az: 4.6, el: 0.06, roll: -0.14, fov: 46, cy: 0.5}, 'fly'],
+        [2.75, {at: [0, 0, 26], h: 118, az: 5.75, el: 0.0, roll: -0.16, fov: 44, cy: 0.5}, 'fly'],
         [3.02, {at: 'chest', off: [0, 0, 5], h: 80, az: 6.223, el: -0.14, roll: 0.06, fov: 38, cy: 0.5, cx: 0.48}, 'fly'],
         [4.32, {}, 'stay'],
         [5.47, {at: 'chest', off: [0, 0, 5], h: 86, az: 6.42, el: -0.09, fov: 36, cy: 0.46, cx: 0.53}, 'glide']
       ],
       light: [[0, {key: 'gold', glow: 0}], [1.5, {glow: 0.3}, 'io', 0.4]],
-      shake: [[2.68, 7, 0.4]],
-      sfx: [[0.21, 'st-highlight'], [1.33, 'jump'], [1.9, 'flip'], [2.66, 'land'], [2.93, 'swish1'], [5.0, 'rustle']],   // (its music goes dull while the flip is in slow motion)
-      fx: [[1.33, 'dust', {at: 'feet', n: 12}], [1.33, 'ring', {at: 'root', r1: 40, col: '#ffffff88'}], [2.68, 'dust', {at: 'feet', n: 18}], [2.68, 'ring', {at: 'root', r1: 60}]]
+      shake: [[2.61, 7, 0.4]],
+      sfx: [[0.21, 'st-highlight'], [1.4, 'jump'], [1.86, 'flip'], [2.59, 'land'], [2.93, 'swish1'], [5.0, 'rustle']],   // (its music goes dull while the flip is in slow motion)
+      fx: [[1.19, 'dust', {at: 'feet', n: 8}], [1.42, 'dust', {at: 'feet', n: 14}], [1.42, 'ring', {at: 'root', r1: 40, col: '#ffffff88'}], [2.61, 'dust', {at: 'feet', n: 18}], [2.61, 'ring', {at: 'root', r1: 60}]]
     },
     beats: [
       ['intro', 0, {}],

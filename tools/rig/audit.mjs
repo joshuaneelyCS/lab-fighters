@@ -3,7 +3,7 @@
 //   node tools/rig/audit.mjs flex dance      just those; --pose "{both: 'flex'}" checks a pose and says where its hands get to
 import path from 'path'; import { fileURLToPath } from 'url'; import fs from 'fs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..'); globalThis.window = globalThis;
-for (const f of ['rig', 'anim', 'dances', 'moves', 'cine-wins']) if (fs.existsSync(`${ROOT}/js/${f}.js`)) try { await import(`${ROOT}/js/${f}.js`); } catch (e) { console.log(`js/${f}.js: ${e.message}`); if (f !== 'cine-wins' && f !== 'dances') process.exit(1); }
+for (const f of ['rig', 'anim', 'dances', 'moves', 'cine-props', 'cine-wins']) if (fs.existsSync(`${ROOT}/js/${f}.js`)) try { await import(`${ROOT}/js/${f}.js`); } catch (e) { console.log(`js/${f}.js: ${e.message}`); if (f !== 'cine-wins' && f !== 'dances') process.exit(1); }
 const argv = process.argv.slice(2), i = argv.indexOf('--pose'), r = v => '[' + v.map(x => +x.toFixed(1)).join(', ') + ']';
 if (i >= 0) {
   for (const e of argv.slice(i + 1)) {

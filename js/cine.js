@@ -39,7 +39,9 @@
 //                                              one of SOUNDS below. The moment it is about (its hit) lands on t, so it may start a little before
 //   beats    components: [name, t, options], each laid out into the tracks (COMP below: 'intro', 'impact', 'finale', 'whoosh',
 //            'steps', 'boom', 'spray'), so a cinematic says "an impact here" rather than every key that makes one
-//   props    [{kind, at, from, to, off, size}]  things in the robot's hands (a flask), drawn on it while from <= t < to
+//   props    [{kind, on, seat, from, to, toss, slosh}]  the real things in the robot's hands (js/cine-props.js: 'guitar', 'flask'), there while from <= t < to. on: the
+//                                             joint each is fixed to; seat: where on it, in its rest pose (LFProps.seat's); toss: {to, dur, g, spin}: thrown from there at `to`
+//                                             (a place, seconds, how hard it falls, turns a second); slosh: t => how far the flask's liquid leans. {kind: 'bomb', at, off, size, rot}: a painted one
 //
 //   LFCine.add(def), get(id), list(), has(id), remove(id)   the registry
 //   LFCine.play(o)                                  plays one: o {id, who: {name, skin, tint, card}, preview, onDone(why)};
@@ -390,26 +392,6 @@ window.LFCine = (() => {
     g.fillStyle = '#ff3cc8'; g.beginPath(); g.arc(48, 54, 32, -0.4, 0.4); g.lineTo(48, 54); g.fill();
     g.fillStyle = '#ffffff55'; g.beginPath(); g.ellipse(36, 42, 10, 6, -0.6, 0, 6.29); g.fill();
     g.fillStyle = '#3a3440'; g.fillRect(40, 16, 16, 10); g.strokeStyle = '#c8a46a'; g.lineWidth = 3; g.beginPath(); g.moveTo(48, 16); g.quadraticCurveTo(54, 4, 64, 8); g.stroke(); return c; }; })();
-  const FLASKPIC = (() => { let c = null; return () => { if (c) return c; c = document.createElement('canvas'); c.width = 64; c.height = 96; const g = c.getContext('2d');
-    const body = () => { g.beginPath(); g.moveTo(24, 6); g.lineTo(40, 6); g.lineTo(40, 34); g.lineTo(58, 82); g.quadraticCurveTo(60, 90, 50, 90); g.lineTo(14, 90); g.quadraticCurveTo(4, 90, 6, 82); g.lineTo(24, 34); g.closePath(); };
-    g.save(); body(); g.clip(); g.fillStyle = '#dff8ff40'; g.fillRect(0, 0, 64, 96); const lq = g.createLinearGradient(0, 50, 0, 90); lq.addColorStop(0, '#9dff5a'); lq.addColorStop(1, '#2fcf5f'); g.fillStyle = lq; g.fillRect(0, 52, 64, 44);
-    g.fillStyle = '#ffffffaa'; for (const [x, y, r] of [[22, 70, 4], [36, 62, 3], [42, 78, 5], [28, 82, 2.5]]) { g.beginPath(); g.arc(x, y, r, 0, 6.29); g.fill(); } g.restore();
-    body(); g.lineWidth = 4; g.strokeStyle = '#0c0614'; g.stroke(); g.fillStyle = '#0c0614'; g.fillRect(20, 2, 24, 7); g.fillStyle = '#ffffff99'; g.fillRect(28, 12, 4, 20); return c; }; })();
-
-  // the punk's guitar (there is no guitar model: a painted one held between its hands, like the flask)
-  const GUITARPIC = (() => { let c = null; return () => { if (c) return c; c = document.createElement('canvas'); c.width = 256; c.height = 110; const g = c.getContext('2d');
-    g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#0c0614';
-    g.fillStyle = '#3a2418'; g.beginPath(); g.rect(14, 47, 160, 13); g.fill(); g.stroke();                 // the neck
-    g.fillStyle = '#d8d0c0'; for (let x = 30; x < 170; x += 14 + (170 - x) * 0.05) g.fillRect(x, 48, 2, 11);   // frets
-    g.fillStyle = '#ff2fae'; g.beginPath(); g.moveTo(2, 36); g.lineTo(26, 44); g.lineTo(26, 63); g.lineTo(4, 74); g.lineTo(12, 54); g.closePath(); g.fill(); g.stroke();   // the headstock
-    const body = () => { g.beginPath(); g.moveTo(150, 30); g.quadraticCurveTo(176, 22, 196, 34); g.lineTo(250, 6); g.quadraticCurveTo(236, 44, 252, 56); g.quadraticCurveTo(238, 70, 250, 104);
-      g.lineTo(198, 78); g.quadraticCurveTo(176, 92, 150, 80); g.quadraticCurveTo(158, 55, 150, 30); g.closePath(); };
-    body(); const gr = g.createLinearGradient(150, 0, 256, 110); gr.addColorStop(0, '#ff3cc8'); gr.addColorStop(1, '#a21bff'); g.fillStyle = gr; g.fill(); g.lineWidth = 6; g.stroke();
-    g.fillStyle = '#7dff3a'; g.beginPath(); g.moveTo(208, 44); g.lineTo(226, 34); g.lineTo(218, 52); g.lineTo(232, 50); g.lineTo(204, 74); g.lineTo(212, 56); g.lineTo(198, 58); g.closePath(); g.fill(); g.lineWidth = 3; g.stroke();   // a bolt
-    g.fillStyle = '#0c0614'; g.fillRect(170, 44, 10, 20); g.fillRect(188, 46, 6, 16);                    // pickups, the bridge
-    g.strokeStyle = '#f0ecff'; g.lineWidth = 1; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(20, 50 + i * 2.6); g.lineTo(192, 50 + i * 2.6); g.stroke(); }
-    g.fillStyle = '#ffffff55'; g.beginPath(); g.ellipse(170, 40, 12, 4, -0.3, 0, 6.29); g.fill(); return c; }; })();
-
   function particles() {
     const L = [], streams = []; let count = 0;
     const push = p => { if (L.length > 520) L.splice(0, 30); L.push(Object.assign({n: count++, t: 0, life: 1, size: 3, size1: null, vx: 0, vy: 0, vz: 0, g: 0, drag: 0, rot: 0, vr: 0, a: 1}, p)); };
@@ -452,7 +434,6 @@ window.LFCine = (() => {
           case 'streak': { const l = (p.len || 40) * sc; Q.quad(x - C(p.ang) * l * 0.44, y - S(p.ang) * l * 0.44, l * 0.56, p.w * sc * 0.6, p.ang, d, 'streak', [c[0], c[1], c[2], c[3] * 0.5], 1); break; }
           case 'drip': { const l = (p.y - p.y0) * Hh; Q.quad(x, p.y0 * Hh + l / 2, sz / 2, l / 2, 0, d, 'box', c); Q.quad(x, y, sz * 0.8, sz * 0.8, 0, d, 'disc', c); break; }
           case 'bomb': put('bomb', sz, sz * 1.05, p.rot, 0, [1, 1, 1, a]); if (S(p.t * 40) > 0) Q.quad(x + C(p.rot) * sz * 0.33 + S(p.rot) * sz * 0.95, y - C(p.rot) * sz * 0.95 + S(p.rot) * sz * 0.33, sz * 0.6, sz * 0.6, 0, d, 'glow', [1, 0.82, 0.25, a], 1); break;
-          case 'flask': put('flask', sz * 0.66, sz, p.rot, 0, [1, 1, 1, a]); break;
         }
       }
     }
@@ -545,11 +526,6 @@ window.LFCine = (() => {
       const a = o.from || [-90, 120, 30], b = o.to || [110, 90, 0], T = o.dur || 1.6;
       P.push({k: 'bomb', x: a[0], y: a[1], z: a[2], vx: (b[0] - a[0]) / T, vy: (b[1] - a[1]) / T, vz: 20, g: 160, life: T, size: o.size || 7, r0: 6, bounce: 0.78, vr: 4, layer: 'back', hold: 0.9, onBounce: () => ctx.sfx('boing', {v: 0.7})});
     },
-    // the flask thrown over its shoulder: spinning off from the hand to o.to
-    toss(P, o, ctx) {
-      const a = ctx.at(o.at || 'handR'), b = o.to || [10, 85, 0], T = o.dur || 0.5, g = 260;
-      P.push({k: 'flask', x: a[0], y: a[1], z: a[2] + 3, vx: (b[0] - a[0]) / T, vy: (b[1] - a[1]) / T, vz: (b[2] - a[2]) / T + g * T / 2, g, life: T, size: o.size || 5, vr: 14, layer: 'auto', floor: false, hold: 0.95});
-    }
   };
 
   // ================================================================ sound
@@ -757,12 +733,13 @@ window.LFCine = (() => {
       const cam = lens(ck, J, W, Hh, sh), L = lightAt(B, t, pal), pr = projector(cam, W, Hh);
       const fl = Math.min(1, B.T.flash.reduce((s, [t0, amt, dec]) => t >= t0 ? s + amt * Math.exp(-(t - t0) / (dec || 0.15)) : s, 0));
       const inRoom = !!(d.layers[curBg] || {}).room && !!room, pool = L.floor || [0, 0, 0, 0], sNow = B.story(t), show = bgHow === 'fade' ? clamp((t - bgAt) / MELT) : 1;   // (show: how far the room has come up through the burst)
-      st.draw({views: [{rect: [cam.cx - 0.5, cam.cy - 0.5, 1, 1], cam,
+      const mine = carried(pose), light = {rim: L.rim, key: L.key, keyDir: L.keyDir || undefined, lit: L.lit, flash: Math.min(0.7, fl * 0.55)};
+      st.draw({views: [{rect: [cam.cx - 0.5, cam.cy - 0.5, 1, 1], cam, solid: mine.length ? v => things.solid(v, mine, light) : null, glass: mine.length ? v => things.glass(v, mine, light) : null,
         under: inRoom ? v => room.under(v, {show, at: [J.root[0], J.root[1]], key: [0, 1, 2].map(i => 0.75 + pool[i] * pool[3] * 1.5), back: L.rim.map(v => 0.35 + v * 0.9), tube: L.rim.map(v => 0.1 + v * 0.8), amb: [0.035, 0.037, 0.04], dim: clamp(L.dim),
           lights: PT.lights().slice(0, 2).concat(L.room[0] + L.room[1] + L.room[2] > 0 ? [{p: [J.root[0], Math.min(70, room.wall - 10), 92], r: 120, col: L.room}] : [],
             room.wall < 120 ? [{p: [J.root[0], room.wall - 44, 26], r: 120, col: L.rim.map(v => 0.35 + v * 2.3)}] : []), rings: PT.rings()}) : null,
         over: v => { air.begin(W, Hh, cam); props(pr, J, sNow); if (!still) { if (inRoom) motes(cam, pr, W, Hh, J, L.rim.map(v => v * show), dt, sNow); PT.draw(air, pr, W, Hh); } air.draw(); },
-        figs: [{pose, tint: who.tint || null, suit: A.suit(who.skin), rim: L.rim, key: L.key, keyDir: L.keyDir || undefined, lit: L.lit, flash: Math.min(0.7, fl * 0.55), shadow: inRoom}].map(f => (f.pose = Object.assign({}, f.pose, {glow: (f.pose.glow || 0.1) + L.glow}), f))}]});
+        figs: [{pose, tint: who.tint || null, suit: A.suit(who.skin), ...light, shadow: inRoom}].map(f => (f.pose = Object.assign({}, f.pose, {glow: (f.pose.glow || 0.1) + L.glow}), f))}]});
       // the flat layers follow the camera: the backdrop slides as it turns, rises as it lifts, grows as it closes in, tilts as it rolls
       const sw = el.clientWidth, shh = el.clientHeight;
       for (const [id, cv] of Object.entries(bgs)) {
@@ -793,19 +770,22 @@ window.LFCine = (() => {
       }
       motePr = pr; moteCam = {f, d: Math.hypot(...sub(cam.at, cam.eye))};
     }
-    // the things in the robot's hands
+    // the things in the robot's hands: the real ones (js/cine-props.js), each on the joint that holds it, or on its way through the air; and a painted bomb
+    const REAL = (d.props || []).filter(p => p.seat); let things = null;
+    const tossed = p => { const m = p._m || (p._m = held(p, LFRig.solve(poseAt(B, p.to)))), q = p.toss, u = (t - p.to) / q.dur, c0 = LFProps.to(m, [0, 0, 0]), a = u * q.dur * (q.spin || 2) * PI * 2, c = C(a), s = S(a), at = c0.map((v, i) => v + (q.to[i] - v) * u); at[2] += (q.g || 160) * q.dur * q.dur / 2 * u * (1 - u);
+      return LFProps.mul([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, at[0], at[1], at[2], 1], LFProps.mul([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -c0[0], -c0[1], -c0[2], 1], m)); };      // (end over end, away from you)
+    const held = (p, R1) => { const q = R1.p, k = 1 + clamp(q.squash, -0.3, 0.3), w = 1 / Math.sqrt(k), m = LFProps.mul(LFRig.matrix(R1, p.on), LFProps.seat(p.seat)); return q.squash ? LFProps.mul([w, 0, 0, 0, 0, w, 0, 0, 0, 0, k, 0, q.x * (1 - w), q.y * (1 - w), q.z * (1 - k), 1], m) : m; };
+    function carried(pose) {
+      if (!things) return []; const now = REAL.filter(p => t >= (p.from || 0) && t < (p.to == null ? 1e9 : p.to + (p.toss ? p.toss.dur : 0))); if (!now.length) return [];
+      const R1 = LFRig.solve(pose), H = R1.hand, mid = (a, b) => a.map((v, i) => (v + b[i]) / 2), shade = [[...LFRig.place(R1, 'head', LFRig.HEAD.c), LFRig.HEAD.r], [...H.R.at, 2.7], [...mid(H.R.wrist, H.R.elbow), 2.2], [...H.R.elbow, 2.2], [...H.L.at, 2.7]];
+      return now.map(p => ({kind: p.kind, m: p.to != null && t >= p.to ? tossed(p) : held(p, R1), shade, slosh: p.slosh ? p.slosh(t) : null}));
+    }
     function props(pr, J, sNow) {
       for (const p of d.props || []) {
-        if (t < (p.from || 0) || t >= (p.to == null ? 1e9 : p.to)) continue;
-        if (p.kind === 'guitar') {     // held between two parts: its body at b (the strumming hand), its neck through a
-          const qa = pr(anchor(p.a || 'handL', J)), qb = pr(vadd(anchor(p.b || 'handR', J), p.off || [0, 0, 0])); if (!qa || !qb) continue;
-          const dx = qa[0] - qb[0], dy = qa[1] - qb[1], k = Math.max(0.2, Math.hypot(dx, dy) / 150), r = Math.atan2(dy, dx) + PI, ky = k * (p.thick || 1);   // (its picture's 200, 55 at b)
-          air.quad(qb[0] - 72 * k * C(r), qb[1] - 72 * k * S(r), 128 * k, 55 * ky, r, Math.min(qa[2], qb[2]) - 2, 'guitar', [1, 1, 1, 1]);
-          continue;
-        }
+        if (p.seat || t < (p.from || 0) || t >= (p.to == null ? 1e9 : p.to)) continue;
         const q = pr(vadd(anchor(p.at || 'handR', J), p.off || [0, -1.5, 4])); if (!q) continue;
         const sz = (p.size || 5) * q[3], r = (p.rot || 0) + (p.wob || 0) * S(sNow * (p.hz || 20));
-        if (p.kind === 'bomb') air.quad(q[0], q[1], sz, sz, r, q[2] - 1, 'bomb', [1, 1, 1, 1]); else air.quad(q[0], q[1], sz * 0.665, sz, r, q[2] - 1, 'flask', [1, 1, 1, 1]);
+        air.quad(q[0], q[1], sz, sz, r, q[2] - 1, 'bomb', [1, 1, 1, 1]);
       }
     }
     function tick(now) {
@@ -827,8 +807,9 @@ window.LFCine = (() => {
     const up0 = performance.now(); heard.then(() => { if (on && performance.now() - up0 < 450) cue('card'); });   // (the logo hits the screen: heard, if it's in time)
     requestAnimationFrame(() => {
       if (!on) return;
-      const t0 = performance.now(), pic = window.LFRoom ? LFRoom.load().catch(() => null) : Promise.resolve(null); let stone = null; pic.then(p => { stone = p; });
-      Promise.race([pic, new Promise(r => setTimeout(r, 1500))]).then(() => {
+      const t0 = performance.now(), pic = window.LFRoom ? LFRoom.load().catch(() => null) : Promise.resolve(null); let stone = null, gear = null; pic.then(p => { stone = p; });
+      const kit = REAL.length && window.LFProps ? LFProps.load(REAL.map(p => p.kind)).then(g => { gear = g; }, e => console.warn(e)) : null;
+      Promise.race([Promise.all([pic, kit]), new Promise(r => setTimeout(r, 2000))]).then(() => {
         if (!on) return;
         try { paintAll(); } catch (e) { console.warn(e); }
         st = A.stage($('.cn-3d'));
@@ -836,7 +817,8 @@ window.LFCine = (() => {
         st.ready.then(ok => {
           if (!ok || !window.LFRoom) { finish('nogl'); return; }
           try {
-            air = LFRoom.sprites(st.gl, {bomb: BOMBPIC, flask: FLASKPIC, guitar: GUITARPIC});
+            air = LFRoom.sprites(st.gl, {bomb: BOMBPIC});
+            if (gear) try { things = LFProps.make(st.gl, gear, st.env); } catch (e) { console.warn(e); }      // (without them it plays the air)
             if (stone) room = LFRoom.make(st.gl, stone, {wall: (d.room || {}).wall, paint: wallCv});
           } catch (e) { console.warn(e); if (!air) { finish('nogl'); return; } }
           const wait = Math.max(0, (o.fast ? 0 : 520) - (performance.now() - t0));   // the card stays at least this long
@@ -867,7 +849,7 @@ window.LFCine = (() => {
     let shutD = false;
     function shut() {                  // the film's pictures let go; the dark behind them stays
       if (shutD) return; shutD = true;
-      on = false; cancelAnimationFrame(raf); raf = 0; audioOff(); try { if (room) room.free(); if (air) air.free(); } catch (e) {} room = air = null; if (wallCv) wallCv.width = wallCv.height = 1; wallCv = null; if (st) st.destroy(); st = null;
+      on = false; cancelAnimationFrame(raf); raf = 0; audioOff(); try { if (room) room.free(); if (air) air.free(); if (things) things.free(); } catch (e) {} room = air = things = null; if (wallCv) wallCv.width = wallCv.height = 1; wallCv = null; if (st) st.destroy(); st = null;
       U.drop(el); stageEl.remove();
     }
     let gone = false;

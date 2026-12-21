@@ -1,6 +1,6 @@
 // Headless checks for the victory cinematics (js/cine.js, the engine; js/cine-wins.js, the eight that come with the game):
 // the registry and adding one from outside, the camera keeping the winner in the picture on three phone sizes (never inside
-// it, never under the floor), feet that stay planted as it struts, the clock (the freeze holds the robot still), the hold and
+// it, never under the floor), the Punk's hand in front of its guitar's strings and never in it, the flask in the fist, a backflip that keeps to gravity, feet that stay planted as it struts, the clock (the freeze holds the robot still), the hold and
 // the way on (tap: to the end; SKIP; NEXT), the sounds in order, the cosmetics (worn, saved, locked), the profile's Victory row
 // and its WIN preview, and the match: a ranked knockout plays the winner's film, then the results; not after a draw, a match
 // you left, or where the robot can't be drawn.
@@ -104,6 +104,49 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill', 'superhero', 'smooth', 'overl
   }));
   check('every film\'s camera swoops: it never stands still before the picture is taken, turns at least 150 degrees round the robot, and goes from close in to far out, on a tilt', fly.length === 8 && fly.every(f => f.still < 0.05 && f.turned >= 150 && f.far > f.near * 2.2 && f.far >= 120 && f.tilt > 0.12), fly);
   check('after the picture the same shot carries on to the end: no cut, no jump from one frame to the next (camera or robot), and hardly round from where it was taken', fly.every(f => !f.cutAfter && f.hop < 2.5 && f.slide < 30 && f.on <= 20), fly.map(f => [f.id, f.cutAfter, f.hop, f.slide, f.on]));
+
+  // ---------- 2c. the real things in its hands (js/cine-props.js) ----------
+  // The Punk's guitar: every point of the strumming glove and arm, the whole film through, against the guitar's own outline (the owner, 2026-12-21: "make sure his
+  // hand is strumming in front of the guitar"). In the guitar's own place its strings are at y -0.056 and face -y, z is along the neck, 1 is `size` units.
+  const strum = await E(async () => {
+    const me = await LFAvatar.mesh(), n = me.verts, q = me.off, M = LUMENBOT.meta, V = new Int16Array(me.buf, q.pos, n * 3), BO = new Uint8Array(me.buf, q.bone, n * 4), W = new Uint8Array(me.buf, q.w, n * 4), IX = LFRig.IX;
+    const set = re => new Set(Object.keys(IX).filter(k => re.test(k)).map(k => IX[k])), arm = set(/^(upper|fore|cuff|hand|fing|ftip|index|itip|thumb).*R$/), glove = set(/^(hand|fing|ftip|index|itip|thumb).*R$/), pts = [];
+    for (let i = 0; i < n; i++) { const b = [0, 1, 2, 3].map(j => BO[i * 4 + j]), w = [0, 1, 2, 3].map(j => W[i * 4 + j] / 255); let a = 0, g = 0; b.forEach((x, j) => { if (arm.has(x)) a += w[j]; if (glove.has(x)) g += w[j]; }); if (a > 0.6) pts.push({p: [0, 1, 2].map(k => V[i * 3 + k] / 32767 * M.q.h[k] + M.q.c[k]), b, w, g: g > 0.6}); }
+    const G = (await LFProps.load(['guitar'])).guitar, dv = new DataView(G.v.buffer, G.v.byteOffset), N = 96, band = Array.from({length: N}, () => [9, -9]), zi = z => Math.floor((z + 1) / 2 * N);      // its outline: from where to where across, all the way along it
+    for (let i = 0; i < G.v.length / 14; i++) { const x = dv.getInt16(i * 14, true) / 32767, k = band[zi(dv.getInt16(i * 14 + 4, true) / 32767)]; if (k) { k[0] = Math.min(k[0], x); k[1] = Math.max(k[1], x); } }
+    const d = LFCine.get('punk'), g = d.props.find(p => p.kind === 'guitar'), SZ = g.seat.size, front = z => z > 0.02 ? -0.045 : -0.035, over = l => l[2] > -0.95 && l[2] < 0.95 ? Math.min(l[0] - band[zi(l[2])][0], band[zi(l[2])][1] - l[0]) : -1;
+    const o = {on: g.on, size: SZ, frames: 0, deep: 0, hidden: 0, strokes: 0, near: 9, far: 0, neck: 0}; let side = 0;
+    for (let t = 0.05; t < d.len + d.wait; t += 1 / 30) {
+      const s = LFCine.sample('punk', t), Z = LFRig.solve(s.pose), pal = LFRig.palette(Z), m = LFProps.mul(LFRig.matrix(Z, g.on), LFProps.seat(g.seat)), u = m[0] ** 2 + m[1] ** 2 + m[2] ** 2;
+      const I = p => { const r = [p[0] - m[12], p[1] - m[13], p[2] - m[14]]; return [0, 4, 8].map(c => (r[0] * m[c] + r[1] * m[c + 1] + r[2] * m[c + 2]) / u); }, eye = I(s.cam.eye); let hid = 0, all = 0;
+      for (const v of pts) {
+        const l = I(LFRig.skin(pal, v.p, v.b, v.w)), e = over(l); if (e > 0 && l[1] > front(l[2]) && l[1] < 0.35) o.deep = Math.max(o.deep, Math.min(e, l[1] - front(l[2])) * SZ);
+        if (v.g) { all++; const f = (front(l[2]) - eye[1]) / (l[1] - eye[1]); if (f > 0 && f < 0.995 && over([0, 1, 2].map(i => eye[i] + (l[i] - eye[i]) * f)) > 0) hid++; }      // the guitar between it and the lens
+      }
+      o.hidden = Math.max(o.hidden, hid / all); o.frames++; o.neck = Math.max(o.neck, Math.abs(Z.hand.L.off));
+      if (s.story < 1.95) { const h = I(Z.hand.R.at), out = (-0.056 - h[1]) * SZ, x = Math.sign(h[0] + 0.03); o.near = Math.min(o.near, out); o.far = Math.max(o.far, out); if (side && x !== side) o.strokes++; side = x; }
+    }
+    return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(2) : v]));
+  });
+  check('the Punk strums in front of its guitar: no point of the glove or arm in the wood, nothing of the glove ever behind it from where the camera is, the other hand on the neck', strum.on === 'chest' && strum.frames > 150 && strum.deep < 0.35 && strum.hidden < 0.02 && strum.neck < 0.6, strum);
+  check('...and over the strings, close to them, back and forth across them the whole riff', strum.strokes >= 8 && strum.near > 2 && strum.far < 5.5, strum);
+
+  const things = await E(async () => {
+    const all = LFCine.list().flatMap(d => (d.props || []).filter(p => p.seat).map(p => [d.id, p])), kinds = [...new Set(all.map(a => a[1].kind))], L = await LFProps.load(kinds), old = LFCine.list().flatMap(d => (d.props || []).filter(p => !p.seat && /flask|guitar/.test(p.kind)).map(() => d.id));
+    const f = all.find(a => a[1].kind === 'flask'), p = f[1], far = []; let hold = 0, mouth = 9, mouth0 = null;
+    for (let t = 0.05; t < p.to; t += 0.05) { if (t > 1.35) mouth0 = mouth0 == null ? mouth : mouth0; const Z = LFRig.solve(LFCine.sample(f[0], t).pose), m = LFProps.mul(LFRig.matrix(Z, p.on), LFProps.seat(p.seat)), at = LFProps.to(m, p.seat.pin), up = LFProps.to(m, [0, 0, 1]).map((v, i) => v - LFProps.to(m, [0, 0, -1])[i]); hold = Math.max(hold, Math.hypot(...at.map((v, i) => v - Z.hand.R.at[i]))); mouth = Math.min(mouth, up[2] / Math.hypot(...up)); }
+    return {kinds: all.map(a => a[0] + ' ' + a[1].kind), data: kinds.map(k => !!L[k]), old, hold: +hold.toFixed(1), mouth: +mouth0.toFixed(2), tossed: !!p.toss};
+  });
+  check('the guitar and the flask are the owner\'s models, not painted ones; the flask\'s neck stays in the fist, its mouth up till the arm goes back to toss it', things.kinds.join() === 'eureka flask,punk guitar' && things.data.every(Boolean) && !things.old.length && things.hold < 3 && things.mouth > 0.55 && things.tossed, things);
+
+  // the backflip: its weight goes along the arc of a thrown thing, one whole turn, quicker tucked than long, high enough to miss the floor
+  const flip = await E(() => {
+    const c = LFAnim.get('flipOver'), J = c.jumps[1], up = J[0], air = J[1], N = 41, z = [], turn = []; let low = 99, feet = 0;
+    for (let i = 0; i < N; i++) { const p = LFAnim.sample('flipOver', up + air * i / (N - 1) - (i === N - 1 ? 1e-6 : 0) + (i ? 0 : 1e-6)), Z = LFRig.solve(p), P = LFRig.parts(Z); z.push(LFRig.balance(Z).at[2]); turn.push(p.pitch); low = Math.min(low, P.head[2] - LFRig.HEAD.r); feet = Math.max(feet, Math.min(P.footL[2], P.footR[2])); }
+    const dt = air / (N - 1), g = [], w = []; for (let i = 4; i < N - 4; i++) g.push(-(z[i + 2] - 2 * z[i] + z[i - 2]) / (4 * dt * dt)); for (let i = 1; i < N; i++) w.push(-(turn[i] - turn[i - 1]) / dt);
+    return {gravity: [Math.min(...g), Math.max(...g)].map(Math.round), rise: +(Math.max(...z) - z[0]).toFixed(1), round: +((turn[0] - turn[N - 1]) / (2 * Math.PI)).toFixed(3), slow: +w[0].toFixed(1), fast: +Math.max(...w).toFixed(1), last: +w[w.length - 1].toFixed(1), helmet: Math.round(low), feet: Math.round(feet), knees: LFAnim.audit('flipOver').issues.length};
+  });
+  check('the backflip is a body\'s: gravity pulls it evenly all the way, one whole turn, half as fast again tucked as stretched out, the helmet well clear of the floor', flip.gravity[0] > 225 && flip.gravity[1] < 275 && flip.rise > 15 && flip.round === 1 && flip.fast > 1.4 * flip.slow && flip.fast > 1.4 * flip.last && flip.helmet > 14 && flip.feet > 40 && !flip.knees, flip);
 
   // ---------- 3. the strut: one boot always planted (no sliding) ----------
   const strut = await E(() => {

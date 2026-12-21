@@ -4,7 +4,7 @@
 // body, sliding feet, lost balance and jerks. It also runs the example in ANIMATION_GUIDE.md. Usage: node tests/animation.test.mjs
 import path from 'path'; import fs from 'fs'; import { fileURLToPath } from 'url'; import { read } from '../tools/rig/mesh.mjs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'); globalThis.window = globalThis;
-for (const f of ['rig', 'anim', 'dances', 'moves', 'cine-wins']) await import(`${ROOT}/js/${f}.js`);
+for (const f of ['rig', 'anim', 'dances', 'moves', 'cine-props', 'cine-wins']) await import(`${ROOT}/js/${f}.js`);
 const R = LFRig, A = LFAnim, { sub, len, qr } = R.M, D2R = Math.PI / 180, r2 = v => Math.round(v * 100) / 100;
 let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
@@ -110,8 +110,8 @@ const PARTS = S => ({ head: R.place(S, 'head', R.HEAD.c), hips: S.x[0], handL: S
 {
   const want = { idle: 'stand', walk: 'move', jump: 'move', flex: 'celebrate', dance: 'celebrate', wiggle: 'celebrate', gangnam: 'celebrate', yuh: 'celebrate', fistpump: 'celebrate', leap: 'celebrate', cheerup: 'celebrate', wave: 'celebrate', crossed: 'stand', floss: 'dance', moonwalk: 'dance', robot: 'dance', backflip: 'celebrate', dab: 'versus', heroland: 'versus', point: 'versus', kneel: 'lose', slump: 'lose', shrug: 'lose', clap: 'lose', hit: 'match', down: 'match' };
   check('the moves asked for are all there: idle, walk, jump, flex, dances, fist pump, defeat, crossed arms, pointing, celebrations', Object.entries(want).every(([id, tag]) => A.has(id) && A.get(id).tags.includes(tag)));
-  // what each clip may have wrong with it: nothing, but for these, each looked at by eye (captured dancing; a fall; the first twentieth of a film's shot)
-  const KNOWN = { gangnam: { reach: 3.5, clip: 3.2, limit: 0.7 }, punkLand: { clip: 3.1 } }, list = A.list().filter(c => !c.id.startsWith('t-')), wrong = []; let slid = 0, who = '';
+  // what each clip may have wrong with it: nothing, but for these, each looked at by eye (captured dancing)
+  const KNOWN = { gangnam: { reach: 3.5, clip: 3.2, limit: 0.7 } }, list = A.list().filter(c => !c.id.startsWith('t-')), wrong = []; let slid = 0, who = '';
   for (const c of list) { const a = A.audit(c.id); for (const i of a.issues) if (!(KNOWN[c.id] && i.by <= (KNOWN[c.id][i.kind] || 0))) wrong.push(`${c.id} ${i.t} s: ${i.says}`); const s = Math.max(a.slide.L, a.slide.R) / (a.frames / 60); if (s > slid) { slid = s; who = c.id; } }
   check(`all ${list.length} clips, looked over from start to end: no joint past its limit, no hand out of reach or in the body, no foot sliding, no jerk`, !wrong.length, wrong.slice(0, 8));
   check('...feet that bear weight stay put (under a twentieth of a unit a second)', slid < 0.05, { most: r2(slid), who });

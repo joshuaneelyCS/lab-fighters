@@ -28,7 +28,7 @@
 //   LFAvatar.project(cam, rect, W, H, p)
 //                                a point's place on a canvas W x H px seen by cam framing rect: [x, y, depth] (js/cine.js's effects)
 //   LFAvatar.addMove(id, f), KIT  a move from outside: a clip (LFAnim.clip's fields) or just f(t), its pose t s in; KIT: LFAnim.KIT
-// A scene: {views: [{rect, mask, cam: {eye, at, fov, roll}, under, floor, figs: [{pose, tint, suit, rim, flash, shadow}], over}]}, rect and
+// A scene: {views: [{rect, mask, cam: {eye, at, fov, roll}, under, floor, figs: [{pose, tint, suit, rim, flash, shadow}], solid, glass, over}]}, rect and
 // mask in fractions of the canvas (x right, y down): the camera frames rect (its centre and height), mask (a polygon)
 // clips the view. floor: [{at: [x, y], r, ry (its depth, if not round), col [r, g, b, a], ring, add (1: light, added to what is there, so the floor's grain shows through it)}], pools of light and shadows on it. under(o), over(o): a room
 // of the caller's own drawn before the figures, and what flies about after them, on this same canvas (js/cine-room.js): o {pr, vw (the camera, column-major 4x4s), cam, W, H, mirror() (under only:
@@ -278,14 +278,9 @@ void main() {
   //   uRim, uKey, uKeyD coloured light round its edge; a coloured light from uKeyD (the winner's gold); uLit how brightly it is
   //                     lit (the loser's is under 1); uFlash white as it is hit; uSoft blurs its shine when it is small
   const E = SK ? SK.meta.env : {w: 1, h: 1, levels: []}, at = i => { const [, x, y, s] = E.levels[i] || [0, 0, 0, 1]; return `vec4(${[(x + 1) / E.w, (y + 1) / E.h, (s - 2) / E.w, (s - 2) / E.h].map(q => q.toFixed(7)).join(', ')})`; };
-  const FS = `
-precision highp float;
-uniform sampler2D uCol; uniform sampler2D uNrm; uniform sampler2D uOrm; uniform sampler2D uEnv;
-uniform float uGlow; uniform vec3 uTint; uniform float uTa; uniform vec3 uRim; uniform float uFlash;
-uniform vec3 uSuit; uniform float uSa; uniform float uFin; uniform float uLit; uniform vec3 uKey; uniform vec3 uKeyD; uniform float uSoft;
-uniform sampler2D uFab; uniform float uT; uniform float uClock; uniform vec4 uGl;
-varying vec3 vN; varying vec3 vG; varying vec2 vT; varying vec2 vU; varying vec3 vP; varying vec4 vH; varying float vK; varying vec3 vR; varying vec3 vRN;
-vec3 lin(vec3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
+  // the room it is lit by, for anything drawn with it (js/cine-props.js): uEnv its picture, envAt(way, ENV_ALL) the light from all round there, shine(way, how rough) what it mirrors
+  const SHINE = `vec3 lin(vec3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
+#define ENV_ALL ${at(4)}
 vec3 envAt(vec3 d, vec4 r) {
   d /= abs(d.x) + abs(d.y) + abs(d.z); float t = max(-d.z, 0.0);
   vec2 q = d.xy + vec2(d.x >= 0.0 ? t : -t, d.y >= 0.0 ? t : -t); vec3 c = texture2D(uEnv, r.xy + (q * 0.5 + 0.5) * r.zw).rgb; return c * c * ${(SK ? SK.meta.envMax : 1).toFixed(1)};
@@ -295,7 +290,15 @@ vec3 shine(vec3 d, float r) {
   if (r < 0.42) return mix(envAt(d, ${at(1)}), envAt(d, ${at(2)}), (r - 0.22) / 0.20);
   return mix(envAt(d, ${at(2)}), envAt(d, ${at(3)}), clamp((r - 0.42) / 0.28, 0.0, 1.0));
 }
-const vec3 SUN = vec3(-0.5846, 0.6600, 0.4714);
+`;
+  const FS = `
+precision highp float;
+uniform sampler2D uCol; uniform sampler2D uNrm; uniform sampler2D uOrm; uniform sampler2D uEnv;
+uniform float uGlow; uniform vec3 uTint; uniform float uTa; uniform vec3 uRim; uniform float uFlash;
+uniform vec3 uSuit; uniform float uSa; uniform float uFin; uniform float uLit; uniform vec3 uKey; uniform vec3 uKeyD; uniform float uSoft;
+uniform sampler2D uFab; uniform float uT; uniform float uClock; uniform vec4 uGl;
+varying vec3 vN; varying vec3 vG; varying vec2 vT; varying vec2 vU; varying vec3 vP; varying vec4 vH; varying float vK; varying vec3 vR; varying vec3 vRN;
+${SHINE}const vec3 SUN = vec3(-0.5846, 0.6600, 0.4714);
 // the developer's suit: a line every unit of x, w of a unit wide; how much of this pixel it covers, the same however small it is drawn (far off, a faint haze of it)
 float lfLine(float x, float w) {
   float g = 1.0 - abs(fract(x) * 2.0 - 1.0);
@@ -389,6 +392,9 @@ void main() {
     if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error('avatar: ' + gl.getProgramInfoLog(p));
     return p;
   };
+  // the same for either WebGL, a varying taken inside each surface
+  const both = (gl, vs, fs) => typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext ? program(gl, '#version 300 es\n#define attribute in\n#define varying centroid out\n' + vs, '#version 300 es\n#define varying centroid in\n#define texture2D texture\n#define gl_FragColor lfOut\n' + fs.replace('precision highp float;', 'precision highp float; out vec4 lfOut;'))
+    : program(gl, vs, (gl.getExtension('OES_standard_derivatives') ? '#extension GL_OES_standard_derivatives : enable\n' : '') + fs);
   // a canvas to draw the robot on: WebGL 2 where there is one. Its edges are smoothed from samples kept inside each surface
   // (centroid, below); WebGL 1 takes some from just past it, which puts stray dots along a thin edge (the goggles' frame)
   const context = (cv, o) => { const q = {alpha: true, premultipliedAlpha: true, antialias: true, depth: true, ...o}; return cv.getContext('webgl2', q) || cv.getContext('webgl', q); };
@@ -451,7 +457,7 @@ void main() {
       gl.depthMask(false); gl.enable(gl.BLEND); if (more.solid) gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.drawArrays(gl.POINTS, 0, Y.D.n); gl.depthMask(true); if (!blend) gl.disable(gl.BLEND); laid(Y.D, false); gl.useProgram(pr); points();
     }
-    return {U,
+    return {U, env: tex[3],
       begin(proj, view) {
         cam = [proj, view];
         gl.useProgram(pr); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
@@ -552,7 +558,7 @@ void main() {
         const draw1 = (fg, up) => { const p = full(fg.pose); R.bot.figure({bones: bones(p), glow: p.glow, tint: fg.tint, suit: fg.suit, rim: fg.rim, flash: fg.flash, lit: fg.lit, key: fg.key, keyDir: fg.keyDir, wear: fg.wear, still: fg.still, up}); };
         if (v.under) {
           off(); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
-          v.under({pr, vw, cam: c, W, H, mirror() { gl.clear(gl.DEPTH_BUFFER_BIT); R.bot.begin(pr, vw); for (const fg of v.figs) draw1(fg, -1); R.bot.end(); }});
+          v.under({pr, vw, cam: c, W, H, mirror() { gl.clear(gl.DEPTH_BUFFER_BIT); if (v.solid) v.solid({pr, vw, up: -1}); R.bot.begin(pr, vw); for (const fg of v.figs) draw1(fg, -1); R.bot.end(); if (v.glass) v.glass({pr, vw, up: -1}); }});
         }
         // the floor first (no depth): pools of light, then each figure's shadow
         off(); gl.useProgram(R.flo); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
@@ -570,9 +576,10 @@ void main() {
           for (const b of [J.footL, J.footR]) { const z = Math.max(0, b[2] - BOOT), k = 1 / (1 + z * 0.22); quad(b[0], b[1], 9.5 * (1 + z * 0.06), 8.5 * (1 + z * 0.06), [0, 0, 0, 0.6 * k * k]); }
         }
         // the figures
-        off(); gl.clear(gl.DEPTH_BUFFER_BIT);
+        off(); gl.clear(gl.DEPTH_BUFFER_BIT); if (v.solid) v.solid({pr, vw, up: 1});
         R.bot.begin(pr, vw);
         for (const fg of v.figs) draw1(fg, 1);
+        if (v.glass) { off(); v.glass({pr, vw, up: 1}); }
         if (v.over) { off(); v.over({pr, vw, cam: c, W, H}); }
       });
       gl.disable(gl.STENCIL_TEST);
@@ -583,7 +590,7 @@ void main() {
       try { if (R) R.bot.free(); } catch (e) {}
       R = null; LFGL.give(cv);
     }
-    return {ready, draw, destroy, size, cv, get error() { return err; }, get live() { return !!R && !dead; }, gl};
+    return {ready, draw, destroy, size, cv, get error() { return err; }, get live() { return !!R && !dead; }, get env() { return R && R.bot.env; }, gl};
   }
 
   // a camera seeing h units of height round point tg, from azimuth az (0: straight in front, + from its left) and elevation el
@@ -637,6 +644,6 @@ void main() {
   function addMove(id, f) { try { AN.clip(id, typeof f === 'function' ? {move: f, base: 'rest', len: 60} : f); } catch (e) { console.warn(e.message); } return AN.has(id); }
   const CELEBRATIONS = ((window.LF_CONFIG && LF_CONFIG.celebrations) || [{id: 'flex', name: 'Flex'}, {id: 'wiggle', name: 'Wiggle'}, {id: 'dance', name: 'Dance'}]).filter(c => AN.has(c.id));
   return {ok, has, load, mesh, lite, sheets, painter, context, stage, pose: AN.sample, bones, joints, project, addMove, KIT: AN.KIT, has: id => CELEBRATIONS.some(c => c.id === id), hasMove: AN.has, dj: MV.dj, cheer: MV.cheer, act: MV.act, actLen: MV.actLen, blend: AN.mix, ACTS: MV.ACTS || [],
-    headBone: RG.IX.head, rgb, orbit, look, persp, play, place, suit, FS, wear, graffiti, burst, smaller, wearing, scan, scanning, glitch, DEV, FIN, BURST, WAVELEN, GEAR, DROPS, WAVE, SPRAY, WEAVE, CELEBRATIONS, get MOVES() { return AN.list().map(c => c.id); }, DEF: RG.DEF, EASE: AN.EASE,
+    headBone: RG.IX.head, rgb, orbit, look, persp, play, place, suit, FS, SHINE, program: both, wear, graffiti, burst, smaller, wearing, scan, scanning, glitch, DEV, FIN, BURST, WAVELEN, GEAR, DROPS, WAVE, SPRAY, WEAVE, CELEBRATIONS, get MOVES() { return AN.list().map(c => c.id); }, DEF: RG.DEF, EASE: AN.EASE,
     pick: () => CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)].id};
 })();

@@ -4,7 +4,7 @@
 // lab's handles. ANIMATION_GUIDE.md. Usage: node tests/rig.test.mjs
 import path from 'path'; import fs from 'fs'; import { fileURLToPath } from 'url'; import { read } from '../tools/rig/mesh.mjs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'); globalThis.window = globalThis;
-for (const f of ['js/rig', 'js/anim', 'js/dances', 'js/moves', 'js/cine-wins', 'animation-lab/edit']) await import(`${ROOT}/${f}.js`);
+for (const f of ['js/rig', 'js/anim', 'js/dances', 'js/moves', 'js/cine-props', 'js/cine-wins', 'animation-lab/edit']) await import(`${ROOT}/${f}.js`);
 const R = LFRig, A = LFAnim, E = LFEdit, { sub, add, sc, dot, len, nrm, qr, qc, qm, cl } = R.M, D2R = Math.PI / 180, SD = ['L', 'R'];
 let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };

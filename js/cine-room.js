@@ -195,7 +195,7 @@ void main() {
         d[q] = d[q + 1] = d[q + 2] = 255; d[q + 3] = 255 * k * k * (3 - 2 * k) * e; }
       g.putImageData(im, x, y); });
     cell('glow', 128, 128, g => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 63); r.addColorStop(0, '#fff'); r.addColorStop(0.25, '#fff8'); r.addColorStop(0.6, '#fff2'); r.addColorStop(1, '#fff0'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
-    cell('guitar', 256, 110, g => g.drawImage(pics.guitar(), 0, 0)); cell('bomb', 96, 96, g => g.drawImage(pics.bomb(), 0, 0)); cell('flask', 64, 96, g => g.drawImage(pics.flask(), 0, 0));
+    cell('bomb', 96, 96, g => g.drawImage(pics.bomb(), 0, 0));
     for (let i = 0; i < 3; i++) cell('blob' + i, 64, 64, g => {        // paint in the air: round and wet, lit from above
       const a0 = i * 2.1; g.beginPath(); for (let k = 0; k <= 40; k++) { const a = k / 40 * 6.2832, r = 22 + 3 * S(a * 3 + a0) + 2 * S(a * 5 + a0 * 2); k ? g.lineTo(32 + C(a) * r, 32 + S(a) * r) : g.moveTo(32 + C(a) * r, 32 + S(a) * r); }
       const q = g.createRadialGradient(26, 22, 2, 32, 34, 28); q.addColorStop(0, '#fff'); q.addColorStop(0.55, '#e2e2e2'); q.addColorStop(1, '#8c8c8c'); g.fillStyle = q; g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(24, 21, 5, 2.6, -0.6, 0, 6.29); g.fill(); });
