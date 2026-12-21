@@ -1647,7 +1647,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/dances.js?v=3"></script>
 <script src="js/moves.js?v=12"></script>
 <script src="js/bot-skin.js?v=1"></script>
-<script src="js/avatar.js?v=22"></script>
+<script src="js/avatar.js?v=23"></script>
 <script src="js/present-cards.js?v=6"></script>
 <script src="js/present.js?v=20"></script>
 <script src="js/cine-room.js?v=1"></script>
@@ -1669,7 +1669,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/passfill.js?v=1"></script>
 <script src="js/ui/exhibits.js?v=9"></script>
 <script src="js/ui/gift.js?v=5"></script>
-<script src="js/ui/tube.js?v=8"></script>
+<script src="js/ui/tube.js?v=9"></script>
 <script src="js/ui/launch.js?v=11"></script>
 <script src="js/ui/match.js?v=18"></script>
 <script src="js/ui/results.js?v=23"></script>
@@ -1690,7 +1690,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/mylab.js?v=6"></script>
 <script src="js/ui/customize.js?v=8"></script>
 <script src="js/ui/station-rig.js?v=2"></script>
-<script src="js/ui/station-gl.js?v=6"></script>
+<script src="js/ui/station-gl.js?v=7"></script>
 <script src="js/ui/looks.js?v=4"></script>
 <script src="js/ui/station.js?v=28"></script>
 <script src="js/club.js?v=4"></script>
@@ -8425,7 +8425,7 @@ function musicSync() {             // play it exactly when it should be playing
   if (!want && MUSIC.buf && (document.hidden || scr === 'arena' && !SB)) MUSIC.buf = null;   // (29 MB, decoded: made again in a moment once it is wanted. What is fading out has its own hold on it)
   if (!want) return;
   if (!MUSIC.buf) { musicLoad(); return; }
-  if (!MUSIC.bus && !LFIntro.on) musicStart();
+  if (!MUSIC.bus && !LFIntro.on) try { musicStart(); } catch (err) { MUSIC.bad = true; tell(err); }   // (silence, and the screen goes on)
 }
 addEventListener('lf-music', () => musicSync());          // the track arrived (after a first tap, if it was slow)
 for (const ev of ['pointerdown', 'pointerup', 'keydown'])   // a browser lets sound start only from a tap or a key: any of them will do
@@ -8592,7 +8592,7 @@ function auxTick() {              // each frame (and whenever the sound changes)
   if (!S) return songLoad(a.id);
   if (!AUX.bufs[a.id]) return songDecode(a.id, S);
   if (LFIntro.on) return;          // (a new player's first lesson is already there behind the intro)
-  auxStart(a.id, S, AUX.bufs[a.id]);
+  try { auxStart(a.id, S, AUX.bufs[a.id]); } catch (err) { AUX.bad[a.id] = true; tell(err); }
 }
 function songDemo(id) {           // a song tried out on Home (js/ui/station.js), from its drop, the menu music out of its way; null: no more of it
   if ((AUX.demo ? AUX.demo.id : null) === (id || null)) return;
@@ -8676,8 +8676,11 @@ function smpPlay(S, rate = 1, at = 0, out = master) {   // at: seconds from now 
   if (AC.state !== 'running' || !S.buf) { Object.assign(S, {want: performance.now(), wantRate: rate, wantAt: performance.now() + at * 1000}); smpLoad(S); return null; }   // as soon as it can
   const t = AC.currentTime, p = S.poly ? null : S.last;
   if (p) { p.g.gain.cancelScheduledValues(t); p.g.gain.setTargetAtTime(0, t, 0.02); try { p.s.stop(t + 0.12); } catch (err) {} }
-  const s = AC.createBufferSource(), g = AC.createGain();
-  s.buffer = S.buf; s.playbackRate.value = rate; g.gain.value = S.d.vol; s.connect(g); g.connect(out || master); s.start(AC.currentTime + Math.max(0, at), Math.max(0, -at));
+  let s, g;                        // (a sound the phone won't start is a sound not heard, never a match that doesn't start or a card that isn't played)
+  try {
+    s = AC.createBufferSource(); g = AC.createGain();
+    s.buffer = S.buf; s.playbackRate.value = rate; g.gain.value = S.d.vol; s.connect(g); g.connect(out || master); s.start(AC.currentTime + Math.max(0, at), Math.max(0, -at));
+  } catch (err) { tell(err); return null; }
   const me = S.last = {s, g}; s.onended = () => { g.disconnect(); if (S.last === me) S.last = null; };
   S.n++; S.at0 = at;
   return me;
@@ -12506,19 +12509,26 @@ function tick(rdt) {
   update(rdt * (G.phase === 'ko' ? KO.slow : 1), rdt);
   G.shake = G.shake * Math.exp(-rdt * 10); if (G.shake < 0.2) G.shake = 0;
 }
+// One part of a frame going wrong (a sound the phone won't start, a card's odd moment) never stops the others: the battle is still played, and
+// still drawn. It is told all the same, each thing once, as any other error is: to the black box (js/core/blackbox.js) and the tests.
+function part(f, a, b) { try { return f(a, b); } catch (err) { tell(err); } }
+function tell(err) {
+  const did = tell.did || (tell.did = new Set()), m = String(err && err.message || err);
+  if (!did.has(m)) { did.add(m); setTimeout(() => { throw err; }); }
+}
 function frame(now) {
   requestAnimationFrame(frame);
   if (PERF.on) perfFrame(now);
   const rdt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
   const foeWait = netWait();         // a live duel whose other phone is away, or on its way back in: it waits for them ("back into a match")
   if (foeWait) { net.lastHost = now; if (!net.waitAt) net.waitAt = now; } else net.waitAt = 0;   // (the server says when they aren't coming back: netTick)
-  if (!manual && !paused && !holdSim && !RESUME.hold && !RESUME.wait && !foeWait && !(!net.role && scr !== 'arena')) tick(PT.on ? rdt * PT.slow : rdt);   // the bot waits while you're in the menus
-  if (net.role && !RESUME.wait) netTick(now);
+  if (!manual && !paused && !holdSim && !RESUME.hold && !RESUME.wait && !foeWait && !(!net.role && scr !== 'arena')) part(tick, PT.on ? rdt * PT.slow : rdt);   // the bot waits while you're in the menus
+  if (net.role && !RESUME.wait) part(netTick, now);
   waitUI(foeWait || !!(net.role && RESUME.wait && !RESUME.hold));   // (back in, the board shown, the server not answering yet)
-  laserSnd(); deploySnd(); rollSnd(); wellSnd(); crawlSnd(); auxTick();
-  if (scr === 'arena' && !document.body.classList.contains('scov')) { render(); slotUI(); } else shakeScreen(0, scr === 'arena' ? STILL : '');   // (not under a scene that fills the screen, a victory film or the results: LFUI.cover)
-  clockUI(); LFUI.talk.tick(now);
-  resumeTick(now);
+  part(laserSnd); part(deploySnd); part(rollSnd); part(wellSnd); part(crawlSnd); part(auxTick);
+  if (scr === 'arena' && !document.body.classList.contains('scov')) { part(render); part(slotUI); } else shakeScreen(0, scr === 'arena' ? STILL : '');   // (not under a scene that fills the screen, a victory film or the results: LFUI.cover)
+  part(clockUI); part(LFUI.talk.tick, now);
+  part(resumeTick, now);
 }
 
 // a live duel waits while the other phone is away (the server says so: its connection, or its page, lost) or is still on its way back

@@ -98,12 +98,14 @@ window.LFAvatar = (() => {
     for (let i = v, next = 0; i < n; i++) { const d = B[i] | B[n + i] << 8; idx[i - v] = next - d; if (!d) next++; }
     return {pts, idx, shadow: m.shadow, tris: m.tris};
   }
+  // a picture, ready to draw. (A phone short of memory may refuse to decode one ahead of time; once it has loaded it can be drawn all the same)
+  const picture = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('avatar: a picture')); im.src = src; }).then(im => im.decode().then(() => im, () => im));
   // the skin's sheets as pictures for the GPU, no bigger than they need to be there (size: 1024, 512): a robot across the
   // screen wants every pixel, one on its platform a quarter of them. Made anew for each canvas and let go once they are sent (free)
   async function sheets(size) {
     const out = {}, made = [];
     for (const [k, want] of [['col', size], ['nrm', size], ['orm', size], ['env', 0]]) {
-      const im = new Image(); im.src = SK[k]; await im.decode(); out[k] = im;
+      const im = await picture(SK[k]); out[k] = im;
       if (want && want < im.width) {
         const c = document.createElement('canvas'); c.width = c.height = im.width / 2; let from = im;                   // halved step by step: every pixel counts
         for (let q = im.width / 2; ; q /= 2) { const d = q === im.width / 2 ? c : document.createElement('canvas'); d.width = d.height = q; const x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(from, 0, 0, q, q); if (from !== im) from.width = from.height = 0; from = d; if (q <= want) break; }
@@ -197,7 +199,7 @@ void main() {
   function graffiti() {                // the suit's things, fetched once: {pics: {col, nrm, orm: its own sheets; gcol, gnrm, gorm: its gear's; fab: the cloth's weave}, gear: {n, buf, stride, idx}, spray: {n, buf, stride}: points as GEAR and DROPS lay them}
     return sewn || (sewn = (async () => {
       if (!window.LFGraffiti) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = HERE + 'bot-graffiti.js?v=3'; s.onload = res; s.onerror = () => rej(new Error('avatar: no graffiti')); document.head.appendChild(s); });
-      const G = window.LFGraffiti, pics = {}; await Promise.all(Object.keys(G.pics).map(async k => { const im = new Image(); im.src = G.pics[k]; await im.decode(); pics[k] = im; }));
+      const G = window.LFGraffiti, pics = {}; await Promise.all(Object.keys(G.pics).map(async k => { pics[k] = await picture(G.pics[k]); }));
       const points = async (g, as) => {  // (packed one column after another, each in 16 bits)
         const b = await inflate(g.data), n = g.n, S = as.reduce((a, q) => a + q[1], 0), q = new Int16Array(b, 0, n * S), buf = new Float32Array(n * S);
         let o = 0; for (const [k, l] of as) { const z = g.scale[k] / 32767; for (let j = 0; j < l; j++, o++) for (let i = 0; i < n; i++) buf[i * S + o] = q[o * n + i] * z; }

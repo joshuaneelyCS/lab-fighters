@@ -192,7 +192,8 @@ float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); r
   let cv = null, gl = null, G = null, K = null, R = null, A = null, mode = null, mounted = false, jobA = null, jobF = null, dead = false, refused = 0, err = null, frames = 0, scale = 2, slow = 0, tint = [0, 0, 0, 0], dusk = 0, going = 0;
   const possible = () => typeof WebGL2RenderingContext !== 'undefined' && typeof DecompressionStream !== 'undefined' && !!window.LFRig && !!window.LFAvatar && LFAvatar.has && typeof BOTSKIN !== 'undefined' && !dead;
   const script = (src, have) => have() ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('station: ' + src)); document.head.appendChild(s); });
-  const picture = src => { const im = new Image(); im.src = src; return im.decode().then(() => im); };
+  // a picture, ready to draw. (A phone short of memory may refuse to decode one ahead of time; once it has loaded it can be drawn all the same)
+  const picture = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('station: a picture')); im.src = src; }).then(im => im.decode().then(() => im, () => im));
   const inflate = async b => new Response(new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
   const AT = {aP: 0, aU: 1, aN: 2, aS: 3, aA: 4, aB: 5, aC: 6};
   function prog(vs, fs) {

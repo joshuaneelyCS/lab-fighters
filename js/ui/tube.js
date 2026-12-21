@@ -369,7 +369,8 @@ void main() { vec3 c = texture(uS, vT).rgb, b = texture(uB, vT).rgb * uBl; c = 1
   let cv = null, gl = null, G = null, R = null, hoses = null, zAt = 0, mounted = false, job = null, dead = false, err = null, scale = 2, slow = 0, frames = 0, tint = [0, 0, 0, 0], shade = 0;
   const possible = () => typeof WebGL2RenderingContext !== 'undefined' && typeof DecompressionStream !== 'undefined' && !!window.LFRig && !!window.LFAvatar && LFAvatar.has && !dead;
   const script = src => window.LFTubeModel ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('tube: ' + src)); document.head.appendChild(s); });
-  const picture = src => { const im = new Image(); im.src = src; return im.decode().then(() => im); };
+  // a picture, ready to draw. (A phone short of memory may refuse to decode one ahead of time; once it has loaded it can be drawn all the same)
+  const picture = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('tube: a picture')); im.src = src; }).then(im => im.decode().then(() => im, () => im));
   const inflate = async b => new Response(new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
 
   function prog(vs, fs) {
