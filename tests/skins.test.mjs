@@ -179,10 +179,10 @@ try {
   const lit = await page.evaluate(async () => {
     const A = LFAvatar, cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;left:0;top:0;width:200px;height:300px;z-index:-1'; document.body.appendChild(cv);
     const st = A.stage(cv), out = {}; await st.ready; st.size();
-    const c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = cv.height; const x = c2.getContext('2d', {willReadFrequently: true});
+    const c2 = document.createElement('canvas'); c2.width = st.cv.width; c2.height = st.cv.height; const x = c2.getContext('2d', {willReadFrequently: true});
     for (const skin of ['black', 'classic', 'blue']) for (const [name, key, rim, keyDir] of [['none'], ['gold', [1, 0.78, 0.34], [1, 0.55, 0.2]], ['green', [0.5, 1.5, 0.3], [0.6, 1.6, 0.35], [0, 0.55, -0.83]], ['pink', [0.7, 0.2, 0.6], [1.4, 0.25, 1.1]]]) {
       st.draw({views: [{cam: A.orbit([0, 2, 24], 60, -0.28, 0.13, 28), figs: [{pose: A.pose('flex', 1.2), suit: A.suit(skin), key, rim, keyDir}]}]});
-      x.clearRect(0, 0, c2.width, c2.height); x.drawImage(cv, 0, 0);
+      x.clearRect(0, 0, c2.width, c2.height); x.drawImage(st.cv, 0, 0);   // (st.cv: its own canvas, in the place of ours)
       const d = x.getImageData(0, 0, c2.width, c2.height).data, ch = [[], [], []];
       for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 250) for (let k = 0; k < 3; k++) ch[k].push(d[i + k]);
       out[skin + '-' + name] = ch.map(v => v.sort((p, q) => p - q)[v.length >> 1]);   // (the middle one: the thin line of light round its edge is meant to be there)
