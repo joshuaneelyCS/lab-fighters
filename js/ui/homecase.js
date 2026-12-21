@@ -21,7 +21,7 @@ LFUI.add('homecase', (() => {
       await Promise.all([U.H.engine3d(), window.LFCaseHand ? 0 : U.H.load('js/case-hand.js?v=1')]); if (making !== me) return false;
       const b = spot(); if (!b) return false;
       const g = LFGL.take('homecase', {alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, powerPreference: 'high-performance'}, cv); if (!g) throw new Error('no WebGL'); cv = g.cv;
-      let s; try { s = await LFArena3D.homeCase({canvas: cv, hand: LFCaseHand, exhibit: LF_CONFIG.exhibits.home, pixels: Math.min(Math.max(devicePixelRatio || 1, 2), 3)}); box = s.layout(b); await s.ready(); } catch (e) { if (s) s.close(); else LFGL.give(cv); fresh(); throw e; }
+      let s; try { s = await LFArena3D.homeCase({canvas: cv, hand: LFCaseHand, models: LFArenaModels, exhibit: LF_CONFIG.exhibits.home, pixels: Math.min(Math.max(devicePixelRatio || 1, 2), 3)}); box = s.layout(b); await s.ready(); } catch (e) { if (s) s.close(); else LFGL.give(cv); fresh(); throw e; }
       if (making !== me) { s.close(); return false; }             // (let go meanwhile)
       const c = cv; c.addEventListener('webglcontextlost', () => { if (c === cv && st) { free(); setTimeout(sync, 400); } });      // the phone took the graphics away: all of it again
       st = s; tries = 0; return true;

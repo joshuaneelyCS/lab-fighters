@@ -89,13 +89,13 @@ async function whole() {
 
   // ---- the loop, looked at moment by moment ----
   const m = await page.evaluate(() => {
-    const U = LFUI.exhibits.info.stage.units[0], X = U.ex, S = U.stage, T = X.marks, C = T.catch, o = { r: X.r * X.k, floor: S.floor, roof: S.roof, gap: 9, shutGap: -9, lo: 1e9, hi: -1e9, zlo: 1e9, zhi: -1e9, top: 0, ball: [1e9, -1e9, 1e9, -1e9, -1e9, 1e9], sq: {}, wide: {}, front: 1e9, wall: -1e9, low: 1e9, step: 0, slide: [], up: 0, mouth: 1 }; let last = null;
+    const U = LFUI.exhibits.info.stage.units[0], X = U.ex, S = U.stage, T = X.marks, C = T.catch, o = { r: X.r * X.k, floor: S.floor, roof: S.roof, gap: 9, shutGap: -9, lo: 1e9, hi: -1e9, zlo: 1e9, zhi: -1e9, top: 0, ball: [1e9, -1e9, 1e9, -1e9, -1e9, 1e9], sq: {}, wide: {}, front: 1e9, wall: -1e9, low: 1e9, step: 0, slide: [], up: 0 }; let last = null;
     for (let t = 0; t < X.loop; t += 0.01) {
-      const s = X.at(t), b = { x: s.ball.x, y: s.ball.y, z: s.ball.z }, on = s.on, face = [...s.face], sq = s.squash, wide = s.wide, g = X.gaps(t), w = X.reach(t), k = X.skin(t);
+      const s = X.at(t), b = { x: s.ball.x, y: s.ball.y, z: s.ball.z }, on = s.on, sq = s.squash, wide = s.wide, g = X.gaps(t), w = X.reach(t), k = X.skin(t);
       o.gap = Math.min(o.gap, ...g); if (t > C + 0.5 && t < C + 1.0) o.shutGap = Math.max(o.shutGap, Math.min(g[0], g[1], g[2]));
       o.lo = Math.min(o.lo, w[0]); o.hi = Math.max(o.hi, w[1]); o.zlo = Math.min(o.zlo, w[2]); o.zhi = Math.max(o.zhi, w[3]); o.top = Math.max(o.top, w[4]);
       o.ball = o.ball.map((v, i) => i % 2 && i < 4 || i === 4 ? Math.max(v, k[i]) : Math.min(v, k[i])); o.sq[on] = Math.min(o.sq[on] || 9, sq); o.wide[on] = Math.max(o.wide[on] || 0, wide);
-      if (on === 'glass') { o.front = Math.min(o.front, k[3]); if (t < T.peel) { o.slide.push(b.y); } if (t < T.glass + 0.9) o.mouth = Math.min(o.mouth, t > T.glass + 0.05 ? face[1] : 1); } if (on === 'wall') o.wall = Math.max(o.wall, k[1]); if (on === 'floor') o.low = Math.min(o.low, k[5]);
+      if (on === 'glass') { o.front = Math.min(o.front, k[3]); if (t < T.peel) { o.slide.push(b.y); } } if (on === 'wall') o.wall = Math.max(o.wall, k[1]); if (on === 'floor') o.low = Math.min(o.low, k[5]);
       if (last) o.step = Math.max(o.step, Math.hypot(b.x - last.x, b.y - last.y, b.z - last.z) * X.k); last = b;
     }
     o.up = Math.max(...o.slide.map((y, i) => i ? y - o.slide[i - 1] : 0)); o.slide = o.slide[0] - o.slide[o.slide.length - 1];
@@ -105,8 +105,14 @@ async function whole() {
   check('the hand never leaves the tank', m.lo > -47.6 && m.hi < 47.6 && m.zlo > -54 && m.zhi < 0 && m.top < m.roof, m);
   check('nor does the bomb, however flat it goes: not through a wall, the front, the roof or the floor', m.ball[0] > -47.6 && m.ball[1] < 47.75 && m.ball[2] > -54 && m.ball[3] < 0.15 && m.ball[4] < m.roof && m.ball[5] > m.floor - 0.15, m.ball);
   check('it touches what it hits: the wall, the front glass, the floor', m.wall > 47.2 && m.front > -0.4 && m.low < m.floor + 0.3, [m.wall, m.front, m.low]);
-  check('it goes flat on the glass, far wider than it is round, and stays jelly: as it thins it spreads', m.sq.glass < 0.2 && m.wide.glass > 1.5 && m.wide.glass < 2.2 && m.wide.wall > 1.08 && m.wide.floor > 1.08, [m.sq, m.wide]);
-  check('it slides down the glass with its mouth open before it peels off', m.slide > 4 && m.up < 0.12 && m.mouth > 0.9, { slid: m.slide, up: m.up, mouth: m.mouth });
+  check('it goes flat on the glass, far wider than it is round, and keeps its volume: as it thins it spreads', m.sq.glass < 0.2 && m.wide.glass > 1.5 && m.wide.glass < 2.2 && m.wide.wall > 1.08 && m.wide.floor > 1.08, [m.sq, m.wide]);
+  check('it slides down the glass before it peels off', m.slide > 4 && m.up < 0.12, { slid: m.slide, up: m.up });
+  const own = await page.evaluate(() => {   // the battle's bomb as its GLB has it, beside the one in the tank, at rest in the hand
+    const b = Uint8Array.from(atob(LFArenaModels.bomb), c => c.charCodeAt(0)), d = new DataView(b.buffer), n = d.getUint32(12, true), j = JSON.parse(new TextDecoder().decode(b.slice(20, 20 + n))), a = j.accessors[j.meshes[0].primitives[0].attributes.POSITION], v = j.bufferViews[a.bufferView], o = 28 + n + (v.byteOffset || 0) + (a.byteOffset || 0), P = new Float32Array(b.buffer.slice(o, o + a.count * 12));
+    const X = LFUI.exhibits.info.stage.units[0].ex; X.at(0.1); let mesh = null; X.group.traverse(q => { if (q.isMesh && q.geometry.attributes.position.count === a.count) mesh = q; }); if (!mesh) return { found: false };
+    const Q = mesh.geometry.attributes.position.array, m = mesh.material; let off = 0; for (let i = 0; i < a.count * 3; i += 3) off = Math.max(off, Math.abs(Math.hypot(P[i], P[i + 1], P[i + 2]) - Math.hypot(Q[i], Q[i + 1], Q[i + 2]))); return { found: true, points: a.count, off, name: m.name, tint: m.color.getHexString(), map: [m.map.image.width, m.map.image.height] };
+  });
+  check('it is the battle\'s own bomb: its shape and its paint, nothing changed', own.found && own.off < 1e-4 && own.name === 'bomb' && own.tint === 'ffffff' && own.map.join() === '1024,512', own);
   check('the fingers close on it and never pass through it', m.gap > -1.6 && m.shutGap < 0.3, { least: m.gap, held: m.shutGap });
   check('nothing moves faster than the eye can follow', m.step < 2.4, m.step);
 

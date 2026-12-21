@@ -2144,9 +2144,9 @@ function info() {
 }
 
 // the progression screen's glass cases (cases/index.mjs): a canvas and a renderer of their own, the same rubber and the same models as here
-const RUBBER = () => rubber(new MeshStandardMaterial({ vertexColors: true, roughness: 0.34 })), CASES = casesStage({ rubber: RUBBER });
+const RUBBER = () => rubber(new MeshStandardMaterial({ vertexColors: true, roughness: 0.34 })), CASES = casesStage({ b64, rubber: RUBBER });
 
-window.LFArena3D = { cases: CASES, homeCase: homeCaseStage({ rubber: RUBBER }), kit: kitStage({ b64 }),   // (homeCase: the one that stands on Home, cases/home.mjs; kit: a case opening, kit.mjs)
+window.LFArena3D = { cases: CASES, homeCase: homeCaseStage({ b64, rubber: RUBBER }), kit: kitStage({ b64 }),   // (homeCase: the one that stands on Home, cases/home.mjs; kit: a case opening, kit.mjs)
   labPicture: backdrop, start, add, get warming() { return warming; }, roomReady, draw, nap, restore, get lostN() { return lostN; }, get whole() { return back; }, get lost() { return !!R && R.getContext().isContextLost(); }, project, info, size, tip, has, lightMask, parts, legs, seen, ground: (x, y) => GROUND.at(x, y), bits, portrait, treeInfo, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, wear, fx: true, lab: LAB,
   room: { set: roomSet, show: roomShow, clear: roomClear, bake: roomBake, info: roomInfo, get on() { return roomOn; }, get built() { return !!(ROOM && ROOM.spec); }, get dbg() { return { ROOM, scene, hemi, sun, R, LIT }; } }, get ready() { return ready; }, get error() { return err; },
   get sunK() { return LIT.k.value; }, set sunK(k) { LIT.k.value = k; },   // how much the sunny patches brighten what's in them (0: not at all; the tests turn it off)
