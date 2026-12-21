@@ -458,12 +458,12 @@
       ],
       light: [[0, {key: 'gold', glow: 0}], [1.5, {glow: 0.3}, 'io', 0.4]],
       shake: [[2.61, 7, 0.4]],
-      sfx: [[0.21, 'st-highlight'], [1.4, 'jump'], [1.86, 'flip'], [2.59, 'land'], [2.93, 'swish1'], [5.0, 'rustle']],   // (its music goes dull while the flip is in slow motion)
+      sfx: [[0.21, 'st-highlight'], [1.18, 'land-soft', {v: 0.9}], [1.4, 'jump'], [1.86, 'flip'], [2.59, 'land'], [2.93, 'swish1'], [5.0, 'rustle']],   // (its music goes dull while the flip is in slow motion)
       fx: [[1.19, 'dust', {at: 'feet', n: 8}], [1.42, 'dust', {at: 'feet', n: 14}], [1.42, 'ring', {at: 'root', r1: 40, col: '#ffffff88'}], [2.61, 'dust', {at: 'feet', n: 18}], [2.61, 'ring', {at: 'root', r1: 60}]]
     },
     beats: [
       ['intro', 0, {}],
-      ['steps', 0.3, {times: [0.25, 0.45, 0.65, 0.8], run: true}],
+      ['steps', 0.3, {times: [0.18, 0.36, 0.54, 0.72], run: true}],
       ['whoosh', 2.3, {ang: 0.5}],
       ['impact', 3.02, {freeze: 1.3, at: 'handR'}],
       ['finale', 4.32, {}]

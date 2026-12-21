@@ -148,6 +148,13 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill', 'superhero', 'smooth', 'overl
   });
   check('the backflip is a body\'s: gravity pulls it evenly all the way, one whole turn, half as fast again tucked as stretched out, the helmet well clear of the floor', flip.gravity[0] > 225 && flip.gravity[1] < 275 && flip.rise > 15 && flip.round === 1 && flip.fast > 1.4 * flip.slow && flip.fast > 1.4 * flip.last && flip.helmet > 14 && flip.feet > 40 && !flip.knees, flip);
 
+  const boots = await E(() => {
+    const d = LFCine.get('highlight'), T = LFCine.build(d).T, down = [], was = {}, R = LFRig;
+    for (let t = 0.32; t < 1.3; t += 0.005) { const Z = R.solve(LFCine.sample('highlight', t).pose); for (const s of ['L', 'R']) { const z = Math.min(R.place(Z, 'toe' + s, R.AT[s].ball)[2], R.place(Z, 'foot' + s, R.AT[s].heel)[2], R.place(Z, 'toe' + s, R.AT[s].toe)[2]), up = z > 0.12; if (was[s] && !up) down.push(t); was[s] = up; } }
+    return {down: down.map(t => +t.toFixed(2)), heard: T.sfx.filter(k => /^run|^land-soft/.test(k[1])).map(k => [k[1], +k[0].toFixed(2)])};
+  });
+  check('its run is heard as its boots come down, and so is the hop onto both feet', boots.heard.length === 5 && boots.heard.every(h => boots.down.some(t => Math.abs(t - h[1]) < 0.03)), boots);
+
   // ---------- 3. the strut: one boot always planted (no sliding) ----------
   const strut = await E(() => {
     const dt = 1 / 120, sp = [];
