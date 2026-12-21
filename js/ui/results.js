@@ -177,10 +177,10 @@ LFUI.add('results', (() => {
       <div class="wrap">
         <div class="mid">
           <span class="tk">TRAINING COMPLETE</span>
-          <h1 id="tdH">You're a researcher!</h1>
-          ${U.guide.bar(6)}
+          <h1 id="tdH">${U.esc(H.name || 'Researcher')}</h1>
+          ${U.guide.bar(3)}
           <div class="td-sky" aria-hidden="true"><img src="media/guide/arms.webp?v=1" alt="" draggable="false"></div>
-          <p class="td-say"><b class="gd-tag">Dr. Sky</b>You’re ready. Go show those rival labs!</p>
+          <p class="td-say"><b class="gd-tag">Dr. Sky</b>You’ve got everything you need. Now go make some bad chemistry!</p>
           <div class="gl">
             <div>${U.ic('coin')}<b>+${LF_CONFIG.coins.tutorial}</b></div>
             <div><i style="background-image:url(media/gift/present.webp?v=2)"></i><b>Rewards</b></div>
