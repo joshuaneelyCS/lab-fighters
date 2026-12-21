@@ -29,7 +29,7 @@ Other things that make it feel rewarding:
 - **The camera does half the acting.** Low angles, a camera that rushes in as the character lands, a whip that hides a cut.
 - **The character fills 60-80% of the frame**, off centre, with the name on the other side.
 - **Comedy lives in props and timing** (cans, bombs, something going wrong behind them), never in the camera.
-- **Sound carries the structure.** The fanfare starts on the card; the hit is the loudest moment; the music resolves in the hold.
+- **Sound carries the structure.** The match's music has already faded; each character has about three seconds of music of its own; the hit is the loudest moment; the music rings away, and in the hold there is only the character.
 
 ## 2. Bad Chemistry's version
 
@@ -62,7 +62,7 @@ While a film is on screen (`LFCine.busy`) the arena under it isn't drawn, so the
 | Part | What it does |
 |---|---|
 | Registry | `LFCine.add(def)`, `get`, `list`, `has`, `remove`. A film is data. |
-| Components | One beat each (`intro`, `impact`, `finale`, `whoosh`, `steps`, `boom`, `spray`, `groove`), laid out into the tracks, so a film says "an impact at 3.3 s" instead of thirty keys. Add your own with `LFCine.component(name, f)`. |
+| Components | One beat each (`intro`, `impact`, `finale`, `whoosh`, `steps`, `boom`, `spray`), laid out into the tracks, so a film says "an impact at 3.3 s" instead of thirty keys. Add your own with `LFCine.component(name, f)`. |
 | Tracks | Timed keys: `act` (moves, blended), `pos`, `cam`, `time`, `shake`, `zoom`, `light`, `pulse`, `flash`, `bg`, `fx`, `ui`, `sfx`. js/cine.js's header lists every field. |
 | Two clocks | Screen time runs the camera, the cuts and the sound; the **story clock** runs the robot and the particles. `time` keys change its speed (0: a freeze; 0.3: slow motion), so a freeze stops the robot and the paint in mid-air while the camera keeps drifting. |
 | Moves | Clips on the character rig (`LFAnim.clip`, ANIMATION_GUIDE.md), in js/cine-wins.js. `LFAnim.KIT.gait()` keeps the boots planted while the body walks. Moves blend into each other over `blend` s. |
@@ -74,7 +74,7 @@ While a film is on screen (`LFCine.busy`) the arena under it isn't drawn, so the
 | Effects | Particles in the robot's 3D space, behind or in front of it by depth, plus flat ones on the screen: dust, sparks, glints, light rings, paint splatter, eruptions, explosions, fire, bubbles, confetti, streaks, drips, sprayed tags (they land on the wall where the shot is looking), a bouncing bomb, a thrown flask. `light` and `ring` are light on the room, not things. All of it is one drawing on the robot's canvas, each at its own depth, so an arm hides what is behind it. `pre` fires one already flung out (the freeze). Capped at 520 at once. |
 | Props | Things in the robot's hands, painted: the flask, the punk's guitar (held between two parts of the robot, turning with them). |
 | UI | The logo card, the comic panel, the name, the word, the preview's SKIP (`css/cine.css`). |
-| Sound | `LFCine.SOUNDS`: each cue made in code for now (Web Audio through the game's own output, so mute works), some using the game's recordings (the line break, the bomb's boom). Replace one with `LFCine.sound(name, f)`. `LFCine.on(f)` hears every cue (the tests use it). |
+| Sound | Recordings made with ElevenLabs for these films (`js/cine-sounds.js`, section 7), fetched at the knockout and unpacked film by film, through the game's own output, so mute works. A cue names one, and its hit lands on the cue's time. If the phone stops to think, the picture catches up with its music. `LFCine.SOUNDS` holds the few that are the game's own recordings; add one with `LFCine.sound(name, f)`. `LFCine.on(f)` hears every cue (the tests use it). |
 | Cosmetics | Each film is the cosmetic `victory:<id>` (registered with `LFCosmetics.register`, kept out of the Customize Lab's inventory). |
 
 ### Skipping and the way out
@@ -91,7 +91,7 @@ it opens straight on the held pose, with no particles.
 |---|---|---|
 | **The Showoff** (`showoff`) | common, everyone's | a low tracking shot on its boots as it struts at the camera (7 planted steps on a 111 bpm groove); the camera tilts up its body; it crouches and hop-spins as the camera whips round the other way; it lands pointing straight down the lens; the freeze lands on the hero pose, index to the sky past its big head; the hold breathes |
 | **Experiment Gone Right** (`eureka`) | rare, from cases | a close-up on a fizzing flask it shakes in front of its visor; it tosses it over its shoulder and dusts off its hands; the camera flies back as a towering toxic eruption goes off behind; it jumps in fright, looks back, then leaps for joy and the camera rushes in; the freeze is the top of the leap, arms in a V; it lands fists on hips |
-| **The Punk** (`punk`) | epic, from cases | air guitar (a painted guitar) in a graffiti basement at 150 bpm, the camera cutting on every other beat at Dutch angles with the rim light changing colour, a tag sprayed on the wall with each cut; a windmill; a record scratch; a jump into a deep power stance; the freeze as it snaps its head up; ROCKS and paint dripping down the screen in the hold |
+| **The Punk** (`punk`) | epic, from cases | air guitar (a painted guitar) in a graffiti basement at 150 bpm, the camera cutting on every other beat at Dutch angles with the rim light changing colour, a tag sprayed on the wall with each cut; a windmill; a jump into a deep power stance; the freeze as it snaps its head up; ROCKS and paint dripping down the screen in the hold |
 | **The Unbothered** (`chill`) | common, from cases | it leans on one leg checking its nails while the lab blows up behind it: a bomb bounces past, alarms, fire; it buffs its nails, yawns and stretches; the camera snaps in on one lazy thumbs up (the freeze); the alarm keeps going, it waves, it glances back |
 | **The Superhero** (`superhero`) | rare, from cases | a low camera on an empty floor; it drops in onto one knee and a fist, dust and a ring going out; the camera pushes in on the fist and rises to its visor as it lifts its eyes and lights up; it sinks and shoots straight up, a fist at the sky (the freeze); it lands and folds its arms |
 | **The Smooth One** (`smooth`) | epic, from cases | close on its boots as it moonwalks in from the side on a 130 bpm groove; the camera rises up its body; a spin, and it stops dead up on its toes, a hand at its brim (the freeze); a tip of the helmet, and it stands rocking its knee |
@@ -105,13 +105,14 @@ it opens straight on the held pose, with no particles.
 2. **Check the poses** from three sides: `node tools/cine/pose-lab.mjs out.png "M('myMove', 1.2)"`, or as a film strip:
    `node tools/rig/film.mjs myMove`.
 3. **Add the film**: `LFCine.add({id, name, short, rarity, unlock, price, icon, word, room, layers, len, wait, props, tracks, beats})`.
-   Start from one of the eight. Put the action in 3-3.5 s, the impact near the end of it (`['impact', t, {freeze, style}]`), the
+   Start from one of the eight. Put the action in 3-3.5 s, the impact near the end of it (`['impact', t, {freeze}]`), the
    `finale` at `len`, and keep the hold's pose alive.
-4. **Look at it**: `node tools/cine/frames.mjs out all` (or `out myId 1.2 3.4 5.0`) writes frames and a contact sheet, headless.
+4. **Give it its sound** (section 7): its music as `[t, 'st-<id>']` in `sfx`, and a sound for every step, jump and swing.
+5. **Look at it**: `node tools/cine/frames.mjs out all` (or `out myId 1.2 3.4 5.0`) writes frames and a contact sheet, headless.
    Try another phone with `W=375 H=667`, its sharpness with `DPR=2`, another Title Card with `CARD=comic`.
-5. **Run the test**: `node tests/victory-cinematic.test.mjs` checks every frame of every film keeps the winner in the picture on
-   three phone sizes, never puts the lens inside the robot, plays through, skips, and stays within the particle budget.
-6. **Play it** on the profile (WIN) or in a ranked match.
+6. **Run the tests**: `node tests/victory-cinematic.test.mjs` checks every frame of every film keeps the winner in the picture on
+   three phone sizes, never puts the lens inside the robot, plays through, skips, and stays within the particle budget. `node tests/victory-sounds.test.mjs` checks its sound.
+7. **Play it** on the profile (WIN) or in a ranked match.
 
 Rarity is `common`, `rare`, `epic` or `legendary`. `unlock`: `{starter: true}` (everyone's), `{via: ['case']}` (out of a
 case: its id goes in `looks.kinds.victory.pool` in js/config.js, and cases give it), `{level: n}`, and `price: {coins}` or `{bucks}` for the
@@ -144,7 +145,17 @@ shop (not sold yet); `LFCine.grant(id, how)` hands one out (a case, the shop, an
 
 ### Sound
 
-SOUNDS_TO_MAKE.md, section 7, lists every cue with what it should sound like. The four stingers and the impact matter most.
+The owner's rules (2026-12-21): once somebody wins, the match's music fades out. Each film has a short piece of music that suits its character, not a
+soundtrack. When it is over there is silence, with only the character moving. Boots, arms and everything the robot does are heard. The photo (the
+freeze) is the biggest sound of all.
+
+- `tools/sfx/victory.mjs` makes `js/cine-sounds.js`: what ElevenLabs was asked for (`WORDS`), each film's music (`M`: which take, and how its last hit
+  lines up with the freeze), and the rest (`S`: which part of which take, how loud, how much of the room is on it). Move a freeze in js/cine-wins.js
+  and `M` has to follow; the test says so if it doesn't.
+- New takes: `node tools/sfx/victory.mjs --ask <id> <how many>`. They land in `source_assets/sounds/elevenlabs/victory/takes` (never in git); put the one you
+  like in the recipe, build, and raise `BANK`'s `?v=` in js/cine.js.
+- `node tools/sfx/films.mjs [film ...]` films them with their sound, headless.
+- The takes were chosen by measuring them (tempo, where the last hit is, how much a phone's speaker plays), not by ear: the owner's ear decides.
 
 ## 8. Limits
 
@@ -152,6 +163,5 @@ SOUNDS_TO_MAKE.md, section 7, lists every cue with what it should sound like. Th
   standing in it.
 - Moves are keyed by hand; extreme poses (arms above the head) don't read on the robot's proportions.
 - What flies about is flat pictures placed in 3D: each hides behind the robot's limbs properly, but has no thickness.
-- Sound is placeholder synthesis until recorded sounds replace it.
 - Your opponent's choice reaches you only once the server is deployed with the `vic` field.
 - Friend duels and practice matches end on their own screen, without a film.

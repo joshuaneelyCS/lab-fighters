@@ -133,10 +133,13 @@ const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math
   await tap(p, '.st-it[data-id="blue"]'); await sleep(900); await E(p, () => LFUI.station.tap('colour', 'green')); await sleep(200);
   check('another colour halfway through takes over', (await st(p)).act === 'spray' && await E(p, () => LFProgress.pro.skin === 'green'));
   check('and that one is what it ends in', await until(p, () => { const s = LFUI.station.state(); return s.skin === 'green' && !s.painting && !s.act; }, null, 9000), await st(p));
-  const no = await E(p, () => { const r = LFUI.station.tap('colour', 'gold'); return { r, act: LFUI.station.state().act, skin: LFProgress.pro.skin, snd: SFX.slice(-4) }; });
-  check('a colour you have not earned stays locked: the hand says no', no.r === false && no.act === 'no' && no.skin === 'green' && no.snd.includes('deny'), no);
+  const no = await E(p, () => { const r = LFUI.station.tap('colour', 'gold'); return { r, act: LFUI.station.state().act, tried: LFUI.station.state().tried, skin: LFProgress.pro.skin }; });
+  check('a colour you have not earned is sprayed on to try, and yours stays yours (its price: tests/look-prices)', no.r === true && no.act === 'spray' && no.tried === 'gold' && no.skin === 'green', no);
+  await E(p, () => LFUI.station.tap('colour', 'green')); await until(p, () => { const s = LFUI.station.state(); return s.skin === 'green' && !s.tried && !s.painting && !s.act; }, null, 9000);
   const onPass = await E(p, () => LF_CONFIG.skins.filter(s => s.pass).map(s => { const b = document.querySelector(`.st-it[data-id="${s.id}"]`); return b.classList.contains('lk') && !!b.querySelector('.st-lk em .ico') && /Bad Pass/.test(b.getAttribute('aria-label')); }));
-  check('the colours on the Bad Pass show it as their lock', onPass.length === 4 && onPass.every(Boolean), onPass);
+  check('the colour on the Bad Pass shows it as its lock', onPass.length === 1 && onPass.every(Boolean), onPass);
+  const inShop = await E(p, () => LF_CONFIG.skins.filter(s => s.shop).map(s => { const b = document.querySelector(`.st-it[data-id="${s.id}"]`); return b.classList.contains('lk') && !!b.querySelector('.st-lk em .ico') && /in the Shop, or \d+ Platinum/.test(b.getAttribute('aria-label')); }));
+  check('and those the Shop sells say that', inShop.length === 3 && inShop.every(Boolean), inShop);
 
   // ---------- 3b. tapped again and again: it always ends up facing you ----------
   const facing = s => Math.abs(s.spin - 2 * Math.PI * Math.round(s.spin / (2 * Math.PI))) < .01, idle = () => until(p, () => { const s = LFUI.station.state(); return !s.painting && s.act !== 'spray' && Math.abs(s.spin) < .001; }, null, 9000), ends = [];
@@ -191,7 +194,7 @@ const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math
   // a victory's film: its card held down, whichever it is; no button for it, and Done where it is on every tab
   await E(p, () => { window.FILMS = []; const q = LFCine.play; LFCine.play = o => { FILMS.push(o.id); return window.FILM = q(o); }; });
   const done = []; for (const x of ['colour', 'victory']) { await tap(p, `[data-tab="${x}"]`); await sleep(250); done.push(await box(p, '[data-done]')); }
-  check('no Watch button: Done alone, in the middle, as on the other tabs', await E(p, () => document.querySelectorAll('.st-foot button').length === 1) && JSON.stringify(done[0]) === JSON.stringify(done[1]) && Math.abs(done[1].l + done[1].w / 2 - 195) < 1, done);
+  check('no Watch button: Done alone, in the middle, as on the other tabs', await E(p, () => document.querySelectorAll('.st-foot button:not([hidden])').length === 1) && JSON.stringify(done[0]) === JSON.stringify(done[1]) && Math.abs(done[1].l + done[1].w / 2 - 195) < 1, done);
   const vics = await E(p, () => [...document.querySelectorAll('.st-it')].map(b => b.dataset.id)), own = await E(p, () => LFCine.list().map(d => d.id).filter(id => !LFCine.lock(id)).pop()), wears = () => E(p, () => LFCine.worn().sort().join()), films = () => E(p, () => FILMS.join());
   const w0 = await wears(), gone = () => until(p, () => !document.getElementById('cine')), centre = id => E(p, id => document.querySelector(`.st-it[data-id="${id}"]`).scrollIntoView({ inline: 'center' }), id).then(() => sleep(200));
   await centre(own); await tap(p, `.st-it[data-id="${own}"]`); await sleep(700); const w1 = await wears(); await tap(p, `.st-it[data-id="${own}"]`); await sleep(700);

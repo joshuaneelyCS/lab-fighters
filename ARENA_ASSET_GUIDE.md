@@ -253,11 +253,11 @@ Anything that would get in the way of the game is refused: a prop on the playfie
 
 ```json
 {
-  "format": "lf-arena", "v": 2,
+  "format": "lf-arena", "v": 3,
   "id": "josh-lab", "name": "Josh's Lab", "theme": "lab",
   "floor": "concrete-pad",              // lab-tile | concrete-pad, or any painted floor (section 20)
   "markings": "lab-hazard",             // lab-hazard | clean | neon-lines | disco-lines | toxic-lines (a floor always has lines)
-  "deck": "lab-deck",                   // lab-deck | dark-deck
+  "deck": "lab-deck",                   // lab-deck | dark-deck | quantum-void (no ground: the ocean of paint, section 21) | ...
   "curb": "black-steel",                // steel-curb | black-steel
   "railing": {"style": "glass-rail"},   // glass-rail | bar-rail
   "lights": "yellow",                   // yellow | disco (blue and pink): the colour of the lights on the railing's foot and over the board
@@ -462,7 +462,7 @@ text, logos, rounded corners, or margin around the floor.
 
 ## 21. The ground round the arena
 
-The Bad Pass's Quantum Graffiti suit (the gift for buying the pass, tier 1) brings an arena of its own: theme `graffiti`. Its parts are the floor `quantum-graffiti`, the tape and middle line `spray-tape`, the railing `pipe-rail`, the lights `spray` and the setting `yard`. The floor's `set` in `js/arena-kit.js` puts all of them on in one tap. `WITH` in `js/core/cosmetics.js` ties them to the suit, so the test unlock doesn't open them. The tape, the line and the pipes' paint are drawn by `tools/arena3d/spray.mjs`.
+The Bad Pass's Quantum Graffiti suit (the gift for buying the pass, tier 1) brings an arena of its own: theme `graffiti`. Its parts are the floor `quantum-graffiti`, the tape and middle line `spray-tape`, the railing `pipe-rail`, the lights `spray` and the setting `quantum-tide`. Since 2026-12-21 that setting has no ground at all: the arena floats over an animated ocean of spray paint (README, "The modular 3D arena": Quantum Tide). The ground it had before, the Paint Yard (`yard`), can still be picked in Customize Lab. The floor's `set` in `js/arena-kit.js` puts all of them on in one tap. `WITH` in `js/core/cosmetics.js` ties them to the suit, so the test unlock doesn't open them. The tape, the line and the pipes' paint are drawn by `tools/arena3d/spray.mjs`.
 
 The ground round an arena (its deck) can be pictures, in two layers:
 

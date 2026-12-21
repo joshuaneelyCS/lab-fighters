@@ -1,10 +1,10 @@
-// Your lab clearances and their rewards (LF_CONFIG.labs, .milestones, .exhibits): a glass specimen case for each clearance to come, in one
-// column, the next at the bottom, with the cards it opens; one long glass pipette up the side of all of them, full of Chemical X as high
-// as you have got; and beside it every reward on the way, each standing at the mark it takes. Reach the mark and it is yours to claim,
-// here: credits fall into your balance, atoms and cases open on the spot. Level with the top of a case, that clearance is yours.
+// Your lab clearances and their rewards (LF_CONFIG.labs, .milestones, .exhibits): a low, wide glass tank for each clearance to come, the next at
+// the bottom, with what it gives you in it; and winding up from one to the next, a glass pipe full of Chemical X as far as you have got. Every
+// reward on the way stands over the pipe at the mark it takes. Reach the mark and it is yours to claim, here: credits fall into your balance,
+// atoms and cases open on the spot. Where the pipe runs into a tank, that clearance is yours.
 // Opens from the flask on Home (js/ui/ranktube.js), from DEV → Clearances, or with ?dev=1&exhibits in the address.
-// This file is the page: the fixed header, the scrolling column, the names, cards and rewards, the scale and how the liquid rises. The
-// cases, what is in them and the pipette are 3D (LFArena3D.cases: tools/arena3d/cases/), on one canvas as tall as the column that scrolls with it.
+// This file is the page: the fixed header, the scrolling column, the names, cards and rewards, the way the pipe runs and how the liquid rises. The
+// cases, what is in them and the pipe are 3D (LFArena3D.cases: tools/arena3d/cases/), on one canvas as tall as the column that scrolls with it.
 LFUI.add('exhibits', (() => {
   const U = LFUI, C = () => LF_CONFIG.exhibits, RISE = 1.9, WAIT = 0.35;   // s the liquid takes to rise, and before it starts
   let S = null, shown = 0;                                              // S: the screen while it's open; shown: the Chemical X it last stood at (it sets off from there: from nothing when the game has just started)
@@ -23,19 +23,19 @@ LFUI.add('exhibits', (() => {
   }
 
   // ---------- the page ----------
-  const steps = () => LFMilestones.all().filter(m => m.rp > 0);   // every step of the pipette, lowest first: the rewards, and the clearances' own (kind 'lab')
-  const icon = r => r.lab && U.secret(LFLabs.byN(r.lab)) ? U.secretCard : U.rwIcon(r.lab ? {coins: r.coins} : r);       // (a clearance pays credits too, the moment you reach it; its cards are in its case)
-  const gives = L => (U.secret(L) ? U.secretCard : L.cards.map(k => U.H.cardIcon(k)).join('')) + LFProgress.skinsAt(L.n).map(k => `<i class="bot"><img src="media/social/bot-${k.id}.webp?v=2" alt="" decoding="async"></i>`).join('');   // what a clearance opens: its cards, and a colour for your robot
+  const steps = () => LFMilestones.all().filter(m => m.rp > 0);   // every mark on the pipe, lowest first: the rewards, and the clearances' own (kind 'lab')
+  const given = L => U.secret(L) ? 0 : L.cards.length + LFProgress.skinsAt(L.n).length, gives = L => (U.secret(L) ? U.secretCard : L.cards.map(k => U.H.cardIcon(k)).join('')) + LFProgress.skinsAt(L.n).map(k => `<i class="bot"><img src="media/social/bot-${k.id}.webp?v=2" alt="" decoding="async"></i>`).join('');   // what a clearance opens: its cards, and a colour for your robot
   function pod(m) {                     // a reward: just the item, and Claim on it once you have reached its mark
-    const p = LFProgress.pro, st = LFMilestones.stateOf(m, p), nx = LFMilestones.next(p), x = m.kind === 'lab' && U.secret(LFLabs.byN(m.lab)), q = x ? '' : U.rwQty(m.reward), name = x ? 'A secret construct' : m.kind === 'lab' ? `${U.rwQty(m.reward)} credits` : LFMilestones.describe(m.reward).title;
-    const cls = `xb-rw ${st}${nx && nx.id === m.id ? ' next' : ''}${m.kind === 'lab' ? ' door' : ''}${m.reward.case ? ' case' : ''}`, say = `${U.esc(name)} at ${m.rp} Chemical X`, in_ = `<span class="it">${icon(m.reward)}${q ? `<b>${q}</b>` : ''}</span>`;
+    const p = LFProgress.pro, st = LFMilestones.stateOf(m, p), nx = LFMilestones.next(p), q = U.rwQty(m.reward), name = LFMilestones.describe(m.reward).title;
+    const cls = `xb-rw ${st}${nx && nx.id === m.id ? ' next' : ''}${m.reward.case ? ' case' : ''}`, say = `${U.esc(name)} at ${m.rp} Chemical X`, in_ = `<span class="it">${U.rwIcon(m.reward)}${q ? `<b>${q}</b>` : ''}</span>`;
     return st === 'ready' ? `<button class="${cls}" type="button" data-claim="${m.id}" data-m="${m.id}" data-v="${m.rp}" aria-label="Claim ${say}">${in_}<em>Claim</em></button>`
       : `<span class="${cls}" role="img" data-m="${m.id}" data-v="${m.rp}" aria-label="${say}${st === 'claimed' ? ', claimed' : ''}">${in_}${st === 'claimed' ? `<i>${U.ic('check')}</i>` : ''}</span>`;
   }
+  const mark = m => `<span class="xb-tick${m.kind === 'lab' ? ' door' : ''}${LFProgress.pro.rp >= m.rp ? ' on' : ''}" data-v="${m.rp}">${m.rp}</span>`;
   function html() {
-    const c = C(), mine = LFProgress.pro.rp, have = LFProgress.pro.labMax, at = LFLabs.byN(have);
-    const clr = k => { const L = LFLabs.byN(k.lab), open = have >= L.n;        // a clearance: open or not, and the cards that come with it
-      return `<div class="xb-clr${open ? ' open' : L.n > have + 1 ? ' far' : ''}" data-lab="${L.n}" role="group" aria-label="Clearance ${L.n}, ${open ? 'open' : `at ${L.min} Chemical X`}${[...(U.secret(L) ? ['a secret construct'] : L.cards.map(q => U.H.CARDS[q].name)), ...LFProgress.skinsAt(L.n).map(q => q.name + ' robot')].map((q, i) => (i ? ', ' : ': ') + U.esc(q)).join('')}"><b>${U.ic(open ? 'check' : 'lock')}Clearance ${L.n}</b><span>${gives(L)}</span></div>`; };
+    const c = C(), mine = LFProgress.pro.rp, have = LFProgress.pro.labMax, at = LFLabs.byN(have), pays = LF_CONFIG.coins.promotion;
+    const clr = k => { const L = LFLabs.byN(k.lab), open = have >= L.n, x = U.secret(L);        // a clearance: open or not, what stands in its tank for you, and the credits it pays the moment you reach it
+      return `<div class="xb-clr${open ? ' open' : L.n > have + 1 ? ' far' : ''}${k.exhibit ? ' busy' : ''}" data-lab="${L.n}" role="group" aria-label="Clearance ${L.n}, ${open ? 'open' : `at ${L.min} Chemical X`}: ${[...(x ? ['a secret construct'] : L.cards.map(q => U.H.CARDS[q].name)), ...LFProgress.skinsAt(L.n).map(q => q.name + ' robot'), ...(x ? [] : [`${pays} credits`])].map(q => U.esc(q)).join(', ')}"><b>${U.ic(open ? 'check' : 'lock')}Clearance ${L.n}</b><span class="gv" data-n="${given(L)}">${gives(L)}</span>${x ? '' : `<span class="pay">${U.rwIcon({coins: pays})}${pays}</span>`}</div>`; };
     return `<div class="xb" tabindex="-1" role="dialog" aria-modal="true" aria-label="Lab clearances and rewards">
       <canvas class="xb-lab" aria-hidden="true"></canvas>
       <header class="xb-top"><button class="xb-back" type="button" data-a="back" aria-label="Back"><svg aria-hidden="true"><use href="#i-arr"/></svg></button>
@@ -44,70 +44,98 @@ LFUI.add('exhibits', (() => {
       <div class="xb-view"><div class="xb-page">
         <canvas class="xb-gl" aria-hidden="true"></canvas>
         ${c.cases.map(k => `<h2 class="xb-name" data-id="${k.id}">${U.esc(LFLabs.byN(k.lab).name)}</h2>${clr(k)}`).join('')}
-        <div class="xb-scale" aria-hidden="true">${steps().map(m => `<span class="xb-tick${m.kind === 'lab' ? ' door' : ''}${m.rp > 999 ? ' wide' : ''}" data-v="${m.rp}">${m.rp}</span>`).join('')}</div>
-        <img class="xb-tag" src="${LOGO}" alt="" aria-hidden="true">
-        <div class="xb-rws">${steps().map(pod).join('')}</div>
+        <div class="xb-scale" aria-hidden="true">${steps().map(mark).join('')}</div>
+        <div class="xb-rws">${steps().filter(m => m.kind !== 'lab').map(pod).join('')}</div>
         <div class="xb-now" aria-hidden="true"><b>0</b></div>
       </div></div>
       <div class="xb-bal" hidden>${U.coinChip()}</div>
       <span class="xb-spin" aria-hidden="true"></span><p class="xb-sad" hidden>No 3D here</p></div>`;
   }
-  // where everything is, for this screen: the cases in one column, the pipette beside all of it, its scale and the rewards beside that.
-  // Everything in CSS px down the page. Each step of the scale takes the same room, whatever it's worth, so every reward has its own place
-  // and a case is as tall as there are rewards on the way to it.
+  // Where everything is, for this screen, in CSS px down the page: the tanks, and between them the pipe. From its foot, or out of the roof of the tank
+  // below, it comes up at one side, and runs back and forth, at most three rewards standing over each run, until it goes into the foot of the next tank.
+  const TALL = 0.56, ROW = 3;           // how tall a tank is, for how wide; rewards to a run
   function measure() {
-    const c = C(), v = S.view, W = v.clientWidth, V = v.clientHeight, cw = W * 0.54, gap = Math.round(W * 0.016), slot = Math.round(Math.max(56, Math.min(68, W * 0.158)));
-    const all = steps(), top = Math.round(W * 0.035), low = Math.round(Math.max(W * 0.035, S.safe() - 10)), tw = W * 0.08, r = tw / 2, up = 2.3 * r - slot * 0.35;
-    const long = Math.round(up + all.length * slot + slot * 0.62), H = Math.max(V, top + long + low), y0 = H - low - long, foot = y0 + long, L = {h: H, W, V, cw, slot, w: Math.ceil(W * 0.72), tube: {x: W * 0.572, y: y0, w: tw, h: long}};
-    const pts = [[0, foot - 2.3 * r], ...all.map((m, i) => [m.rp, foot - up - (i + 1) * slot])], leg = (v, j) => { let i = 1; while (i < pts.length - 1 && (j ? v < pts[i][1] : v > pts[i][0])) i++; return [pts[i - 1], pts[i]]; };
-    L.top = pts[pts.length - 1][0];
-    L.at = v => { const [a, b] = leg(v, 0); return a[1] + (b[1] - a[1]) * (v - a[0]) / (b[0] - a[0]); };   // an amount → how far down the page
-    L.of = y => { const [a, b] = leg(y, 1); return a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]); };   // and back
-    L.up = v => (foot - L.at(v)) / L.tube.h;
-    // a case stands from the clearance before it up to its own, level with its mark
-    L.cases = c.cases.map((k, i) => { const y = L.at(LFLabs.byN(k.lab).min) + gap / 2, end = i ? L.at(LFLabs.byN(c.cases[i - 1].lab).min) - gap / 2 : foot; return {x: W * 0.016, y, w: cw, h: end - y}; });
+    const c = C(), v = S.view, W = v.clientWidth, V = v.clientHeight, m = W * 0.02, cw = W - 2 * m, ch = cw * TALL, r = W * 0.032, side = W * 0.064;
+    const ph = Math.round(Math.max(46, Math.min(66, W * 0.128))), over = r + 6, under = r + Math.max(9, W * 0.026), pitch = ph + over + under, bend = pitch / 2, turn = Math.min(bend * 0.9, ph * 0.72), lead = turn + W * 0.03;
+    const all = steps(), secs = c.cases.map((k, i) => { const to = LFLabs.byN(k.lab).min, from = i ? LFLabs.byN(c.cases[i - 1].lab).min : 0, rw = all.filter(q => q.kind !== 'lab' && q.rp > from && q.rp < to), n = Math.max(1, Math.ceil(rw.length / ROW)), rows = Array.from({length: n}, (_, j) => rw.slice(j * ROW, (j + 1) * ROW)); return {to, rows, h: lead + (n - 1) * pitch + over + ph + W * 0.022}; });
+    if (secs.length) for (const s of secs) if (s.rows.length > 1 && s.rows[s.rows.length - 1].length === 1) { const a = s.rows[s.rows.length - 2]; s.rows[s.rows.length - 1].unshift(a.pop()); }      // (never one left over by itself)
+    const low = Math.round(Math.max(W * 0.05, S.safe())), top = Math.round(W * 0.03), H = Math.max(V, Math.ceil(top + low + r + secs.reduce((q, s) => q + s.h + ch, 0)));
+    const L = {h: H, W, V, cw, ch, r, ph, cases: [], pods: {}, marks: {}, w: W, pw: W * 0.232}, parts = [], pts = [[0, 0]], way = [];                // way: the pipe's middle line, [x, y, way x, way y, how far along, and on its way up out of a tank: what it stands on]
+    let y = H - low, x = W - side, s = 0, right = true, now = [];
+    const put = (px, py, dx, dy) => { const q = now[now.length - 1]; if (q) s += Math.hypot(px - q[0], py - q[1]); now.push([px, py, dx, dy, s]); };
+    const line = (px, py) => { const q = now[now.length - 1], d = Math.hypot(px - q[0], py - q[1]); if (d < 0.01) return; const n = Math.max(1, Math.round(d / 40)); for (let i = 1; i <= n; i++) put(q[0] + (px - q[0]) * i / n, q[1] + (py - q[1]) * i / n, (px - q[0]) / d, (py - q[1]) / d); };
+    const curve = (cx, cy, R, a0, a1) => { const n = Math.max(6, Math.ceil(Math.abs(a1 - a0) * R / 3)), w = Math.sign(a1 - a0), from = s, k = now.length; for (let i = 1; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; put(cx + Math.cos(a) * R, cy + Math.sin(a) * R, -Math.sin(a) * w, Math.cos(a) * w); now[k + i - 1][4] = from + Math.abs(a1 - a0) * R * i / n; } s = now[now.length - 1][4]; };
+    const Q = Math.PI / 2;
+    secs.forEach((sec, i) => {
+      now = []; const first = !i, foot = first ? y : y + ch * 0.05;                                       // (a tank's steel is over its end)
+      if (first) { now.push([x, y + r * 0.8, 0, -1, -r * 0.8]); s = -r * 0.8; }
+      else now.push([x, foot, 0, -1, s]);
+      let run = y - lead; const n = sec.rows.length;
+      sec.rows.forEach((rw, j) => {
+        const last = j === n - 1, dir = right ? -1 : 1, end = right ? side : W - side, begin = right ? W - side : side;      // which way this run goes
+        if (!j) { line(begin, run + turn); curve(begin + dir * turn, run + turn, turn, right ? 0 : Math.PI, right ? -Q : Math.PI + Q); for (const q of now) q[5] = first ? y + r * 0.8 : y; }
+        const R = last ? turn : bend; line(end - dir * R, run);
+        // its rewards: over the pipe, side by side in the room there is between the bends
+        const bent = r + W * 0.02, z = begin === side ? (j ? m : m + r * 0.4) : W - (j ? m : m + r * 0.4), far = last ? end - dir * bent : end - dir * (bent + bend * 0.32), gap = (far - z) / rw.length;
+        rw.forEach((q, k) => { const px = z + gap * (k + 0.5), lo = Math.min(begin + dir * (j ? bend : turn), end - dir * R), hi = Math.max(begin + dir * (j ? bend : turn), end - dir * R), mx = Math.max(lo, Math.min(hi, px)); L.pods[q.rp] = [px, run - over - ph / 2]; L.marks[q.rp] = [mx, run]; pts.push([q.rp, s - Math.abs(end - dir * R - mx)]); });
+        if (last) curve(end - dir * R, run - R, R, Q, right ? Math.PI : 0); else curve(end - dir * R, run - R, R, Q, right ? Math.PI + Q : -Q);
+        right = !right; x = end; if (!last) run -= pitch;
+      });
+      y -= sec.h; line(x, y); pts.push([sec.to, s]); const o = s; line(x, y - ch * 0.05); s = o; parts.push(now); way.push(...now.filter(q => q[4] >= 0 && q[4] <= o)); L.marks[sec.to] = [x, y];
+      L.cases.push({x: m, y: y - ch, w: cw, h: ch, right: x > W / 2}); y -= ch; right = x > W / 2;
+    });
+    const leg = (v, j) => { let i = 1; while (i < pts.length - 1 && v > pts[i][j]) i++; return [pts[i - 1], pts[i]]; }, base = 2.3 * r; pts[0][1] = base;        // (with nothing there is still a little in its foot)
+    L.pipe = {r, parts}; L.top = pts[pts.length - 1][0];
+    L.along = v => { const [a, b] = leg(v, 0); return a[1] + (b[1] - a[1]) * (v - a[0]) / (b[0] - a[0]); };   // an amount → how far along the pipe
+    L.of = q => { const [a, b] = leg(q, 1); return a[0] + (b[0] - a[0]) * (q - a[1]) / (b[1] - a[1]); };        // and back
+    L.spot = q => { let i = 0, j = way.length - 1; while (j - i > 1) { const k = i + j >> 1; if (way[k][4] < q) i = k; else j = k; } const a = way[i], b = way[j], u = Math.max(0, Math.min(1, (q - a[4]) / Math.max(1e-6, b[4] - a[4]))); return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[5] ? Math.abs(b[3]) : 0, a[5] || 0]; };        // how far along → where on the page (and how steep it is there, what it stands on)
+    L.at = v => L.spot(L.along(v))[1];                                     // an amount → how far down the page
     return L;
   }
   function fit(keep) {                  // keep: stay as far from the bottom as you were
     const L = S.L = measure(), v = S.view, from = keep ? v.scrollHeight - v.scrollTop : null, page = S.page;
     S.el.style.setProperty('--u', (L.W / 100).toFixed(4) + 'px'); S.el.style.setProperty('--h', Math.min(L.W / 100, (L.W - 66) / 86).toFixed(4) + 'px'); page.style.height = L.h + 'px';
-    S.gl.style.width = L.w + 'px'; S.gl.style.height = L.h + 'px';
-    page.querySelectorAll('.xb-name').forEach((e, i) => { const b = L.cases[i]; e.style.cssText = `left:${b.x + b.w * 0.122}px;width:${b.w * 0.6}px;top:${b.y + b.h - b.w * 0.0915}px;font-size:${b.w * 0.0665}px`; });
-    page.querySelectorAll('.xb-clr').forEach((e, i) => { const b = L.cases[i]; e.style.cssText = `left:${b.x + b.w * 0.135}px;top:${b.y + b.w * 0.2}px;--k:${b.w / 100}px`; });
-    page.querySelector('.xb-tag').style.top = (L.tube.y + L.cases[L.cases.length - 1].y) / 2 + 'px';     // (the wall over the last case)
-    for (const e of page.querySelectorAll('.xb-tick,.xb-rw')) e.style.top = L.at(+e.dataset.v) + 'px';
-    page.style.setProperty('--slot', L.slot + 'px'); S.now.style.left = L.tube.x + L.tube.w / 2 + 'px';
+    S.gl.style.width = L.w + 'px'; S.gl.style.height = L.h + 'px'; const k = L.cw / 100;                    // (k: a hundredth of a tank's width)
+    page.querySelectorAll('.xb-name').forEach((e, i) => { const b = L.cases[i]; e.style.cssText = `left:${b.x + k * (b.right ? 12.5 : 87.5)}px;top:${b.y + b.h - k * 7.1}px;font-size:${k * 4.5}px`; e.classList.toggle('flip', !b.right); });
+    page.querySelectorAll('.xb-clr').forEach((e, i) => { const b = L.cases[i]; e.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;--k:${k}px`; });
+    for (const e of page.querySelectorAll('.xb-tick')) { const q = L.marks[e.dataset.v], door = e.classList.contains('door'); e.style.left = (door ? q[0] < L.W / 2 ? L.cases[0].x + k * 18 : L.cases[0].x + k * 82 : q[0]) + 'px'; e.style.top = (door ? q[1] - k * 7.1 : q[1]) + 'px'; }
+    for (const e of page.querySelectorAll('.xb-rw')) { const q = L.pods[e.dataset.v]; e.style.left = q[0] + 'px'; e.style.top = q[1] + 'px'; }
+    page.style.setProperty('--ph', L.ph + 'px'); page.style.setProperty('--pw', L.pw + 'px'); page.style.setProperty('--r', L.r + 'px');
     if (from != null) { v.scrollTop = L.h - from; } else {           // it opens where you are, a little below the middle, with the lowest reward you can claim in view
-      const mine = L.at(Math.min(LFProgress.pro.rp, L.top)), low = LFMilestones.ready(LFProgress.pro)[0], b = low ? L.at(low.rp) + L.slot * 0.8 : 0;
+      const mine = L.at(Math.min(LFProgress.pro.rp, L.top)), low = LFMilestones.ready(LFProgress.pro)[0], b = low ? L.at(low.rp) + L.r * 2.6 : 0;
       v.scrollTop = Math.max(mine - L.V * 0.56, b - L.V);
     }
     if (S.st) { S.st.layout(L); S.due = true; }
   }
 
   // ---------- each frame ----------
+  function callout(L, at, val) {        // your number: under the pipe where the liquid ends, but beside it where it comes up out of a tank
+    const u = L.W / 100, right = at[0] > L.W / 2, up = at[2], half = Math.max(7.6, val > 999.5 ? 10 : 9) * u / 2, side = L.W * 0.045, high = 5.9 * u, x = at[0] + (right ? -1 : 1) * up * (L.r + 1.6 * u + half), y = at[3] ? Math.min(at[1], at[3] - high - L.r - 1.6 * u) : at[1];
+    S.now.style.transform = `translate3d(${Math.max(side, Math.min(L.W - side, x)).toFixed(2)}px,${y.toFixed(2)}px,0)`; S.now.classList.toggle('right', up > 0.7 && right); S.now.classList.toggle('left', up > 0.7 && !right);
+  }
   function frame(t) {
     if (!S) return; S.raf = 0; if (S.over || !S.st || document.hidden) return;
     if (U.H.kitOn()) { S.st.rest(); S.raf = requestAnimationFrame(frame); return; }      // a case opens over it: it waits
     const L = S.L, v = S.view, calm = U.reduce(), top = v.scrollTop;
     if (top !== S.top) { S.top = top; S.moved = t; }
-    const q = calm || S.from === S.to ? {k: 1, tilt: 0, busy: 0} : rise(S.rise == null ? 0 : (t - S.rise) / 1000), y0 = L.at(S.from), y = y0 + (L.at(S.to) - y0) * q.k, val = L.of(y);
+    const q = calm || S.from === S.to ? {k: 1, tilt: 0, busy: 0} : rise(S.rise == null ? 0 : (t - S.rise) / 1000), y0 = L.along(S.from), y = y0 + (L.along(S.to) - y0) * q.k, val = L.of(y);
     if (!calm && q.k === 1) { q.tilt = 0.035 * Math.sin(t / 1300); }            // at rest it still breathes
-    if (S.y !== y) { S.y = y; S.now.style.transform = `translate3d(0,${y.toFixed(2)}px,0)`; const n = q.k >= 1 ? S.mine : Math.round(val * (S.mine > L.top ? S.mine / L.top : 1)); U.setText(S.num, String(S.to >= S.from ? Math.min(S.mine, n) : Math.max(S.mine, n))); S.now.classList.toggle('wide', n > 999); }
+    if (S.y !== y) { S.y = y; callout(L, L.spot(y), val); const n = q.k >= 1 ? S.mine : Math.round(val * (S.mine > L.top ? S.mine / L.top : 1)); U.setText(S.num, String(S.to >= S.from ? Math.min(S.mine, n) : Math.max(S.mine, n))); S.now.classList.toggle('wide', n > 999); }
     const going = S.touch || t - S.moved < 450;                                 // while you drag, what is about to come on is ready before it does
-    if (!calm || going || S.due) { S.due = false; S.st.draw({now: t, top, bottom: top + L.V, spare: going ? L.V * 0.45 : 0, level: L.up(val), tilt: q.tilt, busy: q.busy, hold: calm}); }
+    if (!calm || going || S.due) { S.due = false; S.st.draw({now: t, top, bottom: top + L.V, spare: going ? L.V * 0.45 : 0, level: y, tilt: q.tilt, busy: q.busy, hold: calm}); }
     S.level = val; S.raf = requestAnimationFrame(frame);
   }
   const wake = () => { if (S && S.st && !S.raf && !S.over && !document.hidden) { S.st.rest(); S.raf = requestAnimationFrame(frame); } };
 
   // ---------- claiming ----------
   function redraw() {                   // the rewards and the clearances as they are now, everything where it was
-    S.page.querySelector('.xb-rws').innerHTML = steps().map(pod).join(''); fit(true);
+    S.page.querySelector('.xb-rws').innerHTML = steps().filter(m => m.kind !== 'lab').map(pod).join(''); fit(true);
   }
   function claim(id, b) {               // paid at once: credits fall into your balance, atoms and cases open in the reveal
     const H = U.H, out = LFProgress.claim(id); H.sfx('tick'); if (!out) return redraw();
     const me = S, rw = out.reward, r = b.querySelector('.it').getBoundingClientRect(), pt = {x: r.left + r.width / 2, y: r.top + r.height / 2};
     H.buzz([15, 30, 15]); U.burst(pt.x, pt.y, {n: 34, colors: rw.coins ? U.CREDIT : null}); if (rw.coins) U.hold(out.got.coins); redraw(); H.navUI();
-    const p = S.page.querySelector(`[data-m="${id}"]`); if (p && !U.reduce()) p.animate([{transform: 'translateY(-50%) scale(1.12)'}, {transform: 'translateY(-50%) scale(.96)', offset: 0.5}, {transform: 'translateY(-50%)'}], {duration: 320, easing: 'ease-out'});
+    const p = S.page.querySelector(`[data-m="${id}"]`); if (p && !U.reduce()) p.animate([{transform: 'translate(-50%,-50%) scale(1.12)'}, {transform: 'translate(-50%,-50%) scale(.96)', offset: 0.5}, {transform: 'translate(-50%,-50%)'}], {duration: 320, easing: 'ease-out'});
     if (rw.coins) {                     // your balance looks in while they land on it
       const bal = me.el.querySelector('.xb-bal'); bal.hidden = false; clearTimeout(me.bye); U.chips();
       U.flyCoins(pt, bal.querySelector('[data-coin]'), out.got.coins, {n: 10, base: LFProgress.coins() - out.got.coins, done: () => { U.hold(0); U.chips(); clearTimeout(me.bye); me.bye = setTimeout(() => { bal.hidden = true; }, 1300); }});
@@ -116,12 +144,13 @@ LFUI.add('exhibits', (() => {
   }
 
   // ---------- in and out ----------
+  const tanks = () => { const have = LFProgress.pro.labMax; return C().cases.map(k => { const n = given(LFLabs.byN(k.lab)); return Object.assign({}, k, {pedestals: Math.max(1, Math.min(3, n)), dim: have >= k.lab ? 1 : k.exhibit ? 0.95 : k.lab === have + 1 ? 0.85 : 0.62}); }); };      // lit once they are yours; a pedestal for each thing in them
   async function mount() {              // the 3D: the engine and the models the battles use (fetched once, whoever asks first), and the hand up close
     const me = S, k = window.LFCaseHand ? null : U.H.load('js/case-hand.js?v=1'); await Promise.all([U.H.engine3d(), k]);
     if (S !== me || me.over) return;
     if (!me.painted) { me.painted = true; const lab = me.el.querySelector('.xb-lab'); lab.width = 120; lab.height = 250; LFArena3D.labPicture(lab, {shelves: [[-0.05, 0.16, 0.3], [0.86, 1.06, 0.22], [-0.05, 0.14, 0.52], [0.9, 1.06, 0.62], [-0.05, 0.12, 0.8]], lamps: [[0.03, 0.17, 12, -0.06, '255,30,170'], [0.97, 0.4, 10, -0.5, '214,22,140']]}); }
     const g = LFGL.take('cases', {alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, powerPreference: 'high-performance'}, me.gl); if (!g) throw new Error('no WebGL'); me.gl = g.cv;
-    const st = await LFArena3D.cases({canvas: me.gl, hand: LFCaseHand, models: LFArenaModels, cases: C().cases, liquid: me.liquid, pixels: Math.min(Math.max(devicePixelRatio || 1, 2), 2.5, 8100 / me.L.h)}).catch(e => { LFGL.give(g.cv); throw e; });     // (the column is ten clearances tall: past 8192 px a phone may not draw it, and its picture is all held at once)
+    const st = await LFArena3D.cases({canvas: me.gl, hand: LFCaseHand, models: LFArenaModels, cases: tanks(), liquid: me.liquid, pixels: Math.min(Math.max(devicePixelRatio || 1, 2), 2.5, 8100 / me.L.h, Math.sqrt(6.4e6 / me.L.w / me.L.h))}).catch(e => { LFGL.give(g.cv); throw e; });     // (the column is ten clearances tall: past 8192 px a phone may not draw it, and its picture is all held at once)
     if (S !== me || me.over) return st.close();
     me.st = st; st.layout(me.L); await st.ready(); if (S !== me || me.over) return;
     const cv = me.gl; cv.addEventListener('webglcontextlost', () => { if (me.gl === cv && !me.over) lost(); });

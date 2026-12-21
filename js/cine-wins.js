@@ -2,6 +2,9 @@
 // on the one rig, as any other: ANIMATION_GUIDE.md), its camera, its clocks, its backdrops, its effects and sounds.
 // Built from what makes a fighting game's victory shots land (the guide's section 1): a moving camera close on the robot
 // during the action, one hit where the picture freezes into a comic panel with the name slammed on, then the pose held, alive.
+// Each has its own short piece of music, which ends on that hit; its boots, arms and explosions are heard too; the held pose is
+// silent but for the robot (the owner, 2026-12-21). The sounds' names are tools/sfx/victory.mjs's, where the music is lined up with the film:
+// move a freeze here and it has to move there too (M), and the file be made again.
 //
 //   showoff  The Showoff: struts at the camera, which swings round as it spins, and snaps into the hero pose
 //   eureka   The Experiment Gone Right: shakes a flask, tosses it over its shoulder; it erupts; the camera flies back to show
@@ -59,17 +62,15 @@
         [4.47, {at: 'chest', off: [0, 0, 5], h: 84, az: -0.26, el: -0.1, fov: 34, cy: 0.46, cx: 0.57}, 'cut']
       ],
       light: [[0, {key: 'gold', glow: 0}], [2.6, {glow: 0.25}, 'io', 0.6]],
-      sfx: [[2.58, 'glint']],
+      sfx: [[0.25, 'st-showoff'], [2.13, 'jump', {v: 0.7}], [2.34, 'spin'], [2.58, 'land-soft'], [3.22, 'swish2']],
       fx: [[2.6, 'dust', {at: 'feet', n: 8}], [2.6, 'ring', {at: 'root', r1: 40, col: '#ffffff88'}]]
     },
     beats: [
       ['intro', 0, {}],
       ['steps', 0, {times: [0.27, 0.54, 0.81, 1.08, 1.35, 1.62, 1.89]}],
-      ['groove', 0.27, {bpm: 111, beats: 4, v: 0.8}],
-      ['whoosh', 2.06, {len: 0.45, ang: -0.2}],
-      ['whoosh', 2.58, {len: 0.2, up: true, streaks: false}],
-      ['impact', 3.32, {freeze: 1.15, style: 'hero', at: 'chest'}],
-      ['finale', 4.47, {style: 'hero'}]
+      ['whoosh', 2.06, {ang: -0.2}],
+      ['impact', 3.32, {freeze: 1.15, at: 'chest'}],
+      ['finale', 4.47, {}]
     ]});
 
   // ================================================================ The Experiment Gone Right
@@ -113,16 +114,16 @@
       ],
       light: [[0, {key: [0.5, 0.75, 0.3], glow: 0}], [2.02, {rim: [0.6, 1.6, 0.35], key: [0.5, 1.5, 0.3], keyDir: [0, 0.55, -0.83], dim: 0}, 'cut'], [3.1, {rim: 'card', key: [0.5, 0.9, 0.3], keyDir: null}, 'io', 0.5]],
       pulse: [[2.02, {prop: 'rim', col: [0.4, 0.6, 0.1], hz: 6, dur: 1.0}]],
-      sfx: [[0.15, 'fizz', {n: 16}], [1.62, 'whoosh', {len: 0.3, up: true}], [1.98, 'glass'], [2.08, 'fizz', {n: 26}], [2.7, 'riser', {len: 0.4}]],
+      sfx: [[0, 'shake'], [0.235, 'st-eureka'], [1.57, 'toss'], [1.83, 'pat'], [1.98, 'smash'], [2.32, 'land-soft'], [2.92, 'jump'], [4.7, 'land'], [4.88, 'step2', {v: 0.6}], [5.03, 'step3', {v: 0.6}]],
       fx: [[0.1, 'bubbles', {at: 'handR', dur: 1.5, rate: 12}], [1.62, 'toss', {at: 'handR', to: [6, 88, 2], dur: 0.4, size: 4.6}], [2.02, 'eruption', {at: [4, 88, 0]}], [2.32, 'eruption', {at: [-14, 96, 0]}], [2.6, 'bubbles', {at: [0, 90, 20], dur: 1.2, rate: 20, col: '#ff8ae6'}]]
     },
     beats: [
       ['intro', 0, {}],
-      ['boom', 2.02, {at: [4, 88, 0], big: 1.3, shake: 11, flash: 0.55, light: [0.6, 1.6, 0.3]}],
-      ['whoosh', 2.04, {len: 0.4, ang: 0.4, n: 9}],
-      ['whoosh', 2.8, {len: 0.32, up: true, ang: -0.6}],
-      ['impact', 3.12, {freeze: 1.1, style: 'lab', at: 'chest', splat: 34}],
-      ['finale', 4.22, {style: 'lab', confetti: 60}]
+      ['boom', 2.02, {at: [4, 88, 0], big: 1.3, shake: 11, flash: 0.55, light: [0.6, 1.6, 0.3], snd: 'erupt'}],
+      ['whoosh', 2.04, {ang: 0.4, n: 9}],
+      ['whoosh', 2.8, {ang: -0.6}],
+      ['impact', 3.12, {freeze: 1.1, at: 'chest', splat: 34}],
+      ['finale', 4.22, {confetti: 60}]
     ]});
 
   // ================================================================ The Punk
@@ -174,20 +175,19 @@
       light: [[0, {rim: [1.4, 0.25, 1.1], key: [0.7, 0.2, 0.6], dim: 0}], [0.8, {rim: [0.35, 1.4, 0.45], key: [0.3, 0.8, 0.3]}, 'cut'], [1.2, {rim: [0.3, 0.8, 1.5], key: [0.2, 0.5, 0.9]}, 'cut'],
         [1.6, {rim: [1.5, 0.9, 0.2], key: [0.8, 0.5, 0.1]}, 'cut'], [2.0, {rim: [1.4, 0.25, 1.1], key: [0.7, 0.2, 0.6]}, 'cut'], [4.52, {rim: 'card', key: [0.6, 0.25, 0.55]}, 'cut']],
       pulse: [[0, {prop: 'rim', col: [0.4, 0.4, 0.4], hz: 2.5, dur: 3.4}]],
-      sfx: [[2.74, 'scratch'], [3.24, 'crash']],
+      sfx: [[0, 'st-punk'], [2.27, 'swish1'], [2.47, 'swish2'], [2.67, 'swish1', {rate: 0.92}], [2.93, 'jump'], [3.24, 'land']],   // (its guitar solo is the music: 150 bpm, a beat on every cut, the last chord as it lands)
       fx: [[0.82, 'streaks', {n: 6, scr: true, ang: -0.9}], [1.22, 'streaks', {n: 6, scr: true, ang: 0.6}], [1.62, 'streaks', {n: 6, scr: true, ang: -0.3}], [2.02, 'streaks', {n: 8, scr: true, ang: 0.2}],
         [2.2, 'sparks', {at: 'handR', n: 10}], [2.6, 'sparks', {at: 'handR', n: 10}], [3.24, 'splatter', {at: 'feet', n: 22}], [3.24, 'dust', {at: 'feet', n: 10}], [3.24, 'ring', {at: 'root', r1: 55, col: '#ff3cc8aa'}]]
     },
     beats: [
       ['intro', 0, {}],
-      ['groove', 0.0, {bpm: 150, beats: 8, chords: true, every: 1, v: 0.9}],
       ['spray', 0.8, {word: 'LOUD', x: 0.22, y: 0.2}],
-      ['spray', 1.2, {word: 'BAD', x: 0.78, y: 0.28}],
-      ['spray', 1.6, {word: 'CHEM', x: 0.3, y: 0.46}],
+      ['spray', 1.2, {word: 'BAD', x: 0.78, y: 0.28, snd: 'spray2'}],
+      ['spray', 1.6, {word: 'CHEM', x: 0.3, y: 0.46, snd: 'spray3'}],
       ['spray', 2.0, {word: '!!', x: 0.72, y: 0.12}],
-      ['whoosh', 2.0, {len: 0.5, ang: 0.5}],
-      ['impact', 3.48, {freeze: 1.04, style: 'rock', at: 'chest', ang: 0.5, splat: 30, lit: 0.3}],
-      ['finale', 4.52, {style: 'rock', confetti: false}]
+      ['whoosh', 2.0, {ang: 0.5}],
+      ['impact', 3.48, {freeze: 1.04, at: 'chest', ang: 0.5, splat: 30, lit: 0.3}],
+      ['finale', 4.52, {confetti: false}]
     ]});
   // (the finale's drips: paint running down the screen)
   LFCine.get('punk').tracks.fx.push([4.55, 'drips', {n: 8}]);
@@ -225,17 +225,16 @@
       ],
       light: [[0, {key: [0.6, 0.35, 0.2], glow: 0}]],
       pulse: [[2.02, {prop: 'room', col: [9, 0.3, 0.15], hz: 1.3, dur: 30}], [2.02, {prop: 'rim', col: [0.9, 0.05, 0.02], hz: 1.3, dur: 30}]],
-      sfx: [[0.35, 'whistle'], [1.25, 'uhoh'], [2.02, 'alarm', {n: 8}], [2.12, 'yawn'], [3.3, 'ding']],
+      sfx: [[0.12, 'st-chill'], [1.25, 'uhoh'], [1.36, 'buff'], [2.1, 'alarm'], [2.16, 'yawn'], [3.05, 'swish1', {v: 0.7}], [5.02, 'rustle']],
       fx: [[1.15, 'bomb', {from: [-60, 70, 40], to: [56, 60, 6], dur: 1.6, size: 7}], [2.02, 'fire', {at: [4, 84, 0], dur: 30, rate: 24}], [2.1, 'fire', {at: [-48, 100, 0], dur: 30, rate: 16}]]
     },
     beats: [
       ['intro', 0, {}],
       ['boom', 0.55, {at: [-78, 100, 8], big: 0.8, shake: 4, flash: 0.15}],
-      ['boom', 2.02, {at: [4, 84, 6], big: 1.5, shake: 8, flash: 0.3, fade: 1.5}],
-      ['boom', 2.85, {at: [-18, 140, 14], big: 0.9, shake: 3, flash: 0.1}],
-      ['impact', 3.32, {freeze: 0.95, style: 'chill', at: 'handR', splat: 18, shake: 9, punch: 0.1}],
-      ['boom', 5.6, {at: [2, 130, 10], big: 0.9, shake: 3, flash: 0.12}],
-      ['finale', 4.27, {style: 'chill', confetti: false}]
+      ['boom', 2.02, {at: [4, 84, 6], big: 1.5, shake: 8, flash: 0.3, fade: 1.5, snd: 'blast', v: 0.8}],
+      ['boom', 2.85, {at: [-18, 140, 14], big: 0.9, shake: 3, flash: 0.1, v: 0.9}],
+      ['impact', 3.32, {freeze: 0.95, at: 'handR', splat: 18, shake: 9, punch: 0.1}],
+      ['finale', 4.27, {confetti: false}]
     ]});
 
   // ================================================================ The Superhero
@@ -265,15 +264,14 @@
       ],
       light: [[0, {glow: 0}], [2.0, {glow: 0.3}, 'io', 0.5]],
       shake: [[0.86, 12, 0.5], [2.74, 5, 0.3]],
-      sfx: [[0.85, 'impact'], [0.86, 'bass'], [2.0, 'glint']],
+      sfx: [[0.49, 'st-superhero'], [0.82, 'fall'], [0.85, 'fist'], [1.9, 'visor'], [2.44, 'servo'], [2.5, 'rustle'], [2.74, 'launch'], [4.62, 'land'], [4.84, 'glove']],
       fx: [[0.86, 'dust', {at: 'root', n: 22}], [0.86, 'ring', {at: 'root', r1: 80, w: 2}], [0.87, 'sparks', {at: 'handR', n: 16}], [2.74, 'dust', {at: 'feet', n: 14}], [2.74, 'ring', {at: 'root', r1: 55, col: '#ffffff99'}]]
     },
     beats: [
       ['intro', 0, {}],
-      ['whoosh', 0.55, {len: 0.3, streaks: false}],
-      ['whoosh', 2.72, {len: 0.3, up: true, ang: -1.3}],
-      ['impact', 3.02, {freeze: 1.2, style: 'hero', at: 'handR', ang: -1.2}],
-      ['finale', 4.42, {style: 'hero'}]
+      ['whoosh', 2.72, {ang: -1.3}],
+      ['impact', 3.02, {freeze: 1.2, at: 'handR', ang: -1.2}],
+      ['finale', 4.42, {}]
     ]});
 
   // ================================================================ The Smooth One
@@ -301,14 +299,16 @@
         [4.35, {at: 'chest', off: [0, 0, 5], h: 84, az: 0.2, el: -0.06, fov: 32, cy: 0.46, cx: 0.57}, 'cut']
       ],
       light: [[0, {key: 'gold', glow: 0}], [2.9, {glow: 0.25}, 'io', 0.4]],
+      sfx: [[0.285, 'st-smooth'], [0.05, 'slide1'], [0.51, 'slide2'], [0.98, 'slide3'], [1.43, 'slide1', {rate: 0.93}], [1.89, 'slide2', {rate: 1.06}],
+        [0.43, 'step1', {v: 0.4}], [0.9, 'step3', {v: 0.4}], [1.37, 'step5', {v: 0.4}], [1.83, 'step2', {v: 0.4}], [2.28, 'step4', {v: 0.5}],   // (each boot dragged back, then the other set down)
+        [2.56, 'spin'], [2.9, 'squeak'], [4.38, 'land-soft', {v: 0.5}], [5.0, 'rustle']],
       fx: [[2.9, 'ring', {at: 'root', r1: 44, col: '#ffffff88'}], [2.9, 'dust', {at: 'feet', n: 6}]]
     },
     beats: [
       ['intro', 0, {}],
-      ['groove', 0.04, {bpm: 130, beats: 5, v: 0.8}],
-      ['whoosh', 2.4, {len: 0.45, ang: 0.15}],
-      ['impact', 3.06, {freeze: 1.25, style: 'chill', at: 'chest', splat: 22}],
-      ['finale', 4.4, {style: 'chill'}]
+      ['whoosh', 2.4, {ang: 0.15}],
+      ['impact', 3.06, {freeze: 1.25, at: 'chest', splat: 22}],
+      ['finale', 4.4, {}]
     ]});
 
   // ================================================================ The Overload
@@ -341,14 +341,14 @@
       light: [[0, {key: [0.3, 0.6, 0.3], rim: [0.2, 0.7, 0.25], glow: 0}], [2.5, {key: [0.6, 1.4, 0.4], rim: [0.7, 1.8, 0.5], glow: 0.5}, 'in'], [4.32, {rim: 'card', key: [0.5, 0.9, 0.3], glow: 0.2}, 'cut']],
       pulse: [[1.2, {prop: 'rim', col: [0.4, 0.9, 0.2], hz: 7, dur: 1.4}]],
       shake: [[1.5, 2, 0.5], [2.0, 4, 0.6]],
-      sfx: [[0.3, 'riser', {len: 2.2}], [1.3, 'rumble']],
+      sfx: [[0.18, 'st-overload'], [2.6, 'charge'], [4.3, 'hover']],   // (it goes off on the music's drop)
       fx: [[0.1, 'bubbles', {at: 'handR', dur: 2.4, rate: 13}], [0.1, 'bubbles', {at: 'handL', dur: 2.4, rate: 13}], [1.4, 'sparks', {at: 'handR', n: 8}], [1.7, 'sparks', {at: 'handL', n: 8}], [2.0, 'ring', {at: 'root', r1: 34, col: '#c6ff5aaa'}], [2.1, 'sparks', {at: 'chest', n: 12}], [2.3, 'ring', {at: 'root', r1: 44, col: '#c6ff5acc'}], [2.62, 'eruption', {at: [-40, 78, 0]}], [2.7, 'eruption', {at: [42, 84, 0]}], [2.62, 'ring', {at: 'root', r1: 90, w: 2.4, col: '#c6ff5aee'}]]
     },
     beats: [
       ['intro', 0, {}],
-      ['boom', 2.6, {at: [0, 92, 22], big: 1.1, shake: 10, flash: 0.5, light: [0.6, 1.6, 0.3], fade: 0.3}],
-      ['impact', 2.98, {freeze: 1.3, style: 'lab', at: 'chest', splat: 30}],
-      ['finale', 4.32, {style: 'lab', confetti: 50}]
+      ['boom', 2.6, {at: [0, 92, 22], big: 1.1, shake: 10, flash: 0.5, light: [0.6, 1.6, 0.3], fade: 0.3, snd: 'blast'}],
+      ['impact', 2.98, {freeze: 1.3, at: 'chest', splat: 30}],
+      ['finale', 4.32, {confetti: 50}]
     ]});
 
   // ================================================================ The Highlight
@@ -382,14 +382,14 @@
       ],
       light: [[0, {key: 'gold', glow: 0}], [1.5, {glow: 0.3}, 'io', 0.4]],
       shake: [[2.68, 7, 0.4]],
+      sfx: [[0.21, 'st-highlight'], [1.33, 'jump'], [1.9, 'flip'], [2.66, 'land'], [2.93, 'swish1'], [4.88, 'rustle']],   // (its music goes dull while the flip is in slow motion)
       fx: [[1.33, 'dust', {at: 'feet', n: 12}], [1.33, 'ring', {at: 'root', r1: 40, col: '#ffffff88'}], [2.68, 'dust', {at: 'feet', n: 18}], [2.68, 'ring', {at: 'root', r1: 60}]]
     },
     beats: [
       ['intro', 0, {}],
-      ['steps', 0.3, {times: [0.2, 0.4, 0.6, 0.8]}],
-      ['whoosh', 1.34, {len: 0.5, up: true, streaks: false}],
-      ['whoosh', 2.3, {len: 0.3, ang: 0.5}],
-      ['impact', 3.02, {freeze: 1.3, style: 'hero', at: 'handR'}],
-      ['finale', 4.47, {style: 'hero'}]
+      ['steps', 0.3, {times: [0.25, 0.45, 0.65, 0.8], run: true}],
+      ['whoosh', 2.3, {ang: 0.5}],
+      ['impact', 3.02, {freeze: 1.3, at: 'handR'}],
+      ['finale', 4.47, {}]
     ]});
 })();

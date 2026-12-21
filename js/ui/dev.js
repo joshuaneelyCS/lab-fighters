@@ -38,7 +38,7 @@ LFUI.add('dev', (() => {
       <h3>Arena</h3>
       <div class="r"><button class="pbtn glass" data-a="arena">Arena: ${H.arena.on ? 'modular' : 'painted'}</button>
         <select id="devArena" aria-label="Arena">${Object.entries(LFArenaKit.THEMES).map(([id, t]) => `<option value="theme:${id}">${t.name}</option>`).join('')}${LFArenaKit.library().map(c => `<option value="lib:${c.id}">${c.name}</option>`).join('')}</select><button class="pbtn cyan" data-a="arenaUse">Use</button>
-        <select id="devArenaQ" aria-label="Arena quality">${Object.keys(LFArenaKit.QUALITY).map(q => `<option value="${q}"${q === LFArenaKit.quality() ? ' selected' : ''}>${q}</option>`).join('')}</select></div>
+        <select id="devArenaQ" aria-label="Arena quality">${Object.keys(LFArenaKit.QUALITY).map(q => `<option value="${q}"${q === LFArenaKit.quality() ? ' selected' : ''}>${q}</option>`).join('')}</select><button class="pbtn cyan" data-a="tide">Quantum Tide</button></div>
       <h3>Balance</h3>
       <div class="r"><span id="devBal" style="flex:1 1 100%"></span><input id="devTry" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Test code" aria-label="Balance Lab test code"><button class="pbtn cyan" data-a="try">Try</button><button class="pbtn glass" data-a="untry">Stop</button></div>
       <h3>Progression</h3>
@@ -88,6 +88,7 @@ LFUI.add('dev', (() => {
       if (a === 'exhibits') { s.close(); LFUI.exhibits.open(); return; }   // your lab clearances (js/ui/exhibits.js)
       if (a === 'arena') { const on = !H.arena.on; H.arena.set(on); b.textContent = `Arena: ${on ? 'modular' : 'painted'}`; return; }
       if (a === 'arenaUse') { const v = sel.value, cfg = v.startsWith('lib:') ? LFArenaKit.library().find(c => 'lib:' + c.id === v) : LFArenaKit.preset(v.slice(6)); if (cfg) H.arena.use(cfg); s.el.querySelector('[data-a="arena"]').textContent = 'Arena: modular'; return; }
+      if (a === 'tide') { s.close(); LFUI.tide.open(); return; }   // the Quantum Graffiti arena's ocean, its settings over it (js/ui/tide.js)
       if (a === 'perf') { H.perf.set(!H.perf.on); b.textContent = `Frame times: ${H.perf.on ? 'on' : 'off'}`; return; }   // a readout in the corner of every match
       if (a === 'try') { const ok = await LFBalanceNet.trial(s.el.querySelector('#devTry').value); bal(); if (!ok) s.el.querySelector('#devBal').textContent = 'That code doesn\u2019t work.'; return; }
       if (a === 'untry') { LFBalanceNet.stop(); bal(); return; }

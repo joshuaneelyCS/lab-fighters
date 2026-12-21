@@ -87,6 +87,9 @@ window.LFProgress = (() => {
   }
   // the Market's daily deals (js/core/deals.js): today's list, {deal, gone} each; and taking one
   function deals() { if (LFDeals.today(pro(), inv(), labMaxN())) save(); const r = pro().deals; return r.list.map((deal, i) => ({deal, gone: r.got.includes(i)})); }
+  // the Shop's keepers (js/core/racks.js): what each has on the shelf today; and buying one of them, by its key
+  function racks() { if (LFRacks.today(pro())) save(); return LFRacks.list(pro()); }
+  function takeRack(key) { const out = LFRacks.take(pro(), key); if (out) save(); return out; }
   const dealFree = () => pro().tutorial && deals().some(d => !d.deal.price && !d.gone);
   function takeDeal(i) { const out = pro().tutorial ? LFDeals.take(pro(), inv(), i, labMaxN()) : null; if (out) save(); return out; }
   // a bundle bought with real money (js/core/store.js): handed out and saved once per App Store transaction, before
@@ -115,6 +118,7 @@ window.LFProgress = (() => {
     return {item: it, coins, bucks: it.bucks};
   }
   // the Bad Pass (js/core/pass.js): a tier's reward, lane 'f' (free) or 'b' (Bad), and for Platinum Credits its Bad lane or the rest of the tier you are on
+  const passReward = (lane, n) => LFPass.reward(lane, n, pro(), inv());   // what a tier of the pass gives you now: how much, and of which construct
   function claimPass(lane, n) { const out = LFPass.claim(pro(), inv(), lane, n, labMaxN()); if (out) save(); return out; }
   // the daily gift (js/core/daily.js): the present on Home, once training is done
   const dailyReady = () => pro().tutorial && LFDaily.ready(pro());
@@ -135,8 +139,8 @@ window.LFProgress = (() => {
     addBucks(n) { pro().bucks = Math.max(0, pro().bucks + n); save(); },
     addXp(n) { const r = gainXp(Math.max(0, n)); if (n < 0) pro().xp = Math.max(0, pro().xp + n); save(); return r; },
     addPass(n) { const r = pro().pass; r.xp = Math.max(0, r.xp + n); pro().pass = LFPass.clean(r); save(); },
-    nextDay() { const r = pro().daily; r.last = Math.min(r.last, LFDaily.day() - 1); pro().deals.day = 0; save(); },   // as if it were tomorrow: the next daily gift waits, and new deals
-    resetLooks() { LFLooks.reset(pro()); save(); },           // as a new player has them: one of each, the next cases sure to have more
+    nextDay() { const r = pro().daily; r.last = Math.min(r.last, LFDaily.day() - 1); pro().deals.day = 0; pro().racks.day = 0; save(); },   // as if it were tomorrow: the next daily gift waits, and new deals
+    resetLooks() { LFLooks.reset(pro()); pro().skins = pro().skins.filter(id => !skin(id).shop); if (skin(pro().skin).shop) pro().skin = LFLooks.base('skin'); LFCosmetics.reset(); pro().racks.day = 0; save(); },           // as a new player has them: one of each, the next cases sure to have more
     allLooks() { LFLooks.all(pro()); save(); },
     resetPass() { pro().pass = LFPass.fresh(); save(); },
     resetTutorialFlag() { pro().tutorial = false; save(); }
@@ -146,11 +150,26 @@ window.LFProgress = (() => {
   function setCele(id) { if ((CF().celebrations || []).some(c => c.id === id) && LFLooks.has('dance', id)) { pro().cele = id; save(); } }
   // your robot's colours (LF_CONFIG.skins): everyone's, those whose clearance you've reached, and any won (pro.skins: a case, the Bad Pass)
   const skin = id => (CF().skins || []).find(s => s.id === id) || null;
-  const free = s => !s.lab && !s.pass && !s.dev && !LFLooks.inPool('skin', s.id);
+  const free = s => !s.lab && !s.pass && !s.shop && !s.dev && !LFLooks.inPool('skin', s.id);
   function hasSkin(id) { const s = skin(id), p = pro(); return !!s && (free(s) || s.lab && p.labMax >= s.lab || p.skins.includes(id)); }
   function setLook(k, v) {             // (js/present.js and js/cine.js check the ids)
     if (k === 'wins' && Array.isArray(v)) { pro().look = Object.assign({}, pro().look, {wins: v.filter(x => typeof x === 'string' && LFLooks.has('victory', x)).slice(0, 12)}); save(); return; }
     if (['card', 'entrance', 'title'].includes(k) && typeof v === 'string' && LFLooks.has(k, v)) { pro().look = Object.assign({}, pro().look, {[k]: v.slice(0, 24)}); save(); }
+  }
+  // something in Customize you haven't got, for Platinum Credits (LF_CONFIG.looks.prices). null: yours, or not for sale. {n: what it costs}; a colour
+  // on a tier of the Bad Pass you have reached: {n, pass: true}, the pass itself, which hands it over at once, or {claim: true}, yours to claim there
+  function lookOffer(kind, id) {
+    const s = kind === 'skin' && skin(id), n = LFLooks.price(kind, id); if (kind === 'skin' ? !s || s.dev || hasSkin(id) : LFLooks.has(kind, id)) return null;
+    if (s && s.pass) {
+      const i = CF().pass.tiers.findIndex(t => t.some(r => r.skin === id)), lane = i < 0 ? '' : CF().pass.tiers[i][0].skin === id ? 'f' : 'b', at = lane && LFPass.stateOf(pro(), lane, i + 1);
+      if (at === 'ready') return {n: 0, pass: true, claim: true};
+      if (at === 'shut') return {n: CF().pass.price, pass: true};
+    }
+    return n > 0 ? {n} : null;
+  }
+  function buyLook(kind, id) {         // {kind, id, bucks: what it cost}, or null
+    const it = lookOffer(kind, id), p = pro(); if (!it || it.pass || !p.tutorial || p.bucks < it.n) return null;
+    p.bucks -= it.n; LFLooks.take(p, {kind, id}); save(); return {kind, id, bucks: it.n};
   }
   function setSkin(id) { if (hasSkin(id)) { pro().skin = id; save(); return true; } return false; }
   function unlockSkin(id) { const s = skin(id); if (!s || s.dev || hasSkin(id)) return false; pro().skins.push(id); save(); return true; }   // a skin won another way (a case, the shop)
@@ -171,6 +190,6 @@ window.LFProgress = (() => {
     init, save, on: f => { subs.add(f); return () => subs.delete(f); }, emit,
     get pro() { return pro(); }, get host() { return H; },
     tutorialDone, finishTutorial, openCards, kitOpen, kitMats, findRequest, startMatch, endMatch, upgradeCoins, pays, price, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
-    labN, labMaxN, claim, openCase, grantCase, buy, deals, dealFree, takeDeal, grantPack, exchange, claimPass, buyPass, fillPass, dailyReady, claimDaily, popPromo, takeWelcome, setIcon, setCele, setLook, hasSkin, setSkin, unlockSkin, maker, skinsAt, songs, setSong, unlockSong, inv, dev
+    labN, labMaxN, claim, openCase, grantCase, buy, racks, takeRack, deals, dealFree, takeDeal, grantPack, exchange, passReward, claimPass, buyPass, fillPass, dailyReady, claimDaily, popPromo, takeWelcome, setIcon, setCele, setLook, lookOffer, buyLook, hasSkin, setSkin, unlockSkin, maker, skinsAt, songs, setSong, unlockSong, inv, dev
   };
 })();

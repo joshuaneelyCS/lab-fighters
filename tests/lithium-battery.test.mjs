@@ -77,6 +77,8 @@ async function open(ob, { viewport = { width: 390, height: 844 }, query = '', pe
 }
 const E = (page, fn, arg) => page.evaluate(fn, arg);
 async function tap(t, sel) {
+  // (a tab's page may still be sliding in, on a busy Mac well over the 0.4 s given: wait till it is on the screen and stands still)
+  await t.page.waitForFunction(s => { const e = document.querySelector(s); if (!e) return true; const x = e.getBoundingClientRect().x, k = s + x, was = window.__at; window.__at = k; return was === k && x > -30 && x < innerWidth; }, sel, { timeout: 5000 }).catch(() => {});
   const r = await E(t.page, s => { const e = document.querySelector(s); if (!e) return null;
     const hit = () => { const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return h && (h === e || e.contains(h)); };
     let moved = false; if (!hit()) { e.scrollIntoView({ block: 'center', behavior: 'instant' }); moved = true; }

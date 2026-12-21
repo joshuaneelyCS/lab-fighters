@@ -10,8 +10,8 @@
 import { WebGLRenderer, WebGLRenderTarget, HalfFloatType, LinearFilter, NeutralToneMapping, BasicShadowMap, SRGBColorSpace, Scene, Mesh, PlaneGeometry, ShaderMaterial, OrthographicCamera, CustomBlending, AddEquation, OneFactor, OneMinusSrcAlphaFactor, Vector2, Vector3, Vector4 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { picsStay } from '../lost.mjs';
-import { makeCase, holdKit, dropKit, WIDE, DEPTH, GLASS } from './case.mjs';
-import { EXHIBITS, EMPTY, surroundings } from './index.mjs';
+import { makeCase, holdKit, dropKit, WIDE, DEPTH, GLASS, ROOF } from './case.mjs';
+import { EXHIBITS, pedestals, surroundings } from './index.mjs';
 
 const PLINTH = 20, FLOOR = 34, SIDE = 13;   // its plinth's height; how far under its foot, and to its left, its canvas runs (case units: 100 across the case)
 
@@ -22,7 +22,7 @@ export function homeCaseStage({ rubber, b64 }) {
     R.shadowMap.enabled = true; R.shadowMap.type = BasicShadowMap;   // (compared in the shader: index.mjs)
     holdKit(); let dead = false, stage = null, ex = null, rt = null, key = '', frames = 0;
     const env = surroundings(R), skin = Object.assign(rubber(), { emissiveIntensity: 0.07, clearcoatRoughness: 0.09, roughness: 0.4, envMapIntensity: 1 });
-    let gltf; try { gltf = await picsStay(new GLTFLoader()).parseAsync(b64(o.models.bomb), ''); } catch (e) { R.dispose(); throw e; }
+    let gltf; try { gltf = await picsStay(new GLTFLoader()).parseAsync(b64(o.models.bomb), ''); } catch (e) { R.dispose(); throw e; }      // (the battle's own bomb)
     // its picture is drawn off to one side, smooth-edged, then laid on the floor's shadow and its own reflection
     const lay = new ShaderMaterial({ name: 'case:home', uniforms: { uPic: { value: null }, uBox: { value: new Vector4() }, uFoot: { value: new Vector3() } }, depthTest: false, depthWrite: false, transparent: true, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor,
       vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy * 2.0, 0.0, 1.0); }',
@@ -53,7 +53,7 @@ gl_FragColor.rgb = toneMapping(gl_FragColor.rgb);
       const pad = [5 + Math.max(0, -eye[0] - WIDE / 2) * back, 5 + Math.max(0, eye[1] - tall) * back, 5 + Math.max(0, eye[0] - WIDE / 2) * back, 4], now = [tall, ...eye].map(v => v.toFixed(2)).join();
       if (now !== key) {                // the case built (again, when the page's shape changes), its exhibit put in it
         key = now; if (ex) ex.drop(); if (stage) stage.drop(); const make = EXHIBITS[o.exhibit];
-        stage = makeCase(env, { tall, clear: true, plinth: PLINTH, eye, pad, seed: 3, dim: 1, shadows: !!make && make.shadows !== false, pedestals: make ? make.pedestals || EMPTY.one : EMPTY.one });
+        stage = makeCase(env, { tall, clear: true, plinth: PLINTH, eye, pad, seed: 3, dim: 1, shadows: !!make && make.shadows !== false, pedestals: pedestals(make, tall - ROOF - PLINTH) });
         ex = make ? make({ floor: stage.floor, roof: stage.roof, wall: GLASS, wide: WIDE, rubber: skin, hand: o.hand, bomb: gltf, struck: stage.struck }) : null; if (ex) stage.group.add(ex.group);
       }
       const pw = Math.round((WIDE + pad[0] + pad[2]) * s * K), ph = Math.round((tall + pad[1] + pad[3]) * s * K); if (!rt || rt.width !== pw || rt.height !== ph) { if (rt) rt.dispose(); rt = new WebGLRenderTarget(pw, ph, { type: HalfFloatType, samples: 4, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false }); lay.uniforms.uPic.value = rt.texture; }

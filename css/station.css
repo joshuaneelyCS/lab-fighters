@@ -93,8 +93,8 @@ body.st-on #nav,body.st-on #resbar,body.st-on #hub,body.st-on #homeName button,b
 .st-vin{position:absolute;left:0;top:0;width:96px;height:92px}
 .st-it.m b{left:-3px;right:-3px;bottom:1px;font-size:13px;text-shadow:var(--txo)}
 .st-it.m .st-ok{top:-1px;right:0}
-.stn.playing .st-it[aria-checked="true"] .st-cov{animation:stSpin 1.8s linear infinite}
-.stn.playing .st-it[aria-checked="true"] .st-rec{animation:stSway 4.8s linear infinite}
+.stn.playing:not(.trying) .st-it[aria-checked="true"] .st-cov,.stn.playing .st-it.try .st-cov{animation:stSpin 1.8s linear infinite}
+.stn.playing:not(.trying) .st-it[aria-checked="true"] .st-rec,.stn.playing .st-it.try .st-rec{animation:stSway 4.8s linear infinite}
 @keyframes stSpin{to{transform:rotate(1turn)}}
 @keyframes stSway{0%,50%,100%{transform:perspective(260px) rotateX(0) rotateY(0);animation-timing-function:cubic-bezier(.2,.6,.5,1)}25%{transform:perspective(260px) rotateX(-5deg) rotateY(9deg);animation-timing-function:cubic-bezier(.5,0,.8,.4)}75%{transform:perspective(260px) rotateX(5deg) rotateY(-9deg);animation-timing-function:cubic-bezier(.5,0,.8,.4)}}
 /* not yours yet: its colours on grey steel, so you see what you'd get, a padlock, and what opens it */
@@ -111,6 +111,18 @@ body.st-on #nav,body.st-on #resbar,body.st-on #hub,body.st-on #homeName button,b
 
 .st-foot{position:absolute;z-index:1;left:72px;right:72px;bottom:calc(25px + var(--sb));display:flex;justify-content:center;gap:8px}
 .stn .st-done{flex:0 1 168px;align-self:center}   /* (Done: the owner's button, css/panels.css) */
+/* something tried on that isn't yours: its price beside Done (a key of the Shop's, css/shop.css), a ring of platinum round its card, and how much you have at the top */
+.st-foot.sale{left:52px;right:52px;gap:10px;align-items:center}
+.st-foot.sale .st-done{flex:0 1 132px}
+.stn .st-buy{flex:0 1 148px;display:block;padding:0;background:none}.stn .st-buy[hidden]{display:none}
+.st-foot .st-buy .key{--kh:48px;display:flex;width:100%;box-sizing:border-box;padding-left:6px;padding-right:6px;font-size:25px}
+.st-buy:active .key{transform:translateY(2px) scale(.98)}
+.st-buy .key .st-ps{width:22px;height:22px;margin-right:-1px}
+.st-it.try{box-shadow:0 0 0 3px #fff,0 0 16px 6px #ff9ce6,0 5px 0 3px #04141b80}
+.st-it.m.try{box-shadow:none}.st-it.m.try::before{background:radial-gradient(closest-side,#ffe3f9,#ff5fd48c 58%,#ff4fd000);opacity:1}
+.st-it.m.lk.try .st-rec{opacity:1}
+.st-purse{position:fixed;z-index:58;right:12px;top:calc(max(12px,env(safe-area-inset-top)) + 2px);pointer-events:none;opacity:0;transform:translateY(-46px);transition:transform .22s cubic-bezier(.2,.9,.3,1.15),opacity .16s}
+.st-purse.on{opacity:1;transform:none}
 .stn button:focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:15px}
 
 /* Your profile's way in, where the station works */

@@ -8,7 +8,7 @@
 //   Tests draw WebGL in software, far too slowly for it: they have it only with ?case=1 in the address.
 LFUI.add('homecase', (() => {
   const U = LFUI, POSSIBLE = !navigator.webdriver || /[?&]case\b/.test(location.search);
-  const FLIES = [0.75, 2.75];                                     // the part of the loop that is drawn at full speed (the throw and the catch)
+  const FLIES = [0.75, 5.0];                                      // the part of the loop that is drawn at full speed (from the throw to the catch)
   let el = null, cv, name, btn, st = null, making = null, tries = 0, raf = 0, last = 0, t = 0, odd = false, frames = 0, said = 0, unit = 1;
   let here = false, gone = true, going = false, anim = null, box = null; const timers = new Set();
   const reduce = () => U.reduce(), after = (ms, f) => { const i = setTimeout(() => { timers.delete(i); f(); }, ms); timers.add(i); }, stop = () => { timers.forEach(clearTimeout); timers.clear(); if (anim) { anim.onfinish = null; anim.cancel(); anim = null; } };

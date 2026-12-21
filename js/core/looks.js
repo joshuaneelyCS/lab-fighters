@@ -12,7 +12,8 @@
 //   LFLooks.left(pro)              what you haven't won, [{kind, id}]
 //   LFLooks.chance(pro, tier)      how likely a case has one for you: 1 for your first ones, 0 once you have them all
 //   LFLooks.roll(pro, tier, seed)  what that case holds, {kind, id} or null. The same seed, the same answer
-//   LFLooks.win(pro, look)         it is yours (the caller saves)
+//   LFLooks.win(pro, look)         it is yours (the caller saves)          .take(pro, look)   ...bought: nothing new to point out, and the first ones to be won still to come
+//   LFLooks.price(kind, id)        what it costs in Platinum Credits (LFProgress.lookOffer says whether it is for sale to you)
 //   LFLooks.item(look)             what there is to show of it: {kind, id, name, type, col}
 //   LFLooks.isFresh(kind, id), fresh(kind), seen(kind)   the New! marks in Customize
 window.LFLooks = (() => {
@@ -33,9 +34,11 @@ window.LFLooks = (() => {
     const want = sure(p) ? C().first[p.looks.first] : null, k = kinds.includes(want) ? want : pick(none.length ? none : kinds);
     return pick(L.filter(l => l.kind === k));
   }
+  const price = (k, id) => { const T = (C().prices || {})[k] || {}; return T[id] || T.any || 0; };
+  function take(p, l) { const b = bag(p, l.kind), q = key(l.kind, l.id); if (!b.includes(q)) b.push(q); }
   function win(p, l) {
     if (!l || !inPool(l.kind, l.id) || has(l.kind, l.id, p)) return false;
-    bag(p, l.kind).push(key(l.kind, l.id));
+    take(p, l);
     p.looks.fresh.push(l.kind + ':' + l.id);
     if (sure(p)) p.looks.first++;
     return true;
@@ -43,7 +46,7 @@ window.LFLooks = (() => {
   // ---------- in the save ----------
   const blank = () => ({v: 1, own: [], fresh: [], first: 0, tip: ''});
   function all(p) {                    // every one of them
-    for (const l of left(p)) bag(p, l.kind).push(key(l.kind, l.id));
+    for (const l of left(p)) take(p, l);
     p.looks.first = C().first.length; p.looks.fresh = []; p.looks.tip = '';
   }
   function clean(o, n) {               // o: the record as it was saved; n: the one being made of it (js/core/save.js), its colours and songs in
@@ -72,5 +75,5 @@ window.LFLooks = (() => {
   const isFresh = (k, id) => pro().looks.fresh.includes(k + ':' + id);
   const fresh = k => pro().looks.fresh.filter(x => !k || x.startsWith(k + ':')).length;
   function seen(k) { const p = pro(), n = p.looks.fresh.length; p.looks.fresh = p.looks.fresh.filter(x => !x.startsWith(k + ':')); return p.looks.fresh.length !== n; }   // (true: the caller saves)
-  return {KINDS, base, pool, name, inPool, has, left, chance, roll, win, all, reset, blank, clean, item, isFresh, fresh, seen};
+  return {KINDS, base, pool, name, inPool, has, left, chance, roll, win, take, price, all, reset, blank, clean, item, isFresh, fresh, seen};
 })();

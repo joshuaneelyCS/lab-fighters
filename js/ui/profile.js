@@ -48,8 +48,8 @@ LFUI.add('profile', (() => {
   // a colour's swatch: yours to pick, or locked with the lab that unlocks it
   function swatch(s, cur) {
     const own = LFProgress.hasSkin(s.id), L = s.lab ? LFLabs.byN(s.lab) : null;   // (pass: won on the Bad Pass)
-    return `<button type="button" role="radio" data-skin="${s.id}" aria-checked="${s.id === cur}" aria-label="${U.esc(s.name)}${own ? '' : s.pass ? ', won on the Bad Pass' : L ? ', unlocks at Clearance ' + s.lab : ', comes out of cases'}"
-      class="f-${s.finish || 'plastic'}${own ? '' : ' lk'}" style="--sk:${s.col}">${own ? '' : `${U.ic('lock')}${s.pass ? `<span class="lkn ps">${U.ic('pass')}</span>` : !L ? '' : `<span class="lkn" style="${U.labVars(L)}">${s.lab}</span>`}`}</button>`;
+    return `<button type="button" role="radio" data-skin="${s.id}" aria-checked="${s.id === cur}" aria-label="${U.esc(s.name)}${own ? '' : s.pass ? ', won on the Bad Pass' : s.shop ? ', in the Shop' : L ? ', unlocks at Clearance ' + s.lab : ', comes out of cases'}"
+      class="f-${s.finish || 'plastic'}${own ? '' : ' lk'}" style="--sk:${s.col}">${own ? '' : `${U.ic('lock')}${s.pass || s.shop ? `<span class="lkn ps">${U.ic(s.pass ? 'pass' : 'bucks')}</span>` : !L ? '' : `<span class="lkn" style="${U.labVars(L)}">${s.lab}</span>`}`}</button>`;
   }
   // your versus look: the card and entrance you wear ('' in the save: the default, LF_CONFIG.present.defaults.you)
   const look = () => { const L = LFProgress.pro.look || {}, d = ((LF_CONFIG.present || {}).defaults || {}).you || {};
@@ -168,7 +168,7 @@ LFUI.add('profile', (() => {
         for (const x of box.querySelectorAll('[data-skin]')) x.setAttribute('aria-checked', String(x === b));
         if (typeof HOMEBOT !== 'undefined') HOMEBOT.draw();
         const h = document.querySelector('.pfsh .pf-hero img'); if (h) h.src = `media/social/bot-${U.bust(id)}.webp?v=2`;
-      } else { U.H.sfx('deny'); U.H.toast(s.pass ? `${s.name} is on the Bad Pass` : s.lab ? `${s.name} unlocks at Clearance ${s.lab}` : `${s.name} comes out of cases`); }
+      } else { U.H.sfx('deny'); U.H.toast(s.pass ? `${s.name} is on the Bad Pass` : s.shop ? `${s.name} is in the Shop` : s.lab ? `${s.name} unlocks at Clearance ${s.lab}` : `${s.name} comes out of cases`); }
       sk = id; skAt = run.t; run.redraw();
     });
   }

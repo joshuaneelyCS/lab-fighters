@@ -44,7 +44,8 @@ window.LFSave = (() => {
       pass: window.LFPass ? LFPass.fresh() : null,  // the Bad Pass: the Chemical X in it, whether its Bad lane is yours, what you claimed (js/core/pass.js)
       daily: window.LFDaily ? LFDaily.fresh() : null,  // the daily gift: how many you've opened, and the day of the last (js/core/daily.js)
       deals: window.LFDeals ? LFDeals.fresh() : null,  // the Market's daily deals: today's, and which you've had (js/core/deals.js)
-      cosmetics: {v: 1, own: {}}                 // lab items you own beyond the starter ones (js/core/cosmetics.js)
+      racks: window.LFRacks ? LFRacks.fresh() : null,  // what the Shop's keepers have on the shelf today (js/core/racks.js)
+      cosmetics: {v: 2, own: {}}                 // lab items you own beyond the starter ones (js/core/cosmetics.js)
     };
   }
   function clean(o) {                  // only known fields and sane values, so a damaged save can't hand out extras
@@ -93,12 +94,13 @@ window.LFSave = (() => {
     n.look = {card: id('card', L.card), entrance: id('entrance', L.entrance), title: typeof L.title === 'string' ? L.title.slice(0, 24) : '',
       wins: Array.isArray(L.wins) ? [...new Set(L.wins.filter(v => typeof v === 'string' && /^[a-z][a-z0-9-]{1,23}$/.test(v) && yours('victory', v)))].slice(0, 12) : []};
     const sk = SK.find(s => s.id === o.skin);
-    if (sk && (n.skins.includes(sk.id) || sk.lab && n.labMax >= sk.lab || !sk.lab && !sk.pass && !sk.dev && yours('skin', sk.id))) n.skin = sk.id;
+    if (sk && (n.skins.includes(sk.id) || sk.lab && n.labMax >= sk.lab || !sk.lab && !sk.pass && !sk.shop && !sk.dev && yours('skin', sk.id))) n.skin = sk.id;
     if (SG.some(g => g.id === o.song && (g.starter || n.songs.includes(g.id)))) n.song = o.song;
     if (window.LFPass) n.pass = LFPass.clean(o.pass);
     if (window.LFDaily) n.daily = LFDaily.clean(o.daily);
     if (window.LFDeals) n.deals = LFDeals.clean(o.deals);
-    if (window.LFCosmetics) n.cosmetics = LFCosmetics.clean(o.cosmetics);
+    if (window.LFCosmetics) n.cosmetics = LFCosmetics.clean(o.cosmetics, n.tutorial);
+    if (window.LFRacks) n.racks = LFRacks.clean(o.racks);
     n.welcome = !!o.welcome; n.bought = int(o.bought);
     return n;
   }

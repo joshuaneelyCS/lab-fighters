@@ -6,7 +6,7 @@ import { Group, Mesh, PlaneGeometry, SphereGeometry, MeshPhysicalMaterial, Shade
 import { DEPTH } from './case.mjs';
 
 export const LOOP = 14, SIZE = 17;
-const PED = { x: 0, z: -27, r: 25, h: 7 }, TAU = Math.PI * 2;
+const PED = { x: 0, z: -27, r: 18, h: 4.6 }, TAU = Math.PI * 2;
 // how much of each shape it is at u (0..1 round the loop): star, burr, pillar (what is left over is the drop it runs back into)
 const bump = (u, at, w) => { const d = Math.abs(((u - at + 1.5) % 1) - 0.5), k = Math.min(1, Math.max(0, 1 - d / w)); return k * k * (3 - 2 * k); };
 export const shape = t => { const u = t / LOOP; return [bump(u, 0.20, 0.13), bump(u, 0.50, 0.14), bump(u, 0.80, 0.13)]; };
@@ -28,7 +28,7 @@ vec3 lfP(vec3 n) { return n * lfR(n); }
 `;
 
 export function makeMystery(K) {
-  const g = new Group(), form = { value: new Vector4() }, turn = { value: 0 }, y0 = K.floor + PED.h, mid = y0 + (K.roof - y0) * 0.46, R = Math.min(SIZE, (K.roof - y0) * 0.27);
+  const g = new Group(), form = { value: new Vector4() }, turn = { value: 0 }, y0 = K.floor + PED.h, mid = y0 + (K.roof - y0) * 0.46, R = Math.min(SIZE, (K.roof - y0) * 0.29);
   const skin = new MeshPhysicalMaterial({ color: 0x050409, metalness: 0.25, roughness: 0.13, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.25 });
   skin.onBeforeCompile = s => {
     s.uniforms.uForm = form; s.uniforms.uTurn = turn;
@@ -42,8 +42,8 @@ export function makeMystery(K) {
   skin.customProgramCacheKey = () => 'case:mystery';
   const it = new Mesh(new SphereGeometry(1, 96, 72), skin); it.scale.setScalar(R); it.position.set(0, mid, PED.z); it.frustumCulled = false; g.add(it);
   // the light behind it: white at its heart, violet further out, breathing
-  const glow = new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uK: { value: 1 }, uW: { value: 0 } }, vertexShader: 'varying vec2 p; void main() { p = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'varying vec2 p; uniform float uK, uW; void main() { float d = length(p), a = atan(p.y, p.x), s = 0.86 + 0.09 * sin(a * 3.0 + uW) * sin(a * 2.0 - uW * 2.0) + 0.04 * sin(a * 5.0 + uW * 3.0), e = smoothstep(1.0, 0.0, d / s); gl_FragColor = vec4((vec3(0.42, 0.20, 1.0) * e * e * 0.85 + vec3(0.95, 0.92, 1.0) * pow(e, 5.0) * 1.5) * uK, 1.0); }' });
+  const glow = new ShaderMaterial({ transparent: true, premultipliedAlpha: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uK: { value: 1 }, uW: { value: 0 } }, vertexShader: 'varying vec2 p; void main() { p = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'varying vec2 p; uniform float uK, uW; void main() { float d = length(p), a = atan(p.y, p.x), s = 0.86 + 0.09 * sin(a * 3.0 + uW) * sin(a * 2.0 - uW * 2.0) + 0.04 * sin(a * 5.0 + uW * 3.0), e = smoothstep(1.0, 0.0, d / s); gl_FragColor = vec4((vec3(0.42, 0.20, 1.0) * e * e * 0.85 + vec3(0.95, 0.92, 1.0) * pow(e, 5.0) * 1.5) * uK, 0.0); }' });
   const halo = new Mesh(new PlaneGeometry(R * 6.4, R * 6.4), glow); halo.position.set(0, mid, -DEPTH + 1.5); halo.renderOrder = 2; g.add(halo);
   return {
     group: g, loop: LOOP,

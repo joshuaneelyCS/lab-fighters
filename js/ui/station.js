@@ -2,7 +2,8 @@
 // the floor opens behind the platform, two pods come up, and two robot arms unfold out of them and get to work on your robot
 // while the panel slides up: its colour, its dance, your music, your Title Card, your entrance, your victories. The arms do
 // something for every pick: they spray the robot in its new colour (the right one holds the can), snap along to its dance, bob to the song, pull the
-// card up behind it, cheer. Picks are kept the moment they are tapped.
+// card up behind it, cheer. Picks are kept the moment they are tapped. What you haven't got is tried on by a tap, just as if it were yours, and a
+// key with its price in Platinum Credits comes up beside Done (the owner, 2026-12-21: tryOn, buy). Look at something else and it is off again.
 // Its sounds are the owner's recordings (index.html SMP, played by LFUI.H.play), and it is timed to them: the arms lock as theirs does
 // (ARMSLOCK), the panel gets there on its latch (PANELLATCH), the platform stops on its clunk, the backdrop is up on its thud.
 // js/ui/station-gl.js draws it, js/ui/station-rig.js moves the arms, css/station.css dresses the panel; this file says what happens.
@@ -163,16 +164,17 @@ LFUI.add('station', (() => {
     const el = U.el(`<div class="stn" id="station" role="dialog" aria-label="Customize your robot"><div class="st-dr">
       <div class="st-tabs" role="tablist">${list.map(x => `<button type="button" role="tab" class="st-tab t-${x.id}" data-tab="${x.id}" aria-selected="false" aria-label="${x.name}"><span class="st-tk"></span><i>${x.name}</i></button>`).join('')}</div>
       <div class="st-items" role="radiogroup"></div>
-      <div class="st-foot"><button type="button" class="donekey st-done" data-done><span>Done</span></button></div><span class="st-sh" aria-hidden="true"></span></div></div>`);
-    document.body.appendChild(el); const items = el.querySelector('.st-items');
+      <div class="st-foot stx dusk"><button type="button" class="donekey st-done" data-done><span>Done</span></button><button type="button" class="st-buy" data-buy hidden></button></div><span class="st-sh" aria-hidden="true"></span></div></div>`);
+    document.body.appendChild(el); const items = el.querySelector('.st-items'), foot = el.querySelector('.st-foot'), price = el.querySelector('.st-buy');
     const tile = (o) => `<button type="button" role="${o.multi ? 'checkbox' : 'radio'}" class="st-it ${o.cls || ''}${o.lock ? ' lk' : ''}" data-kind="${o.kind}" data-id="${o.id}" aria-checked="${!!o.on}" aria-label="${U.esc(o.name)}${o.lock ? ', ' + U.esc(o.lock) : ''}"${o.kind === 'victory' ? ' aria-description="Hold to watch"' : ''}${o.css ? ` style="${o.css}"` : ''}><span class="st-pic">${o.pic || ''}</span><b>${U.esc(o.short || o.name)}</b>${o.lock ? `<span class="st-lk">${o.lockN ? `<em>${o.lockN}</em>` : ''}</span>` : ''}${o.nw ? '<span class="st-nw" aria-label="New">New!</span>' : ''}<span class="st-ok" aria-hidden="true">${IC.ok}</span></button>`;
     // a song is its record, the owner's vinyl (tools/vinyl): its cover lies on the label, behind the record's picture, which has a window there with the light still on it
     const record = U.looks.record;
     // what comes out of cases (js/core/looks.js): yours, or locked with a case on it; won and not seen here yet: New!. Yours stand first
     const K = LFLooks, box = `<img class="st-ci" src="${H.caseIcon('small')}" alt="">`, boxed = (k, id) => K.has(k, id) ? {} : {lock: 'comes out of cases', lockN: box}, nw = (k, id) => ({nw: K.isFresh(k, id)});
-    const mine = L => [...L.filter(x => !x.lock), ...L.filter(x => x.lock)].map(tile);
+    const costs = x => { const d = x.lock && LFProgress.lookOffer(kindOf[x.kind], x.id); if (d && !d.pass) x.lock += `, or ${U.fmt(d.n)} ${LF_CONFIG.premium}`; return x; };
+    const mine = L => [...L.filter(x => !x.lock), ...L.filter(x => x.lock)].map(x => tile(costs(x)));
     const FILL = {
-      colour: () => mine(skins().filter(s => !s.dev || LFProgress.hasSkin(s.id)).map(s => { const own = LFProgress.hasSkin(s.id), of = s.pass || s.lab ? 0 : boxed('skin', s.id); return Object.assign({kind: 'colour', id: s.id, name: s.name, short: s.short, on: P.skin === s.id, cls: 'c f-' + (s.finish || 'plastic') + (bluish(s.col) ? ' st-warm' : ''), lock: own ? '' : s.pass ? 'won on the Bad Pass' : `unlocks at Clearance ${s.lab}`, lockN: own ? '' : s.pass ? U.ic('pass') : 'Clr ' + s.lab}, of, nw('skin', s.id)); })),
+      colour: () => mine(skins().filter(s => !s.dev || LFProgress.hasSkin(s.id)).map(s => { const own = LFProgress.hasSkin(s.id), of = s.pass || s.shop || s.lab ? 0 : boxed('skin', s.id); return Object.assign({kind: 'colour', id: s.id, name: s.name, short: s.short, on: P.skin === s.id, cls: 'c f-' + (s.finish || 'plastic') + (bluish(s.col) ? ' st-warm' : ''), lock: own ? '' : s.pass ? 'won on the Bad Pass' : s.shop ? 'in the Shop' : `unlocks at Clearance ${s.lab}`, lockN: own ? '' : s.pass ? U.ic('pass') : s.shop ? U.ic('bucks') : 'Clr ' + s.lab}, of, nw('skin', s.id)); })),
       dance: () => mine(LFAvatar.CELEBRATIONS.map(c => Object.assign({kind: 'dance', id: c.id, name: c.name, on: P.cele === c.id, cls: 'd'}, boxed('dance', c.id), nw('dance', c.id)))),
       music: () => [tile({kind: 'music', id: '', name: 'Shuffle', on: !P.song, cls: 'm', pic: record('media/vinyl/shuffle.webp?v=1')})].concat(mine((LF_CONFIG.songs || []).filter(s => LFProgress.songs().includes(s.id) || K.inPool('song', s.id)).map(s => Object.assign({kind: 'music', id: s.id, name: s.name, short: s.short, on: P.song === s.id, cls: 'm', pic: record(s.cover)}, boxed('song', s.id), nw('song', s.id))))),
       card: () => mine(LFCards.list().map(c => Object.assign({kind: 'card', id: c.id, name: c.name, short: c.short, on: look().card === c.id, cls: 'k', css: `--sk:${c.pal.base}`, pic: '<canvas class="st-art" aria-hidden="true"></canvas>'}, boxed('card', c.id), nw('card', c.id)))),
@@ -199,7 +201,7 @@ LFUI.add('station', (() => {
       paint(); const ids = LFCards.list().map(c => c.id); if (!LFCards.loaded(ids)) LFCards.ready(ids).then(() => { if (!over && tabNow === 'card') paint(); });
     }
     function show(id, quiet) {
-      if (tabNow === id || !list.some(x => x.id === id)) return; const was = tabNow; tabNow = id;
+      if (tabNow === id || !list.some(x => x.id === id)) return; const was = tabNow; tabNow = id; takeOff();
       for (const b of el.querySelectorAll('.st-tab')) b.setAttribute('aria-selected', String(b.dataset.tab === id));
       items.setAttribute('aria-label', TABS.find(x => x.id === id).name); items.setAttribute('role', id === 'victory' ? 'group' : 'radiogroup');
       items.innerHTML = FILL[id]().join(''); items.scrollLeft = 0; names(); bots(); items.classList.remove('in'); void items.offsetWidth; items.classList.add('in');
@@ -218,25 +220,71 @@ LFUI.add('station', (() => {
     function pick(kind, id) {                                 // a tile tapped: kept at once, and the arms get on with it
       if (over || leaving >= 0 || t < T.panel && !skipped) return false; const b = items.querySelector(`[data-id="${id}"]`);
       if (b && !still) { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); }
-      const of = kind === 'colour' ? 'skin' : kind === 'music' ? 'song' : kind;
+      const of = kindOf[kind], deal = LFProgress.lookOffer(of, id); if (deal) return tryOn(kind, id, deal);
       const no = msg => { H.sfx('deny'); H.buzz(20); H.toast(msg); begin('no'); return false; };
       if (!K.has(of, id)) return no(`${b ? b.getAttribute('aria-label').split(',')[0] : 'It'} comes out of cases`);
       if (kind === 'colour') {
-        const s = skinOf(id); if (!LFProgress.hasSkin(id)) return no(s.pass ? `${s.name} is on the Bad Pass` : `${s.name} unlocks at Clearance ${s.lab}`);
-        if (id === P.skin) { H.sfx('tick'); if (!(act && act.kind === 'spray')) begin('thumb'); return true; }   // (it's yours, or going on already)
-        LFProgress.setSkin(id); tick(id); H.buzz(8); spray(id); return true;
+        const s = skinOf(id); if (!LFProgress.hasSkin(id)) return no(s.pass ? `${s.name} is on the Bad Pass` : s.shop ? `${s.name} is in the Shop` : `${s.name} unlocks at Clearance ${s.lab}`);
+        tried = null; sale(); if (id === P.skin && id === B.skin) { H.sfx('tick'); if (!(act && act.kind === 'spray')) begin('thumb'); return true; }   // (it's yours, or going on already)
+        wear(kind, id); H.buzz(8); spray(id); return true;
       }
       H.buzz(6);
-      if (kind === 'dance') { LFProgress.setCele(id); tick(id); H.sfx('tick'); move(id, true); begin('snap'); }
-      else if (kind === 'music') { LFProgress.setSong(id); tick(id); H.sfx('tick'); song(id || pickSong()); begin('deck'); }
-      else if (kind === 'card') { LFProgress.setLook('card', id); tick(id); H.sfx('tick'); begin('card', id); }
-      else if (kind === 'entrance') { LFProgress.setLook('entrance', id); tick(id); H.sfx('tick'); move(LFPresent.ENTRANCES[id].move, 2.6); begin('intro'); }
-      else if (kind === 'victory') {
+      if (kind !== 'victory') { tried = null; sale(); wear(kind, id); H.sfx('tick'); ACTOUT[kind](id); }
+      else {
         const lk = LFCine.lock(id), d = LFCine.get(id); if (lk) return no(lk === 'level' ? `Unlocks at level ${(d.unlock || {}).level}` : lk === 'shop' ? 'In the shop soon' : 'Locked');
         const on = LFCine.worn(), want = on.includes(id) ? on.filter(x => x !== id) : on.concat(id); if (!want.length) { H.sfx('deny'); begin('no'); return false; }   // (one always stays on)
-        LFCine.wear(want); H.sfx('tick'); tick(LFCine.worn()); if (want.includes(id)) { move('cheerup', 2.4); begin('cheer'); } else begin('thumb');
+        tried = null; sale(); LFCine.wear(want); H.sfx('tick'); tick(LFCine.worn()); if (want.includes(id)) { move('cheerup', 2.4); begin('cheer'); } else begin('thumb');
       }
       return true;
+    }
+    const wear = (kind, id) => { ({colour: LFProgress.setSkin, dance: LFProgress.setCele, music: LFProgress.setSong, card: v => LFProgress.setLook('card', v), entrance: v => LFProgress.setLook('entrance', v), victory: v => LFCine.wear(LFCine.worn().concat(v))})[kind](id); tick(kind === 'victory' ? LFCine.worn() : id); };
+    const ACTOUT = {dance: id => { move(id, true); begin('snap'); }, music: id => { song(id || pickSong()); begin('deck'); }, card: id => begin('card', id), entrance: id => { move(LFPresent.ENTRANCES[id].move, 2.6); begin('intro'); }, victory: id => film(id)};   // what a pick looks like, yours or only tried on
+
+    // ---------- what you haven't got: tried on, and its price ----------
+    // tried: {kind, id, deal: LFProgress.lookOffer's}. It is on you, dancing, playing, but nothing is kept: something of yours tapped, another tab, or Done, and it is
+    // off again (a colour runs off the robot: wash). The key beside Done buys it, and it stays on. from: the key takes no tap in its first moment, which
+    // was meant for what was there before
+    let tried = null, from = 0, purse = null, purseT = 0;
+    function tryOn(kind, id, deal) {
+      if (!tried) from = performance.now() + 300; tried = {kind, id, deal}; sale(); H.buzz(6);
+      if (kind !== 'colour') { H.sfx('tick'); ACTOUT[kind](id); }
+      else if (id !== B.skin) spray(id); else { H.sfx('tick'); if (!(act && act.kind === 'spray')) begin('thumb'); }
+      return true;
+    }
+    function takeOff() { if (!tried) return; tried = null; sale(); if (B.skin !== P.skin) wash(); }
+    function sale() {                                          // the key, and your Platinum Credits at the top of the screen, as long as something is tried on
+      const d = tried && tried.deal, was = price.hidden;
+      for (const b of items.querySelectorAll('.st-it')) b.classList.toggle('try', !!d && b.dataset.id === tried.id);
+      price.hidden = !d; foot.classList.toggle('sale', !!d); el.classList.toggle('trying', !!d); if (!d) return purseUp(false);
+      const name = LFLooks.item({kind: kindOf[tried.kind], id: tried.id}).name; price.classList.toggle('poor', P.bucks < d.n);
+      price.setAttribute('aria-label', d.claim ? `${name}: claim it on the Bad Pass` : `${name}: ${d.pass ? 'with the Bad Pass, ' : ''}${U.fmt(d.n)} ${LF_CONFIG.premium}`);
+      price.innerHTML = U.key(d.claim ? 'g' : 'p', (d.pass ? U.ic('pass', 'st-ps') : '') + (d.claim ? '<b>Claim</b>' : U.price('bucks', d.n)));
+      if (was && !still) price.animate([{transform: 'scale(.6)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 240, easing: 'cubic-bezier(.2,1.6,.4,1)'}); purseUp(true);
+    }
+    function purseUp(on, ms = 0) {
+      clearTimeout(purseT); if (on && !purse) { purse = U.el(`<div class="st-purse">${U.bucksChip('dark')}</div>`); document.body.appendChild(purse); void purse.offsetWidth; }
+      if (on) purse.classList.add('on'); else if (purse) purseT = setTimeout(() => { if (purse) purse.classList.remove('on'); }, ms);
+    }
+    const away = (page, f) => { drop(); H.page(page); if (f) requestAnimationFrame(f); };   // off to where it is sold
+    function buy() {
+      if (!tried || over || leaving >= 0 || performance.now() < from) return; const {kind, id, deal: d} = tried;
+      if (d.pass) { H.sfx('tick'); return away('pass', d.claim ? null : () => setTimeout(() => { if (H.scr === 'pass') U.badpass.buy(); }, still ? 0 : 340)); }   // (the pass slides in, then what is in it)
+      const was = P.bucks, tileOf = items.querySelector('.st-it.try');
+      if (was < d.n) { H.sfx('tick'); H.buzz(30); H.toast(`${U.fmt(d.n - was)} more ${LF_CONFIG.premium} needed`); return away('shop', () => U.shop.focus('bucks')); }
+      if (!LFProgress.buyLook(kindOf[kind], id)) return H.sfx('tick');
+      H.play('buy', {own: true}); H.buzz([20, 40, 30]); mute = performance.now() + DEAF;   // (Done comes back to the middle: a second tap isn't for it)
+      tried = null; sale(); purseUp(true); U.count(purse.querySelector('b'), was, P.bucks, 520); purseUp(false, 1700);
+      wear(kind, id);
+      if (tileOf) { const k = tileOf.querySelector('.st-lk'), r = tileOf.getBoundingClientRect(); tileOf.classList.remove('lk'); tileOf.setAttribute('aria-label', tileOf.querySelector('b').textContent); U.burst(r.left + r.width / 2, r.top + r.height / 2, {n: 26, colors: U.BUCKS});
+        if (k) { const gone = () => k.remove(); if (still) gone(); else k.animate([{transform: 'none', opacity: 1}, {transform: 'translateY(-9px) scale(1.25)', opacity: 1, offset: .4}, {transform: 'translateY(26px) rotate(24deg) scale(.7)', opacity: 0}], {duration: 460, easing: 'ease-in', fill: 'forwards'}).onfinish = gone; } }
+      E.ring = 1.3; if (kind === 'colour' || kind === 'card' || kind === 'victory') move('cheerup', 2.4);
+      begin('cheer'); if (act.kind === 'cheer') act.then = kind === 'dance' ? ['snap'] : kind === 'music' ? ['deck'] : null;   // (and back to the beat)
+    }
+    function wash() {                                          // the paint that was only tried runs off, from the helmet down, and your own is under it
+      const a = act && act.kind === 'spray' ? act : null, on = a && a.a < a.pre + a.on * .45 ? B.old : suitOf(B.skin);
+      if (a) { paintHush(); act = null; C.spray = 0; } E.glow = E.stain = null;
+      B.skin = P.skin; C.to = canCol(P.skin); C.metal = metal(P.skin); if (still || t < 0) { B.old = undefined; C.col = C.to; return; }
+      B.old = on; B.front = 64; B.wet = .5; B.wash = 0; steam(0, 0, 12, {r: 13, z: 1, a: .42});
     }
     const pickSong = () => { const L = LFProgress.songs(); return L[Math.floor(Math.random() * L.length)] || null; };
     function song(id) { E.song = id || null; if (H.song) H.song.demo(id || null); E.ringTo = id ? rgb(songOf(id).col) : null; el.classList.toggle('playing', !!id); }
@@ -251,7 +299,7 @@ LFUI.add('station', (() => {
     el.addEventListener('pointerdown', e => {
       letGo(); lp.on = false; const b = e.isPrimary && !e.button && e.target.closest('.st-it[data-kind="victory"]'); if (!b || over || leaving >= 0 || t < T.panel && !skipped) return;
       Object.assign(lp, {b, x: e.clientX, y: e.clientY}); b.classList.add('hold');
-      lp.t = setTimeout(() => { letGo(); if (over || leaving >= 0 || me.film || !b.isConnected) return; lp.on = true; H.noTap(); H.buzz(14); film(b.dataset.id); }, HOLD);
+      lp.t = setTimeout(() => { letGo(); if (over || leaving >= 0 || me.film || !b.isConnected) return; lp.on = true; H.noTap(); H.buzz(14); const d = LFProgress.lookOffer('victory', b.dataset.id); if (d) tryOn('victory', b.dataset.id, d); else film(b.dataset.id); }, HOLD);
     });
     el.addEventListener('pointermove', e => { if (lp.b && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) letGo(); });
     for (const k of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(k, letGo);
@@ -259,6 +307,7 @@ LFUI.add('station', (() => {
       const b = e.target.closest('button'); if (!b || over || lp.on && e.detail) return; H.unlock();
       if (b.dataset.tab) { H.buzz(5); show(b.dataset.tab); }   // (its sound: BTNSND in index.html)
       else if (b.dataset.kind) pick(b.dataset.kind, b.dataset.id);
+      else if ('buy' in b.dataset) buy();
       else if ('done' in b.dataset) { H.buzz(8); close(); }
     });
     const key = e => { if (e.key === 'Escape') close(); }; addEventListener('keydown', key);
@@ -349,7 +398,7 @@ LFUI.add('station', (() => {
     const facing = a => TAU * Math.ceil((a + Math.PI) / TAU);   // where a turn from here ends: facing you, half a turn on at least. (However often a colour is tapped, it never stops anywhere else)
     let paintSnd = []; const inSnd = [], paintHush = () => { for (const q of paintSnd) H.hush(q, .04); paintSnd = []; };
     function spray(id) {
-      const a = act && act.kind === 'spray' && act.a < act.pre + act.on ? act : null, quick = !!a;
+      const a = act && act.kind === 'spray' && act.a < act.pre + act.on ? act : null, quick = !!a; B.wash = null;
       if (a) B.old = a.a > a.pre + a.on * .45 ? suitOf(a.id) : B.old;                           // (another colour while one is going on: over whatever there's most of, inside the cloud)
       else B.old = suitOf(B.skin);
       B.skin = id; C.to = canCol(id); C.metal = metal(id); B.front = 64;
@@ -416,7 +465,7 @@ LFUI.add('station', (() => {
         else if (act.kind === 'intro') cue('in', .02, () => { steam(0, 0, 14, {r: 17, z: 1, a: .42}); E.ring = 1.2; });
         else if (act.kind === 'no') { HOMEBOT.look([.2, .02, 0], .6); }
         else if (act.kind === 'snap') { const b = Math.floor(act.a / .48); if (b !== act.b && act.a > .3) { act.b = b; E.ring = Math.max(E.ring, .8); } }   // (the platform answers each snap)
-        if (act && X.ends && act.a > X.ends) { if (['thumb', 'no', 'intro', 'cheer'].includes(act.kind)) servo('small', .7); act = null; }   // (back to where they rest)
+        if (act && X.ends && act.a > X.ends) { if (['thumb', 'no', 'intro', 'cheer'].includes(act.kind)) servo('small', .7); const n = act.then; act = null; if (n) begin(...n); }   // (back to where they rest, or to what it was in the middle of)
       } else if (t > T.end && leaving < 0 && !still && (fid -= dt) <= 0) begin(Math.random() < .12 ? 'shake' : Math.random() < .5 ? 'drum' : 'crack');   // (left alone, the hands fidget; the can is shaken only about every minute and a half)
       if (!act) { turnTo(R, 'r', 'rest', .46); turnTo(L, 'l', 'rest', .5); }
       if (!l) { const c = RG().flat(RG().HANDS.rest); if (!still) for (let f = 0; f < 4; f++) c[f * 3] += .07 * S(since * 1.25 - f * .55); l = restL(bo2, {c}); }   // (at rest it breathes: the hand drifts, a ripple goes through its fingers)
@@ -488,6 +537,7 @@ LFUI.add('station', (() => {
       const gv = leaving >= 0 ? -7 * hump(D, .5, .3) : 9 * hump(t, 1.05, .55); E.gear += gv * dt + .035 * (R.v[0] + L.v[0]) * dt * 8;
       if (leaving >= 0) { const c = (n, when, f) => { if (leaving >= when && !noted[n]) { noted[n] = 1; f(); } }; c('o2', .74, () => { for (const s of [1, -1]) steam(s * px, py, 8, {a: .45}); }); c('o3', .97, () => H.rumble(60)); }
       // the robot, its colour, the lights
+      if (B.wash != null) { const u = go(0, .55, B.wash += dt); B.front = mix(60, -11, u); if (u >= 1) { B.wash = null; B.old = undefined; B.wet = .12; } }
       C.col = C.col.map((v, i) => v + (C.to[i] - v) * Math.min(1, dt * 9)); B.flash = Math.max(0, B.flash - dt * 2.2); B.worn = B.old !== undefined ? 0 : B.worn + dt; E.ring += (.28 * (leaving < 0) * ss(T.panel, T.end, t) - E.ring) * Math.min(1, dt * 2.6); E.jolt *= Math.exp(-dt * 8);
       if (E.song) { const m = beat(); E.ring = Math.max(E.ring, .15 + 1.05 * m.k); if (!B.mv && t > T.end) move('dance', true); onBeat(m, dt); }
       const rc = E.ringTo || [.16, .92, 1]; E.ringc = E.ringc.map((v, i) => v + (rc[i] - v) * Math.min(1, dt * 6));
@@ -522,7 +572,7 @@ LFUI.add('station', (() => {
 
     // ---------- the ways out ----------
     function tidy() {                                         // whatever happens: nothing of it left running
-      over = true; cancelAnimationFrame(loop); removeEventListener('keydown', key); removeEventListener('resize', fit); removeEventListener('pointerdown', tapped, true); removeEventListener('click', clicked, true); paintHush(); song(null); document.body.classList.remove('st-on'); HOMEBOT.hold(false); HOMEBOT.draw(); cur = null;
+      over = true; cancelAnimationFrame(loop); removeEventListener('keydown', key); removeEventListener('resize', fit); removeEventListener('pointerdown', tapped, true); removeEventListener('click', clicked, true); paintHush(); song(null); document.body.classList.remove('st-on'); clearTimeout(purseT); if (purse) purse.remove(); purse = null; HOMEBOT.hold(false); HOMEBOT.draw(); cur = null;
     }
     function finish() {                                       // Home again: its bars slide back in, and the arm reaches in with its can
       tidy(); el.remove(); for (const a of bars) { a.onfinish = () => a.cancel(); a.playbackRate = 1; a.reverse(); }
@@ -531,12 +581,12 @@ LFUI.add('station', (() => {
     function drop() { tidy(); el.remove(); for (const a of bars) a.cancel(); GL().unmount(); M.out = M.v = M.want = 0; btn.hidden = true; others(); setTimeout(sync, 60); }   // (a match, another page, the graphics taken away: at once)
     function close() {
       if (over || leaving >= 0) return; if (t < 0) { if (!ready) return drop(); t = 0; }
-      dropCard(); paintHush(); for (const q of inSnd) H.hush(q, .08); leaving = 0; act = null; move(null); B.old = undefined; E.glow = E.stain = null; B.wet = 0; song(null); el.classList.remove('on'); el.classList.add('out'); H.play('armsdn'); H.play('pndn'); run();
+      dropCard(); paintHush(); for (const q of inSnd) H.hush(q, .08); leaving = 0; act = null; move(null); B.old = undefined; E.glow = E.stain = null; B.wet = 0; tried = null; sale(); if (B.skin !== P.skin) wash(); song(null); el.classList.remove('on'); el.classList.add('out'); H.play('armsdn'); H.play('pndn'); run();
     }
     const fit = () => { frameTo = null; }; addEventListener('resize', fit);
 
     const me = cur = {drop, close, run, step: dt => { for (let k = dt * fast; k > 1e-6 && !over; k -= 1 / 60) { const h = Math.min(k, 1 / 60); step(h); if (!over && t >= 0) { last = h; const s = k - h > 1e-6; if (s) air(h); } } if (!over) draw(0); },
-      pick, show, hand: held, state: () => ({t, leaving, fast, skipped, on: el.classList.contains('on'), tab: tabNow, act: act && act.kind, age: act && act.a, move: B.mv && B.mv.id, skin: B.skin, painting: B.old !== undefined, front: B.front, puffs: fx.length, song: E.song, card: E.card, cardZ: E.cardZ, can: C.to, up: E.up, rise: E.rise, zoom, dy, wrist: [R.w, L.w], spin: B.spin, nozzle: act && act.to && can0 ? {at: can0.nozzle, dir: can0.dir, to: act.to} : null})};
+      pick, show, hand: held, state: () => ({t, leaving, fast, skipped, on: el.classList.contains('on'), tab: tabNow, tried: tried && tried.id, act: act && act.kind, age: act && act.a, move: B.mv && B.mv.id, skin: B.skin, painting: B.old !== undefined, front: B.front, puffs: fx.length, song: E.song, card: E.card, cardZ: E.cardZ, can: C.to, up: E.up, rise: E.rise, zoom, dy, wrist: [R.w, L.w], spin: B.spin, nozzle: act && act.to && can0 ? {at: can0.nozzle, dir: can0.dir, to: act.to} : null})};
     document.body.classList.add('st-on'); others();
     H.unlock(); const canIn = H.play('canin', {own: true}); H.buzz(12); M.want = 0; M.pressTo = 0; btn.disabled = true; HOMEBOT.look([.42, .02, 0], 1.1);
     const news = list.find(x => K.fresh(kindOf[x.id]));          // (something new: it opens there)

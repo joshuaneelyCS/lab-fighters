@@ -31,59 +31,67 @@
 .xb-gl{position:absolute;left:0;top:0;display:block;pointer-events:none;opacity:0;transition:opacity .35s ease-out}
 .xb.on .xb-gl{opacity:1}
 .xb-name{position:absolute;margin:0;transform:translateY(-50%);font-family:'Avenir Next','Montserrat','Barlow',system-ui,sans-serif;font-weight:800;line-height:1;letter-spacing:.005em;white-space:nowrap;text-transform:uppercase;color:#f6f8f8;pointer-events:none;opacity:0;transition:opacity .35s ease-out}
-/* a clearance, in its case's top left corner: open or not, and the cards it gives (--k: a hundredth of the case's width) */
-.xb-clr{position:absolute;display:grid;justify-items:start;gap:calc(var(--k)*2.4);pointer-events:none;opacity:0;transition:opacity .35s ease-out}
-.xb-clr b{display:inline-flex;align-items:center;gap:calc(var(--k)*1.5);font:700 calc(var(--k)*6.6)/1 var(--sans);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;color:#f6f8f8;text-shadow:0 1px 3px #000c}
-.xb-clr b svg{width:calc(var(--k)*6.6);height:calc(var(--k)*6.6);color:#9fb9ba}
+.xb-name.flip{transform:translate(-100%,-50%)}
+/* a clearance, over its tank (--k: a hundredth of the tank's width): open or not, what stands in it for you, and the credits it pays */
+.xb-clr{position:absolute;pointer-events:none;opacity:0;transition:opacity .35s ease-out}
+.xb-clr>*{position:absolute}
+.xb-clr b{left:calc(var(--k)*12);top:calc(var(--k)*4.3);display:inline-flex;align-items:center;gap:calc(var(--k)*.9);font:700 calc(var(--k)*3.9)/1 var(--sans);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;color:#f6f8f8;text-shadow:0 1px 3px #000c}
+.xb-clr b svg{width:calc(var(--k)*3.9);height:calc(var(--k)*3.9);color:#9fb9ba}
 .xb-clr.open b svg{color:#7ffcb0}
-.xb-clr span{display:flex;gap:calc(var(--k)*1.2)}
-.xb-clr span:empty{display:none}
-.xb-clr .card-ic{flex:none;display:block;width:calc(var(--k)*19);height:calc(var(--k)*21.9);margin:0;filter:drop-shadow(0 2px 3px #0009)}
-.xb-clr .bot{flex:none;position:relative;display:block;width:calc(var(--k)*17);height:calc(var(--k)*21.9)}
+.xb-clr .pay{right:calc(var(--k)*12);top:calc(var(--k)*3.5);display:flex;align-items:center;gap:calc(var(--k)*1);font:700 calc(var(--k)*4)/1 var(--sans);font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000c}
+.xb-clr .pay .rwic{width:calc(var(--k)*8);height:calc(var(--k)*5.6)}
+.xb-clr .pay .rwic img{position:absolute;inset:0;object-fit:contain;filter:none!important}
+.xb-clr .gv{left:0;right:0;bottom:calc(var(--k)*18.6);display:flex;justify-content:center;align-items:flex-end}
+.xb-clr .gv[data-n="2"]{gap:calc(var(--k)*20.5)}.xb-clr .gv[data-n="3"]{gap:calc(var(--k)*11)}
+.xb-clr .gv:empty{display:none}
+.xb-clr .card-ic{flex:none;display:block;width:calc(var(--k)*18);height:calc(var(--k)*20.7);margin:0;filter:drop-shadow(0 2px 3px #0009)}
+.xb-clr .bot{flex:none;position:relative;display:block;width:calc(var(--k)*18);height:calc(var(--k)*20.7)}
 .xb-clr .bot img{position:absolute;left:50%;top:50%;width:118%;height:100%;transform:translate(-50%,-50%);object-fit:contain;filter:drop-shadow(0 2px 3px #0009)}
-.xb-tag{position:absolute;left:calc(var(--u)*7);width:calc(var(--u)*42);height:auto;transform:translateY(-50%) rotate(-7deg);opacity:0;pointer-events:none;transition:opacity .35s ease-out}   /* sprayed on the wall over the last case */
-.xb.on .xb-tag{opacity:.34}
-.xb-clr.far span{filter:brightness(.62) saturate(.75)}
+.xb-clr.busy .gv{left:calc(var(--k)*5.4);right:auto;bottom:auto;top:calc(var(--k)*12);justify-content:flex-start}      /* something is going on in there: what it gives stands small, out of its way */
+.xb-clr.busy .card-ic{width:calc(var(--k)*10);height:calc(var(--k)*11.5)}
+.xb-clr.busy .bot{width:calc(var(--k)*10);height:calc(var(--k)*11.5)}
+.xb-clr.far .gv{filter:brightness(.62) saturate(.75)}
 .xb-scale,.xb-now,.xb-rws{opacity:0;transition:opacity .35s ease-out}
 .xb-scale,.xb-now{pointer-events:none}
 .xb.on :is(.xb-name,.xb-clr,.xb-scale,.xb-now,.xb-rws){opacity:1}
-.xb-tick{position:absolute;left:calc(var(--u)*68.2);transform:translateY(-50%);font:600 calc(var(--u)*3.1)/1 var(--sans);font-variant-numeric:tabular-nums;letter-spacing:.01em;color:#e8eeee}
-.xb-tick::before{content:"";position:absolute;right:calc(100% + var(--u)*.7);top:50%;width:calc(var(--u)*2.3);height:2px;margin-top:-1px;border-radius:1px;background:#e8eeee}
-.xb-tick.wide{font-size:calc(var(--u)*2.75)}
-.xb-tick.door{font-weight:800;color:#fff}                                   /* what a clearance takes: level with the top of its case */
-.xb-tick.door::before{background:var(--mg);width:calc(var(--u)*3.6);height:3px;margin-top:-1.5px}
-/* how much you have: a plate on the pipette, its point on the liquid's surface */
-.xb-now{position:absolute;top:0;width:0;will-change:transform}
-.xb-now b{position:absolute;left:0;bottom:calc(var(--u)*1.7);transform:translateX(-50%);display:block;min-width:calc(var(--u)*7.6);padding:calc(var(--u)*1.15) calc(var(--u)*1.1);box-sizing:border-box;border-radius:calc(var(--u)*1.9);text-align:center;font:700 calc(var(--u)*3.7)/1 var(--sans);font-variant-numeric:tabular-nums;color:#fff;background:#12061a;box-shadow:0 0 0 2px var(--mg),0 2px 8px #000a}
-.xb-now b::after{content:"";position:absolute;left:50%;top:100%;margin-left:calc(var(--u)*-1.3);border:calc(var(--u)*1.3) solid transparent;border-bottom-width:0;border-top-color:var(--mg)}
+/* the marks: a steel band round the pipe with what it takes on it, lit once you have it; a clearance's is on the foot of its tank */
+.xb-tick{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;min-width:calc(var(--u)*8.4);height:calc(var(--r)*2 + 3px);box-sizing:border-box;padding:0 calc(var(--u)*.9);border-radius:4px;font:700 calc(var(--u)*3.1)/1 var(--sans);font-variant-numeric:tabular-nums;color:#dfe8ea;
+  background:linear-gradient(#26313a,#93a3ad 13%,#3a4751 27%,#1a242c 58%,#0a1014 84%,#3c4954);box-shadow:-1px 0 0 #04080a,1px 0 0 #04080a,inset 2px 0 0 #ffffff26,inset -2px 0 0 #ffffff14,0 3px 5px #0008}
+.xb-tick.on{color:#fff;box-shadow:-1px 0 0 #04080a,1px 0 0 #04080a,inset 2px 0 0 var(--liq2),inset -2px 0 0 var(--liq2),0 0 10px -1px var(--liq2)}
+.xb-tick.door,.xb-tick.door.on{min-width:0;height:auto;padding:0;background:none;box-shadow:none;font:800 calc(var(--u)*4.3)/1 var(--sans);color:#fff}
+.xb-tick.door:not(.on){color:#ff62bd}
+/* how much you have: a plate that hangs from the pipe, its point on the liquid's surface */
+.xb-now{position:absolute;left:0;top:0;width:0;z-index:2;will-change:transform}
+.xb-now b{position:absolute;left:0;top:calc(var(--r) + var(--u)*1);transform:translateX(-50%);display:block;min-width:calc(var(--u)*7.6);padding:calc(var(--u)*1) calc(var(--u)*1.2);box-sizing:border-box;border-radius:calc(var(--u)*1.7);text-align:center;font:700 calc(var(--u)*3.7)/1 var(--sans);font-variant-numeric:tabular-nums;color:#fff;background:#12061a;box-shadow:0 0 0 2px var(--mg),0 2px 8px #000a}
+.xb-now b::after{content:"";position:absolute;left:50%;bottom:100%;margin-left:calc(var(--u)*-1.3);border:calc(var(--u)*1.3) solid transparent;border-top-width:0;border-bottom-color:var(--mg)}
+.xb-now.right b::after,.xb-now.left b::after{left:100%;bottom:50%;margin:0 0 calc(var(--u)*-1.3);border-top-width:calc(var(--u)*1.3);border-bottom-color:transparent;border-right-width:0;border-left-color:var(--mg)}
+.xb-now.left b::after{left:auto;right:100%;border-right-width:calc(var(--u)*1.3);border-left-width:0;border-left-color:transparent;border-right-color:var(--mg)}
 .xb-now.wide b{font-size:calc(var(--u)*3.2)}
-/* the rewards, each level with the mark it takes: the item, and Claim once you are there */
-.xb-rw{position:absolute;left:calc(var(--u)*76.4);width:calc(var(--u)*21.6);height:calc(var(--slot) - 8px);transform:translateY(-50%);box-sizing:border-box;margin:0;padding:0;border:0;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#f3f7f7;font:700 calc(var(--u)*3.7)/1 var(--sans);font-variant-numeric:tabular-nums;
-  background:linear-gradient(#23393c,#12252a);box-shadow:inset 0 0 0 1.5px #3c5a5d,inset 0 2px 0 1px #ffffff14,0 3px 8px #0007;-webkit-tap-highlight-color:transparent}
+/* the rewards, each over the pipe where it takes its mark: the item, and Claim once you are there */
+.xb-rw{position:absolute;width:var(--pw);height:var(--ph);transform:translate(-50%,-50%);box-sizing:border-box;margin:0;padding:0;border:0;border-radius:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#f3f7f7;font:700 calc(var(--u)*3.9)/1 var(--sans);font-variant-numeric:tabular-nums;
+  background:linear-gradient(#2b454a,#16292f 55%,#0f1f24);box-shadow:inset 0 0 0 1.5px #44656a,inset 0 2px 0 1px #ffffff1c,0 3px 8px #0007;-webkit-tap-highlight-color:transparent}
 .xb-rw .it{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*1);min-height:0}
-.xb-rw .rwic{flex:none;width:calc(var(--u)*9);height:calc(var(--u)*8.4)}
-.xb-rw.case .rwic{width:calc(var(--u)*13);height:calc(var(--slot) - 14px)}
+.xb-rw .rwic{flex:none;width:calc(var(--u)*9.6);height:calc(var(--ph) - 14px)}
+.xb-rw.case .rwic{width:calc(var(--u)*14);height:calc(var(--ph) - 7px)}
 .xb-rw .rwic img{position:absolute;inset:0;object-position:50% 60%;filter:none!important}   /* (a case's picture brings its own, inline. None here: there are over thirty of these, and an iPhone works each out over far more than its own box) */
-.xb-rw .rwic.atoms{align-content:center;gap:1px}
+.xb-rw .rwic.atoms{align-content:center;gap:1px;width:calc((var(--ph) - 14px)*1.02)}
 .xb-rw .rwic.atoms .atile{width:46%;font-size:9px}
-.xb-rw .card-ic{flex:none;display:block;width:calc(var(--u)*10);height:calc(var(--u)*11.2);margin:0}
-.xb-rw.locked .it{opacity:.82}
-.xb-rw.next{background:linear-gradient(#2d5053,#17343a);box-shadow:inset 0 0 0 2px #8ff6ec,inset 0 2px 0 1px #ffffff2b,0 0 16px #4fe9da59}
+.xb-rw.locked .it{opacity:.88}
+.xb-rw.next{background:linear-gradient(#35605f,#1a3b41 60%,#143036);box-shadow:inset 0 0 0 2px #8ff6ec,inset 0 2px 0 1px #ffffff2b,0 0 16px #4fe9da59}
 .xb-rw.next .it{opacity:1}
-.xb-rw.door:not(.claimed){box-shadow:inset 0 0 0 2px var(--mg),inset 0 2px 0 1px #ffffff14,0 3px 8px #0007}
 .xb-rw.claimed{background:linear-gradient(#142a2c,#0e1f22);box-shadow:inset 0 0 0 1.5px #27403f}
 .xb-rw.claimed .it{opacity:.34}
 .xb-rw>i{position:absolute;right:-4px;top:-4px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#04211a;background:#63f2a4;box-shadow:0 0 0 2px #072022}
 .xb-rw>i svg{width:13px;height:13px}
-button.xb-rw{cursor:pointer;touch-action:manipulation;justify-content:space-between;padding:3px 3px 3px;overflow:visible;background:linear-gradient(#6b1145,#3b0c2c);box-shadow:inset 0 0 0 2px #ff4bb0,inset 0 2px 0 1px #ffffff33,0 0 18px #f0188f8c}
+button.xb-rw{cursor:pointer;touch-action:manipulation;justify-content:space-between;padding:3px;overflow:visible;background:linear-gradient(#6b1145,#3b0c2c);box-shadow:inset 0 0 0 2px #ff4bb0,inset 0 2px 0 1px #ffffff33,0 0 18px #f0188f8c}
 button.xb-rw .it{flex:1;width:100%}
-button.xb-rw .rwic{width:calc(var(--u)*9);height:calc(var(--slot) - 33px)}
-button.xb-rw.case .rwic{width:calc(var(--u)*13);height:calc(var(--slot) - 30px)}
-button.xb-rw .rwic.atoms{width:calc((var(--slot) - 33px)*1.04);gap:0 1px}
+button.xb-rw .rwic{height:calc(var(--ph) - 27px)}
+button.xb-rw.case .rwic{height:calc(var(--ph) - 24px)}
+button.xb-rw .rwic.atoms{width:calc((var(--ph) - 27px)*1.04);gap:0 1px}
 button.xb-rw .rwic.atoms .atile{width:47%}
 button.xb-rw .rwic.atoms .atile em{display:none}
-button.xb-rw em{display:block;width:100%;box-sizing:border-box;padding:4px 0 4.5px;border-radius:10px;font:800 calc(var(--u)*3.2)/1 var(--sans);letter-spacing:.05em;text-transform:uppercase;color:#fff;background:linear-gradient(#ff5fb8,#f0188f 55%,#c90d74);box-shadow:inset 0 1px 0 #ffffff80}
-button.xb-rw:active{transform:translateY(calc(-50% + 1px)) scale(.97)}
+button.xb-rw em{display:block;width:100%;box-sizing:border-box;padding:3px 0 3.5px;border-radius:12px;font:800 calc(var(--u)*3.1)/1 var(--sans);letter-spacing:.05em;text-transform:uppercase;color:#fff;background:linear-gradient(#ff5fb8,#f0188f 55%,#c90d74);box-shadow:inset 0 1px 0 #ffffff80}
+button.xb-rw:active{transform:translate(-50%,calc(-50% + 1px)) scale(.97)}
 button.xb-rw:focus-visible{outline:2px solid #8ff6ec;outline-offset:2px}
 .xb-bal{position:absolute;z-index:4;right:max(12px,env(safe-area-inset-right));top:calc(env(safe-area-inset-top,0px) + 70px)}
 .xb-bal[hidden]{display:none}

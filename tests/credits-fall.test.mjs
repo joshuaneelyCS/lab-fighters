@@ -80,7 +80,7 @@ async function pays(page, name, q, n, go, pic) {
 }
 {
   const { context, page, errors } = await open();
-  const n = await E(page, () => { LFUI.H.page('pass'); return LF_CONFIG.pass.tiers[0][0].coins; }); await sleep(900);
+  const n = await E(page, () => { LFUI.H.page('pass'); return LFProgress.passReward('f', 1).coins; }); await sleep(900);
   await pays(page, 'the Bad Pass', '.bp-cash [data-coin]', n, () => E(page, () => document.querySelector('.bpc.f[data-n="1"]').click()), 'pass');
   check('no errors', !errors.length, errors); await context.close();
 }
