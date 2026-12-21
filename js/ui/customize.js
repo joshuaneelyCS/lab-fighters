@@ -305,7 +305,7 @@ LFUI.add('customize', (() => {
   function tapItem(id) {
     const it = CO().item(id); if (!it) return;
     if (CO().isNew(id)) CO().seen(id);
-    if (!CO().owned(id)) { deny('Locked'); info(it); return; }
+    if (!CO().owned(id)) { deny(window.LFRacks && LFRacks.goods(it.part).includes(it.ref) ? 'In the Shop' : 'Locked'); info(it); return; }
     const was = E.equipped(id), r = E.equip(id);
     if (!r.ok) { deny(r.why); return; }
     if (ON[it.part] && S.view === 'orbit') lab.fly(ON[it.part](H()), 600);   // (so you see what changes)

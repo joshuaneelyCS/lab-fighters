@@ -6,8 +6,8 @@
 //
 // Ownership lives in the save (pro.cosmetics, js/core/save.js), written with the rest in one go, so a reward that hands out an item
 // (a case, the shop, an achievement, a season, a level) is never half-saved. Items in the Classic Lab are everyone's from the start.
-// While LF_CONFIG.lab.devUnlockAll is on (for now: nothing is sold or won yet), every item is available to try, except what comes
-// with a robot suit (WITH): those are yours while the suit is, and nobody else's.
+// Brick sells them in the Shop (js/core/racks.js). Whoever played before he did had every item, and keeps them (own.all). While
+// LF_CONFIG.lab.devUnlockAll is on every item is available to try. What comes with a robot suit (WITH) is yours while the suit is, and nobody else's.
 //
 //   LFCosmetics.items()           every item: {id, part, ref, name, desc, cat, group, rarity, theme, thumb, asset, unlock, price}
 //   LFCosmetics.item(id)          one item; byPart(part, ref): the item for a catalogue part
@@ -17,7 +17,7 @@
 //   LFCosmetics.register(item)    a cosmetic from elsewhere in the game ('victory:<id>', js/cine.js); extras(part): those
 (function () {
   const G = typeof globalThis !== 'undefined' ? globalThis : window;
-  const FORMAT = 'lf-cosmetic', VERSION = 1;
+  const FORMAT = 'lf-cosmetic', VERSION = 1, SAVED = 2;   // SAVED: the record's version. 2: items are sold (js/core/racks.js), and all: a player from before that, who had every item and keeps them
   // what an item's rarity looks like (the inventory's frame and the light round it)
   const RARITY = {
     common: {name: 'Common', col: '#a9c3cf', rank: 0},
@@ -132,17 +132,17 @@
   const unregister = id => EXTRA.delete(id);
 
   // ---------------------------------------------------------------- ownership
-  // Kept in the save as pro.cosmetics: {v: 1, own: {id: {s: source, t: when, n: 1 while it's new}}}
-  let bound = null, mem = {v: VERSION, own: {}};
+  // Kept in the save as pro.cosmetics: {v: 2, all: 1 for a player who has every item, own: {id: {s: source, t: when, n: 1 while it's new}}}
+  let bound = null, mem = {v: SAVED, own: {}};
   const doc = () => { const d = bound ? bound.get() : mem; if (d && !d.own) d.own = {}; return d || mem; };
   const persist = () => { if (bound && bound.save) bound.save(); };
   const devAll = () => { const L = G.LF_CONFIG && G.LF_CONFIG.lab; return !L || L.devUnlockAll !== false; };
   const suit = id => { const s = bound && bound.skins ? bound.skins() || [] : []; return s.includes(id) || s.includes('dev'); };
   function owned(id) {
     const it = item(id); if (!it) return false;
-    return !!it.unlock.starter || !!doc().own[id] || (it.unlock.skin ? suit(it.unlock.skin) : devAll());
+    return !!it.unlock.starter || !!doc().own[id] || (it.unlock.skin ? suit(it.unlock.skin) : devAll() || !!doc().all && it.cat != null);
   }
-  function source(id) { const it = item(id); if (!it) return null; if (it.unlock.starter) return 'starter'; const o = doc().own[id]; return o ? o.s : it.unlock.skin ? (suit(it.unlock.skin) ? 'skin' : null) : devAll() ? 'dev' : null; }
+  function source(id) { const it = item(id); if (!it) return null; if (it.unlock.starter) return 'starter'; const o = doc().own[id]; return o ? o.s : it.unlock.skin ? (suit(it.unlock.skin) ? 'skin' : null) : devAll() ? 'dev' : doc().all && it.cat != null ? 'gift' : null; }
   function grant(id, src = 'gift') {   // an item won some way: yours from now on (and new until you've seen it)
     const it = item(id); if (!it || !SOURCES.includes(src)) return false;
     const d = doc(); if (d.own[id] || it.unlock.starter) return false;
@@ -151,8 +151,9 @@
   function isNew(id) { const o = doc().own[id]; return !!(o && o.n); }
   function seen(id) { const o = doc().own[id]; if (o && o.n) { delete o.n; persist(); return true; } return false; }
   // a damaged or hand-edited record can't hand out extras: only known shapes survive (js/core/save.js calls this)
-  function clean(o) {
-    const n = {v: VERSION, own: {}};
+  function clean(o, old) {             // old: a player who had finished training by then
+    const n = {v: SAVED, own: {}};
+    if (o && typeof o === 'object' && o.v >= SAVED ? o.all : old) n.all = 1;
     if (!o || typeof o !== 'object' || !o.own || typeof o.own !== 'object') return n;
     for (const [id, e] of Object.entries(o.own)) {
       if (!/^[a-z]{2,10}:[a-z0-9-]{1,48}$/.test(id) || !e || typeof e !== 'object' || !SOURCES.includes(e.s) || e.s === 'starter') continue;
@@ -161,7 +162,8 @@
     }
     return n;
   }
-  const API = {FORMAT, VERSION, RARITY, SOURCES, CATS, GROUPS, items, item, byPart, inCat, owned, source, grant, isNew, seen, clean, devAll, register, unregister, extras,
+  function reset() { const d = doc(); d.own = {}; delete d.all; d.v = SAVED; persist(); }   // as a new player has them (the DEV sheet)
+  const API = {FORMAT, reset, VERSION, RARITY, SOURCES, CATS, GROUPS, items, item, byPart, inCat, owned, source, grant, isNew, seen, clean, devAll, register, unregister, extras,
     bind(b) { bound = b; }, rebuild() { ALL = null; build(); }, stale() { ALL = null; }};   // stale: the catalogue has changed (read again when next asked)
   G.LFCosmetics = API;
 })();
