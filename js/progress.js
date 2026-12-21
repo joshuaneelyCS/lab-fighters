@@ -156,6 +156,21 @@ window.LFProgress = (() => {
     if (k === 'wins' && Array.isArray(v)) { pro().look = Object.assign({}, pro().look, {wins: v.filter(x => typeof x === 'string' && LFLooks.has('victory', x)).slice(0, 12)}); save(); return; }
     if (['card', 'entrance', 'title'].includes(k) && typeof v === 'string' && LFLooks.has(k, v)) { pro().look = Object.assign({}, pro().look, {[k]: v.slice(0, 24)}); save(); }
   }
+  // something in Customize you haven't got, for Platinum Credits (LF_CONFIG.looks.prices). null: yours, or not for sale. {n: what it costs}; a colour
+  // on a tier of the Bad Pass you have reached: {n, pass: true}, the pass itself, which hands it over at once, or {claim: true}, yours to claim there
+  function lookOffer(kind, id) {
+    const s = kind === 'skin' && skin(id), n = LFLooks.price(kind, id); if (kind === 'skin' ? !s || s.dev || hasSkin(id) : LFLooks.has(kind, id)) return null;
+    if (s && s.pass) {
+      const i = CF().pass.tiers.findIndex(t => t.some(r => r.skin === id)), lane = i < 0 ? '' : CF().pass.tiers[i][0].skin === id ? 'f' : 'b', at = lane && LFPass.stateOf(pro(), lane, i + 1);
+      if (at === 'ready') return {n: 0, pass: true, claim: true};
+      if (at === 'shut') return {n: CF().pass.price, pass: true};
+    }
+    return n > 0 ? {n} : null;
+  }
+  function buyLook(kind, id) {         // {kind, id, bucks: what it cost}, or null
+    const it = lookOffer(kind, id), p = pro(); if (!it || it.pass || !p.tutorial || p.bucks < it.n) return null;
+    p.bucks -= it.n; LFLooks.take(p, {kind, id}); save(); return {kind, id, bucks: it.n};
+  }
   function setSkin(id) { if (hasSkin(id)) { pro().skin = id; save(); return true; } return false; }
   function unlockSkin(id) { const s = skin(id); if (!s || s.dev || hasSkin(id)) return false; pro().skins.push(id); save(); return true; }   // a skin won another way (a case, the shop)
   // the game's maker's own suits (dev in LF_CONFIG.skins): only ever for the phone the matchmaking server knows as theirs (js/net/online.js,
@@ -175,6 +190,6 @@ window.LFProgress = (() => {
     init, save, on: f => { subs.add(f); return () => subs.delete(f); }, emit,
     get pro() { return pro(); }, get host() { return H; },
     tutorialDone, finishTutorial, openCards, kitOpen, kitMats, findRequest, startMatch, endMatch, upgradeCoins, pays, price, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
-    labN, labMaxN, claim, openCase, grantCase, buy, racks, takeRack, deals, dealFree, takeDeal, grantPack, exchange, passReward, claimPass, buyPass, fillPass, dailyReady, claimDaily, popPromo, takeWelcome, setIcon, setCele, setLook, hasSkin, setSkin, unlockSkin, maker, skinsAt, songs, setSong, unlockSong, inv, dev
+    labN, labMaxN, claim, openCase, grantCase, buy, racks, takeRack, deals, dealFree, takeDeal, grantPack, exchange, passReward, claimPass, buyPass, fillPass, dailyReady, claimDaily, popPromo, takeWelcome, setIcon, setCele, setLook, lookOffer, buyLook, hasSkin, setSkin, unlockSkin, maker, skinsAt, songs, setSong, unlockSong, inv, dev
   };
 })();

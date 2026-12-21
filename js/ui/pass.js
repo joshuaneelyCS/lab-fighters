@@ -14,6 +14,7 @@ LFUI.add('pass', (() => {
   const U = LFUI;
   const AT = [269, 437], SIZE = 180;                                // the plaque's middle in Home's painting, and one u there, in the painting's px
   const TOP = 1.62, LOW = 0.74, RIGHT = 1.02, D = 7;                 // how far the picture runs round the middle; the camera's distance
+  const UNDER = 0.54;                                               // how far under your badge its middle hangs
   const HUMP = 1.27, LEFT = 1.0;                                    // how high the arm's hump stands, and how far left the hand reaches
   const YAW = -0.23, PITCH = 0.05, ROLL = 0.045;                     // how it is held: its right side turned a little to you
   const HOLD = [1, 1, 1, 1, 1, 1, 0.98, 0.91, 0.78, 0.6, 0.42, 0.26, 0.14, 0.06, 0.02, 0];   // how much of the hand's own movement each point of the arm has
@@ -233,6 +234,7 @@ void main() {
     const la = document.getElementById('labAst'), tap = la && la.querySelector('.la-tap'), wall = tap ? parseFloat(la.style.left) + parseFloat(tap.style.left) - 0.14 * k : NaN;   // (a narrow screen moves the assistant in)
     const right = Math.min(x + 0.8 * k, wall || 1e4); k = Math.min(k, right / (0.8 + LEFT)); x = right - 0.8 * k;
     const bar = U.$('resbar'), r = bar && bar.getBoundingClientRect(); if (r && r.height) y = Math.max(y, r.bottom - pg.getBoundingClientRect().top + 2 + HUMP * k);
+    const tag = document.querySelector('#homeName .nm-n'); if (tag && tag.offsetHeight) y = Math.max(y, tag.parentElement.offsetTop + tag.offsetTop + tag.offsetHeight + UNDER * k);      // (and under your researcher badge)
     return {k, x, y};
   }
   let stood = null; const stands = () => here && at === 'home' && stood || spot();      // (where it was put, or would be)

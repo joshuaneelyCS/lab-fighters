@@ -22,9 +22,9 @@ window.LFRacks = (() => {
   }
   const sold = (kind, id) => goods(kind).includes(id);
   const has = (kind, id, p) => LAB.includes(kind) ? CO().owned(key(kind, id)) : kind === 'skin' && suit(id) ? p.skins.includes(id) : LFLooks.has(kind, id, p);
-  function price(kind, id) {           // its own (keepers.price[kind:id]), or its kind's, or by how rare a lab item is
-    const P = C().price; if (P[key(kind, id)]) return P[key(kind, id)]; if (P[kind]) return P[kind];
-    const it = CO() && CO().byPart(kind, id); return P[it ? it.rarity : 'rare'] || P.rare;
+  function price(kind, id) {           // a look costs what it costs in Customize (LF_CONFIG.looks.prices); a lab item goes by how rare it is, unless keepers.price names it
+    if (LOOKS.includes(kind)) return LFLooks.price(kind, id);
+    const P = C().price, it = CO() && CO().byPart(kind, id); return P[key(kind, id)] || P[it ? it.rarity : 'rare'] || P.rare;
   }
   const name = (kind, id) => LAB.includes(kind) ? CO().byPart(kind, id).name : kind === 'skin' ? (LF_CONFIG.skins.find(s => s.id === id) || {name: id}).name : LFLooks.item({kind, id}).name;
   function clean(o) {
@@ -52,8 +52,7 @@ window.LFRacks = (() => {
     const {kind, id} = split(x), cost = price(kind, id);
     if (!Object.values(p.racks.list).some(L => L.includes(x)) || !sold(kind, id) || has(kind, id, p) || p.bucks < cost) return null;
     if (LAB.includes(kind)) { if (!CO().grant(x, 'shop')) return null; }
-    else if (kind === 'skin' && suit(id)) p.skins.push(id);
-    else if (!LFLooks.win(p, {kind, id}, true)) return null;
+    else LFLooks.take(p, {kind, id});
     p.bucks -= cost; return {thing: {kind, id, key: x, name: name(kind, id), price: cost}};
   }
   return {LOOKS, LAB, fresh, clean, today, list, goods, price, has, name, take, split};

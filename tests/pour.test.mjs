@@ -31,7 +31,7 @@ const until = (page, f, ms = 12000) => page.waitForFunction(f, null, { timeout: 
 // matches settled for real, as the results screen does it: each one's Chemical X added to what is to be poured
 const play = (page, ...res) => page.evaluate(res => { for (const r of res) { const id = LFProgress.startMatch({ name: 'Nova', rp: 100, ai: true }) || LFProgress.pro.live.id, rec = LFProgress.endMatch(id, r); LFUI.pour.add(rec); } return LFProgress.pro.rp; }, res);
 const home = page => page.evaluate(() => { LF.goHome(); LFUI.refresh(); });
-const flask = page => page.evaluate(() => { const s = LFUI.ranktube.state(); return { level: s.level, legs: s.legs, lid: s.lid, run: s.run[0], hit: s.hit, next: s.next, lab: s.lab, rp: document.querySelector('.rt-x b').textContent }; });
+const flask = page => page.evaluate(() => { const s = LFUI.ranktube.state(); return { level: s.level, legs: s.legs, lid: s.lid, run: s.run[0], hit: s.hit, next: s.next, lab: s.lab, rp: document.querySelector('.rt-x').textContent }; });
 const gone = page => until(page, () => !LFUI.pour.on && !document.getElementById('pourCv') && !document.querySelector('.pour-n') && !LFUI.ranktube.state().lid && !LFUI.ranktube.state().run[0]);
 // a moment of it, standing still; and a look at what is really drawn there, round a spot on Home (px)
 const at = (page, t) => page.evaluate(([t]) => { LFUI.ranktube.pause(); const r = LFUI.pour.at(t); return r; }, [t]);
@@ -114,15 +114,15 @@ const ink = (page, x, y, r = 3) => page.evaluate(([x, y, r]) => { const cv = doc
 // ---- 4. where it can't, or shouldn't, be shown ----
 for (const [what, o] of [['less motion', { still: true }], ['its pictures can\'t be had', { noArt: true }]]) {
   const { context, page } = await open(393, 852, 59, 100, o); await play(page, 'win'); await home(page);
-  check(`${what}: no barrel, the flask is as full as it should be`, await until(page, () => Math.abs(LFUI.ranktube.state().level - 130 / 300) < .001 && !document.getElementById('pourCv') && document.querySelector('.rt-x b').textContent === '130', 9000), await flask(page)); await context.close();
+  check(`${what}: no barrel, the flask is as full as it should be`, await until(page, () => Math.abs(LFUI.ranktube.state().level - 130 / 300) < .001 && !document.getElementById('pourCv') && document.querySelector('.rt-x').textContent === '130', 9000), await flask(page)); await context.close();
 }
 
 // ---- 5. on every screen ----
 for (const [w, h, i] of [[320, 568, 20], [375, 667, 20], [375, 812, 50], [402, 874, 59], [440, 956, 59], [820, 1180, 24]]) {
   const { context, page, errors } = await open(w, h, i, 100); await play(page, 'win'); await home(page); await until(page, () => LFUI.pour.on);
   const a = await at(page, .5), b = await at(page, 2.7), px = await page.evaluate(() => { const c = document.getElementById('pourCv'); return c.width * c.height; }), half = b.w.s * .97;
-  const n = await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('.rt-x b')); const q = r.getBoundingClientRect(), p = document.getElementById('pgHome').getBoundingClientRect().left; return [q.left - p, q.right - p]; });   // (the figures themselves)
-  check(`${w} × ${h}: it fits, and it pours beside the showcase, whose number can be read`, n[1] < b.lip[0] + 1 && a.w.x - a.w.s * .7 > 0 && a.w.x + a.w.s * .7 < w && a.w.y - a.w.s > i && b.w.x - half > -4 && b.w.y - half > b.box[1] - 1 && b.lip[1] < b.mouth.y && b.lip[0] > b.mouth.x && b.lip[0] - b.mouth.x < b.mouth.r * 2.7 && b.box[1] >= 0 && px < 3.6e6 && !errors.length, { w: b.w, lip: b.lip, mouth: b.mouth, n, box: b.box, px, errors });
+  const n = await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('.rt-x')); const q = r.getBoundingClientRect(), p = document.getElementById('pgHome').getBoundingClientRect().left; return [q.left - p, q.right - p]; });   // (the figures themselves)
+  check(`${w} × ${h}: it fits, and it pours beside its number, which can be read`, n[1] < b.lip[0] + 1 && a.w.x - a.w.s * .7 > 0 && a.w.x + a.w.s * .7 < w && a.w.y - a.w.s > i && b.w.x - half > -4 && b.w.y - half > b.box[1] - 1 && b.lip[1] < b.mouth.y && b.lip[0] > b.mouth.x && b.lip[0] - b.mouth.x < b.mouth.r * 2.7 && b.box[1] >= 0 && px < 3.6e6 && !errors.length, { w: b.w, lip: b.lip, mouth: b.mouth, n, box: b.box, px, errors });
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `pour-${w}.png`) }); await context.close();
 }
 await browser.close(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -148,14 +148,14 @@ window.LF_CONFIG = (() => {
   // ---------- the Shop's three keepers: js/core/racks.js, js/ui/shop.js; their shops and themselves are made in tools/shop/keepers.py ----------
   // Each has a sign, a shelf under it and things on it that are new at midnight, for Platinum Credits (the owner's sketch, 2026-12-21).
   // shelf: its rows, and what stands where ('a|b': either). side: where the keeper stands. A new kind of thing for a keeper: add it to a row.
-  // price: what a thing costs: its own (kind:id), or its kind's, or for a lab item what its rarity costs (js/core/cosmetics.js). First guesses.
+  // A look costs here what it costs in Customize (looks.prices, below). price: what a lab item costs, by how rare it is (js/core/cosmetics.js), or its own ('floor:lava': 300). First guesses.
   const keepers = {
     shops: [
       {id: 'beau', name: 'Beau\'s Boutique', side: 'left', shelf: [['skin', 'skin', 'card'], ['skin', 'skin', 'card']]},
       {id: 'dizzy', name: 'Dizzy\'s DJ Shop', side: 'right', shelf: [['song', 'dance', 'victory'], ['song', 'dance', 'entrance']]},
       {id: 'brick', name: 'Brick \'Em and Sons', side: 'left', shelf: [['railing', 'floor', 'markings'], ['dj|speakers', 'setting', 'lights|speakers|dj']]}
     ],
-    price: {skin: 150, 'skin:rubber': 400, 'skin:splat': 400, 'skin:chrome': 500, card: 150, song: 120, dance: 100, entrance: 80, victory: 200, common: 50, rare: 100, epic: 200, legendary: 400}
+    price: {common: 50, rare: 100, epic: 200, legendary: 400}
   };
   // ---------- looks: what you wear, do and play, won out of specimen cases. js/core/looks.js ----------
   // Every player starts with one of each kind (base); the rest (pool) are locked until one comes out of a case. Never one you have, and a
@@ -175,7 +175,21 @@ window.LF_CONFIG = (() => {
       victory: {name: 'Victory', base: 'showoff', pool: ['chill', 'eureka', 'punk', 'superhero', 'smooth', 'highlight', 'overload']}
     },
     first: ['skin', 'dance', 'song'],
-    chance: {small: 0.2, large: 0.35, advanced: 0.6}
+    chance: {small: 0.2, large: 0.35, advanced: 0.6},
+    // prices: what each costs in Platinum Credits, for someone who would rather have that very one now (the owner, 2026-12-21). It is tried on and
+    // bought in Customize (js/ui/station.js). any: what one of the kind costs that isn't named here, so a new one is for sale as soon as it is in the
+    // game. The colours of the clearances and the Bad Pass are for sale too; but a Bad Pass colour on a tier you have reached (Quantum
+    // Graffiti is on the first) is sold as the pass itself, which hands it over at once with all the rest (LFProgress.lookOffer). Never the maker's own suit (dev).
+    // For scale: 100 are $0.99, 1,400 are $9.99, a Large Case is 125 and the Bad Pass 300.
+    prices: {
+      skin: {any: 150, black: 200, toxic: 250, frost: 300, gold: 400, quantum: 500, rubber: 400, splat: 500, chrome: 600, graffiti: 800},
+      dance: {any: 150, wave: 100, bow: 100, shh: 100, crossed: 100, nap: 100, robot: 200, kicks: 200, aura: 200, tubeman: 200, sixseven: 200, dance: 250, floss: 250,
+        shuffle: 250, backflip: 250, airspin: 300, moonwalk: 300, gangnam: 350, yuh: 350},
+      song: {any: 250, 'concrete-veil': 300},
+      card: {any: 200, manga: 250},
+      entrance: {any: 100, warmup: 150, tpose: 150, powerup: 200, hero: 250},
+      victory: {any: 350, chill: 250, punk: 500, smooth: 500, overload: 600}
+    }
   };
   // ---------- bundles for real money: in the iPhone app, through the App Store ----------
   // product: the App Store product id (a consumable with this exact id in App Store Connect; ids can never be reused).
@@ -244,7 +258,9 @@ window.LF_CONFIG = (() => {
   // cards and what it takes are in labs).
   // exhibit: what plays in it, by its name in EXHIBITS (tools/arena3d/cases/index.mjs, which says how to make one); without one it stands
   // empty, with one pedestal turning or two. tag: what's sprayed on its back wall (TAGS in tools/arena3d/cases/paint.mjs), tagAt: where, if not in its usual place [across, up].
+  // home: what plays in the case on Home that says your clearance (js/ui/homecase.js): the same for every clearance for now.
   const exhibits = {
+    home: 'catch',
     cases: [
       {id: 'chain', lab: 2, exhibit: 'catch', tag: 'skull', tagAt: [17, 0.6]},
       {id: 'ricochet', lab: 3, pedestals: 'two', tag: 'anarchy'},

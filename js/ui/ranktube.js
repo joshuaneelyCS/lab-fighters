@@ -1,27 +1,26 @@
-// Your Chemical X on Home, under the Bad Pass. Its showcase on top: a barrel of it in a lit glass case on an arm out of the left wall, and how much
-// you have on the plaque under it (amount(v) while a barrel still pours it in, js/ui/pour.js). Under that your flask, held by a clamp. How full it is,
-// is how far you are toward your next lab clearance (LFLabs.progress: LF_CONFIG.labs, each with its `liquid` colour). Win and it
+// Your Chemical X on Home, under the Bad Pass: a glass flask of it, held by an arm out of the left wall, and how much you have on the screen of the
+// clamp that holds it (amount(v) while a barrel still pours it in, js/ui/pour.js). How full it is, is how far you are toward your next lab clearance
+// (LFLabs.progress: LF_CONFIG.labs, each with its `liquid` colour). Win and it
 // rises; reach the next clearance and it fills to the top, flashes, and starts again in the new colour. A tap opens your
-// clearances and their rewards (js/ui/exhibits.js).
+// clearances and their rewards (js/ui/exhibits.js). Under it stands the glass case of the clearance you are on (js/ui/homecase.js), whose place is worked out here too: spot().
 //   Round the glass, a ring of light at the mark the next reward takes, and beside it the reward (LFMilestones.next; a clearance
 //   shows the card it opens). The liquid reaches it, it pops, and the next one takes its place. On the cap, how many wait to be
 //   claimed or opened. In the last clearance the top of the glass is the last reward there is.
-//   It is live (its own small WebGL canvas, with two pictures in it: the cap and the clamp, media/ranktube, tools/rank_tube; the showcase is a picture of its own, painted once in the liquid's colour). The glass
+//   It is live (its own small WebGL canvas, with two pictures in it: the cap and the clamp, media/ranktube, tools/rank_tube). The glass
 //   is worked out for every pixel: it bends the painting behind it, reflects the lab's lamps, and is thick at its round bottom. The
 //   liquid has a surface you see from above, as the painting's camera sees everything. The flask swings a little in its clamp, and the
 //   liquid with it.
 //   FIGHT, Customize     the arm draws it back into the wall, and holds it out again when Home is yours.
 //   What a match won     is poured in by a barrel (js/ui/pour.js): until it does, the flask stays as it was. Its cap flips open, the stream
 //                        falls through the glass into what is there, and it rises for just as long as the stream runs.
-//   Both lights are your clearance's colour, and both are one thing to the rest of Home: they come, go and are pressed together.
 // Units: 1 = the glass's radius. x from its axis, y down from where the glass starts, under the cap.
 LFUI.add('ranktube', (() => {
   const U = LFUI;
-  const R = 44, CAP = [-58, -56, 116, 68], CLAMP = [-240, 0, 332, 60];   // the glass's radius and the cap's and the clamp's pictures (left, top, size), in the painting's px (tools/rank_tube/metal.py: WIN)
-  const CASE = [-300, -178, 400, 186], HIGH = 172 / R, HALL = [1.15, 0.72], BIG = 1.15;   // the showcase's picture, from the foot of its plaque; how high it stands; the room under it (the cap flips open there) and over it, at most; and how much bigger than the clamp it is drawn where there is room for it
-  const LID = 49.2, ROUND = 0.94, SIDE = 1.95, OVER = 2.8, UNDER = 1.95, PAST = 0.4;   // how high the cap stands over the glass (the painting's px); how deep the round bottom is; how far the canvas runs: to the right of the axis, over where the glass starts, past its bottom's middle, and past the screen's left edge
-  const PIN = 29 / R, GRIP = 1.1, HINGE = [-1.16, -0.16], WIDE_OPEN = 1.92;   // where the cap's hinge is, and how far over it goes (rad); the middle of the clamp, which the flask swings on, and its lower edge
-  const FULL = 1.36, DRY = 0.30, MARKS = 20;                        // where the surface is when full (from the top) and when empty (past the round bottom's middle: there is always a little in it); the marks up its side
+  const R = 44, CAP = [-58, -56, 116, 68], CLAMP = [-240, 0, 344, 92];   // the glass's radius and the cap's and the clamp's pictures (left, top, size), in the painting's px (tools/rank_tube/metal.py: WIN)
+  const SCREEN = [-76, 15.5, 152, 53];                              // the clamp's dark screen, where the number goes, in the same px (left, top, size)
+  const LID = 49.2, ROUND = 0.94, SIDE = 2.45, OVER = 2.8, UNDER = 1.95, PAST = 0.4;   // how high the cap stands over the glass (the painting's px); how deep the round bottom is; how far the canvas runs: to the right of the axis, over where the glass starts, past its bottom's middle, and past the screen's left edge
+  const PIN = 42 / R, GRIP = 86 / R, HINGE = [-1.16, -0.16], WIDE_OPEN = 1.92;   // where the cap's hinge is, and how far over it goes (rad); the middle of the clamp, which the flask swings on, and its lower edge
+  const FULL = 2.1, DRY = 0.30, MARKS = 20;                        // where the surface is when full (from the top) and when empty (past the round bottom's middle: there is always a little in it); the marks up its side
   const EYE = [583.6, 2024];                                        // the painting's camera: its horizon, and how far off things are (in the painting's px)
   // What is poured falls as one stream, drawn by two canvases: in the air by js/ui/pour.js, and in here through the glass. So how it falls, how thick it is and how
   // it looks is said once, for both (JS and GLSL side by side). j: {x, y} the lip it runs over (from the middle of the mouth); V, c: how it leaves it sideways, and how soon that is spent;
@@ -185,14 +184,14 @@ void main() {
   gl_FragColor = vec4(min(c, vec3(max(a, 0.0001))), a);
 }`;
 
-  let el = null, cv, btn, mk, num, box, kase, kn, K = null, held = null, G = null, loading = null, raf = 0, last = 0, t = 3, frames = 0, odd = false;
-  let here = false, gone = true, going = false, r = 22, cu = .5, L = 7, X0 = -3, cw = 0, ch = 0, map = null, far = -200; const timers = new Set();
+  let el = null, cv, btn, mk, num, kn, held = null, G = null, loading = null, raf = 0, last = 0, t = 3, frames = 0, odd = false;
+  let here = false, gone = true, going = false, r = 22, L = 7, X0 = -3, cw = 0, ch = 0, map = null, far = -200; const timers = new Set();
   const spring = (k, c, x = 0) => ({x, v: 0, to: x, k, c}), go = (s, dt) => { s.v += (s.k * (s.to - s.x) - s.c * s.v) * dt; s.x += s.v * dt; };
   const M = {x: spring(80, 17), turn: spring(120, 3.4), size: spring(230, 15, 1), tilt: spring(150, 4.2), lid: spring(210, 15)};   // how far out the arm is (CSS px), how the flask hangs in the clamp, the size of it all; the liquid's slant; how open the cap is
   const S = {level: 0, stir: 0, flash: 0, col: null, down: false, pour: 0, jet: null, run: [0, 0, 0], hit: [0, 0, 0], wet: false};   // what it shows: how full (0..1), how choppy, a flash, its colour; is it being poured into, the stream (J) and what of it is in the glass (its half width, from where down to where), and where it lands, how hard, and how it foams there
   let next = null, size = 0, waiting = 0;                           // the reward it points at, and how big its bubble is; how many wait
   let shown = null, legs = [];                                      // the clearance and how far, as last shown; what it has still to do to get there: [{to, ms, col, flash}]
-  let said = '', lit = '';                                          // what the showcase says, and the size and the colour it was painted in. (K: its picture; held: the Chemical X it says while that is still being poured)
+  let said = '';                                                    // what its screen says. (held: the Chemical X it says while that is still being poured)
   const reduce = () => U.reduce(), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
   // ---------- its colour ----------
@@ -206,7 +205,7 @@ void main() {
   // ---------- the picture ----------
   const pic = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
   async function renderer() {
-    const [cap, clamp] = await Promise.all(['cap.webp?v=2', 'clamp.webp?v=1'].map(f => pic('media/ranktube/' + f))), gl = cv.getContext('webgl', {alpha: true, antialias: false, depth: false, premultipliedAlpha: true}); if (!gl) throw new Error('no WebGL');
+    const [cap, clamp] = await Promise.all(['cap.webp?v=2', 'clamp.webp?v=2'].map(f => pic('media/ranktube/' + f))), gl = cv.getContext('webgl', {alpha: true, antialias: false, depth: false, premultipliedAlpha: true}); if (!gl) throw new Error('no WebGL');
     const p = gl.createProgram();
     for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
     gl.linkProgram(p); gl.useProgram(p); const at = {}; for (const n of ['uBox', 'uPic', 'uCap', 'uClamp', 'uMap', 'uCapBox', 'uClampBox', 'uTurn', 'uA', 'uB', 'uC', 'uT', 'uPx', 'uL', 'uLevel', 'uTilt', 'uStir', 'uTime', 'uFlash', 'uPic1', 'uLid', 'uJa', 'uJb', 'uHit']) at[n] = gl.getUniformLocation(p, n);
@@ -286,17 +285,11 @@ void main() {
   function takes(d) { const a = now(d.from), b = now(d.to), l = way(a, b, a.k); return clamp(sum(l), l.length > 1 ? 2300 : 1150 + 4 * Math.min(d.to - d.from, 200), 3200); }   // how long it runs, ms
   function pour(ms) { const p = now(), was = shown || p; shown = p; legs = way(was, p, S.level); const k = ms / sum(legs); for (const g of legs) g.ms *= k; wake(); }
 
-  // ---------- the showcase ----------
-  const light = (p, q, k) => p.map((v, i) => Math.round((v + (q[i] - v) * k) * 255)).join();
-  function paint() {                                                // its picture, and over it its light in your clearance's colour; the arm goes on to the screen's edge, however far that is
-    if (!cw || !K) return; const B = now(held == null ? undefined : held).col, d = Math.min(devicePixelRatio || 1, 3), k = cu * d, W = Math.round((-X0 * r + (CASE[0] + CASE[2]) * cu) * d), H = Math.round(CASE[3] * k), key = [W, H, B].join(); if (key === lit) return; lit = key;
-    const c = kase.getContext('2d'), w = K.naturalWidth / 2, h = K.naturalHeight, x = W - CASE[2] * k; kase.width = W; kase.height = H; const o = document.createElement('canvas'); o.width = W; o.height = H; const g = o.getContext('2d');
-    for (const [t, sx] of [[c, 0], [g, w]]) { t.imageSmoothingQuality = 'high'; if (x > 0) t.drawImage(K, sx + 1, 0, 1, h, 0, 0, x + 1, H); t.drawImage(K, sx, 0, w, h, x, 0, CASE[2] * k, H); }
-    g.globalCompositeOperation = 'source-in'; g.fillStyle = `rgb(${light(B, [1, 1, 1], .22)})`; g.fillRect(0, 0, W, H); c.globalCompositeOperation = 'lighter'; c.drawImage(o, 0, 0); o.width = o.height = 1;
-    box.style.setProperty('--lq', `rgb(${light(B, [1, 1, 1], .25)})`);
-  }
-  function tell() {                                                 // how much: as big as it goes, smaller past five figures
-    const v = U.fmt(held == null ? LFProgress.pro.rp : held); if (v !== said) { said = v; kn.textContent = v; kn.parentElement.setAttribute('aria-label', `Chemical X: ${v}. Your lab clearances`); kn.style.setProperty('--k', Math.min(1, 4.4 / (v.length - .55 * (v.match(/\D/g) || []).length)).toFixed(3)); } paint();
+  // ---------- the number ----------
+  const light = (p, k) => p.map(v => Math.round((v + (1 - v) * k) * 255)).join();
+  function tell() {                                                 // how much, on the clamp's screen, in the liquid's light: as big as it goes, smaller past five figures
+    const v = U.fmt(held == null ? LFProgress.pro.rp : held); if (v !== said) { said = v; kn.textContent = v; kn.style.setProperty('--k', Math.min(1, 4.1 / (v.length - .55 * (v.match(/\D/g) || []).length)).toFixed(3)); say(now()); }
+    el.style.setProperty('--lq', `rgb(${light(now(held == null ? undefined : held).col, .25)})`);
   }
   function amount(v) {                                              // so much of it so far, or (null) what you have
     if (v === held) return; const up = v != null && held != null && v > held; held = v; if (!kn) return; tell();
@@ -311,7 +304,7 @@ void main() {
   };
   function say(p) {
     const m = LFMilestones.next(LFProgress.pro), d = m && LFMilestones.describe(m.reward);
-    btn.setAttribute('aria-label', `Lab clearance ${p.n}, ${p.last ? 'the highest' : Math.round(p.k * 100) + '% of the way to the next'}${m ? `. Next reward: ${d.title}, at ${m.rp} Chemical X` : ''}${waiting ? `. ${waiting} to claim` : ''}`);
+    btn.setAttribute('aria-label', `Chemical X: ${said}. Lab clearance ${p.n}, ${p.last ? 'the highest' : Math.round(p.k * 100) + '% of the way to the next'}${m ? `. Next reward: ${d.title}, at ${m.rp} Chemical X` : ''}${waiting ? `. ${waiting} to claim` : ''}`);
   }
   function point(v) {                                               // at the next one: the one it pointed at pops first
     const m = LFMilestones.next(v == null ? LFProgress.pro : {...LFProgress.pro, best: v, rp: v, labMax: LFLabs.of(v).n}); if (!mk || (m && m.id) === (next && next.id)) return;
@@ -331,7 +324,7 @@ void main() {
       mk.style.setProperty('--s', f(size) + 'px'); Object.assign(mk.querySelector('.rt-b').style, {left: f(bx) + 'px', top: f(top) + 'px'});
       const arc = s => `M${f(x0)} ${f(ty)}A${f(rx)} ${f(ry)} 0 0 ${s} ${f(ax + rx)} ${f(ty)}`, line = `M${f(bx + size)} ${f(by)}L${f(x0)} ${f(ty)}`, p = mk.querySelectorAll('path');
       p[0].setAttribute('d', arc(1)); for (const i of [1, 2]) p[i].setAttribute('d', line + arc(0));
-      btn.style.left = f(Math.min(bx, ax - Math.max(1.35 * r, 23))) + 'px';
+      btn.style.left = f(Math.min(bx, ax - Math.max(2.15 * r, 23))) + 'px';
     }
     Object.assign(num.style, {left: (ax + (CAP[0] + CAP[2]) / R * r - 11).toFixed(1) + 'px', top: ((OVER + CAP[1] / R) * r - 11).toFixed(1) + 'px'});
   }
@@ -340,14 +333,17 @@ void main() {
   }
 
   // ---------- where it is ----------
-  // Down Home's left side: under the Bad Pass the showcase, then the flask, its cap with room to flip open; what is left over is under it, over
-  // FIGHT. Both stand where the middle of the neon rank frame once was. WIDE: that frame's size, at most and at least
-  const RIGHT = 346, WIDE = [136, 240], MARGIN = 10, LONG = 8, GLASS = 35, THIN = [13.5, 33];   // (the painting's px, but for 136, MARGIN and THIN, the screen's; LONG: the flask's height in radii; GLASS: its radius, THIN: at least and at most. The size of it all is these two)
-  function spot(g) {                  // g: HOMEBOT.geo(). In Home's px: the flask's middle, its top and bottom, its radius; and the showcase's top and foot
+  // Down Home's left side: under the Bad Pass the flask, its cap with room to flip open; at the bottom, on the floor and over FIGHT, the glass case (js/ui/homecase.js). The case is as
+  // big as the room between the screen's edge and your robot, the flask as long as it likes; on a short screen first the flask is shorter, then the case smaller.
+  // The flask stands where the middle of the neon rank frame once was. WIDE: that frame's size, at most and at least
+  const RIGHT = 346, WIDE = [136, 240], MARGIN = 10, LONG = [6, 8], GLASS = 35, THIN = [13.5, 33];   // (the painting's px, but for 136, MARGIN and THIN, the screen's; LONG: the flask's height in radii, at least and at most; GLASS: its radius, THIN: at least and at most)
+  const FLOOR = 1185, FEET = 324, WIDTH = 236, TALL = [1.1, 1.18], BACK = 0.54;   // where the case's front stands on the painting's floor, how far to the right it reaches (your robot's foot) and how wide it is at most; how tall it is, for how wide; and how deep
+  function spot(g) {                  // g: HOMEBOT.geo(). In Home's px: the flask's middle, its top and bottom, its radius; and the case's front, box, with where the painting is seen from
     const pg = U.$('pgHome'), f = pg.querySelector('.hbattle'), foot = U.pass && U.pass.foot(); if (!f || foot == null) return null;
-    const right = g.ox + RIGHT * g.s, w = Math.min(Math.max(WIDE[0], WIDE[1] * g.s), right - MARGIN), r = clamp(GLASS * g.s, ...THIN);
-    const floor = f.getBoundingClientRect().top - pg.getBoundingClientRect().top, big = clamp((floor - foot - LONG * r - 26) / (HIGH * r), 0.9, BIG), tall = HIGH * r * big, room = floor - foot - tall - LONG * r, over = clamp(room * 0.2, 4, HALL[1] * r), under = clamp(room * 0.3, 7, HALL[0] * r);
-    const high = foot + over, low = high + tall, top = low + under; return {x: right - w / 2, top, bottom: top + LONG * r, r, high, low, u: r / R * big};
+    const right = g.ox + RIGHT * g.s, w = Math.min(Math.max(WIDE[0], WIDE[1] * g.s), right - MARGIN), x = right - w / 2, r = clamp(GLASS * g.s, ...THIN), eye = [g.ox + 470.5 * g.s, g.oy + EYE[0] * g.s, EYE[1] * g.s];
+    const base = Math.min(f.getBoundingClientRect().top - pg.getBoundingClientRect().top - 7, g.oy + FLOOR * g.s), lid = (h, w) => Math.max(0, base - h - eye[1]) * BACK * w / (eye[2] + BACK * w);      // (lid: how much of its top shows over its front)
+    const side = g.ox + FEET * g.s; let cw = Math.min(side - MARGIN - 2, WIDTH * g.s), room = base - foot - 14, long = clamp((room - cw * TALL[1] - lid(cw * TALL[1], cw)) / r, ...LONG), tall = Math.min(cw * TALL[1], room - long * r - lid(cw, cw)); cw = Math.min(cw, tall / TALL[0]);
+    const over = clamp((room + 14 - long * r - tall - lid(tall, cw)) * 0.4, 5, 1.2 * r), top = foot + over; return {x, top, bottom: top + long * r, r, box: {x: Math.max(side - cw, MARGIN + 2), y: base - tall, w: cw, h: tall, eye}};
   }
   function place() {
     const g = typeof HOMEBOT !== 'undefined' && HOMEBOT.geo ? HOMEBOT.geo() : null, c = g && spot(g); if (!c) return false;
@@ -355,30 +351,29 @@ void main() {
     cw = (SIDE - X0) * r; ch = (L + OVER + UNDER) * r; far = -cw;
     const k = Math.min(devicePixelRatio || 1, 3), w = Math.round(cw * k), h = Math.round(ch * k); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     Object.assign(el.style, {left: (-PAST * r).toFixed(2) + 'px', top: (top - OVER * r).toFixed(2) + 'px', width: cw.toFixed(2) + 'px', height: ch.toFixed(2) + 'px', transformOrigin: `${(PAST * r).toFixed(1)}px ${((OVER + PIN) * r).toFixed(1)}px`});
-    const b = Math.max(1.35 * r, 23);                                  // (half the button's width: never too thin for a finger)
+    const b = Math.max(2.15 * r, 23);                                  // (half the button's width: as the clamp's screen, and never too thin for a finger)
     Object.assign(btn.style, {left: (-X0 * r - b).toFixed(1) + 'px', right: (SIDE * r - b).toFixed(1) + 'px', top: ((OVER - 1.2) * r).toFixed(1) + 'px', bottom: ((UNDER - 1.2) * r).toFixed(1) + 'px'});
-    const u = cu = c.u, a = -X0 * r, fy = c.low - top + OVER * r, p = v => v.toFixed(2) + 'px';   // (the plaque's foot, and the flask's middle, in this element's px)
-    Object.assign(box.style, {left: 0, top: p(fy + CASE[1] * u), width: p(a + (CASE[0] + CASE[2]) * u), height: p(CASE[3] * u)}); box.style.setProperty('--u', u.toFixed(4) + 'px'); tell();
+    const q = SCREEN.map(v => v / R * r), p = v => v.toFixed(2) + 'px'; Object.assign(kn.style, {left: p(-X0 * r + q[0]), top: p(OVER * r + q[1]), width: p(q[2]), height: p(q[3])}); kn.style.setProperty('--u', p(r / R)); tell();
     behind(g, c.x, top); const y0 = (top - g.oy) / g.s; map.t = [Math.max((y0 - EYE[0]) / EYE[1], 0.02), r / g.s / EYE[1]];
-    aim(); return true;
+    aim(); if (U.homecase) U.homecase.moved(); return true;
   }
   const after = (ms, f) => { const i = setTimeout(() => { timers.delete(i); f(); }, ms); timers.add(i); };
   const stop = () => { timers.forEach(clearTimeout); timers.clear(); };
-  const load = () => loading || (loading = Promise.all([renderer(), pic('media/ranktube/case.webp?v=1').then(i => i.decode().catch(() => {}).then(() => { K = i; }), () => box.classList.add('bare')), (i => i && i.decode ? i.decode().catch(() => {}) : 0)(document.getElementById('hmBg'))]).then(([g]) => { G = g; cv.hidden = false; el.querySelector('.rt-p')?.remove(); }).catch(e => { G = plain(); console.warn('Chemical X flask: ' + (e && e.message || 'its picture did not load')); }));
+  const load = () => loading || (loading = Promise.all([renderer(), (i => i && i.decode ? i.decode().catch(() => {}) : 0)(document.getElementById('hmBg'))]).then(([g]) => { G = g; cv.hidden = false; el.querySelector('.rt-p')?.remove(); }).catch(e => { G = plain(); console.warn('Chemical X flask: ' + (e && e.message || 'its picture did not load')); }));
   function plain() { cv.hidden = true; const i = U.el('<i class="rt-p" aria-hidden="true"></i>'); el.querySelector('.rt-p')?.remove(); cv.after(i); return {plain: i}; }      // (its glass can't be drawn here: a plain one, for the only way to what Chemical X gives you)
   function come() {
     if (here && !gone) return; if (!btn) return;
     if (!G) { load().then(() => { if (G) sync(); }); return; }
-    const turning = here; here = true; gone = going = false; stop(); el.hidden = false; btn.disabled = kn.parentElement.disabled = false;
+    const turning = here; here = true; gone = going = false; stop(); el.hidden = false; btn.disabled = false;
     if (!place()) { here = false; gone = true; el.hidden = true; return; }
     if (!turning) { for (const k in M) { M[k].x = k === 'size' ? 1 : 0; M[k].v = 0; } S.down = S.on = false; S.stir = S.pour = 0; dry(); if (!reduce()) M.x.x = far; }
     M.x.to = 0; M.x.k = 80; M.x.c = 17; fill(); draw(); wake();
   }
   function leave() {
-    if (!here || gone) return; gone = true; btn.disabled = kn.parentElement.disabled = true; stop(); if (reduce() || !seen()) return hide();
+    if (!here || gone) return; gone = true; btn.disabled = true; stop(); if (reduce() || !seen()) return hide();
     M.x.to = far * 1.6; M.x.k = 70; M.x.c = 6; after(800, () => { if (gone) hide(); }); wake();
   }
-  function hide() { stop(); here = false; gone = true; going = false; el.hidden = true; cancelAnimationFrame(raf); raf = 0; cv.width = cv.height = kase.width = kase.height = 1; lit = ''; cw = 0; S.on = false; S.pour = 0; dry(); M.lid.x = M.lid.v = M.lid.to = 0; if (legs.length) { const l = legs[legs.length - 1]; S.level = l.to; S.col = now().col; legs = []; point(); } }   // (its canvas's memory goes back)
+  function hide() { stop(); here = false; gone = true; going = false; el.hidden = true; cancelAnimationFrame(raf); raf = 0; cv.width = cv.height = 1; cw = 0; S.on = false; S.pour = 0; dry(); M.lid.x = M.lid.v = M.lid.to = 0; if (legs.length) { const l = legs[legs.length - 1]; S.level = l.to; S.col = now().col; legs = []; point(); } }   // (its canvas's memory goes back)
 
   // ---------- the button ----------
   const opens = () => U.exhibits.open();                            // the progression screen (js/ui/exhibits.js)
@@ -399,8 +394,8 @@ void main() {
   }
   function init() {
     const pg = U.$('pgHome'); if (!pg) return;
-    el = U.el('<div id="rankTube" hidden><canvas aria-hidden="true"></canvas><div class="rt-mk" aria-hidden="true" hidden><svg><path/><path/><path/></svg><span class="rt-b"></span></div><b class="rt-n" aria-hidden="true" hidden></b><button type="button"></button><div class="rt-case"><canvas aria-hidden="true"></canvas><button type="button" class="rt-x"><b></b></button></div></div>'); pg.appendChild(el); cv = el.querySelector('canvas'); btn = el.querySelector('button'); mk = el.querySelector('.rt-mk'); num = el.querySelector('.rt-n'); box = el.querySelector('.rt-case'); kase = box.querySelector('canvas'); kn = box.querySelector('b'); kn.before(U.el(`<i aria-hidden="true">${U.ic('chemx')}</i>`)); tell(); count(waiting);
-    const down = v => () => { S.down = v; }; for (const b of [btn, kn.parentElement]) { b.addEventListener('click', open); b.addEventListener('pointerdown', down(true)); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(e, down(false)); }
+    el = U.el('<div id="rankTube" hidden><canvas aria-hidden="true"></canvas><div class="rt-mk" aria-hidden="true" hidden><svg><path/><path/><path/></svg><span class="rt-b"></span></div><b class="rt-x" aria-hidden="true"></b><b class="rt-n" aria-hidden="true" hidden></b><button type="button"></button></div>'); pg.appendChild(el); cv = el.querySelector('canvas'); btn = el.querySelector('button'); mk = el.querySelector('.rt-mk'); num = el.querySelector('.rt-n'); kn = el.querySelector('.rt-x'); tell(); count(waiting);
+    const down = v => () => { S.down = v; }; btn.addEventListener('click', open); btn.addEventListener('pointerdown', down(true)); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(e, down(false));
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); G = null; loading = null; if (here) hide(); }); cv.addEventListener('webglcontextrestored', sync);
     new ResizeObserver(() => { if (here && place()) draw(); }).observe(pg);
     const eyes = new MutationObserver(sync);
