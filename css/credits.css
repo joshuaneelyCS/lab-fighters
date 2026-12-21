@@ -1,6 +1,6 @@
 /* Credits falling (js/ui/credits.js): the page darkens under them, and that is all there is besides the canvas they are drawn on */
 .ct{position:fixed;inset:0;z-index:120;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-.ct-bg{position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 60%,rgba(10,13,38,.8),rgba(4,5,18,.93));opacity:0;transition:opacity .2s ease-out}
+.ct-bg{position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 60%,rgba(22,26,66,.5),rgba(10,12,38,.68));opacity:0;transition:opacity .2s ease-out}
 .ct.on .ct-bg{opacity:1}
 .ct.go .ct-bg{opacity:0;transition-duration:.45s}
 .ct.out{pointer-events:none}.ct.out.cut{pointer-events:auto}

@@ -32,10 +32,11 @@ float lamp(vec3 d, vec3 c, vec3 u, vec2 s, float r) {          // a soft box of 
 }
 uniform float uSweep;
 vec3 lamps(vec3 d, float r) {
-  vec3 c = mix(vec3(.09, .06, .07), vec3(.2, .19, .27), smoothstep(-.5, .9, d.y));
-  c += vec3(.6, .53, .52) * smoothstep(.46, .95, d.y) * smoothstep(.6, -.3, d.z) + vec3(.34, .27, .27) * smoothstep(.2, .0, abs(d.y - .56) + r * .1) * smoothstep(.4, -.4, d.z);   // the back wall, brighter toward the top: what a plate lying flat shows
-  c += vec3(8., 7.3, 6.8) * lamp(d, normalize(vec3(-.22, .86, -.46)), normalize(vec3(.97, .25, 0.)), vec2(.62, .13), r);   // the big lamp over it
+  vec3 c = mix(vec3(.14, .092, .095), vec3(.35, .28, .31), smoothstep(-.5, .9, d.y));
+  c += vec3(.476, .402, .39) * smoothstep(.46, .95, d.y) * smoothstep(.6, -.3, d.z) + vec3(.27, .21, .2) * smoothstep(.2, .0, abs(d.y - .56) + r * .1) * smoothstep(.4, -.4, d.z);   // the back wall, brighter toward the top: what a plate lying flat shows
+  c += vec3(6.8, 6.1, 5.6) * lamp(d, normalize(vec3(-.22, .86, -.46)), normalize(vec3(.97, .25, 0.)), vec2(.62, .08), r);   // the big lamp over it
   c += vec3(5.2, 4.8, 4.7) * lamp(d, normalize(vec3(.2, .5, -.84)), normalize(vec3(.97, 0., .23)), vec2(.75, .035), r);      // a strip low behind
+  c += vec3(6.5, 6., 5.7) * lamp(d, normalize(vec3(.02, .69, -.72)), normalize(vec3(.95, .23, .21)), vec2(1.3, .03), r);     // a slim one between those two, a little aslant (the owner, 2026-12-21: glossier): a bright line across every plate that lies flat
   c += vec3(2.4, 2.1, 2.) * lamp(d, normalize(vec3(.55, .72, .5)), normalize(vec3(.67, 0., -.74)), vec2(.28, .2), r);       // one over your shoulder
   c += vec3(.95, 1.2, 1.5) * lamp(d, normalize(vec3(-.93, .3, .05)), vec3(0., 0., 1.), vec2(.9, .16), r);                   // one on either side: a cool one, a warm one (only just: rose gold stays rose gold)
   c += vec3(1.9, 1.05, .95) * lamp(d, normalize(vec3(.94, .26, .0)), vec3(0., 0., 1.), vec2(.9, .13), r);
@@ -45,7 +46,7 @@ vec3 lamps(vec3 d, float r) {
 }
 vec3 tone(vec3 c) {                                            // (the neutral curve: bright metal keeps its own colour)
   float x = min(c.r, min(c.g, c.b)), o = x < .08 ? x - 6.25 * x * x : .04; c -= o; float p = max(c.r, max(c.g, c.b)); if (p < .76) return c;
-  float n = 1. - .0576 / (p - .52); c *= n / p; float g = 1. - 1. / (.15 * (p - n) + 1.); return mix(c, vec3(n), g);
+  float n = 1. - .0576 / (p - .52); c *= n / p; float g = 1. - 1. / (.24 * (p - n) + 1.); return mix(c, vec3(n), g);
 }
 vec4 shown(vec3 c) { return vec4(pow(clamp(tone(c), 0., 1.), vec3(1. / 2.2)), 1.); }`;
   const HEAP = `
@@ -71,17 +72,20 @@ ${LAMPS}${HEAP}
 void main() {
   vec3 n0 = normalize(vN), Y = cross(vZ, vX); float flatness = abs(n0.y), s = n0.y < 0. ? -1. : 1.; vec4 e = texture(uCut, vec2(vO.x + .5, (vO.z * s) / ${(HZ * 2).toFixed(4)} + .5));
   vec2 t = flatness > .97 ? (e.xy - .5) * 2. : vec2(0.); float cut = flatness > .97 ? e.z : 0., grain = e.w - .5;
-  vec2 dome = vec2(vO.x * .2, vO.z * .26) * step(.97, flatness) + vec2(0., grain * .035);   // (its faces swell a hair, as poured metal does: a lamp slides across each, it doesn't just switch on)
+  vec2 dome = vec2(vO.x * .2, vO.z * .26) * step(.97, flatness) + vec2(0., grain * .014);   // (its faces swell a hair, as poured metal does: a lamp slides across each, it doesn't just switch on)
   vec3 n = normalize(vec3(n0.x + t.x * 1.25 + dome.x, n0.y, n0.z + t.y * 1.25 * s + dome.y)); n = normalize(vX * n.x + Y * n.y + vZ * n.z);
   vec3 N = normalize(vX * n0.x + Y * n0.y + vZ * n0.z), V = normalize(uEye - vP), R = reflect(-V, n);
-  float edge = smoothstep(.02, .3, min(1. - flatness, max(flatness, 0.)) * step(flatness, .985)), r = mix(.11 + grain * .1, .42, cut);
+  float edge = smoothstep(.02, .3, min(1. - flatness, max(flatness, 0.)) * step(flatness, .985)), r = mix(.04 + grain * .03, .34, cut);
   vec3 f0 = mix(vec3(.93, .44, .33), vec3(1., .8, .68), edge * .55); f0 = mix(f0, vec3(.075, .017, .015), cut);
   float nv = clamp(dot(n, V), 0., 1.); vec3 f = f0 + (max(vec3(1. - r), f0) - f0) * pow(1. - nv, 5.);
   float sh = shade(vP, N), sn = snug(vP + N * .01), bl = blocked(vP + N * .012, R);
   vec3 sky = lamps(R, r) * (.42 + .58 * sh) * mix(sn, 1., .25), pile = vec3(.5, .2, .145) * (.25 + .75 * sn) * (.5 + .5 * sh);   // what it reflects: the lamps, or the plates in the way of them
   vec3 c = f * mix(sky, pile, bl * .92);
+  // a clear gloss over the metal (the owner, 2026-12-21: "a little more glossy"): smooth where the metal is brushed, so the lamps stand in it with sharp edges, white, and stronger toward its far side
+  vec3 g = normalize(vec3(n0.x + t.x * .6 + dome.x, n0.y, n0.z + t.y * .6 * s + vO.z * .26 * step(.97, flatness))); g = normalize(vX * g.x + Y * g.y + vZ * g.z); vec3 Rg = reflect(-V, g);
+  float gf = (.12 + .88 * pow(1. - clamp(dot(g, V), 0., 1.), 5.)) * (1. - .9 * cut); c = c * (1. - gf) + max(lamps(Rg, .008) - .5, 0.) * gf * (.35 + .65 * sh) * mix(sn, 1., .3) * (1. - bl * .92);
   vec3 L = normalize(vec3(-.4, .88, .26)), h = normalize(L + V); float nh = max(dot(n, h), 0.), a2 = r * r * r * r + .0004, q = nh * nh * (a2 - 1.) + 1.; c += f * min(a2 / (3.14 * q * q), 14.) * max(dot(n, L), 0.) * sh * .7;   // the lamp itself, hard and small
-  o = shown(c * 1.06); if (uMir > 0.) o *= uMir * exp(-max(vP.y, 0.) * 4.5) * step(0., vP.y);
+  o = shown(c * 1.34); if (uMir > 0.) o *= uMir * exp(-max(vP.y, 0.) * 4.5) * step(0., vP.y);
 }`;
   // the floor: light lying on it where the heap is, less where the heap keeps it off; and the blows, rippling out through it
   const TV = H + 'layout(location = 0) in vec2 aC; uniform mat4 uVP; uniform vec2 uSpan; out vec3 vP; void main() { vP = vec3(aC.x * 2. * uSpan.x, 0., aC.y * 2. * uSpan.y); gl_Position = uVP * vec4(vP, 1.); }';
@@ -89,7 +93,7 @@ void main() {
 ${HEAP}
 void main() {
   vec2 q = vP.xz / uSpan; float d = length(q), pool = exp(-d * d * 5.) * smoothstep(1., .72, d), sh = shade(vP, vec3(0., 1., 0.)), sn = snug(vP), lit = (.25 + .75 * sh) * sn * sn;
-  vec3 c = vec3(.155, .17, .27) * pool * lit; float w = 0.;
+  vec3 c = vec3(.235, .25, .37) * pool * lit; float w = 0.;
   for (int i = 0; i < 6; i++) { vec4 g = uRing[i]; if (g.w <= 0.) continue; float r = .3 + g.z * 4.6 - g.z * g.z * 3., e = length(vP.xz - g.xy) - r; w += g.w * exp(-e * e * 130.) * (1. - smoothstep(.0, .5, g.z)); }
   c += vec3(.5, .3, .25) * w * (.3 + .7 * sh);
   o = vec4(c * uLit, (1. - lit) * .8 * smoothstep(.95, .4, d) * uLit);
