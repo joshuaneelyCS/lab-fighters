@@ -2,10 +2,10 @@
 // wall, the light on them and the robot move as one. Nothing here is a picture hung behind it: the floor is the plane z = 0 the robot
 // stands on and the wall the plane y = wall, both drawn through the film's own camera into the robot's own canvas.
 //   LFRoom.load()              the concrete, ready to use (a promise of its picture)
-//   LFRoom.make(gl, pic, o)    a room on that WebGL canvas. o: {wall: how far behind the robot it stands (units), paint: a canvas of
-//                              graffiti for it, see DECAL}. Gives {under(v, S), tagged() (the canvas was painted on), free()}
+//   LFRoom.make(gl, pic, o)    a room on that WebGL canvas, walls on all four sides, so the camera can fly right round. o: {wall: how far
+//                              behind the robot the back one stands (units), side, front: the others, paint: a canvas of graffiti for the back one, see DECAL}. Gives {under(v, S), tagged() (the canvas was painted on), free()}
 //     under(v, S): the room in view v = {pr, vw, cam, mirror()}, lit by S = {at [x, y]: the robot, key, tint [r, g, b]: the light over it,
-//       back: the light behind, lights: [{p [x, y, z], col, r}] (up to four: fires, alarms), rings: [{x, y, r, w, col}] (up to two), dim}.
+//       back: the light behind, tube: the light strips let into the walls, lights: [{p [x, y, z], col, r}] (up to four: fires, alarms), rings: [{x, y, r, w, col}] (up to two), dim}.
 //       mirror() draws the robots' mirror images: they show in the floor where it is polished
 //   LFRoom.sprites(gl, pics)   everything that flies about (dust, smoke, fire, paint, sparks...), in one drawing: {cells, begin(W, H, cam),
 //                              quad(x, y, hw, hh, rot, depth, cell, rgba, add), draw(), free()}. Each has its own depth, so an arm hides what is behind it
@@ -20,7 +20,7 @@ window.LFRoom = (() => {
   }
   // ---- the light, shared by the floor and the wall: c(P) lit at n, seen from V. Everything in linear light, then as the eye sees it
   const LIT = `precision highp float;
-uniform sampler2D uT; uniform vec3 uEye, uKey, uBack, uAmb; uniform vec2 uAt; uniform float uDim, uWall;
+uniform sampler2D uT; uniform vec3 uEye, uKey, uBack, uAmb, uBp, uTu; uniform vec2 uAt; uniform float uDim;
 uniform vec4 uLp[4]; uniform vec3 uLc[4];
 vec3 dif, spe;
 float T(vec2 u) { return texture2D(uT, u).r; }
@@ -34,28 +34,32 @@ void lights(vec3 P, vec3 n, vec3 V, float gl) {
   dif = uAmb; spe = vec3(0.0);
   vec2 q = P.xy - uAt; float cone = exp(-dot(q, q) / 3600.0) + 0.16 * exp(-dot(q, q) / 24000.0);
   dif += uKey * cone * max(n.z, 0.18);                                      // the light over the robot: a pool that dies away into the dark
-  one(P, n, V, gl, vec3(uAt.x - 26.0, min(uAt.y + 96.0, uWall - 34.0), 84.0), 92.0, uBack);    // one behind it: the sheen that runs toward you over the polished patches
+  one(P, n, V, gl, uBp, 92.0, uBack);    // one behind it: the sheen that runs toward you over the polished patches
   for (int i = 0; i < 4; i++) if (uLc[i].r + uLc[i].g + uLc[i].b > 0.0) one(P, n, V, gl, uLp[i].xyz, uLp[i].w, uLc[i]);
 }
 float far(vec3 P) { float d = length(P.xy - uAt); return exp(-d * d / 62000.0); }   // the dark takes it, as in the owner's picture
 vec3 seen(vec3 c) { c = 1.0 - exp(-c * (1.0 - uDim)); c = pow(c, vec3(0.4545)); float d = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))); return c + (d - 0.5) / 255.0; }   // (the last bit: no bands in the dark)
 `;
   const PLANE = 'attribute vec2 aQ; uniform mat4 uV, uPr; uniform vec3 uO, uX, uY; varying vec3 vP; void main() { vP = uO + uX * aQ.x + uY * aQ.y; gl_Position = uPr * uV * vec4(vP, 1.0); }';
-  const FLOOR = LIT + `varying vec3 vP; uniform vec4 uRp[2]; uniform vec3 uRc[2];
+  const FLOOR = LIT + `varying vec3 vP; uniform vec4 uRp[2], uRm; uniform vec3 uRc[2]; uniform float uRt;
+float strip(float d, float x) { x = abs(mod(x, 72.0) - 36.0); return d > 400.0 ? 0.0 : 1.0 / (1.0 + (d * d + x * x) / 260.0); }   // the light a wall's strips throw on the floor at its foot
 void main() {
-  if (vP.y > uWall) discard;
+  vec4 rm = vec4(vP.x - uRm.x, uRm.y - vP.x, vP.y - uRm.z, uRm.w - vP.y); if (min(min(rm.x, rm.y), min(rm.z, rm.w)) < 0.0) discard;
   vec2 u = vP.xy / ${TILE}.0; float a = T(u), b = T(vec2(u.y, -u.x) * 0.29 + 0.17), c = T(u * 4.7 + 0.4), e = 1.4 / 768.0;
   vec3 n = normalize(vec3((T(u - vec2(e, 0.0)) - T(u + vec2(e, 0.0))) * 0.9, (T(u - vec2(0.0, e)) - T(u + vec2(0.0, e))) * 0.9, 1.0)), V = normalize(uEye - vP);
   float gl = smoothstep(0.34, 0.62, b * 0.6 + a * 0.4), alb = 0.1 * (0.2 + 1.6 * a) * (0.4 + 1.2 * b) * (0.66 + 0.68 * c);
+  vec2 jq = mod(vP.xy, 72.0), jt = min(jq, 72.0 - jq); float jw = 0.12 + 0.0016 * length(uEye - vP), joint = smoothstep(jw, jw * 3.4, min(jt.x, jt.y)); alb *= 0.3 + 0.7 * joint; gl *= joint;   // (sawn into slabs, in line with the walls' panels: what shows the floor turning under the camera)
   lights(vP, n, V, gl);
+  dif += uTu * 0.5 * (strip(rm.x, vP.y) + strip(rm.y, vP.y) + strip(rm.z, vP.x) + strip(rm.w, vP.x) * uRt);
   for (int i = 0; i < 2; i++) { float d = (length(vP.xy - uRp[i].xy) - uRp[i].z) / uRp[i].w; dif += uRc[i] * exp(-d * d); }
-  float corner = 0.3 + 0.7 * smoothstep(0.0, 22.0, uWall - vP.y), k = far(vP);
+  float corner = 0.3 + 0.7 * smoothstep(0.0, 22.0, min(min(rm.x, rm.y), min(rm.z, rm.w))), k = far(vP);
   vec3 col = (alb * dif + spe * (0.3 + a)) * corner * k;
   float re = gl * (0.05 + 0.34 * pow(1.0 - max(V.z, 0.0), 3.0)) * (0.3 + 1.2 * a) * (0.2 + 0.8 * exp(-max(length(vP.xy - uAt) - 13.0, 0.0) / 15.0));   // how much of what is above shows in it: the boots clearly, the rest of the robot, further from the floor, hardly (it is rough)
   float edge = 1.0 - smoothstep(0.8, 1.0, length(vP.xy - uAt) / ${REACH}.0), al = (1.0 - min(re, 0.34)) * edge;
   gl_FragColor = vec4(max(seen(col), 0.0) * edge, al);
 }`;
-  // the wall: poured in panels (their seams, the holes the ties left), what is sprayed on it, and below the floor its own mirror image
+  // a wall: poured in panels (their seams, the holes the ties left), a strip of light let into each upright one, what is sprayed on it, and below
+  // the floor its own mirror image. All four are this one: the room is turned so that the wall being drawn is the one at the back (make, wall())
   const WALL = LIT + `varying vec3 vP; uniform sampler2D uG; uniform float uGa;
 void main() {
   vec3 P = vec3(vP.xy, abs(vP.z)); vec2 w = P.xz, u = w / ${TILE}.0; float a = T(u + 0.31), b = T(vec2(u.y, -u.x) * 0.27 + 0.6), c = T(u * 4.3), e = 1.4 / 768.0;
@@ -66,6 +70,8 @@ void main() {
   if (uGa > 0.0) { vec2 g = vec2((P.x - ${DECAL.x0}.0) / ${DECAL.x1 - DECAL.x0}.0, (P.z - ${DECAL.z0}.0) / ${DECAL.z1 - DECAL.z0}.0); if (g.x > 0.0 && g.x < 1.0 && g.y > 0.0 && g.y < 1.0) { vec4 d = texture2D(uG, g); float k = d.a * (0.62 + 0.5 * a); alb = mix(alb, pow(d.rgb / max(d.a, 0.004), vec3(2.2)) * (0.7 + 0.6 * a), clamp(k, 0.0, 1.0)); } }
   lights(P, n, V, 0.25); float k = far(P), up = exp(-P.z / 120.0);
   vec3 col = (alb * dif + spe * 0.2) * (0.35 + 0.65 * seam) * (0.12 + 0.88 * hole) * (0.35 + 0.65 * smoothstep(0.0, 16.0, P.z)) * k * up;
+  if (uGa < 0.5) { float x = s.x, z = max(max(10.0 - P.z, P.z - 128.0), 0.0), r = length(vec2(x, z)), w1 = 0.7 + 0.0012 * length(uEye - vP);
+    col += uTu * (1.6 * (1.0 - smoothstep(w1, w1 * 1.9, r)) + alb * 1.5 / (1.0 + r * r / 26.0) + 0.012 / (1.0 + r * r / 160.0)) * (vP.z < 0.0 ? 0.8 : 1.0); }
   gl_FragColor = vec4(max(seen(col), 0.0), 1.0);
 }`;
   // the dark above it all, and its haze: each light glows in the air round it. From the direction each pixel looks in, so it keeps to the floor's horizon
@@ -103,14 +109,14 @@ void main() {
   function make(gl, pic, o = {}) {
     const P = [prog(gl, PLANE, FLOOR), prog(gl, PLANE, WALL), prog(gl, AIRV, AIR)], [fl, wa, ai] = P, sq = square(pic), tex = texture(gl, sq, {wrap: gl.REPEAT, fmt: gl.LUMINANCE}); sq.width = sq.height = 1;
     const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    const wy = o.wall || 210; let paint = o.paint ? texture(gl, o.paint, {pre: true, flip: true}) : null, dirty = false;
+    const wy = o.wall || 210, SIDE = o.side || 216, FRONT = o.front || 252; let paint = o.paint ? texture(gl, o.paint, {pre: true, flip: true}) : null, dirty = false;
     const lp = new Float32Array(16), lc = new Float32Array(12), rp = new Float32Array(8), rc = new Float32Array(6), Z = [0, 0, 0];
     function use(p, v, S) {
       gl.useProgram(p.p); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
       gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.enableVertexAttribArray(p.q); gl.vertexAttribPointer(p.q, 2, gl.FLOAT, false, 0, 0);
       const U = p.U, f3 = (k, a) => U[k] && gl.uniform3fv(U[k], a || Z), f1 = (k, a) => U[k] && gl.uniform1f(U[k], a);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); if (U.uT) gl.uniform1i(U.uT, 0);
-      f3('uEye', v.cam.eye); f3('uKey', S.key); f3('uBack', S.back); f3('uAmb', S.amb); f1('uDim', S.dim || 0); f1('uWall', wy); if (U.uAt) gl.uniform2f(U.uAt, S.at[0], S.at[1]);
+      f3('uEye', v.cam.eye); f3('uKey', S.key); f3('uBack', S.back); f3('uAmb', S.amb); f1('uDim', S.dim || 0); f3('uBp', [S.at[0] - 26, Math.min(S.at[1] + 96, wy - 34), 84]); f3('uTu', S.tube); if (U.uAt) gl.uniform2f(U.uAt, S.at[0], S.at[1]);
       if (U.uLp) gl.uniform4fv(U.uLp, lp); if (U.uLc) gl.uniform3fv(U.uLc, lc);
       if (U.uPr) { gl.uniformMatrix4fv(U.uPr, false, v.pr); gl.uniformMatrix4fv(U.uV, false, v.vw); }
       return U;
@@ -123,13 +129,25 @@ void main() {
       for (let i = 0; i < 2; i++) { const r = (S.rings || [])[i]; rp.set(r ? [r.x, r.y, r.r, r.w] : [0, 0, 0, 1], i * 4); if (r) rc.set(r.col, i * 3); }
       const a = v.vw, p = v.pr;
       let U = use(ai, v, S); gl.uniform4f(U.uC, p[0], p[5], p[8], p[9]); gl.uniformMatrix3fv(U.uW, false, [a[0], a[4], a[8], a[1], a[5], a[9], a[2], a[6], a[10]]); quad(ai);
-      if (v.cam.eye[1] < wy - 2) {
-        U = use(wa, v, S); plane(U, [S.at[0], wy, 0], [REACH, 0, 0], [0, 0, TALL]); gl.uniform1f(U.uGa, paint ? 1 : 0);
+      // the walls the camera is inside of (never the back of one: from outside it looks in through it). Each is drawn as if it were the one at the back: the room turned by c, s
+      const e = v.cam.eye, rm = [-1e5, 1e5, -1e5, 1e5];
+      const wall = (n, c, s, far, x0, x1) => {
+        const R = q => [c * q[0] - s * q[1], s * q[0] + c * q[1], q[2]], e2 = R(e); if (e2[1] > far - 2) return false;
+        const m = v.vw, vw = new Float32Array(16); for (let i = 0; i < 4; i++) { vw[i] = c * m[i] - s * m[4 + i]; vw[4 + i] = s * m[i] + c * m[4 + i]; vw[8 + i] = m[8 + i]; vw[12 + i] = m[12 + i]; }
+        const l0 = lp.slice(); for (let i = 0; i < 4; i++) { const q = R([l0[i * 4], l0[i * 4 + 1], 0]); lp[i * 4] = q[0]; lp[i * 4 + 1] = q[1]; }
+        U = use(wa, {pr: v.pr, vw, cam: {eye: e2}}, S); const at = R([S.at[0], S.at[1], 0]); gl.uniform2f(U.uAt, at[0], at[1]); gl.uniform3fv(U.uBp, R([S.at[0] - 26, Math.min(S.at[1] + 96, wy - 34), 84]));
+        plane(U, [(x0 + x1) / 2, far, 0], [(x1 - x0) / 2, 0, 0], [0, 0, TALL]); lp.set(l0); gl.uniform1f(U.uGa, paint && !n ? 1 : 0); return true;
+      }, done = g => { gl.uniform1i(U.uG, g ? 1 : 0); gl.activeTexture(gl.TEXTURE0); quad(wa); };
+      if (wall(1, 0, 1, SIDE, -wy, FRONT)) { rm[1] = SIDE; done(); }
+      if (wall(3, 0, -1, SIDE, -FRONT, wy)) { rm[0] = -SIDE; done(); }
+      if (wall(2, -1, 0, FRONT, -SIDE, SIDE)) { rm[2] = -FRONT; done(); }
+      if (wall(0, 1, 0, wy, -SIDE, SIDE)) {
+        rm[3] = wy;
         if (paint) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, paint); if (dirty) { dirty = false; gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, o.paint); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D); } }
-        gl.uniform1i(U.uG, paint ? 1 : 0); gl.activeTexture(gl.TEXTURE0); quad(wa);
+        done(paint);
       }
       if (v.mirror) v.mirror();
-      U = use(fl, v, S); plane(U, [S.at[0], S.at[1], 0], [REACH, 0, 0], [0, REACH, 0]); if (U.uRp) { gl.uniform4fv(U.uRp, rp); gl.uniform3fv(U.uRc, rc); } quad(fl);
+      U = use(fl, v, S); plane(U, [S.at[0], S.at[1], 0], [REACH, 0, 0], [0, REACH, 0]); if (U.uRp) { gl.uniform4fv(U.uRp, rp); gl.uniform3fv(U.uRc, rc); } gl.uniform4fv(U.uRm, rm); gl.uniform1f(U.uRt, paint ? 0 : 1); quad(fl);
     }
     return {under, wall: wy, tagged() { dirty = true; }, free() { for (const p of P) gl.deleteProgram(p.p); for (const t of [tex, paint]) if (t) gl.deleteTexture(t); gl.deleteBuffer(qb); }};
   }

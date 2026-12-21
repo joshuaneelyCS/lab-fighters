@@ -5,13 +5,14 @@
 // any of them. Nothing here changes a save or the match: it only shows what already happened. After a match it plays to its end (the
 // owner, 2026-12-17: no skipping it, no NEXT), then goes straight on to the results by itself. Only a preview can be skipped.
 //
-// A cinematic: {id, name, short, rarity, unlock, icon, word, layers, room, start, len, wait, creep, tracks, beats, props}
-//   room     the place it happens in (js/cine-room.js): black concrete in real 3D, its floor under the robot and a wall behind it, seen by
-//              the film's own camera, so nothing in it can slide against the robot. {wall: how far back the wall is (units), paint:
+// A cinematic: {id, name, short, rarity, unlock, icon, word, layers, room, start, len, wait, creep, orbit, tracks, beats, props}
+//   room     the place it happens in (js/cine-room.js): black concrete in real 3D, its floor under the robot and four walls round it, seen by
+//              the film's own camera, so nothing in it can slide against the robot. {wall: how far back the back one is (units), paint:
 //              what is sprayed on it ('graffiti')}
 //   layers   what it cuts between: {stage: {room: true}} is the room (every film has it), {id: {paint, par, ...painter options}} a flat
 //              picture painted once before it starts, filling the screen (the comic burst of the freeze: no room then, only the robot on it)
 //   len      when the action is over and the final pose holds (s); wait: how long that holds before going on to the results
+//   creep, orbit  what the camera goes on doing after its last key: closing in (a part of the height), turning (radians a second)
 //   tracks   timed keys, each list sorted by its first number (s, screen time, from the moment the scene is revealed):
 //     act    [t, move, {from, speed, blend}]  the robot's moves (LFAvatar.pose), each blended in from the one before over blend s;
 //                                              a move's own time runs on the story clock (time), so slow motion slows it
@@ -19,7 +20,9 @@
 //     cam    [t, {at, off, h, w, az, el, fov, roll, cx, cy}, ease]
 //                                              the camera: at a point or a part of the robot it follows ('head', 'chest', 'handR'...,
 //                                              off from it), seeing h units of height (at least w wide), from round its left az and
-//                                              above el, the robot's middle cx, cy across and down the screen. ease 'cut': a hard cut
+//                                              above el, the robot's middle cx, cy across and down the screen. ease 'cut': a hard cut;
+//                                              'fly': keys one after another are one unbroken curve the camera flies along, never stopping at any
+//                                              of them (az may run past a half turn: it goes right round). A cut may share its time with the last of them
 //     time   [t, rate, ramp]                  the story clock's speed from t (0: a freeze frame; 0.3: slow motion), reached over ramp s
 //     shake  [t, amp, dur]                    the camera knocked, dying away over dur
 //     zoom   [t, amount, attack, hold, release]  a punch in (amount of the height) on top of the camera's own move
@@ -78,7 +81,7 @@ window.LFCine = (() => {
   const RARITY = ['common', 'rare', 'epic', 'legendary'];
   function add(def) {
     if (!def || !/^[a-z][a-z0-9-]{1,23}$/.test(def.id || '')) throw new Error('LFCine.add: an id of 2-24 lowercase letters, digits or -');
-    const d = Object.assign({name: def.id, short: def.name || def.id, rarity: 'common', unlock: {starter: true}, word: 'WINS', layers: {}, start: 'stage', len: 4.5, wait: 1, creep: 0.05, tracks: {}, beats: [], props: []}, def);
+    const d = Object.assign({name: def.id, short: def.name || def.id, rarity: 'common', unlock: {starter: true}, word: 'WINS', layers: {}, start: 'stage', len: 4.5, wait: 1, creep: 0.05, orbit: 0, tracks: {}, beats: [], props: []}, def);
     if (!RARITY.includes(d.rarity)) d.rarity = 'common';
     if (!d.layers.stage) d.layers = Object.assign({stage: {room: true}}, d.layers);
     REG.set(d.id, d);
@@ -187,12 +190,25 @@ window.LFCine = (() => {
     let i = 0; while (i + 1 < K.length && K[i + 1][0] <= t) i++;
     if (i + 1 >= K.length) {      // after the last key: a slow creep inward
       const c = res(K[i][1]), u = t - K[i][0];
-      c.h *= 1 - (B.d.creep || 0) * E.io(clamp(u / 5));
+      c.h *= 1 - (B.d.creep || 0) * E.io(clamp(u / 5)); c.az += (B.d.orbit || 0) * 1.5 * (1 - Math.exp(-u / 1.5));
       return c;
     }
+    if (K[i + 1][2] === 'fly') return flyAt(K, i, t, res);
     const a = res(K[i][1]), b = res(K[i + 1][1]), k = (E[K[i + 1][2] || 'io'] || E.io)(clamp((t - K[i][0]) / Math.max(1e-6, K[i + 1][0] - K[i][0])));
     const o = {at: mixv(a.at, b.at, k)};
     for (const n of ['h', 'w', 'az', 'el', 'fov', 'roll', 'cx', 'cy', 'guard']) o[n] = lerp(a[n], b[n], k);
+    return o;
+  }
+  // between keys i and i + 1 of a flight: a smooth curve through all its keys, which passes each one still moving (and never swings out past
+  // one: where a number turns back, it turns at the key). The height on a log scale, so coming in close is as quick as pulling away
+  function flyAt(K, i, t, res) {
+    const fly = j => !!K[j] && K[j][2] === 'fly', c = [i > 0 && fly(i) ? res(K[i - 1][1]) : null, res(K[i][1]), res(K[i + 1][1]), fly(i + 2) ? res(K[i + 2][1]) : null];
+    const h1 = Math.max(1e-6, K[i + 1][0] - K[i][0]), h0 = c[0] ? Math.max(1e-6, K[i][0] - K[i - 1][0]) : 0, h2 = c[3] ? Math.max(1e-6, K[i + 2][0] - K[i + 1][0]) : 0, u = clamp((t - K[i][0]) / h1), u2 = u * u, u3 = u2 * u;
+    const bend = (d0, e0, d1, e1) => d0 * d1 <= 0 ? 0 : (3 * (e0 + e1)) / ((2 * e1 + e0) / d0 + (e1 + 2 * e0) / d1);
+    const at = f => { const a = f(c[1]), b = f(c[2]), d = (b - a) / h1, m0 = c[0] ? bend((a - f(c[0])) / h0, h0, d, h1) : d, m1 = c[3] ? bend(d, h1, (f(c[3]) - b) / h2, h2) : d;
+      return (2 * u3 - 3 * u2 + 1) * a + (u3 - 2 * u2 + u) * h1 * m0 + (3 * u2 - 2 * u3) * b + (u3 - u2) * h1 * m1; };
+    const o = {at: [0, 1, 2].map(n => at(q => q.at[n])), h: Math.exp(at(q => Math.log(q.h)))};
+    for (const n of ['w', 'az', 'el', 'fov', 'roll', 'cx', 'cy', 'guard']) o[n] = at(q => q[n]);
     return o;
   }
   // the knocks: a jolt that dies away (each [t, amp, dur]); in camera terms (az, el, roll) and in pixels (for the flat layers)
@@ -222,8 +238,8 @@ window.LFCine = (() => {
     let eye = [at[0] + D * S(az) * C(el), at[1] - D * C(az) * C(el), at[2] + D * S(el)];
     const R = J ? J.root : [0, 0, 0], dx = eye[0] - R[0], dy = eye[1] - R[1], r = Math.hypot(dx, dy), MIN = 21;
     if (eye[2] < 56 && r < MIN) { const k = MIN / Math.max(0.01, r); eye = [R[0] + dx * k, R[1] + dy * k, eye[2]]; }
-    if (eye[2] < 1.2) eye[2] = 1.2;
-    const cam = {eye, at, fov, roll: c.roll + sh.r * 0.0011, cx: c.cx, cy: c.cy, near: 6, far: 2400};
+    if (eye[2] < 2.4) eye[2] = 2.4;      // (lower, and the floor nearest the lens would be too near to draw)
+    const cam = {eye, at, fov, roll: c.roll + sh.r * 0.0011, cx: c.cx, cy: c.cy, near: 2.5, far: 2400};
     const g = c.guard == null ? 1 : c.guard;
     if (!J || g <= 0) return cam;
     const G = frameGuard(Object.assign({}, cam), J, W, Hh);
@@ -245,7 +261,7 @@ window.LFCine = (() => {
         else {                         // no room left to move it down: back off along the camera's own line until it fits
           const my = cam.cy * Hh, k = clamp((my - top[1]) / Math.max(1, my - lim), 1, 1.6);
           cam.eye = vadd(cam.at, sub(cam.eye, cam.at).map(v => v * k));
-          if (cam.eye[2] < 1.2) cam.eye[2] = 1.2;
+          if (cam.eye[2] < 2.4) cam.eye[2] = 2.4;
         }
         moved = true;
       }
@@ -737,10 +753,10 @@ window.LFCine = (() => {
       const fl = Math.min(1, B.T.flash.reduce((s, [t0, amt, dec]) => t >= t0 ? s + amt * Math.exp(-(t - t0) / (dec || 0.15)) : s, 0));
       const inRoom = !!(d.layers[curBg] || {}).room && !!room, pool = L.floor || [0, 0, 0, 0], sNow = B.story(t);
       st.draw({views: [{rect: [cam.cx - 0.5, cam.cy - 0.5, 1, 1], cam,
-        under: inRoom ? v => room.under(v, {at: [J.root[0], J.root[1]], key: [0, 1, 2].map(i => 0.75 + pool[i] * pool[3] * 1.5), back: L.rim.map(v => 0.35 + v * 0.9), amb: [0.035, 0.037, 0.04], dim: clamp(L.dim),
+        under: inRoom ? v => room.under(v, {at: [J.root[0], J.root[1]], key: [0, 1, 2].map(i => 0.75 + pool[i] * pool[3] * 1.5), back: L.rim.map(v => 0.35 + v * 0.9), tube: L.rim.map(v => 0.1 + v * 0.8), amb: [0.035, 0.037, 0.04], dim: clamp(L.dim),
           lights: PT.lights().slice(0, 2).concat(L.room[0] + L.room[1] + L.room[2] > 0 ? [{p: [J.root[0], Math.min(70, room.wall - 10), 92], r: 120, col: L.room}] : [],
             room.wall < 120 ? [{p: [J.root[0], room.wall - 44, 26], r: 120, col: L.rim.map(v => 0.35 + v * 2.3)}] : []), rings: PT.rings()}) : null,
-        over: v => { air.begin(W, Hh, cam); props(pr, J, sNow); if (!still) PT.draw(air, pr, W, Hh); air.draw(); },
+        over: v => { air.begin(W, Hh, cam); props(pr, J, sNow); if (!still) { if (inRoom) motes(cam, pr, W, Hh, J, L.rim, dt, sNow); PT.draw(air, pr, W, Hh); } air.draw(); },
         figs: [{pose, tint: who.tint || null, suit: A.suit(who.skin), rim: L.rim, key: L.key, keyDir: L.keyDir || undefined, lit: L.lit, flash: Math.min(0.7, fl * 0.55), shadow: inRoom}].map(f => (f.pose = Object.assign({}, f.pose, {glow: (f.pose.glow || 0.1) + L.glow}), f))}]});
       // the flat layers follow the camera: the backdrop slides as it turns, rises as it lifts, grows as it closes in, tilts as it rolls
       const sw = el.clientWidth, shh = el.clientHeight;
@@ -756,6 +772,21 @@ window.LFCine = (() => {
       const so = (e, k, v) => { if (e['_' + k] !== v) { e.style[k] = v; e['_' + k] = v; } };
       so(flashEl, 'opacity', fl.toFixed(3)); so(dimEl, 'opacity', String(clamp(L.dim))); if (washes) so(washEl, 'background', `rgba(${L.wash.slice(0, 3).map(v => Math.round(clamp(v) * 255)).join(',')},${clamp(L.wash[3] || 0).toFixed(3)})`);
       so(stageEl, 'transform', `translate3d(${(sh.x * 0.35).toFixed(1)}px,${(sh.y * 0.35).toFixed(1)}px,0px)`);   // (never taken away: gaining or losing a transform repaints the whole picture, just as the hit lands)
+    }
+    // the dust hanging in the light all round the robot: it hardly moves by itself, so when the camera flies it streams past, each speck drawn as
+    // long as the way it went across the picture while the shutter was open. (A cut isn't a flight: nothing streams then)
+    let motePr = null, moteCam = null;
+    const MOTES = (() => { const R = rng(hash(d.id) ^ 0x5bd1e995); return Array.from({length: 110}, () => { const a = R() * PI * 2, r = 15 + 150 * R() ** 0.8; return {x: r * C(a), y: r * S(a), z: 3 + 92 * R() ** 1.3, s: 0.16 + 0.3 * R() ** 3, a: 0.25 + 0.75 * R(), n: R() * 6.28}; }); })();
+    function motes(cam, pr, W, Hh, J, rim, dt, s) {
+      const was = motePr, f = nrm(sub(cam.at, cam.eye)), jump = !was || dt <= 0 || dot(f, moteCam.f) < 0.82 || Math.abs(Math.log(moteCam.d / Math.hypot(...sub(cam.at, cam.eye)))) > 0.5, sh = jump ? 0 : Math.min(1, 0.02 / dt), m = Math.max(0.3, ...rim), wall = Math.min(room.wall, 150) - 4;
+      const c = rim.map(v => 0.45 + 0.55 * v / m), bx = J.root[0], by = J.root[1];
+      for (const p of MOTES) {
+        const y = Math.min(wall, p.y + 1.5 * C(s * 0.5 + p.n)), P3 = [bx + p.x + 1.5 * S(s * 0.6 + p.n), by + y, p.z + 1.2 * S(s * 0.8 + p.n * 2)], q = pr(P3); if (!q || q[2] < 14) continue;
+        const q0 = sh ? was(P3) : null, dx = q0 ? (q[0] - q0[0]) * sh : 0, dy = q0 ? (q[1] - q0[1]) * sh : 0, l = Math.hypot(dx, dy); if (q[0] < -l - 20 || q[0] > W + l + 20 || q[1] < -l - 20 || q[1] > Hh + l + 20) continue;
+        const r = Math.max(0.9, p.s * q[3]), a = p.a * clamp((q[2] - 14) / 20) * Math.exp(-(p.x * p.x + y * y) / 16000) * (r > 5 ? 5 / r : 1) * 0.9 / Math.pow(1 + l / (r * 6), 0.55);
+        air.quad(q[0] - dx / 2, q[1] - dy / 2, r * 2.2 + l / 2, r * 2.2, l > 0.5 ? Math.atan2(dy, dx) : 0, q[2], 'glow', [c[0], c[1], c[2], a], 1);
+      }
+      motePr = pr; moteCam = {f, d: Math.hypot(...sub(cam.at, cam.eye))};
     }
     // the things in the robot's hands
     function props(pr, J, sNow) {

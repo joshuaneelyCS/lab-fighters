@@ -82,6 +82,22 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill', 'superhero', 'smooth', 'overl
     check(`${W}x${H}: every frame of all eight keeps the winner's head and middle in the picture, the lens outside the robot and above the floor; the held pose whole`, r.length === 0, r.slice(0, 6));
   }
 
+  // ---------- 2b. the camera swoops: never still before the picture is taken, most of the way round the robot, from close to far out ----------
+  const fly = await E(() => LFCine.list().map(d => {
+    const T = LFCine.build(d).T, f = T.time.findIndex(k => k[1] === 0), F = T.time[f][0], open = T.time[f + 1][0], cut = T.cam.filter(k => k[2] === 'cut').pop()[0], dt = 1 / 60;
+    let turned = 0, still = 0, near = 1e9, far = 0, a = null, up = 0;
+    for (let t = 0.3; t < F; t += dt) {
+      const c = LFCine.sample(d.id, t).cam, v = c.eye.map((q, i) => q - c.at[i]), D = Math.hypot(...v), h = 2 * D * Math.tan(c.fov * Math.PI / 360), b = {e: c.eye, w: Math.atan2(v[0], -v[1])};
+      near = Math.min(near, h); far = Math.max(far, h); up = Math.max(up, Math.abs(c.roll));
+      if (a) { const m = Math.hypot(...b.e.map((q, i) => q - a.e[i])) / dt; if (m < 1600) { turned += Math.abs(((b.w - a.w + 3 * Math.PI) % (2 * Math.PI)) - Math.PI); if (m < 12) still += dt; } }
+      a = b;
+    }
+    const s = t => LFCine.sample(d.id, t).cam.eye, gap = (p, q) => Math.hypot(...p.map((v, i) => v - q[i]));
+    return {id: d.id, turned: Math.round(turned * 57.3), still: +still.toFixed(2), near: Math.round(near), far: Math.round(far), tilt: +up.toFixed(2), lag: +(cut - open).toFixed(3), glide: Math.round(gap(s(cut + 0.02), s(cut + 0.6)))};
+  }));
+  check('every film\'s camera swoops: it never stands still before the picture is taken, turns at least 150 degrees round the robot, and goes from close in to far out, on a tilt', fly.length === 8 && fly.every(f => f.still < 0.05 && f.turned >= 150 && f.far > f.near * 2.2 && f.far >= 120 && f.tilt > 0.12), fly);
+  check('...and it swoops in on the held pose too, straight from the picture: the old angle never shows again in between', fly.every(f => Math.abs(f.lag) < 0.012 && f.glide > 40), fly.map(f => [f.id, f.lag, f.glide]));
+
   // ---------- 3. the strut: one boot always planted (no sliding) ----------
   const strut = await E(() => {
     const dt = 1 / 120, sp = [];

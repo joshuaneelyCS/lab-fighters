@@ -2,15 +2,17 @@
 // on the one rig, as any other: ANIMATION_GUIDE.md), its camera, its clocks, its backdrops, its effects and sounds.
 // Built from what makes a fighting game's victory shots land (the guide's section 1): a moving camera close on the robot
 // during the action, one hit where the picture freezes into a comic panel with the name slammed on, then the pose held, alive.
+// The camera is one unbroken flight: in close from behind or the side, right round the robot and far out on a tilt, then a rush in as the
+// picture is taken; the held pose is swooped in on too ('fly' keys; the owner, 2026-12-21: "more dramatic swooping").
 // Each has its own short piece of music, which ends on that hit; its boots, arms and explosions are heard too; the held pose is
 // silent but for the robot (the owner, 2026-12-21). The sounds' names are tools/sfx/victory.mjs's, where the music is lined up with the film:
 // move a freeze here and it has to move there too (M), and the file be made again.
 //
-//   showoff  The Showoff: struts at the camera, which swings round as it spins, and snaps into the hero pose
-//   eureka   The Experiment Gone Right: shakes a flask, tosses it over its shoulder; it erupts; the camera flies back to show
-//            it, then rushes in on the robot's leap for joy
-//   punk     The Punk: air guitar in the basement, the camera cutting on the beat at Dutch angles, tags sprayed on the wall
-//            with each cut, a windmill, a jump into a power stance
+//   showoff  The Showoff: struts, the camera coming round from behind it, spins, and snaps into the hero pose
+//   eureka   The Experiment Gone Right: shakes a flask, tosses it over its shoulder; it erupts; the camera swings round and
+//            back to show it, then rushes in on the robot's leap for joy
+//   punk     The Punk: air guitar in the basement, three swoops cut together on the beat, tags sprayed on the wall, a windmill, a jump into
+//            a power stance
 //   chill    The Unbothered: checks its nails while the lab blows up behind it; one lazy thumbs up
 //   superhero  The Superhero: drops in from above onto a knee and a fist, then shoots up off the floor, a fist to the sky
 //   smooth   The Smooth One: moonwalks in from the side, spins, stops dead on its toes; a tip of the helmet
@@ -48,18 +50,20 @@
   LFCine.add({id: 'showoff', name: 'The Showoff', short: 'Showoff', rarity: 'common', unlock: {starter: true}, desc: 'Struts in. Spins. Points. Poses.',
     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.6 5.5 6 .7-4.5 4.1 1.3 5.9L12 16.1 6.6 19l1.3-5.9-4.5-4.1 6-.7z"/></svg>',
     layers: {stage: {room: true}, burst: {paint: 'burst', par: 0.12, focus: [0.5, 0.4]}},
-    len: 4.5, wait: 1,
+    len: 4.5, wait: 1, orbit: 0.07,
     tracks: {
       act: [[0, 'showStrut'], [2.0, 'showHero', {blend: 0.12}]],
       cam: [
-        [0, {at: 'feet', off: [0, 0, 6], h: 34, az: 0.6, el: -0.02, fov: 40, cy: 0.62, free: true}],
-        [0.95, {at: 'pelvis', off: [0, 0, 4], h: 52, az: 0.36, el: -0.2, fov: 36, cy: 0.52}, 'io'],
-        [1.9, {at: 'chest', off: [0, 0, 4], h: 70, az: 0.18, el: -0.1, fov: 34, cy: 0.48}, 'io'],
-        [2.06, {at: 'chest', off: [0, 0, 4], h: 70, az: 0.18, el: -0.1, fov: 34, cy: 0.48}],
-        [2.55, {at: 'chest', off: [0, 0, 4], h: 66, az: -1.05, el: -0.06, fov: 34, cy: 0.48}, 'whip'],
-        [2.75, {at: 'chest', off: [0, 0, 4], h: 60, az: -0.42, el: -0.18, fov: 34, cy: 0.5}, 'snap'],
-        [3.3, {at: 'chest', off: [0, 0, 8], h: 76, az: -0.3, el: -0.24, fov: 36, cy: 0.5, cx: 0.56}, 'io'],
-        [4.47, {at: 'chest', off: [0, 0, 5], h: 84, az: -0.26, el: -0.1, fov: 34, cy: 0.46, cx: 0.57}, 'cut']
+        [0, {at: 'feet', off: [0, 0, 9], h: 36, az: 2.7, el: 0.02, roll: -0.2, fov: 46, cy: 0.58, free: true}],
+        [0.6, {at: 'pelvis', off: [0, 0, 4], h: 50, az: 1.75, el: -0.04, roll: -0.12, fov: 44, cy: 0.54, free: true}, 'fly'],
+        [1.25, {at: 'chest', off: [0, 0, 3], h: 82, az: 0.8, el: -0.06, roll: 0.1, fov: 44, cy: 0.5}, 'fly'],
+        [2.0, {at: 'chest', off: [0, 0, 6], h: 150, az: 0.05, el: 0.16, roll: 0.24, fov: 46, cy: 0.5}, 'fly'],
+        [2.55, {at: 'chest', off: [0, 0, 4], h: 124, az: -0.5, el: 0.02, roll: 0.12, fov: 44, cy: 0.5}, 'fly'],
+        [2.98, {at: 'chest', off: [0, 0, 4], h: 104, az: -0.62, el: -0.08, roll: -0.04, fov: 42, cy: 0.5}, 'fly'],
+        [3.32, {at: 'chest', off: [0, 0, 7], h: 82, az: -0.3, el: -0.22, roll: 0.05, fov: 38, cy: 0.5, cx: 0.57}, 'fly'],
+        [4.47, {at: 'chest', off: [0, 0, 5], h: 150, az: -1.5, el: 0.2, roll: 0.2, fov: 44, cy: 0.47, cx: 0.52}, 'cut'],
+        [4.77, {at: 'chest', off: [0, 0, 5], h: 94, az: -0.56, el: -0.01, roll: 0.05, fov: 36, cy: 0.46, cx: 0.56}, 'fly'],
+        [5.42, {at: 'chest', off: [0, 0, 5], h: 84, az: -0.26, el: -0.08, roll: 0, fov: 34, cy: 0.46, cx: 0.57}, 'fly']
       ],
       light: [[0, {key: 'gold', glow: 0}], [2.6, {glow: 0.25}, 'io', 0.6]],
       sfx: [[0.25, 'st-showoff'], [2.13, 'jump', {v: 0.7}], [2.34, 'spin'], [2.58, 'land-soft'], [3.22, 'swish2']],
@@ -98,19 +102,22 @@
   LFCine.add({id: 'eureka', name: 'Experiment Gone Right', short: 'Eureka', rarity: 'rare', unlock: {via: ['case']}, desc: 'A flask, a toss, a towering eruption.',
     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6.2l-5.6 9.4A1.7 1.7 0 0 0 5.9 21h12.2a1.7 1.7 0 0 0 1.5-2.4L14 9.2V3"/><path d="M7.2 15.5h9.6"/></svg>',
     layers: {stage: {room: true}, burst: {paint: 'burst', par: 0.12, focus: [0.5, 0.38]}},
-    len: 4.25, wait: 1,
+    len: 4.25, wait: 1, orbit: -0.07,
     props: [{kind: 'flask', at: 'handR', from: 0, to: 1.62, off: [0, -2.2, 3.5], size: 4.6, wob: 0.18, hz: 31}],
     tracks: {
       act: [[0, 'labShake'], [1.4, 'labToss', {blend: 0.1}]],
       cam: [
-        [0, {at: 'handR', off: [0, 0, 3], h: 30, az: 0.48, el: 0.1, fov: 30, cy: 0.5, free: true}],
-        [1.0, {at: 'handR', off: [0, 0, 5], h: 27, az: 0.28, el: 0.05, fov: 30, cy: 0.5, free: true}, 'io'],
-        [1.5, {at: 'chest', off: [0, 0, 4], h: 62, az: 0.3, el: -0.05, fov: 32, cy: 0.5}, 'io'],
-        [2.02, {at: 'chest', off: [0, 0, 4], h: 62, az: 0.3, el: -0.05, fov: 32, cy: 0.5}],
-        [2.42, {at: [0, 45, 48], h: 158, az: 0.22, el: 0.1, fov: 36, cy: 0.5}, 'out5'],
-        [2.78, {at: [0, 45, 50], h: 150, az: 0.2, el: 0.1, fov: 36, cy: 0.5}, 'lin'],
-        [3.12, {at: 'chest', off: [0, 0, 8], h: 78, az: -0.14, el: -0.26, fov: 36, cy: 0.52, cx: 0.55}, 'in'],
-        [4.22, {at: 'chest', off: [0, 0, 5], h: 84, az: 0.24, el: -0.1, fov: 34, cy: 0.46, cx: 0.57}, 'cut']
+        [0, {at: 'handR', off: [0, 0, 2], h: 40, az: 1.75, el: 0.3, roll: 0.2, fov: 40, cy: 0.5, cx: 0.34, free: true}],
+        [0.6, {at: 'handR', off: [0, 0, 3], h: 36, az: 0.85, el: 0.12, roll: 0.06, fov: 38, cy: 0.5, cx: 0.4, free: true}, 'fly'],
+        [1.2, {at: 'chest', off: [0, 0, 6], h: 54, az: 0.05, el: -0.02, roll: -0.12, fov: 38, cy: 0.48}, 'fly'],
+        [1.75, {at: 'chest', off: [0, 0, 4], h: 80, az: -0.75, el: -0.05, roll: -0.18, fov: 40, cy: 0.5}, 'fly'],
+        [2.08, {at: 'chest', off: [0, 14, 8], h: 124, az: -0.62, el: 0.02, roll: -0.1, fov: 44, cy: 0.5}, 'fly'],
+        [2.5, {at: [0, 45, 50], h: 186, az: -0.12, el: 0.13, roll: 0.1, fov: 46, cy: 0.5}, 'fly'],
+        [2.84, {at: [0, 34, 46], h: 160, az: 0.18, el: 0.06, roll: 0.14, fov: 44, cy: 0.5}, 'fly'],
+        [3.12, {at: 'chest', off: [0, 0, 8], h: 74, az: -0.14, el: -0.28, roll: -0.08, fov: 38, cy: 0.52, cx: 0.55}, 'fly'],
+        [4.22, {at: 'chest', off: [0, 0, 5], h: 150, az: 1.5, el: 0.3, roll: 0.22, fov: 44, cy: 0.47, cx: 0.52}, 'cut'],
+        [4.52, {at: 'chest', off: [0, 0, 5], h: 94, az: 0.54, el: 0.0, roll: 0.06, fov: 36, cy: 0.46, cx: 0.56}, 'fly'],
+        [5.17, {at: 'chest', off: [0, 0, 5], h: 84, az: 0.24, el: -0.1, roll: 0, fov: 34, cy: 0.46, cx: 0.57}, 'fly']
       ],
       light: [[0, {key: [0.5, 0.75, 0.3], glow: 0}], [2.02, {rim: [0.6, 1.6, 0.35], key: [0.5, 1.5, 0.3], keyDir: [0, 0.55, -0.83], dim: 0}, 'cut'], [3.1, {rim: 'card', key: [0.5, 0.9, 0.3], keyDir: null}, 'io', 0.5]],
       pulse: [[2.02, {prop: 'rim', col: [0.4, 0.6, 0.1], hz: 6, dur: 1.0}]],
@@ -156,21 +163,26 @@
   LFCine.add({id: 'punk', name: 'The Punk', short: 'Punk', rarity: 'epic', unlock: {via: ['case']}, desc: 'Air guitar, hard cuts, a power stance.',
     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 2 4.5 13.6h6.6L10 22l9.5-12.4h-6.8z"/></svg>',
     room: {wall: 62, paint: 'graffiti'}, layers: {stage: {room: true}, burst: {paint: 'burst', ink: true, par: 0.1, focus: [0.5, 0.42]}},
-    len: 4.55, wait: 1, word: 'ROCKS',
+    len: 4.55, wait: 1, orbit: -0.07, word: 'ROCKS',
     props: [{kind: 'guitar', a: 'handL', b: 'pelvis', off: [-1.5, -6, 5], from: 0, to: 2.84}],
     tracks: {
       act: [[0, 'punkRiff'], [2.0, 'punkMill', {blend: 0.08}], [2.8, 'punkLand', {blend: 0.06}]],
       cam: [
-        [0, {at: 'chest', off: [0, 0, 3], h: 74, az: 0.55, el: -0.26, roll: 0.24, fov: 38, cy: 0.5}],
-        [0.4, {at: 'chest', off: [0, 0, 3], h: 70, az: 0.5, el: -0.24, roll: 0.22, fov: 38, cy: 0.5}, 'lin'],
-        [0.8, {at: 'head', h: 36, az: -0.35, el: 0.02, roll: -0.28, fov: 34, cy: 0.46, free: true}, 'cut'],
-        [1.2, {at: 'chest', h: 92, az: -0.95, el: 0.14, roll: 0.18, fov: 36, cy: 0.5}, 'cut'],
-        [1.6, {at: 'handL', off: [0, 0, 2], h: 54, az: 0.85, el: -0.12, roll: -0.22, fov: 34, cy: 0.5}, 'cut'],
-        [2.0, {at: 'chest', off: [0, 0, 3], h: 72, az: 0.2, el: -0.34, roll: 0.3, fov: 40, cy: 0.5}, 'cut'],
-        [2.8, {at: 'chest', off: [0, 0, 3], h: 64, az: -0.22, el: -0.22, roll: -0.3, fov: 40, cy: 0.5}, 'io'],
-        [3.12, {at: 'chest', off: [0, 0, 3], h: 88, az: 0.1, el: -0.26, roll: 0.04, fov: 38, cy: 0.5}, 'out'],
-        [3.48, {at: 'chest', off: [0, 0, 6], h: 76, az: -0.26, el: -0.28, roll: 0.12, fov: 38, cy: 0.52, cx: 0.55}, 'snap'],
-        [4.52, {at: 'chest', off: [0, 0, 5], h: 84, az: 0.3, el: -0.14, roll: 0.06, fov: 34, cy: 0.46, cx: 0.57}, 'cut']
+        [0, {at: 'feet', off: [0, 0, 10], h: 44, az: 1.25, el: -0.04, roll: 0.34, fov: 48, cy: 0.56, free: true}],
+        [0.4, {at: 'chest', off: [0, 0, 0], h: 66, az: 0.55, el: -0.16, roll: 0.24, fov: 46, cy: 0.5}, 'fly'],
+        [0.8, {at: 'chest', off: [0, 0, 4], h: 112, az: -0.3, el: -0.1, roll: -0.05, fov: 46, cy: 0.5}, 'fly'],
+        [0.8, {at: 'head', h: 38, az: -1.3, el: 0.12, roll: -0.32, fov: 42, cy: 0.46, free: true}, 'cut'],
+        [1.2, {at: 'chest', off: [0, 0, 4], h: 58, az: -0.45, el: 0.2, roll: -0.12, fov: 42, cy: 0.48}, 'fly'],
+        [1.6, {at: 'chest', off: [0, 0, 2], h: 108, az: 0.55, el: 0.34, roll: 0.22, fov: 46, cy: 0.5}, 'fly'],
+        [1.6, {at: 'handL', off: [0, 0, 2], h: 40, az: 1.35, el: 0.1, roll: 0.3, fov: 44, cy: 0.5, free: true}, 'cut'],
+        [2.0, {at: 'chest', off: [0, 0, 3], h: 64, az: 0.6, el: -0.2, roll: 0.2, fov: 46, cy: 0.5}, 'fly'],
+        [2.45, {at: 'chest', off: [0, 0, 4], h: 96, az: -0.25, el: -0.24, roll: -0.2, fov: 46, cy: 0.5}, 'fly'],
+        [2.95, {at: 'chest', off: [0, 0, 4], h: 134, az: -0.75, el: -0.1, roll: -0.3, fov: 46, cy: 0.5}, 'fly'],
+        [3.24, {at: 'chest', off: [0, 0, 3], h: 118, az: -0.6, el: -0.16, roll: -0.16, fov: 44, cy: 0.5}, 'fly'],
+        [3.48, {at: 'chest', off: [0, 0, 6], h: 72, az: -0.26, el: -0.28, roll: 0.12, fov: 40, cy: 0.52, cx: 0.55}, 'fly'],
+        [4.52, {at: 'chest', off: [0, 0, 5], h: 150, az: 1.35, el: 0.12, roll: 0.34, fov: 44, cy: 0.47, cx: 0.52}, 'cut'],
+        [4.82, {at: 'chest', off: [0, 0, 5], h: 94, az: 0.55, el: -0.08, roll: 0.13, fov: 36, cy: 0.46, cx: 0.56}, 'fly'],
+        [5.47, {at: 'chest', off: [0, 0, 5], h: 84, az: 0.3, el: -0.14, roll: 0.06, fov: 34, cy: 0.46, cx: 0.57}, 'fly']
       ],
       light: [[0, {rim: [1.4, 0.25, 1.1], key: [0.7, 0.2, 0.6], dim: 0}], [0.8, {rim: [0.35, 1.4, 0.45], key: [0.3, 0.8, 0.3]}, 'cut'], [1.2, {rim: [0.3, 0.8, 1.5], key: [0.2, 0.5, 0.9]}, 'cut'],
         [1.6, {rim: [1.5, 0.9, 0.2], key: [0.8, 0.5, 0.1]}, 'cut'], [2.0, {rim: [1.4, 0.25, 1.1], key: [0.7, 0.2, 0.6]}, 'cut'], [4.52, {rim: 'card', key: [0.6, 0.25, 0.55]}, 'cut']],
@@ -214,14 +226,20 @@
   LFCine.add({id: 'chill', name: 'The Unbothered', short: 'Unbothered', rarity: 'common', unlock: {via: ['case']}, desc: 'The lab explodes. It checks its nails.',
     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h20"/><path d="M4 9v2.4a3.6 3.6 0 0 0 7.2 0V9M12.8 9v2.4a3.6 3.6 0 0 0 7.2 0V9"/></svg>',
     layers: {stage: {room: true}, burst: {paint: 'burst', par: 0.12, focus: [0.5, 0.42]}},
-    len: 4.3, wait: 1,
+    len: 4.3, wait: 1, orbit: 0.06,
     tracks: {
       act: [[0, 'chillNails'], [2.0, 'chillYawn', {blend: 0.25}], [3.0, 'chillThumb', {blend: 0.12}]],
       cam: [
-        [0, {at: 'chest', off: [0, 0, 4], h: 92, az: 0.5, el: 0.02, fov: 30, cy: 0.52}],
-        [2.95, {at: 'chest', off: [0, 0, 5], h: 76, az: 0.3, el: -0.02, fov: 30, cy: 0.5}, 'lin'],
-        [3.24, {at: 'chest', off: [0, 0, 6], h: 60, az: -0.12, el: -0.08, fov: 32, cy: 0.5, cx: 0.55}, 'snap'],
-        [4.27, {at: 'chest', off: [0, 0, 5], h: 86, az: 0.2, el: -0.04, fov: 30, cy: 0.47, cx: 0.57}, 'cut']
+        [0, {at: 'handR', off: [0, 0, 1], h: 30, az: -1.7, el: 0.16, roll: -0.2, fov: 38, cy: 0.5, free: true}],
+        [0.55, {at: 'handR', off: [0, 0, 1], h: 42, az: -0.95, el: 0.06, roll: -0.14, fov: 38, cy: 0.5, free: true}, 'fly'],
+        [1.3, {at: 'chest', off: [0, 0, 4], h: 84, az: -0.1, el: 0.0, roll: 0.02, fov: 40, cy: 0.5}, 'fly'],
+        [2.02, {at: 'chest', off: [0, 0, 8], h: 150, az: 0.55, el: 0.04, roll: 0.16, fov: 44, cy: 0.52}, 'fly'],
+        [2.6, {at: 'chest', off: [0, 0, 8], h: 142, az: 0.72, el: 0.0, roll: 0.18, fov: 44, cy: 0.52}, 'fly'],
+        [2.98, {at: 'chest', off: [0, 0, 6], h: 110, az: 0.5, el: -0.03, roll: 0.1, fov: 40, cy: 0.5}, 'fly'],
+        [3.32, {at: 'chest', off: [0, 0, 6], h: 58, az: -0.12, el: -0.1, roll: -0.08, fov: 36, cy: 0.5, cx: 0.55}, 'fly'],
+        [4.27, {at: 'chest', off: [0, 0, 5], h: 140, az: -1.0, el: 0.12, roll: -0.18, fov: 44, cy: 0.47, cx: 0.52}, 'cut'],
+        [4.57, {at: 'chest', off: [0, 0, 5], h: 96, az: -0.09, el: 0.0, roll: -0.04, fov: 36, cy: 0.47, cx: 0.56}, 'fly'],
+        [5.22, {at: 'chest', off: [0, 0, 5], h: 86, az: 0.2, el: -0.04, roll: 0, fov: 34, cy: 0.47, cx: 0.57}, 'fly']
       ],
       light: [[0, {key: [0.6, 0.35, 0.2], glow: 0}]],
       pulse: [[2.02, {prop: 'room', col: [9, 0.3, 0.15], hz: 1.3, dur: 30}], [2.02, {prop: 'rim', col: [0.9, 0.05, 0.02], hz: 1.3, dur: 30}]],
@@ -250,17 +268,21 @@
   LFCine.add({id: 'superhero', name: 'The Superhero', short: 'Superhero', rarity: 'rare', unlock: {via: ['case']}, desc: 'Drops in on a fist. Takes off.',
     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h14l2.5 5L12 21 2.5 8.5z"/><path d="M14.5 8h-4a1.8 1.8 0 0 0 0 3.6h3a1.8 1.8 0 0 1 0 3.6H9.5"/></svg>',
     layers: {stage: {room: true}, burst: {paint: 'burst', par: 0.12, focus: [0.5, 0.36]}},
-    len: 4.45, wait: 1,
+    len: 4.45, wait: 1, orbit: -0.07,
     tracks: {
       act: [[0, 'heroland', {speed: 0.01}], [0.45, 'heroland', {blend: 0}], [2.3, 'heroSky', {blend: 0.06}]],
       cam: [
-        [0, {at: [0, 0, 12], h: 66, az: 0.5, el: -0.02, fov: 40, cy: 0.62, free: true}],
-        [0.85, {at: [0, 0, 12], h: 62, az: 0.46, el: -0.02, fov: 40, cy: 0.62, free: true}, 'lin'],
-        [1.3, {at: 'handR', off: [2, 0, 7], h: 44, az: 0.2, el: 0.02, fov: 36, cy: 0.56, free: true}, 'io'],
-        [2.1, {at: 'head', off: [0, 0, -2], h: 46, az: -0.1, el: -0.02, fov: 34, cy: 0.5}, 'io'],
-        [2.45, {at: 'chest', off: [0, 0, 4], h: 74, az: -0.2, el: -0.12, fov: 36, cy: 0.54}, 'io'],
-        [2.86, {at: 'chest', off: [0, 0, 8], h: 84, az: -0.2, el: -0.2, fov: 38, cy: 0.54, cx: 0.56}, 'snap'],
-        [4.42, {at: 'chest', off: [0, 0, 5], h: 84, az: 0.24, el: -0.1, fov: 34, cy: 0.46, cx: 0.57}, 'cut']
+        [0, {at: 'chest', off: [0, 0, 4], h: 150, az: 2.5, el: 0.75, roll: 0.3, fov: 50, cy: 0.5, free: true}],
+        [0.45, {at: 'chest', off: [0, 0, 4], h: 128, az: 1.95, el: 0.5, roll: 0.2, fov: 50, cy: 0.5, free: true}, 'fly'],
+        [0.86, {at: [0, 0, 18], h: 96, az: 1.2, el: 0.02, roll: -0.08, fov: 46, cy: 0.58, free: true}, 'fly'],
+        [1.35, {at: 'handR', off: [1, 0, 8], h: 60, az: 0.5, el: 0.02, roll: -0.16, fov: 42, cy: 0.55, free: true}, 'fly'],
+        [1.95, {at: 'head', off: [0, 0, -2], h: 52, az: -0.15, el: -0.03, roll: -0.05, fov: 38, cy: 0.5}, 'fly'],
+        [2.45, {at: 'chest', off: [0, 0, 4], h: 104, az: -0.85, el: -0.05, roll: 0.16, fov: 44, cy: 0.54}, 'fly'],
+        [2.76, {at: 'chest', off: [0, 0, 8], h: 138, az: -0.95, el: -0.08, roll: 0.2, fov: 46, cy: 0.54}, 'fly'],
+        [3.02, {at: 'chest', off: [0, 0, 8], h: 82, az: -0.2, el: -0.28, roll: -0.06, fov: 40, cy: 0.54, cx: 0.56}, 'fly'],
+        [4.22, {at: 'chest', off: [0, 0, 5], h: 150, az: 1.5, el: 0.35, roll: 0.22, fov: 44, cy: 0.47, cx: 0.52}, 'cut'],
+        [4.52, {at: 'chest', off: [0, 0, 5], h: 94, az: 0.54, el: 0.01, roll: 0.06, fov: 36, cy: 0.46, cx: 0.56}, 'fly'],
+        [5.17, {at: 'chest', off: [0, 0, 5], h: 84, az: 0.24, el: -0.1, roll: 0, fov: 34, cy: 0.46, cx: 0.57}, 'fly']
       ],
       light: [[0, {glow: 0}], [2.0, {glow: 0.3}, 'io', 0.5]],
       shake: [[0.86, 12, 0.5], [2.74, 5, 0.3]],
@@ -271,7 +293,7 @@
       ['intro', 0, {}],
       ['whoosh', 2.72, {ang: -1.3}],
       ['impact', 3.02, {freeze: 1.2, at: 'handR', ang: -1.2}],
-      ['finale', 4.42, {}]
+      ['finale', 4.22, {}]
     ]});
 
   // ================================================================ The Smooth One
@@ -286,29 +308,33 @@
   LFCine.add({id: 'smooth', name: 'The Smooth One', short: 'Smooth', rarity: 'epic', unlock: {via: ['case']}, desc: 'Glides in backward. Spins. Stops.',
     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13.5c3.5 2.2 14.5 2.2 18 0"/><path d="M6.5 14.8 7.8 6.2c.2-1 1-1.6 2-1.3l2.2.7 2.2-.7c1-.3 1.8.3 2 1.3l1.3 8.6"/><path d="M7.2 11.2c3 1.2 6.6 1.2 9.6 0"/><path d="M8 19.5h8"/></svg>',
     layers: {stage: {room: true}, burst: {paint: 'burst', par: 0.12, focus: [0.5, 0.42]}},
-    len: 4.4, wait: 1,
+    len: 4.4, wait: 1, orbit: -0.07,
     tracks: {
-      act: [[0, 'smoothGlide'], [4.35, 'smoothTip', {blend: 0}]],
-      pos: [[0, {x: 17}], [2.3, {x: 4.6}, 'lin'], [4.3, {x: 4.6}], [4.35, {x: 0}, 'cut']],
+      act: [[0, 'smoothGlide'], [4.31, 'smoothTip', {blend: 0}]],
+      pos: [[0, {x: 17}], [2.3, {x: 4.6}, 'lin'], [4.3, {x: 4.6}], [4.31, {x: 0}, 'cut']],
       cam: [
-        [0, {at: 'feet', off: [0, 0, 5], h: 30, az: 0.16, el: 0.0, fov: 34, cy: 0.6, free: true}],
-        [0.9, {at: 'pelvis', off: [0, 0, 2], h: 50, az: 0.06, el: -0.04, fov: 34, cy: 0.54}, 'io'],
-        [2.2, {at: 'chest', off: [0, 0, 4], h: 74, az: -0.1, el: -0.05, fov: 34, cy: 0.49}, 'io'],
-        [2.8, {at: 'chest', off: [0, 0, 4], h: 72, az: -0.5, el: -0.06, fov: 34, cy: 0.49}, 'io'],
-        [3.02, {at: 'chest', off: [0, 0, 6], h: 76, az: -0.42, el: -0.12, fov: 34, cy: 0.5, cx: 0.52}, 'snap'],
-        [4.35, {at: 'chest', off: [0, 0, 5], h: 84, az: 0.2, el: -0.06, fov: 32, cy: 0.46, cx: 0.57}, 'cut']
+        [0, {at: 'feet', off: [0, 0, 5], h: 34, az: 2.2, el: 0.02, roll: 0.16, fov: 40, cy: 0.45, free: true}],
+        [0.7, {at: 'feet', off: [0, 0, 9], h: 48, az: 1.5, el: 0.0, roll: 0.1, fov: 44, cy: 0.48, free: true}, 'fly'],
+        [1.4, {at: 'chest', off: [0, 0, 2], h: 90, az: 0.85, el: 0.04, roll: -0.1, fov: 44, cy: 0.5}, 'fly'],
+        [2.05, {at: 'chest', off: [0, 0, 6], h: 146, az: 0.1, el: 0.2, roll: -0.22, fov: 46, cy: 0.5}, 'fly'],
+        [2.55, {at: 'chest', off: [0, 0, 5], h: 116, az: -0.75, el: 0.06, roll: -0.1, fov: 44, cy: 0.5}, 'fly'],
+        [2.8, {at: 'chest', off: [0, 0, 4], h: 98, az: -0.85, el: -0.02, roll: 0.02, fov: 42, cy: 0.5}, 'fly'],
+        [3.06, {at: 'chest', off: [0, 0, 6], h: 70, az: -0.42, el: -0.14, roll: 0.1, fov: 36, cy: 0.5, cx: 0.52}, 'fly'],
+        [4.31, {at: 'chest', off: [0, 0, 5], h: 150, az: 1.6, el: 0.1, roll: 0.22, fov: 44, cy: 0.47, cx: 0.52}, 'cut'],
+        [4.61, {at: 'chest', off: [0, 0, 5], h: 94, az: 0.54, el: -0.02, roll: 0.06, fov: 36, cy: 0.46, cx: 0.56}, 'fly'],
+        [5.26, {at: 'chest', off: [0, 0, 5], h: 84, az: 0.2, el: -0.06, roll: 0, fov: 34, cy: 0.46, cx: 0.57}, 'fly']
       ],
       light: [[0, {key: 'gold', glow: 0}], [2.9, {glow: 0.25}, 'io', 0.4]],
       sfx: [[0.285, 'st-smooth'], [0.05, 'slide1'], [0.51, 'slide2'], [0.98, 'slide3'], [1.43, 'slide1', {rate: 0.93}], [1.89, 'slide2', {rate: 1.06}],
         [0.43, 'step1', {v: 0.4}], [0.9, 'step3', {v: 0.4}], [1.37, 'step5', {v: 0.4}], [1.83, 'step2', {v: 0.4}], [2.28, 'step4', {v: 0.5}],   // (each boot dragged back, then the other set down)
-        [2.56, 'spin'], [2.9, 'squeak'], [4.38, 'land-soft', {v: 0.5}], [5.0, 'rustle']],
+        [2.56, 'spin'], [2.9, 'squeak'], [4.34, 'land-soft', {v: 0.5}], [5.0, 'rustle']],
       fx: [[2.9, 'ring', {at: 'root', r1: 44, col: '#ffffff88'}], [2.9, 'dust', {at: 'feet', n: 6}]]
     },
     beats: [
       ['intro', 0, {}],
       ['whoosh', 2.4, {ang: 0.15}],
       ['impact', 3.06, {freeze: 1.25, at: 'chest', splat: 22}],
-      ['finale', 4.4, {}]
+      ['finale', 4.31, {}]
     ]});
 
   // ================================================================ The Overload
@@ -327,18 +353,23 @@
   LFCine.add({id: 'overload', name: 'The Overload', short: 'Overload', rarity: 'epic', unlock: {via: ['case']}, desc: 'It builds. It shakes. It goes off.',
     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.4"/><path d="M12 2v3.6M12 18.4V22M2 12h3.6M18.4 12H22M4.9 4.9l2.6 2.6M16.5 16.5l2.6 2.6M19.1 4.9l-2.6 2.6M7.5 16.5l-2.6 2.6"/></svg>',
     layers: {stage: {room: true}, burst: {paint: 'burst', par: 0.12, focus: [0.5, 0.4]}},
-    len: 4.35, wait: 1,
+    len: 4.35, wait: 1, orbit: 0.07,
     tracks: {
       act: [[0, 'loadUp'], [2.6, 'loadOff', {blend: 0}]],
       cam: [
-        [0, {at: 'handR', off: [2, 0, 2], h: 38, az: 0.42, el: -0.02, fov: 32, cy: 0.5, free: true}],
-        [0.8, {at: 'pelvis', off: [0, 0, 4], h: 46, az: 0.34, el: -0.14, fov: 34, cy: 0.52, free: true}, 'io'],
-        [1.7, {at: 'head', off: [0, 0, -3], h: 48, az: 0.1, el: -0.06, fov: 34, cy: 0.5}, 'io'],
-        [2.55, {at: 'head', off: [0, 0, -2], h: 38, az: 0.0, el: -0.02, fov: 32, cy: 0.5}, 'in'],
-        [2.86, {at: 'chest', off: [0, 0, 4], h: 88, az: -0.16, el: -0.13, fov: 38, cy: 0.52, cx: 0.54}, 'out5'],
-        [4.32, {at: 'chest', off: [0, 0, 5], h: 86, az: 0.2, el: -0.12, fov: 34, cy: 0.46, cx: 0.57}, 'cut']
+        [0, {at: 'chest', off: [0, 0, 6], h: 158, az: 5.2, el: 0.62, roll: -0.3, fov: 48, cy: 0.5}],
+        [0.6, {at: 'chest', off: [0, 0, 5], h: 124, az: 4.1, el: 0.36, roll: -0.22, fov: 46, cy: 0.5}, 'fly'],
+        [1.2, {at: 'chest', off: [0, 0, 3], h: 88, az: 2.85, el: 0.12, roll: -0.12, fov: 44, cy: 0.5}, 'fly'],
+        [1.8, {at: 'chest', off: [0, 0, 4], h: 62, az: 1.5, el: -0.03, roll: 0.04, fov: 42, cy: 0.5}, 'fly'],
+        [2.58, {at: 'head', off: [0, 0, -2], h: 38, az: 0.0, el: -0.04, roll: 0.12, fov: 38, cy: 0.5}, 'fly'],
+        [2.6, {at: 'head', off: [0, 0, -2], h: 38, az: 0.0, el: -0.04, roll: 0.12, fov: 38, cy: 0.5}],
+        [2.84, {at: 'chest', off: [0, 0, 8], h: 168, az: -0.3, el: -0.02, roll: -0.16, fov: 46, cy: 0.52}, 'out5'],
+        [2.98, {at: 'chest', off: [0, 0, 5], h: 92, az: -0.16, el: -0.15, roll: -0.05, fov: 40, cy: 0.52, cx: 0.54}, 'in'],
+        [4.28, {at: 'chest', off: [0, 0, 5], h: 150, az: -1.3, el: 0.3, roll: -0.24, fov: 44, cy: 0.47, cx: 0.52}, 'cut'],
+        [4.58, {at: 'chest', off: [0, 0, 5], h: 96, az: -0.16, el: -0.01, roll: -0.06, fov: 36, cy: 0.46, cx: 0.56}, 'fly'],
+        [5.23, {at: 'chest', off: [0, 0, 5], h: 86, az: 0.2, el: -0.12, roll: 0, fov: 34, cy: 0.46, cx: 0.57}, 'fly']
       ],
-      light: [[0, {key: [0.3, 0.6, 0.3], rim: [0.2, 0.7, 0.25], glow: 0}], [2.5, {key: [0.6, 1.4, 0.4], rim: [0.7, 1.8, 0.5], glow: 0.5}, 'in'], [4.32, {rim: 'card', key: [0.5, 0.9, 0.3], glow: 0.2}, 'cut']],
+      light: [[0, {key: [0.3, 0.6, 0.3], rim: [0.2, 0.7, 0.25], glow: 0}], [2.5, {key: [0.6, 1.4, 0.4], rim: [0.7, 1.8, 0.5], glow: 0.5}, 'in'], [4.28, {rim: 'card', key: [0.5, 0.9, 0.3], glow: 0.2}, 'cut']],
       pulse: [[1.2, {prop: 'rim', col: [0.4, 0.9, 0.2], hz: 7, dur: 1.4}]],
       shake: [[1.5, 2, 0.5], [2.0, 4, 0.6]],
       sfx: [[0.18, 'st-overload'], [2.6, 'charge'], [4.3, 'hover']],   // (it goes off on the music's drop)
@@ -348,7 +379,7 @@
       ['intro', 0, {}],
       ['boom', 2.6, {at: [0, 92, 22], big: 1.1, shake: 10, flash: 0.5, light: [0.6, 1.6, 0.3], fade: 0.3, snd: 'blast'}],
       ['impact', 2.98, {freeze: 1.3, at: 'chest', splat: 30}],
-      ['finale', 4.32, {confetti: 50}]
+      ['finale', 4.28, {confetti: 50}]
     ]});
 
   // ================================================================ The Highlight
@@ -368,17 +399,22 @@
   LFCine.add({id: 'highlight', name: 'The Highlight', short: 'Highlight', rarity: 'rare', unlock: {via: ['case']}, desc: 'Runs. Flips. Dabs.',
     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7"/><path d="M19.8 2.8v4.4h-4.4"/><path d="M10.2 9v6l5-3z"/></svg>',
     layers: {stage: {room: true}, burst: {paint: 'burst', par: 0.12, focus: [0.5, 0.42]}},
-    len: 4.5, wait: 1,
+    len: 4.5, wait: 1, orbit: -0.07,
     tracks: {
       act: [[0, 'flipRun', {speed: 0.02}], [0.3, 'flipRun', {blend: 0}], [0.3 + RUNT, 'flipOver', {blend: 0}]],
       time: [[1.5, 0.28, 0.12], [2.25, 1, 0.12]],
       cam: [
-        [0, {at: [0, 0, 18], h: 58, az: 0.34, el: 0.0, fov: 44, cy: 0.56, free: true}],
-        [1.1, {at: [0, 0, 22], h: 76, az: 0.5, el: -0.06, fov: 42, cy: 0.54}, 'io'],
-        [1.5, {at: [0, 0, 34], h: 92, az: 0.9, el: -0.14, fov: 38, cy: 0.5}, 'io'],
-        [2.3, {at: [0, 0, 32], h: 90, az: 0.42, el: -0.16, fov: 38, cy: 0.5}, 'lin'],
-        [2.95, {at: 'chest', off: [0, 0, 5], h: 88, az: -0.06, el: -0.12, fov: 36, cy: 0.5, cx: 0.48}, 'io'],
-        [4.47, {at: 'chest', off: [0, 0, 5], h: 84, az: 0.2, el: -0.08, fov: 34, cy: 0.46, cx: 0.57}, 'cut']
+        [0, {at: [0, 0, 20], h: 48, az: -0.75, el: 0.0, roll: -0.24, fov: 50, cy: 0.54, free: true}],
+        [0.55, {at: [0, 0, 20], h: 62, az: -0.2, el: -0.03, roll: -0.12, fov: 50, cy: 0.54, free: true}, 'fly'],
+        [1.1, {at: [0, 0, 22], h: 84, az: 0.5, el: -0.05, roll: 0.08, fov: 48, cy: 0.54}, 'fly'],
+        [1.5, {at: 'pelvis', off: [0, 0, 3], h: 120, az: 1.5, el: -0.02, roll: 0.16, fov: 46, cy: 0.5}, 'fly'],
+        [1.95, {at: 'pelvis', off: [0, 0, 3], h: 112, az: 3.1, el: 0.08, roll: 0.06, fov: 46, cy: 0.5}, 'fly'],
+        [2.4, {at: [0, 0, 28], h: 116, az: 4.75, el: 0.12, roll: -0.14, fov: 46, cy: 0.5}, 'fly'],
+        [2.75, {at: 'chest', off: [0, 0, 5], h: 124, az: 5.75, el: 0.0, roll: -0.16, fov: 44, cy: 0.5}, 'fly'],
+        [3.02, {at: 'chest', off: [0, 0, 5], h: 80, az: 6.223, el: -0.14, roll: 0.06, fov: 38, cy: 0.5, cx: 0.48}, 'fly'],
+        [4.32, {at: 'chest', off: [0, 0, 5], h: 150, az: 1.6, el: 0.2, roll: 0.22, fov: 44, cy: 0.47, cx: 0.52}, 'cut'],
+        [4.62, {at: 'chest', off: [0, 0, 5], h: 94, az: 0.54, el: -0.01, roll: 0.06, fov: 36, cy: 0.46, cx: 0.56}, 'fly'],
+        [5.27, {at: 'chest', off: [0, 0, 5], h: 84, az: 0.2, el: -0.08, roll: 0, fov: 34, cy: 0.46, cx: 0.57}, 'fly']
       ],
       light: [[0, {key: 'gold', glow: 0}], [1.5, {glow: 0.3}, 'io', 0.4]],
       shake: [[2.68, 7, 0.4]],
@@ -390,6 +426,6 @@
       ['steps', 0.3, {times: [0.25, 0.45, 0.65, 0.8], run: true}],
       ['whoosh', 2.3, {ang: 0.5}],
       ['impact', 3.02, {freeze: 1.3, at: 'handR'}],
-      ['finale', 4.47, {}]
+      ['finale', 4.32, {}]
     ]});
 })();
