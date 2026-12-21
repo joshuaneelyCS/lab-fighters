@@ -40,7 +40,7 @@ async function open(browser, o = {}) {
 const M = page => page.evaluate(() => { const m = LF.music, ac = LF.ac; return { ac: ac ? ac.state : null, t: ac ? ac.currentTime : 0, buf: m.buf ? { dur: m.buf.duration, ch: m.buf.numberOfChannels } : null,
   on: !!m.bus, bad: m.bad, loading: m.loading, has: !!window.LF_MUSIC, g: m.bus ? m.bus.gain.value : 0, at: m.at, off: m.off, next: m.next, srcs: m.srcs.length, vol: m.vol, fadeIn: m.fadeIn, fadeOut: m.fadeOut, scr: LF.scr }; });
 const until = async (page, fn, ms = 8000) => { try { await page.waitForFunction(fn, null, { timeout: ms }); return true; } catch (err) { return false; } };
-const tapHome = page => page.touchscreen.tap(195, 330);       // on Home, not on a button (the robot opens nothing; 60, 300 is the glass case now)
+const tapHome = page => page.touchscreen.tap(195, 330);       // on Home, not on a button (the robot opens nothing; 60, 300 is the flask now)
 
 const browser = await chromium.launch({ executablePath: EXE, headless: true });
 

@@ -137,7 +137,7 @@ LFUI.add('station', (() => {
   const OUT = 1.15;                                           // the way out
   const HURRY = 3.2, DEAF = 350;                              // after one tap on the way in, how many times faster it goes; after the tap that skips it, how long (ms) the panel takes no more of them: they were meant for the way in
   let cur = null;
-  const others = () => { for (const m of [U.assistant, U.pass, U.ranktube, U.homecase, U.gift]) if (m && m.refresh) m.refresh(); };   // the Lab Assistant, the Bad Pass's hand, the rank flask's arm, the glass case and the present: out of the way while it's open, and back
+  const others = () => { for (const m of [U.assistant, U.pass, U.ranktube, U.crate, U.gift]) if (m && m.refresh) m.refresh(); };   // the Lab Assistant, the Bad Pass's hand, the rank flask's arm, the mystery crate and the present: out of the way while it's open, and back
 
   function slide(on) {                                        // Home's bars and buttons out of the way, and back
     const L = [], put = (sel, kf, ms, d = 0) => { const e = document.querySelector(sel); if (e && !e.hidden) L.push(e.animate(calm() ? [{opacity: 1}, {opacity: 0}] : kf, {duration: ms, delay: d, fill: 'both', easing: 'cubic-bezier(.5,0,.7,.35)'})); };

@@ -112,16 +112,22 @@ window.LF_CONFIG = (() => {
   // [Chemical X, reward]. Rewards: {coins: n}, {case: tier}, {bundle: 'elements' | 'big'}. Each one's last step (reaching the next clearance)
   // is added for you: the promotion itself, with coins.promotion. A milestone, once reached, stays claimable even if you drop below it.
   const milestones = {
-    1: [[50, {coins: 50}], [100, {case: 'small'}], [150, {bundle: 'elements'}], [200, {coins: 100}], [250, {case: 'large'}]],
-    2: [[350, {coins: 60}], [400, {case: 'small'}], [450, {bundle: 'elements'}], [500, {coins: 100}], [550, {case: 'large'}], [600, {bundle: 'big'}], [650, {case: 'large'}]],
-    3: [[775, {coins: 80}], [850, {case: 'small'}], [925, {bundle: 'big'}], [1000, {coins: 120}], [1075, {case: 'large'}], [1150, {case: 'advanced'}]],
-    4: [[1275, {coins: 100}], [1350, {case: 'large'}], [1450, {bundle: 'big'}], [1550, {coins: 150}], [1650, {case: 'large'}], [1750, {case: 'advanced'}]],
-    5: [[1900, {coins: 150}], [2000, {case: 'large'}], [2100, {bundle: 'big'}], [2200, {case: 'advanced'}], [2300, {coins: 250}], [2400, {case: 'advanced'}]],
-    6: [[2600, {coins: 150}], [2725, {case: 'large'}], [2850, {bundle: 'big'}], [2975, {coins: 250}], [3100, {case: 'advanced'}]],
-    7: [[3325, {coins: 200}], [3450, {case: 'large'}], [3600, {bundle: 'big'}], [3750, {coins: 300}], [3900, {case: 'advanced'}]],
-    8: [[4150, {coins: 250}], [4300, {case: 'large'}], [4500, {bundle: 'big'}], [4700, {coins: 350}], [4850, {case: 'advanced'}]],
-    9: [[5150, {coins: 300}], [5300, {case: 'large'}], [5500, {case: 'advanced'}], [5700, {coins: 400}], [5850, {case: 'advanced'}]]
+    1: [[50, {coins: 50}], [100, {case: 'small'}], [150, {bundle: 'elements'}], [200, {coins: 100}]],
+    2: [[350, {coins: 60}], [400, {case: 'small'}], [450, {bundle: 'elements'}], [500, {coins: 100}], [550, {case: 'large'}], [600, {bundle: 'big'}]],
+    3: [[775, {coins: 80}], [850, {case: 'small'}], [925, {bundle: 'big'}], [1000, {coins: 120}], [1075, {case: 'large'}]],
+    4: [[1275, {coins: 100}], [1350, {case: 'large'}], [1450, {bundle: 'big'}], [1550, {coins: 150}], [1650, {case: 'large'}]],
+    5: [[1900, {coins: 150}], [2000, {case: 'large'}], [2100, {bundle: 'big'}], [2200, {case: 'advanced'}], [2300, {coins: 250}]],
+    6: [[2600, {coins: 150}], [2725, {case: 'large'}], [2850, {bundle: 'big'}], [2975, {coins: 250}]],
+    7: [[3325, {coins: 200}], [3450, {case: 'large'}], [3600, {bundle: 'big'}], [3750, {coins: 300}]],
+    8: [[4150, {coins: 250}], [4300, {case: 'large'}], [4500, {bundle: 'big'}], [4700, {coins: 350}]],
+    9: [[5150, {coins: 300}], [5300, {case: 'large'}], [5500, {case: 'advanced'}], [5700, {coins: 400}]]
   };
+  // ---------- the mystery crates: the locked crate on Home, js/ui/crate.js ----------
+  // One for each clearance. Chemical X is its key: reach the next clearance and its lock is full, and what is in it is yours. It never says beforehand what that is.
+  // case: what it holds. was: until 2026-12-21 each clearance's last reward stood on the road, at this much Chemical X: it is what the crate holds now, so nobody
+  // gets more or less than before, and it is still saved under that name (whoever claimed it then has had this crate).
+  const crates = {1: {case: 'large', was: 250}, 2: {case: 'large', was: 650}, 3: {case: 'advanced', was: 1150}, 4: {case: 'advanced', was: 1750}, 5: {case: 'advanced', was: 2400},
+    6: {case: 'advanced', was: 3100}, 7: {case: 'advanced', was: 3900}, 8: {case: 'advanced', was: 4850}, 9: {case: 'advanced', was: 5850}};
 
   // ---------- the shop: atom kits for credits, specimen cases for Platinum Credits only (the owner, 2026-12-17) ----------
   // price: in credits (at level 1: it grows with your level, player.costPerLevel), or with pay: 'bucks' in Platinum Credits. pic: a kit's picture (media/shop/a-*). for: the constructs it is for: it
@@ -259,9 +265,7 @@ window.LF_CONFIG = (() => {
   // what it takes are in labs; its cards and robot colours stand on pedestals in its tank).
   // exhibit: what plays in it, by its name in EXHIBITS (tools/arena3d/cases/index.mjs, which says how to make one). tag: what's sprayed on its
   // back wall (TAGS in tools/arena3d/cases/paint.mjs), tagAt: where, if not in its usual place [across, up].
-  // home: what plays in the case on Home that says your clearance (js/ui/homecase.js): the same for every clearance for now.
   const exhibits = {
-    home: 'catch',
     cases: [
       {id: 'chain', lab: 2, exhibit: 'catch', tag: 'skull'},
       {id: 'ricochet', lab: 3, tag: 'anarchy'},
@@ -394,7 +398,7 @@ window.LF_CONFIG = (() => {
   return {
     premium,
     save: {key: 'labfighters', version: 2, history: 20, settled: 60},
-    labs, home, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, looks, bundles, milestones, shop, deals, keepers, packs, exchange, chemical, pass, daily, exhibits, matchmaking, online, resume,
+    labs, home, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, looks, bundles, milestones, crates, shop, deals, keepers, packs, exchange, chemical, pass, daily, exhibits, matchmaking, online, resume,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random

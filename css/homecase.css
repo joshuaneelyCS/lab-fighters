@@ -1,9 +1,0 @@
-/* The glass case on Home (js/ui/homecase.js, which places all of it): its canvas, your clearance on its nameplate, and the button over it. It stands behind the hub, so FIGHT
-   is in front of it; it lets every touch through but its own button's. */
-#homeCase{position:absolute;z-index:1;pointer-events:none;will-change:transform}
-#homeCase[hidden]{display:none}
-#homeCase canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#homeCase .hc-n{position:absolute;display:grid;place-items:center;font-family:var(--text);font-weight:900;line-height:1;letter-spacing:.01em;text-transform:uppercase;white-space:nowrap;color:#fff;text-shadow:0 1px 0 #000,0 0 8px #7fe9ff66}
-#homeCase button{position:absolute;margin:0;padding:0;border:0;border-radius:10px;background:none;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-#homeCase button:disabled{pointer-events:none}
-#homeCase button:focus-visible{outline:2px solid #8ff3ff;outline-offset:2px}

@@ -1,6 +1,6 @@
 // Milestones: the steps of the research road. Each clearance's own rewards (from the config), and reaching each one (its
 // promotion, paid when the match is settled). A milestone reached once stays claimable, even after your Chemical X drops, and
-// is claimed only once.
+// is claimed only once. The last of each clearance is in its mystery crate, on Home (LF_CONFIG.crates, js/ui/crate.js): that opens as the next clearance does.
 window.LFMilestones = (() => {
   const CF = () => LF_CONFIG;
   let cache = null;
@@ -10,6 +10,7 @@ window.LFMilestones = (() => {
     for (const lab of CF().labs) {
       if (lab.n > 1) out.push({id: 'lab' + lab.n, lab: lab.n, rp: lab.min, kind: 'lab', reward: {lab: lab.n, coins: CF().coins.promotion}});
       for (const [rp, reward] of CF().milestones[lab.n] || []) out.push({id: `l${lab.n}:${rp}`, lab: lab.n, rp, kind: 'step', reward});
+      const crate = CF().crates[lab.n], nx = LFLabs.next(lab); if (crate && nx) out.push({id: `l${lab.n}:${crate.was}`, lab: lab.n, rp: nx.min, kind: 'crate', reward: {case: crate.case}});
     }
     return (cache = out.sort((a, b) => a.rp - b.rp || (a.kind === 'lab' ? -1 : 1)));
   }
@@ -19,7 +20,12 @@ window.LFMilestones = (() => {
     if (pro.claimed[m.id]) return 'claimed';
     return pro.best >= m.rp ? 'ready' : 'locked';
   }
-  const ready = pro => all().filter(m => stateOf(m, pro) === 'ready');
+  const ready = pro => all().filter(m => m.kind !== 'crate' && stateOf(m, pro) === 'ready');      // to claim on the road
+  const crates = pro => all().filter(m => m.kind === 'crate' && stateOf(m, pro) === 'ready');     // unlocked, not opened yet
+  function crate(pro) {                // the one that stands on Home: the first you haven't opened, or your clearance's, locked. {n: its clearance, id: to claim it, ready, last: nothing opens it (the last clearance's)}
+    const m = crates(pro)[0] || all().find(q => q.kind === 'crate' && q.lab === pro.labMax && stateOf(q, pro) === 'locked');
+    return m ? {n: m.lab, id: m.id, ready: stateOf(m, pro) === 'ready', last: false} : {n: pro.labMax, id: null, ready: false, last: !LFLabs.next(LFLabs.byN(pro.labMax))};
+  }
   const next = pro => all().find(m => m.rp > pro.rp && stateOf(m, pro) === 'locked') || null;   // the next reward above you
   function describe(reward) {          // a title and what it holds, for the road and its previews
     const C = CF(), xp = window.LFSave && LFSave.pro ? LFSave.pro.xp : 0, pays = n => LFLevel.credits(n, xp), many = n => LFLevel.cards(n, xp);   // (they all grow with your level)
@@ -36,5 +42,5 @@ window.LFMilestones = (() => {
     }
     return {title: 'Reward', kind: 'coins', lines: []};
   }
-  return {all, byId, stateOf, ready, next, describe};
+  return {all, byId, stateOf, ready, crates, crate, next, describe};
 })();

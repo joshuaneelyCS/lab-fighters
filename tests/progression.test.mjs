@@ -271,7 +271,7 @@ async function resultsHome(page) {
   const { page, context, errors } = await open();
   await graduate(page);
   await page.evaluate(() => { const p = LFProgress.pro; p.rp = 260; p.best = 260; LFProgress.save(); LF.goHome(); });
-  await page.waitForTimeout(200);
+  await page.waitForTimeout(200); await page.waitForFunction(() => LFUI.crate.state().shown, null, { timeout: 15000 });
   await page.waitForFunction(() => LFUI.gift.state().shown && !LFUI.gift.state().moving && LFUI.ranktube.state().shown);
   const gift = await page.evaluate(() => ({ present: document.querySelector('#homeGift .hg-n').textContent, flask: +document.querySelector('.rt-n').textContent, ready: LFMilestones.ready(LFProgress.pro).length, daily: LFProgress.dailyReady() }));
   check('the flask counts the rewards you have reached, the present today\'s gift', gift.daily && gift.present === '1' && gift.flask === gift.ready && gift.ready >= 3, JSON.stringify(gift));
@@ -280,7 +280,7 @@ async function resultsHome(page) {
   await page.waitForTimeout(900);
   await shot(page, 'p10-chemical-x');
   const states = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.xb-rw')].map(b => [b.dataset.m, b.matches('button') ? 'ready' : ['claimed', 'next', 'door', 'locked'].find(c => b.classList.contains(c))])));
-  check('reached rewards claimable, later ones locked', states['l1:50'] === 'ready' && states['l1:250'] === 'ready' && states['l2:350'] === 'locked' && Object.values(states).filter(x => x === 'ready').length === gift.ready, JSON.stringify(states).slice(0, 200));
+  check('reached rewards claimable, later ones locked', states['l1:50'] === 'ready' && states['l1:200'] === 'ready' && !('l1:250' in states) && states['l2:350'] === 'locked' && Object.values(states).filter(x => x === 'ready').length === gift.ready, JSON.stringify(states).slice(0, 200));
   const words = await page.evaluate(() => [...document.querySelectorAll('.xb-rw')].map(e => e.innerText).join(' '));
   check('each reward is just its item: no descriptions', !/credits for|elements,|Specimen|chance|blueprint|to go|Claimed|rank/i.test(words), words.replace(/\s+/g, ' ').slice(0, 160));
   // claim 50 coins: one tap, no sheet
@@ -301,17 +301,19 @@ async function resultsHome(page) {
   await page.evaluate(() => LF.kit.skip());
   await page.waitForFunction(() => !document.getElementById('kitGo').hidden, null, { timeout: 6000 }).catch(() => {});
   await page.click('#kitGo'); await page.waitForTimeout(500);
-  // a case: claiming it opens it straight away
+  // a crate: Chemical X is its key. At the next clearance it opens, and it is a case (js/ui/crate.js)
+  await page.click('.xb-back'); await page.waitForFunction(() => !LFUI.exhibits.on && LFUI.crate.state().shown); check('the mystery crate is locked until the next clearance', !(await page.evaluate(() => LFUI.crate.state())).ready);
+  await page.evaluate(() => { const p = LFProgress.pro; p.rp = p.best = 300; p.labMax = 2; LFProgress.save(); LF.goHome(); }); await page.waitForFunction(() => { const s = LFUI.crate.state(); return s.ready && s.n === 1 && s.collect; }, null, { timeout: 8000 });
   const owned = () => page.evaluate(() => Object.values(LF.ob.cards).reduce((a, b) => a + b, 0) + Object.values(LF.ob.own).filter(Boolean).length);   // (a new construct's first card is the construct itself)
   const s0 = await owned();
   const c0 = (await pro(page)).coins, m0 = await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0));
-  await page.click('button.xb-rw[data-m="l1:250"]');
-  await page.waitForFunction(() => LF.kit.K.on, null, { timeout: 4000 });
+  await page.click('#homeCrate button', { position: { x: 40, y: 30 } });
+  await page.waitForFunction(() => LF.kit.K.on, null, { timeout: 6000 });
   q = await pro(page);
   const s1 = await owned();
   const m1 = await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0));
   const K = await page.evaluate(() => { const K = LF_CONFIG.cases.large; return { coins: K.coins.map(LFProgress.pays), atoms: K.elements, cards: [K.cards.Standard.n[0], Object.values(K.cards).reduce((a, c) => a + c.n[1], 0)] }; }), is = (n, [a, b]) => n >= a && n <= b;
-  check('claiming a Large Specimen Case opens it: its credits (at your level), cards and atoms, saved before the reveal plays', q.claimed['l1:250'] && q.cases.length === 0 && is(q.coins - c0, K.coins) && is(m1 - m0, K.atoms) && is(s1 - s0, K.cards), `+${q.coins - c0} credits, +${s1 - s0} cards, +${m1 - m0} atoms`);
+  check('COLLECT: the first crate is a Large Specimen Case, and it opens: its credits (at your level), cards and atoms, saved before the reveal plays', q.claimed['l1:250'] && q.cases.length === 0 && is(q.coins - c0, K.coins) && is(m1 - m0, K.atoms) && is(s1 - s0, K.cards), `+${q.coins - c0} credits, +${s1 - s0} cards, +${m1 - m0} atoms`);
   await page.evaluate(() => { LF.kit.K.hold = true; LF.kit.step(3.4); });
   await shot(page, 'p11-case-open');
   const cl = await page.evaluate(() => { const c = document.querySelector('#kitLoot .loot.coin'); return c && { spin: !!c.querySelector('.crspin'), q: c.querySelector('.q').textContent }; });

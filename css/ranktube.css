@@ -21,6 +21,8 @@
 #rankTube .rt-b .rwic{width:calc(var(--s)*.74);height:calc(var(--s)*.5)}
 #rankTube .rt-b .rwic img{position:absolute;inset:0;filter:none!important}
 #rankTube .rt-b .rwic.cr svg{height:100%}
+#rankTube .rt-b .rwic.crate{width:calc(var(--s)*1);height:calc(var(--s)*1)}
+#rankTube .rt-b .rwic.crate img{width:100%;height:100%;object-fit:contain}
 #rankTube .rt-b.case .rwic{width:calc(var(--s)*.96);height:calc(var(--s)*.9)}
 #rankTube .rt-b .rwic.atoms{width:calc(var(--s)*.5);gap:0 1px}
 #rankTube .rt-b .rwic.atoms .atile{width:47%}

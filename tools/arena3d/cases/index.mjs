@@ -10,7 +10,7 @@
 // A NEW EXHIBIT: write a file like catch.mjs (a function given K, returning {group, loop, at(t), drop()}: everything in it placed from t,
 // the seconds into its loop, 0 to loop) and name it in EXHIBITS below. Give the function .pedestals (given how much room there is under the
 // roof: [{x, z, r, h}]) if it wants its own. Case units: 100 across the case, its floor at K.floor, its roof at K.roof, its right wall's inside at
-// K.wall; a case may be low (these) or tall (the one on Home, home.mjs), so size it by its room. Then put its name on a case in
+// K.wall; size it by its room. Then put its name on a case in
 // LF_CONFIG.exhibits (js/config.js), run `node tools/arena3d/build.mjs` and raise the ?v= on arena3d.js in index.html.
 import { WebGLRenderer, WebGLRenderTarget, HalfFloatType, LinearFilter, NeutralToneMapping, BasicShadowMap, ShaderChunk, SRGBColorSpace, PMREMGenerator, Scene, Mesh, BoxGeometry, SphereGeometry, MeshBasicMaterial, BackSide, Color,
   ShaderMaterial, PlaneGeometry, OrthographicCamera, CustomBlending, AddEquation, OneFactor, OneMinusSrcAlphaFactor, Vector2 } from 'three';
@@ -24,7 +24,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 export const EXHIBITS = { catch: makeCatch, mystery: makeMystery };
 const EMPTY = [[], [0], [-20, 20], [-30, 0, 30]].map((a, n) => a.map(x => ({ x, z: -24, r: [0, 17, 14.5, 12.5][n], h: 4.6 })));   // the pedestals of a case with no exhibit: one, two or three
-export const pedestals = (make, high, n = 1) => make ? typeof make.pedestals === 'function' ? make.pedestals(high) : make.pedestals || EMPTY[1] : EMPTY[n] || EMPTY[1];
+const pedestals = (make, high, n = 1) => make ? typeof make.pedestals === 'function' ? make.pedestals(high) : make.pedestals || EMPTY[1] : EMPTY[n] || EMPTY[1];
 
 // Soft shadows, compared here in the shader: WebKit can take the graphics card's own comparing (three's usual soft shadows) to say that
 // everything is in shadow, and the rubber went dull on an iPhone. Nine soft-edged looks at the map, in three's plain shadows' place (the
@@ -34,7 +34,7 @@ if (!PLAIN.test(ShaderChunk.shadowmap_pars_fragment)) throw new Error('three has
 ShaderChunk.shadowmap_pars_fragment = ShaderChunk.shadowmap_pars_fragment.replace(PLAIN, `vec2 lfP = shadowCoord.xy * shadowMapSize - 0.5, lfB = floor( lfP ), lfF = lfP - lfB; vec4 lfX = vec4( 1.0 - lfF.x, 1.0, 1.0, lfF.x ), lfY = vec4( 1.0 - lfF.y, 1.0, 1.0, lfF.y ); shadow = 0.0;
 				for ( int j = 0; j < 4; j ++ ) for ( int i = 0; i < 4; i ++ ) shadow += lfX[ i ] * lfY[ j ] * step( shadowCoord.z, texture2D( shadowMap, ( lfB + vec2( float( i ), float( j ) ) - 0.5 ) / shadowMapSize ).r ) / 9.0;`);
 
-export function surroundings(R) {             // what the steel, glass and rubber reflect: a dark lab, a big soft lamp up in front, the cyan tube, a strip of magenta
+function surroundings(R) {             // what the steel, glass and rubber reflect: a dark lab, a big soft lamp up in front, the cyan tube, a strip of magenta
   const s = new Scene(), box = (c, k, x, y, z, w, h, d) => { const m = new Mesh(new BoxGeometry(w, h, d), new MeshBasicMaterial({ color: new Color(c).multiplyScalar(k) })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
   s.add(new Mesh(new SphereGeometry(40, 16, 12), new MeshBasicMaterial({ color: new Color(0x1b2729), side: BackSide })));
   box(0xfff6ee, 26, -14, 17, 19, 9, 5.5, 0.2); box(0xe8f2ff, 5, 19, 9, 18, 3, 13, 0.2); box(0x7ffcf0, 8, 0, 21, -4, 20, 1.8, 0.2); box(0xdfeaf0, 1.7, 0, 24, 8, 34, 16, 0.2); box(0xff2aa6, 4.5, 21, -7, 4, 1.6, 12, 0.2); box(0xff2aa6, 2.4, -20, -9, 2, 1.4, 9, 0.2); box(0x9aa4ac, 1.5, 0, 2, 27, 36, 12, 0.2); box(0x18282c, 1, 0, -20, 0, 30, 0.4, 30);
