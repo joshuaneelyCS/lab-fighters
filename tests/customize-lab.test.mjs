@@ -81,19 +81,19 @@ const SETS = Object.keys(K.CATALOG.settings);
   check('with the test unlock (for now) every item can be tried, except what comes with a robot suit', CO.items().every(i => CO.owned(i.id) === !i.unlock.skin) && CO.source('setting:lava') === 'dev');
 }
 {
-  // the Quantum Graffiti suit's own arena (the Bad Pass): five items that are yours with the suit, and no other way
-  const FIVE = ['floor:quantum-graffiti', 'markings:spray-tape', 'railing:pipe-rail', 'lights:spray', 'setting:yard'];
+  // the Quantum Graffiti suit's own arena (the Bad Pass): six items that are yours with the suit, and no other way
+  const SIX = ['floor:quantum-graffiti', 'markings:spray-tape', 'railing:pipe-rail', 'lights:spray', 'setting:quantum-tide', 'setting:yard'];
   let skins = []; const own = { v: 1, own: {} }; CO.bind({ get: () => own, save: () => {}, skins: () => skins });
-  check('exactly those five come with the suit, and the suit is a real one', JSON.stringify(CO.items().filter(i => i.unlock.skin).map(i => i.id).sort()) === JSON.stringify([...FIVE].sort()) && CO.items().filter(i => i.unlock.skin).every(i => i.unlock.skin === 'graffiti'));
-  check('without the suit they are locked, test unlock or not', FIVE.every(i => !CO.owned(i) && CO.source(i) === null) && ML.session(K.home()).equip(FIVE[0]).why === 'Locked');
+  check('exactly those six come with the suit, and the suit is a real one', JSON.stringify(CO.items().filter(i => i.unlock.skin).map(i => i.id).sort()) === JSON.stringify([...SIX].sort()) && CO.items().filter(i => i.unlock.skin).every(i => i.unlock.skin === 'graffiti'));
+  check('without the suit they are locked, test unlock or not', SIX.every(i => !CO.owned(i) && CO.source(i) === null) && ML.session(K.home()).equip(SIX[0]).why === 'Locked');
   const g = K.validate(K.preset('graffiti')).config;
   const bare = ML.session(g).out();
-  check('...and never reach the lab you fight in', bare.floor !== 'quantum-graffiti' && bare.markings !== 'spray-tape' && bare.railing.style !== 'pipe-rail' && bare.lights !== 'spray' && bare.deck !== 'yard-concrete', bare);
-  skins = ['dev']; check('the game\'s maker can look at them', FIVE.every(i => CO.owned(i)));
-  skins = ['graffiti']; check('with the suit all five are yours', FIVE.every(i => CO.owned(i) && CO.source(i) === 'skin'));
+  check('...and never reach the lab you fight in', bare.floor !== 'quantum-graffiti' && bare.markings !== 'spray-tape' && bare.railing.style !== 'pipe-rail' && bare.lights !== 'spray' && bare.deck !== 'quantum-void', bare);
+  skins = ['dev']; check('the game\'s maker can look at them', SIX.every(i => CO.owned(i)));
+  skins = ['graffiti']; check('with the suit all six are yours', SIX.every(i => CO.owned(i) && CO.source(i) === 'skin'));
   const was = K.home(), E = ML.session(was), on = c => [c.floor, c.markings, c.railing.style, c.lights, c.deck].join();
-  E.equip(FIVE[0]);
-  check('its floor puts the whole arena on in one tap', on(E.out()) === 'quantum-graffiti,spray-tape,pipe-rail,spray,yard-concrete', on(E.out()));
+  E.equip(SIX[0]);
+  check('its floor puts the whole arena on in one tap', on(E.out()) === 'quantum-graffiti,spray-tape,pipe-rail,spray,quantum-void', on(E.out()));
   E.undo(); check('...and one undo takes it all off again', on(E.out()) === on(ML.session(was).out()), on(E.out()));
   const v = K.validate(g); check('the arena is a theme too, and the other player is sent all of it', v.ok && on(K.validate(K.wire(v.config)).config) === on(g), K.validate(K.wire(v.config)).errors);
 }
@@ -144,7 +144,7 @@ const SETS = Object.keys(K.CATALOG.settings);
   // a lab saved when the lights darkened the room and drew the middle line
   const v1 = o => K.validate(Object.assign({ format: 'lf-arena', v: 1, name: 'Old', theme: 'lab' }, o));
   const o1 = v1({ lights: 'disco', markings: 'none', lighting: { preset: 'lab-day' } }), o2 = v1({ lights: 'yellow', markings: 'none', lighting: { preset: 'lab-day' } }), o3 = v1({ lights: 'disco', markings: 'neon-lines', lighting: { preset: 'lab-day', k: 1.1 } });
-  check('an older lab with the blue and pink lights comes back as it looked: night, the line of light across its middle', o1.ok && o1.config.v === 2 && o1.config.lighting.preset === 'night-shift' && o1.config.markings === 'disco-lines' && o3.config.markings === 'neon-lines' && o3.config.lighting.preset === 'night-shift' && o3.config.lighting.k === 1.1, o1.config);
+  check('an older lab with the blue and pink lights comes back as it looked: night, the line of light across its middle', o1.ok && o1.config.v === K.VERSION && o1.config.lighting.preset === 'night-shift' && o1.config.markings === 'disco-lines' && o3.config.markings === 'neon-lines' && o3.config.lighting.preset === 'night-shift' && o3.config.lighting.k === 1.1, o1.config);
   check('...one with yellow lights stays in the day, and gets lines', o2.ok && o2.config.lighting.preset === 'lab-day' && o2.config.markings === 'lab-hazard', o2.config);
   check('...and saved again it stays as it is (by day with those lights, if you like)', K.validate(Object.assign({}, o1.config, { lighting: { preset: 'lab-day' } })).config.lighting.preset === 'lab-day');
   check('moods that are gone become day or night, with nothing said', [['daylight', 'lab-day'], ['chandelier', 'lab-day'], ['crystal', 'night-shift'], ['ember', 'night-shift'], ['toxic-alert', 'night-shift']].every(([a, b]) => { const v = v1({ lights: 'yellow', lighting: { preset: a } }); return v.ok && !v.warnings.length && v.config.lighting.preset === b; }));

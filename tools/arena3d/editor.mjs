@@ -20,6 +20,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { makeRoom, applyLighting, EYE } from './room.mjs';
 import { LIT, lit, RIG, aimCamera } from './look.mjs';
 import { load as loadAsset } from './assets.mjs';
+import { tideSettings } from './quantum-graffiti-void.mjs';
 import { readGLB, stats as glbStats, problems as glbProblems, fitted, imageSize } from '../arena-kit/glb.mjs';
 
 const K = window.LFArenaKit, CAM = window.LFCamera;
@@ -40,6 +41,7 @@ const localAll = () => idb().then(db => new Promise((res) => { const out = {}, r
 const localPut = a => tx('readwrite', s => s.put(a, a.id)).catch(() => null);
 const localDel = id => tx('readwrite', s => s.delete(id)).catch(() => null);
 
+const TIDE = tideSettings(() => room);   // Quantum Tide's settings on this device (tideUI)
 const S = {
   cfg: null, v: null, spec: null, H: 0, Href: 0, mode: 'orbit', guides: true, grid: true, snapSlots: true, snapGrid: true, quality: K.quality(),
   pack: (window.LFArenaAssets && window.LFArenaAssets.assets) || {}, local: {}, sel: null, busy: null, again: false, imp: null, stats: null
@@ -60,7 +62,7 @@ function build3d() {
   sun.shadow.camera.near = 100; sun.shadow.camera.far = 3000; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6; sun.shadow.radius = 2.5;
   scene.add(sun, sun.target);
   LIT.mask.value = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); LIT.mask.value.needsUpdate = true;
-  room = makeRoom({ lit, env: () => scene.environment, fit: h => K.layoutFit(h), around: K.AROUND, cam: h => K.camFor(h), world: () => Object.assign({ animated: K.BUDGET.animated }, K.WORLD) });
+  room = makeRoom({ lit, env: () => scene.environment, fit: h => K.layoutFit(h), around: K.AROUND, cam: h => K.camFor(h), world: () => Object.assign({ animated: K.BUDGET.animated }, K.WORLD), tide: () => TIDE.own });
   scene.add(room.group);
   orbitCam = new PerspectiveCamera(38, 1, 5, 8000);
   battleCam = new PerspectiveCamera(30, 1, 5, 8000); battleCam.matrixAutoUpdate = false; battleCam.matrixWorldAutoUpdate = false;
@@ -440,9 +442,19 @@ function lists() {
 }
 function field(label, input) { return el('label', { className: 'f' }, el('span', { textContent: label }), input); }
 function num(v, step, f) { return el('input', { type: 'number', value: v, step, on: { change: e => f(+e.target.value) } }); }
+// the ocean under an arena that floats (a deck with a tide): a slider for each of its settings. They stay on this device; Copy gives them as
+// text, for that deck's tide in js/arena-kit.js
+function tideUI() {
+  if (!S.spec || !S.spec.deck.tide) return [];
+  const v = TIDE.values, P = TIDE.PARAMS;
+  return [el('h3', { textContent: 'Quantum Tide' }),
+    ...Object.keys(P).filter(k => k !== 'palette').map(k => { const out = el('b', { textContent: ' ' + v[k] }), f = field(P[k].name, el('input', { type: 'range', min: P[k].v[1], max: P[k].v[2], step: P[k].v[3], value: v[k], on: { input: e => { out.textContent = ' ' + TIDE.set({ [k]: +e.target.value })[k]; } } })); f.firstChild.append(out); return f; }),
+    el('div', { className: 'btns' }, ...v.palette.map((c, i) => el('input', { type: 'color', value: c, on: { input: e => { const p = TIDE.values.palette.slice(); p[i] = e.target.value; TIDE.set({ palette: p }); } } }))),
+    el('div', { className: 'btns' }, el('button', { textContent: 'Reset', on: { click: () => { TIDE.reset(); inspector(); } } }), el('button', { textContent: 'Copy', on: { click: () => navigator.clipboard.writeText(JSON.stringify(TIDE.own)) } }))];
+}
 function inspector() {
   const box = $('insp'), it = itemOf(S.sel);
-  if (!it) { box.replaceChildren(el('div', { className: 'hint', textContent: 'Click a prop, decal or banner in the view (or in a list) to select it.' })); return; }
+  if (!it) { box.replaceChildren(el('div', { className: 'hint', textContent: 'Click a prop, decal or banner in the view (or in a list) to select it.' }), ...tideUI()); return; }
   const kind = S.sel.kind, A = assets(), H = S.H, kids = [el('h3', { textContent: kind + ': ' + (it.asset || it.decal || it.banner) })];
   const slots = Object.entries(K.SLOTS).filter(([, s]) => !!s.banner === (kind === 'banner')).map(([id]) => [id, id]);
   if (kind !== 'decal') {
@@ -579,7 +591,7 @@ let last = performance.now(), t0 = last;
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (S.mode === 'orbit') orbit.update();
-  room.update((now - t0) / 1000, dt, R.domElement.height / 2);
+  room.update((now - t0) / 1000, dt, R.domElement.height / 2, cam(), S.mode === 'battle');
   if (selBox.visible && gizmo.object) { const b = new Box3().setFromObject(gizmo.object); if (!b.isEmpty()) { b.getCenter(selBox.position); b.getSize(selBox.scale).addScalar(2); } }
   EYE.value.setFromMatrixPosition(cam().matrixWorld);   // (the floor's shine)
   R.render(scene, cam());
