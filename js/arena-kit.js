@@ -29,7 +29,7 @@
 //   LFArenaKit.layoutFit(H)              which part of such a picture a board H long shows
 (function () {
   const G = typeof globalThis !== 'undefined' ? globalThis : window;
-  const FORMAT = 'lf-arena', VERSION = 2,   // (2, 2026-12-18: the lights, the mood and the setting each on their own: upgrade, below)
+  const FORMAT = 'lf-arena', VERSION = 3,   // (2, 2026-12-18: the lights, the mood and the setting each on their own; 3, 2026-12-21: the Quantum Graffiti arena over its ocean: upgrade, below)
     ASSET_FORMAT = 'lf-arena-asset';
   const W = 400, H_MIN = W / 0.75, H_MAX = W / 0.4;
 
@@ -57,9 +57,9 @@
   };
   // rendering quality (a device setting, never part of an arena): what the room may cost
   const QUALITY = {
-    low: {shadows: false, glows: false, anim: false, tex: 512, maxProps: 6, pools: false, normals: false},
-    medium: {shadows: true, glows: true, anim: true, tex: 1024, maxProps: 10, pools: true, normals: true},
-    high: {shadows: true, glows: true, anim: true, tex: 1024, maxProps: BUDGET.props, pools: true, normals: true}
+    low: {shadows: false, glows: false, anim: false, tex: 512, maxProps: 6, pools: false, normals: false, tide: 24000},   // (tide: the most particles an ocean of paint may draw)
+    medium: {shadows: true, glows: true, anim: true, tex: 1024, maxProps: 10, pools: true, normals: true, tide: 60000},
+    high: {shadows: true, glows: true, anim: true, tex: 1024, maxProps: BUDGET.props, pools: true, normals: true, tide: 90000}
   };
 
   // ---------------------------------------------------------------- the catalogue
@@ -76,7 +76,7 @@
     'concrete-pad': {name: 'Concrete', theme: 'rooftop', rough: 0.8, metal: 0.02, gloss: 0.9,
       tex: {gen: 'concrete', rep: 100, base: '#d3d0c9', tint: '#c9c6bf', joint: '#aeaba4', seam: '#98958e', grain: 0.07}},
     // set: the parts that go on with it in My Lab (js/core/mylab.js): this floor is a whole arena, and each part can be changed after
-    'quantum-graffiti': {name: 'Quantum Graffiti', theme: 'graffiti', rough: 0.8, metal: 0.02, gloss: 0.4, set: {setting: 'yard', markings: 'spray-tape', railing: 'pipe-rail', lights: 'spray'},
+    'quantum-graffiti': {name: 'Quantum Graffiti', theme: 'graffiti', rough: 0.8, metal: 0.02, gloss: 0.4, set: {setting: 'quantum-tide', markings: 'spray-tape', railing: 'pipe-rail', lights: 'spray'},
       tex: {gen: 'concrete', rep: 100, base: '#362f3f', tint: '#322b3b', joint: '#2a2432', seam: '#251f2c', grain: 0.07}}
   };
   // A painted floor is one picture of the whole playfield (its far end at the top), not a pattern that repeats: the entry has a
@@ -128,6 +128,11 @@
     'roof-concrete': {name: 'Rooftop', theme: 'rooftop', rough: 0.88, metal: 0.02, tex: {gen: 'concrete', rep: 160, base: '#a9a69f', tint: '#9e9b94', joint: '#85827b', seam: '#76736d', grain: 0.08}},
     'yard-concrete': {name: 'Yard Concrete', theme: 'graffiti', bare: true,   // (bare: the lab's props don't stand here)
       rough: 0.86, metal: 0.02, tex: {gen: 'concrete', rep: 200, base: '#5d5e6a', tint: '#555661', joint: '#3c3d47', seam: '#2c2d35', grain: 0.08}},
+    // no ground at all: a black void with an ocean of spray paint in it, Quantum Tide, and the arena floating over it (room.mjs: buildVoid; the
+    // ocean: tools/arena3d/quantum-graffiti-void.mjs, QuantumGraffitiVoid). tide: what it sets of its PARAMS, for any deck that has one (left out: as
+    // it comes)
+    'quantum-void': {name: 'Quantum Void', theme: 'graffiti', bare: true, rough: 0.8, metal: 0.02, tex: {gen: 'panels', rep: 160, base: '#000000', tint: '#000000', joint: '#000000', seam: '#000000', grain: 0},
+      tide: {}},
     'cave-rock': {name: 'Cave Floor', theme: 'cave', rough: 0.92, metal: 0.02, tex: {gen: 'rock', rep: 160, base: '#5b4f46', tint: '#6f6155', joint: '#231c18', seam: '#231c18', grain: 0.08}},
     'parquet': {name: 'Parquet', theme: 'mansion', rough: 0.42, metal: 0.02, env: 0.5, tex: {gen: 'parquet', rep: 120, base: '#80522d', tint: '#9c6638', joint: '#3f2513', seam: '#3f2513', grain: 0.04}},
     // glow: its picture's bright parts shine by themselves (col, k: how strongly; they breathe slowly)
@@ -268,7 +273,8 @@
     underground: {name: 'Underground Lab', deck: 'lab-deck', walls: 'lab-panels', platform: 'lab-steel', sky: ['#cfd6de', '#0b0f1a'], window: true},
     'night-lab': {name: 'Disco', deck: 'dark-deck', walls: 'dark-panels', platform: 'night-chrome', sky: ['#2c2246', '#0a0714']},
     'toxic-lab': {name: 'Toxic Lab', deck: 'toxic-deck', walls: 'toxic-panels', platform: 'toxic-dais', sky: ['#33452f', '#0a120a']},
-    yard: {name: 'Paint Yard', deck: 'yard-concrete', walls: 'dark-panels', platform: 'night-chrome', sky: ['#cfd6de', '#0b0f1a'], room: 0.62},   // (the Quantum Graffiti arena's: plain concrete, nothing on it)
+    yard: {name: 'Paint Yard', deck: 'yard-concrete', walls: 'dark-panels', platform: 'night-chrome', sky: ['#cfd6de', '#0b0f1a'], room: 0.62},   // (the Quantum Graffiti arena's until 2026-12-21: plain concrete, nothing on it)
+    'quantum-tide': {name: 'Quantum Tide', deck: 'quantum-void', walls: 'none', platform: 'night-chrome', sky: ['#030206', '#000000'], room: 0.62, thumb: 'media/arena/quantum-tide.webp?v=1'},   // (the Quantum Graffiti arena's: it floats over an ocean of spray paint)
     rooftop: {name: 'Rooftop', deck: 'roof-concrete', walls: 'parapet', platform: 'concrete-dais', sky: ['#8fcfff', '#0b1330']},
     cave: {name: 'Crystal Cave', deck: 'cave-rock', walls: 'cave-wall', platform: 'stone-dais', sky: ['#1b2530', '#070b12']},
     mansion: {name: 'Mansion', deck: 'parquet', walls: 'mansion-wall', platform: 'brass-dais', sky: ['#3a281c', '#120b07']},
@@ -320,9 +326,9 @@
       props: [{asset: 'chem-drum', slot: 'corner-fl'}, {asset: 'chem-drum', slot: 'corner-fr'}, {asset: 'bottle-rack', slot: 'bench-c'}, {asset: 'gas-cylinders', slot: 'side-l1'}, {asset: 'beacon-pole', slot: 'side-r2'}],
       decals: [{decal: 'radiation', on: 'floor', at: [42, 52], from: 'far', size: 58, rot: 0}, {decal: 'splat-green', on: 'floor', at: [360, -58], from: 'near', size: 72, rot: 60}],
       banners: [{banner: 'neon-toxic', slot: 'wall-c'}, {banner: 'high-voltage', slot: 'rail-fc'}]},
-    // the Bad Pass's arena, won with the Quantum Graffiti suit (js/core/cosmetics.js: WITH). Round it there is plain concrete and nothing else (the owner, 2026-12-18)
-    graffiti: {name: 'Quantum Graffiti', floor: 'quantum-graffiti', markings: 'spray-tape', deck: 'yard-concrete', curb: 'black-steel', railing: {style: 'pipe-rail'}, lights: 'spray',
-      walls: 'dark-panels', lighting: {preset: 'lab-day'}, platform: 'night-chrome', top: {dj: 'black', speakers: 'black'}, audio: {music: null, ambience: 'night-vent'}, props: [], decals: [], banners: []}
+    // the Bad Pass's arena, won with the Quantum Graffiti suit (js/core/cosmetics.js: WITH). It floats over Quantum Tide, an ocean of spray paint in a black void (the owner, 2026-12-21)
+    graffiti: {name: 'Quantum Graffiti', floor: 'quantum-graffiti', markings: 'spray-tape', deck: 'quantum-void', curb: 'black-steel', railing: {style: 'pipe-rail'}, lights: 'spray',
+      walls: 'none', lighting: {preset: 'lab-day'}, platform: 'night-chrome', top: {dj: 'black', speakers: 'black'}, audio: {music: null, ambience: 'night-vent'}, props: [], decals: [], banners: []}
   };
 
   const CATALOG = {floors: FLOORS, decks: DECKS, curbs: CURBS, railings: RAILINGS, lights: LIGHTS, walls: WALLS, lighting: LIGHTING, markings: MARKINGS, decals: DECALS, banners: BANNERS, ambience: AMBIENCE,
@@ -380,9 +386,11 @@
 
   // A lab saved before 2026-12-18 (v 1) looks as it did: the blue and pink lights used to darken the room, whatever its mood, and ran a line of
   // light across a floor without lines. Both are parts of their own now. (An arena on the wire has no v: it is taken as it is.)
+  // One saved before 2026-12-21 (v 2) with the Quantum Graffiti floor in its concrete yard, as they came together then, is over the ocean that replaced it
   function upgrade(cfg) {
     const c = Object.assign({}, cfg);
-    if (c.lights === 'disco') {
+    if (c.floor === 'quantum-graffiti' && c.deck === 'yard-concrete') { c.deck = SETTINGS['quantum-tide'].deck; c.walls = SETTINGS['quantum-tide'].walls; }
+    if (c.v < 2 && c.lights === 'disco') {
       c.lighting = Object.assign({}, typeof c.lighting === 'object' ? c.lighting : null, {preset: 'night-shift'});
       if (c.markings === 'none') c.markings = 'disco-lines';
     }
@@ -398,7 +406,7 @@
     const out = {format: FORMAT, v: VERSION};
     if (!cfg || typeof cfg !== 'object') return {ok: false, errors: ['an arena config must be an object'], warnings, config: null};
     if (cfg.format && cfg.format !== FORMAT) errors.push(`format: "${cfg.format}" is not "${FORMAT}"`);
-    if (cfg.v === 1) cfg = upgrade(cfg);
+    if (cfg.v < VERSION) cfg = upgrade(cfg);
     if (cfg.v && cfg.v > VERSION) warnings.push(`v: made by a newer version (${cfg.v}); parts this one doesn't know are dropped`);
     out.id = slug(cfg.id || cfg.name || 'arena') || 'arena';
     out.name = String(cfg.name || 'Untitled arena').slice(0, 40);

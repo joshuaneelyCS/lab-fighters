@@ -8,7 +8,8 @@
 //   railing   the walls round it: glass panels or bars, on posts, with corner posts; or spray-painted pipes in lit clamps (buildPipes)
 //   lights    the light tubes along the walls' foot (every kind of wall has them), the corner lamps and the lamps overhead, and all of it
 //             shining in the playfield's floor (FLOORLIT), by how glossy that is
-//   deck      the floor outside the playfield
+//   deck      the floor outside the playfield; or none: a deck with a tide is a black void with an ocean of spray paint in it (QuantumGraffitiVoid),
+//             and the arena floats over it (buildVoid)
 //   walls     the back wall beyond the far end and the lab bench in front of it (the far zone's props sit on it)
 //   props     imported models (assets.mjs), on slots or anywhere outside the playfield
 //   decals    pictures on the playfield, the deck or the wall; banners: signs on the wall or the far railing's glass
@@ -29,6 +30,7 @@ import { load as loadAsset, instance as assetInstance, imageTexture, loadImage, 
 import { POP } from './look.mjs';
 import { sprayTape, sprayLine, sprayPipe } from './spray.mjs';
 import { painted } from './lost.mjs';
+import { QuantumGraffitiVoid } from './quantum-graffiti-void.mjs';
 
 const D2R = Math.PI / 180;
 const ADDB = { blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor };   // light added onto what is under it
@@ -533,7 +535,7 @@ export function makeRoom(o = {}) {
   function clear() {
     for (const g of [bake, live]) while (g.children.length) g.remove(g.children[0]);
     for (const x of own.splice(0)) if (x.isMaterial) worn.push(x); else if (x.dispose) x.dispose();
-    made = []; ticks = []; glow = pool = layoutTex = groundTex = aroundTex = null; U.uLfPool.value = none;
+    made = []; ticks = []; hull = lid = null; stands = []; glow = pool = layoutTex = groundTex = aroundTex = null; U.uLfPool.value = none;
   }
 
   // ------------------------------------------------ the playfield's floor, its markings, its decals (the bake group)
@@ -735,7 +737,7 @@ export function makeRoom(o = {}) {
 
   // ------------------------------------------------ the deck, the back wall, the bench
   function buildDeck() {
-    const d = spec.deck;
+    const d = spec.deck; if (d.tide) return;
     if (d.pic && groundPic) {               // a picture: one seamless square laid over and over
       const t = groundTex = keep(new CanvasTexture(groundPic));
       t.colorSpace = SRGBColorSpace; t.wrapS = t.wrapT = RepeatWrapping; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 8;
@@ -749,6 +751,36 @@ export function makeRoom(o = {}) {
       const m = new Mesh(keep(floorQuad(x0, x1, y0, y1, 0, uv)), mat); m.receiveShadow = true; m.name = 'deck'; live.add(m);
     }
     if (glow) mat.userData.breathes = true;   // (rebuild marks what it is drawn with as moving, once merged)
+  }
+  // no ground: the arena floats. It has an underside, so that it is a slab seen from the side (My Lab turns it round), and what stands past the
+  // far end (the DJ, his speakers) floats on a slab of its own under it, wherever the game stands it (stand). All of it is drawn live, never in
+  // the room's still picture: the playfield's own floor isn't in that, so it couldn't hide what is under it
+  let hull = null, stands = [], lid = null;
+  function buildVoid() {
+    const K = WORLD().curb, N = spec.lights, c = spec.curb.col, dark = std({ col: mix(c, '#000000', 0.5), rough: 0.6, metal: 0.5 }), top = std({ col: mix(c, '#000000', 0.2), rough: 0.55, metal: 0.55 }), glow = N.tubes.slice(0, 2).map(q => lamp(mix(q, '#ffffff', 0.3), 1.1));
+    const put = (g, geo, mat, x, y, z) => { const m = new Mesh(keep(geo), mat); m.position.set(x, z, y); m.castShadow = false; m.receiveShadow = mat === top; g.add(m); return m; };
+    const slabs = (name, g = new Group()) => { g.name = name; g.userData.moves = true; live.add(g); return g; };
+    hull = slabs('void:hull');
+    const x = W / 2, y = (H - K.far + K.near) / 2, w = W + 2 * K.side, l = H + K.far + K.near;
+    put(hull, new BoxGeometry(w - 3, 15, l - 3), dark, x, y, -8.6); put(hull, new BoxGeometry(w - 2, 1.4, l - 2), glow[0], x, y, -16.8); put(hull, new BoxGeometry(w - 22, 12, l - 22), dark, x, y, -23.5);
+    // in a battle: a lid as big as the arena, just under its floor, that nobody sees. It only keeps the sea from showing through the hairline
+    // between the playfield and its walls' foot, which are drawn apart
+    lid = new Mesh(keep(new PlaneGeometry(w - 1, l - 1).rotateX(-Math.PI / 2)), keep(new MeshBasicMaterial({ colorWrite: false }))); lid.position.set(x, -1.2, y); lid.renderOrder = -3; lid.castShadow = lid.receiveShadow = false; lid.name = 'void:lid'; lid.userData.moves = true; live.add(lid);
+    stands = [0, 1, 2].map(i => {          // eight-sided: a plate, a line of light, what holds it up; as wide as 1 (stand sizes it)
+      const g = slabs('void:stand'), e = (r, h) => new CylinderGeometry(r, r, h, 8).rotateY(Math.PI / 8);
+      put(g, e(1, 3), top, 0, 0, -1.7); put(g, e(0.985, 1.3), glow[i ? 0 : 1] || glow[0], 0, 0, -3.9); put(g, e(0.86, 7), dark, 0, 0, -8); g.visible = false; return g;
+    });
+  }
+  // what stands past the far end, put on its slabs. list: [x, y, half its width, half its depth, how it is turned]
+  function stand(list) { stands.forEach((g, i) => { const p = list[i]; g.visible = !!p; if (p) { g.position.set(p[0], 0, p[1]); g.scale.set(p[2] * 1.08, 1, p[3] * 1.08); g.rotation.y = -(p[4] || 0); } }); }
+  const retide = () => tide && tide.reset(Object.assign({}, spec.deck.tide, o.tide && o.tide()));   // its settings: the arena's own, and over them a developer's (o.tide)
+  let tide = null;                        // the void's ocean: kept from room to room (its particles are random numbers, the same for every size), let go with the last void
+  function buildTide() {
+    if (!spec.deck.tide) { if (tide) tide.dispose(); tide = null; return; }
+    const most = Q.tide || 60000, K = WORLD().curb; if (tide && tide.most !== most) { tide.dispose(); tide = null; }
+    if (!tide) tide = new QuantumGraffitiVoid({ most });
+    tide.calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion:reduce)').matches ? 0.35 : 1; retide();
+    tide.arena([-K.side, -K.far, W + K.side, H + K.near], (c => c && c.eye)(o.cam && o.cam(H))); live.add(tide.group);
   }
   // one big picture laid on the ground round the arena, once: over the concrete, under everything that stands on it. What is past the far
   // end and past yours keeps its size, and only what is beside the board stretches with it; its rim fades into the ground
@@ -889,6 +921,7 @@ export function makeRoom(o = {}) {
       const u = { uL: { value: m.tex }, uR: { value: new Vector4(X0, Y0, m.size[0], m.size[1]) } };
       U.uLfPool.value = m.tex; U.uLfPoolR.value.copy(u.uR.value);   // (on the playfield: in its floor, and so in the floor's picture)
       const mat = keep(new ShaderMaterial(Object.assign({ uniforms: u, vertexShader: POOL_V, fragmentShader: POOL_F, transparent: true, depthWrite: false }, ADDB)));
+      if (spec.deck.tide) return;             // (no ground round it for the light to fall on)
       // round it: live, a frame with the playfield left out
       pool = new Mesh(keep(rects([[X0, 0, Y0, Y1], [W, X1, Y0, Y1], [0, W, Y0, 0], [0, W, H, Y1]], 0.2)), mat);
       pool.frustumCulled = false; pool.renderOrder = 4; pool.name = 'pools'; live.add(pool);
@@ -905,7 +938,7 @@ export function makeRoom(o = {}) {
     merge(live, { keep, drop: x => x.geometry.dispose() });
     // a glowing deck keeps breathing in a battle too: drawn live (one draw, its sides merged), not in the room's still picture
     for (const x of live.children) if (x.material && x.material.userData && x.material.userData.breathes) x.userData.moves = true;
-    buildAround(); buildShade(); buildDecals(); buildBanners(); placeProps(); buildLight();
+    buildAround(); buildShade(); if (spec.deck.tide) buildVoid(); buildTide(); buildDecals(); buildBanners(); placeProps(); buildLight();
     counts = count();
   }
   function count() {                      // what drawing it costs: draws and triangles, live and in the floor's picture
@@ -935,8 +968,10 @@ export function makeRoom(o = {}) {
     },
     resize(h) { if (spec && Math.abs(h - H) > 0.01) { H = h; rebuild(); } return counts; },
     rebuild() { if (spec) rebuild(); return counts; },
-    update(t, dt, half) {                 // each frame: what moves; half: half the canvas's height in pixels (the glows' size)
+    update(t, dt, half, eye, still) {     // each frame: what moves; half: half the canvas's height in pixels (the glows' size); eye: the camera, still: a battle's, that stands still
       for (const f of ticks) f(t, dt);
+      if (tide) { if (eye) tide.look(eye, still); tide.update(dt, half, eye); }
+      if (hull) { hull.visible = !still; lid.visible = !!still; }   // (a battle looks straight down on it: nothing of it to see)
       if (glow && half) glow.material.uniforms.uHalf.value = half;
     },
     stats() { return counts; },
@@ -945,8 +980,10 @@ export function makeRoom(o = {}) {
     get around() { return aroundTex ? [aroundPic.naturalWidth, aroundPic.naturalHeight] : null; },   // and the big picture's on it
     rest() { for (const t of [layoutTex, groundTex, aroundTex]) if (t) t.dispose(); },   // in a battle the floor is drawn once: its picture needn't stay on the GPU (it goes up again if it's drawn again)
     lamps: () => lamps.slice(),
+    stand(list) { if (stands.length) stand(list); }, get floats() { return stands.length > 0; },   // the slabs under what stands past the far end, in a void
+    retide, get tide() { return tide; },         // the void's ocean (QuantumGraffitiVoid), if this arena floats over one
     drawn() { if (worn.length) for (const x of worn.splice(0)) x.dispose(); },
-    dispose() { clear(); this.drawn(); templates.clear(); },
+    dispose() { clear(); if (tide) tide.dispose(); tide = null; this.drawn(); templates.clear(); },
     at
   };
 }

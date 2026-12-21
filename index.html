@@ -680,7 +680,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/steel.css?v=11">
 <link rel="stylesheet" href="css/shop.css?v=18">
 <link rel="stylesheet" href="css/level.css?v=6">
-<link rel="stylesheet" href="css/playtest.css?v=3">
+<link rel="stylesheet" href="css/playtest.css?v=4">
 <link rel="stylesheet" href="css/social.css?v=9">
 <link rel="stylesheet" href="css/send.css?v=2">
 <link rel="stylesheet" href="css/sandbox.css?v=5">
@@ -1616,7 +1616,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/level.js?v=8"></script>
 <script src="js/core/rarity.js?v=1"></script>
 <script src="js/core/rating.js?v=4"></script>
-<script src="js/core/cosmetics.js?v=8"></script>
+<script src="js/core/cosmetics.js?v=9"></script>
 <script src="js/core/looks.js?v=2"></script>
 <script src="js/core/pass.js?v=7"></script>
 <script src="js/core/daily.js?v=3"></script>
@@ -1682,13 +1682,14 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/profile.js?v=20"></script>
 <script src="js/ui/account.js?v=4"></script>
 <script src="js/ui/guide.js?v=4"></script>
-<script src="js/ui/dev.js?v=15"></script>
+<script src="js/ui/dev.js?v=16"></script>
+<script src="js/ui/tide.js?v=1"></script>
 <script src="js/music.js?v=1" async onload="window.dispatchEvent(new Event('lf-music'))"></script>
 <script src="js/camera.js?v=1"></script>
-<script src="js/arena-kit.js?v=12"></script>
+<script src="js/arena-kit.js?v=13"></script>
 <script src="js/arena-floors.js?v=dc28d421fc"></script>
 <script src="js/core/mylab.js?v=6"></script>
-<script src="js/ui/customize.js?v=8"></script>
+<script src="js/ui/customize.js?v=9"></script>
 <script src="js/ui/station-rig.js?v=2"></script>
 <script src="js/ui/station-gl.js?v=6"></script>
 <script src="js/ui/looks.js?v=4"></script>
@@ -10903,7 +10904,7 @@ const A3 = {want: false, on: false, cv: null, fl: null, err: null, lit: null};  
 // one of their own has the club, which is still the painted picture.
 // The playfield's floor is drawn once by the 3D arena into a picture (LFArenaKit's floor material, markings and decals, lit by
 // the arena's light) and laid under the models in 2D like the painted floor was; the rest of the room stands in the 3D scene.
-const MOD = {want: LFArenaKit.enabled(), built: false, cfg: null, spec: null, err: null, floor: null, floorKey: '', busy: null, again: false, at: null, away: null, hold: false};   // at: 'home' | 'away' (what is built); away: {k, cfg}, their arena while you're in it
+const MOD = {want: LFArenaKit.enabled(), built: false, cfg: null, spec: null, err: null, floor: null, floorKey: '', busy: null, again: false, at: null, away: null, hold: false, trial: null};   // at: 'home' | 'away' (what is built); away: {k, cfg}, their arena while you're in it
 const loadJs = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(s); });
 const modOn = () => MOD.built && ar3() && !!window.LFArena3D && LFArena3D.room.on;   // the board is in the modular arena now
 function modShow() {               // the built room shown in the lab, put away anywhere else (its light with it)
@@ -10911,7 +10912,7 @@ function modShow() {               // the built room shown in the lab, put away 
   const want = ARENA === ROOMS.lab;
   if (LFArena3D.room.on !== want) { LFArena3D.room.show(want); A3.lit = null; MOD.floorKey = ''; }
 }
-const modCfg = () => MOD.away ? LFArenaKit.forMatch({role: 'guest', theirs: MOD.away.cfg}) : MOD.want ? LFArenaKit.home() : null;   // the arena this phone should be in now
+const modCfg = () => MOD.away ? LFArenaKit.forMatch({role: 'guest', theirs: MOD.away.cfg}) : MOD.trial || (MOD.want ? LFArenaKit.home() : null);   // the arena this phone should be in now (trial: one a developer is only looking at, js/ui/tide.js)
 const modHere = () => MOD.built && ar3() && !!window.LFArena3D && !!LFArena3D.room;
 const homeHere = () => modHere() && MOD.want && LFArenaKit.chosen() && MOD.at === 'home';   // the lab you made your own is built here
 const duelHere = () => net.home ? homeHere() : modHere() && MOD.at === 'away' && !!MOD.away && MOD.away.k === net.arIn;   // this duel's arena (yours at home, else theirs) is built here
@@ -10960,7 +10961,7 @@ function modFloor() {              // the playfield's floor as the modular arena
 const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'graze', 'climb', 'feed', 'chew', 'gnaw', 'held', 'fly']);   // the crawler states it is seen in (a model in each)
 let engine = null;
 function engine3d() {              // the 3D engine and its models (window.LFArena3D, LFArenaModels): fetched once, for whoever asks first (the arena, the progression cases); asked again if it couldn't be
-  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=60'), loadJs('js/arena-models.js?v=13')]).catch(e => { engine = null; throw e; }));
+  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=61'), loadJs('js/arena-models.js?v=13')]).catch(e => { engine = null; throw e; }));
 }
 const MODELS3 = {spear: ['star'], wall: ['ridge'], crawler: ['egg', 'crawler'], hand: ['hand', 'arm', 'socket', 'cap'], ball: ['bomb'], laser: ['cannon'], mirror: ['mirror'], bear: ['bear'], battery: ['battery'], frog: ['frog', 'tongue'], well: ['well'],
   fungus: ['fungus'], tree: ['tree'], puffs: ['puff', 'pufftop', 'puffs']};   // each construct's 3D models: those you own are got ready first (the rest of them right after)
@@ -15587,7 +15588,8 @@ const HOST = {
     get on() { return MOD.want; }, get info() { return {built: MOD.built, on: modOn(), err: MOD.err, cfg: MOD.cfg}; },
     set(on) { LFArenaKit.setEnabled(on); if (!on) return modOff(); MOD.want = true; return A3.on ? modStart() : arena3d(); },
     use(cfg) { LFArenaKit.setHome(cfg); LFArenaKit.setEnabled(true); MOD.want = true; return A3.on ? modStart() : arena3d(); },
-    quality(q) { LFArenaKit.setQuality(q); return MOD.built ? modSet(MOD.cfg, MOD.at) : null; }
+    quality(q) { LFArenaKit.setQuality(q); return MOD.built ? modSet(MOD.cfg, MOD.at) : null; },
+    show(cfg) { MOD.trial = cfg || null; return A3.on ? modStart() : arena3d(); }   // an arena only to look at, nothing saved (none: back in your own)
   },
   pt: {                            // the camera playtest (js/ui/playtest.js): its arena, its camera and its drills
     hooks: PT, on: ptOn, off: () => goHome(), cam: ptCam, get camMode() { return camMode; }, get view() { return cam; },

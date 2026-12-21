@@ -263,7 +263,7 @@ async function shaken(page, E, room) {
   check('...props that move keep casting their shadows live, the rest of the room once', mv.moving === 2 && mv.sh.live > 0 && mv.sh.baked > 0, mv);
   // the ground round the arena as pictures: the yard's concrete, laid over and over, and one big picture on top, lined up with the arena
   const gr = await E(async () => {
-    const D = LFArenaKit.CATALOG.decks['yard-concrete'], A = LFArenaKit.AROUND, cfg = LFArenaKit.preset('graffiti'), seen = (x, y) => { const q = LF.cam.project(x, y), f = document.getElementById('cv0'), k = f.width / f.clientWidth; return [...LF.pixels(Math.round(q.x * k) - 1, Math.round(q.y * k) - 1, 3, 3)].slice(0, 3); };
+    const D = LFArenaKit.CATALOG.decks['yard-concrete'], A = LFArenaKit.AROUND, cfg = Object.assign(LFArenaKit.preset('graffiti'), { deck: 'yard-concrete', walls: 'dark-panels' }), seen = (x, y) => { const q = LF.cam.project(x, y), f = document.getElementById('cv0'), k = f.width / f.clientWidth; return [...LF.pixels(Math.round(q.x * k) - 1, Math.round(q.y * k) - 1, 3, 3)].slice(0, 3); };
     const own = D.around; await LF.arenaSet(cfg); LF.step(0.1); const mine = LFArena3D.room.info().around;   // the yard's own picture round the arena, then without it
     delete D.around; await LF.arenaSet(Object.assign({}, cfg, { name: 'bare' })); LF.step(0.1); const a = LFArena3D.room.info(), plain = seen(200, -40);
     const c = document.createElement('canvas'); c.width = A.w / 2; c.height = A.h / 2; const g = c.getContext('2d'), u = c.width / (400 + 2 * A.side);   // see-through, but for a green box in the middle past the far end and a blue one past yours

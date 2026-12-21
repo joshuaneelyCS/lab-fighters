@@ -67,6 +67,7 @@ import { makeGround, stone, stoneShadow, stoneShape, stoneTop, freshEat, setEat 
 import { TREE, treeInfo, loadTree } from './tree.mjs';
 import { LIT, SUNLIT, WORLD_VERT, lit, litAll, aimCamera, RIG } from './look.mjs';
 import { makeRoom, applyLighting, EYE } from './room.mjs';
+import { tideSettings } from './quantum-graffiti-void.mjs';
 import { makeShowroom } from './showroom.mjs';
 import { casesStage, backdrop } from './cases/index.mjs';
 import { homeCaseStage } from './cases/home.mjs';
@@ -132,7 +133,7 @@ function build() {
   FX = makeFx(R, scene, eye, LIT.lamp, TIME);   // the light effects: beams, lightning, liquids, a battery's charge, the particles
   MYC = makeMycelium(R, scene, TIME);           // a Foxfire Fungus's mycelium over the floor
   clubBuild();
-  ROOM = makeRoom({ lit: m => shadeRoom(lit(m)), env: () => scene.environment, fit: h => LFArenaKit.layoutFit(h), around: LFArenaKit.AROUND, cam: h => LFArenaKit.camFor(h), world: () => Object.assign({ animated: window.LFArenaKit ? LFArenaKit.BUDGET.animated : 8 }, window.LFArenaKit && LFArenaKit.WORLD) });
+  ROOM = makeRoom({ lit: m => shadeRoom(lit(m)), env: () => scene.environment, fit: h => LFArenaKit.layoutFit(h), around: LFArenaKit.AROUND, cam: h => LFArenaKit.camFor(h), world: () => Object.assign({ animated: window.LFArenaKit ? LFArenaKit.BUDGET.animated : 8 }, window.LFArenaKit && LFArenaKit.WORLD), tide: () => TIDE.own });
   ROOM.group.visible = false; ROOM.bake.visible = false;   // (the playfield's floor is drawn into the floor's picture, never live: roomBake)
   scene.add(ROOM.group);
 }
@@ -2017,7 +2018,8 @@ function draw(f) {
   const fl = roomOn && f.light ? { x: 0, y: 0, w: f.light.board[0], h: f.light.board[1] } : f.floor;   // in the modular arena the room's own floor is round the playfield: its shadows fall on it
   floor.scale.set(fl.w, fl.h, 1); floor.position.set(fl.x + fl.w / 2, 0, fl.y + fl.h / 2);
   shade.scale.set(fl.w, fl.h, 1); shade.position.set(fl.x + fl.w / 2, 0.05, fl.y + fl.h / 2);
-  if (roomOn) { const t = lastDraw / 1000, dt = roomT ? Math.min(0.1, t - roomT) : 0; roomT = t; ROOM.update(t, dt, h / 2); roomShadows(); }
+  if (roomOn) { const t = lastDraw / 1000, dt = roomT ? Math.min(0.1, t - roomT) : 0; roomT = t; ROOM.update(t, dt, h / 2, eye, f.still); roomShadows(); }
+  if (roomOn && ROOM.floats) ROOM.stand(f.things.filter(t => t.m === 'djdesk' || t.m === 'speaker').map(t => t.m === 'djdesk' ? [t.x + 3, t.y - 6 * t.s, 25 * t.s, 21 * t.s, t.yaw - Math.PI] : [t.x, t.y, 15 * t.s, 13 * t.s, t.yaw - Math.PI]));   // (the DJ stands behind his desk)
   if (roomOn) { snapFrame(f.still, w, h); if (!f.still || !SNAP.ok) ROOM.drawn(); } else snapUse(false);
   if (SNAP.on) { const b = f.floor; shade.scale.set(b.w, b.h, 1); shade.position.set(b.x + b.w / 2, 0.05, b.y + b.h / 2); }   // (the models' shadows round the playfield's edges: the room's own surfaces no longer catch them)
   const stamp = (live.stamp = (live.stamp || 0) + 1);
@@ -2146,7 +2148,8 @@ function info() {
 // the progression screen's glass cases (cases/index.mjs): a canvas and a renderer of their own, the same rubber and the same models as here
 const RUBBER = () => rubber(new MeshStandardMaterial({ vertexColors: true, roughness: 0.34 })), CASES = casesStage({ b64, rubber: RUBBER });
 
-window.LFArena3D = { cases: CASES, homeCase: homeCaseStage({ b64, rubber: RUBBER }), kit: kitStage({ b64 }),   // (homeCase: the one that stands on Home, cases/home.mjs; kit: a case opening, kit.mjs)
+const TIDE = tideSettings(() => ROOM);   // Quantum Tide's settings on this device (js/ui/tide.js, the developer's panel)
+window.LFArena3D = { cases: CASES, homeCase: homeCaseStage({ b64, rubber: RUBBER }), tide: TIDE, kit: kitStage({ b64 }),   // (homeCase: the one that stands on Home, cases/home.mjs; kit: a case opening, kit.mjs)
   labPicture: backdrop, start, add, get warming() { return warming; }, roomReady, draw, nap, restore, get lostN() { return lostN; }, get whole() { return back; }, get lost() { return !!R && R.getContext().isContextLost(); }, project, info, size, tip, has, lightMask, parts, legs, seen, ground: (x, y) => GROUND.at(x, y), bits, portrait, treeInfo, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, wear, fx: true, lab: LAB,
   room: { set: roomSet, show: roomShow, clear: roomClear, bake: roomBake, info: roomInfo, get on() { return roomOn; }, get built() { return !!(ROOM && ROOM.spec); }, get dbg() { return { ROOM, scene, hemi, sun, R, LIT }; } }, get ready() { return ready; }, get error() { return err; },
   get sunK() { return LIT.k.value; }, set sunK(k) { LIT.k.value = k; },   // how much the sunny patches brighten what's in them (0: not at all; the tests turn it off)
