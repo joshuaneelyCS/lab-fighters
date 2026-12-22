@@ -50,6 +50,7 @@ check('its marks are in the footage, and it stops when the scene is done', marks
 check('their wall went down where the scene put it', tr && tr.events.some(e => e.type === 'wall' && e.own === 'b'), tr && tr.events.map(e => e.type));
 const big = tr ? execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', path.join(dir, 'stage/frames/000010.jpg')]).toString().trim() : '';
 check('filmed sharp for close-ups (1728x3072)', big === '1728,3072', big);
+check('the game\'s own limits on sharpness were all lifted for it (close-ups stay crisp: film.mjs still knows them)', tr && Array.isArray(tr.soft) && !tr.soft.length, tr && tr.soft);
 check('in your own 3D arena (the classic lab), with only the owner\'s recordings (no tones made in code)', tr && tr.probe && tr.probe.arena === 'lab' && tr.probe.osc === 0 && tr.probe.rec > 0, tr && tr.probe);
 
 // 2. the words

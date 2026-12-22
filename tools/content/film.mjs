@@ -58,17 +58,21 @@ const context = await browser.newContext({viewport: VIEW, deviceScaleFactor: DSF
 await context.route(u => !/^(file:|data:|blob:)/.test(u.href) && !/fonts\.(googleapis|gstatic)\.com/.test(u.hostname), r => r.abort());
 const SHARP = {};                  // the game's files as the film's page gets them: [what, instead] in each
 const patch = (k, a, b) => (SHARP[k] = SHARP[k] || []).push([a, b]);
-if (DSF > 2.5) {                   // sharper than a phone: the caps on the drawing's pixels raised to the film's
-  patch('index.html', 'dpr = Math.min(window.devicePixelRatio || 1, 2.5);', `dpr = Math.min(window.devicePixelRatio || 1, ${DSF});`);
-  patch('js/arena3d.js', 'e.dpr=Math.min(2,Math.max(1,j.dpr||window.devicePixelRatio||1))', `e.dpr=Math.min(${DSF},Math.max(1,j.dpr||window.devicePixelRatio||1))`);
-  patch('js/avatar.js', 'dpr = Math.min(devicePixelRatio || 1, 2);', `dpr = Math.min(devicePixelRatio || 1, ${DSF});`);
+if (DSF > 2.5) {                   // sharper than a phone: the caps on the drawing's pixels raised to the film's (patterns, so a renamed variable doesn't lose them)
+  patch('index.html', /const sharp = \(most, px[^)]*\) => [^\n;]+;/, 'const sharp = () => window.devicePixelRatio || 1;   /* (filmed sharp: every canvas at the film\'s pixels) */');   // the board, the 3D layer's size, full-screen scenes
+  patch('js/arena3d.js', /(\w\.dpr=Math\.min\()2(,Math\.max\(1,)/, `$1${DSF}$2`);   // the 3D arena's own cap
+  patch('js/avatar.js', /(dpr = Math\.min\(devicePixelRatio \|\| 1, )2(, Math\.sqrt\()[\d.e]+/, `$1${DSF}$2 1e12`);   // the robots' (and their pixel budget)
 }
+const soft = [];                   // patterns the game no longer has: drawn at its usual sharpness (track.json soft; the factory's test fails on it)
 if (Object.keys(SHARP).length) {
   const which = u => u.protocol === 'file:' && Object.keys(SHARP).find(k => decodeURIComponent(u.pathname).endsWith(path.join(GAME.dir, k)));
   await context.route(u => !!which(u), async r => {
     const k = which(new URL(r.request().url()));
     let body = fs.readFileSync(path.join(GAME.dir, k), 'utf8');
-    for (const [a, b] of SHARP[k]) { if (!body.includes(a)) console.log(`(film: ${k} no longer has "${a.slice(0, 40).replace(/\n/g, ' ')}…": left as the game has it)`); body = body.replace(a, b); }
+    for (const [a, b] of SHARP[k]) {
+      if (typeof a === 'string' ? body.includes(a) : a.test(body)) { body = body.replace(a, b); continue; }
+      soft.push(k); console.log(`(film: ${k} no longer has ${String(a).slice(0, 50)}…: drawn at its usual sharpness, so close-ups will be soft)`);
+    }
     await r.fulfill({body, contentType: k.endsWith('.html') ? 'text/html' : 'text/javascript'});
   });
 }
@@ -304,6 +308,7 @@ fs.writeFileSync(path.join(OUT, 'game.wav'), Buffer.concat([wav, pcm]));
 let peak = 0; for (let i = 0; i < pcm.length; i += 2) peak = Math.max(peak, Math.abs(pcm.readInt16LE(i)));
 say(`Sound: ${(pcm.length / 4 / 48000).toFixed(1)} s, peak ${(20 * Math.log10(peak / 32767 || 1e-9)).toFixed(1)} dB`);
 track.errors = errors;
+track.soft = [...new Set(soft)];
 track.probe = await page.evaluate(() => window.__filmProbe ? window.__filmProbe() : undefined);   // (a scene's {"js"} can leave a report for the track)
 fs.writeFileSync(path.join(OUT, 'track.json'), JSON.stringify(track));
 fs.writeFileSync(path.join(OUT, 'game.json'), JSON.stringify({id: GAME.id, from: GAME.from, commit: GAME.commit}) + '\n');   // (last: footage is only ever marked once it is whole)
