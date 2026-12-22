@@ -478,12 +478,13 @@ window.LF_CONFIG = (() => {
     songsAway: [
       {id: 'raw-contour', name: 'Raw Contour', col: '#ff4a5e', show: {look: 'waves', col2: '#ff9a3c'}}
     ],
-    // the arena's light show (js/show.js, tools/arena3d/show.mjs): the song in light on the floor and up the walls, coming from the end of whoever
-    // is on Aux. Every song has one by itself; its line above may choose show: {look: 'checks' (tiles), 'ice', 'venom' (veins) or 'waves', col2: its
-    // second colour}. floor: how bright the floor's part is, of the walls' (1); drawing: how much of it is left while you draw or aim;
+    // the arena's light show (js/show.js, tools/arena3d/show.mjs): the song in light round the arena, never on the field: up the walls, out along
+    // the sides and behind the far end, coming from the end of whoever
+    // is on Aux. Every song has one by itself; its line above may choose show: {look: 'checks' (blocks), 'ice' (shards), 'venom' (drips) or 'waves', col2: its
+    // second colour}. around: how bright the ground's part is, of the walls' (1); drawing: how much of it is left while you draw or aim;
     // sandbox: how much of it the Sandbox's quiet music has; rise, fall: seconds it takes to come up and to go out; hits: whether the Aux
     // player's hits send a wave of it; momentum: how much brighter a run of them makes it, at most; hold: seconds that takes to die down.
-    show: {on: true, floor: 0.72, drawing: 0.45, sandbox: 0.6, rise: 1.2, fall: 1.6, hits: true, momentum: 0.35, hold: 7},
+    show: {on: true, around: 0.8, drawing: 0.45, sandbox: 0.6, rise: 1.2, fall: 1.6, hits: true, momentum: 0.35, hold: 7},
     // what you can say in a match against someone else (js/ui/talk.js): the speech bubble at the bottom left. say: in the order shown.
     // id: what travels to the other phone, so never change one in use. back: what a bot may answer. gap: seconds before you can speak
     // again; stay: seconds a bubble stays. bot: how often one wishes you luck (hello), hi seconds in; how often it answers (back), after wait

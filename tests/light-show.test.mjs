@@ -22,7 +22,7 @@ for (const id of Object.keys(S)) {
   check(`${id}: the kick is brightest on the beat`, on > off * 1.25, { on: +on.toFixed(1), off: +off.toFixed(1) });
   const before = at(id, d - 1, 1), hit = at(id, d, 0.1), after = at(id, d + 2);
   check(`${id}: before its drop the light builds near its owner's end, at the drop it sweeps the arena, then it holds it`, before.reach < 0.75 && before.build > 0 && hit.dropped < 0.2 && hit.reach === 1 && after.reach >= 0.7 && after.lift > before.lift, { before: before.reach, lift: [before.lift, after.lift] });
-  let ok = true; for (let t = -3; t < S[id].dur + 3; t += 0.37) { const o = F.at(id, S[id], t); for (const v of [o.kick, o.snare, o.hat, o.lift, o.reach, o.build, ...o.bands, ...[1, 3, 5].map(i => o.waves[i])]) if (!(v >= 0 && v <= 1.001)) ok = false; }
+  let ok = true; for (let t = -3; t < S[id].dur + 3; t += 0.37) { const o = F.at(id, S[id], t); for (const v of [o.kick, o.snare, o.hat, o.lift, o.reach, o.build, ...o.bands]) if (!(v >= 0 && v <= 1.001)) ok = false; }
   check(`${id}: every light stays between none and full, from before the song to after it`, ok);
 }
 const dn = id => [...W.LF_SHOWS[id].m].reduce((a, c, i) => c === '!' ? [...a, i + 1] : a, []);
@@ -45,7 +45,7 @@ await page.waitForFunction(() => LF.arena3d().on || LF.arena3d().err, null, { ti
 const until = async (f, ms = 40000) => { try { await page.waitForFunction(f, null, { timeout: ms }); return true; } catch (e) { return false; } };
 const lit = () => E(() => LF.arena3d().info.show);
 check('the show comes up with the song', await until(() => LF.aux.bus && LF.show.k > 0.9 && LF.arena3d().info.show));
-let s = await lit(); check('drawn in two draws, with the song\'s own pattern', s && s.look === 'checks' && s.draws === 2, s);
+let s = await lit(); check('drawn in two draws, in the song\'s own shape', s && s.look === 'checks' && s.draws === 2, s);
 check('from the far end when it is their song, from yours when it is yours', await E(async () => { const f = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); await f(); const a = LF.show.o.from; LF.G.aux.who = 'p'; await f(); const b = LF.show.o.from; LF.G.aux.who = 'b'; return a === 0 && b === 1; }));
 await until(() => LF.G.gate <= 0 && LF.G.phase === 'play');
 const h = await E(async () => { const f = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); LFShow.fresh(); LF.prog.hurt('b', 10); await f(); const mine = LF.show.o.hit[1]; LF.prog.hurt('p', 10); await f(); return { mine, theirs: LF.show.o.hit[1], m: LFShow.wave.v }; });

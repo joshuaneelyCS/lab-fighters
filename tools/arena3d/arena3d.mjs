@@ -1923,10 +1923,10 @@ function roomInfo() {
     light: roomOn ? { sun: +sun.intensity.toFixed(2), hemi: +hemi.intensity.toFixed(2), exposure: R.toneMappingExposure, sunK: LIT.k.value } : null };
 }
 
-const SB_ = { W: 400, H: 800, curb: null, rail: 30, style: 'glass' };
+const SB_ = { W: 400, H: 800, curb: null, rail: 30, style: 'glass', day: false };
 function showBoard(f) {                // the board and the walls the show lights up: a modular room's own
   const K = window.LFArenaKit; if (!f.show || !roomOn || !f.light || !K) return null;
-  const r = ROOM.spec.railing; SB_.W = f.light.board[0]; SB_.H = f.light.board[1]; SB_.curb = K.WORLD.curb; SB_.rail = r.h; SB_.style = r.style;
+  const r = ROOM.spec.railing; SB_.W = f.light.board[0]; SB_.H = f.light.board[1]; SB_.curb = K.WORLD.curb; SB_.rail = r.h; SB_.style = r.style; SB_.day = ROOM.spec.lighting.id === 'lab-day' && !ROOM.spec.deck.tide;
   return SB_;
 }
 function draw(f) {

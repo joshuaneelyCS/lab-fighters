@@ -9,8 +9,8 @@
 // through all of it, and the place is theirs for as long as the song is full. In a breakdown it draws back, and the next drop takes the
 // arena again. And when they land a hit, a wave of it rolls out from their end, and for a while their light burns stronger (LFShow.hit).
 //
-// A new song needs nothing here: tools/song_embed.py has it listened to, its colour is its line in LF_CONFIG.songs, and its pattern on the
-// floor is that line's show: {look, col2}, or one picked by its name when it has none.
+// A new song needs nothing here: tools/song_embed.py has it listened to, its colour is its line in LF_CONFIG.songs, and the shape its
+// lights stand in is that line's show: {look, col2}, or one picked by its name when it has none.
 (function () {
   const G = typeof globalThis !== 'undefined' ? globalThis : window;
   const LOOKS = ['checks', 'ice', 'venom', 'waves'];
@@ -44,9 +44,6 @@
     const r0 = REACH[m1], r1 = m === '^' ? REACH['^'] : REACH[m];
     o.reach = m === '^' ? r1 + 0.4 * o.build * o.build : m === '!' ? 1 : r0 + (r1 - r0) * ease(inBar * 1.5);
     if (m === '^' && m1 !== '^') o.reach = r0 + (o.reach - r0) * ease(inBar * 3);
-    // a wave from their end with each kick on the beat: the last three beats', how far each has got (in beats) and how strong its kick was
-    const W = o.waves = o.waves || new Float32Array(6), q0 = Math.floor(p / 4);
-    for (let k = 0; k < 3; k++) { const q = q0 - k; W[k * 2] = p / 4 - q; W[k * 2 + 1] = q < 0 ? 0 : Math.max(D(N.k, q * 4), 0.8 * D(N.k, q * 4 + 1)); }
     return o;
   }
 
@@ -60,7 +57,7 @@
   function fade(now) { M.v *= Math.exp(-Math.max(0, now - M.t) / (cfg().hold || 7)); M.t = now; return M.v; }
   function fresh() { M.v = 0; M.at = -99; M.t = 0; }
 
-  // a song's look: its colours and the pattern it lays on the floor
+  // a song's look: its colours and the shape its lights stand in
   function lookOf(song) {
     const s = song && song.show || {}, id = song && song.id || '', col = song && song.col || '#ff3cc8';
     let h = 7; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
