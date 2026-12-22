@@ -234,6 +234,7 @@
       st('ability', 'cdK', 'Its cooldown after a copy', 0.5, 0, 3, 0.05, '×', 'of the copied card\u2019s. One that goes without copying anything has its own, above'),
       st('ability', 'hpK', 'Health left after its mouth', 0.5, 0.01, 2, 0.05, '×', 'of what the thing had: its copy gets the same'),
       st('ability', 'dmgK', 'Damage left after its mouth', 0.5, 0.01, 2, 0.05, '×', 'for what is thrown: its copy gets the same'),
+      onoff('ability', 'spot', 'The copy takes its place', true, 'off: the copy stands in front of where the octopus was'),
       onoff('ability', 'theirs', 'Copies the other side\u2019s things', true),
       onoff('ability', 'mine', 'Copies its own side\u2019s things', true),
       onoff('ability', 'flying', 'Snatches what is flying', true, 'stars, bombs and the like, thrown already. Off: only while they wait'),

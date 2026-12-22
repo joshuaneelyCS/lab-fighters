@@ -47,7 +47,7 @@ const A = await open(false), { E } = A;
 // ---------- 1. everything it can copy: half of what it was, twice; both sides' ----------
 if (want(1)) {
   const r = await E(() => {
-    const out = {}, H = LF.H, Ks = LF.octoCards ? LF.octoCards() : ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny'];
+    const out = {}, H = LF.H, Ks = LF.octoCards ? LF.octoCards() : ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'disco'];
     use({ 'springtail.myc': false });
     for (const k of Ks) for (const own of ['p', 'b']) {
       const G = again(), y = own === 'p' ? H * 0.6 : H * 0.42, q = put(own, k, 200, y, 2);
@@ -56,7 +56,7 @@ if (want(1)) {
       const o = octo('p', 200, own === 'p' ? H * 0.8 : H * 0.62), hp0 = q.hp, dmg0 = q.dmg, was = new Set(all().map(e => e.q)), ok = at(o, q), st = [];
       let inMouth = null; const t = till(() => { if (st[st.length - 1] !== o.st) st.push(o.st); if (o.st === 'chew' && inMouth == null) inMouth = !all().some(e => e.q === q) || k === 'fungus'; return o.st === 'gone'; });
       const c = all().filter(e => !was.has(e.q)), back = all().some(e => e.q === q);
-      out[k + own] = { ok, t, st: st.join(), inMouth, back, own: q.own, hp0, hp: q.hp, dmg0, dmg: q.dmg, n: c.length, c: c[0] && { k: c[0].k, own: c[0].q.own, hp: c[0].q.hp, dmg: c[0].q.dmg, lv: c[0].q.lv, y: Math.round(c[0].q.y), x: Math.round(c[0].q.x || 0) }, left: G.octos.length };
+      out[k + own] = { ok, t, st: st.join(), inMouth, back, own: q.own, hp0, hp: q.hp, dmg0, dmg: q.dmg, n: c.length, c: c[0] && { k: c[0].k, own: c[0].q.own, hp: c[0].q.hp, dmg: c[0].q.dmg, lv: c[0].q.lv, y: Math.round(c[0].q.y), x: Math.round(c[0].q.x1 != null ? (c[0].q.x1 + c[0].q.x2) / 2 : c[0].q.x || 0) }, ox: Math.round(o.x), oy: Math.round(o.y), left: G.octos.length };
     }
     use({}); return out;
   });
@@ -70,6 +70,8 @@ if (want(1)) {
   check('a shield something wears stays on it; one that lies there can be copied', e.worn === 0 && e.loose > 0, e);
   const grows = { fungus: 1, tree: 1 };   // (these heal, or grow, as time goes by)
   const near = (a, b, e = 0.06) => a == null || b == null || Math.abs(a - b) <= Math.max(1, b * e);
+  const off = Object.entries(r).filter(([k, v]) => v.n === 1 && Math.hypot(v.c.x - v.ox, v.c.y - v.oy) > 2).map(([k, v]) => [k, v.c.x - v.ox, v.c.y - v.oy]);
+  check('the copy stands where the octopus stood, whatever it is (the owner, 2026-12-22)', !off.length, off);
   for (const [k, v] of Object.entries(r)) { const card = k.slice(0, -1), thrown = ['spear', 'ball', 'puffs', 'slime', 'crayon', 'springtail', 'bunny'].includes(card) && v.dmg0 != null, e = grows[card] ? 0.25 : 0.06;
     if (card === 'tree' && k.endsWith('p')) { check('your own tree: a side has one Tree Wall, so it leaves yours be', v.ok === false && v.n === 0, v); continue; }
     check(`${card} (${k.endsWith('p') ? 'yours' : 'theirs'}): in its mouth, back at half, and one like it on your side`, v.ok && v.inMouth && v.back && v.n === 1 && v.c.k === card && v.c.own === 'p' && v.own === k.slice(-1) && near(v.hp, v.hp0 / 2, e) && near(v.c.hp, v.hp, e) && (!thrown || near(v.dmg, v.dmg0 / 2) && near(v.c.dmg, v.dmg)) && v.left === 0, v); }
@@ -86,6 +88,7 @@ if (want(2)) {
     { again(); const a = octo('p', 200, H * 0.8), b = octo('p', 200, H * 0.68); o.self = at(a, b); }
     { use({ 'octo.wait': false }); again(); const w = put('p', 'mirror', 200, H * 0.6), c = octo('p', 200, H * 0.8), a = slot(); at(c, w); till(() => c.st === 'gone'); o.off = { a, b: slot() }; use({}); }
     { use({ 'octo.mine': false }); again(); const w = put('p', 'mirror', 200, H * 0.6), c = octo('p', 200, H * 0.8); o.mine = at(c, w); use({ 'octo.theirs': false }); again(); const v = put('b', 'mirror', 200, H * 0.42), d = octo('p', 200, H * 0.6); o.theirs = at(d, v); use({}); }
+    { use({ 'octo.spot': false }); again(); const w = put('p', 'mirror', 200, H * 0.6), c = octo('p', 200, H * 0.8); at(c, w); till(() => c.st === 'made'); const m = LF.G.mirrors.find(q => q !== w); o.front = m && Math.round(c.y - m.y); use({}); }
     { use({ 'octo.hpK': 1, 'octo.cdK': 1 }); again(); const w = put('p', 'mirror', 200, H * 0.6), c = octo('p', 200, H * 0.8), h = w.hp; at(c, w); till(() => c.st === 'made'); o.whole = { h, now: w.hp, s: slot(), m: LF.cdOf('mirror') }; use({}); }
     return o;
   });
@@ -96,6 +99,7 @@ if (want(2)) {
   check('out of reach: it stays where it is, and still waits', r.far.d > r.far.r && !r.far.no && r.far.st === 'idle' && r.far.wait, r.far);
   check('a swipe picks what lies that way', r.aim.right === 'battery' && r.aim.left === 'mirror' && !r.aim.none, r.aim);
   check('an octopus does not copy an octopus', !r.self, r.self);
+  check('the setting off: the copy stands in front of it, as before', r.front > 35, r.front);
   check('settings: its own cooldown at once; not your own things; not theirs; whole, at the full cooldown', !r.off.a.wait && r.off.b.dur === r.off.a.dur && !r.mine && !r.theirs && n(r.whole.now, r.whole.h) && n(r.whole.s.dur, r.whole.m), r);
 }
 
@@ -103,7 +107,7 @@ if (want(2)) {
 if (want(3)) {
   const r = await E(() => {
     const o = {}, H = LF.H;
-    { const G = again(), c = octo('p', 200, H * 0.75); LF.step(0.5); free(); LF.ball('b', 200, H * 0.3); const d = G.shots[0], dmg = d.dmg; till(() => H * 0.75 - d.y < 150, 3); const ok = at(c, d); till(() => c.st === 'gone' || c.st === 'idle'); const k = G.shots.find(s => s.own === 'p'); o.fly = { ok, took: logs('octotake').length, dmg, now: d.dmg, copy: k && { dmg: k.dmg, st: k.staged } }; }
+    { const G = again(), c = octo('p', 200, H * 0.75); LF.step(0.5); free(); LF.ball('b', 200, H * 0.3); const d = G.shots[0], dmg = d.dmg; till(() => H * 0.75 - d.y < 150, 3); const ok = at(c, d); till(() => c.st === 'gone' || c.st === 'idle'); const k = G.shots.find(s => s.own === 'p'); o.fly = { ok, took: logs('octotake').length, dmg, now: d.dmg, copy: k && { dmg: k.dmg, st: k.staged } }; if (k) { const hp = k.hp; o.fly.at = [k.x - c.x, k.y - c.y].map(Math.round); const past = till(() => d.y > k.y + 25 || !G.shots.includes(d), 3); o.fly.past = { flew: G.shots.includes(d) && d.y > k.y + 25, copy: G.shots.includes(k) && k.hp === hp, past }; } }
     { const G = again(), m = put('b', 'mirror', 200, H * 0.42), c = octo('p', 200, H * 0.6), hp = m.hp; at(c, m); till(() => c.st === 'chew'); const gone = !G.mirrors.includes(m); const keep = G.p.slots.slice(); c.hp = 1; LF.shoot('b', c.x, H * 0.4); G.p.slots = keep; till(() => !G.octos.length, 3); LF.step(0.05); o.dies = { gone, back: G.mirrors.includes(m), hp, now: m.hp, n: G.mirrors.length, s: slot() }; }
     { const G = again(), c = octo('p', 200, H * 0.7), hp = c.hp; LF.step(0.5); free(); LF.shoot('b', 200, H * 0.4); const d = G.shots[0].dmg; till(() => c.hp < hp, 4); o.hit = { hp, now: c.hp, d }; }
     { const G = again(), c = octo('b', 200, H * 0.4); LF.step(0.5); const f = put('p', 'frog', 200, H * 0.56); LF.step(0.6); LF.lick('p', 0, -1); LF.step(1.5); o.eaten = { left: G.octos.length, st: f.st }; }
@@ -111,6 +115,7 @@ if (want(3)) {
     return o;
   });
   check('a bomb of theirs, snatched out of the air: half, and one like it for you, waiting to be thrown', r.fly.ok && r.fly.took === 1 && Math.abs(r.fly.now - r.fly.dmg / 2) < 1 && r.fly.copy && Math.abs(r.fly.copy.dmg - r.fly.now) < 1 && r.fly.copy.st, r.fly);
+  check('...in the octopus\'s place, and theirs flies on past it, not into it', r.fly.at && Math.hypot(...r.fly.at) < 2 && r.fly.past.flew && r.fly.past.copy, r.fly);
   check('broken with its mouth full: the thing is back, unhurt, not copied, and its own cooldown runs', r.dies.gone && r.dies.back && r.dies.hp === r.dies.now && r.dies.n === 1 && !r.dies.s.wait, r.dies);
   check('a star costs it health', Math.abs(r.hit.hp - r.hit.d - r.hit.now) < 1.5, r.hit);
   check('a croaker can eat one', r.eaten.left === 0, r.eaten);

@@ -33,7 +33,7 @@ const ALMANAC = {
   elytra: { hp: 100, r: 48, arm: 0.4, gnaw: 12, shots: true, walkers: true, wells: true, both: false, drop: true, cd: 22, p: null, life: 14 },   // (Claude's first numbers, 2026-12-22; what it does is the owner's)
   duplicator: { hp: 100, cost: 50, costLd: 0.2, costLow: 0.04, over: 10, most: 0, copyK: 1, gens: 3, both: true, shots: true, walkers: true, wells: true, puffs: true, w: 42, cd: 24, p: null, life: 12 },   // (nor these: Claude's first numbers, 2026-12-21; both sides' things, from either side, into two, is the owner's)
   springtail: { hp: 20, dmg: 24, myc: true, own: false, cd: 5, p: 10, life: null },   // (nor these: Claude's first numbers, 2026-12-21; fast and soon back, and only on mycelium, are the owner's)
-  octo: { hp: 55, cd: 24, reach: 200, hpK: 0.5, dmgK: 0.5, cdK: 0.5, wait: true, p: 12, life: null },   // (nor these: Claude's first numbers, 2026-12-22; the three halves and the cooldown that waits are the owner's)
+  octo: { hp: 55, cd: 24, reach: 200, hpK: 0.5, dmgK: 0.5, cdK: 0.5, wait: true, spot: true, p: 12, life: null },   // (nor these: Claude's first numbers, 2026-12-22; the three halves and the cooldown that waits are the owner's)
   disco: { hp: 60, reach: 0.55, most: 0.75, fan: 60, power: 1.4, rays: 14, laserK: 0.3, cd: 18, p: null, life: 14 }   // (nor these: Claude's first numbers, 2026-12-21; a wide spread that reaches less far is the owner's)
 };
 

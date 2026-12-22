@@ -1625,7 +1625,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=73"></script>
-<script src="js/balance.js?v=34"></script>
+<script src="js/balance.js?v=35"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=3"></script>
@@ -2209,7 +2209,7 @@ function footprints(skip, wells = true) {   // [x1, y1, x2, y2, r] for each thin
   for (const h of G.hands) add(h.x, h.y, PRINT.hand(h.own === 'p' ? -1 : 1));
   for (const b of G.bears) if (b.st !== 'gone') add(b.x, b.y, PRINT.bear(...bearFace(b)));
   for (const q of G.frogs) if (q.st !== 'gone' && q.st !== 'leap') add(q.x, q.y, PRINT.frog());
-  for (const q of G.octos) if (q.st !== 'gone') add(q.x, q.y, PRINT.octo());
+  for (const q of G.octos) if (q.st !== 'gone' && !(q.st === 'made' && CARDS.octo.spot)) add(q.x, q.y, PRINT.octo());   // (its copy takes its place)
   if (wells) for (const w of G.wells) if (w.st !== 'gone' && w !== skip) dot(w.x, w.y, CARDS.well.r + 1);   // an 8 Ball (skip: the one asking: a tree, as it spreads)
   for (const m of G.fungi) if (m.st !== 'gone') add(m.x, m.y, PRINT.fungus());
   for (const o of G.bags) if (o.st !== 'gone') add(o.x, o.y, PRINT.puffs(...bagFace(o)));
@@ -3186,8 +3186,9 @@ function octoTake(o, k, q) {       // the arm has it: it is off the board, as it
   if (drawing && (drawing.star === q || drawing.turn === q)) drawing = null;   // (it was under a finger)
   q.flame = null; if (q.fire > 0 && k === 'tree') q.fire = 0;   // (its mouth is wet: a fire is out)
   if (k !== 'fungus') octoLift(k, q);   // (a mushroom's mycelium lives on it: it stays where it is, only not to be seen)
-  o.prey.cx = clamp(o.x, 24, C.W - 24); o.prey.cy = o.y + (o.own === 'p' ? -1 : 1) * OCTO.ahead;   // where the copy will come out
-  if (THROWN[k] && !q.staged && q.own !== o.own) { o.prey.cx = clamp(o.x + (o.x > C.W / 2 ? -1 : 1) * OCTO.ahead * 1.3, 24, C.W - 24); o.prey.cy = o.y; }   // (snatched out of the air, the thing flies on at you when it is out: its copy stands to one side, not in its way)
+  const spot = CARDS.octo.spot;     // the copy takes the octopus's own place (the owner, 2026-12-22); switched off, it stands in front of it
+  o.prey.cx = clamp(o.x, 24, C.W - 24); o.prey.cy = spot ? o.y : o.y + (o.own === 'p' ? -1 : 1) * OCTO.ahead;   // where the copy will come out
+  if (!spot && THROWN[k] && !q.staged && q.own !== o.own) { o.prey.cx = clamp(o.x + (o.x > C.W / 2 ? -1 : 1) * OCTO.ahead * 1.3, 24, C.W - 24); o.prey.cy = o.y; }   // (snatched out of the air, the thing flies on at you when it is out: its copy stands to one side, not in its way)
   log('octotake', {own: o.own, id: o.id, what: k, on: q.id, from: q.own, hp: Math.round(q.hp || 0)}); netEv('Og', o.own, r1(o.tx), r1(o.ty));
   fxOctoGrab(o.tx, o.ty);
 }
@@ -3220,7 +3221,8 @@ function octoHalf(k, q) {         // what being chewed costs a thing
 }
 function octoOut(o) {             // the thing itself comes out again, the worse for it. The copy takes after what it is now
   const p = o.prey, q = octoPut(o); if (!q) return;
-  octoHalf(p.k, q); p.as = {};
+  octoHalf(p.k, q); p.as = {}; p.of = q; if (CARDS.octo.spot && THROWN[p.k] && !q.staged) q.pass = o.id;   // (it flies on past the octopus, and then past the copy in its place)
+ 
   for (const a of ['hp', 'max', 'lv', 'dmg', 'base', 'full', 'hits', 'ate', 'ammo', 'pow', 'size', 'look', 'grow', 'gut', 'w', 'a']) if (typeof q[a] === 'number') p.as[a] = q[a];
   log('octoout', {own: o.own, id: o.id, what: p.k, on: q.id, from: q.own, hp: Math.round(q.hp || 0), dmg: q.dmg || 0});
 }
@@ -3236,6 +3238,7 @@ function octoCopy(o) {            // and here is another just like it, on the oc
   G.eggs.length = Math.min(G.eggs.length, eggs);   // (a crawler comes out hatched)
   if (c) {
     for (const a in as) if (a !== 'grow' && a !== 'gut' || a in c) c[a] = as[a];
+    if (CARDS.octo.spot && THROWN[k] && p.of && !p.of.staged) p.of.pass = c.id;   // (snatched out of the air, it flies on the way it was going: past its own copy, not into it)
     c.copy = true; c.born = G.t - 9; c.formed = true; if (c.form != null) c.form = G.t - 9; if (c.age === 0) c.age = 9; if (c.tp != null) c.tp = null; if (c.el === 'ball') c.bnc = bncOf(c);
     p.cx = c.x1 != null ? (c.x1 + c.x2) / 2 : c.x; p.cy = c.y;
   }
@@ -3295,7 +3298,7 @@ function octoLook(o) {             // popping up, breathing, its arm out, its mo
   }
   if ((st === 'spit' && o.prey && o.prey.out) || st === 'made') { const dx = o.prey ? o.prey.cx - o.x : 0, dy = o.prey ? o.prey.cy - o.y : 0, L = Math.hypot(dx, dy); if (L > 1) { ux = dx / L; uy = dy / L; } }   // (it turns to where the copy goes)
   const s = OCTO.s * pop, m = {x: o.x + ux * OCTO.mouth * s, y: o.y + uy * OCTO.mouth * s, z: OCTO.mz * s};
-  let open = 0, full = 0, chew = 0, sq = 0.04 * Math.sin(t * 2.6 + o.seed), low = 0, grab = null, see = null;
+  let sink = 1, open = 0, full = 0, chew = 0, sq = 0.04 * Math.sin(t * 2.6 + o.seed), low = 0, grab = null, see = null;
   const ease = octoSlow, p = o.prey, z0 = 9;
   if (st === 'reach' || st === 'back') { const k = ease(clamp(o.k || 0, 0, 1)); grab = {k: 1, x: lerp(m.x, o.tx, k), y: lerp(m.y, o.ty, k), z: lerp(m.z, z0, k)}; if (k < 0.12) grab.k = k / 0.12; open = 0.35 * k; }
   else if (st === 'pull') { const k = ease(clamp(o.t / K.pull, 0, 1)), px = p ? p.x : o.tx, py = p ? p.y : o.ty, x = lerp(px, m.x, k), y = lerp(py, m.y, k), z = lerp(z0, m.z, k) + 14 * k * (1 - k); grab = {k: 1, x, y, z}; open = clamp(0.35 + o.t / K.pull, 0, 1); see = {x, y, z: z - 6 * (1 - k), k: lerp(1, OCTO.mouthful, k)}; }
@@ -3303,9 +3306,10 @@ function octoLook(o) {             // popping up, breathing, its arm out, its mo
   else if (st === 'spit') {
     const h = K.spit / 2, two = o.t >= h, k = clamp((two ? o.t - h : o.t) / h, 0, 1), e = 1 - (1 - k) ** 2, tx = p ? two ? p.cx : p.x : m.x, ty = p ? two ? p.cy : p.y : m.y;
     open = Math.sin(Math.min(1, k * 1.6) * Math.PI); full = two ? Math.max(0, 1 - k * 1.5) : 1; sq = 0.16 * Math.sin(k * Math.PI);
+    if (two && K.spot) { sink = 1 - 0.7 * k; low = k; }   // it shrinks away under what is taking its place
     see = {x: lerp(m.x, tx, e), y: lerp(m.y, ty, e), z: lerp(m.z, 0, e) + 26 * k * (1 - k) * 2, k: lerp(OCTO.mouthful, 1, e)};
-  } else if (st === 'made') { const k = clamp(o.t / OCTO.made, 0, 1); low = k; sq = -0.12 * k; }
-  return {t, pop, ux, uy, s, see, x: o.x + Math.sin(G.t * 60) * 1.4 * jolt, y: o.y, pose: {dir: Math.atan2(uy, ux), up: 1, t: t + o.seed, seed: o.seed, open, full, chew, squash: clamp(sq, -1, 1), low, grab}};
+  } else if (st === 'made') { const k = clamp(o.t / OCTO.made, 0, 1); if (K.spot) { sink = Math.max(0.02, 0.3 * (1 - k)); low = 1; } else low = k; sq = -0.12 * k; }
+  return {t, pop: pop * sink, ux, uy, s: s * sink, see, x: o.x + Math.sin(G.t * 60) * 1.4 * jolt, y: o.y, pose: {dir: Math.atan2(uy, ux), up: 1, t: t + o.seed, seed: o.seed, open, full, chew, squash: clamp(sq, -1, 1), low, grab}};
 }
 function octo3d(T) {               // it, and what it is carrying
   const hide = new Set();
@@ -7940,7 +7944,7 @@ function fly(d, dt, live, on) {  // move one star or ball: the first thing in it
     if (t < tt && Math.hypot(d.x + ex * t - qx, d.y + ey * t - qy) <= R + CARDS.frog.size) { tt = t; what = 'frog'; hf = q; }
   }
   for (const q of G.octos) {      // the other side's Mimic Octopus
-    if (q.own === d.own || q.st === 'gone' || waxHit(d, q)) continue;
+    if (q.own === d.own || q.st === 'gone' || waxHit(d, q) || d.pass != null && (d.pass === q.id || q.st === 'made')) continue;   // (one it has just let go flies past it)
     const qx = q.x, qy = q.y - 6, t = L2 ? clamp(((qx - d.x) * ex + (qy - d.y) * ey) / L2, 0, 1) : 0;
     if (t < tt && Math.hypot(d.x + ex * t - qx, d.y + ey * t - qy) <= R + CARDS.octo.size) { tt = t; what = 'octo'; ho = q; }
   }
@@ -7971,6 +7975,7 @@ function fly(d, dt, live, on) {  // move one star or ball: the first thing in it
     if (q === d || q.dead || q.own === d.own || q.held != null || waxHit(d, q) || waxHit(q, d)) continue;
     const RQ = R + shotR(q);
     if (q.staged) {               // waiting where it was drawn (it hovers over its spot)
+      if (d.pass === q.id) continue;   // (its own copy, an octopus's)
       const qy = q.y - 13, t = L2 ? clamp(((q.x - d.x) * ex + (qy - d.y) * ey) / L2, 0, 1) : 0;
       if (t < tt && Math.hypot(d.x + ex * t - q.x, d.y + ey * t - qy) <= RQ) { tt = t; what = 'staged'; hq = q; }
       continue;
