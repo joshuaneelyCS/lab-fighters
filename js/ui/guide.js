@@ -195,7 +195,7 @@ LFUI.add('guide', (() => {
       <div id="gdDim"></div><div id="gdRing"></div>
       <div id="gdCard" aria-hidden="true"></div>
       <div id="gdBox" role="status" aria-live="polite">
-        <div id="gdSky" aria-hidden="true"><div>${POSES.map(p => `<img class="p-${p}" src="${ART}${p}.webp?v=1" alt="" draggable="false">`).join('')}</div></div>
+        <div id="gdSky" aria-hidden="true"><div>${POSES.map(p => `<img class="p-${p}" src="${ART}${p}.webp?v=2" alt="" draggable="false">`).join('')}</div></div>
         <div id="gdSay"><b class="gd-tag">Dr. Sky</b><p id="gdT"></p>
           <input id="gdName" aria-label="Your research name" maxlength="16" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Your name" hidden>
           <button id="gdGo" class="gd-go" type="button" tabindex="-1">Next</button></div>

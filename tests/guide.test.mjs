@@ -21,13 +21,13 @@ const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 
-async function open(vp) {
+async function open(vp, q = '') {
   const context = await browser.newContext({ viewport: vp, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   await context.route(/^https?:/, r => r.abort());   // offline
   const page = await context.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|net::|WebSocket/.test(m.text())) errors.push(m.text()); });
-  await page.goto(URL_); await up(page);
+  await page.goto(URL_ + q); await up(page);
   return { context, page, errors };
 }
 const up = page => page.waitForFunction(() => window.LF && LF.G && window.LFUI && LFUI.guide && LFUI.H);
@@ -128,6 +128,8 @@ async function walk(vp, full) {
   check(`${tag}: she has slid out again by the time the hand shows what to press`, !bad.cover.length, bad.cover);
   check(`${tag}: the hand's fingertip is on what it asks for`, !bad.hand.length, bad.hand);
   check(`${tag}: FIGHT always says FIGHT`, !bad.fight.length, bad.fight);
+  const poses = await E(page, () => { const h = document.createElement('div'); h.innerHTML = '<div id="gd" class="g-on g-talk is-talk"><div id="gdBox"><div id="gdSky"><div style="animation:none">' + ['talk', 'arms', 'cheer', 'shock'].map(p => `<img class="p-${p}" src="media/guide/${p}.webp">`).join('') + '</div></div></div></div>'; document.body.append(h); const out = Promise.all([...h.querySelectorAll('img')].map(i => i.decode().then(() => { const r = i.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join() + ':' + i.naturalWidth + 'x' + i.naturalHeight; }))); return out.finally(() => h.remove()); });
+  check(`${tag}: every pose stands in the same spot, the same size`, poses.length === 4 && new Set(poses).size === 1, poses);
   check(`${tag}: each win card has its briefcase, no Dr. Sky and no "chest"`, !bad.over.length, bad.over);
   check(`${tag}: a tap on the briefcase goes straight into its opening, Home never in between`, cases.length === 3 && cases.every(([, on, , home]) => on && !home) && cases.map(c => c[4]).join() === '1,2,3', cases);
   check(`${tag}: the cheat sheet: from the first match on, one more for each construct you learn, down the right side`, !sheets.spear && !sheets.hand && sheets.match === 'spear,wall,hand' && sheets.crawl === 'spear,wall,hand,crawler' && sheets.match2 === 'spear,wall,hand,crawler,ball' && sheets.match3 && sheets.match3.split(',').length === 9 && !bad.cheat.length, [sheets, bad.cheat]);
@@ -171,6 +173,23 @@ const later = async () => {
   await context.close();
 };
 await Promise.all([walk({ width: 393, height: 852 }, true), walk({ width: 320, height: 568 }, false), later()]);   // (side by side: each in a phone of its own)
+// a battle won, with the robot drawn (?av: a page run by a test goes without it): its celebration first, YOU WIN over it, and only then the win card
+{
+  const { context, page, errors } = await open({ width: 393, height: 852 }, '?av');
+  await E(page, () => { LFUI.H.train(); LF.tutGo('match'); LFUI.guide.skip(); }); await sleep(800);
+  const music = await E(page, () => { const a = LF.G.aux; LF.tutGo('hand'); return [a && a.id, LF.G.aux && LF.G.aux.id, !document.getElementById('auxB').hidden]; });
+  check('the training plays the lab\'s own music, lessons and battles, with no banner', music.join() === 'lab-loop,lab-loop,false', music);
+  await E(page, () => { LF.tutGo('match'); LFUI.guide.skip(); LF.prog.hurt('b', 999); });
+  const f = await page.waitForFunction(() => { const c = document.getElementById('cine'); return c && c.classList.contains('cn-word-on') && { say: c.getAttribute('aria-label'), name: c.querySelector('.cn-nm').textContent, card: !document.getElementById('over').hidden }; }, null, { timeout: 20000 }).then(h => h.jsonValue(), e => e.message);
+  check('a battle won is celebrated first: YOU WIN, no name, and no win card yet', f.say === 'YOU WIN' && f.name === '' && !f.card, f);
+  await sleep(500); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'film.png') });
+  const wide = await E(page, () => { const e = document.querySelector('#cine .cn-word svg'), out = [e.getBoundingClientRect().right <= innerWidth]; for (const w of [320, 375]) out.push(e.getBoundingClientRect().width * w / innerWidth < w - 40); return out; });
+  check('...the words whole on the screen', wide.every(Boolean), wide);
+  const o = await page.waitForFunction(() => !document.getElementById('over').hidden && !document.getElementById('cine') && { kit: !document.getElementById('overKit').hidden, res: !!document.getElementById('res'), won: LF.ob.won }, null, { timeout: 15000 }).then(h => h.jsonValue(), e => e.message);
+  check('...then its briefcase on the win card, and no results screen', o.kit === true && !o.res && o.won === 1, o);
+  await sleep(1300); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'film-card.png') });
+  check('the celebration: no page errors', !errors.length, errors); await context.close();
+}
 await browser.close();
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
