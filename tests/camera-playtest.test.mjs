@@ -6,7 +6,7 @@
 //   5. real touches land where they're drawn: strokes under the finger, walls on the marked tiles (the edge one too), stars blocked
 //   6. what's drawn is where the board says: the ball and the crawlers are on screen at their projected places; the chamber shows only when tilted
 //   7. the crawlers walk their lanes on a loop
-//   8. the 3D arena: only the playtest fetches it; its camera is the game's own; each drill's models are in it, casting real shadows; without it the 2D arena stands in
+//   8. the 3D arena: only the playtest fetches it; its camera is the game's own; each drill's models are in it, casting real shadows; without it the drawn chamber stands in
 // Chrome headless shell, no windows.
 // Usage: node tests/camera-playtest.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=1,3 runs just those sections; PLAYWRIGHT_CORE=… points at playwright-core)
 import { createRequire } from 'module';
@@ -284,7 +284,7 @@ if (want(6)) {
     else {
       const fw = await E(t.page, () => { const r = document.getElementById('cv').getBoundingClientRect(), p = LF.cam.project(120, 0, 16); return { x: r.left + p.x, y: r.top + p.y }; });
       const face = await probe(t, fw.x, fw.y, 1);
-      check('tilted: above the far end, the painted arena\'s far wall shows (its steel and glass, not the floor\'s light tiles)', face.dark < 160 && face.b > face.r && !(face.r > 240 && face.g > 240), { face, top: far });
+      check('tilted: above the far end, the arena\'s far wall shows (its striped kerb, not the floor\'s light tiles)', face.dark < 160 && !(face.r > 240 && face.g > 240), { face, top: far });
     }
   }
   // the tilt lays the painted floor where the camera puts the board: the hazard tape (12 deep: LFArenaKit's lab-hazard) is drawn along each end, and not past it
@@ -356,13 +356,13 @@ if (want(8)) {
   const things = (d, act, secs) => E(t.page, ([d, act, secs]) => { LF.manual(true); LFUI.playtest.pick(d); if (act) LFUI.playtest.act(); LF.step(secs, 60); LF.step(0); return LF.arena3d().info.things.filter(m => m !== 'dais' && m !== 'bot').sort(); }, [d, act, secs]);   // (less the robots on their platforms, always there)
   const ric = await things('ric', true, 0.5), wall = await things('wall', true, 0.4), crawl = await things('crawl', false, 1);
   check('each drill\'s things are its models: the ricochet\'s rock and bomb, the wall drill\'s stars, the crawlers (just out of their eggs)', ric.join() === 'bomb,ridge' && wall.filter(m => m === 'star').length === 2 && crawl.filter(m => m !== 'egg').join() === 'crawler,crawler', { ric, wall, crawl });
-  // real shadows: the window's light casts them straight away from where it comes from (ARENAPIC.lamp, off the left wall); with shadows off that floor is as bright as anywhere
+  // real shadows: the window's light casts them straight away from where it comes from (the light the 3D arena is given: LF.arenaKit().lamp); with shadows off that floor is as bright as anywhere
   const sh = await E(t.page, () => {
     document.querySelector('#ptCam [data-cam="top"]').click();
     LFUI.playtest.pick('ric'); LFUI.playtest.act(); LF.step(0.45, 60);
     const d = LF.G.shots.find(q => q.el === 'ball'), c = document.getElementById('cv'), k = c.width / c.getBoundingClientRect().width;
     const lum = (x, y) => { const p = LF.cam.project(x, y), q = LF.pixels(Math.round(p.x * k) - 1, Math.round(p.y * k) - 1, 3, 3); let s = 0; for (let i = 0; i < q.length; i += 4) s += q[i] + q[i + 1] + q[i + 2]; return s / (q.length / 4) / 3; };
-    const lx = ARENAPIC.lamp[0], ly = ARENAPIC.lamp[1] * LF.H, n = Math.hypot(d.x - lx, d.y - ly), ux = (d.x - lx) / n, uy = (d.y - ly) / n;   // away from the light
+    const [lx, ly] = LF.arenaKit().lamp, n = Math.hypot(d.x - lx, d.y - ly), ux = (d.x - lx) / n, uy = (d.y - ly) / n;   // away from the light
     const at = () => ({ lit: lum(d.x + ux * 10, d.y + uy * 10), away: lum(d.x - ux * 15.6, d.y - uy * 15.6) });
     const on = at(); LFArena3D.shadows = false; const off = at(); LFArena3D.shadows = true;
     return { on, off, away: [+ux.toFixed(2), +uy.toFixed(2)] };
@@ -375,12 +375,12 @@ if (want(8)) {
   check('leaving the playtest goes back to the game\'s own camera, the 15° tilt, still drawn by the 3D arena', out.drawn && out.a3 && out.cam === 'tilt' && out.deg === 15, out);
   check('no page errors (3D arena)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
-  {                               // without the 3D arena (its scripts refused): the 2D arena stands in, in either view
+  {                               // without the 3D arena (its scripts refused): the drawn chamber stands in, in either view
     const t = await playtest({ no3d: true });
     const r = await E(t.page, () => { document.querySelector('#ptCam [data-cam="tilt"]').click(); LFUI.playtest.pick('crawl'); LF.step(0.6); return { a3: LF.arena3d(), cam: LF.cam.mode }; });
     const fw = await E(t.page, () => { const r = document.getElementById('cv').getBoundingClientRect(), p = LF.cam.project(120, 0, 16); return { x: r.left + p.x, y: r.top + p.y }; });
     const face = await probe(t, fw.x, fw.y, 1);
-    check('without the 3D arena the 2D one stands in: the tilt still draws the painted arena round the board, nothing breaks', !r.a3.on && !!r.a3.err && !r.a3.drawn && r.cam === 'tilt' && face.dark < 160 && face.b > face.r && t.errors.length === 0, { r, face, errors: t.errors });
+    check('without the 3D arena the drawn chamber stands in: the tilt still draws its far wall round the board (cool grey, not the floor\'s white), nothing breaks', !r.a3.on && !!r.a3.err && !r.a3.drawn && r.cam === 'tilt' && face.dark < 225 && face.b > face.r && t.errors.length === 0, { r, face, errors: t.errors });
     await t.context.close();
   }
 }

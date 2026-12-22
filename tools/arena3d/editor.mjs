@@ -493,7 +493,7 @@ function library() {
   const L = K.library();
   $('lib').replaceChildren(...(L.length ? L.map(c => el('div', { className: 'item' + (c.id === S.cfg.id ? ' sel' : ''), textContent: c.name + '  ·  ' + c.theme, on: { click: () => setCfg(c) } })) : [el('div', { className: 'hint', textContent: 'Nothing saved yet.' })]));
   const home = K.home();
-  $('homeNow').textContent = `This device's home arena: ${home.name}${K.enabled() ? '' : ' (the modular arena is off in the game: turn it on in DEV, or open the game with ?arena=modular)'}`;
+  $('homeNow').textContent = `This device's home arena: ${home.name}`;
 }
 function assetUI() {
   const L = Object.values(S.local);

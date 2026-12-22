@@ -56,7 +56,7 @@ const shown = P => P.E(() => LFUI.talk.shown);
 
   await E(() => { Object.assign(LF_CONFIG.talk.bot, { hello: 0, back: 0 }); LF.prog.startRanked(LFMatchmaking.makeOpponent(LFProgress.findRequest())); LF.bot(false); });
   check('a ranked match has it', await P.until(() => !document.getElementById('talkB').hidden));
-  await P.until(() => LF.room === 'club'); await page.waitForTimeout(200);
+  await P.until(() => LF.scr === 'arena' && LF.G.phase !== 'over'); await page.waitForTimeout(200);
   const at = await E(() => { const r = q => { const b = document.querySelector(q).getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; }; return { key: r('#talkB'), slots: r('#slotsYou'), H: innerHeight, W: innerWidth }; });
   check('at the bottom left, clear of the cooldown slots, big enough for a thumb', at.key.l >= 8 && at.key.r < at.slots.l && at.key.b <= at.H && at.key.t > at.H * 0.85 && at.key.w >= 44 && at.key.h >= 44, at);
   check('the phrases are away to begin with, and take no touches', await E(() => document.getElementById('talkP').inert && getComputedStyle(document.getElementById('talkP')).pointerEvents === 'none'));
@@ -85,8 +85,10 @@ const shown = P => P.E(() => LFUI.talk.shown);
   check('the key rests a moment, so nobody can flood the other', await E(() => document.getElementById('talkB').disabled && LFUI.talk.say('gg') === false && LFUI.talk.shown.p === 'luck'));
   check('...then it is ready again', await P.until(() => !document.getElementById('talkB').disabled, 6000));
   await E(() => LFUI.talk.hear('gg')); await page.waitForTimeout(450);
-  const foe = await box('bot'), bar = await E(() => { const b = document.getElementById('lvBot').getBoundingClientRect(), n = document.getElementById('foeN').getBoundingClientRect(); return { t: b.top, name: n.bottom }; });
-  check('what they say is by their robot, clear of their name, their health bar and their level', foe && foe.text === 'Good game!' && foe.l >= 0 && foe.t >= bar.name && foe.b <= bar.t && foe.b < foe.H / 2, { foe, bar });
+  // (over their health bar when there is room above it, else under their robot: either way it covers none of their name, bar or level)
+  const foe = await box('bot'), bar = await E(() => ['foeN', 'hpwBot', 'lvBot'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return { id, l: r.left, r: r.right, t: r.top, b: r.bottom }; }));
+  const hits = foe ? bar.filter(r => r.r > foe.l && r.l < foe.r && r.b > foe.t && r.t < foe.b).map(r => r.id) : null;
+  check('what they say is by their robot, clear of their name, their health bar and their level', foe && foe.text === 'Good game!' && foe.l >= 0 && foe.r <= foe.W && !hits.length && foe.b < foe.H / 2 && Math.abs(foe.r - foe.rx) < 40, { foe, bar, hits });
   check('both bubbles go away by themselves', await P.until(() => !document.querySelector('.talk') && !LFUI.talk.shown.p && !LFUI.talk.shown.b, 8000));
   check('only a phrase we know is ever shown', await E(() => LFUI.talk.hear('<b>rude</b>') === false && LFUI.talk.hear(null) === false && LFUI.talk.hear({}) === false && !document.querySelector('.talk')));
   check('talking touches nothing in the match', JSON.stringify(await E(() => [LF.G.p.hp, LF.G.b.hp])) === JSON.stringify(hp));
@@ -105,7 +107,7 @@ const shown = P => P.E(() => LFUI.talk.shown);
 
   const S = await phone('Sam', { w: 320, h: 568 });
   await S.E(() => { Object.assign(LF_CONFIG.talk.bot, { hello: 0, back: 0 }); LF.prog.startRanked(LFMatchmaking.makeOpponent(LFProgress.findRequest())); LF.bot(false); });
-  await S.until(() => !document.getElementById('talkB').hidden && LF.room === 'club'); await S.page.waitForTimeout(300);
+  await S.until(() => !document.getElementById('talkB').hidden && LF.scr === 'arena'); await S.page.waitForTimeout(300);
   await S.say('gg'); await S.E(() => LFUI.talk.hear('gg')); await S.page.waitForTimeout(450);
   const sm = await S.E(() => ['#talkB', '#talkP', '.talk.you', '.talk.bot', '#slotsYou'].map(q => { const r = document.querySelector(q).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }));
   check('on the narrowest phone it all still fits', sm.every(([l, r]) => l >= 0 && r <= 320) && sm[0][1] <= sm[4][0], sm);

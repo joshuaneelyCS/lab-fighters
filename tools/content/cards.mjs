@@ -14,19 +14,19 @@ const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(h
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core'));
 const SHELL = process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell');
-const [specPath, outDir] = process.argv.slice(2);
-if (!specPath || !outDir) { console.log('Usage: node tools/content/cards.mjs SPEC.json OUTDIR'); process.exit(1); }
+const [specPath, outDir, gameDir = root] = process.argv.slice(2);   // gameDir: the game whose logo and type are used (make.mjs: main's, game.mjs)
+if (!specPath || !outDir) { console.log('Usage: node tools/content/cards.mjs SPEC.json OUTDIR [GAMEDIR]'); process.exit(1); }
 const spec = JSON.parse(fs.readFileSync(specPath, 'utf8'));
 fs.mkdirSync(outDir, {recursive: true});
 
 // the logo's two layers (BAD and CHEMISTRY, one frame each), as the loading screen shows them: taken from index.html
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(gameDir, 'index.html'), 'utf8');
 const layer = id => (html.match(new RegExp(`id="${id}"[^>]*?src="(data:image/[^"]+)"`)) || [])[1] || '';
 const LOGO = {chem: layer('btChem'), bad: layer('btBadPic')};
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const page0 = `<!doctype html><html><head><meta charset="utf-8">
-<style>${fs.readFileSync(path.join(root, 'css/type.css'), 'utf8')}</style>
+<style>${fs.readFileSync(path.join(gameDir, 'css/type.css'), 'utf8')}</style>
 <style>
   html,body{margin:0;background:transparent;width:432px;height:768px;overflow:hidden}
   .c{position:absolute;left:0;right:0;display:flex;justify-content:center;text-align:center}

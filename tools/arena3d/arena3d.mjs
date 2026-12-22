@@ -16,8 +16,6 @@
 //                                       floor: {cv, x, y, w, h} the floor's picture and the board rect it covers,
 //                                       bg: {cv, key} or null, a picture behind it all (the chamber), things: [thing, ...],
 //                                       light: {lamp: [x, y, z up] where the window's light comes from (board units), board: [W, H]},
-//                                       mood: [r, g, b, k] or null: the club's lights, the colour the models are lit toward (k of the way),
-//                                       club: the club's stage lights or null (js/club.js's LFClub.rig: four spotlights, glows, a flash),
 //                                       blast: [x, y, z up, how bright, how far it reaches, [r, g, b]] or null: a bomb going off or an egg hatching, its light on
 //                                       the models round it (rgb: its colour, linear; a bomb's fire when left out),
 //                                       myc: the mycelium over the floor (mycelium.mjs) or null,
@@ -54,7 +52,7 @@ import {
   SpotLight, PointLight, HemisphereLight, PMREMGenerator, DataTexture, Texture, Vector2, NoColorSpace, Matrix4, Vector3, Vector4, RepeatWrapping, Quaternion, Color, SRGBColorSpace, LinearFilter, LinearMipmapLinearFilter,
   ClampToEdgeWrapping, NeutralToneMapping, PCFShadowMap, DoubleSide, FrontSide, BackSide, BufferGeometry, BufferAttribute,
   MeshStandardMaterial, MeshPhysicalMaterial, CylinderGeometry, TorusGeometry, Group, BoxGeometry, SphereGeometry, ShaderChunk,
-  ShaderMaterial, MeshDepthMaterial, ConeGeometry, Sprite, SpriteMaterial, CustomBlending, AddEquation, OneFactor, ZeroFactor, OneMinusSrcAlphaFactor, OrthographicCamera,
+  ShaderMaterial, MeshDepthMaterial, ConeGeometry, CustomBlending, AddEquation, OneFactor, OneMinusSrcAlphaFactor, OrthographicCamera,
   WebGLRenderTarget, DepthTexture, DepthFormat, UnsignedIntType, LessEqualCompare, FramebufferTexture, RedFormat, AlwaysDepth, NoBlending, Euler
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -85,7 +83,7 @@ eye.matrixAutoUpdate = false; eye.matrixWorldAutoUpdate = false;
 const tpl = {};                       // name: {root, rig}
 const live = new Map();               // thing.key: an instance in the scene
 let blastL = null;                    // a bomb going off: its light on everything round it (always in the scene, dark till then: no shader built mid-match)
-let floor = null, shade = null, sun = null, hemi = null, HEMI0 = null, SUN0 = null, moodOn = false, rigs = {}, FX = null, fxLast = null, MYC = null, mycLast = null;   // FX: the light effects (fx.mjs)
+let floor = null, shade = null, sun = null, hemi = null, rigs = {}, FX = null, fxLast = null, MYC = null, mycLast = null;   // FX: the light effects (fx.mjs)
 let ROOM = null, roomOn = false, roomErr = null, roomT = 0;   // the modular arena (room.mjs): the room round the playfield built from an arena config, when one is set
 
 function texFor(cv, old) {            // a canvas as a texture, made again only when it changes size
@@ -117,10 +115,10 @@ function build() {
   };
   shade.material.customProgramCacheKey = () => 'shade|sunlit';
   scene.add(floor, shade, snapMesh());
-  hemi = new HemisphereLight(0xf2f7ff, 0x8a8078, 0.72); HEMI0 = hemi.color.clone();   // less flat fill and a stronger sun than the first look: each model's shape reads, its colour stays deep
+  hemi = new HemisphereLight(0xf2f7ff, 0x8a8078, 0.72);   // less flat fill and a stronger sun than the first look: each model's shape reads, its colour stays deep
   scene.add(hemi);
   blastL = new PointLight(0xffb066, 0, 150, 0); scene.add(blastL);   // (decay 0: falling off smoothly to nothing at its reach)
-  sun = new SpotLight(0xfff6ea, 2.3, 0, 1, 0, 0); SUN0 = sun.color.clone();   // the window's light (decay 0: as bright all over the board as a sun)
+  sun = new SpotLight(0xfff6ea, 2.3, 0, 1, 0, 0);   // the window's light (decay 0: as bright all over the board as a sun)
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.near = 100; sun.shadow.camera.far = 3000;
@@ -131,7 +129,6 @@ function build() {
   surround(); scene.environmentIntensity = 0.85;   // and brighter reflections: glossy things shine
   FX = makeFx(R, scene, eye, LIT.lamp, TIME);   // the light effects: beams, lightning, liquids, a battery's charge, the particles
   MYC = makeMycelium(R, scene, TIME);           // a Foxfire Fungus's mycelium over the floor
-  clubBuild();
   ROOM = makeRoom({ lit: m => shadeRoom(lit(m)), env: () => scene.environment, fit: h => LFArenaKit.layoutFit(h), around: LFArenaKit.AROUND, cam: h => LFArenaKit.camFor(h), world: () => Object.assign({ animated: window.LFArenaKit ? LFArenaKit.BUDGET.animated : 8 }, window.LFArenaKit && LFArenaKit.WORLD), tide: () => TIDE.own });
   ROOM.group.visible = false; ROOM.bake.visible = false;   // (the playfield's floor is drawn into the floor's picture, never live: roomBake)
   scene.add(ROOM.group);
@@ -481,7 +478,6 @@ const under = () => !!window.LOAD && LOAD.slow && !LOAD.done;
 async function warm() {
   const top = warmFirst.filter(n => tpl[n] || MADE[n]), names = [...new Set([...top, ...Object.keys(tpl), ...Object.keys(MADE)])];
   while (names.length) { await warmAll(names.splice(0, under() ? 5 : 1)); if (!under()) await wait(60); }
-  try { for (const o of [club.pool, club.beams[0], club.glows[0]]) R.compile(o, eye, scene); await built(); } catch (e) {}   // the club's lights (all its beams share one program, its glows another)
   try { await pixelPass(keep); } catch (e) {}   // and all of them at once, as in a busy match (the shadow pass shares its materials between things)
   if (FX) await FX.warm(() => pixelPass([]));   // and the light effects' shaders
   if (MYC) await MYC.warm(eye, () => pixelPass([]));
@@ -846,7 +842,7 @@ function eightTex() {                 // the 8 Ball's picture, wrapped round it:
 // wall stands. When it drops it sinks into the floor (the floor hides what is under it), its taped top coming down to lie where
 // the game's own copy of the tape stays on the floor. Each siren is an amber dome lit from inside, the hot spot of its two beams
 // turning round it, a glow round it that flares as a beam swings toward you, and the two beams sweeping round through the air
-// (cones of light, as the club's). Their light lands on what is round them as light does: on the floor (a pool worked out from
+// (cones of light through haze). Their light lands on what is round them as light does: on the floor (a pool worked out from
 // both lamps, dimming with distance to nothing long before its edges, so it never shows a shape of its own) and on the wall and
 // its posts (their own colours lit amber, brightest where a beam is pointing).
 //   thing: x, y the middle of its foot's front edge; w, h, d its size standing; up how far out of the floor (0-1, a little over as
@@ -947,7 +943,7 @@ MADE.gate = {
       const heart = new Object3D(); heart.position.y = 4.0;
       const beams = [0, 1].map(() => {
         const g = new ConeGeometry(1, 1, 24, 1, true); g.translate(0, -0.5, 0);   // its tip at the lamp, opening down -y
-        const m = new ShaderMaterial(Object.assign({ uniforms: { uCol: { value: new Vector3(...SIREN_COL) }, uK: { value: 0 }, uTime: CLUBT }, vertexShader: BEAM_V, fragmentShader: SBEAM_F(), transparent: true, depthWrite: false, side: FrontSide }, OVERB));
+        const m = new ShaderMaterial(Object.assign({ uniforms: { uCol: { value: new Vector3(...SIREN_COL) }, uK: { value: 0 }, uTime: HAZET }, vertexShader: BEAM_V, fragmentShader: SBEAM_F(), transparent: true, depthWrite: false, side: FrontSide }, OVERB));
         const b = new Mesh(g, m); b.frustumCulled = false; b.renderOrder = 5; b.position.y = 4.0; return b;
       });
       s.add(base, collar, dome, heart, ...beams);
@@ -1176,7 +1172,7 @@ void main() {
 // middle. It faces down the board (+z, toward the player). What the game says each frame: sec, where the song is (seconds);
 // b, beats since its first bar; k, how hard the kick is now (0-1); e, how loud the music is round now (0-1); sc, how far his
 // hand has pushed the record on his scratching deck (radians); col: [r, g, b], the song's colour (the record labels, the lights);
-// wing: how far the desk reaches out past each deck (robot units; the club's booth, with a laptop on its right wing at 8 or more).
+// wing: how far the desk reaches out past each deck (robot units; a laptop on its right wing at 8 or more).
 const DESK = { w: 44, d: 12.7, top: 17, dj: 12.85, deck: 10.5, dz: -0.35, pr: 5.5 };
 const srgb = (r, g, b) => new Color().setRGB(r, g, b, SRGBColorSpace);
 const neonCol = (m, c, k) => m.color.setRGB(c[0], c[1], c[2], SRGBColorSpace).multiplyScalar(k);
@@ -1253,7 +1249,7 @@ MADE.djdesk = {
       U.led.push(add(new Mesh(new BoxGeometry(0.75, 0.3, 0.6), m), kx, D.top + 1.5, D.dz + 3.4 - i * 0.85, false));
     }
     U.fader = add(new Mesh(new BoxGeometry(1.8, 0.9, 1), knob), 0, D.top + 1.85, D.dz + 4.6, false);
-    U.wings = [];                      // the desk carried out past the decks on each side (the club's booth: t.wing robot units each side; none in the lab)
+    U.wings = [];                      // the desk carried out past the decks on each side (t.wing robot units each side; none in a battle)
     for (const sd of [-1, 1]) {
       const w = new Group(); w.position.x = sd * D.w / 2; w.visible = false; grp.add(w);   // scaled along x by how far it reaches
       const parts = [[new BoxGeometry(1, h, D.d), body, h / 2, 0, true], [new BoxGeometry(1, 1.4, D.d + 1.4), plate, D.top - 0.7, 0, true],
@@ -1619,36 +1615,9 @@ function lightMask(img) {            // the map of the sunny patches on the floo
   LIT.mask.value = t;
 }
 
-// ---------------------------------------------------------------- the club's stage lights
-// Four real spotlights on the club's lighting truss (js/club.js says, each frame, where each one points, its colour and how
-// bright). They light the models as any light does. Their beams are cones of light through the club's haze, softest at their
-// edges, the smoke drifting through them; where they land, a pool of light is worked out on the floor from the same four lights
-// (the floor's picture is drawn on the canvas under this one, so the pools are light added onto it, brightest where it's hit
-// square on, burning toward white where it's strongest). Glows sit on the lamps and on the painted speakers and lamps.
-// The spotlights are always in the scene (dark outside the club), so the models' shaders never have to be built again for them.
-const CLUB_N = 4, GLOW_N = 8;
-const ADDB = { blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor };   // light added onto what is under it (the canvas keeps its own see-through-ness)
-const CLUBT = { value: 0 };           // seconds, kept small (the haze's drift)
-const CLUBU = { uPos: { value: [] }, uDir: { value: [] }, uCol: { value: [] }, uCos: { value: [] }, uFlash: { value: 0 } };
-for (let i = 0; i < CLUB_N; i++) { CLUBU.uPos.value.push(new Vector3()); CLUBU.uDir.value.push(new Vector3(0, -1, 0)); CLUBU.uCol.value.push(new Vector3()); CLUBU.uCos.value.push(new Vector2(0.99, 1)); }
-const club = { spots: [], beams: [], pool: null, glows: [], on: false };
-let SUNI = RIG.sun.k, HEMII = RIG.hemi.k;   // the room's own light (an arena's lighting mood sets them; the club's show dims them)
-const POOL_V = `varying vec3 vW;
-void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
-const POOL_F = `uniform vec3 uPos[${CLUB_N}]; uniform vec3 uDir[${CLUB_N}]; uniform vec3 uCol[${CLUB_N}]; uniform vec2 uCos[${CLUB_N}]; uniform float uFlash;
-varying vec3 vW;
-void main() {
-  vec3 e = vec3(0.0);
-  for (int i = 0; i < ${CLUB_N}; i++) {
-    vec3 l = uPos[i] - vW; l /= length(l);
-    float s = smoothstep(uCos[i].x, uCos[i].y, dot(-l, uDir[i]));   // inside its cone, softening toward its edge
-    e += uCol[i] * (s * sqrt(s)) * max(l.y, 0.0);                   // brightest where the floor faces the lamp
-  }
-  e = vec3(1.0) - exp(-1.3 * e);                                      // light on light adds up, but never past white
-  e += vec3(max(0.0, dot(e, vec3(0.3333)) - 0.38) * 0.35);           // where it's strongest it burns a little toward white
-  e += uFlash * vec3(0.86, 0.9, 1.0);
-  gl_FragColor = vec4(e, 0.0);
-}`;
+// ---------------------------------------------------------------- beams of light through haze
+// A cone of light (the start gate's sirens): softest at its edges, strongest near its lamp, the smoke in it drifting (HAZET: seconds).
+const HAZET = { value: 0 };
 const BEAM_V = `varying vec3 vV; varying vec3 vN; varying vec3 vW; varying float vT;
 void main() {
   vT = -position.y;                   // 0 at the lamp, 1 at the cone's far end
@@ -1670,82 +1639,7 @@ void main() {
   float haze = 0.35 + 1.1 * (0.62 * n3(p) + 0.38 * n3(p * 2.7 + 4.0));   // drifting smoke the light catches
   gl_FragColor = vec4(uCol * (uK * core * along * haze), 0.0);
 }`;
-function glowTex(streak) {           // a glow's picture (made once): bright in the middle, falling off softly; a lamp's has a faint flare across it
-  const t = painted(() => glowPaint(streak)); t.colorSpace = NoColorSpace; t.minFilter = t.magFilter = LinearFilter; t.generateMipmaps = false;
-  return t;
-}
-function glowPaint(streak) {
-  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
-  const g = cv.getContext('2d');
-  g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128); g.globalCompositeOperation = 'lighter';
-  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  [[0, 255], [0.06, 235], [0.16, 120], [0.32, 44], [0.6, 10], [1, 0]].forEach(([at, v]) => r.addColorStop(at, `rgb(${v},${v},${v})`));
-  g.fillStyle = r; g.fillRect(0, 0, 128, 128);
-  if (streak) {
-    g.save(); g.translate(64, 64); g.scale(1, 0.05);
-    const q = g.createRadialGradient(0, 0, 0, 0, 0, 64); q.addColorStop(0, 'rgb(130,130,130)'); q.addColorStop(0.5, 'rgb(30,30,30)'); q.addColorStop(1, 'rgb(0,0,0)');
-    g.fillStyle = q; g.fillRect(-64, -64, 128, 128); g.restore();
-  }
-  return cv;
-}
-function clubBuild() {
-  const flare = glowTex(true), glow = glowTex(false);
-  for (let i = 0; i < CLUB_N; i++) {
-    const L = new SpotLight(0xffffff, 0, 0, 0.2, 0.5, 0);   // (decay 0: as bright wherever it lands)
-    scene.add(L, L.target); club.spots.push(L);
-    const g = new ConeGeometry(1, 1, 32, 1, true); g.translate(0, -0.5, 0);   // its tip at the lamp, opening down -y
-    const m = new ShaderMaterial(Object.assign({ uniforms: { uCol: { value: new Vector3() }, uK: { value: 0 }, uTime: CLUBT }, vertexShader: BEAM_V, fragmentShader: BEAM_F, transparent: true, depthWrite: false, side: FrontSide }, ADDB));
-    const b = new Mesh(g, m); b.frustumCulled = false; b.visible = false; b.renderOrder = 5;
-    scene.add(b); club.beams.push(b);
-  }
-  club.pool = new Mesh(new PlaneGeometry(1, 1), new ShaderMaterial(Object.assign({ uniforms: CLUBU, vertexShader: POOL_V, fragmentShader: POOL_F, transparent: true, depthWrite: false }, ADDB)));
-  club.pool.rotation.x = -Math.PI / 2; club.pool.visible = false; club.pool.renderOrder = 4; club.pool.frustumCulled = false;
-  scene.add(club.pool);
-  for (let i = 0; i < GLOW_N; i++) {
-    const sp = new Sprite(new SpriteMaterial(Object.assign({ map: i < CLUB_N ? flare : glow, transparent: true, depthWrite: false, depthTest: i < CLUB_N, toneMapped: false }, ADDB)));
-    sp.visible = false; sp.renderOrder = 6; sp.frustumCulled = false; scene.add(sp); club.glows.push(sp);
-  }
-}
 const _ep = new Vector3(), _lp = new Vector3(), _ld = new Vector3(), DOWN = new Vector3(0, -1, 0);
-function clubSet(k, fl) {             // this frame's stage lights (k: LFClub.rig), or none
-  if (!k) {
-    if (!club.on) return;
-    club.on = false; club.pool.visible = false;
-    for (const b of club.beams) b.visible = false;
-    for (const g of club.glows) g.visible = false;
-    for (const L of club.spots) L.intensity = 0;
-    sun.intensity = SUNI; hemi.intensity = HEMII; CLUBU.uFlash.value = 0;
-    return;
-  }
-  club.on = true;
-  CLUBT.value = (performance.now() / 1000) % 600;
-  _ep.setFromMatrixPosition(eye.matrixWorld);
-  club.pool.visible = true; club.pool.scale.set(fl.w, fl.h, 1); club.pool.position.set(fl.x + fl.w / 2, 0.1, fl.y + fl.h / 2);
-  const up = 1 - k.Z / _ep.y;          // a lamp hangs k.Z up, along the line of sight to where the truss is painted: it is still seen there
-  k.spots.forEach((s, i) => {
-    const L = club.spots[i], b = club.beams[i], g = club.glows[i], [r, gr, bl] = s.col;
-    _lp.set(s.x, 0, s.y).sub(_ep).multiplyScalar(up).add(_ep);
-    L.position.copy(_lp); L.target.position.set(s.ax, 0, s.ay); L.angle = s.ang; L.penumbra = 0.5;
-    L.color.setRGB(r, gr, bl, SRGBColorSpace); L.intensity = s.k * k.model;
-    L.updateMatrixWorld(); L.target.updateMatrixWorld();
-    _ld.copy(L.target.position).sub(_lp); const len = _ld.length(); _ld.divideScalar(len);
-    CLUBU.uPos.value[i].copy(_lp); CLUBU.uDir.value[i].copy(_ld);
-    CLUBU.uCos.value[i].set(Math.cos(s.ang), Math.cos(s.ang * 0.62));
-    CLUBU.uCol.value[i].set(r, gr, bl).multiplyScalar(s.k * k.pool);
-    const far = len * 1.6, w = Math.tan(s.ang) * far;   // on past the floor (the floor hides what is under it)
-    b.visible = s.k > 0.01; b.position.copy(_lp); b.quaternion.setFromUnitVectors(DOWN, _ld); b.scale.set(w, far, w);
-    b.material.uniforms.uCol.value.set(r, gr, bl); b.material.uniforms.uK.value = s.k * k.haze;
-    g.visible = s.k > 0.01; g.position.copy(_lp); g.scale.setScalar(k.flare * (0.55 + 0.6 * s.k));
-    g.material.color.setRGB(0.55 + 0.45 * r, 0.55 + 0.45 * gr, 0.55 + 0.45 * bl).multiplyScalar(Math.min(1, 0.25 + 0.75 * s.k));
-  });
-  for (let j = CLUB_N; j < GLOW_N; j++) {
-    const q = k.glows && k.glows[j - CLUB_N], g = club.glows[j];
-    g.visible = !!q && q.k > 0.01; if (!g.visible) continue;
-    g.position.set(q.x, q.z || 1, q.y); g.scale.setScalar(q.r); g.material.color.setRGB(q.col[0], q.col[1], q.col[2]).multiplyScalar(q.k);
-  }
-  CLUBU.uFlash.value = k.flash * 0.2;
-  sun.intensity = SUNI * k.sun; hemi.intensity = HEMII * k.sun + k.flash * 0.9;   // the room's own light lower, so the colours show; the flash lights it all
-}
 
 // ---------------------------------------------------------------- the modular arena
 // An arena config (js/arena-kit.js resolve) built round the playfield (room.mjs), lit by its lighting mood. The playfield's own floor
@@ -1758,8 +1652,7 @@ async function roomSet(spec, o = {}) {
   try {
     await ROOM.set(spec, { W: o.W || 400, H: o.H || ROOM.H, quality: Q, assets: (window.LFArenaAssets && LFArenaAssets.assets) || {} });
   } catch (e) { roomErr = String(e && e.message || e); roomClear(); throw e; }
-  const v = applyLighting({ hemi, sun, scene, renderer: R, LIT }, spec.lighting, RIG);
-  SUNI = v.sun; HEMII = v.hemi; HEMI0.copy(hemi.color); SUN0.copy(sun.color);
+  applyLighting({ hemi, sun, scene, renderer: R, LIT }, spec.lighting, RIG);
   ROOM.group.visible = true; ROOM.bake.visible = false; roomOn = true;
   try { ROOM.live.traverse(o => { o.frustumCulled = false; }); await R.compileAsync(ROOM.group, eye, scene); ROOM.live.traverse(o => { o.frustumCulled = !o.isPoints && o.name !== 'pools' && !(o.parent && o.parent.userData.asset); }); } catch (e) {}   // its shaders built now, not mid-match
   if (o.W && o.H) { LIT.board.value.set(o.W, o.H); lamp(roomRect(o.W, o.H)); }
@@ -1935,15 +1828,13 @@ function snapTake(w, h) {
 function roomShow(on) {               // a room already built, shown (its light on the scene) or put away (the painted rooms' light back)
   if (!ROOM || !ROOM.spec) return;
   if (!on) return roomClear();
-  const v = applyLighting({ hemi, sun, scene, renderer: R, LIT }, ROOM.spec.lighting, RIG);
-  SUNI = v.sun; HEMII = v.hemi; HEMI0.copy(hemi.color); SUN0.copy(sun.color);
+  applyLighting({ hemi, sun, scene, renderer: R, LIT }, ROOM.spec.lighting, RIG);
   ROOM.group.visible = true; ROOM.bake.visible = false; roomOn = true;
 }
 function roomClear() {
   if (!ROOM) return;
   ROOM.group.visible = false; roomOn = false;
-  const v = applyLighting({ hemi, sun, scene, renderer: R, LIT }, null, RIG);
-  SUNI = v.sun; HEMII = v.hemi; HEMI0.copy(hemi.color); SUN0.copy(sun.color);
+  applyLighting({ hemi, sun, scene, renderer: R, LIT }, null, RIG);
 }
 function roomRect(W, H) { return { x: -120, y: -230, w: W + 240, h: H + 330 }; }   // what the window's light must reach in the modular arena: the room round the playfield as far as the camera sees
 let bakeCam = null;
@@ -2006,9 +1897,6 @@ function draw(f) {
   if (f.light) { const l = f.light; LIT.lamp.value.set(l.lamp[0], l.lamp[2], l.lamp[1]); LIT.board.value.set(l.board[0], l.board[1]); }
   if (roomOn && f.light) { const b = f.light.board; if (Math.abs(ROOM.H - b[1]) > 0.01) ROOM.resize(b[1]); }
   lamp(roomOn && f.light ? roomRect(f.light.board[0], f.light.board[1]) : f.floor);
-  if (f.mood) { const m = f.mood; _c.setRGB(m[0], m[1], m[2], SRGBColorSpace); hemi.color.copy(HEMI0).lerp(_c, m[3]); sun.color.copy(SUN0).lerp(_c, m[3] * 0.6); moodOn = true; }   // the club's lights on the models
-  else if (moodOn) { hemi.color.copy(HEMI0); sun.color.copy(SUN0); moodOn = false; }
-  clubSet(f.club, f.floor);
   if (f.blast) { const b = f.blast; blastL.position.set(b[0], b[2], b[1]); blastL.intensity = b[3]; blastL.distance = b[4]; if (b[5]) blastL.color.setRGB(b[5][0], b[5][1], b[5][2]); else blastL.color.setHex(0xffb066); } else blastL.intensity = 0;
   lastDraw = performance.now();
   TIME.value = lastDraw / 1000;
@@ -2141,7 +2029,7 @@ function portrait(o) {
 }
 function info() {
   return { ready, warmed, floorPic: !!(floor && floor.material.map), error: err && String(err), models: Object.keys(tpl), live: live.size, calls: R ? R.info.render.calls : 0, programs: R && R.info.programs ? R.info.programs.length : 0, tris: R ? R.info.render.triangles : 0,
-    things: [...live.values()].map(I => I.name), fx: fxLast, fxHalf: FX ? FX.half : null, myc: mycLast, club: club.on ? club.spots.map(L => +L.intensity.toFixed(2)) : null, room: roomInfo() };   // (club: the stage lights' brightness, when they're on)
+    things: [...live.values()].map(I => I.name), fx: fxLast, fxHalf: FX ? FX.half : null, myc: mycLast, room: roomInfo() };
 }
 
 // the progression screen's glass cases (cases/index.mjs): a canvas and a renderer of their own, the same rubber and the same models as here

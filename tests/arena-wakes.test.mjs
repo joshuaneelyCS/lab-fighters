@@ -1,8 +1,8 @@
 // Headless checks that a match always finds its arena whole (the owner, 2026-12-21: "you go into a match, it makes this screen here and it's just
 // black"). Under the menus the arena sleeps, a pixel big, and its size is noted as it falls asleep (index.html: NAP). Home's clock could put it to
 // sleep while the loading screen was still drawing it ahead of time, and it was then noted a second time: as a pixel. A match in your own lab woke
-// it at that size, one colour from edge to edge under the bars and cards. (The club is fitted anew, so there it came right by itself: which is why
-// it seemed to happen now and then.) Chrome's headless shell, no windows.
+// it at that size, one colour from edge to edge under the bars and cards. (Someone else's arena is built anew, so there it came right by itself:
+// which is why it seemed to happen now and then.) Chrome's headless shell, no windows.
 // Usage: node tests/arena-wakes.test.mjs   (PLAYWRIGHT_CORE / CHROME_SHELL as in the other tests)
 import { createRequire } from 'module';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -40,7 +40,7 @@ async function load(busy) {            // the game as it starts, its loading scr
     return { px, colours: S.size, room: LF.room, mend: LF.nap.mend };
   });
   P.whole = l => l.px.every(([w, h]) => w > 300 && h > 600) && l.colours > 12;
-  P.match = async () => { await P.E(() => LFUI.H.practice()); const on = await P.until(() => LF.scr === 'arena' && LF.G.phase !== 'over' && !document.body.classList.contains('scov')); await sleep(500); const l = await P.look(); return Object.assign(l, { ok: on && P.whole(l) && l.room === 'lab' }); };
+  P.match = async () => { await P.E(() => LFUI.H.practice()); const on = await P.until(() => LF.scr === 'arena' && LF.G.phase !== 'over' && !document.body.classList.contains('scov')); await sleep(500); const l = await P.look(); return Object.assign(l, { ok: on && P.whole(l) && l.room === 'home' }); };
   P.home = async () => { await P.E(() => LF.goHome()); await P.until(() => LF.scr === 'home' && LF.nap.on); };
   return P;
 }
