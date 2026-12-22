@@ -1,7 +1,7 @@
 {
   "_": "The game's construct cards made in the frame. art: a picture in source_assets/cards/; hex: the part of it to show (centre x, y and half-width, in its pixels). These six were cut just inside their old painted frames; the Gravity 8 Ball's picture (the owner's, 2026-12-18) came in a frame of its own, cut just inside it too. A new construct's art needs no hex: the whole picture fills the window.",
   "_keep": ["spear", "wall", "hand"],
-  "_keep_why": "The owner kept these three in their original painted cards (2026-12-18): STARPIC, WALLPIC and HANDPIC are not made here.",
+  "_keep_why": "The owner kept these three in their original painted cards (2026-12-18): STARPIC, WALLPIC and HANDPIC are not made here, only trimmed to the frame's rounded corners by round_kept.py (2026-12-21).",
   "crawler": {"const": "CRAWLPIC", "art": "crawler_old_card.webp", "hex": [220, 254, 166]},
   "ball": {"const": "BALLPIC", "art": "ball_old_card.webp", "hex": [625.5, 627.5, 426]},
   "laser": {"const": "LASERPIC", "art": "laser_old_card.webp", "hex": [625, 627.5, 425]},

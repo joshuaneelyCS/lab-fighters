@@ -25,7 +25,10 @@ LFUI.add('haul', (() => {
   // ---------- one picture of each thing ----------
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
   const load = src => { const i = new Image(); i.src = src; return (i.decode ? i.decode() : new Promise((ok, no) => { i.onload = ok; i.onerror = no; })).then(() => i, () => null); };
-  const hexPath = (x, w, h, y = 0) => { x.beginPath(); HEX.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](a * w, y + b * h)); x.closePath(); };
+  const hexPath = (x, w, h, y = 0) => {                       // the card's outline: its frame's, the corners rounded (r: 10.3 of the card's 100 across), never a point
+    const P = HEX.map(([a, b]) => [a * w, y + b * h]), r = w * 0.103; x.beginPath(); x.moveTo((P[5][0] + P[0][0]) / 2, (P[5][1] + P[0][1]) / 2);
+    P.forEach((p, i) => x.arcTo(p[0], p[1], P[(i + 1) % 6][0], P[(i + 1) % 6][1], r)); x.closePath();
+  };
   const rgbOf = c => { const v = parseInt(String(c).replace('#', ''), 16) || 0; return [v >> 16 & 255, v >> 8 & 255, v & 255]; }, mix = (c, to, k) => `rgb(${c.map((v, i) => Math.round(v * k + to[i] * (1 - k))).join(',')})`;
   function slope(x, w, h, deg, stops) {                        // CSS's linear-gradient(deg, ...)
     const a = deg * Math.PI / 180, l = Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a)), dx = Math.sin(a) * l / 2, dy = -Math.cos(a) * l / 2, g = x.createLinearGradient(w / 2 - dx, h / 2 - dy, w / 2 + dx, h / 2 + dy);
@@ -34,6 +37,18 @@ LFUI.add('haul', (() => {
   // the same card as hexCard's (index.html: .hx): its picture, and its frame in its rarity's colour (.hx.rar::before and its mask); or a blueprint's blue
   const FRAME = [['M46.0 5.1Q50.0 2.8 54.0 5.1L93.6 27.9Q97.6 30.3 97.6 34.9L97.6 80.6Q97.6 85.2 93.6 87.5L54.0 110.4Q50.0 112.7 46.0 110.4L6.4 87.5Q2.4 85.2 2.4 80.6L2.4 34.9Q2.4 30.3 6.4 27.9Z', 4.8, 1],
     ['M47.2 8.5Q50.0 6.9 52.8 8.5L91.2 30.7Q94.0 32.3 94.0 35.5L94.0 80.0Q94.0 83.1 91.2 84.7L52.8 107.0Q50.0 108.5 47.3 107.0L8.8 84.7Q6.0 83.1 6.0 80.0L6.0 35.5Q6.0 32.3 8.7 30.7Z', 2.6, 0.75]];
+  // the rarer frames' tints (index.html, .hx.rar.r-variant / r-prime): a tone for each side, from the top right one clockwise, lit from the top left; the Hyper's is the crystal's facets
+  const SIDES = {variant: ['#64b8fd', '#2a8ee8', '#1368cc', '#2283e0', '#4aa8f8', '#c9eaff'], prime: ['#ffe9a6', '#f5c64e', '#e0a632', '#c98d22', '#e8b23c', '#fff3c8']};
+  function sides(x, w, h, tones) {                            // CSS's conic-gradient(from -4deg, a side's tone 8deg short of each corner)
+    if (!x.createConicGradient) return null;
+    const g = x.createConicGradient((-94) * Math.PI / 180, w / 2, h / 2);
+    tones.forEach((c, i) => { g.addColorStop((i * 60 + (i ? 4 : 0)) / 360, c); g.addColorStop((i * 60 + 56) / 360, c); }); g.addColorStop(1, tones[0]); return g;
+  }
+  let facetPic = null;
+  const facets = () => facetPic || (facetPic = (() => {        // the Hyper's crystal, from the page's own CSS, so the two never differ
+    const e = U.el('<span class="hx rar r-hyper" style="position:absolute;visibility:hidden"></span>'); document.body.appendChild(e);
+    const m = /url\("?(data:image\/svg\+xml[^")]+)"?\)/.exec(getComputedStyle(e, '::before').backgroundImage); e.remove(); return m ? load(m[1]) : Promise.resolve(null);
+  })());
   async function card(k, w, bp) {                              // w: its width in the canvas's own pixels. Under its face, its edge: that is what makes a pile of them
     const box = document.createElement('div'); box.innerHTML = U.H.hexCard(k, 'own'); const src = (box.querySelector('.hx-pic') || {}).src, img = src ? await load(src) : null;
     const h = w * TALL, e = Math.max(1, w * EDGE), c = canvas(w, h + e), x = c.getContext('2d'), col = bp ? [60, 170, 235] : rgbOf(LFRarity.of(k).col);
@@ -45,7 +60,8 @@ LFUI.add('haul', (() => {
       for (let i = 0; i <= 8; i++) x.fillRect(w * i / 8, 0, Math.max(1, w / 130), h); for (let i = 0; i <= 10; i++) x.fillRect(0, h * i / 10, w, Math.max(1, w / 130));
     } else {
       const f = canvas(w, h), y = f.getContext('2d'); y.save(); y.scale(w / 100, h / 115.47); y.strokeStyle = '#000'; for (const [d, t, a] of FRAME) { y.lineWidth = t; y.globalAlpha = a; y.stroke(new Path2D(d)); } y.restore();
-      y.globalCompositeOperation = 'source-in'; y.fillStyle = slope(y, w, h, 155, [[0, mix(col, [255, 255, 255], 0.55)], [0.38, mix(col, col, 1)], [0.62, mix(col, [0, 0, 0], 0.7)], [0.84, mix(col, col, 1)]]); y.fillRect(0, 0, w, h);
+      const rk = U.H.rarKey(k), pic = rk === 'hyper' && await facets(), tint = SIDES[rk] && sides(y, w, h, SIDES[rk]);
+      y.globalCompositeOperation = 'source-in'; if (pic) y.drawImage(pic, 0, 0, w, h); else { y.fillStyle = tint || slope(y, w, h, 155, [[0, mix(col, [255, 255, 255], 0.55)], [0.38, mix(col, col, 1)], [0.62, mix(col, [0, 0, 0], 0.7)], [0.84, mix(col, col, 1)]]); y.fillRect(0, 0, w, h); }
       x.globalCompositeOperation = 'hard-light'; x.drawImage(f, 0, 0); f.width = f.height = 1;
     }
     x.restore(); return c;

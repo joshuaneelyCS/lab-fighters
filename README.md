@@ -339,12 +339,16 @@ Every construct has a rarity (the owner, 2026-12-18), and it decides the level t
 | Rarity | Starts at level | An upgrade gives | Frame | Worth | Constructs today |
 |---|---|---|---|---|---|
 | Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery |
-| Variant | 3 | 3 levels | blue | 6 | Rubber Hand, Croaker, Foxfire Fungus |
-| Prime | 7 | 5 levels | yellow | 25 | Laser Cannon |
-| Hyper | 10 | 10 levels | pink | 100 | Gravity 8 Ball, Tree Wall, Hazard Puffs |
+| Variant | 3 | 3 levels | blue: polished sapphire | 6 | Rubber Hand, Croaker, Foxfire Fungus |
+| Prime | 7 | 5 levels | yellow: bright gold | 25 | Laser Cannon |
+| Hyper | 10 | 10 levels | pink: cut crystal, lit from inside | 100 | Gravity 8 Ball, Tree Wall, Hazard Puffs |
 | Secret | 10 | 10 levels | purple | 100 | Construct X, not out yet: its numbers are Hyper's until the owner decides |
 
 **The card in that frame is the card, wherever it shows** (the owner, 2026-12-18): in the Lab and its preview, out of a case, crafted, in the Shop and its deals, in gifts, at your clearances and cooling down in a match. Never draw a construct's card any other way: `hexCard` in `index.html`, `cardIcon` (small) or `U.cdi` (`js/ui/common.js`). A blueprint or a locked card has no rarity colour yet; a crafted one takes it on as it is made. `node tests/card-everywhere.test.mjs` checks it.
+
+**The rarer frames are more than a colour** (the owner, 2026-12-21: a Prime shouldn't feel like just a yellow card, nor a Hyper just pink). The colour still lies on the frame alone, never on the picture, and the frame's own bevel keeps its shape under it; each side of the hexagon is a facet lit from the top left. A Variant is polished sapphire, a Prime bright gold (never a dark one) with a glint in its top corner, and a Hyper a pink crystal cut in facets, with light coming through it: it glows and three stars glint on it. A shine runs over all three now and then, each card at its own moment; in a match, and with reduced motion, they keep still. It is the `.hx.rar.r-variant`, `r-prime` and `r-hyper` CSS in `index.html` (`rarKey` gives the class); the crystal and the stars are drawn by `tools/cards/crystal.py`. A Standard card's white frame is as it was.
+
+**Every card ends at the frame's rounded corners.** The Salt Ninja Star, Silica Wall and Rubber Hand keep their original paintings (cards.json's `_keep`), but those were painted on a pointed hexagon whose tips showed past the frame; `tools/cards/round_kept.py` trims them to the frame's outline (from the untouched paintings in `source_assets/cards`, so running it again changes nothing), and `node tests/card-frame.test.mjs` checks that no card has a point. The cards that fly into the Lab (`js/ui/haul.js`) have the same rounded outline and frames.
 
 It is all one table, `LFBalance.RARITIES` in `js/balance.js`; each construct's own is its `rarity` in `CONSTRUCTS`. `js/core/rarity.js` turns the table into rules.
 

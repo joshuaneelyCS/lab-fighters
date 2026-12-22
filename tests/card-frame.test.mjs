@@ -51,7 +51,18 @@ const res = await page.evaluate(async ({ cards, frame }) => {
   }
   return out;
 }, { cards: framed, frame });
+// every card, the three kept paintings too, ends at the frame's rounded corners: nothing pointed past them (the owner, 2026-12-21; tools/cards/round_kept.py)
+const tips = await page.evaluate(async ({ cards, frame }) => {
+  const load = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; });
+  const W = 440, H = 508, cv = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = cv.getContext('2d', { willReadFrequently: true });
+  const px = im => { g.clearRect(0, 0, W, H); g.drawImage(im, 0, 0, W, H); return g.getImageData(0, 0, W, H).data; };
+  const F = px(await load(frame)), corners = [[W / 2, 0], [W, H / 4], [W, H * 3 / 4], [W / 2, H], [0, H * 3 / 4], [0, H / 4]], out = [];
+  const near = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (F[(y * W + x) * 4 + 3] === 0 && corners.some(([cx, cy]) => Math.hypot(x + 0.5 - cx, y + 0.5 - cy) < 14)) near.push((y * W + x) * 4);
+  for (const c of cards) { const d = px(await load(c.url)); out.push({ k: c.k, near: near.length, seen: near.filter(i => d[i + 3] > 24).length }); }
+  return out;
+}, { cards, frame });
 await browser.close();
+for (const r of tips) check(`${r.k}: no point past the frame's rounded corners`, r.near > 100 && r.seen === 0, r);
 
 for (const r of res) {
   check(`${r.k}: 440 x 508, the card box`, r.w === 440 && r.h === 508, [r.w, r.h]);

@@ -111,6 +111,12 @@ check('an old save: every card at its rarity\'s next level, its spare cards and 
 await E(() => { LF.showScr('build'); }); await sleep(400);
 r = await E(() => [...document.querySelectorAll('#cardsL .hcell:not(.soon)')].map(c => { const h = c.querySelector('.hx'); return { k: c.dataset.k, rc: h.style.getPropertyValue('--rc'), tag: c.querySelector('.hb').textContent, mask: getComputedStyle(h, '::before').maskImage.length > 50 }; }));
 check('in the Lab every card\'s frame is its rarity\'s colour, the picture left alone', r.length === KS.length && r.every(c => c.rc === R.of(c.k).col && c.mask), r.slice(0, 3));
+// the rarer frames are more than a colour (the owner, 2026-12-21): Variant sapphire and Prime gold, a facet a side; Hyper cut crystal with stars; a shine runs over all three now and then
+const lk = await E(() => [...document.querySelectorAll('#cardsL .hcell:not(.soon) .hx')].map(h => { const k = h.closest('.hcell').dataset.k, b = getComputedStyle(h, '::before').backgroundImage, a = getComputedStyle(h, '::after'), g = h.querySelector('.hx-gl');
+  return { k, rar: LFBalance.of(k).rarity, cls: h.className, conic: /conic-gradient/.test(b), facets: /url\(/.test(b), stars: /url\(/.test(a.backgroundImage), shine: !!g && getComputedStyle(g).animationName === 'hxShine', blend: g ? getComputedStyle(g).mixBlendMode : '' }; }));
+const looks = { Standard: c => !c.conic && !c.facets && !c.shine, Variant: c => c.conic && c.shine, Prime: c => c.conic && c.stars && c.shine, Hyper: c => c.facets && c.stars && c.shine };
+check('...Variant sapphire, Prime gold, Hyper crystal with its stars, and a shine over all three; Standard as it was', ['Standard', 'Variant', 'Prime', 'Hyper'].every(n => lk.some(c => c.rar === n)) &&
+  lk.every(c => c.cls.includes(`r-${c.rar.toLowerCase()}`) && looks[c.rar](c) && (!c.shine || c.blend === 'screen')), lk.filter(c => !(c.cls.includes(`r-${c.rar.toLowerCase()}`) && looks[c.rar](c))));
 check('...and says its level and its cards towards the next', r.every(c => c.tag.startsWith(`Lv ${R.fit(c.k, 2)}10/${R.need(c.k, R.fit(c.k, 2))}`)), r.map(c => c.tag));
 for (const [k, up] of [['wall', 1], ['hand', 3], ['laser', 5], ['well', 10]]) {
   const want = { to: R.next(k, R.fit(k, 2)), coins: R.coins(k, R.fit(k, 2)), need: R.need(k, R.fit(k, 2)), rp: R.rp(k, R.fit(k, 2)) };
