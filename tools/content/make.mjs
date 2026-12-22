@@ -18,8 +18,9 @@ import os from 'os';
 import fs from 'fs';
 import { execFileSync, spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
-import { makeVoice } from './voice.mjs';
+import { makeVoice, speechSpan } from './voice.mjs';
 import { gameToFilm } from './game.mjs';
+import { tightPlan, runFrames } from './tight.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, '../..');
 const args = process.argv.slice(2), flag = f => args.includes('--' + f), opt = (f, d) => { const i = args.indexOf('--' + f); return i >= 0 ? args[i + 1] : d; };
@@ -131,6 +132,12 @@ async function stagedCut(T, R) {
   R.shots.forEach((sh, k) => [].concat(sh.voice || []).forEach(l => lines.push(Object.assign({}, typeof l === 'string' ? {text: l} : l, {shot: k}))));
   if (R.outro) lines.push({text: R.outro, outro: true});
   const vo = await makeVoice(lines.map(l => l.text), {cache: path.join(OUT, 'cache', 'voice'), engine: ENGINE, voice: R.voice_id});
+  if (R.tight !== false) {         // cut like a Short, no pauses (tight.mjs); "tight": false for the older cut below, where the words wait for the action
+    for (const v of vo) v.span = speechSpan(v.file);   // (where its sound starts and ends: a laugh before the first word is sound too)
+    const P = tightPlan(T, R, lines, vo, KEY);
+    for (const [where, s] of P.waits) if (s > 0.25) console.log(`  (the words wait ${s.toFixed(1)} s at ${where}: shorten what's before it, or say more)`);
+    return {lines, vo, segs: P.segs, cursor: P.cursor, tight: true};
+  }
   const segs = []; let clip = 0, cursor = R.voice_start ?? 0.25;
   R.shots.forEach((sh, k) => {
     const m = marks.find(e => e.name === sh.mark); if (!m) throw new Error(`no "${sh.mark}" in the footage: film it again (--refilm)`);
@@ -155,16 +162,18 @@ async function stagedCut(T, R) {
 
 // ---------- the camera: for each frame of a segment, the window into it ----------
 // (in the filmed frame's pixels, which may be sharper than the clip's: T.w x T.h)
-function camera(T, [a, b, kind, cam]) {
+const framesOf = sg => sg[5] ? sg[5].flatMap(runFrames) : Array.from({length: sg[1] - sg[0] + 1}, (_, i) => sg[0] + i);   // (a tight shot's runs, or every frame)
+function camera(T, sg) {
+  const [a, b, kind, cam] = sg, fl = framesOf(sg);
   const FW = T.w || W, FH = T.h || H, d = T.dsf;
   const box = (z, cx, cy) => { const w = FW / z, h = FH / z; return [clamp(cx - w / 2, 0, FW - w), clamp(cy - h / 2, 0, FH - h), w, h].map(v => +v.toFixed(2)); };
   if (cam) {                       // a staged shot: steady, pushing in slowly. at: where (fractions of the frame); to: {at, zoom} it moves to
-    const z0 = cam.zoom ?? 1.06, push = cam.push ?? 0.03, at = cam.at || [0.5, 0.5], to = cam.to || null, out = [], n = Math.max(1, b - a);
+    const z0 = cam.zoom ?? 1.06, push = cam.push ?? 0.03, at = cam.at || [0.5, 0.5], to = cam.to || null, out = [], n = Math.max(1, fl.length - 1);
     let tgt = null;
     if (cam.follow) {              // or after what's happening (the finger drawing, what's moving, where things land), gliding
       let last = [at[0] * FW, at[1] * FH];
       tgt = [];
-      for (let f = a; f <= b; f++) {
+      for (const f of fl) {
         const fr = T.frames[f], pts = fr.moving.map(m => m.at).concat(fr.finger ? [fr.finger, fr.finger] : []).filter(p => p && p[0] != null && p[1] != null);
         for (const e of T.events) if (e.at && e.at[0] != null && e.at[1] != null && f >= e.f && f < e.f + T.fps * 0.8 && KEY.has(e.type)) pts.push(e.at, e.at);
         if (pts.length) last = [pts.reduce((t, p) => t + p[0], 0) / pts.length * d, pts.reduce((t, p) => t + p[1], 0) / pts.length * d + (cam.lead || 0) * FH];
@@ -174,19 +183,19 @@ function camera(T, [a, b, kind, cam]) {
       for (let i = 1; i < tgt.length; i++) for (let j = 0; j < 2; j++) tgt[i][j] = tgt[i - 1][j] + (tgt[i][j] - tgt[i - 1][j]) * k;
       for (let i = tgt.length - 2; i >= 0; i--) for (let j = 0; j < 2; j++) tgt[i][j] = tgt[i + 1][j] + (tgt[i][j] - tgt[i + 1][j]) * k;
     }
-    for (let f = a; f <= b; f++) {
-      const u = (f - a) / n, s = u * u * (3 - 2 * u);
+    fl.forEach((f, i) => {
+      const u = i / n, s = u * u * (3 - 2 * u);
       let z = z0, cx = at[0] * FW, cy = at[1] * FH;
       if (to) { z = z0 + ((to.zoom ?? z0) - z0) * s; cx += ((to.at || at)[0] * FW - cx) * s; cy += ((to.at || at)[1] * FH - cy) * s; }
-      if (tgt) [cx, cy] = tgt[f - a];
+      if (tgt) [cx, cy] = tgt[i];
       out.push(box(z * (1 + push * u), cx, cy));
-    }
+    });
     return out;
   }
   const S = T.fps, dd = W / (FW / d), rob = T.robots || {p: [216, 670], b: [216, 150]};
   const still = kind === 'intro' || kind === 'win';
   const tgt = [];
-  for (let f = a; f <= b; f++) {
+  for (const f of fl) {
     const fr = T.frames[f];
     let z = 1, cx = W / 2, cy = H / 2;
     if (!still) {
@@ -245,8 +254,8 @@ async function make(file) {
 async function clip(R, name) {
   console.log(`${name}`);
   const T = footage(R, name), S = T.fps;
-  let lines = (R.voice || []).map(l => typeof l === 'string' ? {text: l} : l), segs, vo = null, said = 0;
-  if (R.shots) ({lines, vo, segs, cursor: said} = await stagedCut(T, R));
+  let lines = (R.voice || []).map(l => typeof l === 'string' ? {text: l} : l), segs, vo = null, said = 0, tight = false;
+  if (R.shots) ({lines, vo, segs, cursor: said, tight = false} = await stagedCut(T, R));
   else {
     R.shows = lines.filter(l => l.show).map(l => l.show);
     segs = Array.isArray(R.cut) ? R.cut.map(([a, b, k]) => [Math.round(a * S), Math.round(b * S), k || 'action']) : autoCut(T, R);
@@ -255,16 +264,16 @@ async function clip(R, name) {
   fs.rmSync(work, {recursive: true, force: true}); fs.mkdirSync(work, {recursive: true});
 
   // the frames, and where things land in the clip
-  const frames = [], at = {}, cuts = [];
+  const frames = [], at = {}, cuts = [], gateF = (T.events.find(e => e.type === 'gate') || {}).f;
   for (const sg of segs) {
     const cam = camera(T, sg);
     cuts.push(frames.length);
-    for (let f = sg[0]; f <= sg[1]; f++) {
+    framesOf(sg).forEach((f, i) => {
       if (!(sg[2] in at)) at[sg[2]] = frames.length / S;
       if (T.frames[f].phase === 'ko' && at.koHit == null) at.koHit = frames.length / S;
-      if (T.events.some(e => e.f === f && e.type === 'gate') && at.go == null) at.go = frames.length / S;
-      frames.push({src: T.src(f), crop: cam[f - sg[0]], ov: []});
-    }
+      if (gateF != null && f >= gateF && f <= gateF + 3 && at.go == null) at.go = frames.length / S;   // (a sped-up run may step over it)
+      frames.push({src: T.src(f), crop: cam[i], ov: []});
+    });
   }
   const outro = vo ? vo.find((v, i) => lines[i].outro) : null;   // (a staged cut's last line is said over the end card: it stays till it's done)
   const body = frames.length / S, endLen = R.end === false ? 0 : Math.max(2.6, outro ? outro.dur + 0.3 + 0.5 : 0);
@@ -273,7 +282,10 @@ async function clip(R, name) {
 
   // the voice, line after line: {"show": card} waits for its shot, {"at": "ko"} leads into the knockout (done before the announcer)
   let t = R.voice_start ?? 0.3;
-  if (vo) { t = said; vo.forEach((v, i) => { if (lines[i].outro) { v.start = Math.max(t, body + 0.3); t = v.start + v.dur; } }); }   // (a staged cut has placed its lines: only the end card's is left)
+  if (vo) { t = said; vo.forEach((v, i) => {   // (tight: its words start as the end card comes, right after the last line's)
+    const w0 = tight && v.words.length ? v.words[0].a : 0;
+    if (lines[i].outro) { v.start = Math.max(t - w0, body + (tight ? 0.1 : 0.3) - w0, 0); t = v.start + v.dur; }
+  }); }   // (a staged cut has placed its lines: only the end card's is left)
   else vo = lines.length ? await makeVoice(lines.map(l => l.text), {cache: path.join(OUT, 'cache', 'voice'), engine: ENGINE, voice: R.voice_id}) : [];
   if (!R.shots) vo.forEach((v, i) => {
     const L = lines[i], want = L.at === 'ko' ? (at.ko ?? t) + 0.1 : typeof L.at === 'number' ? L.at : L.show && at['show:' + L.show] != null ? at['show:' + L.show] + 0.15 : t;
@@ -323,11 +335,12 @@ async function clip(R, name) {
 
   // the sound
   const inputs = ['-i', path.join(T.dir, 'game.wav')], parts = [];
-  segs.forEach(([a, b], i) => {
-    const len = (b - a + 1) / S;
-    parts.push(`[1:a]atrim=start=${(a / S).toFixed(4)}:end=${((b + 1) / S).toFixed(4)},asetpts=PTS-STARTPTS,afade=t=in:d=0.008,afade=t=out:st=${(len - 0.012).toFixed(4)}:d=0.012[g${i}]`);
+  const pieces = segs.flatMap(sg => sg[5] ? sg[5].map(r => [r.f0, r.f1, r.speed, r.n]) : [[sg[0], sg[1] + 1, 1, sg[1] - sg[0] + 1]]);
+  pieces.forEach(([f0, f1, sp, n], i) => {
+    const len = n / S, tempo = Math.abs(sp - 1) > 0.01 ? `atempo=${sp},` : '';
+    parts.push(`[1:a]atrim=start=${(f0 / S).toFixed(4)}:end=${(f1 / S).toFixed(4)},asetpts=PTS-STARTPTS,${tempo}apad=whole_dur=${len.toFixed(4)},atrim=end=${len.toFixed(4)},afade=t=in:d=0.008,afade=t=out:st=${Math.max(0, len - 0.012).toFixed(4)}:d=0.012[g${i}]`);
   });
-  parts.push(`${segs.map((_, i) => `[g${i}]`).join('')}concat=n=${segs.length}:v=0:a=1,apad=whole_dur=${dur.toFixed(3)}[game]`);
+  parts.push(`${pieces.map((_, i) => `[g${i}]`).join('')}concat=n=${pieces.length}:v=0:a=1,apad=whole_dur=${dur.toFixed(3)}[game]`);
   let bed = '[game]';
   const sg = R.music !== false && T.song ? song(T.song) : null;
   if (sg) {
