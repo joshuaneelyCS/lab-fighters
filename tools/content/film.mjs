@@ -83,8 +83,8 @@ if (Object.keys(SHARP).length) {
 const page = await context.newPage();
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
-const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator'];   // every card
-const FROM = {laser: 7, well: 10, tree: 10, puffs: 10, slime: 3, crayon: 7, springtail: 3, duplicator: 10};   // (a Prime card starts at level 7, a Hyper at 10)
+const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra'];   // every card
+const FROM = {laser: 7, well: 10, tree: 10, puffs: 10, slime: 3, crayon: 7, springtail: 3, duplicator: 10, elytra: 7};   // (a Prime card starts at level 7, a Hyper at 10)
 const all = v => Object.fromEntries(KS.map(k => [k, typeof v === 'number' && v ? Math.max(v, FROM[k] || 0) : v]));
 const OB = {v: 7, step: 'done', got: true, won: 40, opened: 12, chest: 0, old: false, mats: {Na: 20, Cl: 20, Si: 6, O: 12, H: 20, F: 4, C: 10, Ag: 4, Li: 3}, copies: all(0), lvl: all(6), own: all(6), bp: all(6)};
 await page.addInitScript(`window.__filmSeconds = ${MAXS + 40};`);

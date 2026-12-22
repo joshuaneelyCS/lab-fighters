@@ -430,7 +430,19 @@
       st('ability', 'w', 'Width', 42, 20, 300, 1, 'units'),
       st('ability', 'arm', 'Ready after', 0.45, 0, 10, 0.05, 's', 'its hologram comes up'),
       st('move', 'gap', 'The two come out this far apart', 34, 4, 160, 1, 'units', 'the big ones, a little further'),
-      st('move', 'splitT', 'They part over', 0.45, 0.02, 3, 0.05, 's')]}
+      st('move', 'splitT', 'They part over', 0.45, 0.02, 3, 0.05, 's')]},
+    {id: 'elytra', name: 'Elytra Shield', short: 'Shield', also: 'Elytra Shield, scarab', formula: 'SiC', need: {Si: 1, C: 1}, stat: 'Shield', rarity: 'Prime', type: 'Object', stats: [
+      ...grows('basics', 'hp', 'Shield', 100, 1, 5000, 1, '', 'the damage it takes for everything inside its bubble before it breaks', STEADY, {also: 'lv'}),
+      cool(22), ...lives(null, 14),
+      burns(false),
+      st('ability', 'r', 'Bubble\u2019s radius', 48, 12, 200, 1, 'units', 'whatever of its side\u2019s is inside isn\u2019t hurt'),
+      st('ability', 'arm', 'Bubble is up after', 0.4, 0, 10, 0.05, 's'),
+      onoff('ability', 'shots', 'Thrown things put it on', true, 'stars, bombs, slimes, crayons, springtails'),
+      onoff('ability', 'walkers', 'Walkers put it on', true, 'crawlers, water bears, a leaping croaker'),
+      onoff('ability', 'wells', 'Rolling 8 Balls put it on', true),
+      onoff('ability', 'both', 'Either side can put it on', false, 'on: the first thing to touch it takes it, theirs too'),
+      onoff('ability', 'drop', 'It drops when what wears it is gone', true, 'where that was, for the next one. Off: it goes with it. At the far end it always goes'),
+      st('react', 'gnaw', 'A crawler\u2019s acid eats', 12, 0, 500, 1, 'a second', 'of the shield, when it tries to eat something inside')]}
   ];
   // What the fight needs of a construct that is no balance: drawing, set sizes, the timing of its moves
   const FIXED = {

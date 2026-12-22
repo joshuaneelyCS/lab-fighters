@@ -22,8 +22,8 @@ if (args.includes('--cases')) {
     `window.LFCaseModels = ${JSON.stringify({ ...Object.fromEntries(Object.entries(T).map(([k, n]) => [k, b(path.join(dir, n + '.glb'))])), room: pic('room'), lit: Object.fromEntries(Object.keys(T).map(k => [k, pic('room-' + k)])) })};\n`);
   console.log('wrote', path.relative(root, out), fs.statSync(out).size, 'bytes'); process.exit(0);
 }
-const names = ['bomb', 'star', 'ridge', 'crawler', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'egg', 'frog', 'fungus', 'puffs', 'pufftop', 'puff', 'crayon', 'springtail', 'duplicator'];
-const facts = ['cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'fungus', 'puffs', 'springtail', 'duplicator'];   // the points the game needs on each (its <name>.json)
+const names = ['bomb', 'star', 'ridge', 'crawler', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'egg', 'frog', 'fungus', 'puffs', 'pufftop', 'puff', 'crayon', 'springtail', 'duplicator', 'elytra'];
+const facts = ['cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'fungus', 'puffs', 'springtail', 'duplicator', 'elytra'];   // the points the game needs on each (its <name>.json)
 const parts = names.map(n => `  ${n}: '${fs.readFileSync(path.join(dir, n + '.glb')).toString('base64')}'`);
 const rig = JSON.parse(fs.readFileSync(path.join(dir, 'crawler.json'), 'utf8'));
 const known = Object.fromEntries(facts.map(n => [n, JSON.parse(fs.readFileSync(path.join(dir, n + '.json'), 'utf8'))]));

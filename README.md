@@ -242,7 +242,7 @@ What you win from other players is **Chemical X** (a win is 30, `LF_CONFIG.ratin
 | 5 Quantum | 1800 | Croaker, Gravity 8 Ball, Sentient Slime |
 | 6 Volatile | 2500 | Foxfire Fungus, Hazard Puffs |
 | 7 Critical Mass | 3200 | Tree Wall, Springtail |
-| 8 Meltdown | 4000 | Flaming Crayon |
+| 8 Meltdown | 4000 | Flaming Crayon, Elytra Shield |
 | 9 Singularity | 5000 | Duplicator |
 | 10 Construct X | 6000 | a secret: there is no card for it yet |
 
@@ -346,6 +346,18 @@ An **S** brings a ball of slime up out of the floor (`CARDS.slime`, 2026-12-21).
 - **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
 - **Test:** `node tests/slime.test.mjs`
 
+## The Elytra Shield
+
+A **3** sets down a machine that holds up a bubble (`CARDS.elytra`, 2026-12-22). The owner: "anything that passes in, it just touches it or its radius, equips it, and it provides its shield", and "it protects a radius from getting hurt". The first thing of its own side's to move into the bubble (a star, bomb, slime, crayon, springtail, crawler, water bear, leaping croaker or rolling 8 Ball) puts it on, and from then on the bubble goes where that goes. Making it fly is the owner's plan for later; it doesn't yet.
+
+- **What it does:** whatever of its side's is inside the bubble isn't hurt; the shield loses the health instead (`guard`, `elyHurt`), until it has none and breaks. That goes for what wears it, walls, robots and the player's own end. Thrown things break on the bubble's skin (`elyMeet`, `elyTake`: a bomb bounces off, a crayon goes on through as it does through walls), and lasers and tongues stop on it. A Hazard Puff that lands on it lights nothing inside. A crawler can't eat what is inside: its acid eats at the shield (`gnaw`). It doesn't stop walkers or an 8 Ball's pull.
+- **When what wore it is gone** it drops there for the next one (`drop`); at the far end it goes. What was already inside when it came up isn't stopped on its way out (`ins`).
+- **A new thing that hurts something** must go through `guard(o, dmg, x, y, by)` first, which gives back what gets past the shield.
+- **In a duel** the host decides. The guest is sent the shields and who wears each (`ely`), and what happens to them (`Eu` set down, `Ee` put on, `Eh` hit, `Eg` gone).
+- **How it looks:** the owner's own Meshy model, `source_assets/elytra/elytra.blend` (not in git), made light and its wings cut off at their hinges by `tools/blender/arena_models.py elytra`, then `node tools/arena3d/embed.mjs source_assets/arena` and `node tools/arena3d/build.mjs`. `tools/arena3d/elytra.mjs` opens the wings and draws the glow in its crown and the bubble, whose skin lights up in fish scales where it is hit (the owner's picture, which is its card). The 2D picture: `node tools/elytra/sprite.mjs`.
+- **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
+- **Test:** `node tests/elytra.test.mjs`
+
 ## The Duplicator
 
 A **2** (or a Z) stands up a hologram on the floor (`CARDS.duplicator`, 2026-12-21). It stops nothing: whatever passes through it, from either side and whoever's it is, comes out as two (the owner). Stars, bombs, slimes, crayons, springtails, rolling 8 Balls, crawlers, water bears and Hazard Puffs low enough to go through; laser beams and tongues pass straight through and stay one. The two drift apart as they go on (`gap`, `splitT`), then carry on side by side, each as good as the one that went in (`copyK`).
@@ -387,7 +399,7 @@ Every construct has a rarity (the owner, 2026-12-18), and it decides the level t
 |---|---|---|---|---|---|
 | Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery |
 | Variant | 3 | 3 levels | blue: polished sapphire | 6 | Rubber Hand, Croaker, Foxfire Fungus, Sentient Slime, Springtail |
-| Prime | 7 | 5 levels | yellow: bright gold | 25 | Laser Cannon, Flaming Crayon |
+| Prime | 7 | 5 levels | yellow: bright gold | 25 | Laser Cannon, Flaming Crayon, Elytra Shield |
 | Hyper | 10 | 10 levels | pink: cut crystal, lit from inside | 100 | Gravity 8 Ball, Tree Wall, Hazard Puffs, Duplicator |
 | Secret | 10 | 10 levels | purple | 100 | Construct X, not out yet: its numbers are Hyper's until the owner decides |
 
