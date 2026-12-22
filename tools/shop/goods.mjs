@@ -11,7 +11,7 @@ const require = createRequire(import.meta.url), root = path.join(path.dirname(fi
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core'));
 const EXE = process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell');
 const SRC = process.env.LF_ASSETS || path.join(os.homedir(), 'lab-fighters/source_assets'), OUT = path.join(root, 'media/shop/goods'), ART = path.join(SRC, 'shop/goods');
-const AT = { moonwalk: 3.4, fistpump: 2.4, leap: .8, floss: 2.8, shuffle: 3.4, aura: 2, heroland: 2, airspin: 1.6, yuh: 2, kicks: 2.4, gangnam: 2.4, bow: 2.8, shh: 1.6, cold: 3.4 };
+const AT = { moonwalk: 3.4, fistpump: 2.4, leap: .8, floss: 2.8, shuffle: 3.4, aura: 2, heroland: 2, airspin: 1.6, yuh: 2, kicks: 2.4, gangnam: 2.4, bow: 2.8, shh: 1.6, cold: 3.4, 'victory-ninja': 3.7 };
 const H = 264, W = 264;
 fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(ART, { recursive: true });
 const b = await chromium.launch({ executablePath: EXE, headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1200, height: 1200 } });
