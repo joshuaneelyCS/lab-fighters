@@ -1,6 +1,6 @@
 # The 3D arena's models: each card's own Meshy model, made small enough to draw live (js/arena-models.js, by tools/arena3d/embed.mjs).
 #
-#   Blender -b --factory-startup --python tools/blender/arena_models.py -- <source_assets dir> <out dir> [bomb star ridge crawler egg cannon battery mirror hand bear frog crayon springtail]
+#   Blender -b --factory-startup --python tools/blender/arena_models.py -- <source_assets dir> <out dir> [bomb star ridge crawler egg cannon battery mirror hand bear frog crayon springtail octopus]
 #
 # Runs in the background (no window). Writes <out dir>/<name>.glb for each model asked for (all of them when none is named).
 # Every model follows the same rules, so the arena can stand any of them on its floor the same way (glTF axes, as three.js reads them):
@@ -37,7 +37,7 @@ from mathutils import Vector, Matrix
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT = argv[0], argv[1]
-WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'egg', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'crayon', 'springtail', 'dummy']
+WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'egg', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'crayon', 'springtail', 'octopus', 'dummy']
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -742,6 +742,67 @@ def crayon():
     ob, info = meshy(os.path.join(SRC, 'crayon', 'crayon.blend'), place, 5000, 512)
     json.dump(info, open(os.path.join(OUT, 'crayon.json'), 'w'))
     export(os.path.join(OUT, 'crayon.glb'), ob)
+
+
+def octopus():
+    """The Mimic Octopus (the 'octo' card): the owner's Meshy octopus, Squiggles (2026-12-22), in its own paint, made light. One unit is the file's own
+    (it is 1.83 across, arms and all); it stands on the floor at the origin, facing glTF +X. It comes as one solid skin, so here each arm is found: _part is 0 for
+    its body and 1 to 9 for its arms (1 the one in front, with fingers: the one it grabs with), _along how far along its arm a point is (0 where it leaves
+    the body, 1 its tip). json: the middle line of each arm, its mouth and its head, which tools/arena3d/octo.mjs hangs its bones on."""
+    def place(co):
+        return Matrix.Rotation(math.pi / 2, 4, 'Z') @ Matrix.Translation(Vector((0, 0, -float(co[:, 2].min())))), {}   # (its face is toward -Y in the file)
+    ob, info = meshy(os.path.join(SRC, 'octopus', 'octopus.blend'), place, 13000, 768)
+    me = ob.data; co = coords(ob).astype(np.float64); n = len(co)                      # now x is the way it faces, z up
+    HEAD = np.array([-0.31, 0.0, 0.69]); MOUTH = np.array([0.24, 0.0, 0.54])
+    HUB = np.array([-0.10, 0.0])
+    r = np.hypot(co[:, 0] - HUB[0], co[:, 1] - HUB[1])
+    head = (np.linalg.norm(co - HEAD, axis=1) < 0.52) | ((co[:, 2] > 0.36) & (np.hypot(co[:, 0] - HEAD[0], co[:, 1]) < 0.62)) | ((co[:, 2] > 0.3) & (np.hypot(co[:, 0] - HEAD[0], co[:, 1]) < 0.45))
+    snout = (np.hypot(co[:, 1], co[:, 2] - MOUTH[2]) < 0.24) & (co[:, 0] < 0.42)
+    arm = (r > 0.43) & ~head & ~snout
+    near = [[] for _ in range(n)]
+    for e in me.edges:
+        a, b = e.vertices; near[a].append(b); near[b].append(a)
+    seen, isles = np.zeros(n, bool), []
+    for i in np.where(arm)[0]:
+        if seen[i]: continue
+        isle, todo = [i], [i]; seen[i] = True
+        while todo:
+            for j in near[todo.pop()]:
+                if arm[j] and not seen[j]: seen[j] = True; isle.append(j); todo.append(j)
+        isles.append(np.array(isle))
+    print("isles", sorted([(len(i), [round(float(v), 2) for v in co[i].mean(0)]) for i in isles], reverse=True)[:16])
+    isles = [i for i in isles if len(i) > 60]
+    isles.sort(key=lambda i: abs(math.atan2(co[i][:, 1].mean(), co[i][:, 0].mean())))    # the one in front first
+    import heapq
+    part, along, lines = np.zeros(n), np.zeros(n), []
+    for k, isle in enumerate(isles, 1):
+        inside = np.zeros(n, bool); inside[isle] = True
+        d = np.full(n, np.inf); q = []
+        for i in isle:
+            if any(not inside[j] for j in near[i]): d[i] = 0; q.append((0.0, i))
+        heapq.heapify(q)
+        while q:
+            v, i = heapq.heappop(q)
+            if v > d[i]: continue
+            for j in near[i]:
+                w = v + float(np.linalg.norm(co[i] - co[j]))
+                if inside[j] and w < d[j]: d[j] = w; heapq.heappush(q, (w, j))
+        s = d[isle] / d[isle].max(); N = 6; line = []
+        for b in range(N):                                      # the middle of it, slice by slice
+            m = np.abs(s - b / (N - 1)) < 0.11
+            line.append(co[isle][m].mean(0))
+        line = np.array(line); P = co[isle]; best, u = np.full(len(isle), np.inf), np.zeros(len(isle))
+        for b in range(N - 1):                                  # and how far along that line each point is
+            a, c = line[b], line[b + 1]; t = (P - a) @ (c - a) / ((c - a) @ (c - a)); lo_ = -9 if b == 0 else 0; hi_ = 9 if b == N - 2 else 1
+            tt = np.clip(t, lo_, hi_); e = np.linalg.norm(P - a - np.clip(t, 0, 1)[:, None] * (c - a), axis=1); m = e < best; best[m] = e[m]; u[m] = (b + tt[m]) / (N - 1)
+        part[isle] = k; along[isle] = np.clip(np.minimum(u, s * 1.6 + 0.02), 0, 1); lines.append(line)
+    for name, v in (("_part", part), ("_along", along)):
+        at = me.attributes.new(name, 'FLOAT', 'POINT'); at.data.foreach_set("value", v.astype(np.float32))
+    gl = lambda p: [round(float(p[0]), 3), round(float(p[2]), 3), round(float(-p[1]), 3)]
+    rim = co[(np.hypot(co[:, 1], co[:, 2] - 0.54) < 0.3) & (co[:, 0] > 0.2) & (co[:, 2] > 0.33)]
+    print("arms", [len(i) for i in isles], "mouth", rim.min(0), rim.max(0), "high", co.max(0), "low", co.min(0))
+    json.dump({"arms": [[gl(p) for p in l] for l in lines], "mouth": gl([rim[:, 0].max(), (rim[:, 1].min() + rim[:, 1].max()) / 2, (rim[:, 2].min() + rim[:, 2].max()) / 2]), "high": round(float(co[:, 2].max()), 3)}, open(os.path.join(OUT, 'octo.json'), 'w'))
+    export(os.path.join(OUT, 'octo.glb'), ob)
 
 
 def dummy():

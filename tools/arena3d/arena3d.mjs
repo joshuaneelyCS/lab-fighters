@@ -65,6 +65,7 @@ import { makeGround, stone, stoneShadow, stoneShape, stoneTop, freshEat, setEat 
 import { TREE, treeInfo, loadTree } from './tree.mjs';
 import { SLIME } from './slime.mjs';
 import { SPRINGTAIL } from './springtail.mjs';
+import { OCTO } from './octo.mjs';
 import { LIT, SUNLIT, WORLD_VERT, lit, litAll, aimCamera, RIG } from './look.mjs';
 import { makeRoom, applyLighting, EYE } from './room.mjs';
 import { tideSettings } from './quantum-graffiti-void.mjs';
@@ -764,6 +765,7 @@ const MADE = {
   tree: TREE,                         // the Tree Wall: tree.mjs
   slime: SLIME,                       // the Sentient Slime: slime.mjs
   springtail: SPRINGTAIL,             // the Springtail: springtail.mjs
+  octo: OCTO,                         // the Mimic Octopus: octo.mjs
   tongue: {
     make() {                        // a tube from its mouth to the tip, and the sticky blob on the end
       const grp = new Group(), m = wetPink();
