@@ -10,6 +10,7 @@ for (const s of all) {
   const runs = [...(s['lf.box'] || [])].reverse(), bad = runs.filter(crash), now = s['lf.box.now'];
   if (!runs.length && !now) { console.log('No record yet: it starts with the first run of this version of the game.'); continue; }
   for (const r of process.argv.includes('--bad') ? bad : runs) console.log(when(r.t0), `${Math.round((r.t - r.t0) / 60000)} min`.padStart(7), `${r.n} match${r.n === 1 ? '' : 'es'}`.padStart(10), ((HOW[r.how] || '?') + (r.why ? ` (${r.why})` : r.how === 'again' ? '' : r.front ? ', in front' : ', put away')).padEnd(34), r.at,
+    r.ret && !r.ret.ok ? `| ${r.ret.ok === false ? 'came back wrong: ' + r.ret.why : 'ended before its last return was found well'} (away ${r.ret.away} s)` : '',
     r.gone ? `| ${r.gone} 3D canvases lost, last ${r.lost}` : '', r.err ? `| ${r.err} errors: ${r.said.join(' ; ')}` : '', crash(r) ? '  <-- crash' : '');
   console.log(`${runs.length} runs, ${bad.length} of them a crash to a player.` + (now ? ` The last one (not over, as far as the phone knows) began ${when(now.t0)}: ${now.n} matches, ${now.at}.` : ''));
 }

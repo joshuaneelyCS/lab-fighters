@@ -133,6 +133,7 @@ LFUI.add('profile', (() => {
     if (vs) {
       const ids = LFCards.list().map(c => c.id);
       paintCards(box, look().card);
+      addEventListener('lf-gpu', function f() { if (box.isConnected) paintCards(box, look().card); else removeEventListener('lf-gpu', f); });   // (the phone took them: again)
       if (!LFCards.loaded(ids)) setTimeout(() => { if (box.isConnected) LFCards.ready(ids).then(() => { if (box.isConnected) paintCards(box, look().card); }); }, 450);
       // a card: it goes on behind the robot (and the robot's light takes its colour)
       box.querySelector('.pf-tc').addEventListener('click', e => {

@@ -177,7 +177,7 @@ window.LF_CONFIG = (() => {
       skin: {name: 'Colour', base: 'classic', pool: ['red', 'blue', 'green', 'yellow', 'black']},
       dance: {name: 'Dance', base: 'flex', pool: ['wiggle', 'dance', 'gangnam', 'yuh', 'floss', 'goggles', 'sixseven', 'shuffle', 'moonwalk', 'robot', 'aura', 'tubeman', 'kicks',
         'fistpump', 'leap', 'cheerup', 'wave', 'crossed', 'dab', 'shh', 'nap', 'cold', 'airspin', 'backflip', 'bow']},
-      song: {name: 'Record', base: 'bass-house', pool: ['bass-battle', 'concrete-veil']},
+      song: {name: 'Record', base: 'bass-house', pool: ['bass-battle', 'concrete-veil', 'raw-contour', 'flashpoint', 'nightshade', 'catalyst']},
       card: {name: 'Title Card', base: 'concrete', pool: ['comic', 'manga']},
       entrance: {name: 'Entrance', base: 'guard', pool: ['point', 'beckon', 'flex', 'dab', 'shh', 'salute', 'tpose', 'hero', 'warmup', 'powerup']},
       victory: {name: 'Victory', base: 'showoff', pool: ['chill', 'eureka', 'punk', 'superhero', 'smooth', 'highlight', 'overload', 'ninja']}
@@ -332,6 +332,9 @@ window.LF_CONFIG = (() => {
   // match waits for the other phone to come back (the server's GRACE decides first; this is for a phone cut off itself as well).
   // grace: seconds the matchmaking server keeps a dropped phone's place (server/src/index.js: GRACE, the same number): a phone
   // on its way back waits that long for the server's answer before the match counts as lost.
+  // Back in the app after it was put away or the phone locked (js/app/native.js, js/core/back.js). fresh: seconds away after which it starts afresh
+  // if you were on a menu (a match is always gone on with)
+  const back = {fresh: 300};
   const resume = {within: 600, tries: 2, every: 0.5, wait: 60, grace: 45};
 
   // ---------- bot difficulty ----------
@@ -409,7 +412,7 @@ window.LF_CONFIG = (() => {
   return {
     premium,
     save: {key: 'labfighters', version: 2, history: 20, settled: 60},
-    labs, home, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, looks, bundles, milestones, crates, shop, deals, keepers, packs, exchange, chemical, pass, daily, exhibits, matchmaking, online, count, resume,
+    labs, home, back, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, looks, bundles, milestones, crates, shop, deals, keepers, packs, exchange, chemical, pass, daily, exhibits, matchmaking, online, count, resume,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random
@@ -461,7 +464,11 @@ window.LF_CONFIG = (() => {
     songs: [
       {id: 'bass-house', name: 'Noxinity', col: '#7dff3a', starter: true, show: {look: 'checks', col2: '#19e0a0'}},
       {id: 'bass-battle', name: 'Blue Ice', col: '#4fc3ff', show: {look: 'ice', col2: '#a9b8ff'}},
-      {id: 'concrete-veil', name: 'Antivenom', col: '#ffa52e', show: {look: 'venom', col2: '#ff4d6a'}}
+      {id: 'concrete-veil', name: 'Antivenom', col: '#ffa52e', show: {look: 'venom', col2: '#ff4d6a'}},
+      {id: 'raw-contour', name: 'Raw Contour', col: '#ff4a5e', show: {look: 'waves', col2: '#ff9a3c'}},
+      {id: 'flashpoint', name: 'Flashpoint', col: '#ffe23d', show: {look: 'venom', col2: '#ff7a1f'}},
+      {id: 'nightshade', name: 'Nightshade', col: '#b06bff', show: {look: 'checks', col2: '#ff5fd2'}},
+      {id: 'catalyst', name: 'Catalyst', col: '#ff5fc4', show: {look: 'ice', col2: '#ffc2ec'}}
     ],
     // the arena's light show (js/show.js, tools/arena3d/show.mjs): the song in light on the floor and up the walls, coming from the end of whoever
     // is on Aux. Every song has one by itself; its line above may choose show: {look: 'checks' (tiles), 'ice', 'venom' (veins) or 'waves', col2: its
@@ -491,6 +498,7 @@ window.LF_CONFIG = (() => {
     // ('pass', 'shop', 'social', or 'create', the Creation Lab), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
     news: [
       {id: 'creation-lab', tag: 'new', name: 'The Creation Lab', pic: 'media/shop/a-salt.webp', to: 'create'},
+      {id: 'records-4', tag: 'new', name: 'Four new records', pic: 'media/station/tab-music.webp', look: 'music'},
       {id: 'elytra-shield', tag: 'new', name: 'Elytra Shield', card: 'elytra'},
       {id: 'molten-bunny', tag: 'new', name: 'Molten Bunny', card: 'bunny'},
       {id: 'octo', tag: 'new', name: 'Mimic Octopus', card: 'octo'},

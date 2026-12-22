@@ -25,7 +25,8 @@ window.LFGL = (() => {
       me.made.push(() => { for (const x of S) d.call(gl, x); S.clear(); });
     }
     me.own = new Set(Object.keys(gl));
-    const on = cv.addEventListener, off = cv.removeEventListener; on.call(cv, 'webglcontextlost', () => { me.lost = true; });   // (the phone took it, all of it: it isn't kept)
+    const on = cv.addEventListener, off = cv.removeEventListener; on.call(cv, 'webglcontextlost', () => { me.lost = true; });   // (the phone took it, all of it: it isn't kept, unless whoever has it asks for it back, as js/avatar.js does)
+    on.call(cv, 'webglcontextrestored', () => { me.lost = false; });
     cv.addEventListener = (...a) => { me.ears.push(a); on.apply(cv, a); };
     me.deaf = () => { for (const a of me.ears) off.apply(cv, a); me.ears = []; };
     all.push(me); return me;

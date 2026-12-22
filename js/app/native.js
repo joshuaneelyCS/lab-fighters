@@ -89,7 +89,7 @@
   }, true);
 
   // ---------- updates ----------
-  const CHECK_EVERY = 60 * 1000, AWAY = 10 * 60 * 1000, FIRST = 25 * 1000;
+  const CHECK_EVERY = 60 * 1000, AWAY = () => ((window.LF_CONFIG && LF_CONFIG.back || {}).fresh || 300) * 1000, FIRST = 25 * 1000;
   let first = false; try { first = !localStorage.getItem('labfighters'); } catch (err) {}   // (no save: nobody has played here yet)
   let checking = false, lastCheck = 0, ready = null, switching = false, left = 0, confirmed = false;
   const healthy = () => !!(window.LF && window.LFUI && document.getElementById('shell'));
@@ -124,7 +124,11 @@
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') { left = Date.now(); return; }
     const away = left ? Date.now() - left : 0; left = 0;
-    if (away >= AWAY && ready && !switching && onMenu() && !document.querySelector('.wait')) apply(ready, 'back after ' + Math.round(away / 60000) + ' min');   // .wait: a purchase on its way
+    const busy = document.querySelector('.wait,#mm') || window.LFUI && LFUI.match && LFUI.match.busy || window.LFUI && LFUI.H.kitOn();   // .wait: a purchase on its way; a search for a match; a case opening
+    if (away < AWAY() || switching || busy || !onMenu()) return;
+    const why = 'back after ' + Math.round(away / 60000) + ' min';
+    if (ready) return void apply(ready, why);
+    if (window.LFBox) LFBox.why(why); location.reload();   // (no newer copy: the same one afresh, as iOS wakes a page less well the longer it slept; the owner, 2026-12-22)
   });
   // this copy says it started as soon as the game is up, not once every picture is in: until then, closing the app counts against it
   function sayStarted() {
