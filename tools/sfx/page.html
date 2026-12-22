@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sounds to review</title>
-<meta name="claude:search" content="A listening list of new sound effects for the game Bad Chemistry. Each sound has takes to play, a tick to choose one, and a Redo with a note; the sounds already in the game can be taken out; four victory films play with their new sounds in place. Lime and deep violet, like the game. Also: sound board, SFX review sheet, audition list.">
+<meta name="claude:search" content="A listening list of new sound effects for the game Bad Chemistry. Each sound has takes to play, a tick to choose one, and a Redo with a note; the victory films play with their music and sounds in place, each to keep or redo; the sounds already in the game can be taken out. Lime and deep violet, like the game. Also: sound board, SFX review sheet, audition list.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo:ital,wght@0,500;0,700;1,900&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#1b0f3a;--row:#271750;--key:#3a2478;--ink:#fff;--soft:#cabfea;--lime:#b6f23c;--dark:#150a2e;--pink:#ff5fb0}
@@ -18,10 +18,10 @@ header{background:var(--lime);color:var(--dark);padding-block:26px 22px}
 h1{font:italic 900 clamp(36px,9vw,56px)/1 Exo,system-ui,sans-serif;margin:0 0 6px}
 header p{margin:0 0 18px;font-size:17px;max-width:46ch}
 .films{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.films figure{margin:0}
+.films .s{grid-template-columns:minmax(0,1fr);align-content:start;padding:8px;margin:0}.films .k{flex-wrap:nowrap}.films .k button{flex:1;padding:0 6px}
+.note{margin:-4px 0 10px;color:var(--lime);font-weight:700}
 .films video{display:block;width:100%;aspect-ratio:390/844;background:var(--dark);border-radius:14px;object-fit:cover}
-.films figcaption{font-weight:700;padding-top:6px}
-@media(max-width:640px){.films{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px}.films figure{flex:0 0 42%;scroll-snap-align:start}}
+@media(max-width:640px){.films{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px}.films .s{flex:0 0 58%;scroll-snap-align:start}}
 .bar{position:sticky;top:0;z-index:5;background:var(--dark)}
 .bar .in{display:flex;gap:10px;align-items:center;padding-block:10px 0}
 #count{flex:1;font-weight:700;font-variant-numeric:tabular-nums}
@@ -57,7 +57,6 @@ footer{padding-block:24px 48px;color:var(--soft)}
 <header><div class="in">
 <h1>Sounds to review</h1>
 <p>Play each one, tick the take you like, or press Redo and say what to change.</p>
-<div class="films" id="films"></div>
 </div></header>
 <div class="bar"><div class="in"><span id="count" aria-live="polite"></span><button id="left" type="button" aria-pressed="false">Not picked</button><button id="all" type="button">▶ Play all</button></div><div class="in" style="padding-block:0"><nav id="nav" aria-label="Groups"></nav></div></div>
 <main class="in" id="list"></main>
@@ -68,16 +67,17 @@ footer{padding-block:24px 48px;color:var(--soft)}
 {
 const D=JSON.parse(document.getElementById('data').textContent),$=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const all=D.sections.flatMap(s=>s.list),by=Object.fromEntries(all.map(s=>[s.id,s])),picks={};
-$('films').innerHTML=D.films.map(f=>`<figure><video controls playsinline preload="none" poster="films/${f.id}.jpg" src="films/${f.id}.mp4"></video><figcaption>${esc(f.name)}</figcaption></figure>`).join('');
 $('nav').innerHTML=D.sections.map((s,i)=>`<a href="#g${i}">${esc(s.name)}</a>`).join('');
 const ask=all.filter(s=>!s.live);
+const NOTE=s=>`<label class="n" hidden><input id="n-${s.id}" aria-label="What to change in ${esc(s.name)}" placeholder="What should change?" maxlength="300" autocomplete="off"></label>`;
 const row=s=>{
+  if(s.film)return `<div class="s" id="s-${s.id}" data-id="${s.id}"><video controls playsinline preload="none" aria-label="${esc(s.name)}" poster="films/${s.film}.jpg" src="films/${s.film}.mp4"></video><b>${esc(s.name)}</b><div class="k"><button type="button" data-pick="a" aria-pressed="false" aria-label="Keep it">✓</button><button type="button" data-pick="redo" aria-pressed="false">Redo</button></div>${NOTE(s)}</div>`;
   const P=(f,i)=>`<button type="button" data-play="${f}" aria-label="Play ${esc(s.name)}, take ${i+1}">▶ ${i+1}</button>`,K=(k,l)=>`<button type="button" data-pick="${k}" aria-pressed="false" aria-label="${l}">✓</button>`;
   return `<div class="s${!s.set&&s.takes.length===3?' three':''}" id="s-${s.id}" data-id="${s.id}"><div><b>${esc(s.name)}</b><small>${esc(s.when)}</small></div><div class="k">${
     s.live?`<span class="t one"><button type="button" data-play="${s.takes[0]}" aria-label="Play ${esc(s.name)}">▶ Play</button></span>`:s.set?`<span class="t set">${s.takes.map(P).join('')}${K('all','Keep all of them')}</span>`:s.takes.map((f,i)=>`<span class="t">${P(f,i)}${K('abc'[i],'Keep take '+(i+1))}</span>`).join('')
-  }${s.live?'<button type="button" data-pick="out" aria-pressed="false">Take out</button>':''}<button type="button" data-pick="redo" aria-pressed="false">Redo</button></div><label class="n" hidden><input id="n-${s.id}" aria-label="What to change in ${esc(s.name)}" placeholder="What should change?" maxlength="300" autocomplete="off"></label></div>`};
+  }${s.live?'<button type="button" data-pick="out" aria-pressed="false">Take out</button>':''}<button type="button" data-pick="redo" aria-pressed="false">Redo</button></div>${NOTE(s)}</div>`};
 const first=D.sections.findIndex(s=>s.live);
-$('list').innerHTML=D.sections.map((s,i)=>`<section id="g${i}">${i===first?'<div class="live">In the game now</div>':''}<h2>${esc(s.name)}</h2>${s.list.map(row).join('')}</section>`).join('');
+$('list').innerHTML=D.sections.map((s,i)=>`<section id="g${i}">${i===first?'<div class="live">In the game now</div>':''}<h2>${esc(s.name)}</h2>${s.note?`<p class="note">${esc(s.note)}</p>`:''}<div${s.films?' class="films"':''}>${s.list.map(row).join('')}</div></section>`).join('');
 // ---- playing: one sound at a time; Play all goes down the list
 const A=new Audio();let line=[],cur=null;
 const mark=()=>{document.querySelectorAll('button[data-play].on,.s.now').forEach(e=>e.classList.remove('on','now'));if(cur){const b=document.querySelector(`button[data-play="${cur}"]`);b.classList.add('on');b.closest('.s').classList.add('now')}$('all').textContent=line.length||A.going?'■ Stop':'▶ Play all'};

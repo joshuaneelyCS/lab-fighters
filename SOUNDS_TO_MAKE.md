@@ -12,7 +12,7 @@ Export each one as a WAV with the name shown, into `~/Desktop/Lab Fighters Sound
 
 **Already yours:** Salt Ninja Star (summon, throw, impact), Silica Wall (deploy, break), Rubber Hand (deploy, swing/throw), Laser Cannon (deploy, charge, shooting), Acid Crawler (deploy, walk, eating, dying, its sac blowing up at three sizes), the Laboratory, Shop and Sandbox tabs, the FIGHT button with "Fight!", the countdown (3, 2, 1, FIGHT! with your beeps, horn and announcer), the knockout's three announcer lines, the hit on a robot (Opponent Player Hit), the menu music and the two match songs. Since 15 December: every plain button's click, the Lab's cards, the Bad Pass, the flying robot, all of Customize, the FIGHT tube, the search and the versus screen. Since 17 December: buying something, and opening a case.
 
-**From ElevenLabs:** 55 sounds you said yes to are in the game since 18 December 2026 (`tools/sfx/`, `js/sounds.js`). A recording of yours can still take the place of any of them. Waiting for your pick on the listening page: new takes of the ten you turned down, the menus' and the victory films'.
+**From ElevenLabs:** 55 sounds you said yes to are in the game since 18 December 2026 (`tools/sfx/`, `js/sounds.js`). A recording of yours can still take the place of any of them. Waiting for your pick on the listening page: the Sentient Slime's four (in the game for now), new takes of the ten you turned down, the menus' six and the nine victory films.
 
 When a chat adds one of these, it ticks it off here.
 
@@ -92,14 +92,14 @@ When a chat adds one of these, it ticks it off here.
 | Crayon Throw | it is let go: a whoosh of flame and quick scribbling strokes, about 2 s | silent |
 | Crayon Burn Out | its last hit: it snaps, a puff of fire and a hiss of wax | silent |
 
-### Sentient Slime (none of yours yet, new 2026-12-21)
+### Sentient Slime (none of yours yet, new 2026-12-21; ElevenLabs for now, waiting for your pick)
 
 | Export as | Plays when | Now |
 |---|---|---|
-| Slime Summon | the S brings it up: thick slime wells out of the floor and wobbles into a ball, about 0.8 s | silent |
-| Slime Roll | it is let go and rolls off: a heavy wet slap, then a squelch | silent |
-| Slime Eat | it breaks a construct and swallows it, growing: a gulp, wet and deep | silent |
-| Slime Splat | it is broken: it bursts | silent |
+| Slime Summon | the S brings it up: thick slime wells out of the floor and wobbles into a ball, about 0.8 s | ElevenLabs for now, 2026-12-21 |
+| Slime Roll | it is let go and rolls off: a heavy wet slap, then a squelch | ElevenLabs for now, 2026-12-21 |
+| Slime Eat | it breaks a construct and swallows it, growing: a gulp, wet and deep | ElevenLabs for now, 2026-12-21 |
+| Slime Splat | it is broken: it bursts | ElevenLabs for now, 2026-12-21 |
 
 ### Hazard Puffs (none of yours yet, new 2026-12-19)
 

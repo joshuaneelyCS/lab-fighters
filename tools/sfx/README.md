@@ -1,6 +1,6 @@
 # ElevenLabs sounds for the moments that had a code-made beep
 
-**None of these is in the game until the owner has said yes to it.** 56 are, 55 since 18 December 2026 and the fungus's death since the 19th (`js/sounds.js`); 10 were turned down and made again; the menus' are still to be picked. The victory films' are the exception: the owner asked for them outright on 21 December 2026, so they are in (`js/cine-sounds.js`) before being picked, and may still be sent back.
+**None of these is in the game until the owner has said yes to it.** 56 are, 55 since 18 December 2026 and the fungus's death since the 19th (`js/sounds.js`); 10 were turned down and made again; the menus' are still to be picked. The victory films' are the exception: the owner asked for them outright on 21 December 2026, so they are in (`js/cine-sounds.js`) before being picked, and may still be sent back. So are the Sentient Slime's four (`TRIAL` in `picks.mjs`), in "for now" at the owner's request the same day: they are on the page too, and move to `MATCH` once picked.
 
 | File | What it does |
 |---|---|
@@ -11,7 +11,7 @@
 | `listen.swift` | Apple's sound classifier, on this Mac; `make.mjs` ranks with it. Nobody has heard a take until the owner does |
 | `victory.mjs` | the victory films' music, photo and movement: asks, cuts, lines them up with the films and builds `js/cine-sounds.js` (CINEMATICS_GUIDE.md, section 7) |
 | `films.mjs` | the victory films as they look and sound in the game, as videos (headless) |
-| `page.mjs`, `page.html` | the owner's listening page, as a folder to put up as a **private** artifact |
+| `page.mjs`, `page.html` | the owner's listening page, as a folder to put up as a **private** artifact (film the victory films first, with `films.mjs`, so it shows them as they are now) |
 
 ```bash
 node tools/sfx/make.mjs crawler-bite --again
