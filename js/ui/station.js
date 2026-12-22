@@ -107,7 +107,7 @@ LFUI.add('station', (() => {
     if (!GL().possible) return;
     if (!GL().armReady) return soon();
     if (!GL().mounted && !GL().mount(U.$('pgHome'), U.$('botTap'))) return;
-    M.want = 1; btn.hidden = false; btn.disabled = false; badge(); place(); armDraw(); wake(); prime(); if (U.guide && LFProgress.pro.looks.tip) U.guide.sync();
+    M.want = 1; btn.hidden = false; btn.disabled = false; badge(); place(); armDraw(); wake(); prime();
   }
   function badge() { const n = btn && btn.querySelector('.st-n'), v = LFLooks.fresh(); if (n) { n.hidden = !v; n.textContent = v; } }   // how many new things wait in it
   // made ready in idle moments: the arm a moment after Home first shows, the rest once it's in

@@ -36,7 +36,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const clean = o => { const n = LFSave.fresh(); n.skins = (o.skins || []).slice(); n.songs = (o.songs || []).slice(); K.clean(o, n); return n; };
   check('someone who played before this keeps everything', K.left(clean({ tutorial: true, skins: [] })).length === 0);
   check('someone still in training starts with the first of each', K.left(clean({ tutorial: false })).length === total);
-  check('a damaged record hands nothing out', K.left(clean({ tutorial: true, looks: { own: ['dance:nope', 'skin:red', 7, 'card:concrete'], fresh: ['dance:wave', {}], first: 99, tip: 'skin:red' } })).length === total);
+  check('a damaged record hands nothing out', K.left(clean({ tutorial: true, looks: { own: ['dance:nope', 'skin:red', 7, 'card:concrete'], fresh: ['dance:wave', {}], first: 99, picked: ['skin', 'nope', 7] } })).length === total);
 }
 
 // ---------- 2. in the game ----------
@@ -54,20 +54,25 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
   const page = await open('?av&a3&station=1'), E = (f, a) => page.evaluate(f, a);
   check('a new save wears the first of each', await E(() => { const p = LFProgress.pro; return p.skin === 'classic' && p.cele === 'flex' && LFProgress.songs().join() === 'bass-house' && LFCine.worn().join() === 'showoff' && LFCine.lock('punk') === 'case'; }));
   check('what is locked can\'t be put on', await E(() => { const L = LFProgress; L.setSkin('red'); L.setCele('wave'); L.setLook('card', 'comic'); L.setLook('entrance', 'flex'); L.setSong('bass-battle'); L.setLook('wins', ['punk']); const p = L.pro; return p.skin === 'classic' && p.cele === 'flex' && !p.look.card && !p.look.entrance && !p.song && LFCine.worn().join() === 'showoff'; }), await E(() => { const p = LFProgress.pro; return { skin: p.skin, cele: p.cele, look: p.look, song: p.song, worn: LFCine.worn() }; }));
-  // training's last chest
-  const tr = await E(() => { LF.ob.step = 'done'; const r = LFProgress.finishTutorial(), again = LFProgress.finishTutorial(); LFProgress.takeWelcome(); return { r, again: !!again, skins: LFProgress.pro.skins, tip: LFProgress.pro.looks.tip, first: LFProgress.pro.looks.first }; });
-  check('finishing training gives a colour, once', tr.r && tr.r.look.kind === 'skin' && !tr.again && tr.skins.join() === tr.r.look.id && tr.tip === 'skin:' + tr.r.look.id && tr.first === 1, tr);
-  const draw = await E(() => { const n = {}, basic = LF_CONFIG.looks.kinds.skin.pool; for (let i = 0; i < 300; i++) { const l = LFLooks.present({ skins: [], skin: 'classic' }); n[l.id] = (n[l.id] || 0) + 1; }
-    const own = [...new Set(Array.from({ length: 100 }, () => LFLooks.present({ skins: basic.slice(1), skin: 'red' }).id))], all = [...new Set(Array.from({ length: 100 }, () => LFLooks.present({ skins: basic, skin: 'red' }).id))]; return { n, basic, own, all }; });
-  check('Dr. Sky\'s present is any of the basic colours, a new draw each time: one you haven\'t got, or else one you aren\'t wearing', Object.keys(draw.n).sort().join() === [...draw.basic].sort().join() && Object.values(draw.n).every(v => v > 25) && draw.own.join() === draw.basic[0] && draw.all.length === draw.basic.length - 1 && !draw.all.includes('red'), draw);
-  await E(() => { LFProgress.pro.looks.tip = ''; document.querySelectorAll('body > .ov').forEach(e => e.remove()); LF.goHome(); });
+  // training: one of three, three times (Dr. Sky: js/ui/guide.js)
+  const tr = await E(() => { const L = LFProgress, P = L.pro, kinds = ['skin', 'song', 'victory'], three = kinds.map(k => LFLooks.offer(k));
+    const bad = [L.pickLook({ kind: 'skin', id: 'nope' }), L.pickLook({ kind: 'dance', id: 'wave' })]; const before = kinds.some(k => LFLooks.picked(k));
+    const ok = kinds.map((k, i) => L.pickLook({ kind: k, id: three[i][1] })); LF.ob.step = 'done'; const r = L.finishTutorial(), again = L.finishTutorial(); L.takeWelcome();
+    const out = { three, bad, before, ok, r, again, on: [P.skin, P.song, P.look.wins.join()], has: kinds.every((k, i) => LFLooks.has(k, three[i][1])), picked: kinds.every(k => LFLooks.picked(k)), first: P.looks.first, own: [P.skins.length, L.songs().length] }; return out; });
+  check('one of three each: a colour, a soundtrack, a celebration, yours and on; nothing else can be taken that way', tr.three.every(t => t.length === 3 && new Set(t).size === 3) && tr.bad.join() === 'false,false' && !tr.before && tr.ok.every(Boolean) && tr.on.join() === tr.three.map(t => t[1]).join() && tr.has && tr.picked && tr.first === 1 && tr.r === true && tr.again === false, tr);
+  const draw = await E(() => { const n = {}, basic = LF_CONFIG.looks.kinds.skin.pool; for (let i = 0; i < 300; i++) for (const id of LFLooks.offer('skin', { skins: [], skin: 'classic' })) n[id] = (n[id] || 0) + 1;
+    return { n, basic, last: Array.from({ length: 40 }, () => LFLooks.offer('skin', { skins: basic.slice(1), skin: 'red' })[0]) }; });
+  check('the three colours are any of the basics, a new draw each time, ones you haven\'t got first', Object.keys(draw.n).sort().join() === [...draw.basic].sort().join() && Object.values(draw.n).every(v => v > 100) && draw.last.every(id => id === draw.basic[0]), draw);
+  await E(() => { document.querySelectorAll('body > .ov').forEach(e => e.remove()); LF.goHome(); });
+  // (as if the soundtrack hadn't been chosen: the cases below give the record)
+  await E(() => { const P = LFProgress.pro; P.songs = []; P.song = ''; P.look.wins = []; LFProgress.save(); });
   // the first two cases, then their odds
   const two = await E(() => [0, 1].map(() => { const c = LFProgress.grantCase('small'); const g = LFProgress.openCase(c.id || c); return g && g.look; }));
   check('the first two cases give a dance and a record', two[0] && two[0].kind === 'dance' && two[1] && two[1].kind === 'song', two);
   check('won ones are yours and can be put on', await E(([d, s]) => { LFProgress.setCele(d.id); LFProgress.setSong(s.id); return LFProgress.pro.cele === d.id && LFProgress.pro.song === s.id && LFProgress.songs().length === 2; }, two));
-  check('they survive a reload', await E(() => { LFProgress.save(); return true; }) && (await page.reload(), await page.waitForFunction(() => window.LFUI && LFUI.looks), await E(([d, s]) => LFProgress.pro.cele === d.id && LFProgress.pro.song === s.id && LFProgress.pro.looks.first === 3 && LFLooks.fresh() === 3, two)));
+  check('they survive a reload', await E(() => { LFProgress.save(); return true; }) && (await page.reload(), await page.waitForFunction(() => window.LFUI && LFUI.looks), await E(([d, s]) => LFProgress.pro.cele === d.id && LFProgress.pro.song === s.id && LFProgress.pro.looks.first === 3 && LFLooks.fresh() === 2, two)));
   // the film: a case with one in it, its picture live, its name said, then in the summary; nothing of it left after
-  await E(() => { LFProgress.pro.looks.tip = ''; LF.goHome(); document.querySelectorAll('body > .ov').forEach(e => e.remove()); });
+  await E(() => { LF.goHome(); document.querySelectorAll('body > .ov').forEach(e => e.remove()); });
   for (const [kind, id, name] of [['skin', 'red', 'Red'], ['song', 'concrete-veil', 'Antivenom'], ['card', 'comic', 'Comic Explosion']]) {
     await E(([kind, id]) => { window.DONE = 0; LFUI.H.reveal({ coins: 30, mats: { Na: 2 }, cards: { spear: 3, wall: 2 }, look: { kind, id } }, { title: 'x', tier: 'small' }, () => { window.DONE = 1; }); }, [kind, id]);
     const up = await page.waitForSelector('#kitStage .kp-look .lkx', { timeout: 25000 }).then(() => true, () => false); await sleep(1400);
@@ -84,29 +89,6 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
   await page.context().close();
 }
 
-// ---------- 3. the first one, put on ----------
-{
-  const page = await open('?av&station=1'), E = (f, a) => page.evaluate(f, a);
-  await E(() => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); document.querySelectorAll('body > .ov').forEach(e => e.remove()); LF.goHome(); });
-  const is = (id, ms = 25000) => page.waitForFunction(id => { const n = LFUI.guide.now; return id ? n && n.id === id : !n; }, id, { timeout: ms }).then(() => true, () => false);
-  const tap = async sel => { for (let i = 0; i < 12; i++) { const at = await E(s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel); if (at) await page.touchscreen.tap(...at); await sleep(450); if (await E(s => { const n = LFUI.guide.now; return !n || n.at !== s; }, sel)) return true; } return false; };
-  check('back on Home after training, she says you won something', await is('arm') && /new colour/.test(await E(() => LFUI.guide.now.say)), await E(() => LFUI.guide.now));
-  await shot(page, 'lesson-arm');
-  await page.touchscreen.tap(196, 690); await sleep(300); await page.touchscreen.tap(40, 800); await sleep(500);
-  check('nothing else on Home answers meanwhile', await E(() => LF.scr === 'home' && !document.getElementById('mm') && !document.querySelector('.sh')));
-  await tap('#stArm');
-  const won = await E(() => LFProgress.pro.looks.tip.split(':')[1]);
-  check('then Customize opens on it, marked New!', await is('wear') && await E(id => !!document.querySelector(`.st-it[data-id="${id}"] .st-nw`), won));
-  await shot(page, 'lesson-wear');
-  await tap(`.st-it[data-id="${won}"]`);
-  check('it goes on, and she says cases hold more', await is('worn') && await E(id => LFProgress.pro.skin === id && /Cases/.test(LFUI.guide.now.say) && LFUI.guide.now.say.length <= 90, won), await E(() => LFUI.guide.now));
-  await tap('.st-done');
-  check('Done, and Home is yours', await page.waitForFunction(() => !LFProgress.pro.looks.tip && !document.getElementById('gd') && !LFUI.station.state().open, null, { timeout: 9000 }).then(() => true, () => false));
-  // it never comes back
-  await E(() => LFProgress.save()); await page.reload(); await page.waitForFunction(() => window.LFUI && LFUI.looks); await sleep(4000);
-  check('it is said once', await E(() => !LFUI.guide.now && !LFProgress.pro.looks.tip));
-  await page.context().close();
-}
 console.log('page errors:', errors.length ? errors : 'none');
 check('no page errors', !errors.length, errors.slice(0, 3));
 await browser.close();

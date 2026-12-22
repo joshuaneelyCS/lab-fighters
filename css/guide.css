@@ -6,12 +6,12 @@
   --sky-plate:linear-gradient(#4b2b86,#34196a 52%,#26104f);--sky-plate-sh:0 0 0 2.5px #04141b,inset 0 2px 0 #c9a5ff80,inset 0 -4px 0 #170833,0 5px 0 2px #04141bb3,0 14px 26px #0009}
 
 /* ---------- over the menus ---------- */
-#gd{position:fixed;inset:0;z-index:60;color:#fff;font:800 24px/1.12 var(--text);-webkit-user-select:none;user-select:none;pointer-events:none}   /* (only its dark part and her talk take a press) */
+#gd{position:fixed;inset:0;z-index:61;color:#fff;font:800 24px/1.12 var(--text);-webkit-user-select:none;user-select:none;pointer-events:none}   /* (only its dark part and her talk take a press) */
 #gd[hidden],#gdHand[hidden]{display:none}
 #gdDim{position:absolute;inset:0;background:#05021299;pointer-events:auto;touch-action:none}
 #gd.g-hold #gdDim,#gd.g-bare #gdDim{background:none}
 #gd:is(.g-thru,.g-bare,.g-free) #gdDim{pointer-events:none}
-#gd:not(.g-talk) :is(#gdBox,#gdNext),#gd:not(.g-press,.g-lit) #gdRing,#gd.g-form #gdNext,#gd.g-away #gdRing{display:none}
+#gd:not(.g-talk) :is(#gdBox,#gdNext),#gd:not(.g-press,.g-lit) #gdRing,#gd:is(.g-form,.g-pick) #gdNext,#gd.g-away #gdRing{display:none}
 #gd.g-away #gdNext{pointer-events:none}
 #gd.g-free #gdDim{background:#05021273}
 #gd.g-on:not(.g-bare) #gdDim{animation:gdIn .18s ease-out}
@@ -151,6 +151,19 @@ body.sky-on #coach{visibility:hidden}
 .gd-rec i:not([class]){font:900 28px/1 var(--text);color:#c8ff2e}
 #gdCard .gd-rec .card-ic{--cw:min(76px,19vw)}
 #gdCard.in .gd-rec{animation:gdRar .45s cubic-bezier(.2,1.5,.4,1) both}
+/* three to choose from: a colour, a soundtrack, a celebration */
+.gd-pick{--z:1.65;position:relative;display:grid;grid-template-columns:repeat(3,var(--pw));gap:9px;pointer-events:auto}
+.gd-pick button{position:relative;display:grid;gap:0;padding:0 0 9px;border:0;border-radius:18px;background:linear-gradient(#33206b,#150a35);box-shadow:inset 0 0 0 2px #c9a5ff66,0 0 0 2.5px #04141b,0 5px 0 2px #04141bb3;color:#fff;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .16s cubic-bezier(.2,1.6,.4,1)}
+#gdCard.in .gd-pick button{animation:gdRar .5s cubic-bezier(.2,1.5,.4,1) both}#gdCard.in .gd-pick button:nth-child(2){animation-delay:.09s}#gdCard.in .gd-pick button:nth-child(3){animation-delay:.18s}
+.gd-pick button.on{transform:translateY(-6px) scale(1.05);background:linear-gradient(#6a3bd0,#2a1266);box-shadow:inset 0 0 0 3px #c8ff2e,0 0 0 2.5px #04141b,0 0 24px #b6ff1f8c}
+.gd-pick .gd-pic{position:relative;display:block;height:calc(var(--pw)*1.22);overflow:hidden;border-radius:18px 18px 0 0}
+.gd-pick .gd-pic .lkx{inset:auto;left:50%;bottom:calc(var(--pw)*var(--z)*-.155);width:calc(var(--pw)*var(--z)*1.086);height:calc(var(--pw)*var(--z));transform:translateX(-50%)}
+.gd-pick .st-rec{position:absolute;left:50%;top:50%;width:96px;height:92px;margin:-46px 0 0 -48px;transform:scale(calc(var(--rk,1)*1.12))}
+.gd-pick .st-lab{border-radius:50%;background:var(--sc)}.gd-pick .st-cov[src*=blank]{opacity:.42}   /* (a song with no cover yet has a label in its own colour, as in the Shop) */
+.gd-pick .on .st-cov{animation:stSpin 1.8s linear infinite}
+.gd-pick b{overflow:hidden;padding:0 5px;font:800 clamp(14px,4vw,16.500px)/1.1 var(--text);text-align:center;white-space:nowrap;text-overflow:ellipsis}
+.gd-pick.p-victory b{display:grid;place-items:center;height:2.2em;white-space:normal}   /* (theirs are long names) */
+@media (max-height:700px){#gd.g-pick #gdCard{top:calc(env(safe-area-inset-top,0px) + 34px)}.gd-pick{--z:1.45}.gd-pick .gd-pic{height:var(--pw)}.gd-pick .st-rec{transform:scale(.92)}}
 @keyframes gdRar{from{opacity:0;transform:translateY(40px) scale(.6)}}
 @keyframes gdStep{from{opacity:0;transform:scale(2)}}
 @keyframes gdGo{to{transform:scale(1.045)}}

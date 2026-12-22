@@ -9,9 +9,9 @@
 // Who she is: a scientist who has been out in the field and has seen it all, warm, a little snarky, and on your side. Keep her like that, and
 // call them constructs, never cards. The bar above FIGHT counts training's three battles, ticked off as each is won (the owner, 2026-12-21), and nothing
 // else. A construct she hands over comes up over her as she names it (card); so does the picture of what the rarities are (fig).
-// At the end (step 'bye') she gives you a present (index.html: farewell), which ends the training: a colour (js/core/looks.js). It goes on your
-// robot, with her showing where, so a new player knows what cases are for (dress); then her send-off, the last thing of all: the Sandbox, your
-// researcher name (form) and goodbye (parting; pro.sendoff until it is said). After that none of this runs, but for the later cards' lessons.
+// On the way she lets you choose who you are, one of three each (PICK): a colour after the first battle, a soundtrack after the second (and who hosts, who plays
+// the music), a celebration after the third. Then she shows you your lab and how to change it (lab), and her send-off is the last thing of all: your researcher
+// name (form) and goodbye (bye; index.html: farewell). After that none of this runs, but for the later cards' lessons.
 LFUI.add('guide', (() => {
   const U = LFUI, $ = id => document.getElementById(id), ART = 'media/guide/', POSES = ['talk', 'arms', 'cheer', 'shock'], N = 3;
   const LAB = '.nv[data-go="build"]', FIGHTTAB = '.nv[data-go="home"]', FIGHT = '#hub .hbattle';
@@ -20,10 +20,6 @@ LFUI.add('guide', (() => {
   let cur = null, said = new Set(), talk = [], after = null, fighting = false, busyTill = 0, was = null, tipOn = false, told = 0;
 
   const on = () => !LFProgress.tutorialDone();
-  const due = () => LFProgress.pro.looks.tip;
-  const dressing = () => !on() && !!due() && !!U.station && U.station.works;   // (where Customize can't be drawn there is no lesson in it)
-  const leaving = () => !on() && !dressing() && !!LFProgress.pro.sendoff;   // her last words are still to come
-  const more = () => dressing() || leaving(), after1 = () => dressing() ? dress() : leaving() ? parting() : null;
   const esc = t => U.esc(t).replace(/\^/g, '<i class="gd-g">^</i>').replace(/…/g, '...');      // the star's stroke, drawn: the letters' own ^ is a speck
 
   // ---------- the three battles ----------
@@ -75,15 +71,19 @@ LFUI.add('guide', (() => {
         || {id: 'fight', say: 'Come on, let’s get you into the lab. I’ll show you how it works.', pose: 'cheer', at: FIGHT};
       if (['curve', 'wall', 'hand', 'match', 'ball', 'match2', 'bear'].includes(s)) return {id: 'fight1', say: 'There you are! Let’s pick up where we left off.', pose: 'talk', at: FIGHT, wait: 300};
       if (s === 'chest') return says('case' + o.won, 'You left your briefcase behind! Lucky for you, I went back for it.', 'arms', {wait: 300, go: 'Open it', act: () => H.openTraining()});
-      if (s === 'upgrade') return {id: 'lab', say: 'Nice haul! Atoms, credits, and two blueprints. Come on, I’ll show you the Laboratory.', pose: 'cheer', at: LAB, wait: 300};
+      if (s === 'upgrade') return missing('skin') || chose('skin', 'col2', 'Oh, now THAT is a look. I’d be scared of you.', 'cheer') || {id: 'lab', say: 'Nice haul! Atoms, credits, and two blueprints. Come on, I’ll show you the Laboratory.', pose: 'cheer', at: LAB, wait: 300};
       if (s === 'create') return {id: 'lab2', say: 'You’ve still got something to build. Back to the Laboratory!', pose: 'arms', at: LAB, wait: 300};
       if (s === 'crawl') return {id: 'fight2', say: 'Time to see what your new constructs can do.', pose: 'arms', at: FIGHT, wait: 300};
-      if (s === 'laser') return says('new4', 'A Laser Cannon, a Mirror, a Lithium Battery and a Water Bear? That’s my whole wish list.', 'shock', {wait: 300})
+      if (s === 'laser') return missing('skin', 'song')
+        || chose('song', 'host1', 'Good taste! Here’s how it works: the higher ranked player hosts, so you battle in their lab. The other one gets the aux.', 'talk')
+        || chose('song', 'host2', 'So it’s either your lab or your music. Every single time.', 'arms')
+        || says('new4', 'Now, a Laser Cannon, a Mirror, a Lithium Battery and a Water Bear? That’s my whole wish list.', 'shock', {wait: 300})
         || {id: 'fight3', say: 'One battle to go. But first, let me show you how these four work. This is where it gets good.', pose: 'cheer', at: FIGHT};
       if (s === 'match3') return {id: 'fight4', say: 'One rival to go!', pose: 'arms', at: FIGHT, wait: 300};
       if (s === 'bye') return bye();
       return null;
     }
+    if (s === 'bye' && (H.scr === 'lab' || H.scr === 'arena' && H.sandboxed())) return lab();   // (js/ui/customize.js: 'lab')
     if (H.scr === 'build') {
       if (G.busy) return {id: 'busy', hold: 1};
       const c = G.card, p = G.panel;
@@ -101,41 +101,77 @@ LFUI.add('guide', (() => {
     }
     return null;                      // (nothing to point at: never a screen you can't get out of)
   }
-  function bye() {                    // the battles are won: a present from her. It ends training; what it holds goes on (dress), and then come her last words (parting)
-    return says('bye1', 'You did it! Three rivals down, nine constructs learned, and only one small fire.', 'cheer', {wait: 700})
-      || says('bye8', 'That calls for a present. I got you a little something. Don’t tell the others.', 'arms', {go: 'Open it', act: () => U.H.farewell()});
+  // ---------- who you are: three to choose from, now and then (LF_CONFIG.looks.picks) ----------
+  // A line of hers with d.pick, a kind of look: the three stand over her, alive, a tap puts one on trial, and her button takes it. What is chosen is in the
+  // save (pro.looks.picked), so a training left halfway asks only for what is still missing
+  const PICK = {
+    skin: () => says('col1', 'One win and you’re already famous! Well, I’ve heard of you. But nobody makes history in factory white.', 'shock', {wait: 500})
+      || says('pick-skin', 'Let’s get you suited up. Which one’s you?', 'cheer', {pick: 'skin', go: 'That’s me'}),
+    song: () => says('song1', 'Two down! You know what every great researcher has? Their own soundtrack.', 'arms', {wait: 500})
+      || says('pick-song', 'Tap one to hear it. Take the one that makes you want to break something.', 'cheer', {pick: 'song', go: 'That’s mine'}),
+    victory: () => says('gift1', 'Oh, and I got you a little something. Don’t tell the others.', 'arms', {wait: 300})
+      || says('pick-victory', 'Your own celebration! Win, and they have to stand there and watch it. Pick one.', 'cheer', {pick: 'victory', go: 'That’s mine'})
+  };
+  const missing = (...ks) => { for (const k of ks) if (!LFLooks.picked(k)) return PICK[k](); return null; };
+  const chose = (k, id, say, pose) => said.has('pick-' + k) ? says(id, say, pose) : null;   // (what she makes of it: only right after)
+  const NAMES = {skin: id => LF_CONFIG.skins.find(s => s.id === id).name, song: id => LF_CONFIG.songs.find(s => s.id === id).name, victory: id => LFLooks.item({kind: 'victory', id}).name};
+  let P = null;                        // the three on show: {kind, at: the one on trial, list: [{id, el, live}], raf}
+  function offer(kind, into) {
+    putAway(); const S = P = {kind, at: null, list: [], raf: 0, t0: performance.now()}, w = Math.min(126, (Math.min(innerWidth, 430) - 40) / 3);
+    into.innerHTML = `<div class="gd-pick p-${kind}" role="radiogroup"></div>`; const row = into.firstChild; row.style.setProperty('--pw', w + 'px');
+    S.list = LFLooks.offer(kind).map(id => {
+      const b = U.el(`<button type="button" role="radio" aria-checked="false" data-id="${id}"><span class="gd-pic"></span><b>${U.esc(NAMES[kind](id))}</b></button>`), pic = b.firstChild, o = {id, b, live: null}; row.append(b);
+      if (kind === 'song') { const s = LF_CONFIG.songs.find(s => s.id === id); b.style.setProperty('--sc', s.col); pic.innerHTML = U.looks.record(s.cover); if (U.H.song) U.H.song.load(id); }
+      else { o.live = U.looks.live({kind, id}, w * .8); pic.append(o.live.el); }
+      b.addEventListener('click', () => { if (P !== S || !cur || cur.pick !== kind || S.at === id) return; S.at = id; o.t0 = performance.now(); U.H.unlock(); U.H.sfx('tick'); U.H.buzz(12);
+        for (const q of S.list) { q.b.classList.toggle('on', q === o); q.b.setAttribute('aria-checked', q === o); }
+        $('gdGo').classList.remove('off'); if (kind === 'song' && U.H.song) U.H.song.demo(id); });
+      return o;
+    });
+    const loop = 3.4, tick = () => { if (P !== S) return; S.raf = requestAnimationFrame(tick); const n = performance.now(); for (const o of S.list) if (o.live) { const t = (n - (o.t0 || S.t0)) / 1000; o.live.draw(.72 + t % loop); } };   // (each at its move, over and over; the one you tap starts it afresh)
+    if (S.list[0].live) { if (U.reduce()) setTimeout(() => { if (P === S) for (const o of S.list) o.live.draw(1.6); }, 600); else tick(); }
   }
-  function parting() {                // the last thing there is (the owner, 2026-12-22: her send-off comes after the colour is on, and then she leaves): the Sandbox, your name, off you go
-    if (!clearHome()) return null;
-    const me = U.H.name || 'Researcher';
-    return says('bye2', 'You know, I’ve trained a lot of researchers. Most of them learn the shapes and stop there.', 'talk', {wait: 500})
-      || says('bye3', 'You’re different. You see how it all fits together. You’ve got something other people just don’t have.', 'arms')
-      || says('bye4', 'If you ever forget a construct, or want to try out a new reaction, use the Sandbox. Draw anything, test everything, no rival.', 'talk', {lit: '.nv[data-go="sandbox"]', up: true})
-      || says('bye5', 'And do practice! Training’s over, so the cheat sheet’s gone. Becoming the best is up to you now.', 'arms')
-      || says('name', 'One last thing: it’s time to pick your research name. Make it a good one, it goes on the door.', 'cheer', {form: true, go: 'That’s me'})
-      || says('bye6', `${me}… Yeah. I’m going to be hearing that name a lot.`, 'cheer')
-      || {id: 'bye7', say: `I believe in you, ${me}. Go make the breakthroughs the rest of us missed.`, pose: 'arms', go: 'Let’s go', act: () => { LFProgress.pro.sendoff = false; LFProgress.save(); U.refresh(); }};
+  function putAway() { const S = P; P = null; if (!S) return; cancelAnimationFrame(S.raf); for (const o of S.list) if (o.live) o.live.stop(); if (S.kind === 'song' && U.H.song) U.H.song.demo(null); }
+  function choose() {                  // her button: the one on trial is yours, and on
+    if (!P || !P.at) { reset($('gdSay'), 'no'); return U.H.buzz(20); }
+    const l = {kind: P.kind, id: P.at}; LFProgress.pickLook(l); U.H.sfx('claim'); U.H.buzz([20, 30, 40]); go(true); putAway(); $('gdCard').innerHTML = ''; $('gdCard').dataset.k = ''; U.refresh();
   }
 
-  // ---------- after training: your first look of your own, put on ----------
-  // The arm on Home, the new one in its panel, and Done. It waits for a clear Home, and gives up rather than be in the way: the panel closed
-  // or gone, or nothing to point at, and it is over
-  let opened = false;
-  const clearHome = () => { const H = U.H, boot = $('boot'), P = LFProgress.pro;   // Home, and nothing over it
-    return H.scr === 'home' && !(window.LFIntro && LFIntro.on) && !(boot && !boot.classList.contains('out')) && !H.kitOn() && !document.querySelector('.ov,.sh,#mm,#giftBox') && !(U.credits && U.credits.cur) && !(P.welcome && !P.sendoff) && !(U.station && U.station.works && U.station.state().open); };
-  const over = () => { opened = false; LFProgress.pro.looks.tip = ''; LFProgress.save(); return null; };
-  const wearing = (k, id) => { const p = LFProgress.pro, L = p.look; return ({skin: p.skin, dance: p.cele, song: p.song, card: L.card, entrance: L.entrance}[k] || (L.wins || [])[0]) === id; };
-  function dress() {
-    const [k, id] = due().split(':'), S = U.station.state();
-    if (S.open) {
-      opened = true; if (S.leaving >= 0) return over();
-      const on_ = wearing(k, id), tile = document.querySelector(`.st-it[data-id="${id}"]`); if (!tile && !on_) return over();
-      if (!document.querySelector('.stn.on') || S.act === 'spray') return {id: 'busy', hold: 1};
-      return on_ ? {id: 'worn', say: 'Looking good! Cases can hold more: colours, dances, records...', pose: 'arms', at: '.st-done', wait: 500} : {id: 'wear', at: `.st-it[data-id="${id}"]`, wait: 350};
+  // ---------- the end ----------
+  // The battles are won: your celebration, then your lab and how to change it, played for real (the Sandbox, Edit Lab, a mood, Done), and her send-off, the
+  // last thing of all (the owner, 2026-12-22)
+  const SANDBOX = '.nv[data-go="sandbox"]', shown = () => LFLooks.picked('lab'), labShown = () => { if (!shown()) { LFProgress.pro.looks.picked.push('lab'); LFProgress.save(); } };
+  function bye() {
+    const me = U.H.name || 'Researcher';
+    return says('bye1', 'You did it! Three rivals down, nine constructs learned, and only one small fire.', 'cheer', {wait: 700})
+      || missing('skin', 'song', 'victory')
+      || chose('victory', 'fit', 'I’m going to pretend I’m not a little jealous.', 'arms')
+      || (shown() ? null : says('lab-1', 'One more thing. When you outrank them, they come to your lab. So let’s make it worth the trip.', 'talk')
+        || {id: 'lab-go', at: SANDBOX, wait: 200})
+      || says('bye2', 'You know, I’ve trained a lot of researchers. Most of them learn the shapes and stop there.', 'talk', {wait: 400})
+      || says('bye3', 'You’re different. You see how it all fits together. You’ve got something other people just don’t have.', 'arms')
+      || says('bye5', 'Now practice! Training’s over, so the cheat sheet’s gone. Becoming the best is up to you.', 'arms')
+      || says('name', 'One last thing: it’s time to pick your research name. Make it a good one, it goes on the door.', 'cheer', {form: true, go: 'That’s me'})
+      || says('bye6', `${me}… Yeah. I’m going to be hearing that name a lot.`, 'cheer')
+      || says('bye7', `I believe in you, ${me}. Go make the breakthroughs the rest of us missed.`, 'arms', {go: 'Let’s go', act: () => U.H.farewell()});
+  }
+  let asked = 0, mood = null;          // when Edit Lab was pressed; the mood she has you tap
+  function lab() {                     // in the Sandbox, and in your lab
+    const C = U.customize, back = {id: 'lab-home', say: 'That’s your lab now. Change it any time, right here.', pose: 'cheer', at: FIGHTTAB, wait: 500};
+    if (shown()) return back;
+    if (C.isOpen) {
+      const S = C.state(), it = [...document.querySelectorAll('#myLab .ml-card')]; asked = 1;
+      if (document.querySelector('#myLab.loading,#myLab.out')) return {id: 'busy', hold: 1};
+      if (!said.has('lab-3')) return says('lab-3', 'See yourself down there? That’s your platform. Floors, walls, lights: it’s all yours to change. Try the mood.', 'arms', {wait: 2200, go: 'Next'});
+      if (S.dirty) return {id: 'lab-done', at: '#myLab .ml-done', wait: 900};
+      if (S.cat !== 'mood') return {id: 'lab-tab', at: '#myLab .ml-tab[data-cat="mood"]', wait: 150};
+      if (!mood) mood = (it.find(b => !b.classList.contains('on')) || {dataset: {}}).dataset.id;
+      return {id: 'lab-mood', at: `#myLab .ml-card[data-id="${mood}"]`, wait: 500};
     }
-    if (opened) return over();
-    if (!clearHome() || !U.station.there) return null;
-    return {id: 'arm', say: `You won a new ${LFLooks.name(k).toLowerCase()}! Let’s put it on.`, pose: 'cheer', at: '#stArm', wait: 500};
+    if (C.busy) { asked = asked || performance.now(); return {id: 'busy', hold: 1}; }
+    if (asked) { asked = 0; mood = null; labShown(); return back; }   // (Done; or it couldn't open on this phone: on without it)
+    return says('lab-2', 'This is the Sandbox. No rival, no rules: test any construct, try any reaction. And it’s where you change your lab.', 'talk', {wait: 700})
+      || {id: 'lab-edit', at: '#sbEdit', wait: 150};
   }
 
   // ---------- on the screen ----------
@@ -157,7 +193,7 @@ LFUI.add('guide', (() => {
     box.querySelectorAll('img').forEach(i => i.decode && i.decode().catch(() => {}));   // (ready before she first slides in)
     dim.addEventListener('pointerdown', nudge);
     next.addEventListener('click', () => { U.H.unlock(); go(true); });
-    const nm = $('gdName'); $('gdGo').addEventListener('click', () => { U.H.unlock(); if (cur && cur.form) named(); else go(true); });
+    const nm = $('gdName'); $('gdGo').addEventListener('click', () => { U.H.unlock(); if (cur && cur.form) named(); else if (cur && cur.pick) choose(); else go(true); });
     nm.addEventListener('input', () => $('gdGo').classList.toggle('off', !tidy(nm.value)));
     nm.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); named(); } });
     if (window.visualViewport) visualViewport.addEventListener('resize', lift);
@@ -178,7 +214,7 @@ LFUI.add('guide', (() => {
     if (!cur || cur.at0 !== 'point') return;
     reset(ring, 'nudge'); reset(hand, 'nudge'); U.H.buzz(8);
   }
-  const next1 = () => talk.length ? talk[0] : on() ? want() : after1();
+  const next1 = () => talk.length ? talk[0] : on() ? want() : null;
   function go(tap) {                  // a tap: her next line, or out she slides
     if (!cur || cur.at0 !== 'talk' || performance.now() - cur.came < 350) return;   // (a second tap of the same press doesn't skip a line)
     const was = cur; said.add(cur.id); if (cur.free) talk.shift();
@@ -214,13 +250,13 @@ LFUI.add('guide', (() => {
   function speak(stays) {             // in she slides, with her line
     const d = cur; d.at0 = 'talk'; d.came = performance.now();
     txt.innerHTML = esc(d.say); txt.classList.toggle('lg', d.say.length > 50);
-    root.className = `g-on g-talk${d.free ? ' g-free' : ''}${d.up ? ' g-up' : ''}${d.form ? ' g-form' : ''}${d.card ? ' g-card' : ''} is-${d.pose || 'talk'}`; dim.style.clipPath = ''; root.hidden = false; point(null); document.body.classList.add('sky-on');   // (the arena's own words wait under hers)
+    root.className = `g-on g-talk${d.free ? ' g-free' : ''}${d.up ? ' g-up' : ''}${d.form ? ' g-form' : ''}${d.pick ? ' g-pick g-card' : ''}${d.card ? ' g-card' : ''} is-${d.pose || 'talk'}`; dim.style.clipPath = ''; root.hidden = false; point(null); document.body.classList.add('sky-on');   // (the arena's own words wait under hers)
     reset(box, stays ? 'turn' : 'in');
-    const cd = $('gdCard'), had = cd.dataset.k || '', k = d.card || (d.fig ? 'fig' : ''); cd.dataset.k = k;   // a construct she hands you, or a picture: up it comes, over her (and stays there, if her next line is about it too)
-    if (k !== had || !cd.firstChild) { cd.innerHTML = d.card ? U.H.cardIcon(d.card) : d.fig ? d.fig() : ''; if (k) { reset(cd, 'in'); U.H.sfx('claim'); U.H.buzz(25); } }
+    const cd = $('gdCard'), had = cd.dataset.k || '', k = d.card || (d.fig ? 'fig' : d.pick ? 'pick' : ''); cd.dataset.k = k;   // a construct she hands you, or a picture: up it comes, over her (and stays there, if her next line is about it too)
+    if (k !== had || !cd.firstChild) { putAway(); cd.innerHTML = d.card ? U.H.cardIcon(d.card) : d.fig ? d.fig() : ''; if (d.pick) offer(d.pick, cd); if (k) { reset(cd, 'in'); U.H.sfx('claim'); U.H.buzz(25); } }
     cd.classList.toggle('steps', d.figs === 'steps');
     $('gdGo').textContent = d.go || (d.free ? talk.length > 1 || after : !d.at) ? d.go || 'Next' : 'Got it';
-    const nm = $('gdName'); nm.hidden = !d.form; $('gdGo').classList.toggle('off', !!d.form && !tidy(U.H.name));
+    const nm = $('gdName'); nm.hidden = !d.form; $('gdGo').classList.toggle('off', !!d.form && !tidy(U.H.name) || !!d.pick && !(P && P.at));
     if (d.form) { nm.value = U.H.name; if (matchMedia('(pointer:fine)').matches) nm.focus({preventScroll: true}); }   // (a phone's keyboard comes up when you tap it)
     lift();
     const q = d.lit || d.free && d.at, r = q && rectOf(q); if (r) aim(r);
@@ -228,13 +264,13 @@ LFUI.add('guide', (() => {
   // runs ten times a second through the training (nothing is drawn unless something changed)
   function step() {
     if (!root) return;
-    const tick = on() && sections(), now = performance.now(), d = talk.length || cur && cur.free && cur.at0 === 'out' ? talk[0] || cur : !on() ? after1() : tick ? {id: 'busy', hold: 1} : want();
+    const tick = on() && sections(), now = performance.now(), d = talk.length || cur && cur.free && cur.at0 === 'out' ? talk[0] || cur : !on() ? null : tick ? {id: 'busy', hold: 1} : want();
     if (cur && cur.at0 === 'out') {   // on her way out
       if (now - cur.t0 < OUTMS) return;
-      if (cur.free) { cur = null; hide(); if (!on() && !more()) return stop(); return; }
+      if (cur.free) { cur = null; hide(); if (!on()) return stop(); return; }
       cur.at0 = 'find'; cur.t0 = now; root.className = 'g-hold';
     }
-    if (!d) { if (cur) { cur = null; hide(); } return on() || more() ? undefined : stop(); }
+    if (!d) { if (cur) { cur = null; hide(); } return on() ? undefined : stop(); }
     if (!cur || cur.id !== d.id) {    // something new: the old goes, every press waits, and it comes up once its button stands still
       cur = Object.assign({}, d, {t0: now, r: '', at0: d.say && !said.has(d.id) ? 'in' : 'find'}); point(null);
       root.className = 'g-hold' + (d.free || d.bare ? ' g-thru' : ''); root.hidden = false; dim.style.clipPath = '';
@@ -251,11 +287,11 @@ LFUI.add('guide', (() => {
     if (cur.at.startsWith('.hcell') && !cur.seek && (r.bottom > innerHeight - 110 || r.top < 60)) { cur.seek = true; document.querySelector(cur.at).scrollIntoView({block: 'center', behavior: 'instant'}); cur.r = ''; return; }   // (a small phone: the card is further down)
     cur.at0 = 'point'; root.className = `g-on ${cur.bare ? 'g-bare' : 'g-press'}`; aim(r);
   }
-  function stop() { if (iv) clearInterval(iv); iv = 0; cur = null; talk = []; after = null; fighting = false; hide(); if (root) { root.remove(); root = null; } }
+  function stop() { putAway(); if (iv) clearInterval(iv); iv = 0; cur = null; talk = []; after = null; fighting = false; hide(); if (root) { root.remove(); root = null; } }
   function sync() {                   // the screen changed (index.html: navUI and the rest)
     if (!U.H || !U.H.ob) return;
     if (U.H.scr !== 'arena') tip(null);
-    if (!on() && !talk.length && !more()) return root && !cur ? stop() : undefined;
+    if (!on() && !talk.length) return root && !cur ? stop() : undefined;
     build(); if (!iv) iv = setInterval(step, 100);
     step();
   }
@@ -301,7 +337,7 @@ LFUI.add('guide', (() => {
     addEventListener('keydown', e => {
       if (!cur || cur.bare || document.querySelector('.sh') || cur.free && cur.at0 !== 'talk') return;
       if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); }
-      else if ((e.key === 'Enter' || e.key === ' ') && cur.at0 === 'talk' && !cur.form) { e.stopPropagation(); e.preventDefault(); go(true); }
+      else if ((e.key === 'Enter' || e.key === ' ') && cur.at0 === 'talk' && !cur.form && !cur.pick) { e.stopPropagation(); e.preventDefault(); go(true); }
     }, true);
     addEventListener('resize', () => { if (cur && cur.at0 === 'point') { cur.r = ''; step(); } });
     sync();

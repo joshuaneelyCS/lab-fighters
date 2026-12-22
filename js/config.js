@@ -170,7 +170,7 @@ window.LF_CONFIG = (() => {
   // kind you have won nothing of yet comes before a second of another. What isn't listed here goes by its own rule: the colours of the
   // clearances (lab), the Bad Pass (pass) and the game's maker (dev). A new dance, song or colour: its id in the pool, and cases give it.
   // name: what it is called as it comes out of a case.
-  // first: what a new player's first ones are, in this order, every one for certain: training's last chest gives the first, their first
+  // first: what a new player's first ones are, in this order, every one for certain: Dr. Sky gives the first (picks, below), their first
   // cases the rest. After that a case has one by chance (chance, by case). The small i on a case for sale shows that chance (U.odds).
   const looks = {
     kinds: {
@@ -183,6 +183,10 @@ window.LF_CONFIG = (() => {
       victory: {name: 'Victory', base: 'showoff', pool: ['chill', 'eureka', 'punk', 'superhero', 'smooth', 'highlight', 'overload', 'ninja']}
     },
     first: ['skin', 'dance', 'song'],
+    // picks: what Dr. Sky lets a new player choose in training, one of three each, worn at once (the owner, 2026-12-22: "when players start playing they
+    // already have their own unique identity"). A colour after the first battle, a soundtrack after the second, a celebration after the third.
+    // n: so many out of the kind's pool at random, others for everyone. ids: these very ones (the soundtracks: the owner is sending three; till then, the game's own)
+    picks: {skin: {n: 3}, song: {ids: ['bass-house', 'bass-battle', 'concrete-veil']}, victory: {n: 3}},
     chance: {small: 0.2, large: 0.35, advanced: 0.6},
     // prices: what each costs in Platinum Credits, for someone who would rather have that very one now (the owner, 2026-12-21). It is tried on and
     // bought in Customize (js/ui/station.js). any: what one of the kind costs that isn't named here, so a new one is for sale as soon as it is in the

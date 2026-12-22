@@ -4,7 +4,7 @@
 //
 // Where they are kept: a colour in pro.skins and a song in pro.songs, as when they are won any other way (the Bad Pass, a gift); the rest in
 // pro.looks.own as 'kind:id'. pro.looks: {v, own, fresh: won and not yet seen in Customize, first: how many of LF_CONFIG.looks.first you have had,
-// tip: the one Dr. Sky still has to show you how to put on (js/ui/guide.js)}.
+// picked: what they have chosen in training, and 'lab' once they have been shown how to change their lab (js/ui/guide.js)}.
 // A save from before this (2026-12-18) had everything, and keeps it.
 //
 //   LFLooks.KINDS                  the kinds, in order            .inPool(kind, id)   does it come out of cases?
@@ -12,7 +12,8 @@
 //   LFLooks.left(pro)              what you haven't won, [{kind, id}]
 //   LFLooks.chance(pro, tier)      how likely a case has one for you: 1 for your first ones, 0 once you have them all
 //   LFLooks.roll(pro, tier, seed)  what that case holds, {kind, id} or null. The same seed, the same answer
-//   LFLooks.present(pro)           Dr. Sky's present: one of the basic colours, drawn afresh every time training is finished
+//   LFLooks.offer(kind, pro)       the ones Dr. Sky lets a new player choose from (LF_CONFIG.looks.picks), a new draw each time
+//   LFLooks.pick(pro, look)        ...and the one they chose: theirs (LFProgress.pickLook puts it on)          .picked(kind)   have they chosen one?
 //   LFLooks.win(pro, look)         it is yours (the caller saves)          .take(pro, look)   ...bought: nothing new to point out, and the first ones to be won still to come
 //   LFLooks.price(kind, id)        what it costs in Platinum Credits (LFProgress.lookOffer says whether it is for sale to you)
 //   LFLooks.item(look)             what there is to show of it: {kind, id, name, type, col}
@@ -35,10 +36,18 @@ window.LFLooks = (() => {
     const want = sure(p) ? C().first[p.looks.first] : null, k = kinds.includes(want) ? want : pick(none.length ? none : kinds);
     return pick(L.filter(l => l.kind === k));
   }
-  function present(p) {                // (the owner, 2026-12-22: every playthrough its own colour. So no seed; and played again, one you haven't got, or else one you aren't wearing)
-    const all = pool('skin'), un = all.filter(id => !has('skin', id, p)), L = un.length ? un : all.filter(id => id !== p.skin);
-    return {kind: 'skin', id: L[Math.floor(Math.random() * L.length)]};
+  function offer(k, p = pro()) {       // (no seed: every playthrough its own. Played again: ones you haven't got first)
+    const c = C().picks[k], mix = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
+    return c.ids ? c.ids.slice() : [...mix(pool(k).filter(id => !has(k, id, p))), ...mix(pool(k).filter(id => has(k, id, p)))].slice(0, c.n);
   }
+  function pick(p, l) {
+    if (!C().picks[l.kind] || !(inPool(l.kind, l.id) || l.id === base(l.kind))) return false;
+    if (inPool(l.kind, l.id)) { take(p, l); p.looks.fresh = p.looks.fresh.filter(f => f !== l.kind + ':' + l.id); }   // (worn at once: nothing New! about it)
+    if (l.kind === 'skin' && !p.looks.first) p.looks.first = 1;   // (the first of the certain ones, had)
+    if (!picked(l.kind, p)) p.looks.picked.push(l.kind);
+    return true;
+  }
+  const picked = (k, p = pro()) => p.looks.picked.includes(k);
   const price = (k, id) => { const T = (C().prices || {})[k] || {}; return T[id] || T.any || 0; };
   function take(p, l) { const b = bag(p, l.kind), q = key(l.kind, l.id); if (!b.includes(q)) b.push(q); }
   function win(p, l) {
@@ -49,10 +58,10 @@ window.LFLooks = (() => {
     return true;
   }
   // ---------- in the save ----------
-  const blank = () => ({v: 1, own: [], fresh: [], first: 0, tip: ''});
+  const blank = () => ({v: 1, own: [], fresh: [], first: 0, picked: []});
   function all(p) {                    // every one of them
     for (const l of left(p)) take(p, l);
-    p.looks.first = C().first.length; p.looks.fresh = []; p.looks.tip = '';
+    p.looks.first = C().first.length; p.looks.fresh = [];
   }
   function clean(o, n) {               // o: the record as it was saved; n: the one being made of it (js/core/save.js), its colours and songs in
     const L = o.looks, ids = (v, ok) => Array.isArray(v) ? v.filter((x, i, a) => typeof x === 'string' && ok(...x.split(':')) && a.indexOf(x) === i) : [];
@@ -60,7 +69,7 @@ window.LFLooks = (() => {
     if (!L || typeof L !== 'object') { if (o.tutorial) all(n); return; }   // (from before: everything was everyone's)
     n.looks.own = ids(L.own, (k, id) => k !== 'skin' && k !== 'song' && inPool(k, id));
     n.looks.fresh = ids(L.fresh, (k, id) => inPool(k, id) && has(k, id, n));
-    n.looks.tip = ids([L.tip], (k, id) => inPool(k, id) && has(k, id, n))[0] || '';
+    n.looks.picked = [...Object.keys(C().picks), 'lab'].filter(k => Array.isArray(L.picked) && L.picked.includes(k));
     n.looks.first = Math.max(0, Math.min(C().first.length, Math.floor(+L.first || 0)));
   }
   function reset(p) {                  // as a new player has them (the DEV sheet)
@@ -80,5 +89,5 @@ window.LFLooks = (() => {
   const isFresh = (k, id) => pro().looks.fresh.includes(k + ':' + id);
   const fresh = k => pro().looks.fresh.filter(x => !k || x.startsWith(k + ':')).length;
   function seen(k) { const p = pro(), n = p.looks.fresh.length; p.looks.fresh = p.looks.fresh.filter(x => !x.startsWith(k + ':')); return p.looks.fresh.length !== n; }   // (true: the caller saves)
-  return {KINDS, base, pool, name, inPool, has, left, chance, roll, present, win, take, price, all, reset, blank, clean, item, isFresh, fresh, seen};
+  return {KINDS, base, pool, name, inPool, has, left, chance, roll, offer, pick, picked, win, take, price, all, reset, blank, clean, item, isFresh, fresh, seen};
 })();

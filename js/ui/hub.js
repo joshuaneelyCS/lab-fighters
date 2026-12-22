@@ -64,7 +64,6 @@ LFUI.add('hub', (() => {
       </div>`;
     bar(); name();
     if (tr) return;                  // (training: Dr. Sky has the say here, js/ui/guide.js)
-    if (LFProgress.pro.sendoff) return;   // (her present is on its way onto your robot, and then she says goodbye: js/ui/guide.js)
     if (LFProgress.takeWelcome()) setTimeout(() => LFUI.results.welcome(), 60);
     else if (!(U.pour && U.pour.due) && !(U.passfill && U.passfill.on)) U.afterMatch(U.openLeft);      // (what you won is poured into the flask first, and into the Bad Pass: a new clearance is granted once it is in)
   }

@@ -32,7 +32,6 @@ window.LFSave = (() => {
       iap: [],                                   // App Store purchases already handed out (their transaction ids), so none is paid twice
       buys: [],                                  // and what each of them was, [transaction, pack]: if a player keeps another copy of their game, these go into it
       gifts: [],                                 // gifts from the owner already in this save (their ids: js/core/gifts.js), so none comes twice
-      sendoff: false,                            // Dr. Sky's present is given, her last words aren't said yet (js/ui/guide.js); the celebration waits for them
       welcome: false,                            // the training-complete celebration is still to be shown
       friends: [], unfriended: [],               // the Social tab (js/core/friends.js): your friends; codes you removed
       looks: window.LFLooks ? LFLooks.blank() : null,  // the looks won out of cases, and what is still New! in Customize (js/core/looks.js)
@@ -102,7 +101,7 @@ window.LFSave = (() => {
     if (window.LFDeals) n.deals = LFDeals.clean(o.deals);
     if (window.LFCosmetics) n.cosmetics = LFCosmetics.clean(o.cosmetics, n.tutorial);
     if (window.LFRacks) n.racks = LFRacks.clean(o.racks);
-    n.welcome = !!o.welcome; n.sendoff = !!o.sendoff && n.tutorial; n.bought = int(o.bought);
+    n.welcome = !!o.welcome; n.bought = int(o.bought);
     return n;
   }
   // reads the document; the game takes its own parts from what this returns

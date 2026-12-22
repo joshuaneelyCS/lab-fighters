@@ -28,14 +28,18 @@ window.LFProgress = (() => {
   }
   // ---------- training ----------
   const tutorialDone = () => pro().tutorial;
-  function finishTutorial() {           // once: the first clearance, no Chemical X yet, 100 coins, and the first look of your own. What it gave: {look}
-    const p = pro(), look = p.tutorial ? null : LFLooks.present(p);
+  function finishTutorial() {           // once: the first clearance, no Chemical X yet, 100 coins (your looks you chose on the way: pickLook)
+    const p = pro();
     if (p.tutorial) return false;
     p.tutorial = true; p.welcome = true; p.rp = 0; p.best = Math.max(p.best, 0); p.labMax = Math.max(1, p.labMax);
     if (!p.tutorialPaid) { p.tutorialPaid = true; p.coins += CF().coins.tutorial; }
-    LFLooks.win(p, look); p.looks.tip = look.kind + ':' + look.id;   // (Dr. Sky shows where it goes on: js/ui/guide.js)
     openCards(); save();
-    return {look};
+    return true;
+  }
+  function pickLook(l) {               // chosen from the three Dr. Sky holds out (js/ui/guide.js): yours, and on
+    if (!LFLooks.pick(pro(), l)) return false;
+    if (l.kind === 'skin') setSkin(l.id); else if (l.kind === 'song') setSong(l.id); else if (l.kind === 'victory') setLook('wins', [l.id]);
+    save(); return true;
   }
   // ---------- lab clearances ----------
   // the cards your clearances have opened: any you don't have yet get their blueprint and their first atoms (the caller saves)
@@ -143,7 +147,7 @@ window.LFProgress = (() => {
     resetLooks() { LFLooks.reset(pro()); pro().skins = pro().skins.filter(id => !skin(id).shop); if (skin(pro().skin).shop) pro().skin = LFLooks.base('skin'); LFCosmetics.reset(); pro().racks.day = 0; save(); },           // as a new player has them: one of each, the next cases sure to have more
     allLooks() { LFLooks.all(pro()); save(); },
     resetPass() { pro().pass = LFPass.fresh(); save(); },
-    resetTutorialFlag() { pro().tutorial = false; save(); }
+    resetTutorialFlag() { pro().tutorial = false; pro().looks.picked = []; save(); }
   };
   // ---------- profile ----------
   function setIcon(id) { if (CF().icons.some(i => i.id === id)) { pro().icon = id; save(); } }
@@ -189,7 +193,7 @@ window.LFProgress = (() => {
   return {
     init, save, on: f => { subs.add(f); return () => subs.delete(f); }, emit,
     get pro() { return pro(); }, get host() { return H; },
-    tutorialDone, finishTutorial, openCards, kitOpen, kitMats, findRequest, startMatch, endMatch, upgradeCoins, pays, price, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
+    tutorialDone, finishTutorial, pickLook, openCards, kitOpen, kitMats, findRequest, startMatch, endMatch, upgradeCoins, pays, price, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
     labN, labMaxN, claim, openCase, grantCase, buy, racks, takeRack, deals, dealFree, takeDeal, grantPack, exchange, passReward, claimPass, buyPass, fillPass, dailyReady, claimDaily, popPromo, takeWelcome, setIcon, setCele, setLook, lookOffer, buyLook, hasSkin, setSkin, unlockSkin, maker, skinsAt, songs, setSong, unlockSong, inv, dev
   };
 })();

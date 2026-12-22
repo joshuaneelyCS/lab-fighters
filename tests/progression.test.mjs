@@ -104,15 +104,8 @@ async function resultsHome(page) {
   check('the last briefcase opened: Dr. Sky\'s goodbye is next, and training isn\'t over before it', await page.evaluate(() => LF.ob.step === 'bye' && !LFProgress.tutorialDone() && LFProgress.coins() === 300));
   await page.evaluate(() => { LF.kit.close(); }); await page.waitForFunction(() => !LF.kit.K.on, null, { timeout: 5000 });
   await page.evaluate(() => LFUI.H.farewell());                            // (her goodbye, line by line: tests/guide)
-  await page.waitForFunction(() => LF.kit.K.on && LF.kit.K.ready, null, { timeout: 5000 });
   const mid = await pro(page);
-  check('her present finishes training (saved before it opens)', mid.tutorial && mid.coins === 100 + 300 && mid.rp === 0 && mid.labMax === 1, JSON.stringify({ t: mid.tutorial, c: mid.coins, rp: mid.rp, lab: mid.labMax }));
-  await page.evaluate(() => { LF.kit.skip(); });
-  await page.waitForTimeout(400);
-  await page.waitForFunction(() => !document.getElementById('kitGo').hidden, null, { timeout: 6000 }).catch(() => {});
-  await page.click('#kitGo'); await page.waitForTimeout(500);
-  check('...the celebration waits for her last words', await page.evaluate(() => LFProgress.pro.sendoff && LFProgress.pro.welcome && !document.getElementById('tdone')));
-  await page.evaluate(() => { const p = LFProgress.pro; p.looks.tip = ''; p.sendoff = false; LFProgress.save(); LFUI.refresh(); });   // (the colour put on, and her send-off: tests/guide)
+  check('her last word finishes training', mid.tutorial && mid.coins === 100 + 300 && mid.rp === 0 && mid.labMax === 1, JSON.stringify({ t: mid.tutorial, c: mid.coins, rp: mid.rp, lab: mid.labMax }));
   await page.waitForSelector('#tdone', { timeout: 5000 }).catch(() => {});
   check('training complete: the celebration', await page.evaluate(() => !!document.getElementById('tdone')));
   await shot(page, 'p01-training-complete');

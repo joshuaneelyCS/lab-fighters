@@ -714,7 +714,7 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 <link rel="stylesheet" href="css/type.css?v=6">
 <link rel="stylesheet" href="css/present.css?v=15">
 <link rel="stylesheet" href="css/cine.css?v=11">
-<link rel="stylesheet" href="css/guide.css?v=6">
+<link rel="stylesheet" href="css/guide.css?v=7">
 </head>
 <body>
 <script>(function () {   // inside the Balance Lab (balance-lab/): a game of its own, which keeps nothing. Your save, settings and account on this site aren't read or written
@@ -1613,7 +1613,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=74"></script>
+<script src="js/config.js?v=75"></script>
 <script src="js/balance.js?v=36"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
@@ -1702,7 +1702,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/station-rig.js?v=2"></script>
 <script src="js/ui/station-gl.js?v=7"></script>
 <script src="js/ui/looks.js?v=6"></script>
-<script src="js/ui/station.js?v=34"></script>
+<script src="js/ui/station.js?v=35"></script>
 <script src="js/ui/chamber.js?v=2"></script>
 <script src="js/ui/playtest.js?v=3"></script>
 <script>
@@ -1789,7 +1789,7 @@ const MATS = {Na: 'Sodium', Cl: 'Chlorine', Si: 'Silicon', O: 'Oxygen', H: 'Hydr
 const CHESTS = [null,             // a briefcase for each training match won (the owner, 2026-12-21): elements, coins to upgrade with, blueprints to build from, and constructs ready made (give). (The code says chest, the screen briefcase)
   {mats: {Na: 2, Cl: 2, Si: 2, O: 4, H: 7, F: 1, C: 4}, bp: ['crawler', 'ball'], coins: 100},   // the first match: two star and two wall copies, and the coins for both upgrades (50 each); just enough to build the Acid Crawler and the Bouncy Bomb
   {give: ['battery', 'mirror', 'bear', 'laser']},                               // the second: what the next lessons are about
-  {mats: {Na: 6, Cl: 6, Si: 6, O: 12, H: 4, F: 4}, coins: 200}];                // the last one: copies to level up with. (Dr. Sky's own case follows it: farewell.) Every construct after these nine comes with its lab clearance (LF_CONFIG.labs)
+  {mats: {Na: 6, Cl: 6, Si: 6, O: 12, H: 4, F: 4}, coins: 200}];                // the last one: copies to level up with. Every construct after these nine comes with its lab clearance (LF_CONFIG.labs)
 const LAST = CHESTS.length - 1;                          // training's last match, and its case
 const caseHolds = n => { const c = CHESTS[n], g = c.give; return g ? Object.assign({}, c, {cards: Object.fromEntries(g.map(k => [k, 1])), fresh: g}) : c; };   // ...as its opening shows it (kitBeats)
 // Until 2026-12-16 training was five games long and gave out every card: what its later chests held, for a save from then (loadOb). What it gave stays yours.
@@ -13131,7 +13131,7 @@ function robot3d() {               // the robot's mesh into the 3D arena, once (
   if (A3.fig || !A || !A.ok || !window.LFArena3D || !LFArena3D.figure || typeof LUMENBOT === 'undefined') return;
   A3.fig = true;
   const M = LUMENBOT.meta;
-  Promise.all([A.load(), A.sheets(512), loadJs('js/bot-lod.js?v=1').then(A.lite).catch(() => null)]).then(([m, pics, lite]) => { LFArena3D.figure({buf: m.buf, off: m.off, verts: m.verts, tris: m.tris, lite, q: M.q, skin: LFRig.SKIN, rest: LFRig.bones({}), pics, fs: A.FS, wave: A.WAVE, head: LFRig.HEAD, headBone: A.headBone}); wear3d(window.LFProgress && LFProgress.pro ? A.suit(LFProgress.pro.skin) : null); if (G) render(); })
+  A3.bot = Promise.all([A.load(), A.sheets(512), loadJs('js/bot-lod.js?v=1').then(A.lite).catch(() => null)]).then(([m, pics, lite]) => { LFArena3D.figure({buf: m.buf, off: m.off, verts: m.verts, tris: m.tris, lite, q: M.q, skin: LFRig.SKIN, rest: LFRig.bones({}), pics, fs: A.FS, wave: A.WAVE, head: LFRig.HEAD, headBone: A.headBone}); wear3d(window.LFProgress && LFProgress.pro ? A.suit(LFProgress.pro.skin) : null); if (G) render(); })
     .catch(e => console.warn('robot', e && e.message || e));
 }
 const suitPics = A => A.graffiti().then(w => Object.fromEntries(Object.entries(w.pics).map(([k, im]) => [k, A.smaller(im, k === 'col' ? 1024 : 512)])));   // its sheets, as big as a match shows them
@@ -14257,7 +14257,7 @@ const TUT = ['spear', 'curve', 'wall', 'hand', 'match', 'crawl', 'ball', 'match2
 // The main menu: the Sandbox, Lab, Battle, Shop and Social pages side by side under one bottom bar that never moves. Battles hide all of it.
 const NAVS = ['sandbox', 'build', 'home', 'shop', 'social'], PAGES = NAVS.concat('duel', 'pass');   // left to right, as on the bar (Duel opens from Social, the Bad Pass from its gold pass on Battle)
 const PG = {sandbox: $('pgSb'), build: $('pgLab'), home: $('pgHome'), shop: $('pgShop'), social: $('pgSoc'), duel: $('pgDuel'), pass: $('pgPass')};
-const LOCKED = n => (n === 'pass' || n === 'shop' || n === 'sandbox' || n === 'social') && !LFProgress.tutorialDone();
+const LOCKED = n => (n === 'pass' || n === 'shop' || n === 'sandbox' || n === 'social') && !LFProgress.tutorialDone() && !(n === 'sandbox' && ob.step === 'bye' && ob.won >= LAST);   // (the Sandbox: Dr. Sky shows it, and your lab in it, before she goes)
 const LOCKNAME = {shop: 'the Shop', sandbox: 'the Sandbox', pass: 'the Bad Pass', social: 'Social'};
 let pgNow = null, pgA = [];
 function showScr(n, o = {}) {       // 'arena' (a battle), or a page: it slides in from the side its button is on
@@ -16242,10 +16242,9 @@ function openCase() {               // a training match's briefcase: its reveal 
   kitPlay(caseHolds(n), '', homeAgain);   // back on Home: what the case held was shown in it, and isn't listed again
 }
 const homeAgain = () => { if (scr === 'home') { renderHome(); navUI(); } };
-function farewell() {               // Dr. Sky's goodbye present, and the end of training, saved before it opens: the look of your own (js/core/looks.js), in a briefcase
+function farewell() {               // Dr. Sky's last word said (js/ui/guide.js): training is over
   if (KIT.on || ob.step !== 'bye') return;
-  ob.step = 'done'; const g = LFProgress.finishTutorial(), look = g && g.look; LFProgress.pro.sendoff = true; LFProgress.save(); save();   // (then it goes on, and only then her last words: js/ui/guide.js)
-  if (look) kitPlay({look}, '', homeAgain, {title: 'From Dr. Sky'}); else homeAgain();
+  ob.step = 'done'; LFProgress.finishTutorial(); save(); homeAgain();
 }
 $('overKit').addEventListener('click', () => $('rematch').click());
 $('homeB').addEventListener('click', async () => {
@@ -17214,6 +17213,7 @@ const HOST = {
   friendly: (room, foe) => startFriendly(room, foe), busy: socBusy, site: () => (window.LF_APP && LF_APP.site) || location.origin + location.pathname,
   resumes,                         // a ranked match left in the save that the game is going back into (not a defeat yet: js/progress.js)
   openCard(k) { showScr('build'); setTimeout(() => { if (scr === 'build') openPanel(k); }, reduce ? 0 : 320); },
+  sandboxed: () => !!SB,           // in the Sandbox's arena, not a match (js/ui/guide.js)
   get scr() { return scr; }, get name() { return myName; }, setName(n) { myName = String(n || '').slice(0, 16); save(); }, get muted() { return muted; }, setMuted,
   devPick: () => LFUI.dev ? LFUI.dev.pick() : {},
   load: src => loadJs(src), engine3d,          // the 3D engine and its models, fetched once (js/ui/exhibits.js: the progression cases)
@@ -17227,6 +17227,7 @@ const HOST = {
       const t0 = performance.now();
       while (!(A3.on && window.LFArena3D && LFArena3D.lab)) { if (A3.err || performance.now() - t0 > 25000) return false; await new Promise(r => setTimeout(r, 50)); }
       try { await (MOD.busy || null); } catch (e) {}
+      await Promise.race([A3.bot, new Promise(r => setTimeout(r, 8000))]);   // your robot on its platform from the first moment (the owner, 2026-12-22), not a while after
       return true;
     },
     get W() { return C.W; }, get H() { return H; }, get cam() { return cam; }, get dpr() { return dpr; },
@@ -17268,7 +17269,7 @@ const HOST = {
   },
   train() { if (TUT.includes(ob.step)) tutStart(); else goHome(); }, tour: () => tutStart(true),   // into the training lesson you're at (js/ui/guide.js: FIGHT)
   hold(on) { holdSim = !!on; T.hintT = 0; },    // the battle waits (while Dr. Sky talks over it)
-  openTraining: () => openCase(), farewell: () => farewell(),   // a training case you haven't opened yet; Dr. Sky's present (js/ui/guide.js)
+  openTraining: () => openCase(), farewell: () => farewell(),   // a training case you haven't opened yet; Dr. Sky's last word (js/ui/guide.js)
   cdOf, get rarities() { return LFBalance.RARITIES; }, mats: MATS,
   get training() { return {card: guide(), panel: P.k, busy: P.busy, forge: FG.on}; },   // what the Lab is at, in training
   wipe() { const go = () => { LFDrawn.wipe(); LFSave.wipe(); LFSave.hold(); location.reload(); }; if (window.LFAccount && LFAccount.can) LFAccount.leave().then(go, go); else go(); },

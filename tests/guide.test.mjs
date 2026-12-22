@@ -36,12 +36,12 @@ const state = page => E(page, () => {
   const n = LFUI.guide.now, $ = q => document.querySelector(q), R = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(v => Math.round(v)); }, vis = e => !!e && !e.hidden && getComputedStyle(e).display !== 'none' && e.getClientRects().length > 0;
   const fight = $('#hub .hbattle'), t = n && n.at && $(n.at), hand = $('#gdHand'), box = $('#gdBox');
   return { id: n && n.id, at0: n && n.at0, at: n && n.at, free: !!(n && n.free), say: n && n.say, box: vis(box) ? R($('#gdSay')) : null, sky: vis(box) ? [...document.querySelectorAll('#gdSky img')].filter(i => getComputedStyle(i).visibility === 'visible' && i.naturalWidth > 0).map(R)[0] : null,
-    t: t ? R(t) : null, hand: vis(hand) ? hand.style.transform.match(/-?[\d.]+/g).map(Number) : null, scr: LF.scr, step: LF.ob.step, T: LF.T.step, clock: LF.T.clock, panel: LFUI.H.training.panel, lit: n && n.lit, form: !!(n && n.form), go: vis(box) ? R($('#gdGo')) : null, goT: vis(box) ? $('#gdGo').textContent : '', fig: vis(box) && !!$('#gdCard').firstChild, won: LF.ob.won, opened: LF.ob.opened, cheat: vis($('#cheat')) ? [...document.querySelectorAll('#cheat li')].map(l => l.dataset.k) : null, cheatR: vis($('#cheat')) ? R($('#cheat')) : null, kit: LF.kit.K.on, shown: LF.kit.K.shown, forge: LF.forge.F.on,
+    t: t ? R(t) : null, hand: vis(hand) ? hand.style.transform.match(/-?[\d.]+/g).map(Number) : null, scr: LF.scr, step: LF.ob.step, T: LF.T.step, clock: LF.T.clock, panel: LFUI.H.training.panel, lit: n && n.lit, form: !!(n && n.form), pick: n && n.pick || '', go: vis(box) ? R($('#gdGo')) : null, goT: vis(box) ? $('#gdGo').textContent : '', fig: vis(box) && !!$('#gdCard').firstChild, won: LF.ob.won, opened: LF.ob.opened, cheat: vis($('#cheat')) ? [...document.querySelectorAll('#cheat li')].map(l => l.dataset.k) : null, cheatR: vis($('#cheat')) ? R($('#cheat')) : null, kit: LF.kit.K.on, shown: LF.kit.K.shown, forge: LF.forge.F.on,
     over: !$('#over').hidden, tdone: !!$('#tdone'), fly: LFUI.guide.flying, fight: fight && fight.textContent, done: LFUI.guide.done(), ok: document.querySelectorAll('#hub .trb li.ok').length, vw: innerWidth, vh: innerHeight }; });
 const mid = r => [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
 
 async function walk(vp, full) {
-  const tag = `${vp.width}x${vp.height}`, { context, page, errors } = await open(vp), seen = [], lines = [], bad = { strays: [], off: [], cover: [], hand: [], fight: [], go: [], auto: [], over: [], cheat: [] }, bars = {}, cases = [], sheets = {};
+  const tag = `${vp.width}x${vp.height}`, { context, page, errors } = await open(vp), seen = [], lines = [], bad = { strays: [], off: [], cover: [], hand: [], fight: [], go: [], auto: [], over: [], cheat: [] }, bars = {}, cases = [], sheets = {}, picks = {};
   let quiet = Date.now(), shots = 0, reloaded = false, held = null, waited = 0;
   const shot = async n => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `guide-${tag}-${String(++shots).padStart(2, '0')}-${n}.png`) }); };
   if (full) {
@@ -71,6 +71,15 @@ async function walk(vp, full) {
         await page.touchscreen.tap(50, vp.height * 0.18); await page.touchscreen.tap(...mid(n.go)); await sleep(250);
         const m = await state(page); if (full) check('she asks for your name, and waits for one', m.id === n.id && m.at0 === 'talk', m.id);
         await page.tap('#gdName'); await page.keyboard.type('Nova  Quill'); await shot('named'); }
+      if (n.pick) {                              // three to choose from: her button waits for one, and what you tap is yours, and on
+        const tiles = () => E(page, () => [...document.querySelectorAll('.gd-pick button')].map(b => { const r = b.getBoundingClientRect(); return { id: b.dataset.id, on: b.classList.contains('on'), r: [r.left, r.top, r.right, r.bottom].map(Math.round) }; }));
+        await page.touchscreen.tap(...mid(n.go)); await page.touchscreen.tap(50, 8); await sleep(300);
+        const m = await state(page), T = await tiles(), none = T.every(t => !t.on);
+        await page.touchscreen.tap(...mid(T[0].r)); await sleep(250); await page.touchscreen.tap(...mid(T[1].r)); await sleep(1600);
+        const U = await tiles(); await shot('picked-' + n.pick); await page.touchscreen.tap(...mid(n.go)); await sleep(250);
+        const g = await E(page, k => { const p = LFProgress.pro; return { on: k === 'skin' ? p.skin : k === 'song' ? p.song : p.look.wins, has: LFLooks.has(k, k === 'skin' ? p.skin : k === 'song' ? p.song : p.look.wins[0]), done: LFLooks.picked(k) }; }, n.pick);
+        picks[n.pick] = m.id === n.id && none && T.length === 3 && new Set(T.map(t => t.id)).size === 3 && T.every(t => t.r[0] >= 0 && t.r[2] <= n.vw && t.r[1] >= 0 && t.r[3] <= n.vh) && !U[0].on && U[1].on && String(g.on) === T[1].id && g.has && g.done || { m: m.id, none, T, U, g, sky: n.sky };
+        quiet = Date.now(); continue; }
       if (n.form || lines.length % 2) await page.touchscreen.tap(...mid(n.go)); else await page.touchscreen.tap(50, vp.height * 0.18);   // her button, or anywhere else
       quiet = Date.now(); await sleep(60); continue;
     }
@@ -99,9 +108,8 @@ async function walk(vp, full) {
       const n = await state(page); cases.push([s.T, n.kit, n.scr, home, n.opened]);
       quiet = Date.now(); continue; }
     if (s.forge || s.kit) { await sleep(300); const n = await state(page); if (n.at0 || !(n.forge || n.kit)) continue;
-      if (n.kit && n.shown && await E(page, () => LFProgress.tutorialDone())) { if (!seen.includes('gift')) { seen.push('gift'); check(`${tag}: her present is from Dr. Sky, and says so`, /From Dr. Sky/.test(await E(page, () => document.getElementById('kitT').textContent))); await shot('gift'); } await page.tap('#kitGo'); quiet = Date.now(); await sleep(700); continue; }
       await page.touchscreen.tap(vp.width * 0.4, vp.height * 0.3); quiet = Date.now(); continue; }
-    if (s.scr === 'arena' && !s.free) {        // the battles themselves are tests/tutorial's
+    if (s.scr === 'arena' && !s.free && s.step !== 'bye') {        // the battles themselves are tests/tutorial's
       await sleep(1000); const n = await state(page); if (n.at0 === 'talk' || n.over || n.T !== s.T) continue;
       const a = 'arena-' + s.T; if (!seen.includes(a)) { seen.push(a); await shot(a); quiet = Date.now(); sheets[s.T] = n.cheat && n.cheat.join();
         if (n.cheat && (n.cheatR[2] > n.vw || n.cheatR[0] < n.vw * 0.6 || n.cheatR[3] > n.vh * 0.52)) bad.cheat.push([s.T, n.cheatR]);
@@ -111,9 +119,10 @@ async function walk(vp, full) {
     await sleep(50);
   }
   const acts = seen.filter(k => /:point$/.test(k)).map(k => k.split(':')[0]);
-  check(`${tag}: every step, one tap at a time, in order`, acts.join() === 'fight,collect,lab,cell-spear,up,x-spear,cell-crawler,' + (full ? 'lab2,' : '') + 'make-crawler,x-crawler,cell-ball,make-ball,tab,fight2,fight3,arm,wear,worn', acts);
+  check(`${tag}: every step, one tap at a time, in order`, acts.join() === 'fight,collect,lab,cell-spear,up,x-spear,cell-crawler,' + (full ? 'lab2,' : '') + 'make-crawler,x-crawler,cell-ball,make-ball,tab,fight2,fight3,lab-go,lab-edit,lab-tab,lab-mood,lab-done,lab-home', acts);
   const at = q => seen.findIndex(k => k.startsWith(q));
-  check(`${tag}: her present, the colour put on, and only then her send-off, the last thing she says`, at('bye1') < at('bye8') && at('bye8') < at('gift') && at('gift') < at('arm') && at('worn') < at('bye2') && at('bye2') < at('name') && seen.filter(k => /:talk$/.test(k)).pop() === 'bye7:talk', seen.slice(-16));
+  check(`${tag}: a colour after the first battle, a soundtrack after the second, a celebration after the last: one of three each, yours and on`, ['skin', 'song', 'victory'].every(k => picks[k] === true) && at('pick-skin') < at('lab:point') && at('fight2') < at('pick-song') && at('pick-song') < at('fight3') && at('fight3') < at('pick-victory'), [picks, seen]);
+  check(`${tag}: your lab and how to change it, and only then her send-off, the last thing she says`, at('pick-victory') < at('lab-go') && at('lab-home') < at('bye2') && at('bye2') < at('name') && seen.filter(k => /:talk$/.test(k)).pop() === 'bye7:talk', seen.slice(-20));
   check(`${tag}: she slides in with each line, whole on the screen, her words over her`, !bad.off.length && lines.length >= 40, [lines.length, bad.off]);
   check(`${tag}: every line has a button to go on`, !bad.go.length, bad.go);
   check(`${tag}: she has slid out again by the time the hand shows what to press`, !bad.cover.length, bad.cover);
@@ -128,7 +137,7 @@ async function walk(vp, full) {
     check('the battle waits while she talks over it', held === true, held);
     check('the bar ticks off the battles you have won, and only those', Object.entries({ spear: 0, upgrade: 1, create: 1, crawl: 1, laser: 2, bye: 3 }).every(([k, n]) => bars[k] && bars[k][0] === n && bars[k][1] === n), bars);
     const all = lines.join(' ');
-    check('she tells you about the world, drawing, levels, rarities, reactions and the Sandbox', [/world of science/, /DRAW them/, /fill this bar/, /recipe never changes/, /four rarities/, /1, 3, 5, or a whopping 10/, /reactions/, /Sandbox/].every(r => r.test(all)), lines);
+    check('she tells you about the world, drawing, levels, rarities, reactions and the Sandbox', [/world of science/, /DRAW them/, /fill this bar/, /recipe never changes/, /four rarities/, /higher ranked player hosts/, /gets the aux/, /Don’t tell the others/, /1, 3, 5, or a whopping 10/, /reactions/, /Sandbox/].every(r => r.test(all)), lines);
     check('they are constructs, never cards; briefcases, never chests; and no counters', !/\bcards?\b|\bchests?\b|counter/i.test(all), lines.filter(l => /\bcards?\b|\bchests?\b|counter/i.test(l)));
     check('no line of hers runs long', lines.every(l => l.length <= 150), lines.filter(l => l.length > 150));
     check('the name you pick is yours, and she uses it', (await E(page, () => LFUI.H.name)) === 'Nova Quill' && lines.filter(l => /Nova Quill/.test(l)).length === 2, lines.slice(-4));
