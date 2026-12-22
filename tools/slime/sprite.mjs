@@ -19,7 +19,7 @@ await page.evaluate(() => { LF.showScr('arena'); LF.reset(3, true); LF.manual(tr
 await page.waitForFunction(() => LF.arena3d().on || LF.arena3d().err, null, { timeout: 60000 });
 await page.waitForFunction(() => LFArena3D.has('slime') && LFArena3D.info().warmed, null, { timeout: 60000 });
 const out = await page.evaluate(({ W, H }) => {
-  const S = 1536, r = LFArena3D.portrait({ m: 'slime', pose: { x: 0, y: 0, z: 0, s: 40, pose: { dir: Math.PI / 2 - 0.25, roll: 0.5, go: 0.5, t: 0.2, ate: 3, seed: 0.4 } }, el: 48, az: 0, px: [S, S], span: 124, at: [0, 0, 0] });
+  const S = 1536, r = LFArena3D.portrait({ m: 'slime', pose: { x: 0, y: 0, z: 0, s: 40, pose: { dir: Math.PI / 2 - 0.25, roll: 0.5, go: 0.5, t: 0.2, ate: 3, seed: 0.4 } }, el: 32, az: 0, px: [S, S], span: 124, at: [0, 0, 0] });
   const d = r.cv.getContext('2d').getImageData(0, 0, S, S).data, b = [S, S, 0, 0];
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (d[(y * S + x) * 4 + 3] > 8) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); }
   const bw = b[2] - b[0] + 1, bh = b[3] - b[1] + 1, k = Math.min(W * 0.98 / bw, H * 0.98 / bh);

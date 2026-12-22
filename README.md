@@ -342,8 +342,7 @@ A **P** sets the owner's bag down. Pull from it and hold: a mark shows where the
 An **S** brings a ball of slime up out of the floor (`CARDS.slime`, 2026-12-21). Hold it, slide, let go, and it rolls off. It does less damage than a Salt Ninja Star and has a little less health, but every construct of theirs it breaks, even a wall at 1%, it eats: twice the damage and health (`grow`), full health again (`heal`), bigger (`swell`, up to `big`), and it rolls on. There is no limit to that (`meals`: 0). A whole wall still stops one that has eaten nothing.
 
 - **The rules** are the star's (`G.shots`, `el: 'slime'`, `d.ate` how many it has eaten): `goesOn` and `slimeEat` in `index.html`. There is no salt in it, so it ionizes no water and melts nothing. While one hits, `SLIMY` turns a star's salt into slime.
-- **How it looks:** `tools/arena3d/slime.mjs` makes its body in code: its lumps, its core, its face, and bits of what it ate. Build with `node tools/arena3d/build.mjs`, then `node tools/slime/sprite.mjs` for the 2D picture.
-- **Its card's picture** is rendered in Blender, headless: `tools/cards/slime_scene.py` (how is at its top).
+- **How it looks:** `tools/arena3d/slime.mjs` makes its body in code after the owner's picture, which is its card: a teal and blue mound with dark hollow eyes, a smirk, and blocks of what it ate inside. Build with `node tools/arena3d/build.mjs`, then `node tools/slime/sprite.mjs` for the 2D picture.
 - **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
 - **Test:** `node tests/slime.test.mjs`
 
