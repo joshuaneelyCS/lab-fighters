@@ -11,6 +11,8 @@
 //   6. (2026-12-17) a filter is worked out again whenever anything in its layer changes: a card cooling keeps its shadow and its
 //      darkening each on a layer where nothing does (six cards cooling were 60% of the web view's drawing in a match), the Shop's first
 //      case, always moving, is a layer of its own (the Shop: 32 frames a second), and a locked reward's filter is kept to its own box.
+//   7. (2026-12-22) opening the Lab or the Shop stood still for 0.12-0.2 s: the Lab made all of its cards again, and was painted twice. Now only a card that
+//      changed is made again, the Lab stays painted behind the other menus (never beside a match or the Sandbox), and the Shop's moving shelves are painted last.
 // Chrome headless shell, no windows.
 // Usage: node tests/smooth.test.mjs [path/to/index.html]   (PLAYWRIGHT_CORE=… points at playwright-core)
 import { createRequire } from 'module';
@@ -122,6 +124,32 @@ const r = await E(async () => {
 check('the results\' stage keeps its transform through the knocks', r.seen > 0 && !r.bare, [r.seen, r.bare]);
 check('...the rewards count up in the text they have, in boxes their last value fits', r.same && r.rp === '+30' && r.co === '60' && r.fits, r);
 check('...VICTORY and DEFEAT are shapes, never text to paint again, and still say what they are', r.big.map(q => q.text).sort().join() === 'DEFEAT,VICTORY' && r.big.every(q => q.pic && q.w > 80), r.big);
+// ---------- 7. the Lab kept ready ----------
+const p2 = await context.newPage(); p2.on('pageerror', e => errors.push(e.message));
+await p2.goto(URL_ + '?boot');
+await p2.waitForFunction(() => window.LF && LF.scr === 'home' && document.querySelector('#pgLab').classList.contains('warm'), null, { timeout: 60000 }).catch(() => {});
+const k7 = await p2.evaluate(async () => {
+  const wait = ms => new Promise(r => setTimeout(r, ms)), until = async f => { for (let i = 0; i < 200 && !f(); i++) await wait(50); return !!f(); };
+  const lab = document.getElementById('pgLab'), still = () => until(() => !document.querySelector('#pages .pg.peek')), go = async n => { LF.showScr(n); await wait(100); await still(); await wait(100); };
+  const st = () => ({ warm: lab.classList.contains('warm'), inert: lab.inert, on: lab.classList.contains('on') }), out = { home: st() }, cs = getComputedStyle(lab), b = lab.getBoundingClientRect();
+  out.hid = { aria: lab.getAttribute('aria-hidden'), touch: cs.pointerEvents, w: b.width, low: b.top > innerHeight * 0.9 };
+  await go('build'); out.open = st(); const cells = () => [...document.querySelectorAll('#cardsL > .hcell')], A = cells(); out.n = A.length; out.full = Math.round(lab.getBoundingClientRect().width) === document.getElementById('pages').clientWidth;
+  await go('shop'); out.shop = st();
+  await go('build'); const B = cells(); out.kept = A.length === B.length && A.every((e, i) => e === B[i]);
+  LF.ob.lvl.wall++; await go('home'); await go('build'); const C = cells(), k = C.findIndex(e => e.dataset.k === 'wall'); out.changed = C.filter((e, i) => e !== B[i]).length; out.lv = C[k] !== B[k] && /Lv 2/.test(C[k].textContent); LF.ob.lvl.wall--;
+  await go('sandbox'); await wait(900); out.sandbox = st();
+  await go('home'); out.back = await until(() => lab.classList.contains('warm'));
+  document.getElementById('shell').hidden = true; out.match = await until(() => !lab.classList.contains('warm') && lab.inert); document.getElementById('shell').hidden = false;
+  LF.showScr('shop'); await wait(200); await still(); const z = q => +getComputedStyle(document.querySelector('#pgShop ' + q)).zIndex, rest = [...document.querySelectorAll('#pgShop section:not(.s-pass):not(.s-packs):not(.s-deals)')].map(e => +getComputedStyle(e).zIndex);
+  out.shelves = { n: rest.length, last: Math.min(z('.s-pass'), z('.s-packs'), z('.s-deals')) > Math.max(...rest) };
+  return out;
+});
+check('the Lab waits painted behind the other menus, out of sight and out of reach', k7.home.warm && !k7.home.on && k7.shop.warm && k7.hid.aria === 'true' && k7.hid.touch === 'none' && k7.hid.w < 4 && k7.hid.low, [k7.home, k7.shop, k7.hid]);
+check('...opens whole and in reach', k7.open.on && !k7.open.warm && !k7.open.inert && k7.full, [k7.open, k7.full]);
+check('...not beside the Sandbox or a match (memory), and is ready again after them', !k7.sandbox.warm && k7.sandbox.inert && k7.back && k7.match, [k7.sandbox, k7.back, k7.match]);
+check('opening the Lab keeps every card that is as it was, and makes again only the one that changed', k7.n > 8 && k7.kept && k7.changed === 1 && k7.lv, [k7.n, k7.kept, k7.changed, k7.lv]);
+check('the Shop\'s shelves with something moving on them are painted after all the others', k7.shelves.n >= 5 && k7.shelves.last, k7.shelves);
+await p2.close();
 check('no errors', errors.length === 0, errors);
 await browser.close();
 console.log(`\n${pass} passed, ${fail} failed`);
