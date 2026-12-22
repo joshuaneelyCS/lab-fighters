@@ -9686,6 +9686,7 @@ function unlockAudio() {
 // js/app/native.js; it says it too for Control Center or Apple's payment sheet, and the sound is back as they close). Once the page is
 // hidden the sound is turned off altogether, on the sound's own clock (a hidden page's timers run late). audioWake turns it on again.
 function masterTo(v, s) {
+  if (window.LF_MUSICBOX) LF_MUSICBOX.level({to: v / MASTER, fade: s}).catch(() => {});   // (the music the phone plays goes with it)
   if (!AC || !master) return;
   const t = AC.currentTime, g = master.gain, v0 = g.value;
   g.cancelScheduledValues(t); g.setValueAtTime(v0, t); g.linearRampToValueAtTime(v, t + s);
@@ -9717,8 +9718,27 @@ let musicGap = 0;
 const musicAt = () => Math.max(AC.currentTime + 0.05, musicGap);   // when the next music may start
 const musicGone = (at, fade) => { if (AC.currentTime > at) musicGap = Math.max(musicGap, AC.currentTime + fade + 0.05); };   // (one that hadn't started yet was never heard)
 const MUSIC = {vol: 0.45, fadeIn: 3.5, opening: 1.5, soon: false, fadeOut: 1.2, swap: 0.5, buf: null, loading: false, bad: false, bus: null, srcs: [], timer: 0, at: 0, off: 0, next: 0};
+// In the iPhone app the phone itself plays it (LF_MUSICBOX: js/app/native.js, ios/App/App/MusicPlugin.swift): a page gets only 3 ms of sound
+// ready ahead there, and the Lab, with every card in it, kept it busy for longer than that: the music dragged and broke up (the owner,
+// 2026-12-22). When it plays, from where, how loud and its fades are still decided here. If the phone can't, the page plays it.
+const musicBox = () => window.LF_MUSICBOX && !MUSIC.noBox ? LF_MUSICBOX : null;
+const boxFail = err => { if (MUSIC.noBox) return; MUSIC.noBox = true; tell(err); if (MUSIC.bus && MUSIC.bus.box) MUSIC.bus = null; MUSIC.buf = null; MUSIC.loading = false; musicSync(); };
+let boxMiss = 0;
+const boxAgain = bus => err => {   // it wouldn't play just now (the track tidied away by iOS, a call only just over): once more in a moment, and after three goes the page plays it
+  if (MUSIC.bus !== bus) return;
+  if (++boxMiss > 2) return boxFail(err);
+  MUSIC.bus = MUSIC.buf = null; setTimeout(musicSync, 1000);
+};
+function boxLoad(box, M) {         // the track, handed to the phone once (it keeps it, by its key)
+  let key = 'menu-' + M.src.length + '-'; for (let i = 1; i < 25; i++) key += M.src[M.src.length * i / 25 | 0].replace(/[^A-Za-z0-9]/, '-');
+  MUSIC.loading = true;
+  box.load({key}).then(r => r.ready ? r : box.load({key, data: M.src.slice(M.src.indexOf(',') + 1)}))
+    .then(r => { if (!r.ready) throw new Error('no track'); MUSIC.loading = false; MUSIC.buf = {box: true, duration: r.seconds}; musicSync(); }).catch(boxFail);
+}
+addEventListener('lf-music-stopped', () => { if (MUSIC.bus && MUSIC.bus.box) { MUSIC.bus = null; musicSync(); } });   // a call, or headphones pulled out: from a new place, once it should play
 function musicLoad() {
   const M = window.LF_MUSIC; if (!M || MUSIC.buf || MUSIC.loading || MUSIC.bad) return;
+  if (musicBox()) return boxLoad(musicBox(), M);
   MUSIC.loading = true;
   const ac = AC, fail = () => { if (AC !== ac) return; MUSIC.loading = false; MUSIC.bad = true; };   // (one the old context dropped as it was replaced isn't a bad track)
   try {
@@ -9736,8 +9756,14 @@ function musicPass(at, off) {      // one pass of the track, from `off` s into i
   MUSIC.timer = setTimeout(() => { if (MUSIC.bus) musicPass(next, 0); }, Math.max(0, (next - AC.currentTime - 3) * 1000));
 }
 function musicStart() {
-  const M = window.LF_MUSIC, t = musicAt(), g = MUSIC.bus = AC.createGain(), rise = MUSIC.soon ? MUSIC.opening : MUSIC.fadeIn;   // (soon: right after the intro)
+  const M = window.LF_MUSIC, t = musicAt(), rise = MUSIC.soon ? MUSIC.opening : MUSIC.fadeIn;   // (soon: right after the intro)
   MUSIC.soon = false;
+  if (MUSIC.buf.box) {
+    const period = (M.bars - M.intro) * 240 / M.bpm, bus = MUSIC.bus = {box: true}; MUSIC.at = t; MUSIC.off = Math.random() * (period - 8);
+    LF_MUSICBOX.play({from: MUSIC.off, period, volume: MUSIC.vol * MASTER, fade: rise, wait: t - AC.currentTime, level: quiet ? 0 : 1}).then(() => { boxMiss = 0; }, boxAgain(bus));
+    return;
+  }
+  const g = MUSIC.bus = AC.createGain();
   g.gain.value = 0; g.connect(master); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(MUSIC.vol, t + rise);
   MUSIC.at = t; MUSIC.off = Math.random() * ((M.bars - M.intro) * 240 / M.bpm - 8);   // anywhere but the last few seconds
   musicPass(t, MUSIC.off);
@@ -9745,6 +9771,7 @@ function musicStart() {
 function musicStop(fade) {
   const g = MUSIC.bus, srcs = MUSIC.srcs; if (!g) return;
   clearTimeout(MUSIC.timer); MUSIC.bus = null; MUSIC.srcs = []; musicGone(MUSIC.at, fade);
+  if (g.box) { LF_MUSICBOX.stop({fade}).catch(() => {}); return; }
   const t = AC.currentTime, v = g.gain.value;
   g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(v, t); g.gain.linearRampToValueAtTime(0, t + fade);
   for (const s of srcs) { s.onended = null; try { s.stop(t + fade + 0.05); } catch (err) {} }
@@ -9790,7 +9817,8 @@ function audioRebuild() {          // a fresh AudioContext in place of a stuck o
   const old = AC; if (!old) return;   // playing on the old one is forgotten, and starts again on the new one where it should be: the menu
   AC = null; master = null; nbuf = null; musicGap = 0;   // music from a new place, the match's music where the match is, a cannon's sounds where it is
   try { old.onstatechange = null; old.close().catch(() => {}); } catch (err) {}
-  clearTimeout(MUSIC.timer); Object.assign(MUSIC, {bus: null, srcs: []}); if (!MUSIC.buf) MUSIC.loading = false;
+  clearTimeout(MUSIC.timer); if (MUSIC.bus && MUSIC.bus.box) MUSIC.at = 0; else Object.assign(MUSIC, {bus: null, srcs: []});   // (what the phone plays goes on)
+  if (!MUSIC.buf) MUSIC.loading = false;
   clearTimeout(AUX.timer); Object.assign(AUX, {bus: null, srcs: [], g: null, pass: null, next: null, loading: null});
   for (const S of Object.values(SMP)) { S.last = null; if (!S.buf) S.loading = false; }
   LASERSND.clear(); DEPLOYSND.clear(); HANDSND.length = 0; WALLSND.length = 0;
