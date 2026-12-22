@@ -466,25 +466,25 @@ window.LF_CONFIG = (() => {
     // (into pro.songs: out of a case, if it is in looks, or LFProgress.unlockSong). A bot has them all. The DJ in the arena plays them. cover: the art on its record's label
     // (made by tools/vinyl/cover.py); without one the label is blank. show: its lights on the arena, below.
     songs: [
-      {id: 'bass-house', name: 'Noxinity', col: '#7dff3a', cover: 'media/covers/bass-house.webp?v=1', starter: true, show: {look: 'checks', col2: '#19e0a0'}},
-      {id: 'bass-battle', name: 'Blue Ice', col: '#8fa2ff', cover: 'media/covers/bass-battle.webp?v=1', show: {look: 'ice', col2: '#f4a8ff'}},
-      {id: 'concrete-veil', name: 'Antivenom', col: '#ffa52e', show: {look: 'venom', col2: '#ff4d6a'}},
-      {id: 'flashpoint', name: 'Flashpoint', col: '#ffe23d', cover: 'media/covers/flashpoint.webp?v=1', show: {look: 'venom', col2: '#ff7a1f'}},
-      {id: 'nightshade', name: 'Nightshade', col: '#b06bff', show: {look: 'checks', col2: '#ff5fd2'}},
-      {id: 'catalyst', name: 'Overload', col: '#ff5fc4', cover: 'media/covers/catalyst.webp?v=1', show: {look: 'ice', col2: '#ffc2ec'}}
+      {id: 'bass-house', name: 'Noxinity', col: '#7dff3a', cover: 'media/covers/bass-house.webp?v=1', starter: true, show: {look: 'checks', col2: '#19e0a0', col3: '#ffe600'}},
+      {id: 'bass-battle', name: 'Blue Ice', col: '#8fa2ff', cover: 'media/covers/bass-battle.webp?v=1', show: {look: 'ice', col2: '#f4a8ff', col3: '#7ff3e4'}},
+      {id: 'concrete-veil', name: 'Phase Shift', col: '#ffa52e', cover: 'media/covers/concrete-veil.webp?v=1', show: {look: 'venom', col2: '#ff4d6a', col3: '#b13cff'}},
+      {id: 'flashpoint', name: 'Flashpoint', col: '#ffe23d', cover: 'media/covers/flashpoint.webp?v=1', show: {look: 'venom', col2: '#ff7a1f', col3: '#ff2f5e'}},
+      {id: 'nightshade', name: 'Nightshade', col: '#b06bff', show: {look: 'checks', col2: '#ff5fd2', col3: '#36d6ff'}},
+      {id: 'catalyst', name: 'Overload', col: '#ff5fc4', cover: 'media/covers/catalyst.webp?v=1', show: {look: 'ice', col2: '#ffc2ec', col3: '#8f6bff'}}
     ],
     // songs taken out of the game for now (the owner, 2026-12-22): nobody sees, wins or hears them, but whoever had one still has it in
     // their save. To bring one back, move its line up into songs, and its id into looks.kinds.song.pool.
     songsAway: [
-      {id: 'raw-contour', name: 'Raw Contour', col: '#ff4a5e', show: {look: 'waves', col2: '#ff9a3c'}}
+      {id: 'raw-contour', name: 'Raw Contour', col: '#ff4a5e', show: {look: 'waves', col2: '#ff9a3c', col3: '#ff2fb0'}}
     ],
     // the arena's light show (js/show.js, tools/arena3d/show.mjs): the song in light round the arena, never on the field: up the walls, out along
     // the sides and behind the far end, coming from the end of whoever
     // is on Aux. Every song has one by itself; its line above may choose show: {look: 'checks' (blocks), 'ice' (shards), 'venom' (drips) or 'waves', col2: its
-    // second colour}. around: how bright the ground's part is, of the walls' (1); drawing: how much of it is left while you draw or aim;
+    // second colour}. col3: the colour its chorus burns in. heat: how wild a chorus gets (0: never). around: how bright the ground's part is, of the walls' (1); drawing: how much of it is left while you draw or aim;
     // sandbox: how much of it the Sandbox's quiet music has; rise, fall: seconds it takes to come up and to go out; hits: whether the Aux
     // player's hits send a wave of it; momentum: how much brighter a run of them makes it, at most; hold: seconds that takes to die down.
-    show: {on: true, around: 0.8, drawing: 0.45, sandbox: 0.6, rise: 1.2, fall: 1.6, hits: true, momentum: 0.35, hold: 7},
+    show: {on: true, around: 0.9, heat: 1, drawing: 0.45, sandbox: 0.6, rise: 1.2, fall: 1.6, hits: true, momentum: 0.35, hold: 7},
     // what you can say in a match against someone else (js/ui/talk.js): the speech bubble at the bottom left. say: in the order shown.
     // id: what travels to the other phone, so never change one in use. back: what a bot may answer. gap: seconds before you can speak
     // again; stay: seconds a bubble stays. bot: how often one wishes you luck (hello), hi seconds in; how often it answers (back), after wait

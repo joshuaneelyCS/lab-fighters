@@ -73,7 +73,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
   check('they survive a reload', await E(() => { LFProgress.save(); return true; }) && (await page.reload(), await page.waitForFunction(() => window.LFUI && LFUI.looks), await E(([d, s]) => LFProgress.pro.cele === d.id && LFProgress.pro.song === s.id && LFProgress.pro.looks.first === 3 && LFLooks.fresh() === 2, two)));
   // the film: a case with one in it, its picture live, its name said, then in the summary; nothing of it left after
   await E(() => { LF.goHome(); document.querySelectorAll('body > .ov').forEach(e => e.remove()); });
-  for (const [kind, id, name] of [['skin', 'red', 'Red'], ['song', 'concrete-veil', 'Antivenom'], ['card', 'comic', 'Comic Explosion']]) {
+  for (const [kind, id, name] of [['skin', 'red', 'Red'], ['song', 'concrete-veil', 'Phase Shift'], ['card', 'comic', 'Comic Explosion']]) {
     await E(([kind, id]) => { window.DONE = 0; LFUI.H.reveal({ coins: 30, mats: { Na: 2 }, cards: { spear: 3, wall: 2 }, look: { kind, id } }, { title: 'x', tier: 'small' }, () => { window.DONE = 1; }); }, [kind, id]);
     const up = await page.waitForSelector('#kitStage .kp-look .lkx', { timeout: 25000 }).then(() => true, () => false); await sleep(1400);
     const f = await E(() => { const r = document.querySelector('#kitStage .lkx'), n = document.querySelector('#kitStage .k-look .kst-nm span'); return { live: !!r && r.classList.contains('live'), on: !!r && r.classList.contains('on'), name: n && n.textContent }; });

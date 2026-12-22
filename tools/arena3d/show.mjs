@@ -4,13 +4,14 @@
 //
 // Two draws, both light laid over what is there (premultiplied, as fx.mjs's):
 //   the ground   round the arena, behind the far wall and out along both sides: the song's bands standing away from the walls, in the shape
-//                of the song's look: checks (stacks of lit blocks), ice (shards), venom (drips, a drop leaving each), waves (one soft swell).
-//                Behind the far wall the low notes are in the middle; along a side they are nearest the Aux player's end. Nothing in front,
-//                where your cards are
+//                of the song's look: checks (stacks of glass blocks), ice (crystals), venom (thick liquid, drops leaving it), waves (silk
+//                ribbons). Behind the far wall the low notes are in the middle; along a side they are nearest the Aux player's end. In the
+//                chorus (heat) they leap about, come loose and throw sparks, and the song's three colours turn round through them.
+//                Nothing in front, where your cards are
 //   the walls    the light tubes at their foot beating with the kick, a glint running up them, and over them the song's bands standing in
 //                the glass as columns of light, the low ones nearest the Aux player's end
 //
-// draw(s, B): s is the frame's show (index.html: show3d) or null: {look, col, col2 [r, g, b], kick, snare, hat, lift, build, dropped, reach, beat,
+// draw(s, B): s is the frame's show (index.html: show3d) or null: {look, col, col2, col3 [r, g, b], heat (0-1), turn, kick, snare, hat, lift, build, dropped, reach, beat,
 // bands (6), from (1: your end, 0: the far one), k (how bright, all told), around (of that, the ground's),
 // hit: [how far, how strong], calm (less motion asked for: a steady glow)}; B: {W, H, curb, rail (its height), style, day (a white floor in daylight round it)}
 import { Mesh, Group, BufferGeometry, BufferAttribute, ShaderMaterial,
@@ -24,7 +25,8 @@ const OUT = { back: 150, side: 90 };     // how far from the walls the ground's 
 // what both share: d is how far from the Aux player's end a point is (0-1)
 const HEAD = /* glsl */`
 precision highp float;
-uniform vec3 uC, uD; uniform vec4 uN;   // the song's colours; its notes: kick, snare, hat, lift
+uniform vec3 uC, uD, uE; uniform vec4 uN;   // the song's colours, and the one its chorus burns in; its notes: kick, snare, hat, lift
+uniform vec2 uQ;                         // the heat: how wild the song is (0-1), and how many turns its colours have made
 uniform vec4 uP;                         // build, how far a drop's sweep has got (over 2: none), reach, beat
 uniform vec2 uB[6];                      // the bands (x)
 uniform vec2 uH, uK; uniform float uFrom, uCalm;   // a hit's roll: how far, how strong; how bright: the walls, the ground
@@ -33,42 +35,134 @@ float front(float d, float at, float w) { float e = d - at; return e > 0.0 ? exp
 float band(float f) { float x = clamp(f, 0.0, 0.9999) * 6.0; return x < 1.0 ? uB[0].x : x < 2.0 ? uB[1].x : x < 3.0 ? uB[2].x : x < 4.0 ? uB[3].x : x < 5.0 ? uB[4].x : uB[5].x; }
 float sweep(float d) { return uP.y > 1.9 ? 0.0 : front(d, uP.y, 0.16) * (1.0 - 0.35 * d); }
 float roll(float d) { return uH.y * front(d, uH.x, 0.14); }
+// the song's colour at t: its own to its second, and as it heats up its third comes in and they all turn round
+vec3 pal(float t) {
+  vec3 cool = mix(uC, uD, clamp(t, 0.0, 1.0)); float x = fract(t * 0.6 + uQ.y / 3.0) * 3.0, f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(cool, x < 1.0 ? mix(uC, uD, f) : x < 2.0 ? mix(uD, uE, f) : mix(uE, uC, f), clamp(uQ.x * 1.5, 0.0, 1.0));
+}
 `;
 // the ground: aU: how far along its wall (0-1), how far out from it (0-1), which (0 behind the far wall, 1 a side), how long the wall is
 const GROUND_V = `attribute vec4 aU; varying vec4 vU; void main() { vU = aU; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const GROUND_F = HEAD + /* glsl */`
 uniform int uMode; uniform float uDay; varying vec4 vU;
+float h1(float n) { return fract(sin(n * 12.9898 + 4.1) * 43758.5453); }
+float h2(float a, float b) { return fract(sin(a * 127.1 + b * 311.7) * 43758.5453); }
+float n1(float x) { float i = floor(x), t = x - i; t = t * t * (3.0 - 2.0 * t); return mix(h1(i), h1(i + 1.0), t); }
 float swell(float f) { float x = clamp(f, 0.0, 1.0) * 5.0, i = floor(x), t = x - i; t = t * t * (3.0 - 2.0 * t); return mix(band((i + 0.5) / 6.0), band((i + 1.5) / 6.0), t); }   // (the bands run together, for a curve)
-void main() {
-  bool back = vU.z < 0.5; float wide = uMode == 1 ? 15.0 : uMode == 2 ? 17.0 : 14.0, n = floor(vU.w / wide), s = vU.x * n, f = (fract(s) - 0.5) * 2.0, at = (floor(s) + 0.5) / n, y = vU.y;
-  if (uMode == 3) at = vU.x;
-  float d = back ? 1.0 : mix(at, 1.0 - at, uFrom); if (back) d = uFrom;            // (the far wall is all at one end)
-  float mid = back ? abs(at - 0.5) * 2.0 : d, own = back ? max(held(d), 0.5) : held(d), push = max(sweep(d), roll(d));
-  float odd = uMode == 3 ? 0.5 : fract(sin(floor(s) * 12.9898 + (back ? 0.0 : 4.1)) * 43758.5453);
-  float v = swell(mid); v = mix(v, 0.35 + 0.1 * uN.w, uCalm);
-  float h = clamp((0.1 + v * (0.56 + 0.46 * uN.w) * (0.72 + 0.28 * odd) * (back ? 1.0 - 0.3 * mid : 0.9)) * own + push * 0.55, 0.0, 0.96), a = 0.0, white = 0.0;
-  if (uMode == 0) {                       // blocks, stacked: the top one bright
-    float m = back ? 13.0 : 8.0, r = y * m, g = abs(fract(r) - 0.5) * 2.0, top = floor(h * m), k = floor(r);
-    float cell = (1.0 - smoothstep(0.66, 0.8, abs(f))) * (1.0 - smoothstep(0.6, 0.8, g));
-    a = cell * step(k, top) * (k == top ? 1.0 : 0.62); white = cell * (k == top ? 0.3 : 0.0);
-  } else if (uMode == 1) {                // shards: a point, one face lit more than the other, a bright ridge
-    float w = 0.92 * (1.0 - y / max(h, 0.01)), in1 = smoothstep(0.0, 0.12, w - abs(f + (odd - 0.5) * 0.5 * y / max(h, 0.01)));
-    a = in1 * (f < 0.0 ? 0.95 : 0.55); white = in1 * exp(-f * f * 90.0) * (0.25 + 0.5 * uN.y);
-  } else if (uMode == 2) {                // drips: round at the end, and a drop that leaves on the beat
-    float L = back ? 150.0 : 90.0, px = f * wide * 0.5, r = wide * 0.3, py = y * L - h * L + r;
-    a = (1.0 - smoothstep(r - 1.4, r, length(vec2(px, max(py, 0.0))))) * 0.8;
-    float go = fract(uP.w * 0.5 + odd), dy = y * L - h * L - go * 34.0; a += (1.0 - smoothstep(r * 0.45, r * 0.62, length(vec2(px, dy)))) * (1.0 - go) * (1.0 - uCalm) * step(0.2, v);
-    white = exp(-pow((px + r * 0.4) / 1.3, 2.0)) * a * 0.35;
-  } else {                                // one soft swell, its edge a line of light
-    h *= 0.9; a = (1.0 - smoothstep(h - 0.02, h + 0.02, y)) * 0.42; white = exp(-pow((y - h) / 0.022, 2.0)) * 0.5; a += white;
+bool back; float len, deep, push0;      // which wall; how long it is, and how far out its light goes (board units)
+float where(float x) { float at = clamp(x / len, 0.0, 1.0); return back ? uFrom : mix(at, 1.0 - at, uFrom); }   // how far from the Aux player's end
+// how tall the light stands at x along the wall (board units), id: whose (each has its own way of moving). It rides the bands, a ripple runs
+// through it from the middle out, and in the heat some leap by themselves, others the next half beat
+float tall(float x, float id) {
+  float at = clamp(x / len, 0.0, 1.0), d = where(x), mid = back ? abs(at - 0.5) * 2.0 : d, odd = h1(id), own = back ? max(held(d), 0.5) : held(d), go = 1.0 - uCalm;
+  float v = mix(swell(mid), 0.35 + 0.1 * uN.w, uCalm);
+  float run = sin(6.2832 * (mid * 1.6 - uP.w * 0.25) + odd * 1.5) * 0.07 * go;
+  float t = uP.w * 2.0, i = floor(t), q = t - i, leap = mix(pow(h2(id, i), 4.0), pow(h2(id, i + 1.0), 4.0), q * q * (3.0 - 2.0 * q)) * uQ.x * go;
+  float h = (0.1 + (v + run) * (0.5 + 0.34 * uN.w) * (0.7 + 0.3 * odd) * (back ? 1.0 - 0.3 * mid : 0.9)) * own * (0.86 + 0.2 * uQ.x) + leap * 0.36 * own + push0 * 0.45;
+  return clamp(h, 0.03, 0.9) * deep;
+}
+vec3 col; float cov;                    // what has been laid so far: its colour, and how much of what is behind it hides
+void lay(vec3 c, float a) { a = clamp(a, 0.0, 1.0); col = mix(col, c, a); cov = a + cov * (1.0 - a); }
+
+// ice: crystals, six-sided and pointed, leaning out of one another in three rows, the ones behind dimmer
+void ice(float X, float Y) {
+  for (int k = 0; k < 3; k++) {
+    float K = float(k), w = 33.0 - 6.0 * K, s = X / w + K * 0.37, i0 = floor(s);
+    for (int j = -1; j <= 1; j++) {
+      float id = i0 + float(j) + K * 57.0, r = h1(id), r2 = h1(id + 19.7), cx = (i0 + float(j) + 0.5 - K * 0.37 + (r - 0.5) * 0.5) * w;
+      float H = tall(cx, id) * (1.12 - 0.3 * K) * (0.7 + 0.45 * r2) + 5.0, lean = (r2 - 0.5) * 0.55 + sin(uP.w * 0.7854 + r * 6.0) * 0.05 * uQ.x * (1.0 - uCalm);
+      float u = (X - cx) - Y * lean, v = Y, hw = w * (0.17 + 0.13 * r) * smoothstep(0.0, 26.0, H + 8.0), tip = hw * (2.3 + r2), off = (r - 0.5) * 0.7;   // (off: its point is not over its middle)
+      float e = clamp((v - (H - tip)) / tip, 0.0, 1.0), W = hw * (0.86 + 0.14 * min(v / 30.0, 1.0)) * (1.0 - e), c = off * hw * e, x = u - c, sd = W - abs(x);
+      float glow = exp(min(sd, 0.0) * 0.28) * step(v, H + 14.0) * exp(-max(v - H, 0.0) * 0.25);
+      vec3 base = pal(v / deep * 0.7 + r * 0.25 + 0.12 * K);
+      if (sd > -9.0) lay(base * (1.0 - uDay * 0.25), glow * (sd > 0.0 ? 0.0 : 0.20 * (1.0 - uDay * 0.6)));
+      if (sd <= 0.0 || v > H) continue;
+      float q = x / max(W, 0.01), a1 = -0.38 + off * 0.3, a2 = 0.42 + off * 0.3, face = q < a1 ? 0.42 : q < a2 ? 0.92 : 0.6;   // three faces to be seen
+      if (e > 0.0) face = q < a1 ? 0.62 : q < a2 ? 1.22 : 0.8;                       // and the three its point is cut in
+      float px = 0.75, edge = exp(-abs(q - a1) * W / px) + exp(-abs(q - a2) * W / px), rim = exp(-sd / 0.8), cut = exp(-abs(v - (H - tip) + abs(q) * hw * 0.5) / 0.7) * 0.55;
+      float vein = n1(u * 0.9 + id * 7.0 + v * 0.10) * n1(v * 0.16 - u * 0.25 + id * 3.0);   // what is frozen in it
+      float shine = exp(-pow(fract(v / 95.0 + q * 0.12 - uP.w * 0.25 * (1.0 - uCalm) + r) - 0.5, 2.0) * 260.0) * (0.35 + 0.9 * uN.y);   // a light sliding up it, harder on the snare
+      float body = 0.34 + 0.5 * exp(-v / 26.0) + 0.55 * smoothstep(0.35, 1.0, v / H) + 0.5 * uN.x * exp(-v / 40.0) * (1.0 - uCalm);
+      vec3 cc = base * face * body * 1.25 + mix(base, vec3(1.0), 0.65) * (vein * 0.38 * face + (edge * 0.34 + rim * 0.42 + cut) * (0.5 + 0.5 * v / H) + shine * face * 0.75);
+      lay(cc * (1.0 - 0.2 * (2.0 - K)), min(1.0, sd / 0.7) * (0.74 + 0.08 * K));
+    }
   }
-  float far = 1.0 - smoothstep(0.55, 1.0, y), ends = back ? 1.0 : smoothstep(0.0, 0.06, vU.x);
-  float wash = exp(-y * 5.0) * own * (0.1 + 0.2 * uN.x * (1.0 - uCalm)) + push * exp(-y * 2.5) * 0.35;   // the walls' tubes, on the ground at their foot
-  a = a * max(own * (0.5 + 0.5 * uN.w), push) * (0.72 + 0.28 * uN.x * (1.0 - uCalm)) * far + wash;
-  a = min(a * ends, 1.0) * uK.y; white *= uK.y * far * ends * own;
-  vec3 c = mix(uC, uD, clamp(y * 1.1 + mid * 0.25, 0.0, 1.0));
-  float hot = 0.85 + 0.75 * clamp(y / max(h, 0.05), 0.0, 1.0); hot = mix(hot * hot, 0.62 + 0.3 * hot, uDay);   // (hotter towards its tip; on a white floor by day the colour itself has to show, so it is laid on more and shines less)
-  gl_FragColor = vec4(c * a * hot + vec3(1.0) * white * mix(0.7, 0.3, uDay), a * mix(0.8, 0.97, uDay));   // (its alpha colours a bright ground, which light alone can't)
+}
+// blocks: thick glass, each lit from inside, a lid that hangs over the stack and sinks; in the heat some break loose
+void blocks(float X, float Y) {
+  float w = len / floor(len / 15.0), i = floor(X / w), cx = (i + 0.5) * w, bh = 9.5, H = tall(cx, i), k = floor(Y / bh), r = h2(i, k), n = H / bh;
+  for (int j = 1; j >= 0; j--) {        // (the block above is looked at too: its side hangs down over this one)
+    float kk = k + float(j), on = clamp(n - kk, 0.0, 1.0), rr = h2(i, kk); on = on * on * (3.0 - 2.0 * on);
+    float loose = uQ.x * (1.0 - uCalm) * step(0.72, h2(i + 3.0, kk + floor(uP.w * 2.0) * 7.0)) * smoothstep(0.35, 0.9, kk / max(n, 1.0)); float q = fract(uP.w * 2.0);
+    vec2 p = vec2(X - cx - loose * (rr - 0.5) * 9.0 * sin(q * 3.1416), Y - (kk + 0.5) * bh - loose * 4.0 * sin(q * 3.1416)), b = vec2(w * 0.5 - 1.3, bh * 0.5 - 1.1) * (0.55 + 0.45 * on);
+    vec2 o = abs(p) - b + 1.5; float sd = length(max(o, 0.0)) + min(max(o.x, o.y), 0.0) - 1.5;
+    vec2 o2 = abs(p + vec2(0.0, 1.6)) - b + 1.5; float sd2 = length(max(o2, 0.0)) + min(max(o2.x, o2.y), 0.0) - 1.5;
+    vec3 base = pal(kk * bh / deep * 0.9 + 0.1 * rr + (loose > 0.0 ? 0.33 : 0.0)); float top = smoothstep(1.6, 0.0, n - kk);
+    lay(base * (1.0 - uDay * 0.2), exp(-max(sd, 0.0) * 0.55) * 0.26 * on * (1.0 - uDay * 0.6));
+    lay(base * 0.3, (1.0 - smoothstep(-0.4, 0.4, sd2)) * on * 0.9);                  // its thickness
+    float in1 = 1.0 - smoothstep(-0.4, 0.4, sd), lamp = exp(-dot(p / b, p / b) * 1.1), bev = exp(-abs(sd + 1.1) / 0.7);
+    float lit = bev * (0.5 + 0.5 * clamp(p.y / b.y - p.x / b.x * 0.5, -1.0, 1.0));      // light on its upper left edge
+    vec3 cc = base * (0.42 + 0.85 * lamp + 0.6 * top) * (0.78 + 0.35 * rr * uQ.x + 0.3 * uN.x * (1.0 - uCalm)) + mix(base, vec3(1.0), 0.7) * (lit * 0.55 + lamp * top * 0.5);
+    lay(cc, in1 * on * 0.94);
+  }
+  float lid = H + 5.0 + 6.0 * (1.0 - uN.x) + 3.0 * h1(i); vec2 p = vec2(X - cx, Y - lid); float a = (1.0 - smoothstep(w * 0.5 - 2.2, w * 0.5 - 1.2, abs(p.x))) * exp(-p.y * p.y / 1.4);
+  lay(mix(pal(0.9), vec3(1.0), 0.45), a * 0.9);
+}
+// drips: a thick liquid that runs together at its foot, necks and lets drops go. liq: how far inside it a point is
+float smin(float a, float b, float k) { float h = max(k - abs(a - b), 0.0) / k; return min(a, b) - h * h * k * 0.25; }
+float liq(vec2 p) {
+  float w = 19.0, i0 = floor(p.x / w), go = 1.0 - uCalm, sd = p.y - 5.0 - 2.2 * sin(p.x * 0.11 + uP.w * 0.7854 * go) - 1.6 * sin(p.x * 0.23 - uP.w * 1.5708 * go) - 4.0 * uN.x * go;
+  for (int j = -1; j <= 1; j++) {
+    float id = i0 + float(j), r = h1(id + 9.0), cx = (id + 0.5 + (r - 0.5) * 0.35) * w, H = tall(cx, id + 9.0), R = w * (0.17 + 0.1 * r);
+    float sway = sin(p.y * 0.045 - uP.w * 1.5708 + r * 6.2832) * (1.5 + 5.0 * uQ.x) * go * min(p.y / 60.0, 1.0), x = p.x - cx - sway;
+    float up1 = clamp(p.y / max(H, 1.0), 0.0, 1.0), neck = R * (1.75 * (1.0 - up1) * (1.0 - up1) + 0.62 * (1.0 - up1) + 0.13 + 0.12 * sin(p.y * 0.13 - uP.w * 3.1416 + r * 9.0) * go * (1.0 - up1));   // (a spout: broad at its foot, drawn out to a fine tip)
+    sd = smin(sd, length(vec2(x, max(p.y - H, 0.0))) - neck, 11.0);
+    float t = uP.w * 0.5 + r, q = fract(t), z = h2(id, floor(t)), up = (52.0 + 40.0 * uQ.x) * q * (1.0 - 0.45 * q), rd = R * (0.5 + 0.3 * z) * (1.0 - q * q) * go * step(0.35 - 0.35 * uQ.x, z);   // a drop thrown off, slowing as it rises
+    sd = smin(sd, length(vec2(x - (z - 0.5) * 30.0 * q * uQ.x, p.y - H - up - 2.0)) - rd, 4.0);
+  }
+  return sd;
+}
+void drips(float X, float Y) {
+  vec2 p = vec2(X, Y); float sd = liq(p), e = 0.8; vec3 base = pal(Y / deep * 0.8 + 0.1 * sin(X * 0.03));
+  lay(base * (1.0 - uDay * 0.25), exp(-max(sd, 0.0) * 0.26) * 0.24 * (1.0 - uDay * 0.6)); if (sd > 0.6) return;
+  vec2 g = vec2(liq(p + vec2(e, 0.0)) - sd, liq(p + vec2(0.0, e)) - sd) / e; float in1 = clamp(-sd / 4.2, 0.0, 1.0), z = sqrt(in1 * (2.0 - in1)); vec3 N = normalize(vec3(g * (1.0 - z), z + 0.08));   // (round, as deep as it is far from its edge)
+  float spec = pow(max(dot(N, normalize(vec3(-0.45, 0.6, 0.8))), 0.0), 38.0), soft = pow(max(dot(N, normalize(vec3(0.5, -0.3, 0.7))), 0.0), 7.0), rim = pow(1.0 - z, 2.0), lamp = 0.5 + 0.5 * N.y;
+  float bub = 0.0; { vec2 b = vec2(X / 5.5, Y / 8.0 - uP.w * 0.5 * (1.0 - uCalm)); vec2 c = floor(b); float q = h2(c.x, c.y); vec2 f = (fract(b) - 0.5 - (vec2(q, fract(q * 7.7)) - 0.5) * 0.5) * vec2(5.5, 8.0); float R = 0.7 + q; bub = step(0.62, q) * exp(-pow((length(f) - R) / 0.35, 2.0)) * in1; }
+  vec3 cc = base * (0.30 + 0.5 * lamp * z + 0.6 * soft + 0.35 * uN.x * exp(-Y / 45.0) * (1.0 - uCalm)) + pal(Y / deep * 0.8 + 0.3) * rim * 0.75 + mix(base, vec3(1.0), 0.5) * bub * 0.4 + vec3(1.0) * spec * 0.95;
+  lay(cc, (1.0 - smoothstep(-0.7, 0.4, sd)) * 0.95);
+}
+// waves: silk ribbons of light, one behind another, threads running down them; in the heat they part and whip
+void ribbons(float X, float Y) {
+  float go = 1.0 - uCalm, T = uP.w * 0.7854 * go;
+  for (int k = 0; k < 5; k++) {
+    float K = float(k), a = X * (0.012 + 0.004 * K), t = T * (0.5 + 0.17 * K);
+    float whip = (sin(a * 2.0 + t * 2.0 + K * 1.7) + 0.6 * sin(a * 4.7 - t * 3.0 + K) + uQ.x * 0.7 * sin(a * 9.0 + t * 8.0 + K * 2.6)) * (4.0 + 12.0 * uQ.x);
+    float H = tall(X, 3.0 + K) * (1.0 - 0.15 * K) + whip + 6.0 * uN.x * go * sin(a * 6.0 + K), y = H - Y;
+    float thick = 20.0 + 16.0 * sin(a * 1.3 + t + K * 2.0), thread = 0.45 + 0.55 * n1(X * 0.42 + Y * 0.05 * sin(a * 3.0 + K) + K * 31.0 + T * 2.0), fold = 0.6 + 0.4 * sin(a * 5.0 + Y * 0.03 - t * 2.0);
+    float body = smoothstep(-0.8, 1.2, y) * exp(-max(y, 0.0) / thick) * thread * fold, line = exp(-y * y / 1.6), halo = exp(-abs(y) / 6.0) * 0.22;
+    vec3 base = pal(K * 0.17 + X / len * 0.35 + Y / deep * 0.3);
+    lay(base * mix(1.15, 0.95, uDay), min(1.0, body * mix(0.72, 1.35, uDay)) + halo * (1.0 - uDay * 0.6)); lay(mix(base * 1.1, vec3(1.0), 0.6 - 0.5 * uDay), line * (0.75 - 0.08 * K + 0.2 * uDay));
+  }
+}
+// sparks thrown up off the lights: a few as the song fills, a storm of them in the heat
+float sparks(float X, float Y) {
+  float a = 0.0; for (int k = 0; k < 3; k++) {
+    float K = float(k), w = 17.0 - 3.0 * K, s = X / w + K * 0.4, i = floor(s), r = h1(i + K * 91.0), t = uP.w * (0.25 + 0.2 * r) + r * 7.0, n = floor(t), q = t - n, z = h2(i + K * 13.0, n);
+    float x = (fract(s) - 0.5) * w - (z - 0.5) * w * 0.7 - sin(q * 7.0 + z * 6.0) * 1.8, y = Y - (0.15 + 0.8 * q * (1.6 - 0.6 * q)) * deep * (0.6 + 0.4 * z);
+    a += step(1.0 - 0.75 * uQ.x, z) * exp(-(x * x + y * y * 0.35) / (0.7 + 0.9 * r)) * (1.0 - q) * smoothstep(0.0, 0.08, q);
+  }
+  return a * (1.0 - uCalm) * uQ.x;
+}
+void main() {
+  back = vU.z < 0.5; len = vU.w; deep = back ? 150.0 : 90.0; float X = vU.x * len, Y = vU.y * deep, d = where(X), own = back ? max(held(d), 0.5) : held(d);
+  push0 = max(sweep(d), roll(d)); col = pal(vU.y * 0.8); cov = 0.0;
+  if (uMode == 0) blocks(X, Y); else if (uMode == 1) ice(X, Y); else if (uMode == 2) drips(X, Y); else ribbons(X, Y);
+  float sp = sparks(X, Y); lay(mix(pal(0.7), vec3(1.0), 0.6 * (1.0 - uDay)), sp);
+  float far = 1.0 - smoothstep(0.72, 1.0, vU.y), ends = back ? 1.0 : smoothstep(0.0, 0.05, vU.x), go = 1.0 - uCalm;
+  float k = max(own * (0.55 + 0.45 * uN.w), push0) * (0.8 + 0.2 * uN.x * go) * (0.92 + 0.18 * uQ.x) * far * ends * uK.y;
+  float wash = (exp(-vU.y * 5.0) * own * (0.1 + 0.2 * uN.x * go) + push0 * exp(-vU.y * 2.5) * 0.35) * ends * uK.y;   // the walls' tubes, on the ground at their foot
+  float a = min(cov * k, 1.0); vec3 c = col * mix(1.3 + 0.25 * uQ.x, 0.96, uDay);     // (on a white floor by day the colour itself has to show, so it is laid on more and shines less)
+  gl_FragColor = vec4(c * a + pal(0.1) * wash * (1.0 - a), a * mix(0.86, 0.95, uDay) + wash * 0.6 * (1.0 - a));   // (its alpha colours a bright ground, which light alone can't)
 }`;
 // the walls: aU: how far along its wall (0-1, down the board for a side), how high (0-1), which part (0 the tube's light, 1 the glass above it), 1 a side, 0 an end
 const WALL_V = `attribute vec4 aU; varying vec4 vU; varying vec2 vF; void main() { vU = aU; vF = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
@@ -91,13 +185,13 @@ void main() {
     a = col * (0.55 - 0.25 * vU.y) + cap * 0.7; a *= max(own * (0.4 + 0.6 * uN.w), max(sw, rl)); white = cap * 0.25;
   }
   a = min(a, 1.0) * uK.x;
-  vec3 c = mix(uC, uD, clamp(along * 0.7 + white, 0.0, 1.0));
+  vec3 c = pal(along * 0.7 + white * 0.3);
   gl_FragColor = vec4(c * a * 0.95 + vec3(1.0) * white * a, max(hold, a * (vU.z < 0.5 ? 0.86 : 0.42)));   // (over the tubes, the song's colour in place of the arena's own)
 }`;
 
 export function makeShow(scene) {
   const group = new Group(); group.name = 'show'; scene.add(group); group.visible = false;
-  const U = { uC: { value: new Vector3() }, uD: { value: new Vector3() }, uN: { value: new Vector4() }, uP: { value: new Vector4(0, 9, 0, 0) }, uB: { value: Array.from({ length: 6 }, () => new Vector2()) }, 
+  const U = { uC: { value: new Vector3() }, uD: { value: new Vector3() }, uE: { value: new Vector3() }, uQ: { value: new Vector2() }, uN: { value: new Vector4() }, uP: { value: new Vector4(0, 9, 0, 0) }, uB: { value: Array.from({ length: 6 }, () => new Vector2()) }, 
     uH: { value: new Vector2() }, uK: { value: new Vector2() }, uFrom: { value: 1 }, uCalm: { value: 0 }, uS: { value: new Vector2(400, 800) } };
   const mode = { value: 0 }, day = { value: 0 };
   const gm = new ShaderMaterial(Object.assign({ uniforms: { ...U, uMode: mode, uDay: day }, vertexShader: GROUND_V, fragmentShader: GROUND_F }, LIGHT));
@@ -128,12 +222,12 @@ export function makeShow(scene) {
     group.visible = !!s && !!B; if (!group.visible) return null;
     build(B);
     const look = s.look in MODE ? s.look : 'waves'; mode.value = MODE[look]; day.value = B.day ? 1 : 0;
-    U.uC.value.fromArray(s.col); U.uD.value.fromArray(s.col2); U.uN.value.set(s.kick, s.snare, s.hat, s.lift);
+    U.uC.value.fromArray(s.col); U.uD.value.fromArray(s.col2); U.uE.value.fromArray(s.col3); U.uQ.value.set(s.calm ? 0 : s.heat, s.calm ? 0 : s.turn); U.uN.value.set(s.kick, s.snare, s.hat, s.lift);
     U.uP.value.set(s.build, s.dropped < 1.6 ? s.dropped / 0.85 * 1.15 : 9, s.reach, s.beat);
     for (let i = 0; i < 6; i++) U.uB.value[i].x = s.bands[i];
     U.uH.value.set(s.hit[0], s.hit[1]); U.uK.value.set(s.k, s.k * s.around); U.uFrom.value = s.from; U.uCalm.value = s.calm ? 1 : 0;
     ground.visible = s.around > 0.01;
-    return { look, k: s.k, reach: s.reach, draws: ground.visible ? 2 : 1 };
+    return { look, k: s.k, reach: s.reach, heat: s.heat, draws: ground.visible ? 2 : 1 };
   }
   // its shaders built before a match
   async function warm(pass) { build({ W: 400, H: 800, curb: { side: 12, far: 12, near: 12, h: 5, hNear: 1.5 }, rail: 30, style: 'glass' }); const v = group.visible; group.visible = true; try { await pass(); } finally { group.visible = v; } }
