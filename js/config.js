@@ -332,6 +332,9 @@ window.LF_CONFIG = (() => {
   // match waits for the other phone to come back (the server's GRACE decides first; this is for a phone cut off itself as well).
   // grace: seconds the matchmaking server keeps a dropped phone's place (server/src/index.js: GRACE, the same number): a phone
   // on its way back waits that long for the server's answer before the match counts as lost.
+  // Back in the app after it was put away or the phone locked (js/app/native.js, js/core/back.js). fresh: seconds away after which it starts afresh
+  // if you were on a menu (a match is always gone on with)
+  const back = {fresh: 300};
   const resume = {within: 600, tries: 2, every: 0.5, wait: 60, grace: 45};
 
   // ---------- bot difficulty ----------
@@ -409,7 +412,7 @@ window.LF_CONFIG = (() => {
   return {
     premium,
     save: {key: 'labfighters', version: 2, history: 20, settled: 60},
-    labs, home, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, looks, bundles, milestones, crates, shop, deals, keepers, packs, exchange, chemical, pass, daily, exhibits, matchmaking, online, count, resume,
+    labs, home, back, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, looks, bundles, milestones, crates, shop, deals, keepers, packs, exchange, chemical, pass, daily, exhibits, matchmaking, online, count, resume,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random

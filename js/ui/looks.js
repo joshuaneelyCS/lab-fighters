@@ -24,7 +24,7 @@ LFUI.add('looks', (() => {
     let st = null, on = false, gone = false, shown = null, hear = null;
     if (l.kind === 'card' && window.LFCards) {
       const art = el.querySelector('.lkx-art'), paint = () => { if (gone) return; const s = LFCards.paint(LFCards.get(l.id), Math.round(P * .92 * dpr), Math.round(P * 1.12 * dpr), {focus: [.5, .52], ink: false, tile: true}); art.width = s.width; art.height = s.height; art.getContext('2d').drawImage(s, 0, 0); };
-      paint(); if (!LFCards.loaded([l.id])) LFCards.ready([l.id]).then(paint);
+      paint(); if (!LFCards.loaded([l.id])) LFCards.ready([l.id]).then(paint); addEventListener('lf-gpu', function f() { if (gone) removeEventListener('lf-gpu', f); else paint(); });
     }
     if (!song && A()) {
       const AV = A(); let cv = document.createElement('canvas'); cv.className = 'lkx-bot'; st = AV.stage(cv, {size: [Math.round(P * W * dpr), Math.round(P * H * dpr)]}); if (st) cv = st.cv;
