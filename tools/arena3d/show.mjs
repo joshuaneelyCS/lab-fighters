@@ -4,8 +4,8 @@
 //
 // Two draws, both light laid over what is there (premultiplied, as fx.mjs's):
 //   the ground   round the arena, behind the far wall and out along both sides: the song's bands standing away from the walls, in the shape
-//                of the song's look: checks (stacks of glass blocks), ice (crystals), venom (thick liquid, drops leaving it), waves (silk
-//                ribbons). Behind the far wall the low notes are in the middle; along a side they are nearest the Aux player's end. In the
+//                of the song's look: checks (stacks of glass blocks), ice (crystals), venom (flames), liquid (a sloshing tank, beads
+//                leaping out of it and falling back), waves (silk ribbons). Behind the far wall the low notes are in the middle; along a side they are nearest the Aux player's end. In the
 //                chorus (heat) they leap about, come loose and throw sparks, and the song's three colours turn round through them.
 //                Nothing in front, where your cards are
 //   the walls    the light tubes at their foot beating with the kick, a glint running up them, and over them the song's bands standing in
@@ -18,7 +18,7 @@ import { Mesh, Group, BufferGeometry, BufferAttribute, ShaderMaterial,
   CustomBlending, AddEquation, OneFactor, OneMinusSrcAlphaFactor, DoubleSide, Vector2, Vector3, Vector4 } from 'three';
 
 const LIGHT = { transparent: true, depthWrite: false, depthTest: true, side: DoubleSide, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: OneFactor, blendDstAlpha: OneMinusSrcAlphaFactor };
-const MODE = { checks: 0, ice: 1, venom: 2, waves: 3 };
+const MODE = { checks: 0, ice: 1, venom: 2, waves: 3, liquid: 4 };
 const OUT = { back: 150, side: 90 };     // how far from the walls the ground's light goes (board units)
 
 // ---------------------------------------------------------------- the light
@@ -64,27 +64,26 @@ float tall(float x, float id) {
 vec3 col; float cov;                    // what has been laid so far: its colour, and how much of what is behind it hides
 void lay(vec3 c, float a) { a = clamp(a, 0.0, 1.0); col = mix(col, c, a); cov = a + cov * (1.0 - a); }
 
-// ice: crystals, six-sided and pointed, leaning out of one another in three rows, the ones behind dimmer
+// ice: one clean row of tall crystals, a short one in front of each gap, all upright and evenly set, fanning out a little from the middle.
+// Flat faces, thin bright edges and one smooth run of colour from foot to point: nothing in them, nothing showing through (the owner,
+// 2026-12-22: the first ones, leaning over each other in three rows, looked messy)
 void ice(float X, float Y) {
-  for (int k = 0; k < 3; k++) {
-    float K = float(k), w = 33.0 - 6.0 * K, s = X / w + K * 0.37, i0 = floor(s);
+  float n = floor(len / 27.0), w = len / n, go = 1.0 - uCalm;
+  for (int k = 0; k < 2; k++) {
+    float K = float(k), s = X / w + K * 0.5, i0 = floor(s);
     for (int j = -1; j <= 1; j++) {
-      float id = i0 + float(j) + K * 57.0, r = h1(id), r2 = h1(id + 19.7), cx = (i0 + float(j) + 0.5 - K * 0.37 + (r - 0.5) * 0.5) * w;
-      float H = tall(cx, id) * (1.12 - 0.3 * K) * (0.7 + 0.45 * r2) + 5.0, lean = (r2 - 0.5) * 0.55 + sin(uP.w * 0.7854 + r * 6.0) * 0.05 * uQ.x * (1.0 - uCalm);
-      float u = (X - cx) - Y * lean, v = Y, hw = w * (0.17 + 0.13 * r) * smoothstep(0.0, 26.0, H + 8.0), tip = hw * (2.3 + r2), off = (r - 0.5) * 0.7;   // (off: its point is not over its middle)
-      float e = clamp((v - (H - tip)) / tip, 0.0, 1.0), W = hw * (0.86 + 0.14 * min(v / 30.0, 1.0)) * (1.0 - e), c = off * hw * e, x = u - c, sd = W - abs(x);
-      float glow = exp(min(sd, 0.0) * 0.28) * step(v, H + 14.0) * exp(-max(v - H, 0.0) * 0.25);
-      vec3 base = pal(v / deep * 0.7 + r * 0.25 + 0.12 * K);
-      if (sd > -9.0) lay(base * (1.0 - uDay * 0.25), glow * (sd > 0.0 ? 0.0 : 0.20 * (1.0 - uDay * 0.6)));
-      if (sd <= 0.0 || v > H) continue;
-      float q = x / max(W, 0.01), a1 = -0.38 + off * 0.3, a2 = 0.42 + off * 0.3, face = q < a1 ? 0.42 : q < a2 ? 0.92 : 0.6;   // three faces to be seen
-      if (e > 0.0) face = q < a1 ? 0.62 : q < a2 ? 1.22 : 0.8;                       // and the three its point is cut in
-      float px = 0.75, edge = exp(-abs(q - a1) * W / px) + exp(-abs(q - a2) * W / px), rim = exp(-sd / 0.8), cut = exp(-abs(v - (H - tip) + abs(q) * hw * 0.5) / 0.7) * 0.55;
-      float vein = n1(u * 0.9 + id * 7.0 + v * 0.10) * n1(v * 0.16 - u * 0.25 + id * 3.0);   // what is frozen in it
-      float shine = exp(-pow(fract(v / 95.0 + q * 0.12 - uP.w * 0.25 * (1.0 - uCalm) + r) - 0.5, 2.0) * 260.0) * (0.35 + 0.9 * uN.y);   // a light sliding up it, harder on the snare
-      float body = 0.34 + 0.5 * exp(-v / 26.0) + 0.55 * smoothstep(0.35, 1.0, v / H) + 0.5 * uN.x * exp(-v / 40.0) * (1.0 - uCalm);
-      vec3 cc = base * face * body * 1.25 + mix(base, vec3(1.0), 0.65) * (vein * 0.38 * face + (edge * 0.34 + rim * 0.42 + cut) * (0.5 + 0.5 * v / H) + shine * face * 0.75);
-      lay(cc * (1.0 - 0.2 * (2.0 - K)), min(1.0, sd / 0.7) * (0.74 + 0.08 * K));
+      float i = i0 + float(j), cx = (i + 0.5 - K * 0.5) * w; if (cx < 0.0 || cx > len) continue;
+      float side = back ? (cx / len - 0.5) * 2.0 : 0.0, r = h1(i + K * 57.0 + 3.0), H0 = tall(cx, i + K * 57.0) * 1.15 + 8.0, H = (H0 < 60.0 || !back ? H0 : 60.0 + 48.0 * (1.0 - exp((60.0 - H0) / 48.0))) * (1.0 - 0.5 * K), hw = w * (0.31 + 0.11 * r - 0.10 * K) * smoothstep(0.0, 30.0, H + 6.0), tip = min(hw * 2.1, H * 0.6);
+      float x0 = X - cx - Y * (side * 0.26 + (r - 0.5) * 0.10), e = clamp((Y - H + tip) / tip, 0.0, 1.0), off = (r - 0.5) * 0.9 * hw * e, x = x0 - off, W = hw * (0.8 + 0.2 * clamp(Y / max(H - tip, 1.0), 0.0, 1.0)) * (1.0 - e), sd = (W - abs(x)) * mix(1.0, 0.9, step(0.001, e));
+      vec3 base = pal(Y / max(H, 1.0) * 0.75 + 0.08 * K); float out1 = length(vec2(max(-sd, 0.0), max(Y - H, 0.0)));
+      lay(base * (1.0 - uDay * 0.2), exp(-out1 * 0.3) * 0.16 * (1.0 - uDay * 0.7) * (1.0 - K));      // its glow
+      float in1 = Y > H ? 0.0 : smoothstep(-0.5, 0.5, sd); if (in1 <= 0.0) continue;
+      float q = x / max(W, 0.01), f1 = smoothstep(-0.5, 0.5, x + W * 0.34), f2 = smoothstep(-0.5, 0.5, x - W * 0.34), up = smoothstep(-0.5, 0.5, Y - (H - tip) - (abs(q) < 0.34 ? 0.0 : (abs(q) - 0.34) * hw * 0.55));   // which face: left, middle, right; the shaft or the point
+      float face = mix(mix(0.50, 0.95, f1), 0.68, f2) * mix(1.0, 1.28, up), run = Y / max(H, 1.0);
+      float edge = max(exp(-pow((x + W * 0.34) / 0.55, 2.0)), exp(-pow((x - W * 0.34) / 0.55, 2.0))), rim = exp(-pow((sd - 0.7) / 0.6, 2.0));
+      float sweepUp = exp(-pow((run - fract(uP.w * 0.25) * 1.5 + 0.25) / 0.09, 2.0)) * (0.12 + 0.4 * uN.y) * go;         // a soft light rising through all of them together
+      vec3 cc = base * face * (0.45 + 0.75 * run + 0.35 * uN.x * go * (1.0 - run)) + mix(base, vec3(1.0), 0.7) * (edge * 0.22 + rim * 0.38 + sweepUp * face + 0.30 * up * f1 * (1.0 - f2));
+      lay(cc * (K > 0.5 ? 0.92 : 1.0), in1 * 0.97);
     }
   }
 }
@@ -108,7 +107,7 @@ void blocks(float X, float Y) {
   float lid = H + 5.0 + 6.0 * (1.0 - uN.x) + 3.0 * h1(i); vec2 p = vec2(X - cx, Y - lid); float a = (1.0 - smoothstep(w * 0.5 - 2.2, w * 0.5 - 1.2, abs(p.x))) * exp(-p.y * p.y / 1.4);
   lay(mix(pal(0.9), vec3(1.0), 0.45), a * 0.9);
 }
-// drips: a thick liquid that runs together at its foot, necks and lets drops go. liq: how far inside it a point is
+// venom: flames, near enough: a thick liquid drawn up in tongues that lick and throw drops off. (The owner, 2026-12-22: "flames look great", keep them.) liq: how far inside it a point is
 float smin(float a, float b, float k) { float h = max(k - abs(a - b), 0.0) / k; return min(a, b) - h * h * k * 0.25; }
 float liq(vec2 p) {
   float w = 19.0, i0 = floor(p.x / w), go = 1.0 - uCalm, sd = p.y - 5.0 - 2.2 * sin(p.x * 0.11 + uP.w * 0.7854 * go) - 1.6 * sin(p.x * 0.23 - uP.w * 1.5708 * go) - 4.0 * uN.x * go;
@@ -130,6 +129,41 @@ void drips(float X, float Y) {
   float bub = 0.0; { vec2 b = vec2(X / 5.5, Y / 8.0 - uP.w * 0.5 * (1.0 - uCalm)); vec2 c = floor(b); float q = h2(c.x, c.y); vec2 f = (fract(b) - 0.5 - (vec2(q, fract(q * 7.7)) - 0.5) * 0.5) * vec2(5.5, 8.0); float R = 0.7 + q; bub = step(0.62, q) * exp(-pow((length(f) - R) / 0.35, 2.0)) * in1; }
   vec3 cc = base * (0.30 + 0.5 * lamp * z + 0.6 * soft + 0.35 * uN.x * exp(-Y / 45.0) * (1.0 - uCalm)) + pal(Y / deep * 0.8 + 0.3) * rim * 0.75 + mix(base, vec3(1.0), 0.5) * bub * 0.4 + vec3(1.0) * spec * 0.95;
   lay(cc, (1.0 - smoothstep(-0.7, 0.4, sd)) * 0.95);
+}
+// liquid: a tank of it sloshing to the song. Its face is one smooth line, swelling in round humps where a note pushes up; beads are thrown clear,
+// arc over and fall back in; light plays through it from above. (Nothing pointed: that is the flames' way, "venom")
+float face(float x) {
+  float go = 1.0 - uCalm, T = uP.w * 1.5708 * go, h = tall(x, 5.0) * 0.5 + 9.0;
+  h += (sin(x * 0.021 + T * 0.5) * 5.0 + sin(x * 0.047 - T) * 3.2 + sin(x * 0.09 + T * 1.5) * 1.3) * (0.7 + 0.9 * uQ.x) * go;
+  float w = 46.0, i0 = floor(x / w); for (int j = -1; j <= 1; j++) {
+    float i = i0 + float(j), t = uP.w + h1(i + 40.0), n = floor(t), q = t - n, z = h2(i, n + 5.0), c = (i + 0.5 + (z - 0.5) * 0.5) * w, u = (x - c) / (w * (0.24 + 0.08 * z));
+    h += exp(-u * u) * sin(3.1416 * sqrt(q)) * (6.0 + 30.0 * z * (0.35 + 0.65 * uQ.x)) * (0.3 + uB[0].x) * go; }
+  return h;
+}
+float pool(vec2 p) {
+  float sd = (p.y - face(p.x)) * 0.8, w = 30.0, i0 = floor(p.x / w);
+  for (int j = -1; j <= 1; j++) {
+    float i = i0 + float(j), r = h1(i + 71.0), t = uP.w * 0.5 + r, n = floor(t), q = t - n, z = h2(i + 11.0, n), on = step(0.62 - 0.55 * uQ.x, z) * (1.0 - uCalm);
+    if (on < 0.5) continue;
+    float a = (i + 0.5 + (r - 0.5) * 0.6) * w, x = a + (h2(n, i) - 0.5) * 34.0 * q, y = mix(face(a), face(x), q) - 5.0 + 4.0 * q * (1.0 - q) * (26.0 + 44.0 * z * (0.5 + 0.5 * uQ.x));
+    vec2 v = p - vec2(x, y); sd = smin(sd, length(v * vec2(1.0, 0.86)) - (2.6 + 3.2 * z), 7.0);
+    v = p - vec2(x - (x - a) * 0.25, y - 9.0 * (1.0 - 2.0 * q)); sd = smin(sd, length(v) - (1.2 + 1.4 * z) * step(q, 0.92), 4.0);   // (a small one after it)
+  }
+  return sd;
+}
+void liquid(float X, float Y) {
+  vec2 p = vec2(X, Y); float sd = pool(p), e = 0.8, go = 1.0 - uCalm; float back1 = face(X * 0.8 + 130.0) + 9.0 - Y;   // (behind it, the far side of the tank)
+  vec3 base = pal(Y / deep * 1.1), hi = mix(pal(Y / deep * 1.1 + 0.25), vec3(1.0), 0.55);
+  lay(base * 0.5, smoothstep(-0.6, 0.6, back1) * 0.6); lay(hi * 0.8, exp(-back1 * back1 / 1.4) * 0.45);
+  lay(base, exp(-max(sd, 0.0) * 0.3) * 0.2 * (1.0 - uDay * 0.7)); if (sd > 0.6) return;
+  vec2 g = vec2(pool(p + vec2(e, 0.0)) - sd, pool(p + vec2(0.0, e)) - sd) / e; float in1 = clamp(-sd / 6.0, 0.0, 1.0), z = sqrt(in1 * (2.0 - in1)), dep = clamp(-sd / 45.0, 0.0, 1.0);
+  vec3 N = normalize(vec3(g * (1.0 - z), z + 0.06)); float spec = pow(max(dot(N, normalize(vec3(-0.4, 0.75, 0.6))), 0.0), 46.0), sky = smoothstep(0.1, 0.9, N.y) * (1.0 - z);
+  vec2 c = p * 0.075; float T = uP.w * 0.7854 * go; for (int k = 0; k < 3; k++) c += vec2(sin(c.y * 1.3 + T + float(k) * 1.9), cos(c.x * 1.2 - T * 0.8 + float(k))) * 0.62;   // light through a moving face: bright threads
+  float net = pow(1.0 - abs(sin(c.x + c.y)), 5.0) * smoothstep(0.03, 0.25, dep) * (1.0 - 0.6 * dep);
+  vec2 b = vec2(X / 13.0, Y / 17.0 - uP.w * 0.35 * go), f = floor(b); float q = h2(f.x, f.y), R = 1.0 + 1.5 * q; vec2 o = (fract(b) - 0.5 - (vec2(q, fract(q * 7.7)) - 0.5) * 0.6) * vec2(13.0, 17.0);
+  float L = length(o), bub = step(0.55, q) * z * (exp(-pow((L - R) / 0.4, 2.0)) * 0.7 + exp(-dot(o - vec2(-0.35, 0.4) * R, o - vec2(-0.35, 0.4) * R) / 0.25));
+  vec3 cc = base * (0.95 - 0.55 * dep + 0.3 * uN.x * go * (1.0 - dep)) + hi * (net * (0.35 + 0.35 * uN.y) + sky * 0.75 + bub * 0.55) + vec3(1.0) * spec * 0.95;
+  lay(cc, (1.0 - smoothstep(-0.6, 0.5, sd)) * 0.96);
 }
 // waves: silk ribbons of light, one behind another, threads running down them; in the heat they part and whip
 void ribbons(float X, float Y) {
@@ -156,7 +190,7 @@ float sparks(float X, float Y) {
 void main() {
   back = vU.z < 0.5; len = vU.w; deep = back ? 150.0 : 90.0; float X = vU.x * len, Y = vU.y * deep, d = where(X), own = back ? max(held(d), 0.5) : held(d);
   push0 = max(sweep(d), roll(d)); col = pal(vU.y * 0.8); cov = 0.0;
-  if (uMode == 0) blocks(X, Y); else if (uMode == 1) ice(X, Y); else if (uMode == 2) drips(X, Y); else ribbons(X, Y);
+  if (uMode == 0) blocks(X, Y); else if (uMode == 1) ice(X, Y); else if (uMode == 2) drips(X, Y); else if (uMode == 4) liquid(X, Y); else ribbons(X, Y);
   float sp = sparks(X, Y); lay(mix(pal(0.7), vec3(1.0), 0.6 * (1.0 - uDay)), sp);
   float far = 1.0 - smoothstep(0.72, 1.0, vU.y), ends = back ? 1.0 : smoothstep(0.0, 0.05, vU.x), go = 1.0 - uCalm;
   float k = max(own * (0.55 + 0.45 * uN.w), push0) * (0.8 + 0.2 * uN.x * go) * (0.92 + 0.18 * uQ.x) * far * ends * uK.y;
