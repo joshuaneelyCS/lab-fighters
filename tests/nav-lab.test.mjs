@@ -261,7 +261,7 @@ if (want(3)) {
       inv: !!document.getElementById('inv'), headAtoms: head.querySelectorAll('.atile,.ab,.inv,.inv-i').length, headH: Math.round(head.getBoundingClientRect().height) };
   });
   check('no Craft & Upgrade tab or duplicate crafting list', lab.tabs === 0 && !lab.craftList);
-  check('every construct appears (18, and MORE SOON if the last row has room)', lab.cells.length % 3 === 0 && lab.cells.filter(c => c.k !== 'soon').length === 18 && lab.cells[10].k === 'well' && lab.cells[11].k === 'slime' && lab.cells[12].k === 'fungus' && lab.cells[13].k === 'puffs' && lab.cells[14].k === 'tree', lab.cells.map(c => c.k));
+  check('every construct appears (19, and MORE SOON if the last row has room)', lab.cells.length % 3 === 0 && lab.cells.filter(c => c.k !== 'soon').length === 19 && lab.cells[10].k === 'well' && lab.cells[11].k === 'slime' && lab.cells[12].k === 'fungus' && lab.cells[13].k === 'puffs' && lab.cells[14].k === 'tree', lab.cells.map(c => c.k));
   check('rows of three, two, three, two, three, two, three', JSON.stringify(lab.rows.map(r => r.length)) === '[3,2,3,2,3,2,3]', lab.rows);
   const [r0, r1] = [lab.rows[0].map(k => lab.cells.find(c => c.k === k)), lab.rows[1].map(k => lab.cells.find(c => c.k === k))];
   const nest = r1.map((c, i) => Math.abs(c.x + c.w / 2 - ((r0[i].x + r0[i].w / 2) + (r0[i + 1].x + r0[i + 1].w / 2)) / 2));

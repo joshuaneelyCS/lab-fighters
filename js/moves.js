@@ -531,6 +531,7 @@
   //   slime    heaves it up out of the floor with both hands, against its own weight
   //   crayon   scribbles it in the air, a hand going round and round as if colouring, then a stab to set it alight
   //   springtail  coaxes it up with two fingers low over the floor, then snaps its hand up like a tail
+  //   duplicator  both hands together, then pulled apart: one becomes two
   //   octo     sways its hand up off the floor and back like a tentacle, wrist rolling, then reaches out and closes it on something
   //   throw    whips a star, a crayon or a springtail away, sidearm (a flick); lob: bowls a bomb or a slime, underarm; send: points a crawler, a bear or a cannon's
   //            aim the way it goes (its arm on that side)
@@ -610,7 +611,7 @@
   {                                                      // calls the octopus up: both arms sway up from the floor like tentacles, wrists rolling, then a hand reaches out and closes on something
     const b = {hips: {drop: 2.6, bend: 8, lean: -2}, torso: {bend: 10, lean: -3}, head: {nod: -13}, visor: 0.4};
     const down = C(plusP(b, {right: {at: [12.4, 8.2, 20.2], elbow: [0.9, -0.3, -0.2], palm: 'down', hand: 'open'}, left: REST})), up = C({hips: {drop: 1.0, bend: 0}, torso: {bend: -3, turn: -6, puff: 0.3}, head: {nod: -10}, right: {at: [14.6, 5.4, 25.8], elbow: [1, -0.4, -0.5], palm: 'down', hand: 'open'}, left: REST, visor: 0.6});
-    const roll = C({hips: {drop: 1.6, bend: 4}, torso: {bend: 4, turn: 5}, head: {nod: -12}, right: {at: [11.8, 7.4, 22.4], elbow: [1, -0.3, -0.4], palm: 'up', hand: 'open'}, left: REST, visor: 0.6}), grab = C({hips: {drop: 1.4, bend: 6, fwd: 0.4}, torso: {bend: 9, turn: 8}, head: {nod: -13}, right: {at: [10.2, 11.0, 22.0], elbow: [0.9, -0.5, -0.4], palm: 'down', hand: 'fist'}, left: REST, visor: 0.8});
+    const roll = C({hips: {drop: 1.6, bend: 4}, torso: {bend: 4, turn: 5}, head: {nod: -12}, right: {at: [11.8, 7.4, 22.4], elbow: [1, -0.3, -0.4], palm: 'up', hand: 'open'}, left: REST, visor: 0.6}), grab = C({hips: {drop: 1.4, bend: 6, fwd: 0.4}, torso: {bend: 9, turn: 8}, head: {nod: -13}, right: {at: [10.4, 10.0, 21.4], elbow: [0.9, -0.5, -0.4], palm: 'down', hand: 'fist'}, left: REST, visor: 0.8});
     cast('octo', {len: 1.3, fade: [0.12, 0.34], follow: {head: 0.05, wrists: 0.09}, keys: [[0, down], [0.26, up, 'io'], [0.5, roll, 'io'], [0.72, up, 'io'], [0.92, grab, 'out'], [1.3, grab]], fx: t => Math.max(0.5 * pulse(t, [0.26, 0.72], 0.2), pulse(t, [0.9], 0.3))});
   }
   {                                                      // coaxes the springtail out of the mycelium: a hand low over the floor, two little taps, a crouch, then the whole hand snaps up, as its tail will
@@ -618,6 +619,12 @@
     const low = C(plusP(b, {right: {at: [11.4, 8.4, 15.6], elbow: [0.9, -0.4, -0.2], palm: 'down', hand: 'point'}})), tap = C(plusP(b, {right: {at: [11.4, 9.2, 13.8], elbow: [0.9, -0.4, -0.2], palm: 'down', hand: 'point'}}));
     const coil = C(plusP(b, {hips: {drop: 4.4, bend: 15, lean: -3}, torso: {bend: 18, lean: -6, turn: -10}, right: {at: [10.6, 8.6, 14.0], elbow: [1, -0.4, -0.1], palm: 'up', hand: 'fist'}})), snap = C({hips: {drop: 0.8, bend: -2, fwd: 0.4}, torso: {bend: -6, turn: 4, puff: 0.4}, head: {nod: -13}, right: {at: [12.8, 5.6, 28.6], elbow: [0.9, -0.3, -0.9], palm: 'up', hand: 'open'}, left: REST, visor: 0.75});
     cast('springtail', {len: 1.25, fade: [0.12, 0.34], follow: {head: 0.05, wrists: 0.05}, keys: [[0, low], [0.12, tap, 'in'], [0.22, low, 'out'], [0.32, tap, 'in'], [0.44, low, 'out'], [0.62, coil, 'io'], [0.76, snap, 'out'], [1.25, snap]], fx: t => Math.max(pulse(t, [0.74], 0.28), 0.35 * pulse(t, [0.12, 0.32], 0.1))});
+  }
+  {                                                      // stands the Duplicator up, and shows what it does: both hands together in front, then drawn apart, one thing becoming two
+    const one = C({hips: {drop: 2.2, bend: 7}, torso: {bend: 11}, head: {nod: -12}, both: {at: [2.4, 9.8, 20.6], elbow: [1, -0.2, -0.5], palm: [-1, 0, 0.1], hand: 'flat'}, visor: 0.35});
+    const lift = C({hips: {drop: 1.2, bend: 1}, torso: {bend: 1}, head: {nod: -12}, both: {at: [2.6, 9.4, 27.6], elbow: [1, -0.2, -0.6], palm: [-1, 0, 0.1], hand: 'flat'}, visor: 0.55});
+    const two = C({hips: {drop: 1.0, bend: -1, fwd: 0.3}, torso: {bend: -5, puff: 0.5}, head: {nod: -12}, both: {at: [14.2, 7.4, 26.4], elbow: [0.8, -0.3, -0.8], palm: [-0.8, 0.2, 0.4], hand: 'open'}, visor: 0.8});
+    cast('duplicator', {len: 1.3, fade: [0.12, 0.36], follow: {head: 0.05, wrists: 0.05}, keys: [[0, one], [0.14, one], [0.4, lift, 'out'], [0.52, lift], [0.72, two, 'out'], [1.3, two]], fx: t => Math.max(pulse(t, [0.7], 0.26), 0.4 * pulse(t, [0.36], 0.14))});
   }
   {                                                      // calls the slime up out of the floor: hands low and wide, heaving it up against its own weight as it stretches, then a shove to set it wobbling
     const dip = C({hips: {drop: 4.6, bend: 17}, torso: {bend: 20}, head: {nod: -22}, both: {at: [11.0, 9.8, 13.4], with: 'floor', elbow: [1, -0.3, 0.1], palm: 'up', knuckles: [0, 1, -0.1], hand: 'cup'}, visor: 0.3});
@@ -672,7 +679,7 @@
     return seq(t, [[0, wind], [0.04, wind], [0.13, plus(aim, {cb: 0.05, ct: 0.08}), 'in'], [0.3, aim, 'settle']]);
   }, fx: [[0.13, 0.6, 0.15]]});
 
-  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'octo', 'throw', 'lob', 'send'];
+  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'octo', 'throw', 'lob', 'send'];
   const actLen = k => A.len('cast-' + k);
   function act(base, kind, t, o = {}) {
     const id = 'cast-' + kind, d = A.get(id); if (!d || !(t >= 0) || t >= d.len) return base;

@@ -34,7 +34,8 @@ window.LF_CONFIG = (() => {
       cards: ['tree', 'springtail', 'octo'], elements: []},   // (the Tree Wall, 2026-12-19, a Hyper: wood is cellulose, C6H10O5, its atoms all opened already; the Springtail, 2026-12-21, a Variant, the clearance after the fungus it needs: glycerol, C3H8O3, which real springtails make to live through frost; the Mimic Octopus, 2026-12-22, a Hyper: pyruvic acid, C3H4O3, what its muscles burn)
     {n: 8, name: 'Meltdown', min: 4000, tint: '#e2452a', glow: '#ffb09c', liquid: '#ff3d1a', art: 'home', arena: null,
       cards: ['crayon'], elements: []},   // (the Flaming Crayon, 2026-12-21, a Prime: wax is CH2 over and over, both opened already)
-    {n: 9, name: 'Singularity', min: 5000, tint: '#5560ff', glow: '#b9c0ff', liquid: '#4a52ff', art: 'home', arena: null, cards: [], elements: []},
+    {n: 9, name: 'Singularity', min: 5000, tint: '#5560ff', glow: '#b9c0ff', liquid: '#4a52ff', art: 'home', arena: null,
+      cards: ['duplicator'], elements: []},   // (the Duplicator, 2026-12-21, a Hyper: silver chloride, AgCl, what photographic paper makes its copies with; both opened already)
     {n: 10, name: 'Construct X', min: 6000, tint: '#8f96b8', glow: '#ffffff', liquid: '#eef1ff', art: 'home', arena: null, cards: [], elements: [], mystery: true}
   ];
 
@@ -134,11 +135,11 @@ window.LF_CONFIG = (() => {
   // price: in credits (at level 1: it grows with your level, player.costPerLevel), or with pay: 'bucks' in Platinum Credits. pic: a kit's picture (media/shop/a-*). for: the constructs it is for: it
   // goes on sale with the first of them your clearance opens
   const shop = [
-    {id: 'kit-salt', name: 'Salt Kit', price: 80, mats: {Na: 4, Cl: 4}, pic: 'a-salt', for: ['spear', 'slime']},
+    {id: 'kit-salt', name: 'Salt Kit', price: 80, mats: {Na: 4, Cl: 4}, pic: 'a-salt', for: ['spear', 'slime', 'duplicator']},
     {id: 'kit-silica', name: 'Silica Kit', price: 90, mats: {Si: 3, O: 6}, pic: 'a-silica', for: ['wall']},
     {id: 'kit-acid', name: 'Acid Kit', price: 90, mats: {H: 4, F: 4}, pic: 'a-acid', for: ['crawler']},
     {id: 'kit-polymer', name: 'Polymer Kit', price: 160, mats: {C: 9, H: 14}, pic: 'a-polymer', for: ['hand', 'ball', 'well', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'octo']},
-    {id: 'kit-optics', name: 'Optics Kit', price: 120, mats: {C: 3, O: 6, Ag: 3}, pic: 'a-optics', for: ['laser', 'mirror']},
+    {id: 'kit-optics', name: 'Optics Kit', price: 120, mats: {C: 3, O: 6, Ag: 3}, pic: 'a-optics', for: ['laser', 'mirror', 'duplicator']},
     {id: 'kit-lithium', name: 'Lithium Kit', price: 170, mats: {Li: 3, C: 18}, pic: 'a-lithium', for: ['battery']},
     {id: 'case-small', name: 'Small Specimen Case', price: 50, pay: 'bucks', case: 'small'},
     {id: 'case-large', name: 'Large Specimen Case', price: 125, pay: 'bucks', case: 'large'},
@@ -319,8 +320,8 @@ window.LF_CONFIG = (() => {
   // ---------- who comes back ----------
   // on: the game tells our own server that it was opened today, that training was finished, and how many ranked matches were against
   // people and against bots (js/net/count.js, server/src/count.js; npm run numbers reads it). Off: nothing is kept or sent.
-  // It goes on only once the privacy policy is out.
-  const count = {on: false};
+  // The privacy policy (privacy.html) says so: change that first if this ever says more.
+  const count = {on: true};
 
   // ---------- back into a match after a crash ----------
   // The game lost in the middle of a match (iOS closed the page, the app crashed or was closed) puts you straight back into it
@@ -375,7 +376,7 @@ window.LF_CONFIG = (() => {
       deck: {mirror: 1.5, hand: 1.4, octo: 1.5, bear: 1.5, well: 1.4, fungus: 1.5, tree: 1.7, springtail: 1.2, crawler: 0.7, laser: 0.7}},
     balanced: {label: 'Balanced', blurb: 'A bit of everything', mul: {}, add: {}, deck: {}},
     combo: {label: 'Combo', blurb: 'Sets up card combinations', mul: {crawl: 1.5, hand: 1.5, laser: 1.2, gap0: 1.05}, add: {combo: 0.3},
-      deck: {crawler: 1.6, hand: 1.5, octo: 1.4, laser: 1.3, mirror: 1.2, well: 1.5, fungus: 1.4, springtail: 1.6}},
+      deck: {crawler: 1.6, hand: 1.5, octo: 1.4, laser: 1.3, mirror: 1.2, well: 1.5, fungus: 1.4, springtail: 1.6, duplicator: 1.8}},
     chaotic: {label: 'Chaotic', blurb: 'Unpredictable', mul: {aimErr: 1.5, curve: 1.6, ball: 1.6, gap0: 0.8, gap1: 1.35, lanePick: 0.7}, add: {odd: 0.22},
       deck: {ball: 1.6, crawler: 1.2, laser: 1.2, hand: 1.2, mirror: 1.2, well: 1.3, puffs: 1.3, slime: 1.3, crayon: 1.4}}
   };
@@ -485,6 +486,7 @@ window.LF_CONFIG = (() => {
     news: [
       {id: 'octo', tag: 'new', name: 'Mimic Octopus', card: 'octo'},
       {id: 'springtail', tag: 'new', name: 'Springtail', card: 'springtail'},
+      {id: 'duplicator', tag: 'new', name: 'Duplicator', card: 'duplicator'},
       {id: 'flaming-crayon', tag: 'new', name: 'Flaming Crayon', card: 'crayon'},
       {id: 'sentient-slime', tag: 'new', name: 'Sentient Slime', card: 'slime'},
       {id: 'ninja', tag: 'new', name: 'The Ninja victory', pic: 'media/news/ninja.webp', look: 'victory'},

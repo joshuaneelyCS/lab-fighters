@@ -29,6 +29,7 @@ const ALMANAC = {
   puffs: { hp: 60, dmg: 15, burst: 30, ammo: 3, reach: 0.55, cd: 28, p: 8, life: 14 },   // (not the almanac's: Claude's first numbers, 2026-12-19; its reach is the owner's)
   slime: { hp: 42, dmg: 38, grow: 2, meals: 0, heal: true, cd: 16, p: 10, life: null },   // (nor these: Claude's first numbers, 2026-12-21; twice as strong with each meal, under a star till then, is the owner's)
   crayon: { hp: 40, dmg: 46, hits: 3, fall: 0.6, cd: 20, p: 10, life: null },   // (nor these: Claude's first numbers, 2026-12-21; three hits, each less than the last, is the owner's)
+  duplicator: { hp: 100, cost: 50, costLd: 0.2, costLow: 0.04, over: 10, most: 0, copyK: 1, gens: 3, both: true, shots: true, walkers: true, wells: true, puffs: true, w: 42, cd: 24, p: null, life: 12 },   // (nor these: Claude's first numbers, 2026-12-21; both sides' things, from either side, into two, is the owner's)
   springtail: { hp: 20, dmg: 24, myc: true, own: false, cd: 5, p: 10, life: null },   // (nor these: Claude's first numbers, 2026-12-21; fast and soon back, and only on mycelium, are the owner's)
   octo: { hp: 55, cd: 24, reach: 200, hpK: 0.5, dmgK: 0.5, cdK: 0.5, wait: true, p: 12, life: null }   // (nor these: Claude's first numbers, 2026-12-22; the three halves and the cooldown that waits are the owner's)
 };

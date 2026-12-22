@@ -22,7 +22,7 @@ const open = async a3 => {
   await context.addInitScript(levelOne);
   await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
   const page = await context.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
-  await page.addInitScript(() => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); const K = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'puffs', 'fungus', 'tree', 'slime', 'crayon', 'springtail', 'octo'], all = v => Object.fromEntries(K.map(k => [k, v]));
+  await page.addInitScript(() => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); const K = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'puffs', 'fungus', 'tree', 'slime', 'crayon', 'springtail', 'duplicator', 'octo'], all = v => Object.fromEntries(K.map(k => [k, v]));
     localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', sv: 2, ob: { v: 9, clr: 1, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false, mats: {}, copies: all(0), lvl: all(1), own: all(1), bp: all(1) }, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins: 5000, claimed: { lab1: 1 } } })); });
   await page.goto(pathToFileURL(FILE).href + (a3 ? '?a3' : ''));
   await page.waitForFunction(() => window.LF && window.LF.G);
@@ -47,7 +47,7 @@ const A = await open(false), { E } = A;
 // ---------- 1. everything it can copy: half of what it was, twice; both sides' ----------
 if (want(1)) {
   const r = await E(() => {
-    const out = {}, H = LF.H, Ks = LF.octoCards ? LF.octoCards() : ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail'];
+    const out = {}, H = LF.H, Ks = LF.octoCards ? LF.octoCards() : ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator'];
     use({ 'springtail.myc': false });
     for (const k of Ks) for (const own of ['p', 'b']) {
       const G = again(), y = own === 'p' ? H * 0.6 : H * 0.42, q = put(own, k, 200, y, 2);
@@ -142,7 +142,7 @@ if (want(5)) {
 }
 // ---------- 6. a live duel: the guest's phone sees the host's springtail, and its own ----------
 if (want(6)) {
-  const K6 = v => Object.fromEntries(['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'puffs', 'fungus', 'tree', 'slime', 'crayon', 'springtail', 'octo'].map(k => [k, v])), OB = { v: 9, clr: 1, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false, mats: {}, copies: K6(0), lvl: K6(1), own: K6(1), bp: K6(1) };
+  const K6 = v => Object.fromEntries(['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'puffs', 'fungus', 'tree', 'slime', 'crayon', 'springtail', 'duplicator', 'octo'].map(k => [k, v])), OB = { v: 9, clr: 1, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false, mats: {}, copies: K6(0), lvl: K6(1), own: K6(1), bp: K6(1) };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 // a stand-in for PeerJS: two headless phones joined through this script, so an invite-link duel runs for real
 const FAKE_PEER = () => {

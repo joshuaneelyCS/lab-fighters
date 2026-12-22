@@ -36,11 +36,11 @@ async function phone(owner) {        // a phone, the owner's or anybody's, with 
 const P = await phone(true);
 await P.fresh(); await P.finger([seg([180, 540], [183, 650]), ring(212, 572, 31)], 1.5); await P.fresh(); await P.finger([ring(212, 572, 31)]); await P.fresh(); await P.finger([seg([160, 560], [235, 560]).concat(seg([235, 560], [165, 640]), seg([165, 640], [240, 640]))]);
 await P.finger([[{ x: 200, y: 600 }, { x: 200, y: 600 }]]);
-const L = await P.list(); check('a P in two strokes, an O and a Z by a real finger: four strokes kept, with what each was read as; a tap isn\'t one', L.map(e => e.r + (e.two ? '+' : '')).join() === 'half,puffs+,ball,Draw it again', L.map(e => e.r));
-check('...each with what could be drawn then', L.every(e => e.can && e.can.length === 18 && e.s.length >= 20));
+const L = await P.list(); check('a P in two strokes, an O and a Z by a real finger: four strokes kept, with what each was read as; a tap isn\'t one', L.map(e => e.r + (e.two ? '+' : '')).join() === 'half,puffs+,ball,duplicator', L.map(e => e.r));
+check('...each with what could be drawn then', L.every(e => e.can && e.can.length === 19 && e.s.length >= 20));
 const at = await P.page.evaluate(() => ({ H: LF.H })), o = L[2].s, mx = (Math.min(...o.filter((_, i) => i % 2 === 0)) + Math.max(...o.filter((_, i) => i % 2 === 0))) / 4; check('...and as it was drawn: the O is where the finger went', Math.abs(mx - 212) < 2, { mx, H: at.H });
 check('nothing is written while the hand is busy, then all of it a moment later', (await P.stored()) === null && (await sleep(3600), JSON.parse(await P.stored()).length === 4));
-const R = replay(L); check('read again on the Mac, they come out the same: puffs (its two strokes as one), bomb, nothing', R.map(d => d.now || 'nothing').join() === 'puffs,ball,nothing' && R[0].strokes.length === 2, R.map(d => [d.then, d.now, +d.p.toFixed(2)]));
+const R = replay(L); check('read again on the Mac, they come out the same: puffs (its two strokes as one), bomb, Duplicator', R.map(d => d.now || 'nothing').join() === 'puffs,ball,duplicator' && R[0].strokes.length === 2, R.map(d => [d.then, d.now, +d.p.toFixed(2)]));
 // more than it keeps, put in as the game does when a finger lifts
 const many = await P.page.evaluate(ring => { for (let i = 0; i < 70; i++) { LF.reset(3); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; const long = []; for (let j = 0; j < 40; j++) long.push(...ring.map(q => ({ x: q.x + i * 0.5, y: q.y - 600 + LF.H * 0.74 }))); LF.release(i === 69 ? long : ring.map(q => ({ x: q.x + i, y: q.y - 600 + LF.H * 0.74 }))); } const l = LFDrawn.list; return { n: l.length, most: LFDrawn.MOST, last: l[l.length - 1].s.length, kb: JSON.stringify(l).length / 1024 }; }, ring(150, 572, 31));
 check('only the last 60 strokes are kept, and a very long scribble is thinned', many.n === 60 && many.most === 60 && many.last === 240 && many.kb < 120, many);

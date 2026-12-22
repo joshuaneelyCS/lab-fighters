@@ -7,8 +7,8 @@
 import { rng } from './strokes.mjs';
 
 const D = Math.PI / 180, lerp = (a, b, t) => a + (b - a) * t;
-export const CARDS = ['spear', 'wall', 'ball', 'crawler', 'bear', 'laser', 'mirror', 'battery', 'frog', 'tree', 'hand', 'fungus', 'well', 'puffs', 'slime', 'crayon', 'springtail', 'octo'];
-export const JUNK = ['zed', 'tail', 'squiggle'];   // and drawings that are nothing
+export const CARDS = ['spear', 'wall', 'ball', 'crawler', 'bear', 'laser', 'mirror', 'battery', 'frog', 'tree', 'hand', 'fungus', 'well', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'octo'];
+export const JUNK = ['tail', 'squiggle'];   // and drawings that are nothing
 
 export function crowd(n, seed = 1, mess = 1) {
   const r = rng(seed * 7919 + 13);
@@ -101,7 +101,7 @@ const SHAPE = {
     if (p.pee === 'sweep') return {q: [...line([x0, r.u(0, 0.08)], [r.g() * 0.04, 1], 26), ...line([0.02, 0.98], [r.u(0.05, 0.25), y0 + 0.06], 26), ...bowl(-Math.PI / 2.6)], w, h, t: 0.54};
     return {q: [...line([r.g() * 0.06, 1], [x0, y0 + 0.05], 30), ...bowl()], w, h, t: 0.44};
   },
-  slime(p, r) { const q = [...arc(0.5, 0.25, 0.45, 0.25, -20 * D, -270 * D, 40), ...arc(0.5, 0.75, 0.48, 0.25, -90 * D, 160 * D, 40)]; return {q: r() < 0.3 ? flipX(q) : q, w: r.u(0.5, 0.8), h: r.u(0.9, 1.2), t: 0.4}; },
+  slime(p, r) { const q = [...arc(0.5, 0.25, 0.45, 0.25, -20 * D, -270 * D, 40), ...arc(0.5, 0.75, 0.48, 0.25, -90 * D, 160 * D, 40)]; return {q, w: r.u(0.5, 0.8), h: r.u(0.9, 1.2), t: 0.4}; },
   octo(p, r, s) {                  // a heart, the way people really make one: two round humps from the notch down to a point, one a little bigger than the other
     const d = r.u(0.14, 0.34), l = 1 + r.g() * 0.07, m = r.u(0.26, 0.4), side = (k, sx) => { const q = []; for (let i = 0; i <= 26; i++) { const a = (200 + i / 26 * 175) * D; q.push([0.5 + sx * (0.25 * k - 0.25 * k * Math.cos(a - Math.PI)) , m - m * Math.max(-0.1, -Math.sin(a))]); } q[0] = [0.5, d]; return q.concat(line([0.5 + sx * 0.5 * k, m + 0.05], [0.5, 1], 30)); };
     const q = [...side(l, 1), ...side(1 / l, -1).reverse()], c = s * 0.03 * r.g(); return {q: q.map(([x, y]) => [(p.ccw ? 1 - x : x) + c * Math.sin(y * 5), y]), w: r.u(0.8, 1.15), h: r.u(0.8, 1.1), t: 0.55};
@@ -109,10 +109,15 @@ const SHAPE = {
   springtail(p, r, s) {            // a ribbon: up from one foot, round a loop, down across to the other
     const a = r.u(32, 62) * D, L = r.u(0.55, 1.2), R = L * r.u(0.8, 1.25), w0 = r.u(0.5, 1), w1 = r.u(0.5, 1), rx = r.u(0.6, 0.95), q = [[-w0 * L, L]]; for (let i = 0; i <= 50; i++) { const t = Math.PI / 2 - a - i / 50 * (2 * Math.PI - 2 * a), k = 1 + 0.08 * s * Math.sin(i * 0.12); q.push([rx * k * Math.cos(t), -1 + k * Math.sin(t)]); } q.push([w1 * R, R]);
     const X = q.map(o => o[0]), Y = q.map(o => o[1]), x0 = Math.min(...X), y0 = Math.min(...Y), W = Math.max(...X) - x0, H = Math.max(...Y) - y0; return {q: q.map(([x, y]) => [(p.ccw ? x - x0 : W - x + x0) / W, (y - y0) / H]), w: 1.05 * W / H, h: 1.05, t: 0.48};
-  },
+  },   // (never backwards: that is a 2)
   crayon(p, r, s) {                // a curly scribble, along like joined-up writing: loops up over and back, two to four of them
     const n = 2 + Math.floor(r() * 2.6), up = r.u(0.7, 1.1), go = r.u(0.32, 0.6), q = []; for (let i = 0; i <= 44 * n; i++) { const t = i / 44, k = 1 + r.g() * 0.004 + 0.1 * s * Math.sin(t * 2.3); q.push([go * t * 2 - 0.5 * k * Math.sin(2 * Math.PI * t), 0.5 + 0.5 * k * Math.cos(2 * Math.PI * t)]); }
     const X = q.map(o => o[0]), a = Math.min(...X), W = Math.max(...X) - a; return {q: q.map(([x, y]) => [(x - a) / W, y]), w: W * 0.62, h: up * 0.62, t: 0.33 * n + 0.06};
+  },
+  duplicator(p, r, s) {            // a 2, as people write it: a hook over the top, a slant down, a flat foot; one in five of them writes a Z of a 2, one in five loops its corner
+    if (p.id % 5 === 1) return {q: poly(bump(r, s, [[0, 0], [1, 0], [0, 1], [1, 1]], 0.05)), w: r.u(0.6, 1), h: r.u(0.8, 1.1), t: 0.4};
+    const q = [...arc(0.48, 0.28, 0.45, 0.28, -175 * D + r.g() * 0.2, 25 * D + r.g() * 0.2, 36)], e = q[q.length - 1], f = [0.03 + r.g() * 0.04, 0.98 + r.g() * 0.03]; q.push(...line(e, f, 30));
+    if (p.id % 5 === 3) q.push(...arc(f[0] + 0.04, 0.9, 0.09, 0.08, 120 * D, 400 * D, 18)); q.push(...line(q[q.length - 1], [r.u(0.9, 1.15), 1 + r.g() * 0.05], 24)); return {q, w: r.u(0.5, 0.85), h: r.u(0.9, 1.25), t: 0.42};
   },
   zed(p, r, s) { return {q: poly(bump(r, s, [[0, 0], [1, 0], [0, 1], [1, 1]], 0.05)), w: r.u(0.6, 1), h: r.u(0.8, 1.1), t: 0.4}; },
   tail(p, r) { return {q: line([0.5, 0], [0.5 + r.g() * 0.06, 1], 30), w: 0.8, h: r.u(0.6, 1.1), t: 0.2}; },   // a lone upright line: half of something at most

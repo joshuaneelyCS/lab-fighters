@@ -73,6 +73,23 @@ const storyOk = R => { const sc = R.footage.scene, k = sc.findIndex(s => s.story
 check('the opening introduces the game first (its name, the star, the wall), and every recipe that uses it says where its own story starts',
   OPEN.shots.map(s => s.mark).join() === 'intro,arena,star,wall' && opened.length >= 5 && opened.every(storyOk), opened.filter(R => !storyOk(R)).map(R => R.name));
 
+// 1e. the tight cut (tools/content/tight.mjs), on made-up footage: 7 s where nothing moves for 5, then a star flies for 2 and hits.
+// Two lines: one, then "boom" on the hit. The words run on with no pause; the still part is cut, the flight played faster, and the
+// hit still lands on "boom" (its sound starting "lead", 0.05 s, before it)
+{
+  const {tightPlan, TIGHT} = await import(path.join(T, 'tight.mjs'));
+  const fr = Array.from({length: 600}, (_, f) => ({phase: 'play', gate: 0, finger: null, moving: f >= 300 && f < 420 ? [{at: [0, 0]}] : []}));
+  const TT = {fps: 60, frames: fr, events: [{f: 0, type: 'mark', name: 'a'}, {f: 420, type: 'hit', own: 'p'}, {f: 599, type: 'mark', name: '_end'}]};
+  const lines = [{text: 'one line first', shot: 0}, {text: 'boom', on: 'hit', shot: 0}];
+  const vo = [{dur: 1.2, words: [{w: 'one', a: 0.08, b: 0.4}, {w: 'first', a: 0.8, b: 1.1}]}, {dur: 0.5, words: [{w: 'boom', a: 0.05, b: 0.4}]}];
+  const P = tightPlan(TT, {shots: [{mark: 'a'}]}, lines, vo, new Set(['hit']));
+  const runs = P.segs[0][5], upTo = runs.filter(r => r.f1 <= 420).reduce((s, r) => s + r.n, 0) / 60;
+  const pause = vo[1].start + vo[1].words[0].a - (vo[0].start + vo[0].words[1].b);
+  check('the tight cut: no pause between the lines, nothing still kept long, the flight sped up, and the hit lands on its word',
+    pause < TIGHT.gap + 0.03 && Math.abs(upTo - (vo[1].start + vo[1].words[0].a + 0.05)) < 2.5 / 60 && runs.reduce((s, r) => s + r.f1 - r.f0, 0) < 420 && runs.some(r => r.speed > 1.5) && P.waits.every(([, w]) => w < 0.1),
+    {pause: +pause.toFixed(3), hit: +upTo.toFixed(3), said: +(vo[1].start + vo[1].words[0].a + 0.05).toFixed(3), runs: runs.map(r => [r.f0, r.f1, r.speed]), waits: P.waits});
+}
+
 // 2. the words
 fs.writeFileSync(path.join(dir, 'spec.json'), JSON.stringify({cards: [{id: 'cap', kind: 'caption', words: ['Draw', 'an', 'X'], hi: 2}, {id: 'hook', kind: 'hook', text: 'Every letter is a *weapon*'}, {id: 'end', kind: 'end', title: 'Coming soon to iPhone', sub: '@anythstudios'}]}));
 const cards = spawnSync('node', [path.join(T, 'cards.mjs'), path.join(dir, 'spec.json'), path.join(dir, 'cards')], {encoding: 'utf8'});

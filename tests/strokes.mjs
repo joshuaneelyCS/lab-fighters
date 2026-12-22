@@ -63,7 +63,7 @@ export const SHAPES = {
     let p = round ? smooth(c) : c.slice(1).flatMap((b, i) => line(c[i], b, 40)).concat([c[n]]); if (r() < .4) p = p.slice().reverse();
     const w = r.u(90, 330); return hand(r, p, w, w * r.u(.2, .55), r.g() * .12);
   },
-  ess(r) { let p = smooth([[.95, .12], [.5, 0], [.06, .24], [.5, .5], [.95, .76], [.5, 1], [.05, .88]]); if (r() < .4) p = p.map(([x, y]) => [1 - x, y]); const h = r.u(70, 240); return hand(r, p, h * r.u(.5, .8), h, r.g() * .12); },
+  ess(r) { let p = smooth([[.95, .12], [.5, 0], [.06, .24], [.5, .5], [.95, .76], [.5, 1], [.05, .88]]); const h = r.u(70, 240); return hand(r, p, h * r.u(.5, .8), h, r.g() * .12); },
   heart(r) {   // a heart: one stroke from the notch, over one hump, down to the point and back up over the other
     const p = Array.from({length: 121}, (_, i) => { const a = i / 120 * 2 * Math.PI; return [.5 + .5 * Math.sin(a) ** 3, .5 - (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a) + 2.5) / 29]; }), h = r.u(80, 190); return hand(r, r() < .5 ? p : p.reverse(), h * r.u(.85, 1.2), h, r.g() * .1);
   },
@@ -90,6 +90,10 @@ export const SHAPES = {
     if (up) p = p.map(([x, y]) => [y, x]); if (r() < .5) p = p.map(([x, y]) => [1 - x, y]); if (r() < .4) p = p.map(([x, y]) => [x, 1 - y]); if (r() < .3) p = p.slice().reverse();
     const h = r.u(50, 230); return hand(r, p, h * r.u(.6, 1.15), h, r.g() * .12);
   },
+  two(r) {   // a 2: a round top, a slant down to the left, a flat foot
+    const p = Array.from({length: 50}, (_, i) => { const a = (-180 + 215 * i / 49) * Math.PI / 180; return [.5 + .46 * Math.cos(a), .28 + .28 * Math.sin(a)]; }), e = p[49]; for (let i = 1; i <= 50; i++) p.push([e[0] * (1 - i / 50) + .02, e[1] + (1 - e[1]) * i / 50]); for (let i = 1; i <= 40; i++) p.push([.02 + i / 40, 1]);
+    const h = r.u(80, 220); return hand(r, p, h * r.u(.5, .85), h, r.g() * .1);
+  },
   zed(r) { const line = (a, b, n) => Array.from({length: n}, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); let p = [...line([0, 0], [1, 0], 50), ...line([1, 0], [0, 1], 70), ...line([0, 1], [1, 1], 50), [1, 1]]; const h = r.u(70, 220); return hand(r, p, h * r.u(.6, 1), h, r.g() * .1); }
 };
 // ...and the two that people draw in two strokes: [first, second]
@@ -106,5 +110,5 @@ export const PAIRS = {
   }
 };
 export const pairs = (k, n, seed = 78) => { const r = rng(seed); return Array.from({ length: n }, () => PAIRS[k](r)); };
-export const WANT = {spiral: 'fungus', twice: 'ball', trees: 'tree', pee: 'puffs', eight: 'well', cee: 'frog', you: 'hand', oh: 'ball', hat: 'spear', em: 'mirror', dub: 'bear', bolt: 'battery', ell: 'laser', swipe: 'wall', ex: 'crawler', ess: 'slime', curls: 'crayon', ribbon: 'springtail', heart: 'octo', zed: null};
+export const WANT = {spiral: 'fungus', twice: 'ball', trees: 'tree', pee: 'puffs', eight: 'well', cee: 'frog', you: 'hand', oh: 'ball', hat: 'spear', em: 'mirror', dub: 'bear', bolt: 'battery', ell: 'laser', swipe: 'wall', ex: 'crawler', ess: 'slime', curls: 'crayon', ribbon: 'springtail', two: 'duplicator', heart: 'octo', zed: 'duplicator'};
 export const many = (k, n, seed = 77) => { const r = rng(seed); return Array.from({ length: n }, () => SHAPES[k](r)); };
