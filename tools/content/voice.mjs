@@ -93,8 +93,8 @@ async function elevenTake(todo, key, E, takeFile) {
   });
 }
 
-// where a line's speech starts and ends (the voice leaves a little quiet round it)
-function speechSpan(file) {
+// where a line's speech starts and ends (the voice leaves a little quiet round it; a laugh counts as speech)
+export function speechSpan(file) {
   const raw = execFileSync('ffmpeg', ['-loglevel', 'error', '-i', file, '-ac', '1', '-ar', '8000', '-f', 's16le', '-'], {maxBuffer: 1 << 28});
   const n = raw.length / 2, win = 80, lv = [];
   for (let i = 0; i + win <= n; i += win) { let e = 0; for (let j = i; j < i + win; j++) { const v = raw.readInt16LE(j * 2) / 32768; e += v * v; } lv.push(Math.sqrt(e / win)); }
