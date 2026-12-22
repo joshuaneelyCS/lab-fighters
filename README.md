@@ -242,7 +242,7 @@ What you win from other players is **Chemical X** (a win is 30, `LF_CONFIG.ratin
 | 5 Quantum | 1800 | Croaker, Gravity 8 Ball, Sentient Slime |
 | 6 Volatile | 2500 | Foxfire Fungus, Hazard Puffs |
 | 7 Critical Mass | 3200 | Tree Wall, Springtail |
-| 8 Meltdown | 4000 | Flaming Crayon, Elytra Shield |
+| 8 Meltdown | 4000 | Flaming Crayon, Elytra Shield, Molten Bunny |
 | 9 Singularity | 5000 | Duplicator, Disco Ball Refractor |
 | 10 Construct X | 6000 | a secret: there is no card for it yet |
 
@@ -346,6 +346,16 @@ An **S** brings a ball of slime up out of the floor (`CARDS.slime`, 2026-12-21).
 - **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
 - **Test:** `node tests/slime.test.mjs`
 
+## The Molten Bunny
+
+An **h** brings a bunny of lava (`CARDS.bunny`, 2026-12-22, the owner's idea). Hold it, slide, let go, and it goes off hopping, setting fire to the floor where it lands. Every hop is the same length (`hop`, a share of the arena). How far you slide is how far it scampers before its first hop (0 to one whole hop), so sliding up or down moves every landing on or back together; while you hold it, rings on the floor show where it will come down.
+
+- **Up and down:** in the air it passes over what is in its way, and what is thrown passes under it. Where it lands it hurts what is there (`dmg`, `radius`) and leaves fire (`light`, `floor`, `floorR`, `burn`). On the floor it is hit, caught and stopped like a star. It is spent after `hits` landings that hit something. Water puts it out (`douse`), and it comes off the arena's sides (`sides`).
+- **The rules** are in `index.html`: `hopLen`, `hopOff` (the slide), `hopPlan` (where it will land: the aim and the bots use it), `hopMove`, `hopLand`. It is one of `G.shots` (`el: 'bunny'`, `d.off` its scamper, `d.run` how far it has gone).
+- **How it looks:** its shape is made by `tools/bunny/sculpt.mjs` (writes `tools/arena3d/bunny-mesh.mjs`), its lava skin and movement are `tools/arena3d/bunny.mjs`. Build with `node tools/arena3d/build.mjs`, then `node tools/bunny/sprite.mjs` for the 2D picture.
+- **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
+- **Test:** `node tests/bunny.test.mjs`
+
 ## The Elytra Shield
 
 A **3** sets down a machine that holds up a bubble (`CARDS.elytra`, 2026-12-22). The owner: "anything that passes in, it just touches it or its radius, equips it, and it provides its shield", and "it protects a radius from getting hurt". The first thing of its own side's to move into the bubble (a star, bomb, slime, crayon, springtail, crawler, water bear, leaping croaker or rolling 8 Ball) puts it on, and from then on the bubble goes where that goes. Making it fly is the owner's plan for later; it doesn't yet.
@@ -409,7 +419,7 @@ Every construct has a rarity (the owner, 2026-12-18), and it decides the level t
 |---|---|---|---|---|---|
 | Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery |
 | Variant | 3 | 3 levels | blue: polished sapphire | 6 | Rubber Hand, Croaker, Foxfire Fungus, Sentient Slime, Springtail |
-| Prime | 7 | 5 levels | yellow: bright gold | 25 | Laser Cannon, Flaming Crayon, Elytra Shield, Disco Ball Refractor |
+| Prime | 7 | 5 levels | yellow: bright gold | 25 | Laser Cannon, Flaming Crayon, Elytra Shield, Molten Bunny, Disco Ball Refractor |
 | Hyper | 10 | 10 levels | pink: cut crystal, lit from inside | 100 | Gravity 8 Ball, Tree Wall, Hazard Puffs, Duplicator |
 | Secret | 10 | 10 levels | purple | 100 | Construct X, not out yet: its numbers are Hyper's until the owner decides |
 

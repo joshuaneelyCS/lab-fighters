@@ -7,7 +7,7 @@
 import { rng } from './strokes.mjs';
 
 const D = Math.PI / 180, lerp = (a, b, t) => a + (b - a) * t;
-export const CARDS = ['spear', 'wall', 'ball', 'crawler', 'bear', 'laser', 'mirror', 'battery', 'frog', 'tree', 'hand', 'fungus', 'well', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'disco'];
+export const CARDS = ['spear', 'wall', 'ball', 'crawler', 'bear', 'laser', 'mirror', 'battery', 'frog', 'tree', 'hand', 'fungus', 'well', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'disco'];
 export const JUNK = ['tail', 'squiggle'];   // and drawings that are nothing
 
 export function crowd(n, seed = 1, mess = 1) {
@@ -118,6 +118,10 @@ const SHAPE = {
   elytra(p, r, s) {                // a 3: two bowls, a point between them; one in five of them writes it with a flat top
     const y = r.u(0.44, 0.52), low = arc(0.45, (1 + y) / 2, 0.52, (1 - y) / 2, -80 * D + r.g() * 0.15, 158 * D + r.g() * 0.25, 34), m = [r.u(0.2, 0.42), y]; if (p.id % 5 === 2) return {q: [...poly(bump(r, s, [[0, 0], [0.95, 0], m], 0.04)), ...low], w: r.u(0.5, 0.85), h: r.u(0.9, 1.25), t: 0.44};
     const top = arc(0.45, y / 2, 0.47, y / 2, -160 * D + r.g() * 0.25, 80 * D + r.g() * 0.15, 32); return {q: [...top, ...line(top[top.length - 1], m, 6), ...line(m, low[0], 6), ...low], w: r.u(0.5, 0.85), h: r.u(0.9, 1.25), t: 0.44};
+  },
+  bunny(p, r) {                    // an h: a tall stem down, back up it, over an arch and down its leg; one in four of them ends the leg with a kick
+    const m = r.u(0.48, 0.62), w = r.u(0.8, 1), q = [...line([0.04 + r.g() * 0.04, 0], [0, 1], 34), ...line([0, 1], [0.02, m + 0.12], 16), ...arc(w / 2, m + 0.12, w / 2, 0.14, -178 * D, -4 * D, 24)]; q.push(...line(q[q.length - 1], [w + r.g() * 0.04, 1 + r.g() * 0.04], 20));
+    if (p.id % 4 === 2) q.push(...line(q[q.length - 1], [w + 0.14, 0.95], 5)); return {q, w: r.u(0.5, 0.8), h: r.u(0.95, 1.3), t: 0.46};
   },
   disco(p, r, s) {                 // a triangle in one line, from any corner, not always quite shut or a little past where it began, its corners sometimes rounded
     const C = bump(r, s, [[r.u(0.35, 0.65), 0], [1, 1], [0, 1]], 0.06), k = Math.floor(r() * 3); let c = [...C.slice(k), ...C.slice(0, k)]; if (p.left) c.reverse();
