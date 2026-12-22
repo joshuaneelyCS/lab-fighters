@@ -195,7 +195,7 @@
     'none': {name: 'Open Room', theme: null, col: null, h: 0}
   };
   // the mood: day or night, and nothing else says how bright the room is. key: the one light that casts shadows (pos: [x across, a share of the
-  // board's length down, z up], like the painted arenas' lamp), hemi: the sky and ground fill, env: how much the room's reflections show,
+  // board's length down, z up]), hemi: the sky and ground fill, env: how much the room's reflections show,
   // exposure: the camera's, sun: the sunny patches a window lets onto the floor, in a setting that has one (mask: how they are drawn; k: how
   // much brighter they are), void: the colour past the end of the room (the setting's own sky is used: SETTINGS), glow: how bright the lamps'
   // glow is, pools: the light they throw on the floor (LIGHTS may have more), room: how much of the light reaches past the walls (1: all of it;
@@ -623,13 +623,10 @@
   function save(cfg) { const v = validate(cfg); if (!v.config) return v; const L = library().filter(c => c.id !== v.config.id); L.unshift(v.config); write(KEYS.lib, L.slice(0, 40)); return v; }
   function remove(id) { write(KEYS.lib, library().filter(c => c.id !== id)); }
   function duplicate(cfg, name) { const c = clone(cfg); c.name = name || (cfg.name + ' copy'); c.id = slug(c.name); return c; }
-  // whether battles use the modular arena: on for everyone (since 2026-12-14); the painted rooms are what shows until it is
-  // built, or if it can't be. ?arena=modular / ?arena=painted in the address turns it on or off for this page; the DEV sheet
-  // keeps the choice.
-  const asked = () => { try { const q = (G.location && G.location.search || '').match(/[?&]arena=(\w+)/); return q ? q[1] === 'modular' || q[1] === 'on' : null; } catch (e) { return null; } };
-  function enabled() { const q = asked(); return q != null ? q : read(KEYS.on, true) !== false; }
-  // whether this lab is one the player made theirs (saved in My Lab, or picked in DEV): only then do their duels leave the club for it
-  function chosen() { const q = asked(); return q != null ? q : read(KEYS.on, null) === true; }
+  // every battle is in an arena built from this kit (the painted rooms are gone since 2026-12-21): enabled() is always true
+  function enabled() { return true; }
+  // whether this lab is one the player made theirs (saved in Customize Lab, or picked in DEV)
+  function chosen() { return read(KEYS.on, null) === true; }
   const setEnabled = on => write(KEYS.on, !!on);
   const quality = () => { const q = read(KEYS.quality, 'medium'); return QUALITY[q] ? q : 'medium'; };
   const setQuality = q => write(KEYS.quality, QUALITY[q] ? q : null);

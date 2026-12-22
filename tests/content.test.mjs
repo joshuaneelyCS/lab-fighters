@@ -14,8 +14,8 @@ const dir = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'lf-content
 let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
 
-// 1. four seconds of a ranked match: the countdown is on
-const film = spawnSync('node', [path.join(T, 'film.mjs'), '--out', path.join(dir, 'film'), '--seconds', '4', '--seed', '3', '--quiet'], {encoding: 'utf8'});
+// 1. four seconds of a ranked match: the countdown is on (--here: this copy of the game, the one under test, not main's)
+const film = spawnSync('node', [path.join(T, 'film.mjs'), '--out', path.join(dir, 'film'), '--seconds', '4', '--seed', '3', '--here', '--quiet'], {encoding: 'utf8'});
 check('the film runs', film.status === 0, (film.stderr || '').slice(-400));
 const track = fs.existsSync(path.join(dir, 'film/track.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'film/track.json'), 'utf8')) : null;
 const frames = fs.existsSync(path.join(dir, 'film/frames')) ? fs.readdirSync(path.join(dir, 'film/frames')).length : 0;
@@ -27,6 +27,8 @@ check('the match is in the arena, the striped wall up and counting down', track 
 check('its clock moved a frame at a time', track && Math.abs(track.frames[239].t - track.frames[0].t - 239 / 60) < 0.05, track && [track.frames[0].t, track.frames[239].t]);
 check('the game log came with it (the countdown beeps)', track && track.events.some(e => e.type === 'count'), track && track.events.map(e => e.type).slice(0, 8));
 check('the page had no errors', track && !track.errors.length, track && track.errors.slice(0, 3));
+const made = fs.existsSync(path.join(dir, 'film/game.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'film/game.json'), 'utf8')) : null;
+check('the footage says which game it was filmed from (so footage of an older game is filmed again)', made && made.from === 'here' && /^here-[0-9a-f]{16}$/.test(made.id), made);
 let dur = 0, peak = -200;
 if (fs.existsSync(path.join(dir, 'film/game.wav'))) {
   dur = +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path.join(dir, 'film/game.wav')]).toString().trim();
@@ -38,9 +40,9 @@ check('the sound has the countdown in it', peak > -30, peak + ' dB');
 
 // 1b. a staged match, filmed sharp: the bot off, their wall placed by the scene, marks where the shots start
 const probe = "window.__osc = 0; const so = OscillatorNode.prototype.start; OscillatorNode.prototype.start = function (...a) { __osc++; return so.apply(this, a); }; " +
-  "window.__filmProbe = () => ({osc: __osc, lab: LFArenaKit.chosen(), rec: Object.values(LF.smpN).reduce((a, b) => a + b, 0)})";
+  "window.__filmProbe = () => ({osc: __osc, arena: LF.arenaKit().on && LF.room === 'home' && LF.arenaKit().id, rec: Object.values(LF.smpN).reduce((a, b) => a + b, 0)})";
 fs.writeFileSync(path.join(dir, 'scene.json'), JSON.stringify([{js: probe}, {mark: 'a'}, {b: 'wall', at: [0.5, 0.3]}, {b: 'crawl', at: [0.5, 0.35], to: [0.5, 1]}, {wait: 0.6}, {mark: '_end'}]));
-const st = spawnSync('node', [path.join(T, 'film.mjs'), '--out', path.join(dir, 'stage'), '--seconds', '6', '--seed', '3', '--dsf', '4', '--scene', path.join(dir, 'scene.json'), '--quiet'], {encoding: 'utf8'});
+const st = spawnSync('node', [path.join(T, 'film.mjs'), '--out', path.join(dir, 'stage'), '--seconds', '6', '--seed', '3', '--dsf', '4', '--scene', path.join(dir, 'scene.json'), '--here', '--quiet'], {encoding: 'utf8'});
 const tr = fs.existsSync(path.join(dir, 'stage/track.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'stage/track.json'), 'utf8')) : null;
 check('a staged match films', st.status === 0 && tr, (st.stderr || st.stdout || '').slice(-300));
 const marks = tr ? tr.events.filter(e => e.type === 'mark').map(e => e.name) : [];
@@ -48,7 +50,7 @@ check('its marks are in the footage, and it stops when the scene is done', marks
 check('their wall went down where the scene put it', tr && tr.events.some(e => e.type === 'wall' && e.own === 'b'), tr && tr.events.map(e => e.type));
 const big = tr ? execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', path.join(dir, 'stage/frames/000010.jpg')]).toString().trim() : '';
 check('filmed sharp for close-ups (1728x3072)', big === '1728,3072', big);
-check('in the lab of your own (not the painted club), with only the owner\'s recordings (no tones made in code)', tr && tr.probe && tr.probe.lab === true && tr.probe.osc === 0 && tr.probe.rec > 0, tr && tr.probe);
+check('in your own 3D arena (the classic lab), with only the owner\'s recordings (no tones made in code)', tr && tr.probe && tr.probe.arena === 'lab' && tr.probe.osc === 0 && tr.probe.rec > 0, tr && tr.probe);
 
 // 2. the words
 fs.writeFileSync(path.join(dir, 'spec.json'), JSON.stringify({cards: [{id: 'cap', kind: 'caption', words: ['Draw', 'an', 'X'], hi: 2}, {id: 'hook', kind: 'hook', text: 'Every letter is a *weapon*'}, {id: 'end', kind: 'end', title: 'Coming soon to iPhone', sub: '@anythstudios'}]}));

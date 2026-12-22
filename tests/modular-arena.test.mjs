@@ -3,10 +3,10 @@
 //      the board length and camera match the game's; a host's arena goes to both players (and a broken one falls back); configs
 //      survive JSON; asset metadata is checked against the phone's budgets
 //   2. the import tools: every packed asset measures as its metadata says; a model the game can't read is refused with the reason
-//   3. in a battle: the modular lab is everyone's; turned off, the painted one; with it on, the lab is built from the home config (props,
-//      decals, banners, the Meshy model), within its draw budget, the board and camera exactly as before, and a battle played the
-//      same way ends the same way in either arena; floors and lighting swap (the floor's picture re-made), a saved home arena comes
-//      back after a reload, a bad config builds without its bad parts, and ranked rooms (the club) are untouched
+//   3. in a battle: the modular lab is everyone's and can't be turned off (no painted rooms); the lab is built from the home config (props,
+//      decals, banners, the Meshy model), within its draw budget, the board and camera exactly as in another arena, and a battle played
+//      the same way ends the same way in either arena; floors and lighting swap (the floor's picture re-made), a saved home arena comes
+//      back after a reload, a bad config builds without its bad parts, and a ranked bot that outranks you brings its own arena
 // Chrome headless shell, no windows. Usage: node tests/modular-arena.test.mjs [path/to/index.html]
 import { createRequire } from 'module';
 import { pathToFileURL, fileURLToPath } from 'url';
@@ -162,15 +162,14 @@ const BATTLE = () => {
   };
   return { H, cam: [LF.cam.mode, LF.cam.deg, LF.cam.F, LF.cam.cx, LF.cam.cy], state: JSON.stringify(keep(G, 0)) };
 };
-let painted;
+let other;
 {
   const { context, page, errors, E } = await open('?a3');
   await practice(page, E, true);
   const d = await E(() => ({ kit: LF.arenaKit(), on: LF.arena3d().on, chosen: LFArenaKit.chosen() }));
-  check('the modular lab is everyone\'s: the classic lab, built with nothing saved', d.on && d.kit.want && d.kit.built && d.kit.on && !d.kit.err && d.kit.id === 'lab', d.kit);
-  check('...but it isn\'t one they made, so their duels stay in the club', d.chosen === false);
-  await E(() => LFArenaKit.setEnabled(false)); await page.reload(); await page.waitForFunction(() => window.LF && window.LF.G);
-  check('turned off in DEV, it stays off after a reload', await E(() => !LFArenaKit.enabled() && !LF.arenaKit().want));
+  check('the modular lab is everyone\'s: the classic lab, built with nothing saved', d.on && d.kit.built && d.kit.on && !d.kit.err && d.kit.id === 'lab', d.kit);
+  check('...though it isn\'t one they made', d.chosen === false);
+  check('no painted rooms are left in the game', await E(() => typeof ARENAPIC === 'undefined' && typeof CLUBPIC === 'undefined' && !window.LFClub && !document.querySelector('script[src*="club.js"]')));
   await context.close();
 }
 // a hard hit shakes the whole screen as one piece: the floor never slides from under what stands round it, the screen's edges never
@@ -201,13 +200,15 @@ async function shaken(page, E, room) {
   check(`${room}: ...and a touch or a resize in the middle of it lands as if it were still`, r.off < 0.1 && Math.abs(after.H - r.H) < 0.01, [r.off, r.H, after.H]);
 }
 {
-  const { context, page, errors, E } = await open('?a3&arena=painted');
-  await practice(page, E, false);
+  const { context, page, errors, E } = await open('?a3&arena=painted');   // (the old switch to the painted rooms does nothing now)
+  await practice(page, E, true);
   const r = await E(() => ({ kit: LF.arenaKit(), on: LF.arena3d().on }));
-  check('turned off, the painted lab: no modular arena', r.on && !r.kit.want && !r.kit.built, r.kit);
-  painted = await E(BATTLE);
-  check('(the painted lab runs the test battle)', painted.state.length > 1000 && !errors.length, errors);
-  await shaken(page, E, 'painted lab');
+  check('?arena=painted no longer turns the arena off: the modular lab all the same', r.on && r.kit.built && r.kit.on && r.kit.id === 'lab', r.kit);
+  const t = await E(() => LF.arenaSet(LFArenaKit.preset('toxic')).then(k => ({ built: k.built, on: k.on, id: k.id })));
+  check('(another arena, the Toxic Lab, built for the test battle)', t.built && t.on && t.id === 'toxic', t);
+  other = await E(BATTLE);
+  check('(the Toxic Lab runs the test battle)', other.state.length > 1000 && !errors.length, errors);
+  await shaken(page, E, 'toxic lab');
   await context.close();
 }
 {
@@ -251,12 +252,12 @@ async function shaken(page, E, room) {
   });
   check('...and the room\'s shadow is in the floor\'s picture: the playfield\'s edge under the window darker with shadows on, its middle the same', shade.on.edge < shade.off.edge * 0.975 && Math.abs(shade.on.mid - shade.off.mid) < 3, shade);
   const mine = await E(BATTLE);
-  check('the board and the camera are exactly as in the painted lab', mine.H === painted.H && JSON.stringify(mine.cam) === JSON.stringify(painted.cam), [mine.H, painted.H, mine.cam, painted.cam]);
-  check('a battle played the same way ends exactly the same way in either arena', mine.state === painted.state, mine.state === painted.state ? '' : 'state differs');
+  check('the board and the camera are exactly as in the Toxic Lab', mine.H === other.H && JSON.stringify(mine.cam) === JSON.stringify(other.cam), [mine.H, other.H, mine.cam, other.cam]);
+  check('a battle played the same way ends exactly the same way in either arena', mine.state === other.state, mine.state === other.state ? '' : 'state differs');
   await shaken(page, E, 'modular lab');
   const before = await E(() => LF.arenaKit().floorKey);
   const s = await E(() => LF.arenaSet(Object.assign(LFArenaKit.preset('night-shift'), { floor: 'concrete-pad' })).then(k => { LF.step(0.2); return { k: { built: k.built, id: k.id, err: k.err, floorKey: k.floorKey }, light: LFArena3D.room.info().light, H: LF.H, stats: LFArena3D.room.info().stats }; }));
-  check('another floor and lighting swap in, the floor\'s picture made again, the board unchanged', s.k.built && !s.k.err && s.k.id === 'night-shift' && s.k.floorKey !== before && /concrete-pad/.test(s.k.floorKey) && s.H === painted.H, s);
+  check('another floor and lighting swap in, the floor\'s picture made again, the board unchanged', s.k.built && !s.k.err && s.k.id === 'night-shift' && s.k.floorKey !== before && /concrete-pad/.test(s.k.floorKey) && s.H === other.H, s);
   check('...the night lighting set (dimmer key light, no window patches)', s.light.sun < 2 && s.light.sunK === 0, s.light);
   check('...and its animated beacons turning', s.stats.animated === 2, s.stats);
   const mv = await E(() => { LF.step(0.1); const sh = LFArena3D.room.info().shadows; let moving = 0; LFArena3D.room.dbg.ROOM.live.traverse(o => { if (o.userData.moves) moving++; }); return { sh, moving }; });
@@ -293,20 +294,24 @@ async function shaken(page, E, room) {
   await practice(page, E, true);
   const h = await E(() => ({ id: LF.arenaKit().id, preset: LF.arenaKit().cfg.lighting.preset, built: LF.arenaKit().built }));
   check('a saved home arena comes back after a reload', h.built && h.id === 'josh-lab' && h.preset === 'lab-day', h);
-  // a ranked bot that outranks you: the painted club (one you outrank is fought in your own arena: tests/arena-online.test.mjs)
+  // a ranked bot that outranks you: in its own arena from the kit, built while the versus screen is up (one you outrank is fought in
+  // your own arena: tests/arena-online.test.mjs)
   await E(() => LF.goHome()); await page.waitForTimeout(300);
-  await E(() => LF.prog.startRanked(Object.assign(LFMatchmaking.makeOpponent(LFProgress.findRequest()), { rp: LFProgress.pro.rp + 50 })));
-  await page.waitForFunction(() => LF.room === 'club' && LF.arenaPic, null, { timeout: 10000 }).catch(() => null);
-  const club = await E(() => ({ room: LF.room, on: LF.arenaKit().on, shown: LFArena3D.room.on }));
-  check('ranked against a bot that outranks you is in the club: the modular room is put away, the painted club stays', club.room === 'club' && club.on === false && club.shown === false, club);
+  const foe = await E(() => { const o = Object.assign(LFMatchmaking.makeOpponent(LFProgress.findRequest()), { rp: LFProgress.pro.rp + 50 }); window.__foe = o; LF.arenaFor(o); return { name: o.name, k: LF.botArena(o).k, again: LF.botArena(o).k === LF.botArena(Object.assign({}, o)).k }; });
+  check('a bot\'s arena is one of the kit\'s themes, the same every time for the same bot', /^bot-(night-shift|toxic|lab)$/.test(foe.k) && foe.again, foe);
+  await page.waitForFunction(k => LF.arenaKit().away === k && LF.arenaKit().built && !LF.arenaKit().busy, foe.k, { timeout: 15000 }).catch(() => null);
+  const pre = await E(() => ({ away: LF.arenaKit().away, at: LF.arenaKit().at, id: LF.arenaKit().id, scr: LF.scr }));
+  check('...built as the opponent is found, before the match starts', pre.away === foe.k && pre.at === 'away' && pre.id === foe.k.slice(4), pre);
+  await E(() => LF.prog.startRanked(window.__foe)); await page.waitForTimeout(200);
+  const ins = await E(() => { LF.step(0.2); return { room: LF.room, on: LF.arenaKit().on, at: LF.arenaKit().at, id: LF.arenaKit().id, shown: LFArena3D.room.on, busy: LF.arenaKit().busy, err: LF.arenaKit().err }; });
+  check('ranked against a bot that outranks you: in its arena, built and shown from the first frame', ins.room === 'away' && ins.on && ins.shown && ins.at === 'away' && ins.id === foe.k.slice(4) && !ins.busy && !ins.err, ins);
   await E(() => LF.goHome()); await page.waitForTimeout(300);
-  await E(() => LF.prog.practice());
-  await page.waitForFunction(() => LF.room === 'lab' && LF.arenaKit().on, null, { timeout: 10000 }).catch(() => null);
-  const back = await E(() => ({ room: LF.room, on: LF.arenaKit().on }));
-  check('...and comes back in the lab', back.room === 'lab' && back.on === true, back);
-  await E(() => LF.arenaOff());
-  const off = await E(() => { LF.step(0.3); return { on: LF.arenaKit().on, room: LFArena3D.room.on }; });
-  check('turned off, the painted lab is back', !off.on && !off.room, off);
+  await page.waitForFunction(() => LF.room === 'home' && LF.arenaKit().at === 'home' && LF.arenaKit().built && !LF.arenaKit().busy, null, { timeout: 15000 }).catch(() => null);
+  const back = await E(() => ({ room: LF.room, at: LF.arenaKit().at, id: LF.arenaKit().id }));
+  check('...and your own arena is built again as soon as you leave the battle', back.room === 'home' && back.at === 'home' && back.id === 'josh-lab', back);
+  await E(() => LF.prog.practice()); await page.waitForTimeout(200);
+  const pr = await E(() => { LF.step(0.2); return { room: LF.room, on: LF.arenaKit().on, id: LF.arenaKit().id, busy: LF.arenaKit().busy }; });
+  check('...so practice opens in it at once', pr.room === 'home' && pr.on && pr.id === 'josh-lab' && !pr.busy, pr);
   check('no errors on the page', !errors.length, errors);
   await context.close();
 }

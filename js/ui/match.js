@@ -63,6 +63,7 @@ LFUI.add('match', (() => {
     ov.classList.add('found'); H().buzz(25); hush(); H().play('found'); LFPresent.swoosh(GAP);
     if (scene) scene.found();          // the light in the glass turns to gold
     if (window.LFCards && opp.card) LFCards.ready([opp.card]);
+    if (H().arenaFor) H().arenaFor(opp);   // the arena it will be in (a bot that outranks you brings its own), built under the versus screen
     setTimeout(() => versus(opp), GAP * 1000);
   }
   // The versus screen: js/present.js (LFPresent.versus) stages it. Each player as it shows them: their details, their

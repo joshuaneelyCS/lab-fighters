@@ -1,6 +1,7 @@
 // The clip factory (tools/content/README.md): turns a recipe (tools/content/recipes/*.json) into a finished vertical clip for
 // TikTok, Reels and Shorts, from real footage of the game. For each recipe:
-//   1. footage: a real ranked match, filmed headless once per seed (film.mjs) and kept in clips/footage/seed-N
+//   1. footage: a real ranked match, filmed headless (film.mjs) from the game as it is now on GitHub's main (game.mjs), kept in
+//      clips/footage/seed-N and filmed again whenever the game on main has changed since
 //   2. the cut: the countdown, the biggest moments of the match, the knockout and the winner's film, joined by hard cuts
 //   3. the voice: the recipe's lines (voice.mjs: ElevenLabs, or the free backup voice), one after another
 //   4. the words: a hook to open on, captions that follow the voice word by word, the logo to end on (cards.mjs)
@@ -8,7 +9,8 @@
 //   6. the sound: the match's sound, the song the match had on Aux laid under the whole clip (stopping for the knockout, as the
 //      game's does), the voice over both with the rest ducked under it, loudness set for the apps (-14 LUFS)
 // Writes clips/<name>.mp4, clips/<name>.txt (what to post with it) and clips/<name>.jpg (a cover).
-// Usage: node tools/content/make.mjs [recipe ...] [--out DIR] [--engine kokoro|elevenlabs] [--refilm]
+// Usage: node tools/content/make.mjs [recipe ...] [--out DIR] [--engine kokoro|elevenlabs] [--refilm] [--here]
+//   --here: film this folder's own copy of the game instead of main's (to try a change before it is on main)
 //   no recipe: every recipe in tools/content/recipes. A recipe is a path or a name in that folder.
 // Needs ffmpeg, the browser the tests use, and the content Python (tools/content/setup.sh). Headless: no windows.
 import path from 'path';
@@ -17,6 +19,7 @@ import fs from 'fs';
 import { execFileSync, spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { makeVoice } from './voice.mjs';
+import { gameToFilm } from './game.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, '../..');
 const args = process.argv.slice(2), flag = f => args.includes('--' + f), opt = (f, d) => { const i = args.indexOf('--' + f); return i >= 0 ? args[i + 1] : d; };
@@ -38,15 +41,19 @@ const WORTH = {hit: e => (e.dmg >= 50 ? 4 : e.dmg >= 15 ? 2 : 0.4), boom: 2.5, b
 const worth = e => { const w = WORTH[e.type]; return typeof w === 'function' ? w(e) : w || 0; };
 
 // ---------- footage ----------
+let GAME = null;                   // the game being filmed (game.mjs): main as it is now, fetched once a run
+const game = () => GAME || (GAME = gameToFilm({root, keep: path.join(OUT, 'game'), here: flag('here')}));
+const filmedFrom = dir => { try { return JSON.parse(fs.readFileSync(path.join(dir, 'game.json'), 'utf8')).id; } catch (e) { return null; } };
 function footage(R, name) {
   const F = R.footage || {}, seed = F.seed ?? 7, scene = F.scene ? JSON.stringify(F.scene) : null;
   const dir = path.join(OUT, 'footage', scene ? 'scene-' + name : 'seed-' + seed), sf = path.join(dir, 'scene.json');
   const stale = scene && (!fs.existsSync(sf) || fs.readFileSync(sf, 'utf8') !== scene);   // (a staged match is filmed again when its scene changes)
-  if (flag('refilm') || stale || !fs.existsSync(path.join(dir, 'track.json'))) {
-    console.log(`  filming ${scene ? 'the staged match' : `a match (seed ${seed})`}: a few minutes`);
+  const old = filmedFrom(dir) !== game().id;   // (and any footage of another game than the one on main now: never an old version of the game)
+  if (flag('refilm') || stale || old || !fs.existsSync(path.join(dir, 'track.json'))) {
+    console.log(`  filming ${scene ? 'the staged match' : `a match (seed ${seed})`}${old && fs.existsSync(path.join(dir, 'track.json')) ? ' again: the game has changed since' : ''}: a few minutes`);
     fs.mkdirSync(dir, {recursive: true}); if (scene) fs.writeFileSync(sf + '.new', scene);
     const r = spawnSync('node', [path.join(here, 'film.mjs'), '--out', dir, '--seed', String(seed), '--seconds', String(F.seconds || (scene ? 90 : 110)),
-      '--dsf', String(F.dsf || (scene ? 4 : 2.5)), ...(scene ? ['--scene', sf + '.new'] : [])], {stdio: 'inherit'});   // (staged: sharp enough for close-ups)
+      '--dsf', String(F.dsf || (scene ? 4 : 2.5)), ...(scene ? ['--scene', sf + '.new'] : []), ...(GAME.from === 'here' ? ['--here'] : ['--game', GAME.dir])], {stdio: 'inherit'});   // (staged: sharp enough for close-ups)
     if (r.status) throw new Error('filming failed');
     if (scene) fs.renameSync(sf + '.new', sf);
   }
@@ -207,11 +214,11 @@ function camera(T, [a, b, kind, cam]) {
   return s.map(([z, cx, cy]) => box(z, cx, cy));
 }
 
-// ---------- the song on Aux, from the game's own file ----------
+// ---------- the song on Aux, from the game's own file (the game filmed: main's) ----------
 function song(id) {
-  const file = path.join(root, 'js/songs', id + '.js'); if (!fs.existsSync(file)) return null;
+  const file = path.join(game().dir, 'js/songs', id + '.js'); if (!fs.existsSync(file)) return null;
   const w = {dispatchEvent: () => true}; new Function('window', fs.readFileSync(file, 'utf8'))(w);   // (the file tells the page it has loaded)
-  const S = w.LF_SONGS[id], mp3 = path.join(OUT, 'cache', `song-${id}.mp3`);
+  const S = w.LF_SONGS[id], mp3 = path.join(OUT, 'cache', `song-${id}-${game().id}.mp3`);   // (a song made again in the game is a new file here)
   if (!fs.existsSync(mp3)) { fs.mkdirSync(path.dirname(mp3), {recursive: true}); fs.writeFileSync(mp3, Buffer.from(S.src.slice(S.src.indexOf(',') + 1), 'base64')); }
   return {file: mp3, drop: S.t0 + (S.drop - 1) * 4 * 60 / S.bpm, name: S.name};
 }
@@ -283,7 +290,7 @@ async function make(file) {
   for (const [i, g] of (R.tags || []).entries()) { cards.push({id: 'tag' + i, kind: 'tag', text: g.text}); show.push(['tag' + i, g.at, g.at + (g.s || 1.6), 'pop', H * (g.y || 0.6)]); }
   if (endLen) { cards.push({id: 'end', kind: 'end', title: R.cta || 'Coming soon to iPhone', sub: R.handle || '@anythstudios'}); show.push(['end', body + 0.15, dur + 1, 'end', H / 2]); }
   fs.writeFileSync(path.join(work, 'cards-spec.json'), JSON.stringify({cards}));
-  execFileSync('node', [path.join(here, 'cards.mjs'), path.join(work, 'cards-spec.json'), path.join(work, 'cards')], {stdio: ['ignore', 'ignore', 'inherit']});
+  execFileSync('node', [path.join(here, 'cards.mjs'), path.join(work, 'cards-spec.json'), path.join(work, 'cards'), game().dir], {stdio: ['ignore', 'ignore', 'inherit']});   // (the game's own logo and type, as on main)
   const boxes = JSON.parse(fs.readFileSync(path.join(work, 'cards', 'cards.json'), 'utf8'));
   frames.forEach((fr, i) => {
     const tt = i / S;

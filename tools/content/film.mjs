@@ -8,13 +8,13 @@
 //   game.wav               the game's sound (sound effects, the match's music, the announcer), 48 kHz stereo
 //   track.json             frame by frame: the match's time, both health bars, where the action is (for the editor's camera),
 //                          the screen; and the game's log of what happened (hits, blocks, knockouts), each with its frame
-// Usage: node tools/content/film.mjs --out DIR [--seconds 75] [--fps 60] [--seed 7] [--name NAME] [--scene FILE] [--dsf 2.5] [--arena lab|club] [--code-sounds] [--no-gpu] [--quiet]
+//   game.json              which game it was filmed from ({id, from: 'main' | 'here', commit}: game.mjs)
+// Usage: node tools/content/film.mjs --out DIR [--seconds 75] [--fps 60] [--seed 7] [--name NAME] [--scene FILE] [--dsf 2.5] [--here | --game DIR] [--no-gpu] [--quiet]
+// The game filmed is the game as it is now on GitHub's main (game.mjs: a fresh copy in clips/game), never this folder's copy, which
+// may be behind it. --here films this folder's copy instead (a change not on main yet, the tests); --game DIR one already copied.
 // --dsf: pixels per CSS pixel (2.5: 1080x1920 frames; 4: 1728x3072, for close-ups). Over 2.5, the game's own limits on how sharp
 //   it draws (the 3D arena 2x, the board 2.5x, the robots 2x) are lifted for the film, in the page only: its files stay as they are.
-// --arena: lab (default) is the player's own 3D lab, made theirs as Edit Lab does, so a ranked match is fought in it; club is the
-//   painted night club a player who never saved a lab is sent to (the owner calls it the old arena, 2026-12-18).
-// The sound is the owner's recordings only: the few sounds the game still makes in code (beeps and chirps from before the owner's
-//   recordings, sfx() in index.html) are left out of the film, in the page only. --code-sounds keeps them.
+// The match is a ranked one against a bot you outrank, so it is fought in your own arena (the classic lab), with the game's own sound.
 // --scene FILE: a staged match instead (the bot off, one thing at a time): a list of steps, done in order, places as fractions of
 //   the board (x across, y from their end to yours):
 //   {"mark": name}                      a shot starts here (the editor cuts on marks; a name starting with _ is never shown)
@@ -29,6 +29,7 @@ import { pathToFileURL, fileURLToPath } from 'url';
 import path from 'path';
 import os from 'os';
 import fs from 'fs';
+import { gameToFilm, filesId } from './game.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, '../..');
 const require = createRequire(import.meta.url);
@@ -39,8 +40,10 @@ const OUT = opt('out'); if (!OUT) { console.log('Usage: node tools/content/film.
 const FPS = +opt('fps', 60), MAXS = +opt('seconds', 75), SEED = +opt('seed', 7), NAME = opt('name', 'LabRat'), QUIET = flag('quiet');
 const SCENE = opt('scene') ? JSON.parse(fs.readFileSync(opt('scene'), 'utf8')) : null;
 const VIEW = {width: 432, height: 768}, DSF = +opt('dsf', 2.5);   // 2.5: 1080x1920
-const ARENA = opt('arena', 'lab');
 const say = (...a) => { if (!QUIET) console.log(...a); };
+const GAME = opt('game') ? (d => ({dir: d, id: fs.existsSync(path.join(d, '.id')) ? fs.readFileSync(path.join(d, '.id'), 'utf8').trim() : filesId(d), from: 'main',
+  commit: fs.existsSync(path.join(d, '.commit')) ? fs.readFileSync(path.join(d, '.commit'), 'utf8').trim() : null}))(path.resolve(opt('game')))
+  : gameToFilm({root, keep: path.join(root, 'clips/game'), here: flag('here'), say});
 
 // ---------- the browser: headless, on the graphics chip unless --no-gpu ----------
 let exe = SHELL;
@@ -55,17 +58,16 @@ const context = await browser.newContext({viewport: VIEW, deviceScaleFactor: DSF
 await context.route(u => !/^(file:|data:|blob:)/.test(u.href) && !/fonts\.(googleapis|gstatic)\.com/.test(u.hostname), r => r.abort());
 const SHARP = {};                  // the game's files as the film's page gets them: [what, instead] in each
 const patch = (k, a, b) => (SHARP[k] = SHARP[k] || []).push([a, b]);
-if (!flag('code-sounds')) patch('index.html', "function sfx(n, v = 0) {\n", "function sfx(n, v = 0) {\n  if (n !== 'tick') return;   // (filmed: the owner's recordings only)\n");
 if (DSF > 2.5) {                   // sharper than a phone: the caps on the drawing's pixels raised to the film's
   patch('index.html', 'dpr = Math.min(window.devicePixelRatio || 1, 2.5);', `dpr = Math.min(window.devicePixelRatio || 1, ${DSF});`);
   patch('js/arena3d.js', 'e.dpr=Math.min(2,Math.max(1,j.dpr||window.devicePixelRatio||1))', `e.dpr=Math.min(${DSF},Math.max(1,j.dpr||window.devicePixelRatio||1))`);
   patch('js/avatar.js', 'dpr = Math.min(devicePixelRatio || 1, 2);', `dpr = Math.min(devicePixelRatio || 1, ${DSF});`);
 }
 if (Object.keys(SHARP).length) {
-  const which = u => u.protocol === 'file:' && Object.keys(SHARP).find(k => decodeURIComponent(u.pathname).endsWith(path.join(root, k)));
+  const which = u => u.protocol === 'file:' && Object.keys(SHARP).find(k => decodeURIComponent(u.pathname).endsWith(path.join(GAME.dir, k)));
   await context.route(u => !!which(u), async r => {
     const k = which(new URL(r.request().url()));
-    let body = fs.readFileSync(path.join(root, k), 'utf8');
+    let body = fs.readFileSync(path.join(GAME.dir, k), 'utf8');
     for (const [a, b] of SHARP[k]) { if (!body.includes(a)) console.log(`(film: ${k} no longer has "${a.slice(0, 40).replace(/\n/g, ' ')}…": left as the game has it)`); body = body.replace(a, b); }
     await r.fulfill({body, contentType: k.endsWith('.html') ? 'text/html' : 'text/javascript'});
   });
@@ -78,16 +80,15 @@ const all = v => Object.fromEntries(KS.map(k => [k, v]));
 const OB = {v: 7, step: 'done', got: true, won: 40, opened: 12, chest: 0, old: false, mats: {Na: 20, Cl: 20, Si: 6, O: 12, H: 20, F: 4, C: 10, Ag: 4, Li: 3}, copies: all(0), lvl: all(6), own: all(6), bp: all(6)};
 await page.addInitScript(`window.__filmSeconds = ${MAXS + 40};`);
 await page.addInitScript({path: path.join(here, 'vclock.js')});
-await page.addInitScript(([ob, name, lab]) => {
+await page.addInitScript(([ob, name]) => {
   window.WebSocket = class { constructor() { this.readyState = 3; } send() {} close() {} addEventListener() {} removeEventListener() {} };   // offline: no servers
   if (!sessionStorage.getItem('seeded')) {
     sessionStorage.setItem('seeded', '1');
     localStorage.setItem('labfighters', JSON.stringify({rec: {w: 31, l: 9}, muted: true, name, ob, sv: 2,
       pro: {tutorial: true, tutorialPaid: true, labMax: 5, coins: 5000, rp: 1400, xp: 9000, claimed: {lab1: 1}}}));
-    if (lab) localStorage.setItem('lf.arena.modular', 'true');   // (a lab of your own: what saving in Edit Lab does)
   }
-}, [OB, NAME, ARENA === 'lab']);
-await page.goto(pathToFileURL(path.join(root, 'index.html')).href + '?film&a3&av');   // a3, av: the 3D arena and the robots, which the game leaves off for test browsers
+}, [OB, NAME]);
+await page.goto(pathToFileURL(path.join(GAME.dir, 'index.html')).href + '?film&a3&av');   // a3, av: the 3D arena and the robots, which the game leaves off for test browsers
 await page.waitForFunction(() => window.LF && window.LF.G && window.LFMatchmaking && window.LFProgress, null, {timeout: 60000});
 await page.waitForTimeout(1500);
 const cdp = await context.newCDPSession(page);
@@ -237,6 +238,7 @@ async function scene(f) {          // does the scene's next steps, up to one tha
 
 // ---------- filming ----------
 const FR = path.join(OUT, 'frames');
+fs.rmSync(path.join(OUT, 'game.json'), {force: true});   // (unmarked until it is whole)
 fs.rmSync(FR, {recursive: true, force: true}); fs.mkdirSync(FR, {recursive: true});
 const track = {fps: FPS, w: VIEW.width * DSF, h: VIEW.height * DSF, dsf: DSF, seed: SEED, opp: {name: opp.name, personality: opp.personality}, frames: [], events: [],
   // the song on Aux (the editor plays it), and where each robot stands on the screen (CSS pixels: times dsf for the frame's)
@@ -304,5 +306,6 @@ say(`Sound: ${(pcm.length / 4 / 48000).toFixed(1)} s, peak ${(20 * Math.log10(pe
 track.errors = errors;
 track.probe = await page.evaluate(() => window.__filmProbe ? window.__filmProbe() : undefined);   // (a scene's {"js"} can leave a report for the track)
 fs.writeFileSync(path.join(OUT, 'track.json'), JSON.stringify(track));
+fs.writeFileSync(path.join(OUT, 'game.json'), JSON.stringify({id: GAME.id, from: GAME.from, commit: GAME.commit}) + '\n');   // (last: footage is only ever marked once it is whole)
 if (errors.length) say('Page errors:\n  ' + errors.slice(0, 8).join('\n  '));
 await browser.close();

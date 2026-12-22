@@ -3,7 +3,7 @@
 // (POP), the light rig's starting values (RIG) and the battle camera (aimCamera: js/camera.js's camera as a three.js one).
 import { Vector2, Vector3, ShaderChunk } from 'three';
 
-// The light: the sun through a window off the left wall (the painted arena's sunny patches, js: ARENAPIC.lamp and .light). It
+// The light: the sun through a window off the left wall (made for the old painted arena's sunny patches; no room sends a map of them now). It
 // shines from one spot, LIT.lamp (x across, up, z down the board), so every shadow falls straight away from it, as the window's
 // bars do in the painting. And what passes through the sunny patches on the floor is lit warmer and brighter: each point of a
 // model is followed along the light's way down to the floor, and the map of the patches (LIT.mask, over the board, LIT.board

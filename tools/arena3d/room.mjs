@@ -990,7 +990,7 @@ export function makeRoom(o = {}) {
 
 // ---------------------------------------------------------------- the lighting mood on a light rig
 // rig: {hemi, sun, scene, renderer, LIT}; L: the resolved lighting (LFArenaKit.resolve(...).lighting), or null for the rig's own
-// starting values (RIG). Returns the values set, so a battle can keep its own copies (the club's light show dims them).
+// starting values (RIG). Returns the values set.
 export function applyLighting(rig, L, RIG) {
   const { hemi, sun, scene, renderer, LIT } = rig;
   if (!L) {
