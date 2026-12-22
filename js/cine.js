@@ -66,6 +66,14 @@ window.LFCine = (() => {
     back: k => 1 + 2.70158 * (k - 1) ** 3 + 1.70158 * (k - 1) ** 2, snap: k => k >= 1 ? 1 : 1 - Math.pow(2, -10 * k),
     glide: k => 0.5 - 0.5 * Math.cos(PI * k), whip: k => k < 0.5 ? 16 * k ** 5 : 1 - (-2 * k + 2) ** 5 / 2, cut: k => k >= 1 ? 1 : 0};
   const reduced = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // how round the phone's own screen corners are, in points (a page isn't told): the comic panel's frame follows them, so its white line
+  // runs alongside the screen's edge all the way round, corners too. By the iPhone's screen size; square (0) anywhere else
+  const CORNERS = {'375x812': 41, '414x896': 40, '390x844': 47.33, '428x926': 53.33, '393x852': 55, '430x932': 55, '402x874': 62, '420x912': 62, '440x956': 62};
+  const screenCorner = () => {
+    if (!/iPhone|iPod/.test(navigator.userAgent || '')) return 0;
+    const a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height);
+    return CORNERS[a + 'x' + b] || (b / a > 2 ? 47 : 0);   // (a newer phone not listed yet: a Face ID iPhone's tall screen is round; a Home button one isn't)
+  };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
   const rng = seed => { let s = (seed >>> 0) || 0x9e3779b9; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; };
@@ -650,16 +658,16 @@ window.LFCine = (() => {
     if (!A || !d || !U) return null;
     const B = build(d), who = o.who || {}, pal = palOf(who.card || 'concrete'), R = rng(hash(d.id + (who.name || '')));
     const name = who.name || 'Winner';
-    const el = U.el(`<div class="ov cine" id="cine" role="dialog" aria-modal="true" aria-label="${esc(name)} wins">
+    const el = U.el(`<div class="ov cine" id="cine" role="dialog" aria-modal="true" aria-label="${esc(name)} wins" style="--cn-r:${screenCorner()}px">
       <div class="cn-stage">
         <div class="cn-bg" aria-hidden="true">${Object.keys(d.layers).filter(k => !d.layers[k].room).map(k => `<canvas data-l="${k}"></canvas>`).join('')}</div>
         <div class="cn-dim" aria-hidden="true"></div>
         <canvas class="cn-3d" aria-hidden="true"></canvas>
         <div class="cn-wash" aria-hidden="true"></div>
-        <div class="cn-tone" aria-hidden="true"></div><div class="cn-frame" aria-hidden="true"></div>
+        <div class="cn-tone" aria-hidden="true"></div>
         <div class="cn-who" style="--c-base:${pal.base};--c-hi:${pal.hi};--c-deep:${pal.deep}"><b class="cn-nm"><span>${esc(name)}</span></b>${d.word ? `<span class="cn-word" aria-hidden="true">${window.LFPresent ? LFPresent.word(d.word, {dust: true}) : esc(d.word)}</span>` : ''}</div>
-        <div class="cn-flash" aria-hidden="true"></div>
       </div>
+      <div class="cn-frame" aria-hidden="true"></div><div class="cn-flash" aria-hidden="true"></div>
       <div class="cn-card on" aria-hidden="true"><i class="cn-splat"></i>${LOGO.chem ? `<span class="cn-logo"><img alt="" src="${LOGO.bad}"><img alt="" src="${LOGO.chem}"></span>` : '<b class="cn-logo sp">BAD CHEMISTRY</b>'}</div>
       ${o.preview ? '<button type="button" class="cn-skip" data-act="skip" aria-label="Skip">SKIP</button>' : ''}
     </div>`);
