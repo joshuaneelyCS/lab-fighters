@@ -87,8 +87,8 @@ check('no atom kit sells a card for less than the daily deals do: those are the 
 
 // ---------- 4. the whole climb: the rarities rise together, and the bots are about where the players are ----------
 const runs = Array.from({ length: 48 }, () => play(w)), avg = (lab, f) => { const a = runs.map(r => r.find(s => s.lab === lab)).filter(Boolean).map(f).filter(x => x != null); return sum(a) / a.length; };
-const far = []; for (const lab of [9, 10]) { const a = ['Standard', 'Variant', 'Prime'].map(r => avg(lab, s => s.lv[r])); if (Math.max(...a) - Math.min(...a) > 4) far.push([lab, a.map(x => +x.toFixed(1))]); }
-check('played through, the rarities stay within four levels of each other at Clearance 9 and 10 (at 5 to 8 new ones have just joined, at the level they start at)', !far.length, far);
+const far = []; for (const lab of [9, 10]) { const a = ['Standard', 'Variant', 'Prime'].map(r => avg(lab, s => s.lv[r])); if (Math.max(...a) - Math.min(...a) > (lab === 9 ? 5 : 4)) far.push([lab, a.map(x => +x.toFixed(1))]); }
+check('played through, the rarities stay within four levels of each other at Clearance 10, and within five at 9, just after two Primes and a Hyper joined (at 5 to 8 new ones have just joined, at the level they start at)', !far.length, far);
 // (three share its cards since 2026-12-19: over 300 runs they average 11.7, 14.7 and 18.3; with the crayon and the springtail to feed as well, since 2026-12-21, about 11.4, 13.7 and 17.5; the Duplicator joins them at 9, and the Mimic Octopus is a fifth since 2026-12-22, at 7: about 10.7, 12.3 and 14.8)
 const hy = [5, 8, 9, 10].map(lab => avg(lab, s => s.lv.Hyper));
 check('the Hyper goes up ten at a time: its first upgrade comes about as the others reach 20, and by Clearance 10 it is not far behind', hy[0] === 10 && hy[1] > 11 && hy[2] > 11.5 && hy[3] > 13.8, hy.map(x => +x.toFixed(1)));
@@ -113,11 +113,16 @@ r = await E(() => [...document.querySelectorAll('#cardsL .hcell:not(.soon)')].ma
 check('in the Lab every card\'s frame is its rarity\'s colour, the picture left alone', r.length === KS.length && r.every(c => c.rc === R.of(c.k).col && c.mask), r.slice(0, 3));
 // the rarer frames are more than a colour (the owner, 2026-12-21): Variant sapphire and Prime gold, a facet a side; Hyper cut crystal with stars; a shine runs over all three now and then
 const lk = await E(() => [...document.querySelectorAll('#cardsL .hcell:not(.soon) .hx')].map(h => { const k = h.closest('.hcell').dataset.k, b = getComputedStyle(h, '::before').backgroundImage, a = getComputedStyle(h, '::after'), g = h.querySelector('.hx-gl');
-  return { k, rar: LFBalance.of(k).rarity, cls: h.className, conic: /conic-gradient/.test(b), facets: /url\(/.test(b), stars: /url\(/.test(a.backgroundImage), shine: !!g && getComputedStyle(g).animationName === 'hxShine', blend: g ? getComputedStyle(g).mixBlendMode : '' }; }));
+  return { k, rar: LFBalance.of(k).rarity, cls: h.className, conic: /conic-gradient/.test(b), facets: /url\(/.test(b), stars: /url\(/.test(a.backgroundImage), shine: !!g && (h.classList.add('glint'), getComputedStyle(g).animationName === 'hxOnce') && (h.classList.remove('glint'), getComputedStyle(g).animationName === 'none'), blend: g ? getComputedStyle(g).mixBlendMode : '' }; }));
 const looks = { Standard: c => !c.conic && !c.facets && !c.shine, Variant: c => c.conic && c.shine, Prime: c => c.conic && c.stars && c.shine, Hyper: c => c.facets && c.stars && c.shine };
 check('...Variant sapphire, Prime gold, Hyper crystal with its stars, and a shine over all three; Standard as it was', ['Standard', 'Variant', 'Prime', 'Hyper'].every(n => lk.some(c => c.rar === n)) &&
   lk.every(c => c.cls.includes(`r-${c.rar.toLowerCase()}`) && looks[c.rar](c) && (!c.shine || c.blend === 'screen')), lk.filter(c => !(c.cls.includes(`r-${c.rar.toLowerCase()}`) && looks[c.rar](c))));
 check('...and says its level and its cards towards the next', r.every(c => c.tag.startsWith(`Lv ${R.fit(c.k, 2)}10/${R.need(c.k, R.fit(c.k, 2))}`)), r.map(c => c.tag));
+// all of the frames moving at once made every screen of the app wait on an iPhone (2026-12-22): one at a time, and only once the page rests
+const gl = await E(async () => { const c = () => document.querySelectorAll('.hx.glint').length, seen = new Set(); let most = 0; const touch = () => dispatchEvent(new PointerEvent('pointermove')); touch(); const now = c();
+  for (let i = 0; i < 140; i++) { most = Math.max(most, c()); for (const h of document.querySelectorAll('.hx.glint')) seen.add(h.closest('.hcell').dataset.k); await new Promise(r => setTimeout(r, 100)); }
+  const moving = document.getAnimations().filter(a => /^hx(Shine|Glow)$/.test(a.animationName) && a.effect.target.closest('#pages')).length; touch(); return { now, most, seen: [...seen], moving, after: c() }; });
+check('one frame shines at a time, now one card, now another, and a touch stops it', gl.now === 0 && gl.most === 1 && gl.seen.length > 1 && gl.moving === 0 && gl.after === 0, gl);
 for (const [k, up] of [['wall', 1], ['hand', 3], ['laser', 5], ['well', 10]]) {
   const want = { to: R.next(k, R.fit(k, 2)), coins: R.coins(k, R.fit(k, 2)), need: R.need(k, R.fit(k, 2)), rp: R.rp(k, R.fit(k, 2)) };
   const a = await E(([k, n]) => { LF.ob.cards[k] = n; LFProgress.save(); LF.openSheet(k); return { lv: LF.ob.lvl[k], coins: LFProgress.coins(), xp: LFProgress.pro.xp, rar: document.querySelector('#dpChips .dpc span').textContent, price: document.querySelector('#dpUp small').textContent.trim(), why: document.querySelector('#dpFoot').textContent }; }, [k, want.need]);

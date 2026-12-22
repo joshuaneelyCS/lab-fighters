@@ -1,6 +1,6 @@
 # The 3D arena's models: each card's own Meshy model, made small enough to draw live (js/arena-models.js, by tools/arena3d/embed.mjs).
 #
-#   Blender -b --factory-startup --python tools/blender/arena_models.py -- <source_assets dir> <out dir> [bomb star ridge crawler egg cannon battery mirror hand bear frog crayon springtail duplicator octopus]
+#   Blender -b --factory-startup --python tools/blender/arena_models.py -- <source_assets dir> <out dir> [bomb star ridge crawler egg cannon battery mirror hand bear frog crayon springtail duplicator elytra octopus]
 #
 # Runs in the background (no window). Writes <out dir>/<name>.glb for each model asked for (all of them when none is named).
 # Every model follows the same rules, so the arena can stand any of them on its floor the same way (glTF axes, as three.js reads them):
@@ -37,7 +37,7 @@ from mathutils import Vector, Matrix
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT = argv[0], argv[1]
-WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'egg', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'crayon', 'springtail', 'duplicator', 'octopus', 'dummy']
+WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'egg', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'crayon', 'springtail', 'duplicator', 'elytra', 'octopus', 'dummy']
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -788,6 +788,27 @@ def duplicator():
     bm.to_mesh(ob.data); bm.free(); smooth(ob); ob.data.update()
     json.dump(info, open(os.path.join(OUT, 'duplicator.json'), 'w'))
     export(os.path.join(OUT, 'duplicator.glb'), ob)
+
+
+def elytra():
+    """The Elytra Shield (the 'elytra' card): the owner's Meshy scarab (Gilded Cyber Scarab, 2026-12-22) in its own paint, made light. One unit is half
+    its width across the wings; the floor under the middle of its body is the origin, its single front leg toward glTF +Z (you). _part: 0 its body and legs,
+    1 and 2 its left and right wing (-X, +X), cut off at the hinge, which tools/arena3d/elytra.mjs moves. json: the hinges, and the hollow in its crown its core glows in."""
+    def place(co):
+        lo_, hi_ = co.min(0), co.max(0); crown = co[(co[:, 2] > 0.02) & (np.abs(co[:, 0]) < 0.24)]
+        cx, cy = float((crown[:, 0].min() + crown[:, 0].max()) / 2), float((crown[:, 1].min() + crown[:, 1].max()) / 2); k = 2 / float(hi_[0] - lo_[0])
+        mid = co[(np.hypot(co[:, 0] - cx, co[:, 1] - cy) < 0.05) & (co[:, 2] > -0.25)]
+        return Matrix.Scale(k, 4) @ Matrix.Translation(-Vector((cx, cy, float(lo_[2])))), {"k": k, "o": [cx, cy, float(lo_[2])], "crown": float(crown[:, 2].max()), "pit": float(mid[:, 2].min())}
+    ob, info = meshy(os.path.join(SRC, 'elytra', 'elytra.blend'), place, 9000, 768)
+    me = ob.data; k, o = info["k"], np.array(info["o"]); co = coords(ob).astype(np.float64) / k + o   # back as they are in the file
+    HX, HY, HZ = 0.42, -0.01, 0.015                      # the knuckle it turns on
+    X, Z = np.abs(co[:, 0]), co[:, 2]
+    wing = (Z > np.maximum(-0.027, -0.027 + (X - 0.42) * 0.3)) & (X > 0.34 - (Z + 0.027) * 0.4); part = np.where(wing, np.where(co[:, 0] < 0, 1, 2), 0)
+    at = me.attributes.new("_part", 'FLOAT', 'POINT'); at.data.foreach_set("value", part.astype(np.float32))
+    gl = lambda p: [round((p[0] - o[0]) * k, 4), round((p[2] - o[2]) * k, 4), round(-(p[1] - o[1]) * k, 4)]
+    print("parts", [int((part == q).sum()) for q in range(3)])
+    json.dump({"hinge": [gl((-HX, HY, HZ)), gl((HX, HY, HZ))], "crown": gl((o[0], o[1], info["crown"])), "pit": gl((o[0], o[1], info["pit"])), "tall": gl((0, 0, float(co[:, 2].max())))[1]}, open(os.path.join(OUT, 'elytra.json'), 'w'))
+    export(os.path.join(OUT, 'elytra.glb'), ob)
 
 
 def octopus():

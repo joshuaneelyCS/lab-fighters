@@ -47,7 +47,7 @@ const A = await open(false), { E } = A;
 // ---------- 1. everything it can copy: half of what it was, twice; both sides' ----------
 if (want(1)) {
   const r = await E(() => {
-    const out = {}, H = LF.H, Ks = LF.octoCards ? LF.octoCards() : ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator'];
+    const out = {}, H = LF.H, Ks = LF.octoCards ? LF.octoCards() : ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra'];
     use({ 'springtail.myc': false });
     for (const k of Ks) for (const own of ['p', 'b']) {
       const G = again(), y = own === 'p' ? H * 0.6 : H * 0.42, q = put(own, k, 200, y, 2);
@@ -60,6 +60,14 @@ if (want(1)) {
     }
     use({}); return out;
   });
+  const e = await E(() => { const o = {}, H = LF.H, C = LF.CARDS.elytra;
+    { const G = again(), m = put('b', 'mirror', 200, H * 0.44); put('b', 'elytra', 200, H * 0.44); LF.step(1); const s = G.elys[0], c = octo('p', 200, H * 0.62); s.x = m.x; s.y = m.y; o.near = Math.hypot(m.x - c.x, m.y - c.y) < c.r; o.under = LF.octoPick(c, m.x - c.x, (m.y - c.y) / Math.abs(m.y - c.y)); o.under = o.under && o.under.k; s.own = 'p'; const q = LF.octoPick(c, 0, -1); o.bare = q && q.q === m; s.own = 'b'; }
+    { const G = again(), c = octo('p', 200, H * 0.75); put('p', 'elytra', 200, H * 0.75); LF.step(1); const s = G.elys[0]; s.x = c.x; s.y = c.y; const d = put('b', 'spear', 200, H * 0.4); const hp0 = c.hp, sh0 = s.hp; LF.octoHurt(c, d); o.hit = { hp0, hp: c.hp, sh0, sh: s.hp }; }
+    { const G = again(), d = put('p', 'spear', 200, H * 0.62), s = (put('p', 'elytra', 200, H * 0.62), G.elys[0]); LF.step(0.8); s.on = d; const c = octo('p', 200, H * 0.8); let took = 0; for (let i = 0; i < 24; i++) { const p = LF.octoPick(c, Math.cos(i / 24 * 6.283), Math.sin(i / 24 * 6.283)); if (p && p.k === 'elytra') took++; } o.worn = took; s.on = null; for (let i = 0; i < 24; i++) { const p = LF.octoPick(c, Math.cos(i / 24 * 6.283), Math.sin(i / 24 * 6.283)); if (p && p.k === 'elytra') took++; } o.loose = took; }
+    return o; });
+  check('the other side\'s shield keeps its arm out; without one it could reach in', e.near && e.under !== 'mirror' && e.bare, e);
+  check('its own side\'s shield takes a hit for it', e.hit.hp === e.hit.hp0 && e.hit.sh < e.hit.sh0, e.hit);
+  check('a shield something wears stays on it; one that lies there can be copied', e.worn === 0 && e.loose > 0, e);
   const grows = { fungus: 1, tree: 1 };   // (these heal, or grow, as time goes by)
   const near = (a, b, e = 0.06) => a == null || b == null || Math.abs(a - b) <= Math.max(1, b * e);
   for (const [k, v] of Object.entries(r)) { const card = k.slice(0, -1), thrown = ['spear', 'ball', 'puffs', 'slime', 'crayon', 'springtail'].includes(card) && v.dmg0 != null, e = grows[card] ? 0.25 : 0.06;

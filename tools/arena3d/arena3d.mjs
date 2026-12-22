@@ -66,6 +66,7 @@ import { TREE, treeInfo, loadTree } from './tree.mjs';
 import { SLIME } from './slime.mjs';
 import { SPRINGTAIL } from './springtail.mjs';
 import { PANE } from './duplicator.mjs';
+import { ELYTRA, DOME } from './elytra.mjs';
 import { OCTO } from './octo.mjs';
 import { LIT, SUNLIT, WORLD_VERT, lit, litAll, aimCamera, RIG } from './look.mjs';
 import { makeRoom, applyLighting, EYE } from './room.mjs';
@@ -767,6 +768,8 @@ const MADE = {
   slime: SLIME,                       // the Sentient Slime: slime.mjs
   springtail: SPRINGTAIL,             // the Springtail: springtail.mjs
   duppane: PANE,                      // the Duplicator's hologram: duplicator.mjs
+  elytra: ELYTRA,                     // the Elytra Shield, and its bubble: elytra.mjs
+  elydome: DOME,
   octo: OCTO,                         // the Mimic Octopus: octo.mjs
   tongue: {
     make() {                        // a tube from its mouth to the tip, and the sticky blob on the end

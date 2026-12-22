@@ -242,7 +242,7 @@ What you win from other players is **Chemical X** (a win is 30, `LF_CONFIG.ratin
 | 5 Quantum | 1800 | Croaker, Gravity 8 Ball, Sentient Slime |
 | 6 Volatile | 2500 | Foxfire Fungus, Hazard Puffs |
 | 7 Critical Mass | 3200 | Tree Wall, Springtail, Mimic Octopus |
-| 8 Meltdown | 4000 | Flaming Crayon |
+| 8 Meltdown | 4000 | Flaming Crayon, Elytra Shield |
 | 9 Singularity | 5000 | Duplicator |
 | 10 Construct X | 6000 | a secret: there is no card for it yet |
 
@@ -346,6 +346,18 @@ An **S** brings a ball of slime up out of the floor (`CARDS.slime`, 2026-12-21).
 - **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
 - **Test:** `node tests/slime.test.mjs`
 
+## The Elytra Shield
+
+A **3** sets down a machine that holds up a bubble (`CARDS.elytra`, 2026-12-22). The owner: "anything that passes in, it just touches it or its radius, equips it, and it provides its shield", and "it protects a radius from getting hurt". The first thing of its own side's to move into the bubble (a star, bomb, slime, crayon, springtail, crawler, water bear, leaping croaker or rolling 8 Ball) puts it on, and from then on the bubble goes where that goes. Making it fly is the owner's plan for later; it doesn't yet.
+
+- **What it does:** whatever of its side's is inside the bubble isn't hurt; the shield loses the health instead (`guard`, `elyHurt`), until it has none and breaks. That goes for what wears it, walls, robots and the player's own end. Thrown things break on the bubble's skin (`elyMeet`, `elyTake`: a bomb bounces off, a crayon goes on through as it does through walls), and lasers and tongues stop on it. A Hazard Puff that lands on it lights nothing inside. A crawler can't eat what is inside: its acid eats at the shield (`gnaw`). It doesn't stop walkers or an 8 Ball's pull.
+- **When what wore it is gone** it drops there for the next one (`drop`); at the far end it goes. What was already inside when it came up isn't stopped on its way out (`ins`).
+- **A new thing that hurts something** must go through `guard(o, dmg, x, y, by)` first, which gives back what gets past the shield.
+- **In a duel** the host decides. The guest is sent the shields and who wears each (`ely`), and what happens to them (`Eu` set down, `Ee` put on, `Eh` hit, `Eg` gone).
+- **How it looks:** the owner's own Meshy model, `source_assets/elytra/elytra.blend` (not in git), made light and its wings cut off at their hinges by `tools/blender/arena_models.py elytra`, then `node tools/arena3d/embed.mjs source_assets/arena` and `node tools/arena3d/build.mjs`. `tools/arena3d/elytra.mjs` opens the wings and draws the glow in its crown and the bubble, whose skin lights up in fish scales where it is hit (the owner's picture, which is its card). The 2D picture: `node tools/elytra/sprite.mjs`.
+- **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
+- **Test:** `node tests/elytra.test.mjs`
+
 ## The Duplicator
 
 A **2** (or a Z) stands up a hologram on the floor (`CARDS.duplicator`, 2026-12-21). It stops nothing: whatever passes through it, from either side and whoever's it is, comes out as two (the owner). Stars, bombs, slimes, crayons, springtails, rolling 8 Balls, crawlers, water bears and Hazard Puffs low enough to go through; laser beams and tongues pass straight through and stay one. The two drift apart as they go on (`gap`, `splitT`), then carry on side by side, each as good as the one that went in (`copyK`).
@@ -365,6 +377,7 @@ A **heart** sets down an octopus (`CARDS.octo`, 2026-12-22) in the middle of its
 - **Its cooldown** (the owner's rule) stands still until it has copied something (`wait` on its slot), then it is half of that card's (`octoPay`, `cdK`). One that is broken or runs out of time without copying has its own.
 - **What it leaves alone:** another octopus, a cannon that is firing (and its battery), a hand that is busy, anything in a hand, and a tree if its side has one already. Before the gate opens it can't reach over the middle. Broken with its mouth full, it lets the thing go unhurt (`octoLetGo`).
 - **Its settings** are in `js/balance.js`. The rules are in `index.html`, from `mimic` to `botHeart`. In a duel the host decides; the guest's phone shows its own swipe at once (`netOcto`, snapshot `oc`, events `O…`).
+- **The Elytra Shield:** the other side's shield keeps the octopus's arm out of its bubble. A shield that lies on the floor can be copied, one that something wears can't, and a shield round an octopus takes hits for it.
 - **How it looks:** the owner's own Meshy model (Squiggles), `source_assets/octopus/octopus.blend` (not in git), made light by `tools/blender/arena_models.py octopus`, then `node tools/arena3d/embed.mjs` and `node tools/arena3d/build.mjs`. `tools/arena3d/octo.mjs` hangs it on bones: eight arms, head and mouth. The 2D picture: `tools/octo/sprite.mjs`. The card is the owner's picture.
 - **Sounds:** none yet; the hooks are in [SOUNDS_TO_MAKE.md](SOUNDS_TO_MAKE.md).
 - **Test:** `node tests/octo.test.mjs` (`ONLY=1` to `ONLY=6` for one part of it).
@@ -398,13 +411,13 @@ Every construct has a rarity (the owner, 2026-12-18), and it decides the level t
 |---|---|---|---|---|---|
 | Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery |
 | Variant | 3 | 3 levels | blue: polished sapphire | 6 | Rubber Hand, Croaker, Foxfire Fungus, Sentient Slime, Springtail |
-| Prime | 7 | 5 levels | yellow: bright gold | 25 | Laser Cannon, Flaming Crayon |
+| Prime | 7 | 5 levels | yellow: bright gold | 25 | Laser Cannon, Flaming Crayon, Elytra Shield |
 | Hyper | 10 | 10 levels | pink: cut crystal, lit from inside | 100 | Gravity 8 Ball, Tree Wall, Hazard Puffs, Duplicator, Mimic Octopus |
 | Secret | 10 | 10 levels | purple | 100 | Construct X, not out yet: its numbers are Hyper's until the owner decides |
 
 **The card in that frame is the card, wherever it shows** (the owner, 2026-12-18): in the Lab and its preview, out of a case, crafted, in the Shop and its deals, in gifts, at your clearances and cooling down in a match. Never draw a construct's card any other way: `hexCard` in `index.html`, `cardIcon` (small) or `U.cdi` (`js/ui/common.js`). A blueprint or a locked card has no rarity colour yet; a crafted one takes it on as it is made. `node tests/card-everywhere.test.mjs` checks it.
 
-**The rarer frames are more than a colour** (the owner, 2026-12-21: a Prime shouldn't feel like just a yellow card, nor a Hyper just pink). The colour still lies on the frame alone, never on the picture, and the frame's own bevel keeps its shape under it; each side of the hexagon is a facet lit from the top left. A Variant is polished sapphire, a Prime bright gold (never a dark one) with a glint in its top corner, and a Hyper a pink crystal cut in facets, with light coming through it: it glows and three stars glint on it. A shine runs over all three now and then, each card at its own moment; in a match, and with reduced motion, they keep still. It is the `.hx.rar.r-variant`, `r-prime` and `r-hyper` CSS in `index.html` (`rarKey` gives the class); the crystal and the stars are drawn by `tools/cards/crystal.py`. A Standard card's white frame is as it was.
+**The rarer frames are more than a colour** (the owner, 2026-12-21: a Prime shouldn't feel like just a yellow card, nor a Hyper just pink). The colour still lies on the frame alone, never on the picture, and the frame's own bevel keeps its shape under it; each side of the hexagon is a facet lit from the top left. A Variant is polished sapphire, a Prime bright gold (never a dark one) with a glint in its top corner, and a Hyper a pink crystal cut in facets, with light coming through it: it glows and three stars glint on it. A shine runs over all three now and then, each card at its own moment; in a match, and with reduced motion, they keep still. It is the `.hx.rar.r-variant`, `r-prime` and `r-hyper` CSS in `index.html` (`rarKey` gives the class); the crystal and the stars are drawn by `tools/cards/crystal.py`. A Standard card's white frame is as it was. On a page of cards one frame shines at a time, every four seconds, and only while the page rests (`glint`, index.html): all of them moving at once had the iPhone repaint every frame of every screen, and each button waited (2026-12-22, tests/rarity).
 
 **Every card ends at the frame's rounded corners.** The Salt Ninja Star, Silica Wall and Rubber Hand keep their original paintings (cards.json's `_keep`), but those were painted on a pointed hexagon whose tips showed past the frame; `tools/cards/round_kept.py` trims them to the frame's outline (from the untouched paintings in `source_assets/cards`, so running it again changes nothing), and `node tests/card-frame.test.mjs` checks that no card has a point. The cards that fly into the Lab (`js/ui/haul.js`) have the same rounded outline and frames.
 
