@@ -115,7 +115,7 @@ The Shop's, Social's, the Sandbox's, Edit Lab's and Customize's buttons are pict
 `js/core/strokes.js` reads what was drawn. It weighs all the constructs against each other at once (until 2026-12-20 each had its own rule and the first that fitted won, so a P that just missed the P's rule came out as a bomb), and answers with the likeliest, or with nothing when nobody could tell: then nothing is used up. It knows which constructs you have and which are cooling down, and lets that settle only a drawing that is in doubt. `gesture`, `readMark` and `spotOf` in `index.html` ask it, and decide where on the floor the construct goes.
 
 - **Two strokes:** an X, or a P as a stem and then its bowl, may be drawn with a pause between them (`C.xWait`, 2 s). An L and a ^ may be two strokes too.
-- **What it knows it was taught:** `js/core/strokes-net.js` is made by `node tools/strokes/train.mjs` (about 5 minutes; the game's was made with 72 rounds) from millions of made-up scribbles (`tools/strokes/hands.mjs`). Don't edit it by hand.
+- **What it knows it was taught:** `js/core/strokes-net.js` is made by `node tools/strokes/train.mjs` (about 5 minutes; the game's was made with 80 rounds) from millions of made-up scribbles (`tools/strokes/hands.mjs`). Don't edit it by hand.
 - **A new construct, or a new shape for one:** add the shape to `MAKE` in `tools/strokes/hands.mjs`, its card to `KINDS` in `js/core/strokes.js`, and the way people would really scribble it to `tests/scribbles.mjs` (and to `CARDS` there), then train again and raise both files' `?v=`. Pick a shape that is far from the others: the test shows what it gets mixed up with.
 - **Test:** `node tests/read-strokes.test.mjs` (`TABLE=1` prints what everything was read as). A crowd of 300 people it was never taught on draw every construct, from tidy to hardly looking. The `gravity-well`, `croaker`, `fungus`, `tree-wall` and `hazard-puffs` tests draw others (`tests/strokes.mjs`).
 
@@ -242,7 +242,7 @@ What you win from other players is **Chemical X** (a win is 30, `LF_CONFIG.ratin
 | 5 Quantum | 1800 | Croaker, Gravity 8 Ball, Sentient Slime |
 | 6 Volatile | 2500 | Foxfire Fungus, Hazard Puffs |
 | 7 Critical Mass | 3200 | Tree Wall |
-| 8 Meltdown | 4000 | none yet |
+| 8 Meltdown | 4000 | Flaming Crayon |
 | 9 Singularity | 5000 | none yet |
 | 10 Construct X | 6000 | a secret: there is no card for it yet |
 
@@ -346,6 +346,17 @@ An **S** brings a ball of slime up out of the floor (`CARDS.slime`, 2026-12-21).
 - **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
 - **Test:** `node tests/slime.test.mjs`
 
+## The Flaming Crayon
+
+A **curly scribble** (two loops or more in a row, like joined-up e's) brings a crayon (`CARDS.crayon`, 2026-12-21). Hold it, slide, let go, and it scribbles its way to where you aimed, quick strokes from side to side, drawing a line of fire. The first thing it hits takes all of its damage, the next six tenths, the third six tenths of that, and then it is gone (`hits`, `fall`). If it hits nothing, the other player takes all of it.
+
+- **The rules** are the star's (`G.shots`, `el: 'crayon'`, `d.hits` how many it has hit): `goesOn` and `waxOn` in `index.html`. It goes on through walls (`pierce`) and sets alight what it hits (`light`).
+- **The scribble** is `wigAt` (`wide`: how far to each side, `wave`: how far there and back takes). In a duel only its aim and how far along it is are sent; each phone scribbles it there itself.
+- **The line of fire** (`trail`, `trailT`, `trailR`, `burn`) is `G.blazes` with `line: 1`. It burns only the other player's things, unless `both` is on. Each phone draws its own.
+- **How it looks:** the owner's own Meshy model, `source_assets/crayon/crayon.blend` (not in git), made light by `tools/blender/arena_models.py crayon`, then `node tools/arena3d/embed.mjs` and `node tools/arena3d/build.mjs`. The 2D picture: `tools/crayon/sprite.py`, then `tools/crayon/pack.py`, which also gives the owner's painting the room its card needs (`tools/cards/make.py`).
+- **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
+- **Test:** `node tests/crayon.test.mjs`
+
 ## Card levels and rarities
 
 Every construct has a rarity (the owner, 2026-12-18), and it decides the level the card starts at, how many levels an upgrade gives, and the colour of its frame:
@@ -354,7 +365,7 @@ Every construct has a rarity (the owner, 2026-12-18), and it decides the level t
 |---|---|---|---|---|---|
 | Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery |
 | Variant | 3 | 3 levels | blue: polished sapphire | 6 | Rubber Hand, Croaker, Foxfire Fungus, Sentient Slime |
-| Prime | 7 | 5 levels | yellow: bright gold | 25 | Laser Cannon |
+| Prime | 7 | 5 levels | yellow: bright gold | 25 | Laser Cannon, Flaming Crayon |
 | Hyper | 10 | 10 levels | pink: cut crystal, lit from inside | 100 | Gravity 8 Ball, Tree Wall, Hazard Puffs |
 | Secret | 10 | 10 levels | purple | 100 | Construct X, not out yet: its numbers are Hyper's until the owner decides |
 

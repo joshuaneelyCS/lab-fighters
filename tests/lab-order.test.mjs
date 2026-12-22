@@ -15,7 +15,7 @@ const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--allow-file-access-from-files'] });
 
-const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime'], all = v => Object.fromEntries(KS.map(k => [k, v]));
+const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon'], all = v => Object.fromEntries(KS.map(k => [k, v]));
 const own = { ...all(0), spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1 };
 const OB = { v: 9, step: 'done', got: true, won: 2, opened: 2, chest: 0, old: false, clr: 1, mats: {}, lvl: all(1), cards: all(0), own, bp: own, les: { hand: 1, laser: 1 } };
 async function open(viewport = { width: 390, height: 844 }, ob = OB) {
@@ -46,7 +46,7 @@ async function open(viewport = { width: 390, height: 844 }, ob = OB) {
 }
 
 const t = await open(), was = await t.order();
-check('the Lab starts in the order you come by them, the last row made up with MORE SOON', was.slice(0, KS.length).every(Boolean) && was.length === 15 && was.slice(KS.length).every(k => k === null) && await t.tidy() && (await t.saved()).length === 0, was);
+check('the Lab starts in the order you come by them, the last row made up with MORE SOON', was.slice(0, KS.length).every(Boolean) && was.length === 18 && was.slice(KS.length).every(k => k === null) && await t.tidy() && (await t.saved()).length === 0, was);
 
 // ---------- 1. holding and swapping ----------
 await t.down(await t.mid(0)); await sleep(200);
@@ -113,7 +113,7 @@ check('no page errors (small phone)', !s.errors.length, s.errors); await s.conte
 
 // ---------- 4. what a save may hold ----------
 for (const [name, comb, ok] of [
-  ['a construct that is new since you arranged them takes the first empty space', ['wall', null, 'spear', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'tree', 'puffs', 'slime', 'crawler'], o => o[0] === 'wall' && o[1] === 'fungus' && o[2] === 'spear' && o.length === 15 && !o.includes(null)],
+  ['a construct that is new since you arranged them takes the first empty space', ['wall', null, 'spear', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'tree', 'puffs', 'slime', 'crayon', 'crawler'], o => o[0] === 'wall' && o[1] === 'fungus' && o[2] === 'spear' && o.length === 18 && o.filter(Boolean).length === 16 && o.slice(16).every(k => k === null)],
   ['a damaged order is put right: every construct once, nothing else', ['wall', 'wall', 'zzz', 7, { a: 1 }, 'constructor', 'spear'], o => o[0] === 'wall' && o.filter(Boolean).length === KS.length && new Set(o.filter(Boolean)).size === KS.length && o[6] === 'spear'],
   ['...one that isn\'t a list is the usual order', 'spear', o => JSON.stringify(o) === JSON.stringify(was)]]) {
   const q = await open(undefined, { ...OB, comb }), o = await q.order(); check(name, ok(o) && await q.tidy() && !q.errors.length, { o, e: q.errors }); await q.context.close();

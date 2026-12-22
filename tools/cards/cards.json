@@ -13,5 +13,6 @@
   "fungus": {"const": "FUNGUSPIC", "art": "fungus_card.webp", "hex": [627, 640, 440]},
   "tree": {"const": "TREEPIC", "art": "tree_card.webp", "hex": [612, 602, 520]},
   "puffs": {"const": "PUFFPIC", "art": "puffs_card.webp", "hex": [656, 621, 537]},
-  "slime": {"const": "SLIMEPIC", "art": "slime_card.webp", "hex": [640, 722, 612]}
+  "slime": {"const": "SLIMEPIC", "art": "slime_card.webp", "hex": [640, 722, 612]},
+  "crayon": {"const": "CRAYONPIC", "art": "crayon_card.webp", "hex": [800, 700, 585]}
 }

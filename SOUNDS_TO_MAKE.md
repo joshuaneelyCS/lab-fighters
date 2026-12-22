@@ -84,6 +84,14 @@ When a chat adds one of these, it ticks it off here.
 | Lithium Battery Heat | on fire, it heats up for 3 s: a crackle and a whine that climb | silent |
 | Lithium Battery Blow | ...and it explodes: a sharp metal bang and a crackle of lightning | your Bouncy Bomb Explode, a little higher |
 
+### Flaming Crayon (none of yours yet, new 2026-12-21)
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Crayon Summon | the curly scribble brings it: wax scratching on concrete, then its tip catches fire, about 0.8 s | silent |
+| Crayon Throw | it is let go: a whoosh of flame and quick scribbling strokes, about 2 s | silent |
+| Crayon Burn Out | its last hit: it snaps, a puff of fire and a hiss of wax | silent |
+
 ### Sentient Slime (none of yours yet, new 2026-12-21)
 
 | Export as | Plays when | Now |

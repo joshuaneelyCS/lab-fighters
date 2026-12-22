@@ -525,6 +525,13 @@ const crawlerPose = makeCrawler({ time: TIME, setBone, rig: () => rigs.crawler, 
 // The Bouncy Bomb: pose {track: true, it rolls as far as it moves (the way it moves, without slipping), or dir: the way it is rolled
 // (radians, board: 0 is +x, 90° is +y) and roll: how far (radians); sq: 0-1 squashed against what it bounced off, n: [nx, ny] that thing's normal;
 // burst: bursting as it goes off, how far its pieces have gone out (in its radius), bits: their size (bombCut)}
+function crayonPose(inst, p, t) {    // pose {dir: the way its tip points (radians, board), el: how far its body stands up off the floor behind it, roll: turned about itself, left: how much of it is left (0-1), kick: 0-1 just hit something}
+  const r = inst.root, d = p.dir || 0, e = (p.el == null ? 0.6 : p.el) + 0.35 * (p.kick || 0);
+  _v.set(-Math.cos(d) * Math.cos(e), Math.sin(e), -Math.sin(d) * Math.cos(e));
+  r.quaternion.setFromUnitVectors(_up1, _v).multiply(_q.setFromAxisAngle(_up1, p.roll || 0));
+  const k = 1 + 0.18 * (p.kick || 0); r.scale.set(k, p.left == null ? 1 : p.left, k);
+}
+const _up1 = new Vector3(0, 1, 0);
 function bombPose(inst, p, t) {
   const r = inst.root;
   if (p.track) {
@@ -634,7 +641,7 @@ function bagPose(inst, p) {
   const m = inst.morph; if (m) m.morphTargetInfluences[m.morphTargetDictionary.open] = p.open || 0;
 }
 
-const POSE = { crawler: crawlerPose, bomb: bombPose, hand: handPose, cannon: cannonPose, egg: eggPose, frog: frogPose, puffs: bagPose };
+const POSE = { crawler: crawlerPose, bomb: bombPose, hand: handPose, cannon: cannonPose, egg: eggPose, frog: frogPose, puffs: bagPose, crayon: crayonPose };
 
 // ---------------------------------------------------------------- things made here: the rubber hand's arm, socket and floor cap
 const HANDTEX = {};
@@ -1573,6 +1580,15 @@ function foil(m) {                    // a snack bag: thin printed foil, a soft 
   p.customProgramCacheKey = () => 'foil';
   return p;
 }
+function waxen(m) {                   // the crayon: its paper and wax a little alight from the fire at its tip, which glows
+  const p = physical(m, { roughness: 0.42, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.35, envMapIntensity: 1.0 });
+  p.onBeforeCompile = sh => {
+    sh.vertexShader = 'varying float vWax;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWax = position.y;');
+    sh.fragmentShader = 'varying float vWax;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.22 + vec3(1.0, 0.36, 0.05) * 0.85 * (1.0 - smoothstep(0.0, 1.5, vWax));');
+  };
+  p.customProgramCacheKey = () => 'waxen';
+  return p;
+}
 function puffed(m) {                  // a puff: dry puffed corn, dusted red hot, so a little of its colour glows on its own
   const p = physical(m, { roughness: 0.62, metalness: 0, clearcoat: 0.15, clearcoatRoughness: 0.5, envMapIntensity: 0.9 });
   p.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.28;'); };
@@ -1591,6 +1607,7 @@ const LOOK = {
   puffs: foil,
   pufftop: foil,
   puff: puffed,
+  crayon: waxen,
 };   // the colour each model's glowing parts glow
 
 // ---------------------------------------------------------------- the camera: js/camera.js's own

@@ -14,7 +14,7 @@
 // numbers like those. Its weights are js/core/strokes-net.js: a new construct, or a changed shape, means a shape in hands.mjs and training again (README, "Drawing").
 (root => {
   const N = 96, GR = 6, OR = 4, TAU = Math.PI * 2;
-  const KINDS = ['spear', 'wall', 'ball', 'crawler', 'bear', 'laser', 'mirror', 'battery', 'frog', 'tree', 'hand', 'fungus', 'well', 'puffs', 'slime', 'junk', 'line'];
+  const KINDS = ['spear', 'wall', 'ball', 'crawler', 'bear', 'laser', 'mirror', 'battery', 'frog', 'tree', 'hand', 'fungus', 'well', 'puffs', 'slime', 'crayon', 'junk', 'line'];
   const hyp = Math.hypot, wrap = d => { while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; };
 
   function even(p, n) {              // n points evenly spaced along a stroke
@@ -109,7 +109,7 @@
     net.forEach((l, n) => { const z = new Float32Array(l.o); for (let o = 0; o < l.o; o++) { let s = l.b[o]; const at = o * l.i; for (let i = 0; i < l.i; i++) s += l.W[at + i] * a[i]; z[o] = n < net.length - 1 && s < 0 ? 0 : s; } a = z; });
     const m = Math.max(...a), e = Array.from(a, v => Math.exp(v - m)), t = e.reduce((x, y) => x + y, 0); return Object.fromEntries(KINDS.map((k, i) => [k, e[i] / t]));
   }
-  const SURE = 0.45, PLAIN = 0.8, COOL = 0.35;   // how sure it must be of a construct to make it; how plainly one the player can't draw must be drawn to be answered; how much less likely one that is cooling is
+  const SURE = 0.45, PLAIN = 0.8, COOL = 0.25;   // how sure it must be of a construct to make it; how plainly one the player can't draw must be drawn to be answered; how much less likely one that is cooling is
   function read(strokes, how = {}) {
     const q = odds(strokes), best = o => KINDS.reduce((m, k) => o[k] > o[m] ? k : m, 'junk'), top = best(q);
     if (top === 'junk' || top === 'line') { if (q[top] >= 0.5) return {card: null, p: q[top], odds: q, as: top}; }
