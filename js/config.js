@@ -286,6 +286,9 @@ window.LF_CONFIG = (() => {
     recent: 12,               // names not to meet again for this many matches
     versus: 4.4,              // seconds on the versus screen (js/present.js: the entrances, the panels slamming together, the
                               // details, a hold, the cut into the arena); a tap goes straight in
+    // a ranked bot that outranks you brings its own arena: one of these themes from the arena kit (js/arena-kit.js THEMES), the
+    // same one for the same bot (picked by its name; index.html botArena). It is built while the versus screen is up
+    botArenas: ['night-shift', 'toxic', 'lab'],
     // a bot's level, by its own clearance (never by yours: the owner, 2026-12-17): [as the clearance opens, as the next one does]. It
     // climbs from one to the other with the bot's Chemical X, give or take botLevelVary (picked at random), and never leaves the
     // two. In the last clearance it gets to the second number at botTop of Chemical X. They are between what players who win 55% and 62% of the

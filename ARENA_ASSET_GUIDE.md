@@ -123,7 +123,7 @@ For scale: the playfield is 400 wide, the bench top is 34 up, a robot stands abo
 
 ### The night club (to be rebuilt from parts)
 
-The club is still one painted picture (`CLUBPIC` in `index.html`). These are the parts that replace it. The club's camera looks further back than the lab's: about **220 units past the far end** and 20 to 45 past each side, so its whole stage is on screen, up to about 120 tall.
+The painted night club is gone (2026-12-21: every arena is built from parts now; the Disco theme, `night-shift`, is the nearest thing). A night club can come back built from these parts. The battle camera is the same in every arena: it shows about 145 units past the far end on a phone, so a stage there must stay low or be seen only in part.
 
 | Part | Width × height × depth (cm) | Notes |
 |---|---|---|
@@ -282,7 +282,7 @@ Anything that would get in the way of the game is refused: a prop on the playfie
 - The config travels beside the battle, never in it: the player at home sends it once, while the first round gets ready.
 - It is sent short (`LFArenaKit.wire`): only what differs from its theme, at most 2,800 characters. An arena bigger than that loses its last decals first, then banners, then props.
 - The other phone checks it again on arrival. Anything wrong in it, or any asset its copy of the game doesn't have, is left out.
-- If that player hasn't saved a lab of their own, the fight is in the painted club. The visitor's own home arena is never changed.
+- If that player hasn't saved a lab of their own, it is their Classic Lab. A ranked bot that outranks you brings its own arena, one of the themes (`LF_CONFIG.matchmaking.botArenas`). The visitor's own home arena is never changed.
 
 ## 14. Importing
 
