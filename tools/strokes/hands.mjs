@@ -92,12 +92,17 @@ export const MAKE = {
     const end = k < 0.5 ? [foot] : k < 0.78 ? (l => [...ring(bx + 0.02, y1 - l, l * 1.2, l, 120, 420, 24), foot])(r.u(0.05, 0.13)) : curve([[bx, y1], [bx + 0.3, y1 - r.u(0.02, 0.12)], [0.65, y1 + r.u(0, 0.08)], foot], 24);
     return {p: [...arc, ...down, ...end], w: r.u(0.45, 1.05), h: 1, rev: 0.12, soft: 0.45};
   },
+  elytra(r) {                      // a 3: two bowls one over the other, meeting in a point, a curve or a little loop in the middle, or with a flat top (the Elytra Shield, 2026-12-22). A curly E is one too
+    const y = r.u(0.42, 0.55), rx = r.u(0.4, 0.55), a0 = -180 + r.g() * 28, b1 = 158 + r.g() * 26, k = r(), wide = r.u(0.9, 1.2), top = ring(0.45, y / 2, rx, y / 2, a0, r.u(62, 100), 26), low = ring(0.45, (1 + y) / 2, rx * wide, (1 - y) / 2, r.u(-104, -66), b1, 28), m = [r.u(0.1, 0.5), y];
+    if (k < 0.12) return {p: [[0, 0], [r.u(0.8, 1), r.g() * 0.05], [m[0], y], ...low], w: r.u(0.45, 0.9), h: 1, mir: 0.15, rev: 0.12, soft: 0.5};
+    const mid = k < 0.68 ? [m] : k < 0.86 ? [] : ring(m[0] + 0.02, y, 0.1, r.u(0.03, 0.07), 60, -300, 16);
+    return {p: [...top, ...mid, ...low], w: r.u(0.42, 0.95), h: 1, mir: 0.18, rev: 0.15, soft: 0.45};
+  },
   line(r) { const b = r.g() * 0.06, a = r.yes(0.5) ? 90 + r.g() * 10 : r.u(24, 156); return {p: curve([[0, 0.5], [0.5, 0.5 + b], [1, 0.5 + r.g() * 0.02]]), w: 1, h: 1, rev: 0.5, tilt: Math.abs(a) < 24 || Math.abs(a) > 156 ? 60 : a}; },
   junk(r) {
-    const s = 0.36 + 0.64 * r();   // (below 0.2 was the S, the slime's now, and up to 0.36 the Z, the duplicator's)
+    const s = 0.36 + 0.64 * r();   // (below 0.2 was the S, the slime's now, up to 0.36 the Z, the duplicator's, and 0.52 to 0.6 the 3, the Elytra Shield's)
     if (s < 0.46) return {p: [[0, 1], [r.g() * 0.05, 0], [1, 1], [1 + r.g() * 0.05, 0]], w: r.u(0.5, 1.2), h: 1, mir: 0.4, rev: 0.3, soft: 0.5};   // an N
     if (s < 0.52) return {p: [[0, 0], [0, 1], ...ring(0.4, 0.72, 0.45, 0.28, -120, 150, 30)], w: r.u(0.5, 0.9), h: 1, mir: 0.4, rev: 0.2};   // a b or a d
-    if (s < 0.6) return {p: [...ring(0.45, 0.25, 0.5, 0.25, -160, 80, 25), ...ring(0.45, 0.75, 0.52, 0.25, -80, 160, 25)], w: r.u(0.45, 0.9), h: 1, mir: 0.2, rev: 0.2};   // a 3
     if (s < 0.8) { let x = 0, y = 0, a = r.u(0, 6.28), v = r.g() * 0.05; const p = [], n = Math.floor(r.u(60, 220)), k = r.u(0.03, 0.12); for (let i = 0; i < n; i++) { v = v * 0.95 + r.g() * k; a += v; x += Math.cos(a) * 0.02; y += Math.sin(a) * 0.02; p.push([x, y]); } return {p, w: 1, h: 1, raw: true}; }   // a scribble
     if (s < 0.89) {                // a line across a line, but no X: a plus, a T, a steep swipe tried again level. (Only where a foot meets an upright's end is it an L)
       const a = r.yes(0.5) ? 90 + r.g() * 9 : r.u(28, 152), l = r.u(0.5, 1), m = r.u(0.4, 1.3), x = r.u(-0.6, 0.6), y = r.u(-0.6, 0.6), t = r.g() * 10 * D, up = Math.abs(a - 90) < 26, foot = Math.min(Math.hypot(x - m / 2, y - l / 2), Math.hypot(x + m / 2, y - l / 2)) < 0.3;
@@ -105,7 +110,7 @@ export const MAKE = {
       return {ps: [one(l, a * D, 0, 0), one(m, t, up && foot ? -x : x, up && foot ? -Math.abs(y) * 0.6 : y)], w: 1, h: 1, raw: true, rev: 0.3};
     }
     // two strokes that have nothing to do with each other: half of something, then something else somewhere near
-    const other = MAKE[r.pick(['spear', 'wall', 'ball', 'bear', 'mirror', 'laser', 'frog', 'tree', 'hand', 'well', 'puffs', 'fungus', 'slime', 'crayon', 'springtail', 'duplicator'])], a = r.yes(0.75) ? MAKE.line(r) : other(r), q = other(r); const one = (o, k) => { const p = bend(r, o.p || o.ps[0], o, r.u(0, 1)); return p.map(([x, y]) => [x * k, y * k]); };
+    const other = MAKE[r.pick(['spear', 'wall', 'ball', 'bear', 'mirror', 'laser', 'frog', 'tree', 'hand', 'well', 'puffs', 'fungus', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra'])], a = r.yes(0.75) ? MAKE.line(r) : other(r), q = other(r); const one = (o, k) => { const p = bend(r, o.p || o.ps[0], o, r.u(0, 1)); return p.map(([x, y]) => [x * k, y * k]); };
     const p1 = one(a, r.u(0.4, 1.3)), p2 = one(q, r.u(0.5, 1.2)), g = r.u(0, 6.28), far = r.u(0.6, 1.7); return {ps: [p1, p2.map(([x, y]) => [x + Math.cos(g) * far, y + Math.sin(g) * far])], w: 1, h: 1, raw: true};
   }
 };

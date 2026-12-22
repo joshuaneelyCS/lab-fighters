@@ -91,6 +91,9 @@ export const SHAPES = {
     const p = Array.from({length: 50}, (_, i) => { const a = (-180 + 215 * i / 49) * Math.PI / 180; return [.5 + .46 * Math.cos(a), .28 + .28 * Math.sin(a)]; }), e = p[49]; for (let i = 1; i <= 50; i++) p.push([e[0] * (1 - i / 50) + .02, e[1] + (1 - e[1]) * i / 50]); for (let i = 1; i <= 40; i++) p.push([.02 + i / 40, 1]);
     const h = r.u(80, 220); return hand(r, p, h * r.u(.5, .85), h, r.g() * .1);
   },
+  three(r) {   // a 3: two bowls, one over the other, a point between them
+    const P = [], y = r.u(0.43, 0.54), bow = (cy, ry, a, b) => { for (let i = 0; i <= 60; i++) { const t = (a + (b - a) * i / 60) * Math.PI / 180; P.push([0.45 + 0.5 * Math.cos(t), cy + ry * Math.sin(t)]); } }; bow(y / 2, y / 2, r.u(-185, -140), r.u(70, 95)); P.push([r.u(0.15, 0.4), y]); bow((1 + y) / 2, (1 - y) / 2, r.u(-95, -70), r.u(140, 180)); const h = r.u(70, 220); return hand(r, P, h * r.u(.5, .9), h, r.g() * .1);
+  },
   zed(r) { const line = (a, b, n) => Array.from({length: n}, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); let p = [...line([0, 0], [1, 0], 50), ...line([1, 0], [0, 1], 70), ...line([0, 1], [1, 1], 50), [1, 1]]; const h = r.u(70, 220); return hand(r, p, h * r.u(.6, 1), h, r.g() * .1); }
 };
 // ...and the two that people draw in two strokes: [first, second]
@@ -107,5 +110,5 @@ export const PAIRS = {
   }
 };
 export const pairs = (k, n, seed = 78) => { const r = rng(seed); return Array.from({ length: n }, () => PAIRS[k](r)); };
-export const WANT = {spiral: 'fungus', twice: 'ball', trees: 'tree', pee: 'puffs', eight: 'well', cee: 'frog', you: 'hand', oh: 'ball', hat: 'spear', em: 'mirror', dub: 'bear', bolt: 'battery', ell: 'laser', swipe: 'wall', ex: 'crawler', ess: 'slime', curls: 'crayon', ribbon: 'springtail', two: 'duplicator', zed: 'duplicator'};
+export const WANT = {spiral: 'fungus', twice: 'ball', trees: 'tree', pee: 'puffs', eight: 'well', cee: 'frog', you: 'hand', oh: 'ball', hat: 'spear', em: 'mirror', dub: 'bear', bolt: 'battery', ell: 'laser', swipe: 'wall', ex: 'crawler', ess: 'slime', curls: 'crayon', ribbon: 'springtail', two: 'duplicator', zed: 'duplicator', three: 'elytra'};
 export const many = (k, n, seed = 77) => { const r = rng(seed); return Array.from({ length: n }, () => SHAPES[k](r)); };

@@ -16,5 +16,6 @@
   "slime": {"const": "SLIMEPIC", "art": "slime_card.webp", "hex": [640, 722, 612]},
   "crayon": {"const": "CRAYONPIC", "art": "crayon_card.webp", "hex": [800, 700, 585]},
   "springtail": {"const": "SPRINGTAILPIC", "art": "springtail_card.webp", "hex": [600, 627, 540]},
-  "duplicator": {"const": "DUPPIC", "art": "duplicator_card.webp", "hex": [652, 640, 600]}
+  "duplicator": {"const": "DUPPIC", "art": "duplicator_card.webp", "hex": [652, 640, 600]},
+  "elytra": {"const": "ELYPIC", "art": "elytra_card.webp", "hex": [612, 640, 580]}
 }
