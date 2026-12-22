@@ -43,18 +43,20 @@
   // ---- the rarities ----
   // The owner's (2026-12-18), from the commonest to the rarest. start: the level its cards come at; step: the levels one upgrade gives. So a Prime goes
   // 7, 12, 17... and a level is worth the same on any card: a level 12 Laser Cannon grew as much as a level 12 wall, so the same level is the almanac's balance.
-  // worth: how many Standard cards one of its cards stands for. It keeps the rarities rising together, and everything goes by it: how much rarer it is in a
-  //   specimen case (LF_CONFIG.cases), what it costs in the daily deals, how many recipes of atoms stand in for one. need: its cards for the first upgrade, the
-  //   second, the third...: past the end each takes as many more as the last one did. They are what the same levels take of a Standard card, divided by worth
-  //   (levels 7 to 12: 50 + 60 + 70 + 80 + 90 Standard cards, or 14 Primes). Change a worth and change its need with it: tests/rarity.test.mjs checks they agree.
+  // worth: how many Standard cards one of its cards stands for: how much rarer it is in a specimen case (LF_CONFIG.cases), what it costs in the daily
+  //   deals, how many recipes of atoms stand in for one.
+  // need: its cards for the first upgrade, the second, the third...: past the end each takes as many more as the last one did (30, 40...). The same for every
+  //   rarity, counted from the level it starts at (the owner, 2026-12-22): a Hyper's first upgrade, 10 to 20, takes 2 cards, as a Standard's 1 to 2 does. A rarer
+  //   card is held back by how seldom it comes and by the credits, which pay for every level.
   // col, rgb: its colour on cards, words and light. secret: never said in words, only as ???.
   // The first Hyper is the Gravity 8 Ball (the owner, 2026-12-18; it was a Prime until then). Secret is Construct X's: its start and step are the Hyper's until the owner decides.
+  const NEED = [2, 4, 10, 20];
   const RARITIES = {
-    Standard: {name: 'Standard', rank: 0, start: 1, step: 1, worth: 1, need: [2, 4, 10, 20], col: '#f3f6ff', rgb: '226,236,255'},
-    Variant: {name: 'Variant', rank: 1, start: 3, step: 3, worth: 6, need: [10, 25, 40], col: '#1fa8ff', rgb: '48,172,255'},
-    Prime: {name: 'Prime', rank: 2, start: 7, step: 5, worth: 25, need: [14, 24, 34], col: '#ffd21f', rgb: '255,212,48'},
-    Hyper: {name: 'Hyper', rank: 3, start: 10, step: 10, worth: 100, need: [12, 22, 32], col: '#ff4fb5', rgb: '255,84,186'},
-    Secret: {name: '???', rank: 4, start: 10, step: 10, worth: 100, need: [12, 22, 32], col: '#b06bff', rgb: '176,107,255', secret: true}
+    Standard: {name: 'Standard', rank: 0, start: 1, step: 1, worth: 1, need: NEED, col: '#f3f6ff', rgb: '226,236,255'},
+    Variant: {name: 'Variant', rank: 1, start: 3, step: 3, worth: 6, need: NEED, col: '#1fa8ff', rgb: '48,172,255'},
+    Prime: {name: 'Prime', rank: 2, start: 7, step: 5, worth: 25, need: NEED, col: '#ffd21f', rgb: '255,212,48'},
+    Hyper: {name: 'Hyper', rank: 3, start: 10, step: 10, worth: 100, need: NEED, col: '#ff4fb5', rgb: '255,84,186'},
+    Secret: {name: '???', rank: 4, start: 10, step: 10, worth: 100, need: NEED, col: '#b06bff', rgb: '176,107,255', secret: true}
   };
   const rarityOf = id => { const c = BY.get(id); return RARITIES[c && c.rarity] || RARITIES.Standard; };
 

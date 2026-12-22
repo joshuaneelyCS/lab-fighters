@@ -296,7 +296,7 @@ window.LF_CONFIG = (() => {
     // two. In the last clearance it gets to the second number at botTop of Chemical X. They are between what players who win 55% and 62% of the
     // time, claim every reward and spend every credit have by then (tools/progress-sim.mjs): run it again when the rewards or the prices
     // change. A bot's cards have the upgrades that level takes (LFLevel.botCards).
-    botLevels: {1: [1, 7], 2: [7, 12], 3: [12, 16], 4: [16, 19], 5: [19, 22], 6: [22, 25], 7: [25, 27], 8: [27, 28], 9: [28, 29], 10: [29, 30]}, botTop: 7200, botLevelVary: [-1, 0, 0, 1],
+    botLevels: {1: [1, 7], 2: [7, 12], 3: [12, 16], 4: [16, 19], 5: [19, 22], 6: [22, 26], 7: [26, 28], 8: [28, 29], 9: [29, 30], 10: [30, 30]}, botTop: 7200, botLevelVary: [-1, 0, 0, 1],
     // a bot's cards: the ones a player who climbed to its clearance would have, never because you have them (the owner, 2026-12-20: "a bot shouldn't have every
     // card in the game... hyper cards are hard to get, so not all of them will have them"). js/core/matchmaking.js: cardsFor
     cards: {

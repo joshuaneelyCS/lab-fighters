@@ -86,7 +86,7 @@ LFUI.add('guide', (() => {
       if (G.busy) return {id: 'busy', hold: 1};
       const c = G.card, p = G.panel;
       if (c && !p) return {id: 'cell-' + c.k, say: c.act === 'up' ? 'Constructs level up, and every level makes them stronger. Let’s start with your star.' : BUILD[c.k], pose: 'talk', at: `.hcell[data-k="${c.k}"] .hex`, wait: 350};
-      if (c && p === c.k && c.act === 'up') return says('up1', `To level one up, you fill this bar with more of the same construct. This time it takes ${H.upCost(p)}. The higher the level, the more it takes.`, 'cheer', {lit: '#dpBar', wait: 350})
+      if (c && p === c.k && c.act === 'up') return says('up1', `To level one up, you fill this bar with more of the same construct. This time it takes ${H.upCost(p)}. Each upgrade takes more than the one before.`, 'cheer', {lit: '#dpBar', wait: 350})
         || says('up2', `You’ll want atoms, too: they fill in for the ones you’re missing. And that recipe never changes. For this one it’s always ${recipe(p)}.`, 'cheer', {fig: () => formula(p)})
         || {id: 'up', at: '#dpUp', wait: 250};
       if (c && p === c.k) return {id: 'make-' + p, at: '#dpMake', wait: 250};
