@@ -834,6 +834,7 @@ window.LFCine = (() => {
     function tick(now) {
       raf = 0; if (!on) return;
       if (!el.isConnected) return stop();
+      if (st && st.gl.isContextLost()) return finish('nogl');   // (the phone took the film's pictures: on to the results)
       let dt = last ? Math.min(0.1, (now - last) / 1000) * P.speed : 0; last = now;
       if (phase === 'play' && !o.manual) dt += behind(t + dt);
       if (ready && phase !== 'prep' && !o.manual) { try { frame(dt); } catch (e) { console.warn(e); } }

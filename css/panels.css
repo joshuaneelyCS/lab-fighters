@@ -172,6 +172,31 @@
 .dp-go.make{border-image-source:url(../media/shop/cap-v.webp?v=1);background-image:url(../media/shop/cap-v-m.webp?v=1);box-shadow:0 18px 22px -8px #8b4bff8c}
 .dp-go.off{box-shadow:none}
 
+/* the Lab's two tabs, and its Creation Lab: your atoms along the top, and in a construct's panel what it takes, how many, Create */
+.lab-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:5px;border-radius:17px;background:#07030fb3;box-shadow:inset 0 0 0 1.5px #d9b8ff33}
+.lab-tabs button{position:relative;height:42px;padding:0;border:0;border-radius:13px;background:none;color:#c5b4e2;font:800 18px/1 var(--text);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.lab-tabs button[aria-selected="true"]{background:linear-gradient(#c58cff,#8f38f4 52%,#6b1bd2);box-shadow:inset 0 1.5px 0 #ecd2ffb3,inset 0 -3px 0 #43109c,0 3px 14px #8b4bff80;color:#fff;text-shadow:0 1.5px 0 var(--ol)}
+.lab-tabs button:focus-visible,.mk-q button:focus-visible,.dp-sw:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.lab-tabs i{position:absolute;top:8px;margin-left:6px;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9a8a,#f2321e 60%);box-shadow:0 0 0 2px var(--ol),0 0 8px #ff4a2e99}
+.lab-tabs i[hidden],.inv[hidden]{display:none}
+.pg-lab .inv{grid-template-columns:repeat(9,minmax(0,1fr));background:var(--tile);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--tilesh);color:#fff}
+.pg-lab .inv-i b{font-size:14px}.pg-lab .inv-i.zero b{color:#8e7fae}
+.hb.mk{min-width:0;padding:5px 12px 6px;font-size:max(14px,calc(var(--cw)*.15));background:#0b1722eb}
+.hb.mk.none{color:#8e7fae}
+#dp.mk .dp-pg,#dp:not(.mk) .dp-mk{display:none}
+.dp-mk{display:grid;gap:14px;padding:14px;border-radius:18px;background:#07030f80;box-shadow:inset 0 0 0 1.5px #d9b8ff33}
+.dp-mk .dp-need{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 22px}
+.dp-mk .dp-need .atile{width:42px}
+.mk-q{display:flex;align-items:center;justify-content:center;gap:8px}
+.mk-q output{min-width:78px;text-align:center;font:900 34px/1 var(--num);font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 2.5px 0 var(--ol)}
+.mk-q button,.dp-sw{border:0;border-radius:13px;background:linear-gradient(#5a4487,#33235a 55%,#241740);box-shadow:inset 0 1.5px 0 #e9d4ff73,0 0 0 2px #07030f,0 3px 0 2px #07030f;color:#fff;font:800 17px/1 var(--text);text-shadow:0 1.5px 0 var(--ol);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.mk-q button{width:50px;height:46px;padding:0;font-size:27px}
+.mk-q .mx{width:64px;font-size:17px}
+.mk-q button:disabled{opacity:.4}
+.mk-q button:active:not(:disabled),.dp-sw:active{transform:translateY(2px)}
+.dp-sw{height:42px;padding:0 15px}
+.dp-why .dp-sw{display:block;margin:7px 0 6px}
+
 /* ---------- a new lab clearance: its doors open onto its cards, standing on the floor ---------- */
 #promo,#tdone{background:var(--pn)}   /* (one flat colour: the floor's pictures go into exactly this at their edges) */
 :is(#promo,#tdone) .grid{display:none}

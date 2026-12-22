@@ -331,16 +331,16 @@ async function resultsHome(page) {
   await page.click('#kitGo'); await page.waitForTimeout(700);
   check('closed, you are on Battle', await page.evaluate(() => LF.scr === 'home' && !LF.kit.K.on && !LFUI.exhibits.on));
   // coin upgrades
-  await page.evaluate(() => { LF.ob.mats.Na = 5; LF.ob.mats.Cl = 5; LF.ob.lvl.spear = 1; LF.ob.cards.spear = 1; LFProgress.pro.coins = 40; LFProgress.save(); });   // one star card, and atoms that can stand in for five more
+  await page.evaluate(() => { LF.ob.mats.Na = 5; LF.ob.mats.Cl = 5; LF.ob.lvl.spear = 1; LF.ob.cards.spear = 1; LFProgress.pro.coins = 40; LFProgress.save(); });   // one star card, and atoms to create five more
   const up = await page.evaluate(() => ({ cost: LF.prog.upCoins('spear'), can: LF.prog.HOST.canUp('spear') }));
   check('upgrading Lv 1 → 2 costs 50 coins; with 40 you can\'t', up.cost === 50 && !up.can, JSON.stringify(up));
   await page.evaluate(() => { LFProgress.pro.coins = 60; LFProgress.save(); LF.showScr('build'); LF.openSheet('spear'); });
   await page.waitForTimeout(500);
   await shot(page, 'p13-upgrade');
   check('the upgrade button shows its coin cost', await page.evaluate(() => /50/.test((document.querySelector('#dpUp small') || {}).textContent || '')));
-  const did = await page.evaluate(() => LF.upgrade('spear'));
+  const did = await page.evaluate(() => !LF.upgrade('spear') && LF.create('spear', 1) && LF.upgrade('spear'));
   const u = await page.evaluate(() => ({ lv: LF.ob.lvl.spear, na: LF.ob.mats.Na, cl: LF.ob.mats.Cl, cards: LF.ob.cards.spear, coins: LFProgress.pro.coins }));
-  check('upgrading spends the credits, the one card, and atoms for the card that was missing (1 Na + 1 Cl)', did && u.lv === 2 && u.na === 4 && u.cl === 4 && u.cards === 0 && u.coins === 10, JSON.stringify(u));
+  check('one card short, there is no upgrade, whatever atoms you hold; the card created (1 Na + 1 Cl), it spends both cards and the credits', did && u.lv === 2 && u.na === 4 && u.cl === 4 && u.cards === 0 && u.coins === 10, JSON.stringify(u));
   await page.evaluate(() => LF.closeSheet && LF.closeSheet());
   // the Sandbox: a ready arena with every card, and no knockouts
   await page.evaluate(() => LF.showScr('sandbox'));

@@ -15,7 +15,7 @@ window.LFRarity = (() => {
   const sum = (lv, n, f) => { let t = 0; for (let i = 0; i < n; i++) t += f(lv + i); return t; };
   const coins = (k, lv) => sum(lv, of(k).step, l => LFLevel.onward(CF().upgradeCoins, CF().upgradeCoinsStep, l - 1));   // credits for it: every level it gives is paid for
   const rp = (k, lv) => sum(lv, of(k).step, l => LFLevel.forUpgrade(l + 1));                    // and the RP it earns, the same way
-  const atoms = k => of(k).worth;                                                              // the recipes of atoms that stand in for one missing card of it
+  const atoms = k => of(k).worth;                                                              // the recipes of atoms that one more card of it is made from
   const starts = list => Object.fromEntries(list.map(k => [k, of(k).start]));                  // every card of a list at the level it starts at
   const by = (a, b) => of(a).rank - of(b).rank;                                                // sorts constructs from the commonest to the rarest
   return {of, done, next, fit, top, need, coins, rp, atoms, starts, by};
