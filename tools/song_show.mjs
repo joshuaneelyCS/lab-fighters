@@ -8,7 +8,7 @@
 // for each of them this notes, 0 (none) to f (as strong as this song gets):
 //   k  a kick landing      s  a snare or clap landing      h  a hi-hat landing
 //   b  how loud each of six bands is, low to high (six digits a sixteenth: the lights along the walls)
-// and once: late, how far (s) the kicks really are after the grid's beats. And for each bar:
+// and once: late, how far (s) the kicks really are after the grid's beats (a song's own late, from song_embed.py --late, goes first). And for each bar:
 //   e  how much is going on in it (its lift: a quiet intro is low, a drop is f)
 //   m  what it is to the show: '.' calm, '-' going, '=' full, '^' building up to a drop, '!' the bar a drop lands on
 import { execFileSync } from 'child_process';
@@ -56,7 +56,7 @@ function listen(S) {
     x = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + (raw.length & ~3)));
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   // where the kicks really start, against the grid (a grid set by ear is a few hundredths of a second out: a light would show it)
-  const step = 15 / S.bpm, beat = step * 4, late = lateness(x, S, beat), T0 = S.t0 + late, bars = Math.floor((x.length / SR - T0) / (16 * step)), n = bars * 16;
+  const step = 15 / S.bpm, beat = step * 4, late = S.late != null ? S.late : lateness(x, S, beat), T0 = S.t0 + late, bars = Math.floor((x.length / SR - T0) / (16 * step)), n = bars * 16;
   // the bands every 5 ms or so, then what each sixteenth has: its loudest, and how much louder that is than just before it
   const hop = 110, F = Math.floor(x.length / hop), P = BANDS.map(() => new Float64Array(F));
   for (let f = 0; f < F; f++) power(x, f * hop).forEach((p, b) => { P[b][f] = Math.log10(p + 1e-4); });
