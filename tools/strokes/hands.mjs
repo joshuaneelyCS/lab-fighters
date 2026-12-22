@@ -71,10 +71,10 @@ export const MAKE = {
     if (s < 0.86) return {p: [...bowl.slice().reverse(), ...stem(y0 + 0.05, 0).reverse()], w, h: 1, mir: 0.08, soft: 0.8};
     const c = r.u(0.4, 0.6) * bw; return {p: [[f, 1], [f * 0.3 + b, lerp(1, k * 0.5, 0.5)], ...ring(c, k / 2, c, k / 2, 180, 180 + r.u(250, 390), 60, -r.u(0, 0.25))], w, h: 1, mir: 0.05, soft: 0.8};   // one curl: up and round
   },
+  slime(r) { const g = r.u(-40, 10); return {p: r.yes(0.5) ? [...ring(0.5, 0.25, r.u(0.35, 0.5), 0.25, g, -270, 30), ...ring(0.5, 0.75, r.u(0.35, 0.5), 0.25, -90, r.u(110, 180), 30)] : curve([[0.95, 0.12], [0.5, 0], [0.06, 0.24], [0.5, 0.5], [0.95, 0.76], [0.5, 1], [0.05, 0.88]]), w: r.u(0.4, 1), h: 1, mir: 0.3, rev: 0.3}; },   // an S (until 2026-12-21 it was nothing)
   line(r) { const b = r.g() * 0.06, a = r.yes(0.5) ? 90 + r.g() * 10 : r.u(24, 156); return {p: curve([[0, 0.5], [0.5, 0.5 + b], [1, 0.5 + r.g() * 0.02]]), w: 1, h: 1, rev: 0.5, tilt: Math.abs(a) < 24 || Math.abs(a) > 156 ? 60 : a}; },
   junk(r) {
-    const s = r();
-    if (s < 0.2) { const g = r.u(-40, 10); return {p: r.yes(0.5) ? [...ring(0.5, 0.25, r.u(0.35, 0.5), 0.25, g, -270, 30), ...ring(0.5, 0.75, r.u(0.35, 0.5), 0.25, -90, r.u(110, 180), 30)] : curve([[0.95, 0.12], [0.5, 0], [0.06, 0.24], [0.5, 0.5], [0.95, 0.76], [0.5, 1], [0.05, 0.88]]), w: r.u(0.4, 1), h: 1, mir: 0.4, rev: 0.3}; }   // an S
+    const s = 0.2 + 0.8 * r();   // (below 0.2 was the S: the slime's now)
     if (s < 0.36) return {p: [[0, 0], [1, r.g() * 0.05], [r.g() * 0.05, 1], [1, 1 + r.g() * 0.05]], w: r.u(0.5, 1.2), h: 1, mir: 0.4, rev: 0.3, soft: 0.5};   // a Z
     if (s < 0.46) return {p: [[0, 1], [r.g() * 0.05, 0], [1, 1], [1 + r.g() * 0.05, 0]], w: r.u(0.5, 1.2), h: 1, mir: 0.4, rev: 0.3, soft: 0.5};   // an N
     if (s < 0.52) return {p: [[0, 0], [0, 1], ...ring(0.4, 0.72, 0.45, 0.28, -120, 150, 30)], w: r.u(0.5, 0.9), h: 1, mir: 0.4, rev: 0.2};   // a b or a d
@@ -86,7 +86,7 @@ export const MAKE = {
       return {ps: [one(l, a * D, 0, 0), one(m, t, up && foot ? -x : x, up && foot ? -Math.abs(y) * 0.6 : y)], w: 1, h: 1, raw: true, rev: 0.3};
     }
     // two strokes that have nothing to do with each other: half of something, then something else somewhere near
-    const other = MAKE[r.pick(['spear', 'wall', 'ball', 'bear', 'mirror', 'laser', 'frog', 'tree', 'hand', 'well', 'puffs', 'fungus'])], a = r.yes(0.75) ? MAKE.line(r) : other(r), q = other(r); const one = (o, k) => { const p = bend(r, o.p || o.ps[0], o, r.u(0, 1)); return p.map(([x, y]) => [x * k, y * k]); };
+    const other = MAKE[r.pick(['spear', 'wall', 'ball', 'bear', 'mirror', 'laser', 'frog', 'tree', 'hand', 'well', 'puffs', 'fungus', 'slime'])], a = r.yes(0.75) ? MAKE.line(r) : other(r), q = other(r); const one = (o, k) => { const p = bend(r, o.p || o.ps[0], o, r.u(0, 1)); return p.map(([x, y]) => [x * k, y * k]); };
     const p1 = one(a, r.u(0.4, 1.3)), p2 = one(q, r.u(0.5, 1.2)), g = r.u(0, 6.28), far = r.u(0.6, 1.7); return {ps: [p1, p2.map(([x, y]) => [x + Math.cos(g) * far, y + Math.sin(g) * far])], w: 1, h: 1, raw: true};
   }
 };

@@ -84,6 +84,15 @@ When a chat adds one of these, it ticks it off here.
 | Lithium Battery Heat | on fire, it heats up for 3 s: a crackle and a whine that climb | silent |
 | Lithium Battery Blow | ...and it explodes: a sharp metal bang and a crackle of lightning | your Bouncy Bomb Explode, a little higher |
 
+### Sentient Slime (none of yours yet, new 2026-12-21)
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Slime Summon | the S brings it up: thick slime wells out of the floor and wobbles into a ball, about 0.8 s | silent |
+| Slime Roll | it is let go and rolls off: a heavy wet slap, then a squelch | silent |
+| Slime Eat | it breaks a construct and swallows it, growing: a gulp, wet and deep | silent |
+| Slime Splat | it is broken: it bursts | silent |
+
 ### Hazard Puffs (none of yours yet, new 2026-12-19)
 
 | Export as | Plays when | Now |

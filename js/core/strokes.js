@@ -14,7 +14,7 @@
 // numbers like those. Its weights are js/core/strokes-net.js: a new construct, or a changed shape, means a shape in hands.mjs and training again (README, "Drawing").
 (root => {
   const N = 96, GR = 6, OR = 4, TAU = Math.PI * 2;
-  const KINDS = ['spear', 'wall', 'ball', 'crawler', 'bear', 'laser', 'mirror', 'battery', 'frog', 'tree', 'hand', 'fungus', 'well', 'puffs', 'junk', 'line'];
+  const KINDS = ['spear', 'wall', 'ball', 'crawler', 'bear', 'laser', 'mirror', 'battery', 'frog', 'tree', 'hand', 'fungus', 'well', 'puffs', 'slime', 'junk', 'line'];
   const hyp = Math.hypot, wrap = d => { while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; };
 
   function even(p, n) {              // n points evenly spaced along a stroke

@@ -27,7 +27,7 @@ window.LF_CONFIG = (() => {
     {n: 4, name: 'High Voltage', min: 1200, tint: '#f0b429', glow: '#ffe08a', liquid: '#ff9a1f', art: 'home', arena: null,
       cards: [], elements: []},
     {n: 5, name: 'Quantum', min: 1800, tint: '#a66bff', glow: '#d6b8ff', liquid: '#ff2f6d', art: 'home', arena: null,
-      cards: ['frog', 'well'], elements: []},   // (the Croaker, 2026-12-18: its PVA is carbon, hydrogen and oxygen, all opened already; the Gravity 8 Ball: a singularity in a ball of polystyrene, C8H8)
+      cards: ['frog', 'well', 'slime'], elements: []},   // (the Sentient Slime, 2026-12-21: sodium polyacrylate, the gel that swells with what it takes in, C3H3NaO2; the Croaker, 2026-12-18: its PVA is carbon, hydrogen and oxygen, all opened already; the Gravity 8 Ball: a singularity in a ball of polystyrene, C8H8)
     {n: 6, name: 'Volatile', min: 2500, tint: '#9fc21a', glow: '#dcff7a', liquid: '#c4f51a', art: 'home', arena: null,
       cards: ['fungus', 'puffs'], elements: []},   // (the Foxfire Fungus, 2026-12-18: oxalic acid, what fungi dissolve rock with: carbon, hydrogen and oxygen, all opened already; Hazard Puffs, 2026-12-19, a Hyper: corn starch, C6H10O5)
     {n: 7, name: 'Critical Mass', min: 3200, tint: '#12b8a6', glow: '#84fff0', liquid: '#17f2d2', art: 'home', arena: null,
@@ -133,10 +133,10 @@ window.LF_CONFIG = (() => {
   // price: in credits (at level 1: it grows with your level, player.costPerLevel), or with pay: 'bucks' in Platinum Credits. pic: a kit's picture (media/shop/a-*). for: the constructs it is for: it
   // goes on sale with the first of them your clearance opens
   const shop = [
-    {id: 'kit-salt', name: 'Salt Kit', price: 80, mats: {Na: 4, Cl: 4}, pic: 'a-salt', for: ['spear']},
+    {id: 'kit-salt', name: 'Salt Kit', price: 80, mats: {Na: 4, Cl: 4}, pic: 'a-salt', for: ['spear', 'slime']},
     {id: 'kit-silica', name: 'Silica Kit', price: 90, mats: {Si: 3, O: 6}, pic: 'a-silica', for: ['wall']},
     {id: 'kit-acid', name: 'Acid Kit', price: 90, mats: {H: 4, F: 4}, pic: 'a-acid', for: ['crawler']},
-    {id: 'kit-polymer', name: 'Polymer Kit', price: 160, mats: {C: 9, H: 14}, pic: 'a-polymer', for: ['hand', 'ball', 'well', 'tree', 'puffs']},
+    {id: 'kit-polymer', name: 'Polymer Kit', price: 160, mats: {C: 9, H: 14}, pic: 'a-polymer', for: ['hand', 'ball', 'well', 'tree', 'puffs', 'slime']},
     {id: 'kit-optics', name: 'Optics Kit', price: 120, mats: {C: 3, O: 6, Ag: 3}, pic: 'a-optics', for: ['laser', 'mirror']},
     {id: 'kit-lithium', name: 'Lithium Kit', price: 170, mats: {Li: 3, C: 18}, pic: 'a-lithium', for: ['battery']},
     {id: 'case-small', name: 'Small Specimen Case', price: 50, pay: 'bucks', case: 'small'},
@@ -363,14 +363,14 @@ window.LF_CONFIG = (() => {
   // personalities: multipliers (×) and additions (+) on the numbers above
   const personalities = {
     aggressive: {label: 'Aggressive', blurb: 'Attacks constantly', mul: {gap0: 0.7, gap1: 0.7, block: 0.75, guard: 0.5, crawl: 1.35, laser: 1.35, ball: 1.2, curve: 1.2}, add: {keepFree: -0.5},
-      deck: {crawler: 1.3, laser: 1.3, ball: 1.3, puffs: 1.5, hand: 0.6, mirror: 0.6}},
+      deck: {crawler: 1.3, laser: 1.3, ball: 1.3, puffs: 1.5, slime: 1.5, hand: 0.6, mirror: 0.6}},
     defensive: {label: 'Defensive', blurb: 'Blocks and waits for openings', mul: {block: 1.35, guard: 2, gap0: 1.25, gap1: 1.3, mirror: 1.25, hunt: 1.25, crawl: 0.7}, add: {keepFree: 0.5, walls: 1},
       deck: {mirror: 1.5, hand: 1.4, bear: 1.5, well: 1.4, fungus: 1.5, tree: 1.7, crawler: 0.7, laser: 0.7}},
     balanced: {label: 'Balanced', blurb: 'A bit of everything', mul: {}, add: {}, deck: {}},
     combo: {label: 'Combo', blurb: 'Sets up card combinations', mul: {crawl: 1.5, hand: 1.5, laser: 1.2, gap0: 1.05}, add: {combo: 0.3},
       deck: {crawler: 1.6, hand: 1.5, laser: 1.3, mirror: 1.2, well: 1.5, fungus: 1.4}},
     chaotic: {label: 'Chaotic', blurb: 'Unpredictable', mul: {aimErr: 1.5, curve: 1.6, ball: 1.6, gap0: 0.8, gap1: 1.35, lanePick: 0.7}, add: {odd: 0.22},
-      deck: {ball: 1.6, crawler: 1.2, laser: 1.2, hand: 1.2, mirror: 1.2, well: 1.3, puffs: 1.3}}
+      deck: {ball: 1.6, crawler: 1.2, laser: 1.2, hand: 1.2, mirror: 1.2, well: 1.3, puffs: 1.3, slime: 1.3}}
   };
   const personalityOdds = {aggressive: 1, defensive: 1, balanced: 1.3, combo: 0.8, chaotic: 0.7};
 
@@ -476,6 +476,7 @@ window.LF_CONFIG = (() => {
     // seen). tag: new, event or offer. card: the construct it shows, whose page it opens; or pic, its picture, and to, the page it opens
     // ('pass', 'shop', 'social'), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
     news: [
+      {id: 'sentient-slime', tag: 'new', name: 'Sentient Slime', card: 'slime'},
       {id: 'ninja', tag: 'new', name: 'The Ninja victory', pic: 'media/news/ninja.webp', look: 'victory'},
       {id: 'keepers', tag: 'new', name: 'Three new shops', pic: 'media/shop/k-dizzy-still.webp', to: 'shop'},
       {id: 'hazard-puffs', tag: 'new', name: 'Hazard Puffs', card: 'puffs'},

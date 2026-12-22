@@ -365,7 +365,20 @@
       onoff('react', 'soak', 'A water bear puts the bag out', true, 'theirs, walking over it: it is gone, with every puff left in it. Off: it walks round it'),
       burns(true, 'the bag itself'),
       st('feel', 'ash', 'What burns away crumbles to ash over', 1.4, 0.1, 6, 0.1, 's', 'looks only: a mushroom, the bag, a crawler, charred black, falls in on itself'),
-      st('react', 'pull', 'Their 8 Ball drags a puff down', 1, 0, 5, 0.05, '×', 'out of the air, onto the ball. 0: not at all')]}
+      st('react', 'pull', 'Their 8 Ball drags a puff down', 1, 0, 5, 0.05, '×', 'out of the air, onto the ball. 0: not at all')]},
+    // The slime: weaker than a star till it eats (the owner, 2026-12-21: less damage and a little less health; each construct it breaks, even a wall at 1%, makes it twice as strong)
+    {id: 'slime', name: 'Sentient Slime', short: 'Slime', also: 'Slime', formula: 'C₃H₃NaO₂', need: {C: 3, H: 3, Na: 1, O: 2}, stat: 'Damage', rarity: 'Variant', type: 'Projectile', stats: [
+      ...health(42, 'before it has eaten'),
+      ...grows('basics', 'dmg', 'Damage', 38, 0, 5000, 1, '', 'before it has eaten', STEADY, {to: 'lv'}),
+      cool(16), ...lives(10, -20),
+      st('ability', 'grow', 'Stronger with each meal', 2, 1, 10, 0.05, '×', 'its damage and its health, for every construct of theirs it breaks, however little that had left'),
+      st('ability', 'meals', 'Grows for this many meals', 0, 0, 50, 1, '', '0: there is no end to it', {type: 'int'}),
+      onoff('ability', 'heal', 'A meal fills its health', true, 'off: it goes on with what the fight left it, times its growth'),
+      st('ability', 'swell', 'Bigger with each meal', 0.3, 0, 2, 0.05, '×', 'of the size it starts at, added each time'),
+      st('ability', 'big', 'Never bigger than', 2.4, 1, 8, 0.1, '×', 'the size it starts at'),
+      burns(false),
+      st('move', 'speed', 'Speed', 0.85, 0.1, 5, 0.05, '×', 'of a star’s'),
+      st('feel', 'r', 'Hit radius', 9, 2, 40, 0.5, 'units', 'before it has eaten')]}
   ];
   // What the fight needs of a construct that is no balance: drawing, set sizes, the timing of its moves
   const FIXED = {

@@ -528,7 +528,8 @@
   //   fungus   presses its palms into the floor, then coaxes the growth up and out with spread fingers
   //   tree     plants a seed, pressing it into the floor, then grows up out of its knees with its arms for boughs, swaying in the wind
   //   puffs    pinches a bag at its chest, strains, and rips it open as the bag's top tears off (BAG.rip: from 0.3 s)
-  //   throw    whips a star away, sidearm (a flick); lob: bowls a bomb, underarm; send: points a crawler, a bear or a cannon's
+  //   slime    heaves it up out of the floor with both hands, against its own weight
+  //   throw    whips a star away, sidearm (a flick); lob: bowls a bomb or a slime, underarm; send: points a crawler, a bear or a cannon's
   //            aim the way it goes (its arm on that side)
   const seq = (t, ks) => { if (t <= ks[0][0]) return ks[0][1]; for (let i = 1; i < ks.length; i++) if (t <= ks[i][0]) return mix(ks[i - 1][1], ks[i][1], A.ease(ks[i][2] || 'io', (t - ks[i - 1][0]) / (ks[i][0] - ks[i - 1][0]))); return ks[ks.length - 1][1]; };
   const C = spec => pose(['ready', spec]);               // a gesture's pose: the feet stay where 'ready' has them
@@ -597,6 +598,11 @@
     const cup = C({hips: {drop: 1.2}, torso: {bend: 4}, head: {nod: -6}, both: {at: [4.6, 10.6, 22.4], elbow: [1, -0.2, -0.8], palm: [-0.7, 0, 0.7], hand: 'cup'}, visor: 0.35});
     cast('ball', {len: 1.1, fade: [0.08, 0.32], follow: {head: 0.05}, keys: [[0, hi], [0.14, lo, 'in'], [0.28, hi, 'out'], [0.42, lo, 'in'], [0.6, hi, 'out'], [0.8, cup, 'io'], [1.1, cup]], add: t => ({drop: 0.8 * pulse(t, D, 0.1), glow: 0.4 * pulse(t, D, 0.12)}), fx: t => 0.8 * pulse(t, D, 0.18)});
   }
+  {                                                      // calls the slime up out of the floor: hands low and wide, heaving it up against its own weight as it stretches, then a shove to set it wobbling
+    const dip = C({hips: {drop: 4.6, bend: 17}, torso: {bend: 20}, head: {nod: -22}, both: {at: [11.0, 9.8, 13.4], with: 'floor', elbow: [1, -0.3, 0.1], palm: 'up', knuckles: [0, 1, -0.1], hand: 'cup'}, visor: 0.3});
+    const heave = C({hips: {drop: 2.6, bend: 6}, torso: {bend: 6}, head: {nod: -12}, both: {at: [9.6, 10.2, 21.6], elbow: [1, -0.2, -0.6], palm: 'up', hand: 'cup'}, visor: 0.45}), up = C({hips: {drop: 0.8, bend: -2, fwd: 0.4}, torso: {bend: -8, puff: 0.6}, head: {nod: -14}, both: {at: [13.4, 5.6, 29.0], elbow: [1, -0.2, -0.7], palm: 'up', hand: 'open'}, visor: 0.75});
+    cast('slime', {len: 1.35, fade: [0.12, 0.36], follow: {head: 0.06, wrists: 0.06}, keys: [[0, dip], [0.16, dip], [0.42, heave, 'in'], [0.66, up, 'out'], [0.84, heave], [1.02, up], [1.35, up]], fx: t => Math.max(pulse(t, [0.62], 0.25), 0.4 * pulse(t, [1.0], 0.16))});
+  }
   {
     const B3 = [0.2, 0.5, 0.8], out = C({hips: {drop: 2.0, bend: 3}, torso: {bend: 6, turn: 10}, head: {nod: -8, tilt: 10}, right: {at: [11.2, 8.8, 22], elbow: [0.8, -0.3, -1], palm: 'up', hand: 'flat'}, left: REST, visor: 0.3});
     const back = C({hips: {drop: 1.4, bend: -2}, torso: {bend: -9, turn: -4}, head: {nod: -14, tilt: 10}, right: {at: [10.4, 4.6, 26.4], elbow: [0.9, -0.5, -1], palm: 'back', knuckles: 'up', hand: 'cup'}, left: REST, visor: 0.5});
@@ -645,7 +651,7 @@
     return seq(t, [[0, wind], [0.04, wind], [0.13, plus(aim, {cb: 0.05, ct: 0.08}), 'in'], [0.3, aim, 'settle']]);
   }, fx: [[0.13, 0.6, 0.15]]});
 
-  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'tree', 'puffs', 'throw', 'lob', 'send'];
+  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'tree', 'puffs', 'slime', 'throw', 'lob', 'send'];
   const actLen = k => A.len('cast-' + k);
   function act(base, kind, t, o = {}) {
     const id = 'cast-' + kind, d = A.get(id); if (!d || !(t >= 0) || t >= d.len) return base;
