@@ -365,7 +365,39 @@
       onoff('react', 'soak', 'A water bear puts the bag out', true, 'theirs, walking over it: it is gone, with every puff left in it. Off: it walks round it'),
       burns(true, 'the bag itself'),
       st('feel', 'ash', 'What burns away crumbles to ash over', 1.4, 0.1, 6, 0.1, 's', 'looks only: a mushroom, the bag, a crawler, charred black, falls in on itself'),
-      st('react', 'pull', 'Their 8 Ball drags a puff down', 1, 0, 5, 0.05, '×', 'out of the air, onto the ball. 0: not at all')]}
+      st('react', 'pull', 'Their 8 Ball drags a puff down', 1, 0, 5, 0.05, '×', 'out of the air, onto the ball. 0: not at all')]},
+    // The slime: weaker than a star till it eats (the owner, 2026-12-21: less damage and a little less health; each construct it breaks, even a wall at 1%, makes it twice as strong)
+    {id: 'slime', name: 'Sentient Slime', short: 'Slime', also: 'Slime', formula: 'C₃H₃NaO₂', need: {C: 3, H: 3, Na: 1, O: 2}, stat: 'Damage', rarity: 'Variant', type: 'Projectile', stats: [
+      ...health(42, 'before it has eaten'),
+      ...grows('basics', 'dmg', 'Damage', 38, 0, 5000, 1, '', 'before it has eaten', STEADY, {to: 'lv'}),
+      cool(16), ...lives(10, -20),
+      st('ability', 'grow', 'Stronger with each meal', 2, 1, 10, 0.05, '×', 'its damage and its health, for every construct of theirs it breaks, however little that had left'),
+      st('ability', 'meals', 'Grows for this many meals', 0, 0, 50, 1, '', '0: there is no end to it', {type: 'int'}),
+      onoff('ability', 'heal', 'A meal fills its health', true, 'off: it goes on with what the fight left it, times its growth'),
+      st('ability', 'swell', 'Bigger with each meal', 0.3, 0, 2, 0.05, '×', 'of the size it starts at, added each time'),
+      st('ability', 'big', 'Never bigger than', 2.4, 1, 8, 0.1, '×', 'the size it starts at'),
+      burns(false),
+      st('move', 'speed', 'Speed', 0.85, 0.1, 5, 0.05, '×', 'of a star’s'),
+      st('feel', 'r', 'Hit radius', 9, 2, 40, 0.5, 'units', 'before it has eaten')]},
+    // The crayon: a line of fire (the owner, 2026-12-21: it scribbles its way there, draws fire behind it, hits up to three things for less each time, and hits the player for all of it if it met nothing on the way)
+    {id: 'crayon', name: 'Flaming Crayon', short: 'Crayon', also: 'Crayon', formula: 'CH₂', need: {C: 1, H: 2}, stat: 'Damage', rarity: 'Prime', type: 'Projectile', stats: [
+      ...health(40, 'only while it waits, or against a beam: what it runs into never stops it, its last hit does'),
+      ...grows('basics', 'dmg', 'Damage', 46, 0, 5000, 1, '', 'its first hit, and to the player if it has hit nothing', STEADY, {to: 'lv'}),
+      cool(20), ...lives(10, -20),
+      st('ability', 'hits', 'Goes out after', 3, 1, 20, 1, 'hits', '', {type: 'int'}),
+      st('ability', 'fall', 'Each hit after the first', 0.6, 0, 1, 0.05, '×', 'of the one before it: 100, 60, 36%'),
+      onoff('ability', 'pierce', 'Goes on through walls', true, 'a wall is one of its hits. Off: it goes out on a wall it doesn’t break'),
+      st('move', 'speed', 'Speed', 1.2, 0.1, 5, 0.05, '×', 'of a star’s, toward where you aimed'),
+      st('move', 'wide', 'Scribbles this far', 26, 0, 120, 1, 'units', 'to each side of where you aimed. 0: it flies straight'),
+      st('move', 'wave', 'There and back takes', 72, 20, 800, 2, 'units', 'of the way it goes: less is a tighter scribble'),
+      onoff('ability', 'light', 'Sets what it hits on fire', true),
+      onoff('ability', 'trail', 'Draws a line of fire', true),
+      st('ability', 'trailT', 'The line burns for', 2.5, 0.1, 30, 0.1, 's'),
+      st('ability', 'trailR', 'How wide the line catches', 9, 1, 60, 1, 'units', 'to each side of it'),
+      ...grows('ability', 'burn', 'Fire damage a second', 5, 0, 1000, 0.5, '', 'to constructs, never the player', STEADY),
+      onoff('react', 'both', 'Its line burns either side’s things', false, 'off: only the other side’s catch it'),
+      burns(false),
+      st('feel', 'r', 'Hit radius', 8, 2, 40, 0.5, 'units')]}
   ];
   // What the fight needs of a construct that is no balance: drawing, set sizes, the timing of its moves
   const FIXED = {

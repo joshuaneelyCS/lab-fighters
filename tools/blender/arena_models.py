@@ -1,6 +1,6 @@
 # The 3D arena's models: each card's own Meshy model, made small enough to draw live (js/arena-models.js, by tools/arena3d/embed.mjs).
 #
-#   Blender -b --factory-startup --python tools/blender/arena_models.py -- <source_assets dir> <out dir> [bomb star ridge crawler egg cannon battery mirror hand bear frog]
+#   Blender -b --factory-startup --python tools/blender/arena_models.py -- <source_assets dir> <out dir> [bomb star ridge crawler egg cannon battery mirror hand bear frog crayon]
 #
 # Runs in the background (no window). Writes <out dir>/<name>.glb for each model asked for (all of them when none is named).
 # Every model follows the same rules, so the arena can stand any of them on its floor the same way (glTF axes, as three.js reads them):
@@ -37,7 +37,7 @@ from mathutils import Vector, Matrix
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT = argv[0], argv[1]
-WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'egg', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'dummy']
+WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'egg', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'crayon', 'dummy']
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -695,6 +695,18 @@ def frog():
     json.dump({"mouth": [round(m[0], 3), round(m[2], 3), round(-m[1], 3)], "height": info["height"], "lip": lz, "unit": UNIT}, open(os.path.join(OUT, 'frog.json'), 'w'))
     print("FROG verts", n, "jaw", int((wj > 0.5).sum()), "lip band", int((lip > 0.5).sum()), "throat", int((wg > 0.5).sum()), "info", info)
     export(os.path.join(OUT, 'frog.glb'), ob, morph=True)
+
+
+def crayon():
+    """The Flaming Crayon (the 'crayon' card): the owner's Meshy crayon (2026-12-21) in its own paint, made light. One unit is its radius;
+    the middle of its tip's end is at the origin, and it stands up from there (glTF +Y), 11 long."""
+    def place(co):
+        lo_, hi_ = co.min(0), co.max(0); k = 2 / (hi_[1] - lo_[1])
+        M = Matrix.Scale(k, 4) @ Matrix.Rotation(-math.pi / 2, 4, 'Y') @ Matrix.Translation(-Vector((lo_[0], (lo_[1] + hi_[1]) / 2, (lo_[2] + hi_[2]) / 2)))   # its tip from -X to the floor, its body up
+        return M, {"long": round(float(hi_[0] - lo_[0]) * k, 3)}
+    ob, info = meshy(os.path.join(SRC, 'crayon', 'crayon.blend'), place, 5000, 512)
+    json.dump(info, open(os.path.join(OUT, 'crayon.json'), 'w'))
+    export(os.path.join(OUT, 'crayon.glb'), ob)
 
 
 def dummy():

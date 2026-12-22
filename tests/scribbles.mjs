@@ -7,8 +7,8 @@
 import { rng } from './strokes.mjs';
 
 const D = Math.PI / 180, lerp = (a, b, t) => a + (b - a) * t;
-export const CARDS = ['spear', 'wall', 'ball', 'crawler', 'bear', 'laser', 'mirror', 'battery', 'frog', 'tree', 'hand', 'fungus', 'well', 'puffs'];
-export const JUNK = ['ess', 'zed', 'tail', 'squiggle'];   // and drawings that are nothing
+export const CARDS = ['spear', 'wall', 'ball', 'crawler', 'bear', 'laser', 'mirror', 'battery', 'frog', 'tree', 'hand', 'fungus', 'well', 'puffs', 'slime', 'crayon'];
+export const JUNK = ['zed', 'tail', 'squiggle'];   // and drawings that are nothing
 
 export function crowd(n, seed = 1, mess = 1) {
   const r = rng(seed * 7919 + 13);
@@ -101,7 +101,11 @@ const SHAPE = {
     if (p.pee === 'sweep') return {q: [...line([x0, r.u(0, 0.08)], [r.g() * 0.04, 1], 26), ...line([0.02, 0.98], [r.u(0.05, 0.25), y0 + 0.06], 26), ...bowl(-Math.PI / 2.6)], w, h, t: 0.54};
     return {q: [...line([r.g() * 0.06, 1], [x0, y0 + 0.05], 30), ...bowl()], w, h, t: 0.44};
   },
-  ess(p, r) { const q = [...arc(0.5, 0.25, 0.45, 0.25, -20 * D, -270 * D, 40), ...arc(0.5, 0.75, 0.48, 0.25, -90 * D, 160 * D, 40)]; return {q: r() < 0.3 ? flipX(q) : q, w: r.u(0.5, 0.8), h: r.u(0.9, 1.2), t: 0.4}; },
+  slime(p, r) { const q = [...arc(0.5, 0.25, 0.45, 0.25, -20 * D, -270 * D, 40), ...arc(0.5, 0.75, 0.48, 0.25, -90 * D, 160 * D, 40)]; return {q: r() < 0.3 ? flipX(q) : q, w: r.u(0.5, 0.8), h: r.u(0.9, 1.2), t: 0.4}; },
+  crayon(p, r, s) {                // a curly scribble, along like joined-up writing: loops up over and back, two to four of them
+    const n = 2 + Math.floor(r() * 2.6), up = r.u(0.7, 1.1), go = r.u(0.32, 0.6), q = []; for (let i = 0; i <= 44 * n; i++) { const t = i / 44, k = 1 + r.g() * 0.004 + 0.1 * s * Math.sin(t * 2.3); q.push([go * t * 2 - 0.5 * k * Math.sin(2 * Math.PI * t), 0.5 + 0.5 * k * Math.cos(2 * Math.PI * t)]); }
+    const X = q.map(o => o[0]), a = Math.min(...X), W = Math.max(...X) - a; return {q: q.map(([x, y]) => [(x - a) / W, y]), w: W * 0.62, h: up * 0.62, t: 0.33 * n + 0.06};
+  },
   zed(p, r, s) { return {q: poly(bump(r, s, [[0, 0], [1, 0], [0, 1], [1, 1]], 0.05)), w: r.u(0.6, 1), h: r.u(0.8, 1.1), t: 0.4}; },
   tail(p, r) { return {q: line([0.5, 0], [0.5 + r.g() * 0.06, 1], 30), w: 0.8, h: r.u(0.6, 1.1), t: 0.2}; },   // a lone upright line: half of something at most
   squiggle(p, r) { let x = 0.5, y = 0.5, a = r.u(0, 6.28), v = 0; const q = []; for (let i = 0; i < 90; i++) { v += r.g() * 0.06; v *= 0.97; a += v; x += Math.cos(a) * 0.03; y += Math.sin(a) * 0.03; q.push([x, y]); } return {q, w: 1, h: 1, t: 0.5}; }

@@ -197,9 +197,9 @@ void main() {
     vec3 b = (flip > 0.0 ? col : mix(col, vec3(0.9, 0.95, 0.6), 0.28)) * lit; b = mix(b, b * 1.35, vein * 0.6);
     o = vec4(b * inside * a, inside * a);
   } else if (k < 17.5) {              // a tongue of flame: wide and white-yellow at its foot, thinning and reddening to a tip that whips about and tears off
-                                      // (p0: how high it burns, 0-1; p1: its seed). Its foot is at the bottom of its square
+                                      // (p0: how high it burns, 0-1; p1: its seed, and 1 more for a round foot: a flame low on the floor by itself). Its foot is at the bottom of its square
     float sd = vPar.y * 17.0, hi = max(0.15, vPar.x), tt = uTime * 2.4 + sd;
-    float h = (c.y + 0.92) / (1.84 * hi); if (h < 0.0 || h > 1.0) discard;
+    float h = (c.y + 0.92 - (vPar.y >= 1.0 ? 0.9 * c.x * c.x : 0.0)) / (1.84 * hi); if (h < 0.0 || h > 1.0) discard;
     float sway = (lfF(vec2(c.y * 1.1 - tt * 1.2, sd)) - 0.44) * 1.5 * h + sin(tt * 2.1 - h * 4.0) * 0.1 * h;
     float x = c.x - sway, n = lfF(vec2(c.x * 2.6 + sd, c.y * 1.9 - tt * 1.9));
     float w = 0.58 * pow(1.0 - h, 0.75) * smoothstep(-0.12, 0.2, h) * (0.72 + 0.8 * n);

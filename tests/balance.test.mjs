@@ -26,7 +26,9 @@ const ALMANAC = {
   battery: { hp: 50, charge: 150, cd: 12, p: null, life: 10 }, frog: { hp: 25, stomach: 100, cd: 16, p: 3, life: 14 }, well: { hp: 100, charge: 100, cd: 24, p: null, life: 7 },
   fungus: { hp: 60, sprout: 40, cd: 30, p: null, life: 75 },   // sprout: it comes up with 40% of its health and gets the rest as it spreads
   tree: { hp: 240, cd: 40, p: null, life: 75 },
-  puffs: { hp: 60, dmg: 15, burst: 30, ammo: 3, reach: 0.55, cd: 28, p: 8, life: 14 }   // (not the almanac's: Claude's first numbers, 2026-12-19; its reach is the owner's)
+  puffs: { hp: 60, dmg: 15, burst: 30, ammo: 3, reach: 0.55, cd: 28, p: 8, life: 14 },   // (not the almanac's: Claude's first numbers, 2026-12-19; its reach is the owner's)
+  slime: { hp: 42, dmg: 38, grow: 2, meals: 0, heal: true, cd: 16, p: 10, life: null },   // (nor these: Claude's first numbers, 2026-12-21; twice as strong with each meal, under a star till then, is the owner's)
+  crayon: { hp: 40, dmg: 46, hits: 3, fall: 0.6, cd: 20, p: 10, life: null }   // (nor these: Claude's first numbers, 2026-12-21; three hits, each less than the last, is the owner's)
 };
 
 // ---------- 1. the numbers, as they are written down ----------
