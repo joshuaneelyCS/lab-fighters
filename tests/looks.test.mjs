@@ -57,6 +57,9 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
   // training's last chest
   const tr = await E(() => { LF.ob.step = 'done'; const r = LFProgress.finishTutorial(), again = LFProgress.finishTutorial(); LFProgress.takeWelcome(); return { r, again: !!again, skins: LFProgress.pro.skins, tip: LFProgress.pro.looks.tip, first: LFProgress.pro.looks.first }; });
   check('finishing training gives a colour, once', tr.r && tr.r.look.kind === 'skin' && !tr.again && tr.skins.join() === tr.r.look.id && tr.tip === 'skin:' + tr.r.look.id && tr.first === 1, tr);
+  const draw = await E(() => { const n = {}, basic = LF_CONFIG.looks.kinds.skin.pool; for (let i = 0; i < 300; i++) { const l = LFLooks.present({ skins: [], skin: 'classic' }); n[l.id] = (n[l.id] || 0) + 1; }
+    const own = [...new Set(Array.from({ length: 100 }, () => LFLooks.present({ skins: basic.slice(1), skin: 'red' }).id))], all = [...new Set(Array.from({ length: 100 }, () => LFLooks.present({ skins: basic, skin: 'red' }).id))]; return { n, basic, own, all }; });
+  check('Dr. Sky\'s present is any of the basic colours, a new draw each time: one you haven\'t got, or else one you aren\'t wearing', Object.keys(draw.n).sort().join() === [...draw.basic].sort().join() && Object.values(draw.n).every(v => v > 25) && draw.own.join() === draw.basic[0] && draw.all.length === draw.basic.length - 1 && !draw.all.includes('red'), draw);
   await E(() => { LFProgress.pro.looks.tip = ''; document.querySelectorAll('body > .ov').forEach(e => e.remove()); LF.goHome(); });
   // the first two cases, then their odds
   const two = await E(() => [0, 1].map(() => { const c = LFProgress.grantCase('small'); const g = LFProgress.openCase(c.id || c); return g && g.look; }));

@@ -29,11 +29,11 @@ window.LFProgress = (() => {
   // ---------- training ----------
   const tutorialDone = () => pro().tutorial;
   function finishTutorial() {           // once: the first clearance, no Chemical X yet, 100 coins, and the first look of your own. What it gave: {look}
-    const p = pro(), look = p.tutorial ? null : LFLooks.roll(p, null, p.id + ':training');
+    const p = pro(), look = p.tutorial ? null : LFLooks.present(p);
     if (p.tutorial) return false;
     p.tutorial = true; p.welcome = true; p.rp = 0; p.best = Math.max(p.best, 0); p.labMax = Math.max(1, p.labMax);
     if (!p.tutorialPaid) { p.tutorialPaid = true; p.coins += CF().coins.tutorial; }
-    if (LFLooks.win(p, look)) p.looks.tip = look.kind + ':' + look.id;   // (Dr. Sky shows where it goes on: js/ui/guide.js)
+    LFLooks.win(p, look); p.looks.tip = look.kind + ':' + look.id;   // (Dr. Sky shows where it goes on: js/ui/guide.js)
     openCards(); save();
     return {look};
   }

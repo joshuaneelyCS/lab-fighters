@@ -61,7 +61,7 @@ LFUI.add('results', (() => {
     boxes();
     el.addEventListener('pointerdown', e => { if (!e.target.closest('button')) skip(); });
     el.querySelector('[data-act="home"]').addEventListener('click', () => { H.unlock(); leave(() => H.goHome(), true); });
-    // FIGHT AGAIN: Home, and FIGHT there, as if you had pressed it. New cards come first: then it only goes Home, to them
+    // FIGHT AGAIN: Home, and the search there at once. New cards come first: then it only goes Home, to them
     el.querySelector('[data-act="again"]').addEventListener('click', () => { H.unlock(); H.rumble(120); const fresh = rec.cards && rec.cards.length; leave(() => { if (!fresh && U.pour) U.pour.hold(5000); H.goHome(); if (!fresh) refight(); }, fresh); });
     el.classList.add('px-tap'); el.addEventListener('keydown', () => el.classList.remove('px-tap'));   // (no ring round OKAY till a key is used: Safari shows it otherwise)
     try { el.querySelector('[data-act="home"]').focus({preventScroll: true, focusVisible: false}); } catch (err) {}
@@ -89,7 +89,7 @@ LFUI.add('results', (() => {
     const go = () => {
       if (H.scr !== 'home' || cur) return hold(0);
       const b = document.querySelector('#hub .hbattle');
-      if (b && b.offsetParent && !U.busy()) { U.match.start({quiet: true, cine: true}); hold(0); }
+      if (b && b.offsetParent && !U.busy()) { U.match.start({quiet: true, cine: true, again: true}); hold(0); }   // (straight to the search: the tube is there already, no drop and no shot: the owner, 2026-12-22)
       else if (performance.now() - t0 < 4000) setTimeout(go, 60); else hold(0);
     };
     requestAnimationFrame(() => requestAnimationFrame(go));

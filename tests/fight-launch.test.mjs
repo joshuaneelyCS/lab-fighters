@@ -218,6 +218,19 @@ const seek = async (page, t) => { await E(page, t => LFUI.launch.playing.seek(t)
   await t.context.close();
 }
 
+// ---- FIGHT and CANCEL are never there together, even while the tube is still being made; FIGHT AGAIN skips the drop and the shot ----
+{
+  const t = await open(); await sleep(400);
+  const both = await E(t.page, async () => { const make = LFUI.tube.prepare, was = Object.getOwnPropertyDescriptor(LFUI.tube, 'ready'); Object.defineProperty(LFUI.tube, 'ready', { configurable: true, get: () => false }); LFUI.tube.prepare = () => new Promise(r => setTimeout(() => { Object.defineProperty(LFUI.tube, 'ready', was); LFUI.tube.prepare = make; make().then(r); }, 900));
+    document.querySelector('#hub .hbattle').click(); const t0 = performance.now(), L = [];
+    while (performance.now() - t0 < 800) { const x = document.querySelector('#mm .mm-x'); L.push([Math.round(performance.now() - t0), +getComputedStyle(document.getElementById('hub')).opacity, x ? +getComputedStyle(x).opacity : 0]); await new Promise(r => requestAnimationFrame(r)); } return L; });
+  check('FIGHT has gone before CANCEL comes, though the tube isn\'t ready yet', both.every(([, f, x]) => f < 0.05 || x < 0.05) && both.at(-1)[1] === 0 && both.at(-1)[2] === 1, both.filter(([, f, x]) => f >= 0.05 && x >= 0.05));
+  await t.page.waitForFunction(() => LFUI.launch.playing && LFUI.launch.playing.t > 0.8, null, { timeout: 9000 }); await E(t.page, () => LFUI.match.cancel()); await t.page.waitForFunction(() => !LFUI.match.busy, null, { timeout: 6000 }); await sleep(500);
+  check('...and Cancel still brings FIGHT back', await E(t.page, () => getComputedStyle(document.getElementById('hub')).opacity === '1'));
+  const ag = await E(t.page, async () => { LFUI.match.start({ quiet: true, cine: true, again: true }); await new Promise(r => setTimeout(r, 60)); const hub = +getComputedStyle(document.getElementById('hub')).opacity; await new Promise(r => setTimeout(r, 900)); const P = LFUI.launch.playing; return { hub, still: P && P.still, t: P && P.t, end: LFUI.launch.T.end, on: P && P.on, bot: P && LFUI.launch.at(P.t, null, 0, true).bot, busy: LFUI.match.busy }; });
+  check('FIGHT AGAIN: the tube is there searching at once, nothing dropped, nobody shot', ag.hub === 0 && ag.still && ag.on && ag.t > ag.end && ag.bot === null && ag.busy, ag);
+  await t.page.context().close();
+}
 await browser.close();
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

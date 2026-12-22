@@ -110,7 +110,9 @@ async function resultsHome(page) {
   await page.evaluate(() => { LF.kit.skip(); });
   await page.waitForTimeout(400);
   await page.waitForFunction(() => !document.getElementById('kitGo').hidden, null, { timeout: 6000 }).catch(() => {});
-  await page.click('#kitGo');
+  await page.click('#kitGo'); await page.waitForTimeout(500);
+  check('...the celebration waits for her last words', await page.evaluate(() => LFProgress.pro.sendoff && LFProgress.pro.welcome && !document.getElementById('tdone')));
+  await page.evaluate(() => { const p = LFProgress.pro; p.looks.tip = ''; p.sendoff = false; LFProgress.save(); LFUI.refresh(); });   // (the colour put on, and her send-off: tests/guide)
   await page.waitForSelector('#tdone', { timeout: 5000 }).catch(() => {});
   check('training complete: the celebration', await page.evaluate(() => !!document.getElementById('tdone')));
   await shot(page, 'p01-training-complete');

@@ -66,12 +66,11 @@ LFUI.add('haul', (() => {
     }
     x.restore(); return c;
   }
-  async function atom(m, w) {                                  // its ball, from the atom's own picture (index.html: ATOMS)
-    const a = U.H.atom(m), img = a && await load(a.src), c = canvas(w, w), x = c.getContext('2d'), r = w * 0.45;
-    if (img) { const k = r / a.r; x.drawImage(img, 0, 0, a.fr, a.fr, w / 2 - a.c[0] * k, w / 2 - a.c[1] * k, a.fr * k, a.fr * k); }
-    else { x.fillStyle = `rgb(${U.H.light(m)})`; x.beginPath(); x.arc(w / 2, w / 2, r, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = `900 ${w * 0.4}px Exo,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(m, w / 2, w * 0.53); }
-    return c;
+  function atom(m, w) {                                        // the atom itself, alive (js/ui/atoms.js): drawn again every frame (alive, below)
+    const c = canvas(w * LFAtoms.REACH, w * LFAtoms.REACH); c.__m = m; c.__s = Math.random(); aliveOne(c); return c;
   }
+  function aliveOne(c) { const x = c.getContext('2d'), w = c.width; x.clearRect(0, 0, w, w); LFAtoms.draw(x, w / 2, w / 2, w / 2 / LFAtoms.REACH, c.__m, performance.now() / 1000, {seed: c.__s, px: Math.min(3, devicePixelRatio || 1)}); }
+  const alive = C => { for (const p of C.piles) if (p.kind === 'atom' && p.pic && p.pic.__m) aliveOne(p.pic); };
   function glow(rgb) { const c = canvas(128, 128), x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, `rgba(${rgb},.95)`); g.addColorStop(0.35, `rgba(${rgb},.36)`); g.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return c; }
   function snap(el) {
     const r = el && el.getBoundingClientRect(); if (!r || !r.width) return null; const d = Math.min(2, devicePixelRatio || 1), c = canvas(r.width * d, r.height * d), x = c.getContext('2d'); x.scale(d, d); let any = false;
@@ -125,7 +124,7 @@ LFUI.add('haul', (() => {
     if (mode === 'deal') el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); hurry(C); });
     el.addEventListener('click', e => e.stopPropagation()); requestAnimationFrame(() => el.classList.add('on'));
     setTimeout(() => { if (!hold) end(C); }, 9000);            // (whatever goes wrong, it never stays up: it lies over the whole screen)
-    const d = C.dpr; Promise.all(C.piles.map(async p => { p.pic = p.kind === 'card' ? await card(p.t.k, p.w * d, p.t.bp) : p.kind === 'atom' ? await atom(p.t.k, p.s * d) : p.t.pic; p.glow = glow(p.rgb); C.pics.push(p.pic.getContext ? p.pic : null, p.glow); }))
+    const d = C.dpr; Promise.all(C.piles.map(async p => { p.pic = p.kind === 'card' ? await card(p.t.k, p.w * d, p.t.bp) : p.kind === 'atom' ? atom(p.t.k, p.s * d) : p.t.pic; p.glow = glow(p.rgb); C.pics.push(p.pic.getContext ? p.pic : null, p.glow); }))
       .then(() => { if (C.over) return drop(C); C.white = glow('255,255,255'); C.pics.push(C.white); C.ready = true; if (!hold) C.raf = requestAnimationFrame(t => frame(C, t)); }, () => end(C));
     return {finish: C.finish, el};
   }
@@ -202,10 +201,10 @@ LFUI.add('haul', (() => {
     const D = p.D, e = u * (0.3 + 0.7 * u), up = Math.min(C.H * 0.12, 90), cx = lerp(lx, D.x, 0.25) + b.side * C.W * 0.2, cy = Math.min(ly, D.y) - up * (0.5 + 0.5 * Math.abs(b.side)), k = 1 - e;   // up and off the pile, a little to one side, then down into its tile, faster and faster
     return {x: k * k * lx + 2 * k * e * cx + e * e * D.x, y: k * k * ly + 2 * k * e * cy + e * e * D.y, s: lerp(1, D.size / p.s, Math.pow(u, 1.25)), r: b.r + b.spin * e * 1.5, w: p.kind === 'card' ? Math.max(0.12, Math.abs(Math.cos(Math.PI * 2 * e * (0.5 + 0.5 * Math.abs(b.side))))) : 1, a: u2 ? 0.28 * (1 - u2 * 4) * Math.sin(Math.PI * u) : u > 0.9 ? (1 - u) * 10 : 1, out: true};
   }
-  function put(x, p, q) { const w = p.s * q.s * q.w, h = p.s * q.s * (p.pic.height / p.pic.width); x.save(); x.globalAlpha = q.a; x.translate(q.x, q.y); if (q.r) x.rotate(q.r); x.drawImage(p.pic, -w / 2, -h / 2, w, h); x.restore(); }
+  function put(x, p, q) { const z = p.kind === 'atom' ? LFAtoms.REACH : 1, w = p.s * q.s * q.w * z, h = p.s * q.s * z * (p.pic.height / p.pic.width); x.save(); x.globalAlpha = q.a; x.translate(q.x, q.y); if (q.r) x.rotate(q.r); x.drawImage(p.pic, -w / 2, -h / 2, w, h); x.restore(); }
   const light = (x, g, X, Y, s, a) => { if (a <= 0.01) return; x.globalAlpha = Math.min(1, a); x.drawImage(g, X - s / 2, Y - s / 2, s, s); };
   function paint(C) {
-    const x = C.cv.getContext('2d'), t = C.t; x.setTransform(C.dpr, 0, 0, C.dpr, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, C.W, C.H);
+    alive(C); const x = C.cv.getContext('2d'), t = C.t; x.setTransform(C.dpr, 0, 0, C.dpr, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, C.W, C.H);
     const fly = [];
     x.globalCompositeOperation = 'lighter';
     for (const p of C.piles) { const left = p.bits.some(b => !b.home) ? 1 - (C.phase === 'go' ? clamp((t - C.t1) / 0.5, 0, 1) : 0) : 0, k = C.mode === 'deal' ? clamp(p.in / Math.min(p.m, 6), 0, 1) * left : 0; light(x, p.glow, p.x, p.y, p.w * 3.1, 0.34 * k + 0.16 * (p.pop || 0) * k); }

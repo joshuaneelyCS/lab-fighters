@@ -14,7 +14,7 @@
 // Cancel simply runs it backwards: the robot shoots back up, the tube lifts off it, Home is as it was. Only the hoses have a life
 // of their own (js/ui/tube.js: points with weight), stepped in real time whichever way the clock runs.
 //   LFUI.launch.init()          gets the tube ready in an idle moment on Home, and lets it go in matches
-//   LFUI.launch.play({still, lost})   starts it; null if it can't play here. still: no drop, just the tube and its words, faded in;
+//   LFUI.launch.play({still, again, lost})   starts it; again: FIGHT AGAIN, the robot already sent off: the tube stands there searching, as still, and Home's buttons never show; null if it can't play here. still: no drop, just the tube and its words, faded in;
 //     lost(): called if the phone takes the graphics away partway (Home is back as it was by then). It gives back:
 //     .up (a promise: did it come up?), .done (a promise: the robot is away), .rewind() (a promise), .found(), .rest(ms) (no more
 //     frames, and off the page after ms), .close() (Home as it was, at once), .seek(t), .t
@@ -128,19 +128,19 @@ LFUI.add('launch', (() => {
   function play(o = {}) {
     if (!can()) return null;
     if (cur) cur.close();
-    const still = !!o.still, pg = U.$('pgHome'), H = U.H, anims = [], timers = [];
+    const still = !!(o.still || o.again), pg = U.$('pgHome'), H = U.H, anims = [], timers = [];
     let P0 = null, turn = 0.49, up = null, done = null, over = false, on = false, held = null, back = null, t0 = 0, last = 0, raf = 0, paced = 0, resting = false, hit = -1, stopped = false, was = -1;
     const P = {up: new Promise(r => { up = r; }), done: new Promise(r => { done = r; })};
     const now = () => performance.now() / 1000;
     const clock = () => held != null ? held : back ? Math.max(0, back.t - (now() - back.at) * BACK) : on ? (now() - t0) + (still ? T.end : 0) : 0;
 
     // FIGHT goes in, and Home's bars and buttons slide away (the compositor's work; held to the clock when it runs back)
-    const slide = (sel, kf, at, ms) => { const e = document.querySelector(sel); if (!e || e.hidden) return; const a = e.animate(kf, {duration: ms, delay: at, fill: 'both', easing: 'cubic-bezier(.5,0,.8,.4)'}); if (!still) a.pause(); anims.push(a); };
+    const slide = (sel, kf, at, ms) => { const e = document.querySelector(sel); if (!e || e.hidden) return; const a = e.animate(kf, {duration: ms, delay: at, fill: 'both', easing: 'cubic-bezier(.5,0,.8,.4)'}); anims.push(a); };   // (they go on the press itself, not once the tube is ready: a tube still being made left FIGHT standing there with CANCEL over it, the owner, 2026-12-22)
     const fade = [{opacity: 1}, {opacity: 0}];
-    if (still) for (const s of ['#nav', '#resbar', '#hub', '#homeName', '#homeKeys', '#botTap']) slide(s, fade, 0, 220);
+    if (still) for (const s of ['#nav', '#resbar', '#hub', '#homeName', '#homeKeys', '#botTap']) slide(s, fade, 0, o.again ? 1 : 150);
     else {
-      slide('#hub .hbattle', [{transform: 'none', filter: 'brightness(1)'}, {transform: 'scale(.9)', filter: 'brightness(1.5)', offset: 0.3}, {transform: 'scale(.94) translateY(30%)', filter: 'brightness(1)'}], 0, 300);
-      slide('#hub', [{opacity: 1}, {opacity: 1, offset: 0.35}, {opacity: 0}], 0, 280); slide('#homeName', fade, 0, 160); slide('#homeKeys', fade, 0, 160); slide('#botTap', fade, 0, 120);
+      slide('#hub .hbattle', [{transform: 'none', filter: 'brightness(1)'}, {transform: 'scale(.9)', filter: 'brightness(1.5)', offset: 0.45}, {transform: 'scale(.94) translateY(20%)', filter: 'brightness(1)'}], 0, 190);
+      slide('#hub', [{opacity: 1}, {opacity: 1, offset: 0.35}, {opacity: 0}], 0, 180); slide('#homeName', fade, 0, 160); slide('#homeKeys', fade, 0, 160); slide('#botTap', fade, 0, 120);
       slide('#nav', [{transform: 'none', opacity: 1}, {transform: 'translateY(150%)', opacity: 1, offset: 0.98}, {transform: 'translateY(150%)', opacity: 0}], 60, 300); slide('#resbar', [{transform: 'none', opacity: 1}, {transform: 'translateY(-130%)', opacity: 1}], 40, 280);
     }
     // what is heard and felt, each once, as the clock passes it
@@ -159,7 +159,7 @@ LFUI.add('launch', (() => {
       if (!resting && held == null) raf = requestAnimationFrame(frame);
     }
     function show(t, dt) {
-      for (const a of anims) if (!still || back) a.currentTime = Math.min(t * 1000, 600);
+      if (!still && (back || held != null)) for (const a of anims) { a.pause(); a.currentTime = Math.min(t * 1000, 600); }
       const s = at(t, P0, turn, still);
       if (hit >= 0) {                                          // an opponent: the light in the glass turns to gold
         const f = now() - hit; s.warm = ss(0, 0.16, f); s.word = f > 0.07 ? 1 : 0; s.wordA *= f < 0.07 ? 1 - f / 0.07 : ss(0.07, 0.15, f); s.wordGo = 1 + 0.05 * ring(f, 0.07, 9, 26);

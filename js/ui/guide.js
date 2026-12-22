@@ -9,9 +9,9 @@
 // Who she is: a scientist who has been out in the field and has seen it all, warm, a little snarky, and on your side. Keep her like that, and
 // call them constructs, never cards. The bar above FIGHT counts training's three battles, ticked off as each is won (the owner, 2026-12-21), and nothing
 // else. A construct she hands over comes up over her as she names it (card); so does the picture of what the rarities are (fig).
-// At the end she says goodbye (step 'bye'): the Sandbox, your researcher name (form), and a present (index.html: farewell).
-// Once training is done none of this runs, but for her and the hand in the later cards' lessons, and once more on Home: the look that
-// her present gave you (js/core/looks.js) goes on your robot, with her showing where, so a new player knows what cases are for (dress).
+// At the end (step 'bye') she gives you a present (index.html: farewell), which ends the training: a colour (js/core/looks.js). It goes on your
+// robot, with her showing where, so a new player knows what cases are for (dress); then her send-off, the last thing of all: the Sandbox, your
+// researcher name (form) and goodbye (parting; pro.sendoff until it is said). After that none of this runs, but for the later cards' lessons.
 LFUI.add('guide', (() => {
   const U = LFUI, $ = id => document.getElementById(id), ART = 'media/guide/', POSES = ['talk', 'arms', 'cheer', 'shock'], N = 3;
   const LAB = '.nv[data-go="build"]', FIGHTTAB = '.nv[data-go="home"]', FIGHT = '#hub .hbattle';
@@ -22,6 +22,8 @@ LFUI.add('guide', (() => {
   const on = () => !LFProgress.tutorialDone();
   const due = () => LFProgress.pro.looks.tip;
   const dressing = () => !on() && !!due() && !!U.station && U.station.works;   // (where Customize can't be drawn there is no lesson in it)
+  const leaving = () => !on() && !dressing() && !!LFProgress.pro.sendoff;   // her last words are still to come
+  const more = () => dressing() || leaving(), after1 = () => dressing() ? dress() : leaving() ? parting() : null;
   const esc = t => U.esc(t).replace(/\^/g, '<i class="gd-g">^</i>').replace(/…/g, '...');      // the star's stroke, drawn: the letters' own ^ is a speck
 
   // ---------- the three battles ----------
@@ -99,27 +101,32 @@ LFUI.add('guide', (() => {
     }
     return null;                      // (nothing to point at: never a screen you can't get out of)
   }
-  function bye() {                    // training is over. What she says before she lets you go: the Sandbox, your name, and a present
-    const H = U.H, me = H.name || 'Researcher';
+  function bye() {                    // the battles are won: a present from her. It ends training; what it holds goes on (dress), and then come her last words (parting)
     return says('bye1', 'You did it! Three rivals down, nine constructs learned, and only one small fire.', 'cheer', {wait: 700})
-      || says('bye2', 'You know, I’ve trained a lot of researchers. Most of them learn the shapes and stop there.', 'talk')
+      || says('bye8', 'That calls for a present. I got you a little something. Don’t tell the others.', 'arms', {go: 'Open it', act: () => U.H.farewell()});
+  }
+  function parting() {                // the last thing there is (the owner, 2026-12-22: her send-off comes after the colour is on, and then she leaves): the Sandbox, your name, off you go
+    if (!clearHome()) return null;
+    const me = U.H.name || 'Researcher';
+    return says('bye2', 'You know, I’ve trained a lot of researchers. Most of them learn the shapes and stop there.', 'talk', {wait: 500})
       || says('bye3', 'You’re different. You see how it all fits together. You’ve got something other people just don’t have.', 'arms')
       || says('bye4', 'If you ever forget a construct, or want to try out a new reaction, use the Sandbox. Draw anything, test everything, no rival.', 'talk', {lit: '.nv[data-go="sandbox"]', up: true})
       || says('bye5', 'And do practice! Training’s over, so the cheat sheet’s gone. Becoming the best is up to you now.', 'arms')
       || says('name', 'One last thing: it’s time to pick your research name. Make it a good one, it goes on the door.', 'cheer', {form: true, go: 'That’s me'})
       || says('bye6', `${me}… Yeah. I’m going to be hearing that name a lot.`, 'cheer')
-      || says('bye7', `I believe in you, ${me}. Go make the breakthroughs the rest of us missed.`, 'arms')
-      || says('bye8', 'Oh, and I got you a little something. Don’t tell the others.', 'cheer', {go: 'Open it', act: () => H.farewell()});
+      || {id: 'bye7', say: `I believe in you, ${me}. Go make the breakthroughs the rest of us missed.`, pose: 'arms', go: 'Let’s go', act: () => { LFProgress.pro.sendoff = false; LFProgress.save(); U.refresh(); }};
   }
 
   // ---------- after training: your first look of your own, put on ----------
   // The arm on Home, the new one in its panel, and Done. It waits for a clear Home, and gives up rather than be in the way: the panel closed
   // or gone, or nothing to point at, and it is over
   let opened = false;
+  const clearHome = () => { const H = U.H, boot = $('boot'), P = LFProgress.pro;   // Home, and nothing over it
+    return H.scr === 'home' && !(window.LFIntro && LFIntro.on) && !(boot && !boot.classList.contains('out')) && !H.kitOn() && !document.querySelector('.ov,.sh,#mm,#giftBox') && !(U.credits && U.credits.cur) && !(P.welcome && !P.sendoff) && !(U.station && U.station.works && U.station.state().open); };
   const over = () => { opened = false; LFProgress.pro.looks.tip = ''; LFProgress.save(); return null; };
   const wearing = (k, id) => { const p = LFProgress.pro, L = p.look; return ({skin: p.skin, dance: p.cele, song: p.song, card: L.card, entrance: L.entrance}[k] || (L.wins || [])[0]) === id; };
   function dress() {
-    const H = U.H, [k, id] = due().split(':'), S = U.station.state(), boot = $('boot');
+    const [k, id] = due().split(':'), S = U.station.state();
     if (S.open) {
       opened = true; if (S.leaving >= 0) return over();
       const on_ = wearing(k, id), tile = document.querySelector(`.st-it[data-id="${id}"]`); if (!tile && !on_) return over();
@@ -127,7 +134,7 @@ LFUI.add('guide', (() => {
       return on_ ? {id: 'worn', say: 'Looking good! Cases can hold more: colours, dances, records...', pose: 'arms', at: '.st-done', wait: 500} : {id: 'wear', at: `.st-it[data-id="${id}"]`, wait: 350};
     }
     if (opened) return over();
-    if (H.scr !== 'home' || window.LFIntro && LFIntro.on || boot && !boot.classList.contains('out') || H.kitOn() || document.querySelector('.ov,.sh,#mm,#giftBox') || U.credits && U.credits.cur || LFProgress.pro.welcome || !U.station.there) return null;
+    if (!clearHome() || !U.station.there) return null;
     return {id: 'arm', say: `You won a new ${LFLooks.name(k).toLowerCase()}! Let’s put it on.`, pose: 'cheer', at: '#stArm', wait: 500};
   }
 
@@ -171,7 +178,7 @@ LFUI.add('guide', (() => {
     if (!cur || cur.at0 !== 'point') return;
     reset(ring, 'nudge'); reset(hand, 'nudge'); U.H.buzz(8);
   }
-  const next1 = () => talk.length ? talk[0] : on() ? want() : dressing() ? dress() : null;
+  const next1 = () => talk.length ? talk[0] : on() ? want() : after1();
   function go(tap) {                  // a tap: her next line, or out she slides
     if (!cur || cur.at0 !== 'talk' || performance.now() - cur.came < 350) return;   // (a second tap of the same press doesn't skip a line)
     const was = cur; said.add(cur.id); if (cur.free) talk.shift();
@@ -221,13 +228,13 @@ LFUI.add('guide', (() => {
   // runs ten times a second through the training (nothing is drawn unless something changed)
   function step() {
     if (!root) return;
-    const tick = on() && sections(), now = performance.now(), d = talk.length || cur && cur.free && cur.at0 === 'out' ? talk[0] || cur : !on() ? dressing() ? dress() : null : tick ? {id: 'busy', hold: 1} : want();
+    const tick = on() && sections(), now = performance.now(), d = talk.length || cur && cur.free && cur.at0 === 'out' ? talk[0] || cur : !on() ? after1() : tick ? {id: 'busy', hold: 1} : want();
     if (cur && cur.at0 === 'out') {   // on her way out
       if (now - cur.t0 < OUTMS) return;
-      if (cur.free) { cur = null; hide(); if (!on() && !dressing()) return stop(); return; }
+      if (cur.free) { cur = null; hide(); if (!on() && !more()) return stop(); return; }
       cur.at0 = 'find'; cur.t0 = now; root.className = 'g-hold';
     }
-    if (!d) { if (cur) { cur = null; hide(); } return on() || dressing() ? undefined : stop(); }
+    if (!d) { if (cur) { cur = null; hide(); } return on() || more() ? undefined : stop(); }
     if (!cur || cur.id !== d.id) {    // something new: the old goes, every press waits, and it comes up once its button stands still
       cur = Object.assign({}, d, {t0: now, r: '', at0: d.say && !said.has(d.id) ? 'in' : 'find'}); point(null);
       root.className = 'g-hold' + (d.free || d.bare ? ' g-thru' : ''); root.hidden = false; dim.style.clipPath = '';
@@ -248,7 +255,7 @@ LFUI.add('guide', (() => {
   function sync() {                   // the screen changed (index.html: navUI and the rest)
     if (!U.H || !U.H.ob) return;
     if (U.H.scr !== 'arena') tip(null);
-    if (!on() && !talk.length && !dressing()) return root && !cur ? stop() : undefined;
+    if (!on() && !talk.length && !more()) return root && !cur ? stop() : undefined;
     build(); if (!iv) iv = setInterval(step, 100);
     step();
   }

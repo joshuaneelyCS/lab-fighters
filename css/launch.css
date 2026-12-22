@@ -13,10 +13,10 @@
 #mm.plain .mm-h{opacity:1}
 #mm.plain.found .mm-h{--sp-c:#ffe6ae;filter:drop-shadow(0 0 .5em #ffb54a99)}
 /* CANCEL: the owner's red button (--cancel-art, in index.html from tools/fight_button_embed.mjs), a little smaller than FIGHT and
-   right where it was (--fy: its middle, --fw: its width, from js/ui/match.js): it fades up just as FIGHT fades, as if it had been behind it */
+   right where it was (--fy: its middle, --fw: its width, from js/ui/match.js): it fades up once FIGHT has gone (.18 s), never over it */
 #mm .mm-x{--cw:calc(var(--fw,min(240px,64vw)) * .86);position:absolute;left:50%;top:var(--fy,calc(100% - env(safe-area-inset-bottom) - 128px));width:var(--cw);aspect-ratio:var(--cancel-ar,630/250);
   margin:calc(var(--cw) / (var(--cancel-ar,630/250)) / -2) 0 0 calc(var(--cw) / -2);padding:0;border:0;background:none;font-size:0;color:transparent;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
-  animation:mmX .3s .1s both}
+  animation:mmX .28s .22s both}
 #mm .mm-x::before{content:"";position:absolute;inset:0;background:var(--cancel-art) center/100% 100% no-repeat;transition:transform .1s,filter .1s}
 #mm .mm-x:active::before{transform:translateY(4px) scale(.97);filter:brightness(.9)}
 @keyframes mmX{0%{opacity:0;transform:scale(.92)}60%{opacity:1;transform:scale(1.04)}100%{opacity:1;transform:none}}

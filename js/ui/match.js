@@ -30,7 +30,7 @@ LFUI.add('match', (() => {
     const born = performance.now(), me = ov, mine = job = LFMatchmaking.find(LFProgress.findRequest());   // the search starts now, while the tube falls
     me.querySelector('[data-act="cancel"]').addEventListener('click', () => { if (performance.now() - born > 400) cancel(); });   // (a double tap on FIGHT isn't a Cancel)
     scene = null;
-    if (o.cine && U.launch) try { scene = U.launch.play({still: U.reduce(), lost: () => bare()}); } catch (err) { console.error(err); }
+    if (o.cine && U.launch) try { scene = U.launch.play({still: U.reduce(), again: !!o.again, lost: () => bare()}); } catch (err) { console.error(err); }
     const sc = scene, sent = () => { if (ov !== me || away) return; away = true; artwork(); const opp = early; early = null; if (opp && job === mine) found(opp); else if (job === mine) wait(); };
     const bare = () => { if (ov !== me || me.classList.contains('back')) return; scene = null; me.classList.add('plain', 'in'); sent(); };   // no tube: the layer says it itself
     if (sc) { sc.up.then(ok => { if (!ok) bare(); }); sc.done.then(ok => { if (ok) sent(); }); } else bare();
