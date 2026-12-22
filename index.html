@@ -1614,7 +1614,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=75"></script>
-<script src="js/balance.js?v=36"></script>
+<script src="js/balance.js?v=37"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=3"></script>
@@ -1786,18 +1786,17 @@ const share = o => o.max ? Math.round(clamp(o.hp / o.max, 0, 1) * 100) : 100;   
 const KINDS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco'];   // every playable card; the order is part of the duel protocol
 const CRAFT = ['spear', 'wall', 'ball', 'crawler', 'hand', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco'];   // the cards with a recipe and upgrades (the crawler and the hand need their blueprint first)
 const MATS = {Na: 'Sodium', Cl: 'Chlorine', Si: 'Silicon', O: 'Oxygen', H: 'Hydrogen', F: 'Fluorine', C: 'Carbon', Ag: 'Silver', Li: 'Lithium'};
-const CHESTS = [null,             // a briefcase for each training match won (the owner, 2026-12-21): elements, coins to upgrade with, blueprints to build from, and constructs ready made (give). (The code says chest, the screen briefcase)
+const CHESTS = [null,             // a briefcase for each training match won (the owner, 2026-12-21): elements, coins to upgrade with, and blueprints to build from. (The code says chest, the screen briefcase)
   {mats: {Na: 2, Cl: 2, Si: 2, O: 4, H: 7, F: 1, C: 4}, bp: ['crawler', 'ball'], coins: 100},   // the first match: two star and two wall copies, and the coins for both upgrades (50 each); just enough to build the Acid Crawler and the Bouncy Bomb
-  {give: ['battery', 'mirror', 'bear', 'laser']},                               // the second: what the next lessons are about
+  {mats: {C: 7, Li: 1, O: 3, Ag: 1, H: 2}, bp: ['battery', 'laser', 'mirror', 'bear']},   // the second: the next lessons' four, to build yourself (the owner, 2026-12-22; until then they came ready made): their blueprints, and exactly the atoms they take
   {mats: {Na: 6, Cl: 6, Si: 6, O: 12, H: 4, F: 4}, coins: 200}];                // the last one: copies to level up with. Every construct after these nine comes with its lab clearance (LF_CONFIG.labs)
 const LAST = CHESTS.length - 1;                          // training's last match, and its case
-const caseHolds = n => { const c = CHESTS[n], g = c.give; return g ? Object.assign({}, c, {cards: Object.fromEntries(g.map(k => [k, 1])), fresh: g}) : c; };   // ...as its opening shows it (kitBeats)
 // Until 2026-12-16 training was five games long and gave out every card: what its later chests held, for a save from then (loadOb). What it gave stays yours.
 const WAS = [null, {bp: 'crawler'}, {bp: 'hand'},
   {mats: {Na: 4, Cl: 4, Si: 4, O: 10, H: 8, F: 2, C: 12, Ag: 1, Li: 1}, bp: ['laser', 'mirror', 'battery'], coins: 100},
   {mats: {Na: 6, Cl: 6, Si: 6, O: 12, H: 10, F: 4, C: 6, Ag: 3}, bp: null, coins: 200},
   {mats: {Na: 6, Cl: 6, Si: 6, O: 13, H: 22, F: 4, C: 22, Ag: 4, Li: 2}, bp: ['ball', 'bear']}], WASLAST = WAS.length - 1;
-const AFTER = [null, 'upgrade', 'laser', 'bye'];         // where the guide goes once each case is open (bye: Dr. Sky's goodbye, on Home)
+const AFTER = [null, 'upgrade', 'create2', 'bye'];         // where the guide goes once each case is open (bye: Dr. Sky's goodbye, on Home)
 const EL = {                                             // how each construct looks
   spear: {main: '#4f7db3', dark: '#2a4d78', rgb: '79,125,179', name: 'Salt Ninja Star'},   // the 'spear' card: a spinning ninja star of salt crystal
   wall: {main: '#a8844f', dark: '#6b5332', rgb: '168,132,79', name: 'Silica Wall'},
@@ -1858,14 +1857,14 @@ let ob = ob0(), scr = 'arena';
 const T = {mode: null, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, botNext: 0, fire: 0, slow: 1, idle: 0, quiet: 0, hold: 0, endAct: null, thrown: false, replay: false};
 // The training (the owner, 2026-12-20 and 21: all nine starter constructs, each match won with a briefcase that holds what the next one needs):
 // the star and the wall, the hand, cooldowns, a match; a case, an upgrade, the crawler and the bomb built in the Lab, and what rarities are; their
-// lessons, a match; a case with the next four; the laser, its battery and the mirror that answers it and turns, the bear and the shock, the last
+// lessons, a match; a case with the next four's blueprints and atoms, built in the Lab; the laser, its battery and the mirror that answers it and turns, the bear and the shock, the last
 // match, its case, and Dr. Sky's goodbye
-const STEPS = ['spear', 'curve', 'wall', 'hand', 'match', 'chest', 'upgrade', 'create', 'crawl', 'ball', 'match2', 'laser', 'bear', 'match3', 'bye', 'done'];
-const PART = {spear: 0, curve: 0, wall: 0, hand: 0, match: 0, upgrade: 1, create: 1, crawl: 1, ball: 1, match2: 1, laser: 2, bear: 2, match3: 2, bye: LAST, done: LAST};   // how many cases are open by that step
+const STEPS = ['spear', 'curve', 'wall', 'hand', 'match', 'chest', 'upgrade', 'create', 'crawl', 'ball', 'match2', 'create2', 'laser', 'bear', 'match3', 'bye', 'done'];
+const PART = {spear: 0, curve: 0, wall: 0, hand: 0, match: 0, upgrade: 1, create: 1, crawl: 1, ball: 1, match2: 1, create2: 2, laser: 2, bear: 2, match3: 2, bye: LAST, done: LAST};   // how many cases are open by that step
 // the new cards made in the Lab: [the step that sends you there, the cards it makes, their lesson]
-const MAKES = [['create', ['crawler', 'ball'], 'crawl']];
+const MAKES = [['create', ['crawler', 'ball'], 'crawl'], ['create2', ['battery', 'laser', 'mirror', 'bear'], 'laser']];
 const MAKE = Object.fromEntries(MAKES.map(m => [m[0], m]));
-const GIVES = {hand: ['hand']};      // ...and the one handed over as its lesson begins (tutGo). The rest come out of the cases (CHESTS)
+const GIVES = {hand: ['hand']};      // ...and the one handed over as its lesson begins (tutGo). The rest you build (MAKES)
 // the lessons that can be played again from the Lab, for whoever trained before the training had them: the cards each needs (lesson), then a practice match
 const LESSONS = {hand: ['hand'], ball: ['ball'], laser: ['battery', 'laser', 'mirror'], bear: ['bear', 'battery']};
 const cnt = v => Math.max(0, Math.min(9999, Math.floor(+v || 0)));
@@ -1911,7 +1910,7 @@ function loadOb(o) {             // only known steps and sane counts, so a damag
     }
     n.bp.crawler = n.opened ? 1 : 0;
     if (n.opened && n.opened < LAST) n.bp.ball = 1;
-    if (n.opened === 2) for (const k of CHESTS[2].give) n.bp[k] = n.own[k] = 1;
+    if (n.opened === 2) for (const k of CHESTS[2].bp) { n.bp[k] = 1; if (!o.kits) n.own[k] = 1; }   // (from before 2026-12-21 they were already its own)
     if (n.opened >= LAST) n.won = n.opened;
     for (const k in LESSONS) if (o.les && o.les[k]) n.les[k] = 1;
   } else {                       // from the five-game training: each chest it had opened gave its blueprints, and past the second, training is done now (one still waiting there is opened here)
@@ -2223,9 +2222,9 @@ function segGap(a, b) {           // how far apart two capsules are, edge to edg
 function room(shape, x, y, [x0, x1, y0, y1], ok = () => true) {   // the nearest spot to (x, y) where shape ([dx1, dy1, dx2, dy2, r] round it) has room, inside the box, where ok says it may go
   const all = footprints(), at = (px, py) => [px + shape[0], py + shape[1], px + shape[2], py + shape[3], shape[4]];
   const bumps = (px, py) => { let n = 0, vx = 0, vy = 0; for (const o of all) { const g = segGap(at(px, py), o); if (g.gap < ROOM.gap) { n++; const L = Math.hypot(g.dx, g.dy) || 1; vx += g.dx / L; vy += g.dy / L; } } return {n, vx, vy}; };
-  const fits = (px, py) => px >= x0 && px <= x1 && py >= y0 && py <= y1 && ok(px, py) && !bumps(px, py).n;
   const b = bumps(x, y);
   if (!b.n) return {x, y};
+  const wet = !meltOn() || !!poolAt(at(x, y)), fits = (px, py) => px >= x0 && px <= x1 && py >= y0 && py <= y1 && ok(px, py) && !bumps(px, py).n && (wet || !poolAt(at(px, py)));   // (making room, nothing is moved into acid)
   const a0 = b.vx || b.vy ? Math.atan2(b.vy, b.vx) : 0, da = 2 * Math.PI / ROOM.turns;
   for (let d = ROOM.step; d <= ROOM.far; d += ROOM.step)
     for (let i = 0; i < ROOM.turns; i++) {   // the way it was bumped first, then turning further off it to either side
@@ -3518,7 +3517,7 @@ function smash(o) {               // sprung into what its tongue stuck to: it hi
   else if (a.kind === 'elytra') { const s = G.elys.find(q => q.id === a.id); if (s) { hit = s; elyHurt(s, dmg, a.x, a.y, by); } }
   else if (a.kind === 'disco') { const m = G.discos.find(q => q.id === a.id); if (m) { hit = m; if (!discoHurt(m, dmg, by)) fxMirrorHit(a.x, m.y, false); } }
   const r = K.acid, px = a.x - o.ux * r * 0.6, py = a.y - o.uy * r * 0.6;   // the pool splashed down in front of where it hit, on the floor it flew over (most of it seen, not under the wall)
-  const ac = {id: G.nid++, own: o.own, x: px, y: py, sx: px, sy: py, t: 0, fly: 0, zone: K.zone, r, landed: true, frog: true};   // (it doesn't melt what it hit: only keeps walls from coming up in it)
+  const ac = {id: G.nid++, own: o.own, x: px, y: py, sx: px, sy: py, t: 0, fly: 0, zone: K.zone, r, landed: true, frog: true, spare: a.id};   // (it doesn't melt what it hit, only whatever else stands in it: acidStep)
   G.acids.push(ac);
   o.st = 'gone'; o.spent = true;
   log('smash', {own: o.own, id: o.id, on: a.kind, what: a.id, hit: !!hit, dmg: hit ? dmg : 0, x: +a.x.toFixed(1), y: +a.y.toFixed(1), zone: ac.id}); netEv('S', o.own, r1(a.x), r1(a.y), STUCK.indexOf(a.kind), 1, r);
@@ -4192,6 +4191,7 @@ function ashStep(dt) {             // what burnt away, crumbling: embers and fla
   if (!G.ashes.length) return;
   for (const a of G.ashes) {
     a.t += dt; const u = a.t / a.T, h = a.tall * (1 - u);
+    if (a.acid) { if (u < 0.85 && Math.random() < dt * 30) spawn({kind: 'bubble', x: a.x + fr(-a.r, a.r), y: a.y + fr(-a.r, a.r) * 0.6, vx: fr(-6, 6), vy: fr(-24, -8), drag: 1.2, life: fr(0.35, 0.7), size: fr(1.4, 3)}); continue; }
     if (u < 0.8 && Math.random() < dt * 34 * (1 - u)) spawn({kind: 'drop', col: CRUMBS[(Math.random() * 3) | 0], x: a.x + fr(-a.r, a.r), y: a.y + fr(-a.r, a.r) * 0.5 - 4, h: h * 0.8 + 2, vx: fr(-14, 14), vy: fr(-48, -16), drag: 1.2, life: fr(0.4, 0.8), size: fr(0.9, 1.8)});
     if (Math.random() < dt * 18 * (1 - 0.5 * u)) spawn({kind: 'drop', col: ASHC[(Math.random() * 3) | 0], x: a.x + fr(-a.r, a.r) * 1.2, y: a.y + fr(-a.r, a.r) * 0.6, h: h * 0.6 + 3, vx: fr(-12, 12), vy: fr(-16, 8), drag: 2.4, life: fr(0.5, 1), size: fr(1.1, 2.3)});
     if (Math.random() < dt * 4) spawn({kind: 'smoke', x: a.x + fr(-a.r, a.r) * 0.5, y: a.y - 8, h: h + 8, vh: fr(12, 22), vx: fr(-6, 6), vy: fr(-20, -8), drag: 1, life: fr(0.8, 1.3), size: fr(5, 9)});
@@ -5355,6 +5355,7 @@ function sendCrawler(f, ux, uy, c = newestCrawler(f)) {   // a swipe from it: of
   c.ux = u.x; c.uy = u.y; c.st = 'crawl'; c.staged = false; c.t = 0;
   const P = crawlRoute(c, u.x, u.y); c.aim = P[1] ? {x: P[1].x, y: P[1].y} : null;   // where it is going (an 8 Ball that pulls it off its way, it steers back for there)
   if (f.side === 'p') c.seen = G.t + botReact() + 0.3;   // when the bot "sees" it coming
+  if (f.side === 'p' && G.sent1 == null) G.sent1 = c.id;   // your first of the match (noHandYet)
   log('go', {own: f.side, id: c.id, ux: r3(c.ux), uy: r3(c.uy)});
   sfx('crawl'); throwAct(f.side, 'send', c.ux, c.uy, 'crawler');
   if (T.mode && f.side === 'p') tutCast('go', c);
@@ -6729,7 +6730,47 @@ function touches(a, w) {         // does a circle (a splash) reach a wall's foot
 const acidLive = a => a.landed && a.t < a.fly + a.zone;
 const acidOn = w => G.acids.some(a => acidLive(a) && touches(a, w));
 function acidMelt(a) {            // a crawler's blast: every wall its acid touches, either side's, melts where it stands (a tree it only burns, as long as it lies there: treeStep)
-  for (const f of [G.p, G.b]) for (const w of f.walls.filter(o => !isTree(o) && touches(a, o))) if (guard(w, w.hp, null, null, {el: 'acid', own: a.own, id: a.id}) > 0) dissolve(f, w, false, false);
+  for (const f of [G.p, G.b]) for (const w of f.walls.filter(o => !isTree(o) && touches(a, o))) if (!acidSpares(a, w)) dissolve(f, w, false, false);
+}
+// Nothing stands in acid (the owner, 2026-12-22): "a pool of acids should prevent all constructs from being built", and "all constructs inside of it should be melt". Whatever stands or waits in a
+// live pool, anyone's, was there before it or is set down in it, is eaten away in meltT seconds: no blast, no spill, no shock. What is on its way goes through: thrown things, a crawler or a bear walking,
+// an 8 Ball rolling. A shield takes it for what it covers, once a pool. Not in the lessons. (meltAll in js/balance.js turns it off: only walls then; a tree and a mushroom have a switch of their own, melts.)
+const meltOn = () => !!CARDS.crawler.meltAll && !(T.mode && !tMatch());
+const poolAt = p => G.acids.find(a => acidLive(a) && segGap(p, [a.x, a.y, a.x, a.y, 0]).gap < a.r) || null;   // the live acid a footprint reaches into
+const passing = (k, o) => (k === 'crawler' || k === 'bear') && o.st !== 'idle' || k === 'well' && o.st === 'roll';   // on its way
+function acidSpares(a, o) {        // is o spared by pool a: it is what the pool was told to spare, or a shield stands over it and has taken this pool for it
+  if (a.spare === o.id) return true;
+  if (!coverOf(o)) return false;
+  const met = a.met || (a.met = []); if (met.includes(o.id)) return true;
+  if (guard(o, o.hp > 0 ? o.hp : 1, null, null, {el: 'acid', own: a.own, id: a.id}) > 0) return false;
+  met.push(o.id); return true;
+}
+function acidStep(dt) {            // on the host: what stands in acid is eaten away
+  if (!G.acids.length || !meltOn()) return;
+  const all = targets(); for (const o of G.elys) if (!o.on && o.st !== 'gone') all.push({k: 'elytra', o, p: printAt(PRINT.elytra(), o.x, o.y)});
+  for (const {k, o, p} of all) {
+    if (passing(k, o) || (k === 'tree' || k === 'fungus') && !CARDS[k].melts || k === 'hand' && handBusy(o)) continue;   // (a hand lets go of what it holds first)
+    const a = G.acids.find(q => acidLive(q) && (o.x1 != null ? touches(q, o) : segGap(p, [q.x, q.y, q.x, q.y, 0]).gap < q.r) && !acidSpares(q, o));
+    if (!a) { o.sourT = 0; continue; }
+    if ((o.sourT = (o.sourT || 0) + dt) >= CARDS.crawler.meltT) acidTake(k, o, a);
+  }
+}
+function acidTake(k, o, a) {       // it is gone, into the acid
+  const x = o.x1 != null ? (o.x1 + o.x2) / 2 : o.x, y = o.y;
+  if (drawing && (drawing.star === o || drawing.turn === o)) drawing = null;   // (it was under your finger)
+  log('melt', {what: k, own: o.own, id: o.id, by: a.id, from: a.own, x: r1(x), y: r1(y)});
+  if (k === 'wall' || k === 'tree') return dissolve(G[o.own], o, false, false);
+  if (k === 'fungus') return fungusGone(o, 'burnt');
+  if (o.l3 && !o.ashed && glfx()) { o.ashed = true; G.ashes.push({key: {}, e: o.l3, k, acid: true, t: 0, T: 0.9, x: o.l3.x, y: o.l3.y, r: 9, tall: FLAMEZ[k] || 14, seed: fr(0, 9)}); }   // its shape goes green and slumps into the pool (ashLook)
+  takeAway({kind: k === 'battery' ? 'cell' : THROWN[k] ? 'shot' : k, o, x, y});
+  netEv('X', o.own, r1(x), r1(y), 2); fxAcidTake(x, y);
+}
+function fxAcidTake(x, y) {        // it fizzes away: bubbles, a splash of green, a wisp off it
+  ring(x, y, EL.acid.main, 4, 28, 0.4, 3);
+  for (let i = 0; i < 9; i++) spawn({kind: 'bubble', x: x + fr(-11, 11), y: y + fr(-7, 7), vx: fr(-8, 8), vy: fr(-28, -8), drag: 1.2, life: fr(0.4, 0.9), size: fr(1.6, 3.4)});
+  for (let i = 0; i < 7; i++) { const a = fr(0, 6.28), v = fr(30, 90); spawn({kind: 'drop', col: EL.acid.main, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 4, life: fr(0.25, 0.45), size: fr(1.2, 2.4)}); }
+  for (let i = 0; i < 4; i++) spawn({kind: 'steam', x: x + fr(-8, 8), y: y + fr(-5, 5), vx: fr(-8, 8), vy: fr(-34, -12), drag: 1.4, life: fr(0.5, 0.9), size: fr(4, 8)});
+  sfx('fizz');
 }
 function dissolve(f, w, rising, eaten) {  // its collision goes at once; the quartz clouds over and crumbles where it stood
   if (isTree(w)) return treeGone(f, w, eaten ? 1 : 0);
@@ -7356,6 +7397,7 @@ function crawlPlan() {            // which of your walls the bot would send a cr
 function hopSlide(D) {              // how far the bot slides for a bunny to come down D away: a hop is always as long, so it is the scamper before the first that has to fit
   const L = hopLen(), off = D < L ? 0 : D % L; return C.throwMin * C.W + 1 + clamp(off + gauss() * bk().aimErr * 0.5, 0, L) / Math.max(0.05, CARDS.bunny.slide);
 }
+const botSour = g => meltOn() && !!poolAt([g.x, g.y, g.x, g.y, g.card === 'wall' ? C.wallW * C.W / 2 : 12]);   // the bot sees the acid it drew in: it saves the card
 function penStep(dt) {            // the bot's pen: one stroke at a time, read by the same recognizer as yours
   const B = G.bot, P = B.pen;
   if (!P) return false;
@@ -7376,12 +7418,14 @@ function penStep(dt) {            // the bot's pen: one stroke at a time, read b
   if (P.k >= 1) {
     if (s.flick) { const a = s.pts[0], z = s.pts[s.pts.length - 1], k = s.arc && curveOf(s.pts, P.star, G.b); if (!(s.bag ? firePuff(G.b, s.m, P.star) : s.cannon ? aimCannon(G.b, z.x - a.x, z.y - a.y, P.star) : s.frog ? sendFrog(G.b, z.x - a.x, z.y - a.y, P.star) : s.octo ? sendOcto(G.b, z.x - a.x, z.y - a.y, P.star) : s.bear ? sendBear(G.b, z.x - a.x, z.y - a.y, P.star) : s.crawler ? sendCrawler(G.b, z.x - a.x, z.y - a.y, P.star) : s.well ? rollWell(G.b, z.x - a.x, z.y - a.y, s.D != null ? s.D : rollDist(dist(a, z)), P.star) : k ? launch(G.b, k.ux, k.uy, P.star, k.cv) : launch(G.b, z.x - a.x, z.y - a.y, P.star, null, P.star && P.star.el === 'bunny' ? hopOff(dist(a, z)) : 0))) log('botmiss', {bad: 'flick'}); }
     else if (P.fumble) log('botmiss', {bad: 'fumble'});   // drawn wrong: nothing comes of it
-    else { const g = readMark('b', s.pts); if (g.card) cast(G.b, g.card, g.x, g.y); else if (!g.pend) log('botmiss', {bad: g.bad}); }
+    else { const g = readMark('b', s.pts); if (g.card && botSour(g)) log('botmiss', {bad: 'in acid'}); else if (g.card) cast(G.b, g.card, g.x, g.y); else if (!g.pend) log('botmiss', {bad: g.bad}); }
     P.i++; P.k = 0; P.pause = (P.strokes[P.i] && P.strokes[P.i].wait) || rr(0.05, 0.1); if (P.i >= P.strokes.length) B.pen = null;
   }
   return true;
 }
 const xAt = (d, y) => d.cv ? curveX(d, y) : d.vy ? d.x + d.vx * (y - d.y) / d.vy : d.x;   // where a flying star will be when it reaches height y
+// Training's second match has just told you to eat their walls: no Rubber Hand of theirs, that could throw your crawler straight back, till the first one you send is done (the owner, 2026-12-22)
+const noHandYet = () => T.mode && T.step === 'match2' && (G.sent1 == null || G.crawlers.some(c => c.id === G.sent1 && c.st !== 'gone'));
 function bot(dt) {
   const b = G.b, B = G.bot, K = bk();
   if (penStep(dt)) return;
@@ -7489,7 +7533,7 @@ function bot(dt) {
     log('botcast', {kind: 'crawler', x: +x.toFixed(1), wall: cw.id});
     return;
   }
-  if (K.hand > 0 && B.deck.hand && free >= 2 && !cooling(b, 'hand') && !G.hands.some(h => h.own === 'b') && rnd() < K.hand) {   // a rubber hand where your stars come through
+  if (K.hand > 0 && B.deck.hand && !noHandYet() && free >= 2 && !cooling(b, 'hand') && !G.hands.some(h => h.own === 'b') && rnd() < K.hand) {   // a rubber hand where your stars come through
     const s = rr(0.12, 0.15) * C.W, x = clamp((B.lastX == null ? C.W / 2 : B.lastX) + gauss() * 30, 40, C.W - 40), strokes = place(botU(s), x, rr(H * 0.24, H * 0.36));
     botPen(strokes); B.next = G.t + penTime(strokes) + rr(0.4, 0.8);
     log('botcast', {kind: 'hand', x: +x.toFixed(1)});
@@ -7781,7 +7825,7 @@ function update(dt, rdt) {
   }
   for (const a of G.acids) a.t += dt;   // a crawler's acid: a pool where no wall can stand until it fades
   G.acids = G.acids.filter(a => a.t < a.fly + a.zone);   // the moment it fades, walls can stand there again
-  if (live && net.role !== 'guest') poisonStep(dt);
+  if (live && net.role !== 'guest') { poisonStep(dt); acidStep(dt); }
   for (const m of G.melts) { m.t += dt; if (!m.crumbled && m.t >= meltAt(m)) { m.crumbled = true; fxMeltCrumble(m); } }
   G.melts = G.melts.filter(m => m.t < m.life);
   for (const c of G.crawlers) crawlStep(c, dt, live);
@@ -8876,6 +8920,7 @@ function playEv1(e, Hs) {
   else if (e[1] === 'U') fxFrogHit(X(3), Y(4), clamp(num(e[5], 20), 0, 999), null, !!e[6]);
   else if (e[1] === 'v') fxVapor(X(3), Y(4), ZK[num(e[5], 1)] || 'shot');
   else if (e[1] === '8c') say(X(3), Y(4) - 30, 'Crushed!', EL.hand.dark, 16);   // an 8 Ball crushed a hand (its snap comes with its own word)
+  else if (e[1] === 'X' && e[5] === 2) fxAcidTake(X(3), Y(4));   // eaten away by acid
   else if (e[1] === 'X' && e[5]) fxExpire(X(3), Y(4));   // out of time
   else if (e[1] === 'X' && s === 'b') fxScrap(X(3), Y(4));   // they took one of theirs away (one of yours shows when you tap it)
   else if (e[1] === 'A') fxLand(X(3), Y(4));
@@ -13224,6 +13269,7 @@ function things3d() {             // the models in the scene this frame
   if (G.dups.length) for (const q of T) { const z = !q.pts && q.key && DUPABLE[q.m] && !q.key.staged ? dupLift(q.x, q.y, q.z || 0) : 0; if (z) q.z = (q.z || 0) + z; }   // over its base, through its hologram
   for (const q of T) { const g = typeof q.key === 'object' ? dupGlow(q.key) : 0; if (g > 0) { const a = q.glow || [0, 0, 0]; q.glow = [a[0] + 0.1 * g, a[1] + 0.55 * g, a[2] + 0.95 * g]; } }   // just out of one: still lit with its light
   for (const q of T) { const o = q.key; if (o && (o.char > 0.01 || o.flame)) charLook(q, o); }   // what has burnt is charred
+  if (G.acids.length) for (const q of T) { const o = q.key; if (o && o.sourT > 0 && !q.pts) { const k = clamp(o.sourT / Math.max(0.05, CARDS.crawler.meltT), 0, 1); q.tint = [0.42, 0.75, 0.2, 0.75 * k]; o.l3 = q; } }   // going green in acid (kept as it last looked, for acidTake)
   for (const a of G.ashes) T.push(ashLook(a));
   octo3d(T); LAST3 = T.slice();
   if (gateUp() > 0) { const L = gateLook(); T.push({key: GATEKEY, m: 'gate', x: C.W / 2, y: H / 2 + C.gateT / 2, w: C.W, h: C.gateH, up: L.up, d: C.gateT, face: gateFace, top: gateTop, faceKey: 1, siren: L.siren, spin: L.spin, flash: L.beep}); }
@@ -13242,11 +13288,13 @@ function ashLook(a) {              // what burnt away, crumbling: its own shape,
   const sc = e.sc ? e.sc.slice() : [e.s || 1, e.s || 1, e.s || 1];
   e.sc = [sc[0] * (1 - 0.5 * s), sc[1] * Math.max(0.04, 1 - 0.9 * s), sc[2] * (1 - 0.5 * s)]; e.z = (e.z || 0) * (1 - s);   // (it slumps and shrinks to a little heap: seen from above, it gets smaller)
   e.tint = [lerp(SOOT[0], 0.30, grey), lerp(SOOT[1], 0.29, grey), lerp(SOOT[2], 0.28, grey), 1];
-  e.glow = [0.7 * hot, 0.2 * hot, 0.03 * hot]; e.seam = 0; e.light = 0.4 * (1 - u);
+  if (a.acid) { e.tint = [0.42, 0.75, 0.2, 0.75 + 0.2 * u]; e.glow = [0.1 * (1 - u), 0.3 * (1 - u), 0.02]; }   // (in acid: green, and no embers)
+  else e.glow = [0.7 * hot, 0.2 * hot, 0.03 * hot]; e.seam = 0; e.light = 0.4 * (1 - u);
   e.alpha = (e.alpha == null ? 1 : e.alpha) * (1 - clamp((u - 0.72) / 0.28, 0, 1)); e.key = a.key;
   return e;
 }
 function ash3d(a, t) {             // ...and the last of its flames, dying down round it
+  if (a.acid) return;
   const u = a.t / a.T, k = clamp(1 - u / 0.65, 0, 1); if (k <= 0) return;
   const n = 6, fl = 0.8 + 0.2 * Math.sin(t * 23 + a.seed * 9) * Math.sin(t * 13);
   for (let i = 0; i < n; i++) {
@@ -15302,7 +15350,6 @@ function openChest() {              // saved before any animation plays; the che
   const n = ++ob.opened, ch = CHESTS[n];
   for (const k in ch.mats) ob.mats[k] += ch.mats[k];
   for (const k of [].concat(ch.bp || [])) ob.bp[k] = 1;
-  for (const k of ch.give || []) ob.bp[k] = ob.own[k] = 1;
   payChests();                      // its coins, for the upgrades its atoms make
   ob.chest = ob.won - ob.opened; ob.step = ob.chest ? 'chest' : AFTER[n];
   save();
@@ -16239,7 +16286,7 @@ function openCase() {               // a training match's briefcase: its reveal 
   if (KIT.on || ob.step !== 'chest') return;
   const n = openChest(); if (!n) return;
   navUI();
-  kitPlay(caseHolds(n), '', homeAgain);   // back on Home: what the case held was shown in it, and isn't listed again
+  kitPlay(CHESTS[n], '', homeAgain);   // back on Home: what the case held was shown in it, and isn't listed again
 }
 const homeAgain = () => { if (scr === 'home') { renderHome(); navUI(); } };
 function farewell() {               // Dr. Sky's last word said (js/ui/guide.js): training is over
@@ -16832,7 +16879,7 @@ function pagesHTML(k) {             // the pager's two pages (what a card takes 
 }
 function footHTML(k) {              // the bottom of the panel: what you can do with it now
   const st = stOf(k), lv = ob.lvl[k];
-  if (st === 'lock') { const n = CHESTS.findIndex(c => c && [].concat(c.bp || [], c.give || []).includes(k)); return `<p class="dp-why dp-clr">${n > 0 ? `Win training match ${n} for its blueprint.` : !LFProgress.tutorialDone() && LESSONS[LEARNT[k]] ? 'You get it in training.' : clrOf(k) ? `Opens at Clearance ${clrOf(k)}<span><svg aria-hidden="true"><use href="#i-chemx"/></svg>${LFUI.fmt(LFLabs.byN(clrOf(k)).min)}</span>` : 'Its blueprint isn’t out yet.'}</p>`; }
+  if (st === 'lock') { const n = CHESTS.findIndex(c => c && [].concat(c.bp || []).includes(k)); return `<p class="dp-why dp-clr">${n > 0 ? `Win training match ${n} for its blueprint.` : !LFProgress.tutorialDone() && LESSONS[LEARNT[k]] ? 'You get it in training.' : clrOf(k) ? `Opens at Clearance ${clrOf(k)}<span><svg aria-hidden="true"><use href="#i-chemx"/></svg>${LFUI.fmt(LFLabs.byN(clrOf(k)).min)}</span>` : 'Its blueprint isn’t out yet.'}</p>`; }
   if (st === 'bp') return `${needHTML(k)}<button id="dpMake" class="dp-go make" type="button">Craft Construct</button>`;
   const learn = toLearn(k) ? '<button id="dpLearn" class="dp-go make pulse" type="button">Learn</button>' : '';   // its lesson, until you've finished it
   if (atTop(k)) return learn || '<p class="dp-max">At Max Level</p>';
@@ -17276,7 +17323,7 @@ const HOST = {
   dev: {
     skipTutorial() {               // as if the whole training were played: its chests opened, its cards yours
       for (const st in GIVES) { for (const k of GIVES[st]) ob.bp[k] = ob.own[k] = 1; ob.les[st] = 1; }
-      for (let i = ob.opened + 1; i < CHESTS.length; i++) { const ch = CHESTS[i]; for (const k in ch.mats) ob.mats[k] += ch.mats[k]; for (const k of [].concat(ch.bp || [], ch.give || [])) ob.bp[k] = ob.own[k] = 1; }
+      for (let i = ob.opened + 1; i < CHESTS.length; i++) { const ch = CHESTS[i]; for (const k in ch.mats) ob.mats[k] += ch.mats[k]; for (const k of [].concat(ch.bp || [])) ob.bp[k] = ob.own[k] = 1; }
       for (const st in LESSONS) ob.les[st] = 1;
       Object.assign(ob, {won: LAST, opened: LAST, cp: LAST, chest: 0, got: true, step: 'done', old: false});   // (no chest coins: only training's own reward)
       LFProgress.finishTutorial(); save(); goHome();

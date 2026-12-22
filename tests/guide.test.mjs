@@ -119,9 +119,9 @@ async function walk(vp, full) {
     await sleep(50);
   }
   const acts = seen.filter(k => /:point$/.test(k)).map(k => k.split(':')[0]);
-  check(`${tag}: every step, one tap at a time, in order`, acts.join() === 'fight,collect,lab,cell-spear,up,x-spear,cell-crawler,' + (full ? 'lab2,' : '') + 'make-crawler,x-crawler,cell-ball,make-ball,tab,fight2,fight3,lab-go,lab-edit,lab-tab,lab-mood,lab-done,lab-home', acts);
+  check(`${tag}: every step, one tap at a time, in order`, acts.join() === 'fight,collect,lab,cell-spear,up,x-spear,cell-crawler,' + (full ? 'lab2,' : '') + 'make-crawler,x-crawler,cell-ball,make-ball,tab,fight2,lab3,cell-battery,make-battery,x-battery,cell-laser,make-laser,x-laser,cell-mirror,make-mirror,x-mirror,cell-bear,make-bear,tab2,fight3,lab-go,lab-edit,lab-tab,lab-mood,lab-done,lab-home', acts);
   const at = q => seen.findIndex(k => k.startsWith(q));
-  check(`${tag}: a colour after the first battle, a soundtrack after the second, a celebration after the last: one of three each, yours and on`, ['skin', 'song', 'victory'].every(k => picks[k] === true) && at('pick-skin') < at('lab:point') && at('fight2') < at('pick-song') && at('pick-song') < at('fight3') && at('fight3') < at('pick-victory'), [picks, seen]);
+  check(`${tag}: a colour after the first battle, a soundtrack after the second, a celebration after the last: one of three each, yours and on`, ['skin', 'song', 'victory'].every(k => picks[k] === true) && at('pick-skin') < at('lab:point') && at('fight2') < at('pick-song') && at('pick-song') < at('lab3') && at('fight3') < at('pick-victory'), [picks, seen]);
   check(`${tag}: your lab and how to change it, and only then her send-off, the last thing she says`, at('pick-victory') < at('lab-go') && at('lab-home') < at('bye2') && at('bye2') < at('name') && seen.filter(k => /:talk$/.test(k)).pop() === 'bye7:talk', seen.slice(-20));
   check(`${tag}: she slides in with each line, whole on the screen, her words over her`, !bad.off.length && lines.length >= 40, [lines.length, bad.off]);
   check(`${tag}: every line has a button to go on`, !bad.go.length, bad.go);

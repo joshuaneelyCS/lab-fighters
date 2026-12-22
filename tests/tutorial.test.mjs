@@ -314,7 +314,7 @@ const FULL = 250;
   const fresh = async () => { await page.evaluate(() => { localStorage.clear(); }); await page.reload(); await page.waitForFunction(() => window.LF && window.LF.G); };
   const ORDERS = [
     [1, ['u:spear', 'c:crawler', 'c:ball'], 'crawl'], [1, ['c:ball', 'c:crawler', 'u:spear'], 'crawl'], [1, ['c:crawler', 'u:spear', 'u:wall', 'c:ball'], 'crawl'], [1, ['c:ball', 'u:spear'], 'create'],
-    [2, [], 'laser'], [3, [], 'bye'], [3, ['u:crawler', 'u:spear'], 'bye']   // the second hands over four constructs, ready made; the third is training's last
+    [2, ['c:battery', 'c:laser', 'c:mirror', 'c:bear'], 'laser'], [2, ['c:bear', 'c:mirror', 'c:laser', 'c:battery'], 'laser'], [2, ['c:laser', 'c:bear'], 'create2'], [3, [], 'bye'], [3, ['u:crawler', 'u:spear'], 'bye']   // the second has four blueprints and their atoms; the third is training's last
   ];
   for (const [n, acts, les] of ORDERS) {
     await fresh();
@@ -384,14 +384,14 @@ for (const bal of [null, OUT]) {
     const win = () => { LF.prog.hurt('b', 999); LF.step(3, 30); };
     const play = (from, end) => { LF.tutStart(); let tries = 0, t = 0; while (LF.T.step !== end && t < 200 && tries < 60) { says(); if (LF.T.step === end) break; if (out.path.at(-1) !== LF.T.step) { out.path.push(LF.T.step); out.has[LF.T.step] = own(); out.saved[LF.T.step] = LF.ob.step; } if (LF.T.hint && !LF.T.after) { tries++; follow(); } LF.step(0.1, 30); t += 0.1; } says(); out.path.push(LF.T.step); out.hold[LF.T.step] = { tries, t: Math.round(t) }; };
     play('spear', 'match'); win(); out.c1 = [LF.ob.step, LF.ob.won, LF.ob.chest]; LF.goHome(); LF.openChest(); LF.upgrade('spear'); LF.craft('crawler'); LF.craft('ball'); out.lab = LF.ob.step; LF.goHome();
-    play('crawl', 'match2'); win(); out.c2 = [LF.ob.step, LF.ob.won, LF.ob.chest]; LF.goHome(); LF.openChest(); out.lab2 = [LF.ob.step, own()]; play('laser', 'match3');
+    play('crawl', 'match2'); win(); out.c2 = [LF.ob.step, LF.ob.won, LF.ob.chest]; LF.goHome(); LF.openChest(); out.lab2 = [LF.ob.step, own()]; for (const k of ['battery', 'laser', 'mirror', 'bear']) LF.craft(k); out.lab3 = [LF.ob.step, own(), ['C', 'Li', 'Ag'].map(m => LF.ob.mats[m]).join('')]; LF.goHome(); play('laser', 'match3');
     LF.step(0.2, 30); win(); out.c3 = [LF.ob.step, LF.ob.won, LF.ob.chest]; LF.goHome(); LF.openChest(); out.bye = [LF.ob.step, LFProgress.tutorialDone()]; LFUI.guide.skip(); LFUI.H.farewell(); out.after = [LF.kit.K.on, LFProgress.tutorialDone()]; out.end = [LF.ob.step, own()]; out.les = Object.keys(LF.ob.les).sort().join();
     out.words = [...out.words]; out.long = out.words.filter(w => w && w.length > 150); out.wrong = out.words.filter(w => /\bcards?\b|\bchests?\b|counter/i.test(w)); return out;
   });
   check(on + 'every lesson is passed by copying the moving hand, in order', r.path.join() === 'spear,curve,wall,hand,match,crawl,ball,match2,laser,bear,match3', r.path);
-  check(on + '...each card yours from the moment its lesson begins: 2, then the hand, the crawler and the bomb (built in the Lab), and the second case\'s four', [r.has.spear, r.has.hand, r.has.crawl, r.has.ball, r.has.laser, r.has.bear].join() === '2,3,5,5,9,9', r.has);
+  check(on + '...each card yours from the moment its lesson begins: 2, then the hand, the crawler and the bomb (built in the Lab), and the second case\'s four (built there too)', [r.has.spear, r.has.hand, r.has.crawl, r.has.ball, r.has.laser, r.has.bear].join() === '2,3,5,5,9,9', r.has);
   check(on + '...and each step saved as it begins', Object.keys(r.saved).every(k => r.saved[k] === k), r.saved);
-  check(on + 'each match gives a case: the first the Lab\'s, the second the next four constructs, the last leads to Dr. Sky\'s goodbye, whose last word ends the training, with all nine', r.c1.join() === 'chest,1,1' && r.lab === 'crawl' && r.c2.join() === 'chest,2,1' && r.lab2.join() === 'laser,9' && r.c3.join() === 'chest,3,1' && r.bye.join() === 'bye,false' && r.after.join() === 'false,true' && r.end.join() === 'done,9' && r.les === 'ball,bear,hand,laser', r);
+  check(on + 'each match gives a case: the first the Lab\'s, the second the next four\'s blueprints and just the atoms they take, the last leads to Dr. Sky\'s goodbye, whose last word ends the training, with all nine', r.c1.join() === 'chest,1,1' && r.lab === 'crawl' && r.c2.join() === 'chest,2,1' && r.lab2.join() === 'create2,5' && r.lab3.join() === 'laser,9,000' && r.c3.join() === 'chest,3,1' && r.bye.join() === 'bye,false' && r.after.join() === 'false,true' && r.end.join() === 'done,9' && r.les === 'ball,bear,hand,laser', r);
   check(on + 'Dr. Sky\'s lines all fit (150 letters at most), and say constructs, never cards, chests or counters', r.words.length >= 40 && !r.long.length && !r.wrong.length, [r.words.length, r.long, r.wrong]);
   check(on + 'the whole training: no page errors', errors.length === 0, errors.join(' | '));
   await context.close();
@@ -470,6 +470,21 @@ for (const bal of [null, OUT]) {
   });
   check('the last match opens with their laser; the words say Mirror, and a Mirror sends it back, into their own cannon', m.none === 0 && m.laser && m.laser.uy === 1 && /Draw an M/.test(m.coach) && m.hint === 'm' && m.back && m.self, m);
   check('what goes wrong: no page errors', errors.length === 0, errors.join(' | '));
+  await context.close();
+}
+
+// ---------- 7d2. the second match: no Rubber Hand of theirs until your first crawler has had its go (the owner, 2026-12-22) ----------
+{
+  const { page, context, errors } = await open({ v: 9, step: 'done', got: true, won: 2, opened: 2, chest: 0, cp: 2, old: false, les: { hand: 1 }, mats: {}, lvl: { spear: 1, wall: 1 }, own: { spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1 }, bp: { spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1 } });
+  const r = await E(page, () => {
+    document.querySelectorAll('.ov').forEach(e => e.remove()); LFUI.H.tour(); LF.tutGo('match2'); TT.talk(); LF.bot(true);
+    const G = LF.G, K = G.bot.sk, o = { deck: !!G.bot.deck.hand }; Object.assign(K, { hand: 1, hunt: 0, gap0: 0.2, gap1: 0.3, fumble: 0, think: 0 });
+    const run = (sec, f = () => false) => { let n = 0; for (let t = 0; t < sec && !f(); t += 1 / 30) { G.p.hp = G.b.hp = 250; G.b.slots = G.b.slots.map(() => null); LF.step(1 / 30, 30); n = Math.max(n, G.hands.filter(h => h.own === 'b').length); } return n; };
+    o.before = run(14); LF.crawl('p', 200, LF.H * 0.6); const c = G.crawlers.find(q => q.own === 'p'); o.sent = G.sent1 != null && !!c; if (c && c.st === 'idle') o.sent = LF.sendCrawl('p', 0, -1);
+    o.during = run(20, () => !G.crawlers.includes(c)); o.done = !G.crawlers.includes(c); o.after = run(20, () => G.hands.some(h => h.own === 'b')); return o;
+  });
+  check('match two: no hand of theirs before your first crawler, nor while it is out; after it, they use one', r.deck && r.sent && r.before === 0 && r.during === 0 && r.done && r.after === 1, r);
+  check('no page errors (its hand held back)', errors.length === 0, errors.join(' | '));
   await context.close();
 }
 
