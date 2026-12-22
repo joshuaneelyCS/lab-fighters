@@ -177,7 +177,7 @@ window.LF_CONFIG = (() => {
       skin: {name: 'Colour', base: 'classic', pool: ['red', 'blue', 'green', 'yellow', 'black']},
       dance: {name: 'Dance', base: 'flex', pool: ['wiggle', 'dance', 'gangnam', 'yuh', 'floss', 'goggles', 'sixseven', 'shuffle', 'moonwalk', 'robot', 'aura', 'tubeman', 'kicks',
         'fistpump', 'leap', 'cheerup', 'wave', 'crossed', 'dab', 'shh', 'nap', 'cold', 'airspin', 'backflip', 'bow']},
-      song: {name: 'Record', base: 'bass-house', pool: ['bass-battle', 'concrete-veil', 'flashpoint', 'nightshade', 'catalyst', 'malicia', 'acid-loop', 'crash-course', 'daybreak', 'redline', 'tumbao', 'low-end']},
+      song: {name: 'Record', base: 'bass-house', pool: ['bass-battle', 'concrete-veil', 'flashpoint', 'nightshade', 'catalyst', 'malicia', 'acid-loop', 'crash-course', 'daybreak', 'redline', 'tumbao', 'low-end', 'main-event']},
       card: {name: 'Title Card', base: 'concrete', pool: ['comic', 'manga']},
       entrance: {name: 'Entrance', base: 'guard', pool: ['point', 'beckon', 'flex', 'dab', 'shh', 'salute', 'tpose', 'hero', 'warmup', 'powerup']},
       victory: {name: 'Victory', base: 'showoff', pool: ['chill', 'eureka', 'punk', 'superhero', 'smooth', 'highlight', 'overload', 'ninja']}
@@ -478,7 +478,8 @@ window.LF_CONFIG = (() => {
       {id: 'daybreak', name: 'Daybreak', col: '#ff7466', cover: 'media/covers/daybreak.webp?v=1', show: {look: 'liquid', col2: '#ffd27a', col3: '#2fc4b2'}},
       {id: 'redline', name: 'Redline', col: '#ff2b2b', cover: 'media/covers/redline.webp?v=1', show: {look: 'venom', col2: '#ff8a3c', col3: '#ffe9cf'}},
       {id: 'tumbao', name: 'TUMBAO', col: '#4a5cff', cover: 'media/covers/tumbao.webp?v=1', show: {look: 'waves', col2: '#ff8412', col3: '#ff5c80'}},
-      {id: 'low-end', name: 'Flashpoint', col: '#ffe23d', cover: 'media/covers/low-end.webp?v=1', show: {look: 'venom', col2: '#ff7a1f', col3: '#ff2f5e'}}
+      {id: 'low-end', name: 'Flashpoint', col: '#ffe23d', cover: 'media/covers/low-end.webp?v=1', show: {look: 'venom', col2: '#ff7a1f', col3: '#ff2f5e'}},
+      {id: 'main-event', name: 'Main Event', col: '#fff1d6', cover: 'media/covers/main-event.webp?v=1', show: {look: 'checks', col2: '#ffb347', col3: '#5f8dff'}}
     ],
     // songs taken out of the game for now (the owner, 2026-12-22): nobody sees, wins or hears them, but whoever had one still has it in
     // their save. To bring one back, move its line up into songs, and its id into looks.kinds.song.pool.
@@ -514,7 +515,7 @@ window.LF_CONFIG = (() => {
     // ('pass', 'shop', 'social', or 'create', the Creation Lab), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
     news: [
       {id: 'creation-lab', tag: 'new', name: 'The Creation Lab', pic: 'media/shop/a-salt.webp', to: 'create'},
-      {id: 'records-4', tag: 'new', name: 'Ten new records', pic: 'media/station/tab-music.webp', look: 'music'},
+      {id: 'records-4', tag: 'new', name: 'Eleven new records', pic: 'media/station/tab-music.webp', look: 'music'},
       {id: 'elytra-shield', tag: 'new', name: 'Elytra Shield', card: 'elytra'},
       {id: 'molten-bunny', tag: 'new', name: 'Molten Bunny', card: 'bunny'},
       {id: 'rift', tag: 'new', name: 'Dimension Rift', card: 'rift'},
