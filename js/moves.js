@@ -533,6 +533,7 @@
   //   springtail  coaxes it up with two fingers low over the floor, then snaps its hand up like a tail
   //   elytra      both arms crossed on the chest, then swept up and out wide, as its wings open
   //   duplicator  both hands together, then pulled apart: one becomes two
+  //   bunny       both hands up by its head for ears, a crouch, a hop in place, and down with a stamp of heat
   //   octo     sways its hand up off the floor and back like a tentacle, wrist rolling, then reaches out and closes it on something
   //   throw    whips a star, a crayon or a springtail away, sidearm (a flick); lob: bowls a bomb or a slime, underarm; send: points a crawler, a bear or a cannon's
   //            aim the way it goes (its arm on that side)
@@ -627,6 +628,13 @@
     const two = C({hips: {drop: 1.0, bend: -1, fwd: 0.3}, torso: {bend: -5, puff: 0.5}, head: {nod: -12}, both: {at: [14.2, 7.4, 26.4], elbow: [0.8, -0.3, -0.8], palm: [-0.8, 0.2, 0.4], hand: 'open'}, visor: 0.8});
     cast('duplicator', {len: 1.3, fade: [0.12, 0.36], follow: {head: 0.05, wrists: 0.05}, keys: [[0, one], [0.14, one], [0.4, lift, 'out'], [0.52, lift], [0.72, two, 'out'], [1.3, two]], fx: t => Math.max(pulse(t, [0.7], 0.26), 0.4 * pulse(t, [0.36], 0.14))});
   }
+  {                                                      // calls the Molten Bunny: two hands up beside its head for ears, they bob twice, a crouch, a little spring onto its toes, and both hands come down on the floor's heat
+    const E = (y, z, x = 6.4) => ({at: [x, y, z], elbow: [1, 0.1, -0.5], palm: [0, -1, 0.1], hand: 'flat'});
+    const ears = C({hips: {drop: 1.4, bend: 2}, torso: {bend: 1, puff: 0.2}, head: {nod: -8}, both: E(5.6, 33.6, 7.0), visor: 0.5}), bob = C({hips: {drop: 2.6, bend: 5}, torso: {bend: 5}, head: {nod: -10}, both: E(7.6, 31.0, 7.4), visor: 0.4});
+    const coil = C({hips: {drop: 4.4, bend: 13}, torso: {bend: 14}, head: {nod: -18}, both: E(9.4, 24.0, 7.2), visor: 0.35}), hop = C({hips: {drop: 0.4, bend: -2, fwd: 0.4}, torso: {bend: -5, puff: 0.6}, head: {nod: -12}, both: E(5.2, 34.2, 7.0), visor: 0.85});
+    const land = C({hips: {drop: 3.0, bend: 9}, torso: {bend: 12}, head: {nod: -14}, both: {at: [10.2, 8.6, 20.4], elbow: [1, -0.3, -0.3], palm: 'down', hand: 'open'}, visor: 0.7});
+    cast('bunny', {len: 1.35, fade: [0.12, 0.36], follow: {head: 0.05, wrists: 0.05}, keys: [[0, ears], [0.12, bob], [0.24, ears], [0.36, bob], [0.5, coil], [0.68, hop, 'out'], [0.78, hop], [0.94, land, 'in'], [1.35, land]], fx: t => Math.max(pulse(t, [0.94], 0.3), 0.35 * pulse(t, [0.68], 0.16))});
+  }
   {                                                      // opens the Elytra Shield: crouched over it, both forearms shut in front like wing cases, then swept up and out wide, chest first
     const shut = C({hips: {drop: 3.4, bend: 12}, torso: {bend: 16}, head: {nod: -14}, both: {at: [2.8, 9.8, 22.8], elbow: [1, -0.5, 0.1], palm: [0, -1, 0.2], hand: 'fist'}, visor: 0.3});
     const rise = C({hips: {drop: 1.6, bend: 2}, torso: {bend: 2, puff: 0.3}, head: {nod: -12}, both: {at: [7.6, 9.0, 29.2], elbow: [1, -0.4, -0.3], palm: [0, -1, 0.3], hand: 'flat'}, visor: 0.6});
@@ -686,7 +694,7 @@
     return seq(t, [[0, wind], [0.04, wind], [0.13, plus(aim, {cb: 0.05, ct: 0.08}), 'in'], [0.3, aim, 'settle']]);
   }, fx: [[0.13, 0.6, 0.15]]});
 
-  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'octo', 'throw', 'lob', 'send'];
+  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'throw', 'lob', 'send'];
   const actLen = k => A.len('cast-' + k);
   function act(base, kind, t, o = {}) {
     const id = 'cast-' + kind, d = A.get(id); if (!d || !(t >= 0) || t >= d.len) return base;

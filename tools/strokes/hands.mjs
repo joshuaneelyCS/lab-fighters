@@ -109,6 +109,13 @@ export const MAKE = {
     return {p: [...top, ...mid, ...low], w: r.u(0.42, 0.95), h: 1, mir: 0.18, rev: 0.15, soft: 0.45};
   },
   line(r) { const b = r.g() * 0.06, a = r.yes(0.5) ? 90 + r.g() * 10 : r.u(24, 156); return {p: curve([[0, 0.5], [0.5, 0.5 + b], [1, 0.5 + r.g() * 0.02]]), w: 1, h: 1, rev: 0.5, tilt: Math.abs(a) < 24 || Math.abs(a) > 156 ? 60 : a}; },
+  bunny(r) {                       // an h: down its back, up again (over it, beside it or in a thin loop) and over its arch, for the Molten Bunny (2026-12-22). Its arch round or sharp, its foot straight, hooked in or flicked out; often begun with a little lead-in.
+    // In a scrawl the way back up is cut short or swung wide, and the arch comes out low, flat or leaning, till it is not far from an L with a hump on its foot
+    const loose = r.yes(0.45), a = loose ? r.u(0.42, 0.72) : r.u(0.36, 0.62), top = r.u(0, 0.12), lean = r.u(-0.1, 0.1), gap = loose ? r.u(-0.02, 0.22) : r.u(-0.03, 0.09), end = r.pick([0, 0, 0.1, -0.12]), hi = a - r.u(0.02, 0.14), x0 = 0.04, foot = loose ? r.u(0.86, 1.02) : 0.98, leg = loose ? r.u(0.82, 1.06) : 0.98;
+    const pts = [[x0 + lean, top], [x0 + lean * 0.4, 0.5], [x0, foot], [x0 + gap * 0.5, foot - r.u(0.06, 0.13)], [x0 + gap, Math.min(foot - 0.1, a + 0.12)], [x0 + gap + 0.16, hi + 0.03], [0.55, hi - r.u(-0.02, 0.05)], [0.86, hi + 0.09], [0.95, a + (leg - a) * 0.4], [0.96, a + (leg - a) * 0.75], [0.96 + end, leg]];
+    if (r.yes(0.2)) pts.unshift([x0 + lean - r.u(0.05, 0.16), top + r.u(0.04, 0.14)]);
+    return {p: r.yes(0.7) ? curve(pts) : [...even([[x0 + lean, top], [x0, foot]], 12), ...even([[x0 + gap * 0.5, foot - 0.05], [x0 + gap, Math.min(foot - 0.06, a + 0.08)]], 6), ...curve(pts.slice(-6))], w: r.u(0.34, 0.95), h: 1, rev: 0.06, soft: 0.8};
+  },
   junk(r) {
     const s = 0.36 + 0.64 * r();   // (below 0.2 was the S, the slime's now, up to 0.36 the Z, the duplicator's, and 0.52 to 0.6 the 3, the Elytra Shield's)
     if (s < 0.46) return {p: [[0, 1], [r.g() * 0.05, 0], [1, 1], [1 + r.g() * 0.05, 0]], w: r.u(0.5, 1.2), h: 1, mir: 0.4, rev: 0.3, soft: 0.5};   // an N
@@ -120,7 +127,7 @@ export const MAKE = {
       return {ps: [one(l, a * D, 0, 0), one(m, t, up && foot ? -x : x, up && foot ? -Math.abs(y) * 0.6 : y)], w: 1, h: 1, raw: true, rev: 0.3};
     }
     // two strokes that have nothing to do with each other: half of something, then something else somewhere near
-    const other = MAKE[r.pick(['spear', 'wall', 'ball', 'bear', 'mirror', 'laser', 'frog', 'tree', 'hand', 'well', 'puffs', 'fungus', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'octo'])], a = r.yes(0.75) ? MAKE.line(r) : other(r), q = other(r); const one = (o, k) => { const p = bend(r, o.p || o.ps[0], o, r.u(0, 1)); return p.map(([x, y]) => [x * k, y * k]); };
+    const other = MAKE[r.pick(['spear', 'wall', 'ball', 'bear', 'mirror', 'laser', 'frog', 'tree', 'hand', 'well', 'puffs', 'fungus', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo'])], a = r.yes(0.75) ? MAKE.line(r) : other(r), q = other(r); const one = (o, k) => { const p = bend(r, o.p || o.ps[0], o, r.u(0, 1)); return p.map(([x, y]) => [x * k, y * k]); };
     const p1 = one(a, r.u(0.4, 1.3)), p2 = one(q, r.u(0.5, 1.2)), g = r.u(0, 6.28), far = r.u(0.6, 1.7); return {ps: [p1, p2.map(([x, y]) => [x + Math.cos(g) * far, y + Math.sin(g) * far])], w: 1, h: 1, raw: true};
   }
 };
@@ -150,7 +157,7 @@ export function hand(r) {
         if (r.yes(0.3 * m)) { const e = q[q.length - 1], d = q[q.length - 5] || q[0], g = Math.atan2(e[1] - d[1], e[0] - d[0]) + r.g() * 0.9, l = r.u(0.01, 0.09) * Math.min(L, 1.6); q.push([e[0] + Math.cos(g) * l, e[1] + Math.sin(g) * l]); }   // ...or a flick as it lifts, or lands
         if (r.yes(0.15 * m)) { const e = q[0], g = r.u(0, 6.28), l = r.u(0.01, 0.06); q.unshift([e[0] + Math.cos(g) * l, e[1] + Math.sin(g) * l]); }
         // felt by the phone: a few touches for a quick stroke, many for a slow one, bunched where the finger slows
-        const n = Math.round(Math.exp(r.u(Math.log(o.ps ? 6 : /fungus|well|tree|crayon|springtail|octo|junk/.test(kind) ? 17 : 9), Math.log(75)))), w = r.u(0, 0.6), ph = r.u(0, 6.28), E = even(q, 160), out = []; for (let i = 0; i < n; i++) { const u = i / (n - 1), t = Math.min(1, Math.max(0, u + w * (Math.sin(6.2832 * u + ph) - Math.sin(ph)) / 6.2832)), z = E[Math.round(t * 159)]; out.push({x: 200 + z[0] * size + r.g() * 0.4, y: 600 + z[1] * size + r.g() * 0.4}); }
+        const n = Math.round(Math.exp(r.u(Math.log(o.ps ? 6 : /fungus|well|tree|crayon|springtail|bunny|octo|junk/.test(kind) ? 17 : 9), Math.log(75)))), w = r.u(0, 0.6), ph = r.u(0, 6.28), E = even(q, 160), out = []; for (let i = 0; i < n; i++) { const u = i / (n - 1), t = Math.min(1, Math.max(0, u + w * (Math.sin(6.2832 * u + ph) - Math.sin(ph)) / 6.2832)), z = E[Math.round(t * 159)]; out.push({x: 200 + z[0] * size + r.g() * 0.4, y: 600 + z[1] * size + r.g() * 0.4}); }
         S.push(out);
       }
       return S;

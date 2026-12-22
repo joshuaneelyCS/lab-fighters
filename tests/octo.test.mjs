@@ -47,7 +47,7 @@ const A = await open(false), { E } = A;
 // ---------- 1. everything it can copy: half of what it was, twice; both sides' ----------
 if (want(1)) {
   const r = await E(() => {
-    const out = {}, H = LF.H, Ks = LF.octoCards ? LF.octoCards() : ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra'];
+    const out = {}, H = LF.H, Ks = LF.octoCards ? LF.octoCards() : ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny'];
     use({ 'springtail.myc': false });
     for (const k of Ks) for (const own of ['p', 'b']) {
       const G = again(), y = own === 'p' ? H * 0.6 : H * 0.42, q = put(own, k, 200, y, 2);
@@ -70,7 +70,7 @@ if (want(1)) {
   check('a shield something wears stays on it; one that lies there can be copied', e.worn === 0 && e.loose > 0, e);
   const grows = { fungus: 1, tree: 1 };   // (these heal, or grow, as time goes by)
   const near = (a, b, e = 0.06) => a == null || b == null || Math.abs(a - b) <= Math.max(1, b * e);
-  for (const [k, v] of Object.entries(r)) { const card = k.slice(0, -1), thrown = ['spear', 'ball', 'puffs', 'slime', 'crayon', 'springtail'].includes(card) && v.dmg0 != null, e = grows[card] ? 0.25 : 0.06;
+  for (const [k, v] of Object.entries(r)) { const card = k.slice(0, -1), thrown = ['spear', 'ball', 'puffs', 'slime', 'crayon', 'springtail', 'bunny'].includes(card) && v.dmg0 != null, e = grows[card] ? 0.25 : 0.06;
     if (card === 'tree' && k.endsWith('p')) { check('your own tree: a side has one Tree Wall, so it leaves yours be', v.ok === false && v.n === 0, v); continue; }
     check(`${card} (${k.endsWith('p') ? 'yours' : 'theirs'}): in its mouth, back at half, and one like it on your side`, v.ok && v.inMouth && v.back && v.n === 1 && v.c.k === card && v.c.own === 'p' && v.own === k.slice(-1) && near(v.hp, v.hp0 / 2, e) && near(v.c.hp, v.hp, e) && (!thrown || near(v.dmg, v.dmg0 / 2) && near(v.c.dmg, v.dmg)) && v.left === 0, v); }
 }
