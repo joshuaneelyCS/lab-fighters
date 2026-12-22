@@ -281,9 +281,11 @@
 
   // Moonwalk: side on, a hand at its brim, gliding backward one long smooth step after another, the weight always on the toe of the foot
   // that looks to be walking; a spin on the spot, a pose struck dead with the head snapped round to you, then back the other way
+  // (the owner, 2026-12-22: its hands were "flipped outward" and the one at its brim "upside down": the hanging hands face its legs now, and the
+  // brim hand is flat at the side of its visor, palm in, fingers up to the brim, as the Smooth One's tip of the helmet is too)
   const MW0 = 0.5, MWS = 0.46, MWN = 5, MWG = MWS * MWN, MWP = 1.5, MWH = MW0 + MWG + MWP, MWL = MW0 + (MWG + MWP) * 2, MWX = 4.6, MWA = 62;
-  const MWK = {hips: {drop: 1.5, bend: 3, fwd: 0.3}, torso: {bend: 9}, head: {nod: 6, turn: 0}, both: {at: [11.6, 1.4, 18.6], elbow: [0.8, -1, 0], hand: 'relaxed'}, visor: 0.25}, MWT = {...MWK, both: {at: [9, 6.5, 21], hand: 'fist'}, hips: {drop: 2.2, bend: 3}};
-  const MWZ = d => ({hips: {drop: 1.2, shift: 0, bend: 2}, torso: {bend: 3, turn: -8 * d}, head: {nod: 12, turn: -46 * d, tilt: -6 * d}, [d > 0 ? 'left' : 'right']: {at: [8.0, 9.0, 31.6], elbow: [1, 0.2, -0.3], palm: 'down', knuckles: [-0.7, 0.5, 0.2], shrug: 14, hand: 'flat'}, [d > 0 ? 'right' : 'left']: {at: [15.4, -3.2, 19.8], elbow: [0.8, -1, 0], palm: 'down', hand: 'spread'}, visor: 0.75});
+  const MWK = {hips: {drop: 1.5, bend: 3, fwd: 0.3}, torso: {bend: 9}, head: {nod: 6, turn: 0}, both: {at: [11.6, 1.4, 18.6], elbow: [0.8, -1, 0], palm: 'in', knuckles: [0, 0.3, -1], hand: 'relaxed'}, visor: 0.25}, MWT = {...MWK, both: {at: [9, 6.5, 21], hand: 'fist'}, hips: {drop: 2.2, bend: 3}};
+  const MWZ = d => ({hips: {drop: 1.2, shift: 0, bend: 2}, torso: {bend: 3, turn: -8 * d}, head: {nod: 12, turn: -46 * d, tilt: -6 * d}, [d > 0 ? 'left' : 'right']: {at: [10.2, 7.2, 32.8], elbow: [1, -0.2, -0.3], palm: 'in', knuckles: [-0.3, 0.3, 0.9], shrug: 12, hand: 'open'}, [d > 0 ? 'right' : 'left']: {at: [14.6, -2.4, 18.6], elbow: [0.8, -1, 0], palm: 'in', knuckles: [0.3, -0.2, -1], hand: 'open'}, visor: 0.75});
   const MWR = (h, d) => [[h + MWG, MWK], [h + MWG + 0.1, MWT, 'out'], [h + MWG + 0.6, MWZ(d), 'io'], [h + MWG + MWP - 0.3, MWZ(d)], [h + MWG + MWP, MWK, 'io']];
   // (it starts on its own left, facing the way it leaves; the way it is turned and where it is are in add: in the keys, its feet would step after them)
   clip('moonwalk', {name: 'Moonwalk', tags: ['celebrate', 'dance'], loop: {from: MW0}, len: MWL, base: 'stand', follow: {wrists: 0.08}, hits: [MW0 + MWG + 0.62, MWH + MWG + 0.62],

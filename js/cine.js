@@ -447,7 +447,7 @@ window.LFCine = (() => {
       }
     }
     // the light of it all on the room: the brightest few fires, the rings on the floor
-    const lights = () => L.filter(p => p.k === 'light').map(p => { const k = p.t / p.life, a = (p.burn ? Math.min(1, p.t * 5) * Math.min(1, (p.life - p.t) * 2) * (0.78 + 0.14 * S(p.t * 23 + p.n) + 0.12 * S(p.t * 9.7 + p.n * 2)) : (1 - k) * (1 - k)); return {p: [p.x, p.y, Math.max(6, p.z)], r: p.r || 60, col: p.col.map(v => v * a)}; }).sort((a, b) => b.col[0] + b.col[1] + b.col[2] - a.col[0] - a.col[1] - a.col[2]);
+    const lights = () => L.filter(p => p.k === 'light').map(p => { const k = p.t / p.life, a = (p.swell ? k * k * (0.86 + 0.14 * S(p.t * 37 + p.n)) : p.burn ? Math.min(1, p.t * 5) * Math.min(1, (p.life - p.t) * 2) * (0.78 + 0.14 * S(p.t * 23 + p.n) + 0.12 * S(p.t * 9.7 + p.n * 2)) : (1 - k) * (1 - k)); return {p: [p.x, p.y, Math.max(6, p.z)], r: p.r || 60, col: p.col.map(v => v * a)}; }).sort((a, b) => b.col[0] + b.col[1] + b.col[2] - a.col[0] - a.col[1] - a.col[2]);
     const rings = () => L.filter(p => p.k === 'ring').slice(-2).map(p => { const k = p.t / p.life, c = rgba(p.col), a = left(p) * c[3] * 5; return {x: p.x, y: p.y, r: lerp(p.size, p.size1, E.out(k)), w: p.w * 1.6 + 0.4, col: c.slice(0, 3).map(v => v * v * a)}; });
     // the particles from index i on, moved dt s ahead on their own (an effect fired into a freeze: already flung out)
     function advance(i, dt) {
@@ -491,6 +491,39 @@ window.LFCine = (() => {
       for (let i = 0; i < 12 * k; i++) { const a = R() * 6.28, b = fr(R, 0.2, 1.3), v = fr(R, 50, 120) * k; P.push({k: 'chunk', x: p[0], y: p[1], z: p[2] + 6, vx: C(a) * C(b) * v, vy: S(a) * C(b) * v, vz: S(b) * v, g: 140, drag: 0.4, life: fr(R, 0.9, 1.5), size: fr(R, 0.8, 2) * k, col: '#5a534e', rot: R() * 6, vr: fr(R, -9, 9)}); }
       FX.sparks(P, {at: p, n: 18 * k, v: 1.4 * k, col: '#ffd08a'}, ctx);
       P.push({k: 'ring', x: p[0], y: p[1], z: 0.3, life: 0.6, size: 8, size1: 90 * k, w: 2, col: '#ffb45acc', floor: false});
+    },
+    // energy drawn into a part (o.at) from all round it, thin at first and thicker and faster to the end of o.dur; o.r: how far out it comes from
+    gather(P, o, ctx) {
+      const R = ctx.R, dur = o.dur || 2, st = {rate: o.rate || 80, left: dur, acc: 0, f: () => {
+        const u = 1 - st.left / dur; if (R() > 0.3 + 0.7 * u) return;
+        const p = ctx.at(o.at || 'chest'), a = R() * 6.28, b = fr(R, -0.45, 1.1), d = (o.r || 44) * fr(R, 0.7, 1.15), life = fr(R, 0.3, 0.46) * (1 - 0.4 * u), s = [C(a) * C(b) * d, S(a) * C(b) * d, S(b) * d];
+        P.push({k: 'spark', x: p[0] + s[0], y: p[1] + s[1], z: p[2] + s[2], vx: -s[0] / life, vy: -s[1] / life, vz: -s[2] / life, life, size: fr(R, 0.5, 0.95), col: R() < 0.35 ? '#ffffff' : o.col || '#9dff3a', fadeIn: 0.06, hold: 0.85, floor: false});
+      }};
+      P.streams.push(st);
+    },
+    // a light swelling inside a part (the chest) to the end of o.dur, bigger, brighter, flickering; its light on the room too
+    core(P, o, ctx) {
+      const R = ctx.R, dur = o.dur || 2, st = {rate: 48, left: dur, acc: 0, f: () => {
+        const u = 1 - st.left / dur, p = ctx.at(o.at || 'chest'), s = lerp(o.r0 || 2, o.r1 || 13, u * u) * fr(R, 0.8, 1.2);
+        P.push({k: 'glow', x: p[0], y: p[1], z: p[2], life: 0.09, size: s, col: o.col || '#7dff3a', a: 0.2 + 0.3 * u, hold: 0.2, layer: 'front', floor: false});
+        P.push({k: 'glow', x: p[0], y: p[1], z: p[2], life: 0.09, size: s * 0.42, col: '#ffffff', a: 0.25 + 0.35 * u, hold: 0.2, layer: 'front', floor: false});
+      }};
+      P.streams.push(st);
+      const p = ctx.at(o.at || 'chest'); P.push({k: 'light', x: p[0], y: p[1] - 8, z: p[2], r: o.lr || 80, col: o.light || [4, 12, 2], life: dur, swell: 1, floor: false});
+    },
+    // energy going off out of the robot itself (o.at): a flash swallowing it, its light on the whole room, a wave over the floor from its feet,
+    // streaks and green smoke flung out of it, the dust and bits of the floor under it kicked out
+    blast(P, o, ctx) {
+      const p = ctx.at(o.at || 'chest'), f = ctx.at('root'), R = ctx.R, k = o.big || 1, cols = o.cols || ['#ffffff', '#eaffc4', '#c6ff5a', '#7dff3a'];
+      P.push({k: 'light', x: p[0], y: p[1] - 8, z: p[2], r: 150 * k, col: o.light || [16, 34, 7], life: 1.3, floor: false});
+      P.push({k: 'glow', x: p[0], y: p[1], z: p[2], life: 0.45, size: 8 * k, size1: 64 * k, col: '#ffffff', a: 0.9, hold: 0.25, layer: 'back', floor: false});      // (all round it, the robot against it)
+      P.push({k: 'glow', x: p[0], y: p[1], z: p[2], life: 0.22, size: 4 * k, size1: 16 * k, col: '#f4ffe0', a: 0.8, hold: 0.2, layer: 'front', floor: false});      // (and out of its chest, where it was gathering)
+      P.push({k: 'glow', x: p[0], y: p[1], z: p[2], life: 0.8, size: 12 * k, size1: 95 * k, col: '#7dff3a', a: 0.45, hold: 0.3, floor: false});
+      P.push({k: 'ring', x: f[0], y: f[1], z: 0.3, life: 0.8, size: 6, size1: 220 * k, w: 3, col: '#e8ffc4ff', floor: false});
+      for (let i = 0; i < 48 * k; i++) { const a = R() * 6.28, b = fr(R, -0.6, 1.2), v = fr(R, 150, 330) * k; P.push({k: 'spark', x: p[0], y: p[1], z: p[2], vx: C(a) * C(b) * v, vy: S(a) * C(b) * v, vz: S(b) * v, drag: 2.4, life: fr(R, 0.4, 0.8), size: fr(R, 0.35, 0.8), col: cols[i % cols.length], floor: false}); }
+      for (let i = 0; i < 16 * k; i++) { const a = R() * 6.28, b = fr(R, -0.3, 1.0), v = fr(R, 50, 130) * k; P.push({k: 'puff', x: p[0], y: p[1], z: p[2], vx: C(a) * C(b) * v, vy: S(a) * C(b) * v, vz: S(b) * v, drag: 2.8, life: fr(R, 0.5, 1.0), size: 4 * k, size1: fr(R, 12, 22) * k, col: cols[1 + i % 3], add: true, a: 0.26, rot: R() * 6, vr: fr(R, -1, 1), hold: 0.3}); }
+      for (let i = 0; i < 18 * k; i++) { const a = R() * 6.28, v = fr(R, 60, 140) * k; P.push({k: 'puff', x: f[0] + C(a) * 4, y: f[1] + S(a) * 4, z: 1, vx: C(a) * v, vy: S(a) * v, vz: fr(R, 2, 10), drag: 2.4, life: fr(R, 0.8, 1.5), size: 2.5, size1: fr(R, 9, 15), flat: 0.5, col: '#8b8884', a: 0.4, hold: 0.3}); }
+      for (let i = 0; i < 10 * k; i++) { const a = R() * 6.28, v = fr(R, 30, 80) * k; P.push({k: 'chunk', x: f[0] + C(a) * 5, y: f[1] + S(a) * 5, z: 1, vx: C(a) * v, vy: S(a) * v, vz: fr(R, 40, 95), g: 140, drag: 0.4, life: fr(R, 0.9, 1.4), size: fr(R, 0.7, 1.6), col: '#5a534e', rot: R() * 6, vr: fr(R, -9, 9)}); }
     },
     // fire burning for a while at a point (a stream)
     fire(P, o, ctx) {
@@ -544,7 +577,7 @@ window.LFCine = (() => {
   // The file is fetched once a film is near (warm), and a film's own few sounds are decoded while its logo card is up, and let go with it.
   // SOUNDS: the ones that aren't in that file, each a function playing it now: the owner's own recordings the game already has, and any added from
   // outside (sound(name, f)).
-  const BANK = 'js/cine-sounds.js?v=2';
+  const BANK = 'js/cine-sounds.js?v=3';
   let bank = null;                     // the file on its way, or here
   const banked = () => window.LFCineSounds || null;
   function warm() {
