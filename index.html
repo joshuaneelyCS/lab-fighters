@@ -1617,7 +1617,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=94"></script>
-<script src="js/balance.js?v=39"></script>
+<script src="js/balance.js?v=40"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=3"></script>
@@ -8059,6 +8059,7 @@ function countArt() {              // the four words, painted to fit the arena (
   return art;
 }
 function countFree() {             // the countdown is over: its words' pixels go back (tens of megabytes); the next one paints its own
+  endFree();
   const a = COUNT.art; if (!a) return; COUNT.art = null;
   for (const n in a) for (const q of [a[n], a[n].splat]) { q.remove(); q.width = q.height = 1; }
 }
@@ -8097,6 +8098,44 @@ function countFx(n) {              // n: 3, 2, 1, or 0 for FIGHT!, setting off (
   ], {duration: end * 1000, fill: 'forwards'});
 }
 
+// ---------- the last five seconds: 5, 4, 3, 2, 1 (the owner, 2026-12-22) ----------
+// The opening countdown's numbers again, slamming down on each of the match's last seconds with the owner's beep. The match is still being
+// played under them, so they are smaller, see-through, without splatter, and nothing shakes. Painted one a second beforehand (5 with ten
+// seconds left, 4 with nine...), so no single frame paints them all. Off: C.endCount (the Balance Lab)
+const ENDC = {from: 5, size: 0.5, see: 0.6, art: {}, w: 0};
+function endArt(n) {
+  const box = $('count'), aw = box ? box.clientWidth : 0; if (!aw || !window.LFSpray) return null;
+  if (ENDC.w !== aw) { endFree(); ENDC.w = aw; }
+  if (ENDC.art[n]) return ENDC.art[n];
+  const c = LFSpray.paint(String(n), {size: aw * ENDC.size, px: Math.min(3, window.devicePixelRatio || 1), splat: null});
+  c.dataset.end = n; c.style.width = c.cssW + 'px';
+  c.style.setProperty('--cy', (c.cssH - 2 * c.cy).toFixed(1) + 'px'); c.style.setProperty('--cx', ((aw - c.cssW) / 2).toFixed(1) + 'px');
+  return ENDC.art[n] = c;
+}
+function endFree() { for (const n in ENDC.art) { const c = ENDC.art[n]; c.remove(); c.width = c.height = 1; } ENDC.art = {}; }
+function endFx(n) {                // n setting off: it lands COUNT.land s from now
+  const w = endArt(n), L = COUNT.land, end = 0.93, a = ENDC.see; if (!w || PT.on) return;
+  countClear(); $('count').append(w);
+  if (n === 1) setTimeout(() => { if (ENDC.art[1] === w) endFree(); }, 1200);   // the last one has gone
+  if (!w.animate) { w.style.opacity = a; setTimeout(() => w.remove(), end * 1000); return; }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { w.animate([{opacity: 0}, {opacity: a, offset: 0.1}, {opacity: a, offset: 0.6}, {opacity: 0}], {duration: end * 1000, fill: 'forwards'}); return; }
+  w.animate([
+    {transform: 'scale(2.6) rotate(-8deg)', opacity: 0, easing: 'cubic-bezier(.55,0,1,.55)'},
+    {transform: 'scale(.86,.78) rotate(2deg)', opacity: a, offset: L / end, easing: 'ease-out'},
+    {transform: 'scale(1.1,1.07) rotate(-1deg)', offset: (L + 0.08) / end},
+    {transform: 'scale(1) rotate(0deg)', opacity: a, offset: (L + 0.18) / end},
+    {transform: 'scale(1) rotate(0deg)', opacity: a, offset: 0.6, easing: 'ease-in'},
+    {transform: 'scale(.85)', opacity: 0}
+  ], {duration: end * 1000, fill: 'forwards'});
+}
+function endStep() {               // worked out from the time left, not from crossing a second: a duel's guest has its clock set by the host, a little back or forward (each number still comes once)
+  if (!C.endCount) return;
+  const t = G.clock, p = Math.ceil(t) - ENDC.from; if (p >= 1 && p <= ENDC.from && !ENDC.art[p]) endArt(p);
+  const n = Math.ceil(t - COUNT.land), b = Math.ceil(t);
+  if (n >= 1 && n <= ENDC.from && n < (G.endN || 99)) { G.endN = n; endFx(n); log('endcount', {n}); }
+  if (b >= 1 && b <= ENDC.from && b < (G.endB || 99)) { G.endB = b; if (!muted && AC) smpPlay(SMP.cbeep); buzz(10); log('endbeep', {n: b}); }
+}
+
 // ---------- simulation ----------
 function entry(y0, y1, lo, hi) {   // first moment (0..1) a vertical sweep y0→y1 enters [lo, hi]
   if (y0 >= lo && y0 <= hi) return 0;
@@ -8121,9 +8160,9 @@ function gateStep(dt) {           // the striped wall: it stands while both side
 // pace until one is empty: whoever had less health left loses (the same: a draw). In a duel the host keeps the time (its 'tm')
 function clockStep(dt) {
   if (!(G.clock > 0) || G.phase !== 'play' || G.gate > 0 || G.gdown == null) return;
-  const c0 = G.clock; G.clock = Math.max(0, c0 - dt);
+  G.clock = Math.max(0, G.clock - dt);
   if (!G.fast && G.clock > 0 && late()) { G.fast = true; if (G.clock0 > C.late) lateStart(); }
-  for (const n of [3, 2, 1]) if (c0 > n && G.clock <= n) { sfx('beep'); buzz(10); }
+  endStep();
   if (G.clock > 0 || net.role === 'guest') { if (net.role === 'guest') G.clock = Math.max(G.clock, 0.001); return; }   // (the guest waits for the host's word)
   timeUp();
 }
@@ -17682,7 +17721,7 @@ window.LF = {
   get wallSnds() { return {up: SMP.wallup.n, smash: SMP.smash.n, upAt: SMP.wallup.at0, playing: WALLSND.length}; }, WALL: {CRACK: WALLCRACK, SET: WALLSET, THUMP: WALLTHUMP, LURCH: WALLLURCH, LAND: WALLLAND}, wallLook: w => wallLook(w), handLook: h => handLook(h), cannonLook: c => { const b = cannonAge(c); return {b, build: cannonBuild(b), yaw: cannonYaw(c), pop: cannonPop(b)}; }, cannonBuild: b => cannonBuild(b),
   CANNON: {SET: CANNONSET, LOCK: CANNONLOCK, POWER: CANNONPOWER, STEP: CANNONSTEP, LIT: CANNONLIT, RUSH: CANNONRUSH, UP: CANNONUP, PARTS: CANNONPARTS, HATCH: CANNONHATCH},
   DOWN: {OFF: CANNONOFF, SINK: CANNONSINK, SHUT: CANNONSHUT, GONE: CANNONGONE, PARTS: CANNONDOWN, SPUTTER: CANNONSPUTTER}, get downs() { return G.downs.map(d => Object.assign({id: d.c.id, own: d.own, x: d.x, y: d.y, yaw: d.yaw, beats: (d.beats || []).slice()}, downLook(d))); }, downLight: t => cannonDownLight(t),
-  get countSnds() { return Object.fromEntries(['cbeep', 'chorn', 'ann3', 'ann2', 'ann1', 'ann0'].map(k => [k, {n: SMP[k].n, len: SMP[k].buf ? +SMP[k].buf.duration.toFixed(2) : 0}])); }, countArt: () => countArt(), COUNT,
+  get countSnds() { return Object.fromEntries(['cbeep', 'chorn', 'ann3', 'ann2', 'ann1', 'ann0'].map(k => [k, {n: SMP[k].n, len: SMP[k].buf ? +SMP[k].buf.duration.toFixed(2) : 0}])); }, countArt: () => countArt(), COUNT, ENDC,
   suits: () => ({me: robotPaint('p').suit, foe: robotPaint('b').suit}),   // what each robot in the arena wears (null: the robot's own white)
   koSaid: () => KO.said, hits: () => HITS.list.map(q => ({by: q.by, own: q.own, what: q.what, dmg: Math.round(q.dmg * 10) / 10, x2: q.x2, shown: q.txt.s})),   // the knockout line said last (null: none), the Sandbox's list of hits
   get koSnds() { return Object.fromEntries(['lhit', 'rhit', 'kohit', 'ko1', 'ko2', 'ko3'].map(k => { const S = SMP[k]; return [k, {n: S.n, len: S.buf ? +S.buf.duration.toFixed(2) : 0, rate: S.last ? S.last.s.playbackRate.value : null, at: S.at0}]; })); }, KO, LINEHITS, koSnd: () => koSnd(),   // the knockout's and the line's sounds (tests/knockout.test.mjs)

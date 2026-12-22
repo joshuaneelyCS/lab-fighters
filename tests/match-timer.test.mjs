@@ -125,6 +125,37 @@ const clock = E => E(() => { const c = document.getElementById('clock'); return 
   await t.context.close();
 }
 
+// ---------- 2b. the last five seconds are counted: 5, 4, 3, 2, 1, each landing on its second, see-through ----------
+{
+  const t = await open(), { E } = t;
+  const run = on => E(on => {
+    const cfg = LFBalance.defaults(); LFBalance.set(cfg, 'match.endCount', on); LF.prog.practice(); LF.useBalance(cfg); LF.manual(true); LF.bot(false); LF.step(5.2);
+    LF.G.clock = 10.5; const out = { n: [], b: [], early: 0, painted: 0 }; let seen = LF.G.log.length;
+    for (let i = 0; i < 800 && LF.G.phase === 'play'; i++) {
+      LF.step(1 / 60); const c = LF.G.clock;
+      if (Math.abs(c - 2.5) < 0.009 && !out.back) { LF.G.clock = 3.1; out.back = true; }   // a duel's clock put back by the host
+      if (c > 5.2) { out.early = document.querySelectorAll('#count canvas[data-end]').length; out.painted = Object.keys(LF.ENDC.art).length; }
+      for (const e of LF.G.log.slice(seen)) {
+        const el = document.querySelector('#count canvas[data-end]');
+        if (e.type === 'endcount') { const r = document.getElementById('count').getBoundingClientRect(); el.getAnimations()[0].currentTime = 400; const q = el.getBoundingClientRect(); out.n.push([e.n, +c.toFixed(2), +el.dataset.end, +getComputedStyle(el).opacity, Math.round(q.left + q.width / 2 - r.left - r.width / 2), Math.round(q.width), document.querySelectorAll('#count canvas').length]); }
+        if (e.type === 'endbeep') out.b.push([e.n, +c.toFixed(2)]);
+      }
+      seen = LF.G.log.length;
+    }
+    out.phase = LF.G.phase; return out;
+  }, on);
+  const a = await run(true);
+  check('the last five seconds: 5, 4, 3, 2, 1, once each, one at a time', a.n.map(q => q[0]).join() === '5,4,3,2,1' && a.n.every(q => q[2] === q[0] && q[6] === 1), a.n);
+  check('each beep on its second, the number setting off just before', a.b.map(q => q[0]).join() === '5,4,3,2,1' && a.b.every(q => q[0] - q[1] >= 0 && q[0] - q[1] < 0.03) && a.n.every(q => Math.abs(q[1] - q[0] - 0.13) < 0.03), a.b);
+  check('they are see-through and in the middle', a.n.every(q => Math.abs(q[3] - 0.6) < 0.02 && Math.abs(q[4]) <= 2), a.n);
+  check('painted beforehand, none shown before', a.painted === 5 && a.early === 0 && a.phase === 'time', a);
+  await sleep(1400); check('their pixels go afterwards', await E(() => Object.keys(LF.ENDC.art).length === 0));
+  const off = await run(false);
+  check('switched off in the Balance Lab: no count', !off.n.length && !off.b.length && off.phase === 'time', off);
+  check('no page errors (last five)', t.errors.length === 0, t.errors.slice(0, 3));
+  await t.context.close();
+}
+
 // ---------- 3. a duel: the host keeps the time and picks who's on Aux; the guest follows ----------
 {
   const host = await open({ peer: true });

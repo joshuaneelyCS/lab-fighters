@@ -539,6 +539,7 @@
     st('basics', 'taps', 'Taps to remove a construct', 3, 2, 8, 1, '', 'your own: quick ones, in the same spot', {type: 'int'}),
     st('react', 'robot', 'A hit on the robot itself', 2, 0, 10, 0.1, '×', 'against the wall beside it'),
     st('react', 'sliver', 'Breaks with this much health left', 2, 0, 20, 0.5, '%', 'of its own, or a single point: no construct stands on next to nothing. 0: it stands to the very last', {pct: true}),
+    onoff('feel', 'endCount', 'Count down the last five seconds', true, '5, 4, 3, 2, 1 over the arena, with the beep'),
     onoff('feel', 'styles', 'Bots have play styles', true, 'each bot is built round a few cards and goes for those: bears, cannons, frogs, mycelium... Off: they all mix their cards alike'),
     st('feel', 'styleK', 'How much they stick to it', 1, 0, 1.5, 0.05, '×', 'how often an attack is one of their own cards. 0: as if off'),
     st('level', 'costMin', 'Least health a hit or throw takes', 5, 1, 100, 1, '%', 'however much lower the other\u2019s level is', {pct: true}),

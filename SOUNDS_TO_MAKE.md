@@ -246,7 +246,7 @@ When a chat adds one of these, it ticks it off here.
 
 | Export as | Plays when | Now |
 |---|---|---|
-| ~~Countdown Beep~~ ✓ | 3, 2, 1 before the striped wall drops: yours (`321 Beep and Horn.wav`, 2026-12-14), with the announcer's "Three! Two! One!" over it. The clock's last 3 seconds still beep in code | yours |
+| ~~Countdown Beep~~ ✓ | 3, 2, 1 before the striped wall drops: yours (`321 Beep and Horn.wav`, 2026-12-14), with the announcer's "Three! Two! One!" over it. The same beep counts the match's last five seconds (2026-12-22), without the announcer: there is no "Five!" or "Four!" yet | yours |
 | ~~Go~~ ✓ | the striped wall drops: your horn from the same file, with the announcer's "FIGHT!" | yours |
 | ~~Time~~ | the clock runs out | silent: you don't want one |
 | Health Drain (loop) | after Time!, while both health bars drain | silent |
