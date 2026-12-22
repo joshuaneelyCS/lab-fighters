@@ -326,6 +326,9 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 .pg{transform:translate3d(0px,0px,0px);will-change:transform}   /* at rest, a transform that does nothing: one that comes and goes with the slide makes the iPhone paint the whole page again as it leaves (0.8 s for Rewards; tests/smooth.test.mjs) */
 .pg.on,.pg.peek{visibility:visible}
 .pg.warm:not(.on):not(.peek){visibility:visible;opacity:.001;pointer-events:none}   /* painted, out of sight, to be whole when it opens (artWake) */
+/* the Lab, instead, as a speck behind the bottom bar: a page that comes back from next to no opacity is painted all over again as it opens, on an iPhone (0.1 s, 2026-12-22), one that only grows and moves isn't.
+   (Not the others: they measure where things are on the screen) */
+#pages .pg-lab.warm:not(.on):not(.peek){opacity:1;transform:translate3d(0,49.5%,0) scale(.004)}
 .pg-lab,.pg-duel{background:radial-gradient(120% 50% at 50% -6%,#d3f3fa 0,#d3f3fa00 64%),radial-gradient(70% 34% at 85% 104%,#d9f4fa 0,#d9f4fa00 70%),linear-gradient(#e1eaed 1px,transparent 1px) center/48px 48px,linear-gradient(90deg,#e1eaed 1px,transparent 1px) center/48px 48px,#f5f9fa}
 #nav{position:absolute;z-index:8;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));width:min(540px,calc(100% - 20px));height:var(--navh);margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:6px;border-radius:26px;background:#f9fdfebd;-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px #ffffffb3,0 0 0 1px #1c2a3114,0 14px 34px #0a283736}
 .nv-hl{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px) / 3);border-radius:20px;pointer-events:none;background:radial-gradient(70% 85% at 50% 28%,#7ff0ff66,#7ff0ff00 75%),linear-gradient(#ffffffee,#e9fafde6);box-shadow:inset 0 0 0 1px #0fb2d84d,0 0 18px #4fe3f533,0 4px 12px #0fb2d82e;transform:translateX(calc(var(--x,1) * 100%));transition:transform .3s cubic-bezier(.22,.8,.26,1)}
@@ -678,7 +681,7 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 </style>
 <link rel="stylesheet" href="css/progression.css?v=25">
 <link rel="stylesheet" href="css/steel.css?v=11">
-<link rel="stylesheet" href="css/shop.css?v=20">
+<link rel="stylesheet" href="css/shop.css?v=21">
 <link rel="stylesheet" href="css/level.css?v=6">
 <link rel="stylesheet" href="css/playtest.css?v=4">
 <link rel="stylesheet" href="css/social.css?v=9">
@@ -14341,20 +14344,29 @@ function showScr(n, o = {}) {       // 'arena' (a battle), or a page: it slides 
   navUI();
   LFBalanceNet.fresh(30000);       // (for what starts at once from here: practice, the Sandbox)
 }
+// The Lab stays painted behind the other menus (.warm: a speck behind the bottom bar), because painting its cards takes an iPhone a tenth of a second, and that was a stall each time it opened
+// (the owner, 2026-12-22). Not beside a match or the Sandbox: the arena needs the memory. After those it is painted again once the menus have been still a moment
+let labT = 0;
+const labStays = () => LOAD.slow && !$('shell').hidden && !!pgNow && pgNow !== 'build' && pgNow !== 'sandbox' && !document.hidden;
+function labKeep() {
+  const e = PG.build, w = e.classList.contains('warm'); clearTimeout(labT);
+  if (labStays()) { if (!w) labT = setTimeout(() => { if (pgA.length) return labKeep(); if (labStays() && !e.classList.contains('peek')) { e.classList.add('warm'); e.inert = false; } }, 700); }
+  else if (w && !WOKE.build) { e.classList.remove('warm'); if (pgNow !== 'build') e.inert = true; }
+}
 { // the arena under a solid menu page is hidden (body.mcov), once the menu has faded in; shown again the moment it can be seen
   const sh = $('shell'); let t = 0;
   const nap = () => { if (!arenaNap()) t = setTimeout(nap, 500); };
   const cover = () => {
-    clearTimeout(t);
+    clearTimeout(t); if (pgNow) labKeep();
     if (sh.hidden || sh.classList.contains('sbo')) document.body.classList.remove('mcov');
     else t = setTimeout(() => { document.body.classList.add('mcov'); t = setTimeout(nap, 900); }, 300);   // ...and then it sleeps (arenaNap)
   };
   new MutationObserver(cover).observe(sh, {attributes: true, attributeFilter: ['class', 'hidden']}); cover();
 }
 function setPg(n, on, slides) {    // slides: it is on its way off the screen. It goes inert once it's out of sight (pgGone): inert repaints all of a page that can still be seen. Until then it takes no taps ($('pages')' click)
-  const e = PG[n]; e.classList.toggle('on', on); e.classList.remove('peek', 'warm'); WOKE[n] = null; if (on || !slides) e.inert = !on; if (on) e.removeAttribute('aria-hidden'); else e.setAttribute('aria-hidden', 'true');
+  const e = PG[n], keep = !on && n === 'build' && labStays() && e.classList.contains('warm'); e.classList.toggle('on', on); e.classList.remove('peek'); if (!keep) e.classList.remove('warm'); WOKE[n] = null; if (!keep && (on || !slides)) e.inert = !on; if (on) e.removeAttribute('aria-hidden'); else e.setAttribute('aria-hidden', 'true');
 }
-function pgGone(n) { PG[n].classList.remove('peek'); PG[n].inert = true; }
+function pgGone(n) { const keep = n === 'build' && labStays(); PG[n].classList.toggle('warm', keep); PG[n].classList.remove('peek'); PG[n].inert = !keep; }
 function pageTo(n, dir, fromX) {    // 280 ms, eased out; after a swipe it carries on from where the finger let go
   const old = pgNow; pgNow = n;
   for (const a of pgA) a.cancel(); pgA = [];
@@ -14362,6 +14374,7 @@ function pageTo(n, dir, fromX) {    // 280 ms, eased out; after a swipe it carri
   setPg(n, true);
   const sh = $('shell'), see = n === 'sandbox' && scr === 'arena' || old === 'sandbox' && sh.classList.contains('sbo') && !!dir && !reduce;
   sh.classList.toggle('sbo', see);  // the Sandbox's page is see-through, its arena under it (still so while it slides away)
+  labKeep();
   if (!old || old === n) return;
   setPg(old, false, !!dir && !reduce);
   if (!dir || reduce) return;
@@ -14371,7 +14384,7 @@ function pageTo(n, dir, fromX) {    // 280 ms, eased out; after a swipe it carri
   const a = PG[old].animate([{transform: `translateX(${fromX}px)`}, {transform: `translateX(${-dir * W}px)`}], opt);
   const b = PG[n].animate([{transform: `translateX(${fromX + dir * W}px)`}, {transform: 'translateX(0)'}], opt);
   pgA = [a, b];
-  b.onfinish = () => { pgA = []; if (pgNow !== old) pgGone(old); if (pgNow !== 'sandbox') sh.classList.remove('sbo'); };
+  b.onfinish = () => { pgA = []; if (pgNow !== old) pgGone(old); if (pgNow !== 'sandbox') sh.classList.remove('sbo'); labKeep(); };
 }
 const labAlert = () => CRAFT.some(k => canUp(k) || !ob.own[k] && canCraft(k));   // an upgrade or a new construct waiting in the Lab
 function waitingUI() {               // what waits for you on Battle, counted where it is: rewards to claim on the flask (js/ui/ranktube.js), today's gift on the present (js/ui/gift.js), and a crate its lock lets you open (js/ui/crate.js)
@@ -14463,7 +14476,7 @@ function swEnd(e) {
   if (tk) {
     const s = SW.dx < 0 ? W : -W; PG[tk].style.transform = '';
     const b = PG[tk].animate([{transform: `translateX(${SW.dx + s}px)`}, {transform: `translateX(${s}px)`}], opt);
-    b.onfinish = () => { if (pgNow !== tk) PG[tk].classList.remove('peek'); }; pgA.push(b);
+    b.onfinish = () => { if (pgNow !== tk) pgGone(tk); }; pgA.push(b);
   }
   navUI();
 }
@@ -16684,10 +16697,14 @@ function arDrop(e) {
 addEventListener('pointerup', arDrop); addEventListener('pointercancel', arDrop);
 $('cardsL').addEventListener('click', e => { if (AR.on || performance.now() - AR.ate < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
 for (const n of ['contextmenu', 'dragstart']) $('cardsL').addEventListener(n, e => e.preventDefault());   // a held finger means this, not the browser's own menu or drag
+const cellRest = e => { for (const c of ['guide', 'held', 'slid']) if (e.classList.contains(c)) e.classList.remove(c); for (const p of ['transform', 'transition', 'zIndex']) if (e.style[p]) e.style[p] = ''; };   // a card kept as it is, at rest again
 function cardsUI() {
   arOff();
   const sc = $('paneCards'), top = sc.scrollTop, g = guide();
-  $('cardsL').innerHTML = combSlots().map(k => k ? cellHTML(k) : `<div class="hcell soon" aria-hidden="true">${SOON}</div>`).join('');
+  // only what has changed is made again: a card that is as it was keeps what the iPhone has painted of it (making them all again each time the Lab opened had it paint the whole page twice, 2026-12-22)
+  const list = $('cardsL'), old = [...list.children], want = combSlots().map(k => k ? cellHTML(k) : `<div class="hcell soon" aria-hidden="true">${SOON}</div>`), kept = new Set();
+  const cells = want.map(h => { const e = old.find(e => e.__h === h && !kept.has(e)); if (e) { kept.add(e); cellRest(e); return e; } const t = document.createElement('template'); t.innerHTML = h; const n = t.content.firstElementChild; n.__h = h; return n; });
+  if (cells.length !== list.childNodes.length || cells.some((e, i) => list.childNodes[i] !== e)) list.replaceChildren(...cells);
   combLayout(); sc.scrollTop = top;   // rebuilt in place: the list stays where you had scrolled it
   if (g) cellOf(g.k).classList.add('guide');
 }
@@ -17108,7 +17125,7 @@ async function tabsReady(names) {
     if (n === 'build') buildUI(); else LFUI.page(n);
     PG[n].classList.add('warm');
     await Promise.race([artOf(n), new Promise(r => setTimeout(r, 2500))]); await frames(2);
-    PG[n].classList.remove('warm');
+    if (n === 'build' && labStays()) PG[n].inert = false; else PG[n].classList.remove('warm');
   }
 }
 // An iPhone lets go of the pixels of a page's pictures while the page is hidden, and when it shows again it is painted without the larger
@@ -17127,9 +17144,9 @@ function artOf(n) {                // every picture on a page in and decoded: it
 function artWake(n) {              // this page is about to be opened: resolves when it can be seen whole (null: nothing to wait for)
   const e = PG[n]; if (!LOAD.slow || !e || n === scr || n === pgNow || n === 'sandbox') return null;
   if (WOKE[n]) return WOKE[n];
-  e.classList.add('warm');
+  e.classList.add('warm'); e.inert = false;   // (lifted here, not as it opens, for the same reason: it has the iPhone paint all of it again. Out of sight it takes no touch)
   const all = ARTS[n] ? Promise.all(ARTS[n].map(decoded)) : artOf(n), w = WOKE[n] = Promise.race([all.then(async () => { for (let i = 0; i < 4; i++) await new Promise(r => requestAnimationFrame(r)); }), new Promise(r => setTimeout(r, ART_MS))]);
-  setTimeout(() => { if (WOKE[n] === w) { WOKE[n] = null; e.classList.remove('warm'); } }, 900);   // (not opened after all)
+  setTimeout(() => { if (WOKE[n] === w) { WOKE[n] = null; if (n === 'build' && labStays()) return; e.classList.remove('warm'); if (pgNow !== n && !e.classList.contains('peek')) e.inert = true; } }, 900);   // (not opened after all)
   return w;
 }
 let tabbing = 0;
