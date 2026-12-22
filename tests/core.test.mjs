@@ -217,7 +217,7 @@ ok(job.cancel(), 'cancel works'); job.promise.catch(e => ok(e.cancelled, 'cancel
 
 // lab clearances open the cards: each card belongs to one, its blueprint and the atoms to make it come once, and an older player keeps what they had
 {
-  const all = LF_CONFIG.labs.flatMap(l => l.cards), need = {spear: {Na: 1}, wall: {Si: 1}, crawler: {H: 3, F: 3}, hand: {C: 5, H: 8}, ball: {C: 4, H: 6}, battery: {Li: 1, C: 6}, laser: {C: 1, O: 2}, mirror: {Ag: 1}, bear: {H: 2, O: 1}, frog: {C: 2, H: 4, O: 1}, well: {C: 8, H: 8}, fungus: {C: 2, H: 2, O: 4}, tree: {C: 6, H: 10, O: 5}, puffs: {C: 6, H: 10, O: 5}, crayon: {C: 1, H: 2}, springtail: {C: 3, H: 8, O: 3}, duplicator: {Ag: 1, Cl: 1}, elytra: {Si: 1, C: 1}, slime: {C: 3, H: 3, Na: 1, O: 2}};
+  const all = LF_CONFIG.labs.flatMap(l => l.cards), need = {spear: {Na: 1}, wall: {Si: 1}, crawler: {H: 3, F: 3}, hand: {C: 5, H: 8}, ball: {C: 4, H: 6}, battery: {Li: 1, C: 6}, laser: {C: 1, O: 2}, mirror: {Ag: 1}, bear: {H: 2, O: 1}, frog: {C: 2, H: 4, O: 1}, well: {C: 8, H: 8}, fungus: {C: 2, H: 2, O: 4}, tree: {C: 6, H: 10, O: 5}, puffs: {C: 6, H: 10, O: 5}, crayon: {C: 1, H: 2}, springtail: {C: 3, H: 8, O: 3}, duplicator: {Ag: 1, Cl: 1}, elytra: {Si: 1, C: 1}, bunny: {Na: 2, Si: 1, O: 3}, slime: {C: 3, H: 3, Na: 1, O: 2}};
   eq(all.slice().sort().join(), Object.keys(need).sort().join(), 'every card is opened by exactly one clearance');
   ok(all.every(k => LFLabs.withCard(k).cards.includes(k)) && LFLabs.withCard('nothing') === null, 'withCard finds it');
   const bag = (own = {}) => ({mats: {Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0, Li: 0}, bp: {}, own: Object.assign({spear: 1, wall: 1, crawler: 1}, own), craft: all, cards: Object.fromEntries(all.map(k => [k, {need: need[k]}]))});

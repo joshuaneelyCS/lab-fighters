@@ -65,6 +65,7 @@ import { makeGround, stone, stoneShadow, stoneShape, stoneTop, freshEat, setEat 
 import { TREE, treeInfo, loadTree } from './tree.mjs';
 import { SLIME } from './slime.mjs';
 import { SPRINGTAIL } from './springtail.mjs';
+import { BUNNY } from './bunny.mjs';
 import { PANE } from './duplicator.mjs';
 import { ELYTRA, DOME } from './elytra.mjs';
 import { LIT, SUNLIT, WORLD_VERT, lit, litAll, aimCamera, RIG } from './look.mjs';
@@ -766,6 +767,7 @@ const MADE = {
   tree: TREE,                         // the Tree Wall: tree.mjs
   slime: SLIME,                       // the Sentient Slime: slime.mjs
   springtail: SPRINGTAIL,             // the Springtail: springtail.mjs
+  bunny: BUNNY,                       // the Molten Bunny: bunny.mjs
   duppane: PANE,                      // the Duplicator's hologram: duplicator.mjs
   elytra: ELYTRA,                     // the Elytra Shield, and its bubble: elytra.mjs
   elydome: DOME,

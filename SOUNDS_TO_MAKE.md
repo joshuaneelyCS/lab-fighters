@@ -84,6 +84,16 @@ When a chat adds one of these, it ticks it off here.
 | Lithium Battery Heat | on fire, it heats up for 3 s: a crackle and a whine that climb | silent |
 | Lithium Battery Blow | ...and it explodes: a sharp metal bang and a crackle of lightning | your Bouncy Bomb Explode, a little higher |
 
+### Molten Bunny (none of yours yet, new 2026-12-22)
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Bunny Summon | the h brings it: it wells up out of a pool of lava, thick and hot, about 0.6 s | silent |
+| Bunny Throw | you let go and it springs: a hot whoosh, about 0.3 s | silent |
+| Bunny Hop | each time it leaves the floor: a short springy sizzle, about 0.2 s | silent |
+| Bunny Land | each landing: a wet, heavy splat of lava catching fire, about 0.4 s | silent |
+| Bunny Burst | it is spent or broken: it bursts into lava and sizzles out, about 0.6 s | silent |
+
 ### Elytra Shield (none of yours yet, new 2026-12-22)
 
 | Export as | Plays when | Now |
