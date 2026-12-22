@@ -111,7 +111,7 @@ async function walk(vp, full) {
     await sleep(50);
   }
   const acts = seen.filter(k => /:point$/.test(k)).map(k => k.split(':')[0]);
-  check(`${tag}: every step, one tap at a time, in order`, acts.join() === 'fight,collect,lab,crtab,crcell,crgo,crdone,up,x-spear,cell-crawler,' + (full ? 'lab2,' : '') + 'make-crawler,x-crawler,cell-ball,make-ball,tab,fight2,fight3', acts);
+  check(`${tag}: every step, one tap at a time, in order`, acts.join() === 'fight,collect,lab,crtab,crcell,crgo,crdone,up,x-spear,cell-crawler,' + (full ? 'lab2,' : '') + 'make-crawler,x-crawler,cell-ball,make-ball,tab,fight2,lab3,cell-battery,make-battery,x-battery,cell-laser,make-laser,x-laser,cell-mirror,make-mirror,x-mirror,cell-bear,make-bear,tab2,fight3', acts);
   check(`${tag}: she slides in with each line, whole on the screen, her words over her`, !bad.off.length && lines.length >= 40, [lines.length, bad.off]);
   check(`${tag}: every line has a button to go on`, !bad.go.length, bad.go);
   check(`${tag}: she has slid out again by the time the hand shows what to press`, !bad.cover.length, bad.cover);
