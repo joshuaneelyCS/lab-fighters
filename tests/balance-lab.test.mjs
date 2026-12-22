@@ -50,7 +50,7 @@ try {
   const l = await E(() => [...document.querySelectorAll('.it')].map(b => [b.dataset.sel, b.querySelector('b').textContent, b.querySelector('small').textContent, !!b.querySelector('.pic img')]));
   check(`every construct (${ids.length}) is there by itself, with its card, name, rarity and type`, ids.every(id => l.some(x => x[0] === id && x[3] && / · /.test(x[2]))), l);
   await p.fill('#find', 'shuriken'); check('searched by any name it goes by', await E(() => [...document.querySelectorAll('.it')].map(b => b.dataset.sel).join()) === 'spear');
-  await p.fill('#find', 'prime'); check('...or its rarity', await E(() => [...document.querySelectorAll('.it')].map(b => b.dataset.sel).sort().join()) === 'crayon,laser'); await p.fill('#find', 'hyper'); check('...the 8 Ball, the Tree Wall and Hazard Puffs are the Hypers', await E(() => [...document.querySelectorAll('.it')].map(b => b.dataset.sel).join()) === 'well,tree,puffs'); await p.fill('#find', '');
+  await p.fill('#find', 'prime'); check('...or its rarity', await E(() => [...document.querySelectorAll('.it')].map(b => b.dataset.sel).sort().join()) === 'crayon,disco,laser'); await p.fill('#find', 'hyper'); check('...the 8 Ball, the Tree Wall and Hazard Puffs are the Hypers', await E(() => [...document.querySelectorAll('.it')].map(b => b.dataset.sel).join()) === 'well,tree,puffs'); await p.fill('#find', '');
   for (const id of ['match', ...ids]) { await p.click(`[data-sel="${id}"]`); const r = await E(id => [document.querySelectorAll('.row').length, LFBalance.stats(id).length], id); if (r[0] !== r[1]) check(`${id}: every number has its row`, false, r); }
   check('every number of every one can be changed', true);
 
@@ -92,7 +92,7 @@ try {
   await p.click('.row[data-p="wall.lifeOn"] .sw'); await p.click('.row[data-p="wall.hp"] .rs'); await nap(500);
   r = await barOf('wall'); check('...and back on, it counts again', r && r.bar > 0 && r.max === w0.max, r);
   r = [];
-  for (const id of ['spear', 'crawler', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon']) {
+  for (const id of ['spear', 'crawler', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'disco']) {
     await p.click('#go'); await nap(250); await p.click(`[data-sel="${id}"]`); await p.click('[data-put="p"]'); await nap(250);
     const before = await barOf(id), on = [];
     for (const k of ['pOn', 'lifeOn']) { const s = `.row[data-p="${id}.${k}"] .sw`; if (await p.$(s) && await p.getAttribute(s, 'aria-checked') === 'true') { await p.click(s); on.push(s); } }

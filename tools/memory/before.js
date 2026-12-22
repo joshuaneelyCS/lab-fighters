@@ -1,7 +1,7 @@
 // runs before any of the game (tools/memory/sim.mjs): a player with everything, no server, no sound, and an eye on the biggest things a page keeps
 (() => {
   if (!localStorage.getItem('labfighters')) {
-    const K = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon'], all = v => Object.fromEntries(K.map(k => [k, v]));
+    const K = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'disco'], all = v => Object.fromEntries(K.map(k => [k, v]));
     localStorage.setItem('lf.online.url', 'off'); localStorage.setItem('lf.intro.seen', '1'); try { sessionStorage.setItem('lf.intro', '1'); } catch (e) {}
     localStorage.setItem('labfighters', JSON.stringify({rec: {w: 27, l: 4}, muted: false, name: 'Memory', sv: 2, ob: {v: 9, clr: 1, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false, mats: {}, copies: all(0), lvl: all(3), own: all(1), bp: all(1)}, pro: {tutorial: true, tutorialPaid: true, labMax: 7, rp: 1500, best: 1500, coins: 5000, bucks: 400, claimed: {lab1: 1}, stats: {matches: 31, wins: 27, losses: 4, draws: 0, streak: 15, bestStreak: 15}}}));
   }

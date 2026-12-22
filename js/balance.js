@@ -397,7 +397,19 @@
       ...grows('ability', 'burn', 'Fire damage a second', 5, 0, 1000, 0.5, '', 'to constructs, never the player', STEADY),
       onoff('react', 'both', 'Its line burns either side’s things', false, 'off: only the other side’s catch it'),
       burns(false),
-      st('feel', 'r', 'Hit radius', 8, 2, 40, 0.5, 'units')]}
+      st('feel', 'r', 'Hit radius', 8, 2, 40, 0.5, 'units')]},
+    // The disco ball: a beam goes in, a fan of every colour comes out (the owner, 2026-12-21: "it takes in light shots and turns it into a spread shot... doesn't reach as far, but it has like a radius on it"). The numbers are first guesses
+    {id: 'disco', name: 'Disco Ball Refractor', short: 'Disco Ball', also: 'Disco Ball', formula: 'LiF', need: {Li: 1, F: 1}, stat: 'Reach', rarity: 'Prime', type: 'Object', stats: [
+      ...health(60),
+      cool(18), ...lives(null, 14),
+      ...grows('ability', 'reach', 'The spread reaches', 0.55, 0.05, 2, 0.01, 'arena', 'share of the arena’s length, from the ball', [6, 12, 18], {to: 'lv'}),
+      st('level', 'most', 'Reach stops growing at', 0.75, 0.05, 2, 0.01, 'arena'),
+      st('ability', 'fan', 'The spread is this wide', 60, 5, 170, 1, '°', 'from one edge to the other'),
+      st('ability', 'power', 'Its light together', 1.4, 0, 10, 0.05, '×', 'of the beam’s damage, shared evenly by its rays: up close all of them hit'),
+      st('ability', 'rays', 'Rays', 14, 2, 40, 1, '', 'each is stopped by the first thing in its own way', {type: 'int'}),
+      st('react', 'laserK', 'Light damage taken', 0.3, 0, 5, 0.05, '×', 'of what the beam does to a player, for a whole beam'),
+      burns(false),
+      st('feel', 'r', 'Hit radius', 13, 3, 40, 0.5, 'units')]}
   ];
   // What the fight needs of a construct that is no balance: drawing, set sizes, the timing of its moves
   const FIXED = {

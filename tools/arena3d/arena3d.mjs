@@ -64,6 +64,7 @@ import { makeCrawler, aboutM } from './crawler.mjs';
 import { makeGround, stone, stoneShadow, stoneShape, stoneTop, freshEat, setEat } from './stone.mjs';
 import { TREE, treeInfo, loadTree } from './tree.mjs';
 import { SLIME } from './slime.mjs';
+import { DISCO } from './disco.mjs';
 import { LIT, SUNLIT, WORLD_VERT, lit, litAll, aimCamera, RIG } from './look.mjs';
 import { makeRoom, applyLighting, EYE } from './room.mjs';
 import { tideSettings } from './quantum-graffiti-void.mjs';
@@ -761,6 +762,7 @@ function wetPink() {                    // a frog's tongue: wet, glossy pink, a 
 const MADE = {
   tree: TREE,                         // the Tree Wall: tree.mjs
   slime: SLIME,                       // the Sentient Slime: slime.mjs
+  disco: { make: () => DISCO.make(tpl.disco && tpl.disco.root), pose: DISCO.pose },                       // the Disco Ball Refractor: disco.mjs
   tongue: {
     make() {                        // a tube from its mouth to the tip, and the sticky blob on the end
       const grp = new Group(), m = wetPink();

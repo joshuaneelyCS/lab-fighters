@@ -1,6 +1,6 @@
 # The 3D arena's models: each card's own Meshy model, made small enough to draw live (js/arena-models.js, by tools/arena3d/embed.mjs).
 #
-#   Blender -b --factory-startup --python tools/blender/arena_models.py -- <source_assets dir> <out dir> [bomb star ridge crawler egg cannon battery mirror hand bear frog crayon]
+#   Blender -b --factory-startup --python tools/blender/arena_models.py -- <source_assets dir> <out dir> [bomb star ridge crawler egg cannon battery mirror hand bear frog crayon disco]
 #
 # Runs in the background (no window). Writes <out dir>/<name>.glb for each model asked for (all of them when none is named).
 # Every model follows the same rules, so the arena can stand any of them on its floor the same way (glTF axes, as three.js reads them):
@@ -37,7 +37,7 @@ from mathutils import Vector, Matrix
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT = argv[0], argv[1]
-WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'egg', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'crayon', 'dummy']
+WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'egg', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'crayon', 'disco', 'dummy']
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -707,6 +707,26 @@ def crayon():
     ob, info = meshy(os.path.join(SRC, 'crayon', 'crayon.blend'), place, 5000, 512)
     json.dump(info, open(os.path.join(OUT, 'crayon.json'), 'w'))
     export(os.path.join(OUT, 'crayon.glb'), ob)
+
+
+def disco():
+    """The Disco Ball Refractor (the 'disco' card): the owner's Meshy ball (2026-12-21, an .stl: no paint), made light, with the full model's own
+    normals laid on it so every bevel still catches the light. One unit is its radius; the floor under its foot is at the origin. Two meshes:
+    ball (it turns) and foot (it doesn't). Which of it is bar and which tile: tools/disco/tiles.py. Its glass: tools/arena3d/disco.mjs."""
+    R, CUT = 24.405, 2.0
+    reset()
+    bpy.ops.wm.stl_import(filepath=os.path.join(SRC, 'disco', 'disco.stl')); hi = bpy.context.view_layer.objects.active
+    bm = bmesh.new(); bm.from_mesh(hi.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bm.to_mesh(hi.data); bm.free(); smooth(hi)
+    obs = []
+    for name, tris, up in (('ball', 11000, True), ('foot', 700, False)):
+        ob = hi.copy(); ob.data = hi.data.copy(); ob.name = ob.data.name = name; bpy.context.collection.objects.link(ob)
+        bm = bmesh.new(); bm.from_mesh(ob.data); z = CUT if up else CUT + 0.6
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, z), plane_no=(0, 0, 1), clear_inner=up, clear_outer=not up); bm.to_mesh(ob.data); bm.free()
+        decimate(ob, tris); smooth(ob); only(ob)
+        m = ob.modifiers.new('nor', 'DATA_TRANSFER'); m.object = hi; m.use_loop_data = True; m.data_types_loops = {'CUSTOM_NORMAL'}; m.loop_mapping = 'POLYINTERP_NEAREST'
+        bpy.ops.object.modifier_apply(modifier=m.name)
+        co = coords(ob); set_coords(ob, co / R); obs.append(ob)
+    export(os.path.join(OUT, 'disco.glb'), *obs)
 
 
 def dummy():

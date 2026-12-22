@@ -79,6 +79,11 @@ export const MAKE = {
     const X = p.map(q => q[0]), Y = p.map(q => q[1]), x0 = Math.min(...X), y0 = Math.min(...Y), W = Math.max(...X) - x0, H = Math.max(...Y) - y0, z = Math.max(W, H);
     return {p: p.map(([x, y]) => [(x - x0) / W, (y - y0) / H]), w: W / z * r.u(0.9, 1.15), h: H / z, mir: 0.25, flip: 0.35, rev: 0.25, soft: 0.25, tilt: r.yes(0.12) ? 90 : 0};
   },
+  disco(r) {                       // a triangle, a prism's: round its three corners and back to where it began, or nearly, or a little past; point up, now and then down
+    const k = r.yes(0.75) ? r.u(0.32, 0.68) : r.u(0.1, 0.9), c = [[k, 0], [1, 1 + r.g() * 0.06], [r.g() * 0.04, 1 + r.g() * 0.06]], n = r.yes(0.62) ? 0 : r.pick([1, 2]), q = [c[n], c[(n + 1) % 3], c[(n + 2) % 3]], g = r.u(-0.2, 0.14);   // g: how far short of shut it stops (or goes on)
+    const e = g < 0 ? [lerp(q[0][0], q[2][0], -g), lerp(q[0][1], q[2][1], -g)] : [lerp(q[0][0], q[1][0], g), lerp(q[0][1], q[1][1], g)], p = [...q, ...(g > 0 ? [[q[0][0] + r.g() * 0.06, q[0][1] + r.g() * 0.06]] : []), [e[0] + r.g() * 0.05, e[1] + r.g() * 0.05]];
+    return {p, w: r.u(0.65, 1.5), h: r.u(0.65, 1.15), mir: 0.5, flip: 0.08, rev: 0.1, soft: 0.42};
+  },
   line(r) { const b = r.g() * 0.06, a = r.yes(0.5) ? 90 + r.g() * 10 : r.u(24, 156); return {p: curve([[0, 0.5], [0.5, 0.5 + b], [1, 0.5 + r.g() * 0.02]]), w: 1, h: 1, rev: 0.5, tilt: Math.abs(a) < 24 || Math.abs(a) > 156 ? 60 : a}; },
   junk(r) {
     const s = 0.2 + 0.8 * r();   // (below 0.2 was the S: the slime's now)
@@ -93,7 +98,7 @@ export const MAKE = {
       return {ps: [one(l, a * D, 0, 0), one(m, t, up && foot ? -x : x, up && foot ? -Math.abs(y) * 0.6 : y)], w: 1, h: 1, raw: true, rev: 0.3};
     }
     // two strokes that have nothing to do with each other: half of something, then something else somewhere near
-    const other = MAKE[r.pick(['spear', 'wall', 'ball', 'bear', 'mirror', 'laser', 'frog', 'tree', 'hand', 'well', 'puffs', 'fungus', 'slime', 'crayon'])], a = r.yes(0.75) ? MAKE.line(r) : other(r), q = other(r); const one = (o, k) => { const p = bend(r, o.p || o.ps[0], o, r.u(0, 1)); return p.map(([x, y]) => [x * k, y * k]); };
+    const other = MAKE[r.pick(['spear', 'wall', 'ball', 'bear', 'mirror', 'laser', 'frog', 'tree', 'hand', 'well', 'puffs', 'fungus', 'slime', 'crayon', 'disco'])], a = r.yes(0.75) ? MAKE.line(r) : other(r), q = other(r); const one = (o, k) => { const p = bend(r, o.p || o.ps[0], o, r.u(0, 1)); return p.map(([x, y]) => [x * k, y * k]); };
     const p1 = one(a, r.u(0.4, 1.3)), p2 = one(q, r.u(0.5, 1.2)), g = r.u(0, 6.28), far = r.u(0.6, 1.7); return {ps: [p1, p2.map(([x, y]) => [x + Math.cos(g) * far, y + Math.sin(g) * far])], w: 1, h: 1, raw: true};
   }
 };

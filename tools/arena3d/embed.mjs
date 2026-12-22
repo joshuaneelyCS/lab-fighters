@@ -22,8 +22,8 @@ if (args.includes('--cases')) {
     `window.LFCaseModels = ${JSON.stringify({ ...Object.fromEntries(Object.entries(T).map(([k, n]) => [k, b(path.join(dir, n + '.glb'))])), room: pic('room'), lit: Object.fromEntries(Object.keys(T).map(k => [k, pic('room-' + k)])) })};\n`);
   console.log('wrote', path.relative(root, out), fs.statSync(out).size, 'bytes'); process.exit(0);
 }
-const names = ['bomb', 'star', 'ridge', 'crawler', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'egg', 'frog', 'fungus', 'puffs', 'pufftop', 'puff', 'crayon'];
-const facts = ['cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'fungus', 'puffs'];   // the points the game needs on each (its <name>.json)
+const names = ['bomb', 'star', 'ridge', 'crawler', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'egg', 'frog', 'fungus', 'puffs', 'pufftop', 'puff', 'crayon', 'disco'];
+const facts = ['cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'fungus', 'puffs', 'disco'];   // the points the game needs on each (its <name>.json)
 const parts = names.map(n => `  ${n}: '${fs.readFileSync(path.join(dir, n + '.glb')).toString('base64')}'`);
 const rig = JSON.parse(fs.readFileSync(path.join(dir, 'crawler.json'), 'utf8'));
 const out = path.join(root, 'js/arena-models.js');

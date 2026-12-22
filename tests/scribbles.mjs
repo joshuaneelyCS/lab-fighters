@@ -7,7 +7,7 @@
 import { rng } from './strokes.mjs';
 
 const D = Math.PI / 180, lerp = (a, b, t) => a + (b - a) * t;
-export const CARDS = ['spear', 'wall', 'ball', 'crawler', 'bear', 'laser', 'mirror', 'battery', 'frog', 'tree', 'hand', 'fungus', 'well', 'puffs', 'slime', 'crayon'];
+export const CARDS = ['spear', 'wall', 'ball', 'crawler', 'bear', 'laser', 'mirror', 'battery', 'frog', 'tree', 'hand', 'fungus', 'well', 'puffs', 'slime', 'crayon', 'disco'];
 export const JUNK = ['zed', 'tail', 'squiggle'];   // and drawings that are nothing
 
 export function crowd(n, seed = 1, mess = 1) {
@@ -105,6 +105,11 @@ const SHAPE = {
   crayon(p, r, s) {                // a curly scribble, along like joined-up writing: loops up over and back, two to four of them
     const n = 2 + Math.floor(r() * 2.6), up = r.u(0.7, 1.1), go = r.u(0.32, 0.6), q = []; for (let i = 0; i <= 44 * n; i++) { const t = i / 44, k = 1 + r.g() * 0.004 + 0.1 * s * Math.sin(t * 2.3); q.push([go * t * 2 - 0.5 * k * Math.sin(2 * Math.PI * t), 0.5 + 0.5 * k * Math.cos(2 * Math.PI * t)]); }
     const X = q.map(o => o[0]), a = Math.min(...X), W = Math.max(...X) - a; return {q: q.map(([x, y]) => [(x - a) / W, y]), w: W * 0.62, h: up * 0.62, t: 0.33 * n + 0.06};
+  },
+  disco(p, r, s) {                 // a triangle in one line, from any corner, not always quite shut or a little past where it began, its corners sometimes rounded
+    const C = bump(r, s, [[r.u(0.35, 0.65), 0], [1, 1], [0, 1]], 0.06), k = Math.floor(r() * 3); let c = [...C.slice(k), ...C.slice(0, k)]; if (p.left) c.reverse();
+    const a = c[0], b = c[1], f = r.g() * 0.07 * (0.5 + s); c = [...c, [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]];
+    return {q: poly(c), w: r.u(0.75, 1.15), h: r.u(0.65, 1.05), t: 0.4};
   },
   zed(p, r, s) { return {q: poly(bump(r, s, [[0, 0], [1, 0], [0, 1], [1, 1]], 0.05)), w: r.u(0.6, 1), h: r.u(0.8, 1.1), t: 0.4}; },
   tail(p, r) { return {q: line([0.5, 0], [0.5 + r.g() * 0.06, 1], 30), w: 0.8, h: r.u(0.6, 1.1), t: 0.2}; },   // a lone upright line: half of something at most

@@ -84,6 +84,13 @@ When a chat adds one of these, it ticks it off here.
 | Lithium Battery Heat | on fire, it heats up for 3 s: a crackle and a whine that climb | silent |
 | Lithium Battery Blow | ...and it explodes: a sharp metal bang and a crackle of lightning | your Bouncy Bomb Explode, a little higher |
 
+### Disco Ball Refractor (none of yours yet, new 2026-12-21)
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Disco Ball Deploy | the triangle brings it: glass tiles chiming as it rises and settles on its foot, about 0.8 s | silent |
+| Disco Ball Shatter | it breaks: a ball of glass tiles bursting on concrete | silent |
+
 ### Flaming Crayon (none of yours yet, new 2026-12-21)
 
 | Export as | Plays when | Now |
