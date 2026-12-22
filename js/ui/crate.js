@@ -230,7 +230,7 @@ void main() {
   let hinted = 0;
   function hint() {                                                // FILL THE VIAL, on its lock for a moment
     clearTimeout(hinted); tip.hidden = false; hinted = setTimeout(() => { tip.hidden = true; }, T.hint * 1000);
-    tip.style.marginLeft = '0px'; const r = tip.getBoundingClientRect(), pg = U.$('pgHome').getBoundingClientRect(); tip.style.marginLeft = Math.max(0, pg.left + 4 - r.left) - Math.max(0, r.right - pg.right + 4) + 'px';      // (all of it on the screen)
+    tip.style.marginLeft = '0px'; const r = tip.getBoundingClientRect(), pg = U.$('pgHome').getBoundingClientRect(); const m = 4 + r.width * .05; tip.style.marginLeft = Math.max(0, pg.left + m - r.left) - Math.max(0, r.right - pg.right + m) + 'px';      // (all of it on the screen, as it pops up too)
     if (!still()) tip.animate([{transform: 'translate(-50%,-50%) scale(.3)', opacity: 0}, {transform: 'translate(-50%,-50%) scale(1.08)', opacity: 1, offset: .6}, {transform: 'translate(-50%,-50%)'}], {duration: 300, easing: 'ease-out'});
   }
   const ready = () => { const h = U.$('hub'); return !!h && !h.hidden && LFProgress.tutorialDone() && !document.getElementById('mm') && !(U.station && U.station.busy) && !U.$('shell').hidden && U.$('pgHome').classList.contains('on'); };
