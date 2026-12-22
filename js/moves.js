@@ -609,7 +609,7 @@
   }
   {                                                      // calls the octopus up: both arms sway up from the floor like tentacles, wrists rolling, then a hand reaches out and closes on something
     const b = {hips: {drop: 2.6, bend: 8, lean: -2}, torso: {bend: 10, lean: -3}, head: {nod: -13}, visor: 0.4};
-    const down = C(plusP(b, {right: {at: [13.4, 7.6, 17.4], elbow: [0.9, -0.3, -0.2], palm: 'down', hand: 'open'}, left: REST})), up = C({hips: {drop: 1.0, bend: 0}, torso: {bend: -3, turn: -6, puff: 0.3}, head: {nod: -10}, right: {at: [14.6, 5.4, 25.8], elbow: [1, -0.4, -0.5], palm: 'down', hand: 'open'}, left: REST, visor: 0.6});
+    const down = C(plusP(b, {right: {at: [12.4, 8.2, 20.2], elbow: [0.9, -0.3, -0.2], palm: 'down', hand: 'open'}, left: REST})), up = C({hips: {drop: 1.0, bend: 0}, torso: {bend: -3, turn: -6, puff: 0.3}, head: {nod: -10}, right: {at: [14.6, 5.4, 25.8], elbow: [1, -0.4, -0.5], palm: 'down', hand: 'open'}, left: REST, visor: 0.6});
     const roll = C({hips: {drop: 1.6, bend: 4}, torso: {bend: 4, turn: 5}, head: {nod: -12}, right: {at: [11.8, 7.4, 22.4], elbow: [1, -0.3, -0.4], palm: 'up', hand: 'open'}, left: REST, visor: 0.6}), grab = C({hips: {drop: 1.4, bend: 6, fwd: 0.4}, torso: {bend: 9, turn: 8}, head: {nod: -13}, right: {at: [10.2, 11.0, 22.0], elbow: [0.9, -0.5, -0.4], palm: 'down', hand: 'fist'}, left: REST, visor: 0.8});
     cast('octo', {len: 1.3, fade: [0.12, 0.34], follow: {head: 0.05, wrists: 0.09}, keys: [[0, down], [0.26, up, 'io'], [0.5, roll, 'io'], [0.72, up, 'io'], [0.92, grab, 'out'], [1.3, grab]], fx: t => Math.max(0.5 * pulse(t, [0.26, 0.72], 0.2), pulse(t, [0.9], 0.3))});
   }
