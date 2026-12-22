@@ -177,7 +177,7 @@ window.LF_CONFIG = (() => {
       skin: {name: 'Colour', base: 'classic', pool: ['red', 'blue', 'green', 'yellow', 'black']},
       dance: {name: 'Dance', base: 'flex', pool: ['wiggle', 'dance', 'gangnam', 'yuh', 'floss', 'goggles', 'sixseven', 'shuffle', 'moonwalk', 'robot', 'aura', 'tubeman', 'kicks',
         'fistpump', 'leap', 'cheerup', 'wave', 'crossed', 'dab', 'shh', 'nap', 'cold', 'airspin', 'backflip', 'bow']},
-      song: {name: 'Record', base: 'bass-house', pool: ['bass-battle', 'concrete-veil', 'flashpoint', 'nightshade', 'catalyst', 'malicia', 'acid-loop', 'crash-course', 'daybreak', 'redline', 'tumbao']},
+      song: {name: 'Record', base: 'bass-house', pool: ['bass-battle', 'concrete-veil', 'flashpoint', 'nightshade', 'catalyst', 'malicia', 'acid-loop', 'crash-course', 'daybreak', 'redline', 'tumbao', 'low-end']},
       card: {name: 'Title Card', base: 'concrete', pool: ['comic', 'manga']},
       entrance: {name: 'Entrance', base: 'guard', pool: ['point', 'beckon', 'flex', 'dab', 'shh', 'salute', 'tpose', 'hero', 'warmup', 'powerup']},
       victory: {name: 'Victory', base: 'showoff', pool: ['chill', 'eureka', 'punk', 'superhero', 'smooth', 'highlight', 'overload', 'ninja']}
@@ -469,7 +469,7 @@ window.LF_CONFIG = (() => {
       {id: 'bass-house', name: 'Noxinity', col: '#7dff3a', cover: 'media/covers/bass-house.webp?v=1', starter: true, show: {look: 'checks', col2: '#19e0a0', col3: '#ffe600'}},
       {id: 'bass-battle', name: 'Blue Ice', col: '#8fa2ff', cover: 'media/covers/bass-battle.webp?v=1', show: {look: 'waves', col2: '#f4a8ff', col3: '#7ff3e4'}},
       {id: 'concrete-veil', name: 'Phase Shift', col: '#ffa52e', cover: 'media/covers/concrete-veil.webp?v=1', show: {look: 'venom', col2: '#ff4d6a', col3: '#b13cff'}},
-      {id: 'flashpoint', name: 'Flashpoint', col: '#ffe23d', cover: 'media/covers/flashpoint.webp?v=1', show: {look: 'venom', col2: '#ff7a1f', col3: '#ff2f5e'}},
+      {id: 'flashpoint', name: 'Stillblade', col: '#e8c28a', cover: 'media/covers/flashpoint.webp?v=2', show: {look: 'waves', col2: '#e0503a', col3: '#3fae84'}},
       {id: 'nightshade', name: 'Fallout', col: '#b06bff', cover: 'media/covers/nightshade.webp?v=1', show: {look: 'liquid', col2: '#ff5fd2', col3: '#36d6ff'}},
       {id: 'catalyst', name: 'Overload', col: '#ff5fc4', cover: 'media/covers/catalyst.webp?v=1', show: {look: 'liquid', col2: '#ffc2ec', col3: '#8f6bff'}},
       {id: 'malicia', name: 'Malicia', col: '#1fdce0', cover: 'media/covers/malicia.webp?v=1', show: {look: 'checks', col2: '#ff3fa0', col3: '#c8ff1f'}},
@@ -477,7 +477,8 @@ window.LF_CONFIG = (() => {
       {id: 'crash-course', name: 'Crash Course', col: '#14cf96', cover: 'media/covers/crash-course.webp?v=1', show: {look: 'checks', col2: '#ff5f5a', col3: '#ffe3b3'}},
       {id: 'daybreak', name: 'Daybreak', col: '#ff7466', cover: 'media/covers/daybreak.webp?v=1', show: {look: 'liquid', col2: '#ffd27a', col3: '#2fc4b2'}},
       {id: 'redline', name: 'Redline', col: '#ff2b2b', cover: 'media/covers/redline.webp?v=1', show: {look: 'venom', col2: '#ff8a3c', col3: '#ffe9cf'}},
-      {id: 'tumbao', name: 'TUMBAO', col: '#4a5cff', cover: 'media/covers/tumbao.webp?v=1', show: {look: 'waves', col2: '#ff8412', col3: '#ff5c80'}}
+      {id: 'tumbao', name: 'TUMBAO', col: '#4a5cff', cover: 'media/covers/tumbao.webp?v=1', show: {look: 'waves', col2: '#ff8412', col3: '#ff5c80'}},
+      {id: 'low-end', name: 'Flashpoint', col: '#ffe23d', cover: 'media/covers/low-end.webp?v=1', show: {look: 'venom', col2: '#ff7a1f', col3: '#ff2f5e'}}
     ],
     // songs taken out of the game for now (the owner, 2026-12-22): nobody sees, wins or hears them, but whoever had one still has it in
     // their save. To bring one back, move its line up into songs, and its id into looks.kinds.song.pool.
@@ -513,7 +514,7 @@ window.LF_CONFIG = (() => {
     // ('pass', 'shop', 'social', or 'create', the Creation Lab), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
     news: [
       {id: 'creation-lab', tag: 'new', name: 'The Creation Lab', pic: 'media/shop/a-salt.webp', to: 'create'},
-      {id: 'records-4', tag: 'new', name: 'Nine new records', pic: 'media/station/tab-music.webp', look: 'music'},
+      {id: 'records-4', tag: 'new', name: 'Ten new records', pic: 'media/station/tab-music.webp', look: 'music'},
       {id: 'elytra-shield', tag: 'new', name: 'Elytra Shield', card: 'elytra'},
       {id: 'molten-bunny', tag: 'new', name: 'Molten Bunny', card: 'bunny'},
       {id: 'octo', tag: 'new', name: 'Mimic Octopus', card: 'octo'},

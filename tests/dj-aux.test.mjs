@@ -17,7 +17,7 @@ const URL_ = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)
 let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const NAMES = { 'bass-house': 'Noxinity', 'bass-battle': 'Blue Ice', 'concrete-veil': 'Phase Shift', 'flashpoint': 'Flashpoint', 'nightshade': 'Fallout', 'catalyst': 'Overload', 'malicia': 'Malicia', 'acid-loop': 'Acid Loop', 'crash-course': 'Crash Course', 'daybreak': 'Daybreak', 'redline': 'Redline', 'tumbao': 'TUMBAO' };
+const NAMES = { 'bass-house': 'Noxinity', 'bass-battle': 'Blue Ice', 'concrete-veil': 'Phase Shift', 'flashpoint': 'Stillblade', 'nightshade': 'Fallout', 'catalyst': 'Overload', 'malicia': 'Malicia', 'acid-loop': 'Acid Loop', 'crash-course': 'Crash Course', 'daybreak': 'Daybreak', 'redline': 'Redline', 'tumbao': 'TUMBAO', 'low-end': 'Flashpoint' };
 const ALL = { spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1 };
 
 const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
@@ -42,9 +42,9 @@ const banner = E => E(() => { const b = document.getElementById('auxB'); return 
 {
   const { context, E, errors } = await open({ songs: ['bass-house', 'nope', 'bass-house', 'raw-contour'] });
   const r = await E(() => ({ cfg: LF_CONFIG.songs.map(s => [s.id, s.starter, s.col]), mine: LFProgress.songs(), saved: LFProgress.pro.songs }));
-  check('twelve songs, the first everyone\'s, each with a colour of its own', r.cfg.length === 12 && r.cfg.every((s, i) => !!s[1] === !i) && r.cfg.every(s => /^#[0-9a-f]{6}$/i.test(s[2])) && new Set(r.cfg.map(s => s[2])).size === 12, r.cfg);
+  check('thirteen songs, the first everyone\'s, each with a colour of its own', r.cfg.length === 13 && r.cfg.every((s, i) => !!s[1] === !i) && r.cfg.every(s => /^#[0-9a-f]{6}$/i.test(s[2])) && new Set(r.cfg.map(s => s[2])).size === 13, r.cfg);
   check('a player from before has them all', Object.keys(NAMES).every(id => r.mine.includes(id)), r.mine);
-  check('a save keeps only songs that are won, and one that is out of the game for now', Array.isArray(r.saved) && r.saved.join() === 'raw-contour,bass-battle,concrete-veil,flashpoint,nightshade,catalyst,malicia,acid-loop,crash-course,daybreak,redline,tumbao', r.saved);
+  check('a save keeps only songs that are won, and one that is out of the game for now', Array.isArray(r.saved) && r.saved.join() === 'raw-contour,bass-battle,concrete-veil,flashpoint,nightshade,catalyst,malicia,acid-loop,crash-course,daybreak,redline,tumbao,low-end', r.saved);
   check('a song out of the game isn\'t played, picked or won', await E(() => !LFProgress.songs().includes('raw-contour') && !LFProgress.setSong('raw-contour') && !LFLooks.inPool('song', 'raw-contour')));
   check('no errors', errors.length === 0, errors.slice(0, 3));
   await context.close();
