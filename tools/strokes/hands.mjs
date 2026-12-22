@@ -79,6 +79,16 @@ export const MAKE = {
     const X = p.map(q => q[0]), Y = p.map(q => q[1]), x0 = Math.min(...X), y0 = Math.min(...Y), W = Math.max(...X) - x0, H = Math.max(...Y) - y0, z = Math.max(W, H);
     return {p: p.map(([x, y]) => [(x - x0) / W, (y - y0) / H]), w: W / z * r.u(0.9, 1.15), h: H / z, mir: 0.25, flip: 0.35, rev: 0.25, soft: 0.25, tilt: r.yes(0.12) ? 90 : 0};
   },
+  octo(r) {                        // a heart: one stroke round from its notch (or its point), its two humps as round and its sides as straight as people make them
+    const w = r.u(0.8, 1.25), dip = r.u(0.1, 0.34), hump = r.u(0.4, 1), at = r.u(0.4, 0.62), L = [];   // dip: how deep its notch is; at: how far out the middle of each hump
+    const B = (a, b, c, d, n) => { for (let i = 1; i <= n; i++) { const t = i / n, u = 1 - t; L.push([0, 1].map(k => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k])); } };
+    const side = r.u(0.3, 0.6), e = 1 + r.g() * 0.06; L.push([0, dip]); B([0, dip], [at * 0.3, -0.14 * hump], [1, -0.2 * hump], [1, 0.34], 22); B([1, 0.34], [1, side + 0.12], [r.u(0.25, 0.6), 0.75], [0, 1], 22);
+    const R = L.slice(1, -1).reverse().map(([x, y]) => [-x * e, y]).concat([[0, dip]]); let q = L.concat(R);   // round to its point and back up the other side
+    if (r.yes(0.12)) { const k = L.length - 1; q = q.slice(k).concat(q.slice(1, k + 1)); }   // (begun at its point)
+    const X = q.map(o => o[0]), Y = q.map(o => o[1]), x0 = Math.min(...X), y0 = Math.min(...Y), W = Math.max(...X) - x0, H = Math.max(...Y) - y0, z = Math.max(W * w / 2, H);
+    if (r.yes(0.35)) q = q.slice(0, q.length - 1 - Math.floor(r.u(0, 3))); else if (r.yes(0.3)) q = q.concat([[q[q.length - 1][0] + r.u(0.02, 0.14), q[q.length - 1][1] + r.u(-0.1, 0.1)]]);   // not quite closed, or a little past
+    return {p: q.map(([x, y]) => [(x - x0) / W, (y - y0) / H]), w: W * w / 2 / z, h: H / z, mir: 0.5, soft: 0.5};
+  },
   springtail(r) {                  // a ribbon: one stroke up into a round loop and down across itself, two tails under it (the springtail and its forked tail)
     const rx = r.u(0.55, 1), ry = r.u(0.7, 1.25), a = r.u(28, 66), b = a + r.g() * 9, L = r.u(0.5, 1.6), R = L * r.u(0.7, 1.4), c1 = r.u(0.8, 1.15), c2 = r.u(0.8, 1.15), x0 = -c1 * L * r.u(0.45, 1.05), x1 = c2 * R * r.u(0.45, 1.05);   // a, b: where the loop is left and joined, L and R how long the tails are, x0 and x1 how wide they stand
     const loop = ring(0, -ry, rx, ry, 90 - a, -270 + b, 60), p = [[x0, L], ...loop, [x1, R]], X = p.map(q => q[0]), Y = p.map(q => q[1]), mx = Math.min(...X), my = Math.min(...Y), W = Math.max(...X) - mx, H = Math.max(...Y) - my, z = Math.max(W, H);
@@ -98,7 +108,7 @@ export const MAKE = {
       return {ps: [one(l, a * D, 0, 0), one(m, t, up && foot ? -x : x, up && foot ? -Math.abs(y) * 0.6 : y)], w: 1, h: 1, raw: true, rev: 0.3};
     }
     // two strokes that have nothing to do with each other: half of something, then something else somewhere near
-    const other = MAKE[r.pick(['spear', 'wall', 'ball', 'bear', 'mirror', 'laser', 'frog', 'tree', 'hand', 'well', 'puffs', 'fungus', 'slime', 'crayon', 'springtail'])], a = r.yes(0.75) ? MAKE.line(r) : other(r), q = other(r); const one = (o, k) => { const p = bend(r, o.p || o.ps[0], o, r.u(0, 1)); return p.map(([x, y]) => [x * k, y * k]); };
+    const other = MAKE[r.pick(['spear', 'wall', 'ball', 'bear', 'mirror', 'laser', 'frog', 'tree', 'hand', 'well', 'puffs', 'fungus', 'slime', 'crayon', 'springtail', 'octo'])], a = r.yes(0.75) ? MAKE.line(r) : other(r), q = other(r); const one = (o, k) => { const p = bend(r, o.p || o.ps[0], o, r.u(0, 1)); return p.map(([x, y]) => [x * k, y * k]); };
     const p1 = one(a, r.u(0.4, 1.3)), p2 = one(q, r.u(0.5, 1.2)), g = r.u(0, 6.28), far = r.u(0.6, 1.7); return {ps: [p1, p2.map(([x, y]) => [x + Math.cos(g) * far, y + Math.sin(g) * far])], w: 1, h: 1, raw: true};
   }
 };
@@ -128,7 +138,7 @@ export function hand(r) {
         if (r.yes(0.3 * m)) { const e = q[q.length - 1], d = q[q.length - 5] || q[0], g = Math.atan2(e[1] - d[1], e[0] - d[0]) + r.g() * 0.9, l = r.u(0.01, 0.09) * Math.min(L, 1.6); q.push([e[0] + Math.cos(g) * l, e[1] + Math.sin(g) * l]); }   // ...or a flick as it lifts, or lands
         if (r.yes(0.15 * m)) { const e = q[0], g = r.u(0, 6.28), l = r.u(0.01, 0.06); q.unshift([e[0] + Math.cos(g) * l, e[1] + Math.sin(g) * l]); }
         // felt by the phone: a few touches for a quick stroke, many for a slow one, bunched where the finger slows
-        const n = Math.round(Math.exp(r.u(Math.log(o.ps ? 6 : /fungus|well|tree|crayon|springtail|junk/.test(kind) ? 17 : 9), Math.log(75)))), w = r.u(0, 0.6), ph = r.u(0, 6.28), E = even(q, 160), out = []; for (let i = 0; i < n; i++) { const u = i / (n - 1), t = Math.min(1, Math.max(0, u + w * (Math.sin(6.2832 * u + ph) - Math.sin(ph)) / 6.2832)), z = E[Math.round(t * 159)]; out.push({x: 200 + z[0] * size + r.g() * 0.4, y: 600 + z[1] * size + r.g() * 0.4}); }
+        const n = Math.round(Math.exp(r.u(Math.log(o.ps ? 6 : /fungus|well|tree|crayon|springtail|octo|junk/.test(kind) ? 17 : 9), Math.log(75)))), w = r.u(0, 0.6), ph = r.u(0, 6.28), E = even(q, 160), out = []; for (let i = 0; i < n; i++) { const u = i / (n - 1), t = Math.min(1, Math.max(0, u + w * (Math.sin(6.2832 * u + ph) - Math.sin(ph)) / 6.2832)), z = E[Math.round(t * 159)]; out.push({x: 200 + z[0] * size + r.g() * 0.4, y: 600 + z[1] * size + r.g() * 0.4}); }
         S.push(out);
       }
       return S;

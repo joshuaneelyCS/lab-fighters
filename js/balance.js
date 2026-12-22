@@ -225,6 +225,25 @@
       st('feel', 'leap', 'Springs for', 0.24, 0.05, 2, 0.02, 's'),
       st('feel', 'size', 'Hit radius', 13, 4, 40, 0.5, 'units')]},
 
+    // The Mimic Octopus (the owner, 2026-12-22): it puts something in its reach in its mouth, gives it back at half strength and makes one like it. The half health, the half damage, and a cooldown that waits for the copy and is half of that card's are the owner's; the rest are Claude's first numbers
+    {id: 'octo', name: 'Mimic Octopus', short: 'Octopus', also: 'Octopus, Squiggles', formula: 'C₃H₄O₃', need: {C: 3, H: 4, O: 3}, stat: 'Reach', rarity: 'Hyper', type: 'Specimen', stats: [
+      ...health(55),
+      ...grows('ability', 'reach', 'Reach', 200, 20, 1200, 5, 'units', 'the arena is 400 wide', [5, 10, 16], {to: 'lv'}),
+      cool(24), ...lives(12, -20),
+      onoff('ability', 'wait', 'Its cooldown waits for the copy', true, 'off: it has its own cooldown, from the moment it is drawn'),
+      st('ability', 'cdK', 'Its cooldown after a copy', 0.5, 0, 3, 0.05, '×', 'of the copied card\u2019s. One that goes without copying anything has its own, above'),
+      st('ability', 'hpK', 'Health left after its mouth', 0.5, 0.01, 2, 0.05, '×', 'of what the thing had: its copy gets the same'),
+      st('ability', 'dmgK', 'Damage left after its mouth', 0.5, 0.01, 2, 0.05, '×', 'for what is thrown: its copy gets the same'),
+      onoff('ability', 'theirs', 'Copies the other side\u2019s things', true),
+      onoff('ability', 'mine', 'Copies its own side\u2019s things', true),
+      onoff('ability', 'flying', 'Snatches what is flying', true, 'stars, bombs and the like, thrown already. Off: only while they wait'),
+      st('ability', 'wide', 'A swipe finds things within', 40, 5, 180, 1, '°', 'either side of the way it points'),
+      burns(false),
+      st('feel', 'arm', 'Arm speed', 1.6, 0.1, 10, 0.1, 'arena/s'),
+      st('feel', 'pull', 'Pulls it in', 0.4, 0.05, 3, 0.05, 's'),
+      st('feel', 'chew', 'Chews', 0.7, 0.05, 5, 0.05, 's'),
+      st('feel', 'spit', 'Spits both out', 0.6, 0.1, 5, 0.05, 's'),
+      st('feel', 'size', 'Hit radius', 17, 4, 60, 0.5, 'units')]},
     {id: 'well', name: 'Gravity 8 Ball', short: '8 Ball', also: 'Magic 8 Ball', formula: 'C₈H₈', need: {C: 8, H: 8}, stat: 'Field', rarity: 'Hyper', type: 'Object', stats: [
       ...health(100),
       ...grows('basics', 'charge', 'Charge', 100, 1, 9000, 1, '', 'its gravity runs on it', STEADY, {to: 'energy'}),

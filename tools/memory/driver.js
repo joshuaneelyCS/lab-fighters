@@ -9,7 +9,7 @@
   // the most the 3D scenes and the pictures held since the last mark: a step can be highest between two of them
   let peak = 0, peakIs = null; setInterval(() => { try { const g = __glSum(), v = g.reduce((a, x) => a + x.all, 0); if (v > peak) { peak = v; peakIs = g.filter(x => x.all > 8).map(x => x.id + ' ' + Math.round(x.all)).join(', '); } } catch (e) {} }, 250);
   const mark = async name => { await nap(350); const o = {mark: name, js: js(), ctx: __glCount(), peak3d: Math.round(peak), peakIs}; peak = 0; await say(o); }, click = s => { const e = typeof s === 'string' ? document.querySelector(s) : s; if (e) e.click(); return !!e; };
-  const KINDS = ['spear', 'wall', 'crawler', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'hand'];
+  const KINDS = ['spear', 'wall', 'crawler', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'octo', 'hand'];
   async function round(i) {
     click('#hub .hbattle'); await until(() => document.getElementById('vs') || LF.scr === 'arena', 40000, 'versus'); await nap(700); await mark(i + '-versus');
     await until(() => LF.scr === 'arena' && LF.G.phase === 'play', 40000, 'play'); await mark(i + '-go');

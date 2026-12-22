@@ -29,7 +29,8 @@ const ALMANAC = {
   puffs: { hp: 60, dmg: 15, burst: 30, ammo: 3, reach: 0.55, cd: 28, p: 8, life: 14 },   // (not the almanac's: Claude's first numbers, 2026-12-19; its reach is the owner's)
   slime: { hp: 42, dmg: 38, grow: 2, meals: 0, heal: true, cd: 16, p: 10, life: null },   // (nor these: Claude's first numbers, 2026-12-21; twice as strong with each meal, under a star till then, is the owner's)
   crayon: { hp: 40, dmg: 46, hits: 3, fall: 0.6, cd: 20, p: 10, life: null },   // (nor these: Claude's first numbers, 2026-12-21; three hits, each less than the last, is the owner's)
-  springtail: { hp: 20, dmg: 24, myc: true, own: false, cd: 5, p: 10, life: null }   // (nor these: Claude's first numbers, 2026-12-21; fast and soon back, and only on mycelium, are the owner's)
+  springtail: { hp: 20, dmg: 24, myc: true, own: false, cd: 5, p: 10, life: null },   // (nor these: Claude's first numbers, 2026-12-21; fast and soon back, and only on mycelium, are the owner's)
+  octo: { hp: 55, cd: 24, reach: 200, hpK: 0.5, dmgK: 0.5, cdK: 0.5, wait: true, p: 12, life: null }   // (nor these: Claude's first numbers, 2026-12-22; the three halves and the cooldown that waits are the owner's)
 };
 
 // ---------- 1. the numbers, as they are written down ----------
@@ -103,7 +104,7 @@ check('with a minute left cooldowns are halved: the ones running too, and it is 
 r = await E(() => { const cfg = LFBalance.defaults(); LFBalance.set(cfg, 'match.lateOn', false); const G = fresh(); LF.useBalance(cfg); G.gdown = 0; G.clock0 = 120; G.clock = 60.3; LF.cast('p', 'wall', 195, LF.H * 0.7); LF.step(0.8); const b = G.p.slots.find(Boolean), out = [b.dur, LF.late(), logs('fast').length, G.clock < 60]; LF.useBalance(LFBalance.defaults()); return out; });
 check('...and with the late cooldowns switched off, nothing changes at the minute', r[0] === 10.5 && !r[1] && r[2] === 0 && r[3], r);
 r = await E(KS => { const go = all => { use({ 'match.cdAll': all }); return KS.map(k => { const G = fresh(); LF.cast('p', k, 195, LF.H * 0.72); const a = G.p.slots.find(Boolean).dur; G.b.lv[k] = 1; LF.cast('b', k, 195, LF.H * 0.28); return [a, G.b.slots.find(Boolean).dur, LF.statList(k).find(x => x[0] === 'Cooldown')[1]]; }); }, a = go(1), b = go(0.5); use(); return { a, b }; }, KS);
-check('one number turns every card\'s cooldown, for both sides and on the card\'s page', r.a.every((x, i) => x[0] === ALMANAC[KS[i]].cd && x[1] === x[0] && x[2] === x[0] + ' s' && r.b[i][0] === x[0] / 2 && r.b[i][1] === x[0] / 2 && r.b[i][2] === x[0] / 2 + ' s'), r);
+check('one number turns every card\'s cooldown, for both sides and on the card\'s page', r.a.every((x, i) => x[0] === ALMANAC[KS[i]].cd && x[1] === x[0] && (x[2] === x[0] + ' s' || KS[i] === 'octo') && r.b[i][0] === x[0] / 2 && r.b[i][1] === x[0] / 2 && (r.b[i][2] === x[0] / 2 + ' s' || KS[i] === 'octo')), r);
 r = await E(() => { const G = fresh(); G.gdown = 0; G.clock0 = 120; G.clock = 40; LF.step(0.1); const row = LF.statList('wall', 1).find(x => x[0] === 'Cooldown'); return [LF.late(), String(row && row[1])]; });
 check('a card\'s page gives its own cooldown, whatever the last match had come to', r[0] && r[1] === '10.5 s', r);
 
