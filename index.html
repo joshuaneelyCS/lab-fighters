@@ -3236,7 +3236,7 @@ function octoCopy(o) {            // and here is another just like it, on the oc
   try { makeOne(f, k, p.cx, p.cy); } finally { f.lv[k] = lv0; if (lv0 == null) delete f.lv[k]; }
   const e = things().find(q => !had.has(q[1])); c = e && e[1];
   if (evs) net.evs = evs;          // (its making is no cast: the other phone has one word for it, 'Oc')
-  G.eggs.length = Math.min(G.eggs.length, eggs);   // (a crawler comes out hatched)
+  for (const q of G.eggs.splice(eggs)) { hatchHush(q); if (q.c) EGGOF.delete(q.c); }   // (a crawler comes out hatched: no egg, none of its sound, and not kept out of sight as one still in it)
   if (c) {
     for (const a in as) if (a !== 'grow' && a !== 'gut' || a in c) c[a] = as[a];
     if (CARDS.octo.spot && THROWN[k] && p.of && !p.of.staged) p.of.pass = c.id;   // (snatched out of the air, it flies on the way it was going: past its own copy, not into it)

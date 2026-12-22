@@ -411,7 +411,7 @@ A **heart** sets down an octopus (`CARDS.octo`, 2026-12-22) in the middle of its
 - **The Elytra Shield:** the other side's shield keeps the octopus's arm out of its bubble. A shield that lies on the floor can be copied, one that something wears can't, and a shield round an octopus takes hits for it.
 - **How it looks:** the owner's own Meshy model (Squiggles), `source_assets/octopus/octopus.blend` (not in git), made light by `tools/blender/arena_models.py octopus`, then `node tools/arena3d/embed.mjs` and `node tools/arena3d/build.mjs`. `tools/arena3d/octo.mjs` hangs it on bones: eight arms, head and mouth. The 2D picture: `tools/octo/sprite.mjs`. The card is the owner's picture.
 - **Sounds:** none yet; the hooks are in [SOUNDS_TO_MAKE.md](SOUNDS_TO_MAKE.md).
-- **Test:** `node tests/octo.test.mjs` (`ONLY=1` to `ONLY=6` for one part of it).
+- **Test:** `node tests/octo.test.mjs` (`ONLY=1` to `ONLY=7` for one part of it).
 
 ## The Springtail
 

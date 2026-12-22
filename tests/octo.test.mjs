@@ -16,7 +16,7 @@ let pass = 0, fail = 0;
 const ONLY = (process.env.ONLY || '').split(',').filter(Boolean).map(Number), want = n => !ONLY.length || ONLY.includes(n);
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
 const SHOTS = process.argv[3];
-const browser = await chromium.launch({ executablePath: process.env.CHROME_SHELL || EXE, headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROME_SHELL || EXE, headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const open = async a3 => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   await context.addInitScript(levelOne);
@@ -153,6 +153,36 @@ if (want(5)) {
   check('drawn in 3D at every step', st.wait === 'idle' && st.reach === 'reach' && st.pull === 'pull' && st.chew === 'chew' && st.out === 'spit', st);
   check('no errors on the page in 3D', !B.errors.length, B.errors.slice(0, 4));
 }
+// ---------- 7. a crawler it copies comes out hatched: seen at once, with no egg and no egg's sound (2026-12-22: it was left in an egg that was never there, so it walked and bit unseen) ----------
+if (want(7)) {
+  const B = await open(true), P = B.page;
+  await B.E(() => { LF.showScr('arena'); again(); });
+  await P.waitForFunction(() => LF.arena3d().on || LF.arena3d().err, null, { timeout: 60000 });
+  await P.waitForFunction(() => LFArena3D.has('octo') && LFArena3D.has('crawler') && LFArena3D.info().warmed, null, { timeout: 60000 });
+  await B.E(() => { LF.moments().mute(false); }); await P.waitForFunction(() => LF.sounds().hatch, null, { timeout: 15000 });
+  const drawn = () => B.E(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  for (const own of ['b', 'p']) {
+    const r = await B.E(async own => {
+      const G = again(), H = LF.H, q = put(own, 'crawler', 200, H * (own === 'p' ? 0.6 : 0.42)), egg = LF.G.eggs[0], shown = c => LF.things3d().filter(t => t.m === 'crawler' && t.key === c).length;
+      const o = { inEgg: [G.eggs.length, shown(q)] }; LF.step(3.2); o.hatched = [G.eggs.length, shown(q)];
+      const c = octo('p', 200, H * (own === 'p' ? 0.8 : 0.62)); LF.step(0.6); o.ate = at(c, q); till(() => c.st === 'spit');
+      const S = LF.moments().SMP.hatch, n0 = S.n, mine = LF.makeOne(G.p, 'crawler', 80, H * 0.9) && G.crawlers.find(e => e.x < 100), laid = G.eggs[0];   // another, still in its own egg as the copy is made
+      till(() => c.st === 'made', 3); const copy = window.copy = G.crawlers.find(e => e.copy);
+      o.copy = copy && { own: copy.own, hatch: LF.hatchOf(copy), seen: shown(copy), at: [Math.round(copy.x - c.x), Math.round(copy.y - c.y)] }; o.eggs = G.eggs.length;
+      o.snd = { mine: S.n > n0 }; const its = S.last; await new Promise(f => setTimeout(f, 900)); o.snd.over = S.last !== its;   // (a hatching sound lasts 2.5 s: one cut off is over long before)
+      o.other = { kept: G.eggs[0] === laid, its: laid && laid.c === mine, hid: shown(mine) === 0, t: laid && +laid.t.toFixed(2) };
+      LF.step(LF.HATCH + 0.1); o.later = { other: shown(mine), copy: shown(copy), eggs: G.eggs.length };
+      return o;
+    }, own);
+    const who = own === 'p' ? 'yours' : 'theirs'; await drawn(); if (SHOTS) await P.screenshot({ path: path.join(SHOTS, `octo-crawler-${who}.png`) });
+    r.walks = await B.E(() => { const G = LF.G, y0 = copy.y; for (const c of G.crawlers) if (c !== copy) c.st = 'gone'; LF.step(0.1); LF.sendCrawl('p', 0, -1); LF.step(0.8); return { by: Math.round(y0 - copy.y), seen: LF.things3d().filter(t => t.m === 'crawler' && t.key === copy).length }; });   // (the others off the board: a swipe sends the newest)
+    check(`a crawler of ${who}, copied: the copy is seen as soon as it is made, out of no egg`, r.ate && r.copy && r.copy.own === 'p' && r.copy.hatch === null && r.copy.seen === 1, r);
+    check('...and still is, waiting and walking', r.later.copy === 1 && r.walks.seen === 1 && r.walks.by > 15, [r.later, r.walks]);
+    check('...without the sound of an egg hatching', r.snd.mine && r.snd.over, r.snd);
+    check('...one drawn by hand hatches out of its egg as ever, whatever the octopus does', r.inEgg.join() === '1,0' && r.hatched.join() === '0,1' && r.eggs === 1 && r.other.kept && r.other.its && r.other.hid && r.later.other === 1, r);
+  }
+  check('no errors on the page with a copied crawler', !B.errors.length, B.errors.slice(0, 4));
+}
 // ---------- 6. a live duel: the guest's phone sees the host's springtail, and its own ----------
 if (want(6)) {
   const K6 = v => Object.fromEntries(['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'puffs', 'fungus', 'tree', 'slime', 'crayon', 'springtail', 'duplicator', 'octo'].map(k => [k, v])), OB = { v: 9, clr: 1, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false, mats: {}, copies: K6(0), lvl: K6(1), own: K6(1), bp: K6(1) };
@@ -208,12 +238,12 @@ async function tap(t, sel) {
   await t.page.touchscreen.tap(r.cx, r.cy);
 }
 
-  const host = await phone(OB, { peer: true });
+  const host = await phone(OB, { peer: true, query: '?a3' });
   await tap(host, '.nv[data-go="social"]'); await sleep(400); await tap(host, '#socS [data-act="duel"]');
   await host.page.waitForFunction(() => LF.net.state === 'link' && !document.getElementById('link').hidden, null, { timeout: 5000 });
   await host.page.fill('#lnName', 'Hosty'); await tap(host, '#lnGo');
   await host.page.waitForFunction(() => LF.link.state === 'waiting', null, { timeout: 5000 });
-  const code = await host.page.evaluate( () => LF.link.code), guest = await phone(OB, { peer: true, query: '?duel=' + code });
+  const code = await host.page.evaluate( () => LF.link.code), guest = await phone(OB, { peer: true, query: '?a3&duel=' + code });
   await guest.page.waitForFunction(() => LF.net.state === 'link' && !document.getElementById('link').hidden, null, { timeout: 5000 });
   await guest.page.fill('#lnName', 'Guesty'); await tap(guest, '#lnGo');
   let ok = true;
@@ -248,6 +278,17 @@ async function tap(t, sel) {
     // broken while it waits
     await sleep(600); await free(); await at(guest, () => LF.cast('p', 'octo', 200, LF.H * 0.7)); await until(host, () => LF.G.octos.some(o => o.own === 'b')); await sleep(400); await at(host, () => { const o = LF.G.octos.find(o => o.own === 'b'); LF.octoGone(o, 0); });
     check('broken without a copy: gone on the guest\'s phone, its own cooldown running', await until(guest, () => !LF.G.octos.length) && await until(guest, () => { const o = LF.G.p.slots.find(e => e && e.card === 'octo'); return o && !o.wait && Math.abs(o.dur - LF.cdOf('octo')) < 0.2; }), await slot(guest));
+    // a crawler, copied by either: both phones draw it, out of no egg (2026-12-22: the host's own phone never did)
+    const in3d = await Promise.all(pages.map(t => until(t, () => LF.arena3d().on && LFArena3D.has('octo') && LFArena3D.has('crawler')))); check('both phones are in the 3D arena', in3d.every(Boolean), in3d);
+    for (const [who, own] of [[host, 'p'], [guest, 'b']]) {
+      await at(host, () => { const G = LF.G; for (const a of ['crawlers', 'cells', 'octos', 'mirrors', 'eggs']) G[a].length = 0; }); await sleep(400); await free();
+      await at(host, s => { LF.cast(s === 'p' ? 'b' : 'p', 'crawler', 200, LF.H * (s === 'p' ? 0.42 : 0.6)); }, own); await sleep(1600); await free();
+      await at(who, () => LF.cast('p', 'octo', 200, LF.H * 0.62)); await until(host, s => LF.G.octos.some(o => o.own === s && o.st === 'idle'), own); await sleep(600); await at(who, () => LF.octoAim('p', 0, -1));
+      const two = await Promise.all(pages.map(t => until(t, () => LF.G.crawlers.length === 2 && !LF.G.octos.length))); await sleep(200);
+      const got = await Promise.all(pages.map(t => at(t, () => ({ on: LF.G.crawlers.map(c => c.own).sort().join(), drawn: LF.things3d().filter(e => e.m === 'crawler').length, hatch: LF.G.crawlers.map(c => LF.hatchOf(c)), eggs: LF.G.eggs.length }))));
+      check(`a crawler copied by the ${who === host ? 'host' : 'guest'}'s octopus is drawn on both phones`, two.every(Boolean) && got.every(g => g.on === 'b,p' && g.drawn === 2 && !g.eggs), got);
+      if (SHOTS) for (const t of pages) await t.page.screenshot({ path: path.join(SHOTS, `octo-duel-${who === host ? 'host' : 'guest'}-on-${t === host ? 'host' : 'guest'}.png`) });
+    }
   }
   check('no page errors on either phone', !host.errors.length && !guest.errors.length, [host.errors, guest.errors]);
 }
