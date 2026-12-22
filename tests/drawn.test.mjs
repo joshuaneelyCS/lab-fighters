@@ -37,7 +37,7 @@ const P = await phone(true);
 await P.fresh(); await P.finger([seg([180, 540], [183, 650]), ring(212, 572, 31)], 1.5); await P.fresh(); await P.finger([ring(212, 572, 31)]); await P.fresh(); await P.finger([seg([160, 560], [235, 560]).concat(seg([235, 560], [165, 640]), seg([165, 640], [240, 640]))]);
 await P.finger([[{ x: 200, y: 600 }, { x: 200, y: 600 }]]);
 const L = await P.list(); check('a P in two strokes, an O and a Z by a real finger: four strokes kept, with what each was read as; a tap isn\'t one', L.map(e => e.r + (e.two ? '+' : '')).join() === 'half,puffs+,ball,duplicator', L.map(e => e.r));
-check('...each with what could be drawn then', L.every(e => e.can && e.can.length === 21 && e.s.length >= 20));
+check('...each with what could be drawn then', L.every(e => e.can && e.can.length === 22 && e.s.length >= 20));
 const at = await P.page.evaluate(() => ({ H: LF.H })), o = L[2].s, mx = (Math.min(...o.filter((_, i) => i % 2 === 0)) + Math.max(...o.filter((_, i) => i % 2 === 0))) / 4; check('...and as it was drawn: the O is where the finger went', Math.abs(mx - 212) < 2, { mx, H: at.H });
 check('nothing is written while the hand is busy, then all of it a moment later', (await P.stored()) === null && (await sleep(3600), JSON.parse(await P.stored()).length === 4));
 const R = replay(L); check('read again on the Mac, they come out the same: puffs (its two strokes as one), bomb, Duplicator', R.map(d => d.now || 'nothing').join() === 'puffs,ball,duplicator' && R[0].strokes.length === 2, R.map(d => [d.then, d.now, +d.p.toFixed(2)]));

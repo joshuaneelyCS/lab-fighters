@@ -20,8 +20,8 @@ await context.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
 const page = await context.newPage(), errors = []; page.on('pageerror', e => errors.push(String(e.stack || e.message).slice(0, 300)));
 
 // one of each rarity there is (spear, frog, laser), all of them built, and the 8 Ball still a blueprint with the atoms for it
-const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'disco'], all = v => Object.fromEntries(KS.map(k => [k, v]));
-const ob = { v: 9, step: 'done', got: true, won: 2, opened: 2, chest: 0, old: false, clr: 1, lvl: { ...all(1), hand: 3, frog: 3, laser: 7, well: 10, tree: 10, puffs: 10, fungus: 3, slime: 3, crayon: 7, duplicator: 10, elytra: 7, bunny: 7, springtail: 3, disco: 7 }, cards: all(0), own: { ...all(1), well: 0 }, bp: all(1), les: all(1),
+const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco'], all = v => Object.fromEntries(KS.map(k => [k, v]));
+const ob = { v: 9, step: 'done', got: true, won: 2, opened: 2, chest: 0, old: false, clr: 1, lvl: { ...all(1), hand: 3, frog: 3, laser: 7, well: 10, tree: 10, puffs: 10, fungus: 3, slime: 3, crayon: 7, duplicator: 10, elytra: 7, bunny: 7, springtail: 3, octo: 10, disco: 7 }, cards: all(0), own: { ...all(1), well: 0 }, bp: all(1), les: all(1),
   mats: Object.fromEntries(['H', 'Li', 'C', 'O', 'F', 'Na', 'Si', 'Cl', 'Ag'].map(m => [m, 40])) };
 await page.addInitScript(ob => { if (!localStorage.getItem('labfighters')) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 5, rp: 1900, best: 1900, coins: 90000, bucks: 900 } })); }, ob);
 await page.goto(URL_); await page.waitForFunction(() => window.LF && LF.G && LFProgress.pro);
@@ -38,7 +38,7 @@ const good = (l, want) => l.length > 0 && l.every(c => c.ok) && (want || []).eve
 // the Lab, and the preview
 await page.evaluate(() => LF.showScr('build')); await sleep(400);
 let c = await page.evaluate(() => [...document.querySelectorAll('.hcell.s-own')].flatMap(e => cardsIn(e)));
-check('the Lab: every card you have, in its rarity\'s frame', c.length === KS.length - 1 && good(c, ['spear', 'frog', 'laser', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'disco']), c);
+check('the Lab: every card you have, in its rarity\'s frame', c.length === KS.length - 1 && good(c, ['spear', 'frog', 'laser', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco']), c);
 await page.evaluate(() => LF.openSheet('frog')); await sleep(500);
 check('its preview: the same card, and no second ring round it', good(await look('#dpArt'), ['frog']) && await page.evaluate(() => getComputedStyle(document.getElementById('dpArt'), '::before').content === 'none'), await look('#dpArt'));
 await page.evaluate(() => document.getElementById('dpX').click()); await sleep(400);

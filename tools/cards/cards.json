@@ -19,5 +19,6 @@
   "duplicator": {"const": "DUPPIC", "art": "duplicator_card.webp", "hex": [652, 640, 600]},
   "elytra": {"const": "ELYPIC", "art": "elytra_card.webp", "hex": [612, 640, 580]},
   "bunny": {"const": "BUNNYPIC", "art": "bunny_card.webp", "hex": [600, 590, 535]},
+  "octo": {"const": "OCTOPIC", "art": "octo_card.webp", "hex": [600, 640, 590]},
   "disco": {"const": "DISCOPIC", "art": "disco_card_owner.webp", "hex": [690, 610, 500]}
 }

@@ -64,6 +64,9 @@ export const SHAPES = {
     const w = r.u(90, 330); return hand(r, p, w, w * r.u(.2, .55), r.g() * .12);
   },
   ess(r) { let p = smooth([[.95, .12], [.5, 0], [.06, .24], [.5, .5], [.95, .76], [.5, 1], [.05, .88]]); const h = r.u(70, 240); return hand(r, p, h * r.u(.5, .8), h, r.g() * .12); },
+  heart(r) {   // a heart: one stroke from the notch, over one hump, down to the point and back up over the other
+    const p = Array.from({length: 121}, (_, i) => { const a = i / 120 * 2 * Math.PI; return [.5 + .5 * Math.sin(a) ** 3, .5 - (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a) + 2.5) / 29]; }), h = r.u(80, 190); return hand(r, r() < .5 ? p : p.reverse(), h * r.u(.85, 1.2), h, r.g() * .1);
+  },
   ribbon(r) {  // a ribbon loop: one stroke, its two ends crossing under a round loop
     const a = r.u(.55, 1.05), L = r.u(.6, 1.2), k = r.u(.5, 1), rx = r.u(.6, .95), q = [[-k * L, L], ...Array.from({length: 81}, (_, i) => { const t = Math.PI / 2 - a - i / 80 * (2 * Math.PI - 2 * a); return [rx * Math.cos(t), -1 + Math.sin(t)]; }), [k * L, L]];
     const X = q.map(o => o[0]), Y = q.map(o => o[1]), x0 = Math.min(...X), y0 = Math.min(...Y), W = Math.max(...X) - x0, H = Math.max(...Y) - y0; let p = q.map(([x, y]) => [(x - x0) / W, (y - y0) / H]); if (r() < .5) p = p.map(([x, y]) => [1 - x, y]);
@@ -119,5 +122,5 @@ export const PAIRS = {
   }
 };
 export const pairs = (k, n, seed = 78) => { const r = rng(seed); return Array.from({ length: n }, () => PAIRS[k](r)); };
-export const WANT = {spiral: 'fungus', twice: 'ball', trees: 'tree', pee: 'puffs', eight: 'well', cee: 'frog', you: 'hand', oh: 'ball', hat: 'spear', em: 'mirror', dub: 'bear', bolt: 'battery', ell: 'laser', swipe: 'wall', ex: 'crawler', ess: 'slime', curls: 'crayon', ribbon: 'springtail', two: 'duplicator', tri: 'disco', zed: 'duplicator', three: 'elytra', aitch: 'bunny'};
+export const WANT = {spiral: 'fungus', twice: 'ball', trees: 'tree', pee: 'puffs', eight: 'well', cee: 'frog', you: 'hand', oh: 'ball', hat: 'spear', em: 'mirror', dub: 'bear', bolt: 'battery', ell: 'laser', swipe: 'wall', ex: 'crawler', ess: 'slime', curls: 'crayon', ribbon: 'springtail', two: 'duplicator', heart: 'octo', tri: 'disco', zed: 'duplicator', three: 'elytra', aitch: 'bunny'};
 export const many = (k, n, seed = 77) => { const r = rng(seed); return Array.from({ length: n }, () => SHAPES[k](r)); };

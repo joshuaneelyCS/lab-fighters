@@ -233,8 +233,8 @@ async function open(query = '') {
   const sh = { blob: await area(0.05), strain: await area(1.13), rest: await area(1.9) };
   check('its shadow grows and shrinks with it: small under the blob, biggest as it strains, then its own', sh.blob < sh.rest * 0.6 && sh.strain > sh.rest * 1.1 && sh.rest > 50, sh);
 
-  // waiting, its cues on the floor, as a salt star has them: yours, its spot, the rings where a touch picks it up and the chevron forward,
-  // in the gap between it and its chip (not under the chip); theirs, its spot and its ripples. Counted on screen: the side's colour where
+  // waiting, its cues on the floor, as a salt star has them: yours, its spot, one circle round its middle (the owner, 2026-12-22), and the chevron forward,
+  // in the gap between it and its chip (not under the chip); theirs, its spot. Counted on screen: the side's colour where
   // they go, with the things there and with them cleared away.
   {
     const at = await E(async () => {
@@ -256,9 +256,9 @@ async function open(query = '') {
     const [mine, star, theirs] = n;
     check('waiting, its look keeps its time (its cues on the floor go by it)', at.every(a => Number.isFinite(a.t) && a.t > 1), at.map(a => [a.el, a.own, a.t]));
     check('yours: its chevron points forward in the gap between it and its chip', mine.gap.p > 12 && mine.gap0.p === 0, mine);
-    check('...its spot and the rings where a touch picks it up, round it on the floor', mine.under.p > 12 && mine.under0.p === 0, mine);
+    check('...its spot, one circle round it on the floor', mine.under.p > 12 && mine.under0.p === 0, mine);
     check('...as a waiting salt star\'s (its chevron no longer hidden under its chip)', star.gap.p > 12 && star.gap0.p === 0 && star.under.p > 6, star);
-    check('theirs: its spot and its ripples in their colour, and no chevron', theirs.under.b > 12 && theirs.under0.b === 0 && theirs.gap.p === 0, theirs);
+    check('theirs: its spot in their colour, and no chevron', theirs.under.b > 12 && theirs.under0.b === 0 && theirs.gap.p === 0, theirs);
   }
 
   if (SHOTS) {                     // a strip of it blowing up, close up

@@ -241,7 +241,7 @@ What you win from other players is **Chemical X** (a win is 30, `LF_CONFIG.ratin
 | 4 High Voltage | 1200 | none since 2026-12-20 |
 | 5 Quantum | 1800 | Croaker, Gravity 8 Ball, Sentient Slime |
 | 6 Volatile | 2500 | Foxfire Fungus, Hazard Puffs |
-| 7 Critical Mass | 3200 | Tree Wall, Springtail |
+| 7 Critical Mass | 3200 | Tree Wall, Springtail, Mimic Octopus |
 | 8 Meltdown | 4000 | Flaming Crayon, Elytra Shield, Molten Bunny |
 | 9 Singularity | 5000 | Duplicator, Disco Ball Refractor |
 | 10 Construct X | 6000 | a secret: there is no card for it yet |
@@ -380,6 +380,18 @@ A **2** (or a Z) stands up a hologram on the floor (`CARDS.duplicator`, 2026-12-
 - **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
 - **Test:** `node tests/duplicator.test.mjs`
 
+## The Mimic Octopus
+
+A **heart** sets down an octopus (`CARDS.octo`, 2026-12-22) in the middle of its reach, a dashed ring on the floor. Swipe from it at something in that ring, yours or theirs, standing or flying: an arm goes out, brings it back and puts it in its mouth. Out it comes again where it was, still its owner's, with **half of what it had** (health, and damage for anything thrown). Then a **copy** of it comes out for the octopus's side, waiting to be sent if it is that kind of thing, and the octopus is gone in a puff of ink.
+
+- **Its cooldown** (the owner's rule) stands still until it has copied something (`wait` on its slot), then it is half of that card's (`octoPay`, `cdK`). One that is broken or runs out of time without copying has its own.
+- **What it leaves alone:** another octopus, a cannon that is firing (and its battery), a hand that is busy, anything in a hand, and a tree if its side has one already. Before the gate opens it can't reach over the middle. Broken with its mouth full, it lets the thing go unhurt (`octoLetGo`).
+- **Its settings** are in `js/balance.js`. The rules are in `index.html`, from `mimic` to `botHeart`. In a duel the host decides; the guest's phone shows its own swipe at once (`netOcto`, snapshot `oc`, events `O…`).
+- **The Elytra Shield:** the other side's shield keeps the octopus's arm out of its bubble. A shield that lies on the floor can be copied, one that something wears can't, and a shield round an octopus takes hits for it.
+- **How it looks:** the owner's own Meshy model (Squiggles), `source_assets/octopus/octopus.blend` (not in git), made light by `tools/blender/arena_models.py octopus`, then `node tools/arena3d/embed.mjs` and `node tools/arena3d/build.mjs`. `tools/arena3d/octo.mjs` hangs it on bones: eight arms, head and mouth. The 2D picture: `tools/octo/sprite.mjs`. The card is the owner's picture.
+- **Sounds:** none yet; the hooks are in [SOUNDS_TO_MAKE.md](SOUNDS_TO_MAKE.md).
+- **Test:** `node tests/octo.test.mjs` (`ONLY=1` to `ONLY=6` for one part of it).
+
 ## The Springtail
 
 A **ribbon loop** (one stroke: up from one foot, round, and down across itself: its round body and forked tail) brings a springtail (`CARDS.springtail`, 2026-12-21), but **only on mycelium**: grow a Foxfire Fungus first. Hold it, slide, let go: its tail snaps down on the ground and flings it, it curls into a ball in the air like a pill bug, and rolls there nearly twice as fast as a star. It does about half a star's damage and its cooldown is the shortest of all.
@@ -420,7 +432,7 @@ Every construct has a rarity (the owner, 2026-12-18), and it decides the level t
 | Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery |
 | Variant | 3 | 3 levels | blue: polished sapphire | 6 | Rubber Hand, Croaker, Foxfire Fungus, Sentient Slime, Springtail |
 | Prime | 7 | 5 levels | yellow: bright gold | 25 | Laser Cannon, Flaming Crayon, Elytra Shield, Molten Bunny, Disco Ball Refractor |
-| Hyper | 10 | 10 levels | pink: cut crystal, lit from inside | 100 | Gravity 8 Ball, Tree Wall, Hazard Puffs, Duplicator |
+| Hyper | 10 | 10 levels | pink: cut crystal, lit from inside | 100 | Gravity 8 Ball, Tree Wall, Hazard Puffs, Duplicator, Mimic Octopus |
 | Secret | 10 | 10 levels | purple | 100 | Construct X, not out yet: its numbers are Hyper's until the owner decides |
 
 **The card in that frame is the card, wherever it shows** (the owner, 2026-12-18): in the Lab and its preview, out of a case, crafted, in the Shop and its deals, in gifts, at your clearances and cooling down in a match. Never draw a construct's card any other way: `hexCard` in `index.html`, `cardIcon` (small) or `U.cdi` (`js/ui/common.js`). A blueprint or a locked card has no rarity colour yet; a crafted one takes it on as it is made. `node tests/card-everywhere.test.mjs` checks it.

@@ -111,6 +111,20 @@ When a chat adds one of these, it ticks it off here.
 | Duplicator Copy | something goes through and comes out as two: a quick shimmer that splits in two, about 0.4 s | silent |
 | Duplicator Out | its hologram tears and goes out, about 0.6 s | silent |
 
+### Mimic Octopus (none of yours yet, new 2026-12-22)
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Octopus Deploy | the heart brings it: a wet plop and suckers settling on concrete, about 0.7 s | silent |
+| Octopus Reach | an arm shoots out: a quick, stretchy, rubbery whip, about 0.3 s | silent |
+| Octopus Grab | it takes hold: a wet slap and a sucker's pop | silent |
+| Octopus Gulp | it goes in, and is chewed: a slurp and a gulp, about 0.8 s | silent |
+| Octopus Spit | the thing comes back out: a wet pop | silent |
+| Octopus Copy | the copy comes out: the same pop, brighter | silent |
+| Octopus Hit | something hits it: a rubbery, wet thud | silent |
+| Octopus Ink | its work done, it goes in a puff of ink: a soft underwater whoosh | silent |
+| Octopus Broken | it is broken: a bigger burst of ink and a deflating squelch | silent |
+
 ### Springtail (none of yours yet, new 2026-12-21)
 
 | Export as | Plays when | Now |
