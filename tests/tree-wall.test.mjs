@@ -156,10 +156,14 @@ if (want(3)) {
   check('a bomb of theirs that bounces off it lights nothing, one that goes off on it sets it alight (the owner, 2026-12-21; tests/fire)', r.off.fire === 0 && r.off.ev[0][0] === 'rebound' && r.on.fire > 0 && r.on.ev.some(e => e[0] === 'ignite' && e[1] === 'ball'), r);
   r = await E(t.page, () => { T.fresh(); const w = T.plant('p', 200, 0.72, true); T.free(); LF.ball('p', 200, w.y + 60, 0, -1); LF.step(0.6); return { own: w.fire }; });
   check('your own doesn\'t', r.own === 0, r);
+  r = await E(t.page, () => { T.fresh(); const w = T.plant('p', 200, 0.72, true); T.acid(200, w.y, 30, 5); LF.step(1); return { there: !!LF.treeOf('p'), how: T.ev('treegone').map(e => e.how) }; });
+  check('acid melts it, as it does every construct (the owner, 2026-12-22)', !r.there && r.how.join() === 'acid', r);
+  await E(t.page, () => { T.K.melts = false; });   // switched off for it in the Balance Lab: acid only takes its health
   r = await E(t.page, () => { T.fresh(); const w = T.plant('p', 200, 0.72, true); T.acid(200, w.y, 30, 5); const a = w.hp; LF.step(3); const b = w.hp; return { a, b, sour: w.sour, there: !!LF.treeOf('p') }; });
   check('acid takes its health faster than it heals, but not all at once', r.b < r.a - 30 && r.there, r);
   r = await E(t.page, () => { T.fresh(); const w = T.plant(); LF.step(0.6); T.acid(200, w.y, 40, 30); LF.step(25); return { there: !!LF.treeOf('p'), how: T.ev('treegone').map(e => e.how) }; });
   check('left in acid it dissolves', !r.there && r.how.join() === 'acid', r);
+  await E(t.page, () => { T.K.melts = true; });
   // none is planted in acid (the owner, 2026-12-20)
   r = await E(t.page, () => { const y = LF.H * 0.72, out = {}; for (const own of ['b', 'p']) { T.fresh(); T.acid(200, y, 40, 5); LF.G.acids[0].own = own; const ok = LF.cast('p', 'tree', 200, y); out[own] = { ok, there: !!LF.treeOf('p'), slots: LF.G.p.slots.filter(Boolean).length, why: T.ev('reject').map(e => e.msg).join(), beside: LF.cast('p', 'tree', 320, y) && !!LF.treeOf('p') }; } return out; });
   check('one can\'t be planted in acid, anyone\'s, and the card isn\'t spent: it goes down beside it at once', ['b', 'p'].every(k => !r[k].ok && !r[k].there && r[k].slots === 0 && r[k].why === 'in acid' && r[k].beside), r);
@@ -167,7 +171,7 @@ if (want(3)) {
   check('not with an end of it in the pool either; just clear of it, or once the acid has faded, it can', !r.edge && r.clear && !r.sour && r.faded, r);
   r = await E(t.page, () => { const out = []; for (let i = 0; i < 24; i++) { T.fresh(i + 1); const y = LF.H * 0.72, x = 110 + i * 8; T.acid(200, y, 40, 9); LF.cast('p', 'wall', x, y + 24); T.free(); if (!LF.cast('p', 'tree', x, y + 48)) continue; LF.step(0.05); out.push(LF.treeOf('p').sour); } return out; });
   check('making room beside something, it never moves into acid', r.length >= 12 && r.every(v => v === false), r);
-  r = await E(t.page, () => { const K = T.K, was = K.inAcid; K.inAcid = true; T.fresh(); T.acid(200, LF.H * 0.72, 40, 5); const ok = LF.cast('p', 'tree', 200, LF.H * 0.72); LF.step(0.1); const sour = LF.treeOf('p') && LF.treeOf('p').sour; K.inAcid = was; return { was, ok, sour }; });
+  r = await E(t.page, () => { const K = T.K, was = K.inAcid; K.inAcid = true; K.melts = false; T.fresh(); T.acid(200, LF.H * 0.72, 40, 5); const ok = LF.cast('p', 'tree', 200, LF.H * 0.72); LF.step(0.1); const sour = LF.treeOf('p') && LF.treeOf('p').sour; K.inAcid = was; K.melts = true; return { was, ok, sour }; });
   check('the Balance Lab can allow it again', r.was === false && r.ok && r.sour, r);
 }
 
