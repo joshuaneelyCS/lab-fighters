@@ -86,7 +86,7 @@ window.LFSave = (() => {
     n.unfriended = Array.isArray(o.unfriended) ? o.unfriended.filter(code).slice(-100) : [];
     const SK = LF_CONFIG.skins || [], SG = LF_CONFIG.songs || [];
     n.skins = Array.isArray(o.skins) ? o.skins.filter((x, i, a) => SK.some(s => s.id === x) && a.indexOf(x) === i) : [];
-    n.songs = Array.isArray(o.songs) ? o.songs.filter((x, i, a) => SG.some(g => g.id === x && !g.starter) && a.indexOf(x) === i) : [];
+    n.songs = Array.isArray(o.songs) ? o.songs.filter((x, i, a) => (SG.some(g => g.id === x && !g.starter) || (LF_CONFIG.songsAway || []).some(g => g.id === x)) && a.indexOf(x) === i) : [];
     if (window.LFLooks) LFLooks.clean(o, n);
     const yours = (k, x) => !window.LFLooks || LFLooks.has(k, x, n);   // worn only if it's yours
     if ((LF_CONFIG.celebrations || []).some(c => c.id === o.cele) && yours('dance', o.cele)) n.cele = o.cele;

@@ -177,7 +177,7 @@ window.LF_CONFIG = (() => {
       skin: {name: 'Colour', base: 'classic', pool: ['red', 'blue', 'green', 'yellow', 'black']},
       dance: {name: 'Dance', base: 'flex', pool: ['wiggle', 'dance', 'gangnam', 'yuh', 'floss', 'goggles', 'sixseven', 'shuffle', 'moonwalk', 'robot', 'aura', 'tubeman', 'kicks',
         'fistpump', 'leap', 'cheerup', 'wave', 'crossed', 'dab', 'shh', 'nap', 'cold', 'airspin', 'backflip', 'bow']},
-      song: {name: 'Record', base: 'bass-house', pool: ['bass-battle', 'concrete-veil', 'raw-contour', 'flashpoint', 'nightshade', 'catalyst']},
+      song: {name: 'Record', base: 'bass-house', pool: ['bass-battle', 'concrete-veil', 'flashpoint', 'nightshade', 'catalyst']},
       card: {name: 'Title Card', base: 'concrete', pool: ['comic', 'manga']},
       entrance: {name: 'Entrance', base: 'guard', pool: ['point', 'beckon', 'flex', 'dab', 'shh', 'salute', 'tpose', 'hero', 'warmup', 'powerup']},
       victory: {name: 'Victory', base: 'showoff', pool: ['chill', 'eureka', 'punk', 'superhero', 'smooth', 'highlight', 'overload', 'ninja']}
@@ -466,13 +466,17 @@ window.LF_CONFIG = (() => {
     // (into pro.songs: out of a case, if it is in looks, or LFProgress.unlockSong). A bot has them all. The DJ in the arena plays them. cover: the art on its record's label
     // (made by tools/vinyl/cover.py); without one the label is blank. show: its lights on the arena, below.
     songs: [
-      {id: 'bass-house', name: 'Noxinity', col: '#7dff3a', starter: true, show: {look: 'checks', col2: '#19e0a0'}},
-      {id: 'bass-battle', name: 'Blue Ice', col: '#4fc3ff', show: {look: 'ice', col2: '#a9b8ff'}},
+      {id: 'bass-house', name: 'Noxinity', col: '#7dff3a', cover: 'media/covers/bass-house.webp?v=1', starter: true, show: {look: 'checks', col2: '#19e0a0'}},
+      {id: 'bass-battle', name: 'Blue Ice', col: '#8fa2ff', cover: 'media/covers/bass-battle.webp?v=1', show: {look: 'ice', col2: '#f4a8ff'}},
       {id: 'concrete-veil', name: 'Antivenom', col: '#ffa52e', show: {look: 'venom', col2: '#ff4d6a'}},
-      {id: 'raw-contour', name: 'Raw Contour', col: '#ff4a5e', show: {look: 'waves', col2: '#ff9a3c'}},
-      {id: 'flashpoint', name: 'Flashpoint', col: '#ffe23d', show: {look: 'venom', col2: '#ff7a1f'}},
+      {id: 'flashpoint', name: 'Flashpoint', col: '#ffe23d', cover: 'media/covers/flashpoint.webp?v=1', show: {look: 'venom', col2: '#ff7a1f'}},
       {id: 'nightshade', name: 'Nightshade', col: '#b06bff', show: {look: 'checks', col2: '#ff5fd2'}},
-      {id: 'catalyst', name: 'Catalyst', col: '#ff5fc4', show: {look: 'ice', col2: '#ffc2ec'}}
+      {id: 'catalyst', name: 'Overload', col: '#ff5fc4', cover: 'media/covers/catalyst.webp?v=1', show: {look: 'ice', col2: '#ffc2ec'}}
+    ],
+    // songs taken out of the game for now (the owner, 2026-12-22): nobody sees, wins or hears them, but whoever had one still has it in
+    // their save. To bring one back, move its line up into songs, and its id into looks.kinds.song.pool.
+    songsAway: [
+      {id: 'raw-contour', name: 'Raw Contour', col: '#ff4a5e', show: {look: 'waves', col2: '#ff9a3c'}}
     ],
     // the arena's light show (js/show.js, tools/arena3d/show.mjs): the song in light on the floor and up the walls, coming from the end of whoever
     // is on Aux. Every song has one by itself; its line above may choose show: {look: 'checks' (tiles), 'ice', 'venom' (veins) or 'waves', col2: its
@@ -502,7 +506,7 @@ window.LF_CONFIG = (() => {
     // ('pass', 'shop', 'social', or 'create', the Creation Lab), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
     news: [
       {id: 'creation-lab', tag: 'new', name: 'The Creation Lab', pic: 'media/shop/a-salt.webp', to: 'create'},
-      {id: 'records-4', tag: 'new', name: 'Four new records', pic: 'media/station/tab-music.webp', look: 'music'},
+      {id: 'records-4', tag: 'new', name: 'Three new records', pic: 'media/station/tab-music.webp', look: 'music'},
       {id: 'elytra-shield', tag: 'new', name: 'Elytra Shield', card: 'elytra'},
       {id: 'molten-bunny', tag: 'new', name: 'Molten Bunny', card: 'bunny'},
       {id: 'octo', tag: 'new', name: 'Mimic Octopus', card: 'octo'},
