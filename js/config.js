@@ -385,9 +385,9 @@ window.LF_CONFIG = (() => {
   const personalities = {
     darts: {label: 'Dart Thrower', blurb: 'Salt stars, straight and curved', odds: 1.1, key: [], play: {spear: 1}, focus: 0.85, mul: {gap0: 0.8, gap1: 0.8, curve: 1.8, aimErr: 0.85, ball: 0.3, ballCool: 0.2}, add: {lanePick: 0.1, keepFree: -0.2},
       deck: {mirror: 1.5, bear: 1.3, hand: 1.3, duplicator: 2, elytra: 1.5}},
-    cannon: {label: 'Cannoneer', blurb: 'Laser cannons and batteries', odds: 1.4, key: ['laser'], play: {laser: 3, spear: 1, hand: 0.4}, focus: 0.85, mul: {gap0: 1.3, gap1: 1.3, ball: 0.5, ballCool: 0.4}, add: {keepFree: -0.4},
+    cannon: {label: 'Cannoneer', blurb: 'Laser cannons and batteries', odds: 1.4, key: ['laser'], play: {laser: 3, spear: 1, hand: 0.4}, focus: 0.85, mul: {gap0: 1.2, gap1: 1.2, ball: 0.5, ballCool: 0.4}, add: {keepFree: -0.4},
       deck: {disco: 5, mirror: 2, octo: 1.5, tree: 1.5}},
-    bears: {label: 'Bear Tamer', blurb: 'Water Bears, one after another', odds: 1, key: ['bear'], play: {bear: 3, spear: 1.2, elytra: 0.8, hand: 0.5}, focus: 0.85, mul: {gap0: 1.6, gap1: 1.6, ball: 0.5, ballCool: 0.5}, add: {keepFree: -0.2},
+    bears: {label: 'Bear Tamer', blurb: 'Water Bears, one after another', odds: 1, key: ['bear'], play: {bear: 3, spear: 1.2, elytra: 0.8, hand: 0.5}, focus: 0.85, mul: {gap0: 1.3, gap1: 1.3, ball: 0.5, ballCool: 0.5}, add: {keepFree: -0.2},
       deck: {elytra: 2.5, hand: 1.6, octo: 1.8}},
     crawlers: {label: 'Crawler Breeder', blurb: 'Crawlers through your walls, stars through the holes', odds: 1, key: ['crawler'], play: {crawler: 3, spear: 1, springtail: 0.8}, focus: 0.85, mul: {gap0: 0.85, gap1: 0.85, ball: 0.6, ballCool: 0.6}, add: {combo: 0.3, keepFree: -0.2},
       deck: {hand: 1.6, slime: 1.5, octo: 1.8, elytra: 1.5}},
@@ -401,7 +401,7 @@ window.LF_CONFIG = (() => {
       deck: {crawler: 1.6, ball: 1.3, elytra: 1.4, duplicator: 1.5}},
     fungi: {label: 'Mycologist', blurb: 'Mycelium first, springtails out of it', odds: 1.6, key: ['fungus'], play: {fungus: 3, springtail: 3.5, spear: 1.2, tree: 0.8}, focus: 0.85, mul: {ball: 0.5, ballCool: 0.4}, add: {keepFree: -0.2},
       deck: {springtail: 12, tree: 1.6, bear: 1.4, mirror: 1.3, puffs: 0.15, crayon: 0.15, bunny: 0.15}},   // (fire would burn its own mycelium)
-    fire: {label: 'Pyromaniac', blurb: 'Sets everything alight', odds: 1.6, key: ['crayon'], play: {crayon: 3, bunny: 2.5, puffs: 2.5, spear: 0.8}, focus: 0.65, mul: {gap0: 1.7, gap1: 1.7, block: 0.7, guard: 0.6, ballCool: 0.6}, add: {keepFree: -0.4},
+    fire: {label: 'Pyromaniac', blurb: 'Sets everything alight', odds: 1.6, key: ['crayon'], play: {crayon: 3, bunny: 2.5, puffs: 2.5, spear: 0.8}, focus: 0.65, mul: {gap0: 1.35, gap1: 1.35, block: 0.7, guard: 0.6, ballCool: 0.6}, add: {keepFree: -0.4},
       deck: {bunny: 4, puffs: 4, ball: 1.3, fungus: 0.15, tree: 0.15, springtail: 0.15}},
     theorist: {label: 'Theorist', blurb: 'Rifts, 8 Balls, doubles and copies', odds: 1.5, any: ['well', 'rift', 'duplicator', 'octo'], play: {well: 2.5, rift: 3, duplicator: 2.5, octo: 2.5, spear: 1.2}, focus: 0.85, mul: {gap0: 0.6, gap1: 0.6, ballCool: 0.7}, add: {combo: 0.2, keepFree: -0.2},
       deck: {well: 2, rift: 2, duplicator: 2, octo: 2, disco: 1.4}},
