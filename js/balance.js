@@ -296,10 +296,12 @@
       st('react', 'blast', 'A bomb\u2019s blast reaches', 24, 0, 200, 1, 'units', 'mycelium and mushrooms'),
       onoff('react', 'bombLit', 'and sets it on fire', true, 'the fire races on through it. Off: the blast only burns a hole'),
       burns(true, 'the mushroom, once a puff\u2019s fire has reached it; water puts it out'),
-      st('react', 'burnK', 'Fire damage it takes', 2, 0, 20, 0.1, '×', 'the mushroom'),
+      st('react', 'burnK', 'Fire damage it takes', 1, 0, 20, 0.1, '×', 'the mushroom, as much as anything else takes at 1 (the owner, 2026-12-21: it burns up, never all at once; 2 until then)'),
       onoff('react', 'race', 'Fire races through all its mycelium', true, 'as far as it is joined up; water stops it. Off: fire burns a hole where it is'),
-      st('react', 'raceV', 'It races at', 300, 10, 3000, 10, 'units/s', 'an arena is 400 wide'),
+      st('react', 'raceV', 'It creeps through it at', 40, 5, 3000, 5, 'units/s', 'an arena is 400 wide (300 until 2026-12-21: the owner, slower, a flame front you can watch)'),
+      st('feel', 'charT', 'Burnt mycelium stays charred for', 4, 0, 30, 0.5, 's', 'looks only: glowing, then black, then it falls to ash and is gone'),
       onoff('react', 'raceOn', 'and lights what stands in it', true, 'only things that burn until they are gone (and batteries)'),
+      st('react', 'burnBare', 'Burnt ground stays bare for', 15, 0, 120, 0.5, 's', 'then it creeps back in from the edges, slowly (5 until 2026-12-21: with the slower fire it grew back right behind the flames)'),
       onoff('ability', 'hubsOn', 'Puts up more mushrooms once it is big', true, 'all of a colony\u2019s must die before it does'),
       st('ability', 'hubs', 'How many more', 2, 1, 8, 1, '', 'they count among the most a side can have'),
       st('ability', 'hubsAt', 'They come up once it covers', 55, 1, 100, 1, '% of the arena', 'at about 57 the first one is fully grown', {pct: true}),
@@ -362,6 +364,7 @@
       onoff('react', 'wetStop', 'Water stops its fire', true, 'a puff that comes down on water or a water bear lights nothing, and no fire gets across water'),
       onoff('react', 'soak', 'A water bear puts the bag out', true, 'theirs, walking over it: it is gone, with every puff left in it. Off: it walks round it'),
       burns(true, 'the bag itself'),
+      st('feel', 'ash', 'What burns away crumbles to ash over', 1.4, 0.1, 6, 0.1, 's', 'looks only: a mushroom, the bag, a crawler, charred black, falls in on itself'),
       st('react', 'pull', 'Their 8 Ball drags a puff down', 1, 0, 5, 0.05, '×', 'out of the air, onto the ball. 0: not at all')]}
   ];
   // What the fight needs of a construct that is no balance: drawing, set sizes, the timing of its moves

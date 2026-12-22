@@ -1603,7 +1603,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=62"></script>
-<script src="js/balance.js?v=23"></script>
+<script src="js/balance.js?v=24"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=3"></script>
@@ -2111,7 +2111,7 @@ function baTake(foe) {            // the guest
 function reset(seed) {
   takeBalance();
   rs = seed == null ? (Math.random() * 2 ** 31) | 0 : seed | 0;
-  G = {t: 0, phase: 'play', winner: null, ko: 0, p: side('p'), b: side('b'), shots: [], eggs: [], acids: [], melts: [], crawlers: [], hands: [], lasers: [], mirrors: [], beams: [], downs: [], bears: [], puds: [], cells: [], frogs: [], bolts: [], wells: [], fungi: [], myc: null, wilts: [], dies: [], husks: [], bags: [], puffs: [], blazes: [], mfires: [], flares: [], xp: {p: null, b: null}, fx: [], rings: [], texts: [], inks: [],
+  G = {t: 0, phase: 'play', winner: null, ko: 0, p: side('p'), b: side('b'), shots: [], eggs: [], acids: [], melts: [], crawlers: [], hands: [], lasers: [], mirrors: [], beams: [], downs: [], bears: [], puds: [], cells: [], frogs: [], bolts: [], wells: [], fungi: [], myc: null, wilts: [], dies: [], husks: [], bags: [], puffs: [], blazes: [], mfires: [], flares: [], ashes: [], mycWait: [], mycLit: null, mycLitT: -1e9, xp: {p: null, b: null}, fx: [], rings: [], texts: [], inks: [],
     shake: 0, stop: 0, nid: 1, bot: {next: 1.4 + rr(0, 0.5), pen: null, lastX: null, easy: false, deck: botDeck()}, log: []};   // the bot uses the battery only to power its cannons
   if (PR) G.bot.sk = PR;                       // practice keeps its bot through rematches
   G.gate = SB || T.mode && !tMatch() ? 0 : C.gate; G.gup = 0; G.gdown = null;   // every match starts behind the striped wall (the lessons don't): seconds left, since it rose, since it dropped
@@ -3343,6 +3343,7 @@ function scorch(k, o, dmg, s) {    // a blast or a fire (s: {id, own, el: 'puffs
   if (k === 'tree') { o.flash = Math.max(o.flash || 0, 0.12); return treeHurt(G[o.own], o, dmg, s.el, s.own, 4); }   // (how its own fire burns it is the tree's: treeStep)
   hitNote(s.el, s.own, k === 'laser' ? 'cannon' : k, o.id, Math.min(dmg, had), x, y - 8);
   if (rest(o, had - dmg)) { o.hp = had - dmg; if (wall) o.flash = Math.max(o.flash || 0, 0.12); else if (s.el !== 'fire') o.hitT = G.t; return false; }
+  if (s.el === 'fire' && o.flame && ASHY[k]) ashOf(k, o);   // burnt away: its charred shape falls in on itself where it stood
   o.hp = 0; o.flame = null;
   log('scorched', {what: k, own: o.own, id: o.id, by: s.id, from: s.own, el: s.el, x: +x.toFixed(1), y: +y.toFixed(1)});
   if (wall) { const f = G[o.own]; f.walls = f.walls.filter(w => w !== o); netEv('Pw', o.own, r1((o.x1 + o.x2) / 2), r1(o.y), o.id); fxWallDown(o); if (o.own === 'b') G.bot.next = Math.min(G.bot.next, G.t + rr(0.3, 0.65)); }
@@ -3358,6 +3359,22 @@ function scorch(k, o, dmg, s) {    // a blast or a fire (s: {id, own, el: 'puffs
   else if (k === 'puffs') bagGone(o, 'broke', s);
   else if (k === 'fungus') fungusGone(o, 'burnt');
   return true;
+}
+const ASHY = {fungus: 1, puffs: 1, crawler: 1};   // what burns away leaves its charred shape crumbling where it stood (the owner, 2026-12-21: "when something burns, it's consumed by fire")
+function ashOf(k, o) {             // o (of card k) burnt away: its last look in the 3D (o.l3, things3d) is kept, charred, and falls in on itself to ash (ashLook, ash3d). Looks only
+  const e = o.l3; if (!e || o.ashed || !glfx()) return; o.ashed = true;
+  G.ashes.push({key: {}, e, k, t: 0, T: Math.max(0.1, CARDS.puffs.ash || 1.4), x: e.x, y: e.y, r: k === 'fungus' ? 9 + 9 * (o.look || 0) : k === 'puffs' ? 11 : 7, tall: FLAMEZ[k] || 14, seed: fr(0, 9)});
+}
+const ASHC = ['#5a524d', '#8b837c', '#2e2826'];   // flakes of ash
+function ashStep(dt) {             // what burnt away, crumbling: embers and flakes of ash come off it, and a curl of smoke
+  if (!G.ashes.length) return;
+  for (const a of G.ashes) {
+    a.t += dt; const u = a.t / a.T, h = a.tall * (1 - u);
+    if (u < 0.8 && Math.random() < dt * 34 * (1 - u)) spawn({kind: 'drop', col: CRUMBS[(Math.random() * 3) | 0], x: a.x + fr(-a.r, a.r), y: a.y + fr(-a.r, a.r) * 0.5 - 4, h: h * 0.8 + 2, vx: fr(-14, 14), vy: fr(-48, -16), drag: 1.2, life: fr(0.4, 0.8), size: fr(0.9, 1.8)});
+    if (Math.random() < dt * 18 * (1 - 0.5 * u)) spawn({kind: 'drop', col: ASHC[(Math.random() * 3) | 0], x: a.x + fr(-a.r, a.r) * 1.2, y: a.y + fr(-a.r, a.r) * 0.6, h: h * 0.6 + 3, vx: fr(-12, 12), vy: fr(-16, 8), drag: 2.4, life: fr(0.5, 1), size: fr(1.1, 2.3)});
+    if (Math.random() < dt * 4) spawn({kind: 'smoke', x: a.x + fr(-a.r, a.r) * 0.5, y: a.y - 8, h: h + 8, vh: fr(12, 22), vx: fr(-6, 6), vy: fr(-20, -8), drag: 1, life: fr(0.8, 1.3), size: fr(5, 9)});
+  }
+  G.ashes = G.ashes.filter(a => a.t < a.T);
 }
 const damp = (k, p) => k === 'bear' || !!pudHit(...midOf(p));   // water doesn't burn, nor does what stands in it
 function ignite(t, f) {            // t (one of targets()) catches fire f: {id: the puff that started it, own: whose, lv, dps}. Each fire takes hold of a thing once, however close it stays to it
@@ -3377,6 +3394,7 @@ function fireStep(dt, live) {      // what burns: it is hurt a little twice a se
   for (const t of all) {
     const o = t.o, f = o.flame; if (!f) continue;
     const cell = t.k === 'battery' && burnsOut(t.k), ever = !cell && t.k !== 'tree' && burnsOut(t.k), step = ever ? dt : Math.min(dt, f.t); f.age += step; if (!ever) f.t -= step; f.tick += step;
+    if (!cell && t.k !== 'tree') o.char = Math.min(ever ? 1 : 0.4, (o.char || 0) + step / (ever ? 2.4 : 6));   // it chars as it burns: what burns away goes black, stone and metal only sooty (looks only)
     if (t.k === 'tree') { if (!(o.fire > 0)) { o.flame = null; continue; } f.t = o.fire; }   // (how long it burns, and what puts it out, is the tree's)
     else if (damp(t.k, t.p)) { o.flame = null; fxDouse(...midOf(t.p)); continue; }
     if (!glfx() && t.k !== 'tree' && Math.random() < dt * 26) { const u = Math.random(); spawn({kind: 'drop', col: CRUMBS[(Math.random() * 4) | 0], x: lerp(t.p[0], t.p[2], u) + fr(-6, 6), y: lerp(t.p[1], t.p[3], u) + fr(-4, 4), vx: fr(-8, 8), vy: fr(-46, -18), drag: 1, life: fr(0.3, 0.6), size: fr(2, 4)}); }   // (in 3D it is light: flames3d)
@@ -3959,7 +3977,8 @@ function mycCut(d, x0, y0) {       // a star flies over the other side's myceliu
 }
 function mycBurn(x, y, r, dmg = 0, own = null) {   // fire that only burns a hole (round a tree a bomb or a laser lit; a bomb's blast with bombLit off): it burns all the mycelium it reaches, anyone's, and a mushroom in it takes dmg. Returns how much burnt
   const g = G.myc; if (!g || !(r > 0) || net.role === 'guest') return 0;
-  const n = LFMyc.disc(g, x, y, r, 0, 0, 5);
+  const lit = []; for (let i = 0; i < LFMyc.N; i++) if (g.own[i] && Math.hypot(LFMyc.X(g, i) - x, LFMyc.Y(g, i) - y) <= r) lit.push(i);
+  const n = LFMyc.disc(g, x, y, r, 0, 0, CARDS.fungus.burnBare); if (n) mycLit(lit);
   if (dmg > 0) for (const m of G.fungi.slice()) if (m.st !== 'gone' && m.own !== own && Math.hypot(m.x - x, m.y - y) <= r + CARDS.fungus.size) fungusHurt(m, dmg, 'burnt');
   if (n) { log('mycburn', {n, x: +x.toFixed(1), y: +y.toFixed(1), r}); for (let i = 0; i < Math.min(8, 2 + n / 3); i++) { const a = fr(0, 6.28), q = r * Math.sqrt(Math.random()); fxSpore(x + Math.cos(a) * q, y + Math.sin(a) * q, 1.4); } }
   return n;
@@ -3979,9 +3998,9 @@ function mycRace(dt) {              // the fires racing through the mycelium: wh
   for (const q of G.mfires) {
     q.n += dt; if (q.n < 0.05 - 1e-6) continue;
     q.r += q.n < 1e6 ? K.raceV * q.n : 0; q.n = 0;
-    const out = [], n = g ? LFMyc.race(g, q.edge, q.r, q.who, wetAt, guest ? 0.8 : 0, 5, out) : 0;
+    const out = [], n = g ? LFMyc.race(g, q.edge, q.r, q.who, wetAt, guest ? 0.8 : 0, K.burnBare, out) : 0;
     if (q.stop || !g) q.edge.clear();
-    if (n) { q.sum = (q.sum || 0) + n; fxMycFire(out); }
+    if (n) { q.sum = (q.sum || 0) + n; mycLit(out); fxMycFire(out); }
     if (n && !guest) for (const t of all) {
       if (t.o.flame || !burnsOut(t.k) || t.k !== 'fungus' && !K.raceOn || !CARDS.puffs.both && t.o.own === q.own) continue;
       const [x0, y0, x1, y1, R] = t.p, m = R + 8, a = Math.min(x0, x1) - m, b = Math.max(x0, x1) + m, c = Math.min(y0, y1) - m, e = Math.max(y0, y1) + m;
@@ -3991,15 +4010,19 @@ function mycRace(dt) {              // the fires racing through the mycelium: wh
   }
   G.mfires = G.mfires.filter(q => q.edge.size);
 }
-function fxMycFire(cells) {         // the fire's front in the mycelium: flames where it has just got to, a moment each, embers and spores going up
+function mycLit(cells) {            // when each of these burnt: the 3D draws them glowing, then charred (tools/arena3d/mycelium.mjs)
+  const L = G.mycLit && G.mycLit.length === LFMyc.N ? G.mycLit : (G.mycLit = new Float32Array(LFMyc.N).fill(-1e9));
+  for (const i of cells) L[i] = G.t; G.mycLitT = G.t;
+}
+function fxMycFire(cells) {         // the fire's front in the mycelium: flames where it has just got to, a moment each, embers and smoke going up
   const g = G.myc;
   for (const i of cells) {
     const x = LFMyc.X(g, i), y = LFMyc.Y(g, i), u = LFMyc.hash(i, 21, 3);
-    if (u < 0.3 && G.flares.length < 190) G.flares.push({x: x + fr(-3, 3), y: y + fr(-3, 3), t: 0, T: fr(0.4, 0.75), w: u / 0.3, big: fr(0.8, 1.35)});
-    if (Math.random() < 0.06) spawn({kind: 'drop', col: CRUMBS[(Math.random() * 3) | 0], x, y: y - 6, h: 8, vx: fr(-20, 20), vy: fr(-50, -16), drag: 1.2, life: fr(0.35, 0.7), size: fr(0.9, 1.7)});
-    if (Math.random() < 0.03) fxSpore(x, y, 1.5);
+    if (u < 0.45 && G.flares.length < 190) G.flares.push({x: x + fr(-3, 3), y: y + fr(-3, 3), t: 0, T: fr(0.6, 1.1), w: u / 0.45, big: fr(0.9, 1.45)});
+    if (Math.random() < 0.09) spawn({kind: 'drop', col: CRUMBS[(Math.random() * 3) | 0], x, y: y - 6, h: 8, vx: fr(-20, 20), vy: fr(-50, -16), drag: 1.2, life: fr(0.45, 0.9), size: fr(0.9, 1.7)});
+    if (Math.random() < 0.025) spawn({kind: 'smoke', x: x + fr(-4, 4), y: y - 6, h: 14, vh: fr(12, 22), vx: fr(-6, 6), vy: fr(-20, -8), drag: 1, life: fr(0.8, 1.3), size: fr(5, 8)});
   }
-  if (!(G.t - G.raceT < 0.5)) { G.raceT = G.t; if (cells.length > 6) { buzz(25); sfx('mycFire'); } }
+  if (!(G.t - G.raceT < 0.5)) { G.raceT = G.t; if (cells.length > 2) { if (cells.length > 12) buzz(25); sfx('mycFire'); } }
 }
 function fungusHurt(m, dmg, how) {   // it loses dmg of its health; with none left it is gone (true)
   m.hp = rest(m, m.hp - dmg); m.hitT = G.t;
@@ -4018,13 +4041,19 @@ function fungusTake(m, d, k = 1) {  // a star or bomb meets a mushroom: as with 
 }
 function fungusGone(m, how) {       // a mushroom is gone (how: one of FGONE). The last of its colony takes all its mycelium with it; while others stand, only the ground round it dies
   if (m.st === 'gone') return;
-  if (how === 'burnt' && m.burnt && G.myc && G.myc.cut && net.role !== 'guest') mycSplit(null, m);   // (burnt down: what the fire never got to, over the water, lives on by itself)
-  m.st = 'gone'; m.spent = true; const left = mycWilt(m);
+  const wait = how === 'burnt' && m.burnt && G.myc && net.role !== 'guest' && G.mfires.length > 0;   // (burnt down while a fire still creeps through the mycelium: what is left of it is settled once the fire is out, mycAfter. Split now, the ground it hadn't got to yet put up new mushrooms: the owner, 2026-12-21)
+  if (!wait && how === 'burnt' && m.burnt && G.myc && G.myc.cut && net.role !== 'guest') mycSplit(null, m);   // (burnt down: what the fire never got to, over the water, lives on by itself)
+  m.st = 'gone'; m.spent = true; const left = wait ? colony(colOf(m)).length : mycWilt(m);
+  if (wait) G.mycWait.push(m);
   log('fungusgone', {own: m.own, id: m.id, how, left, x: +m.x.toFixed(1), y: +m.y.toFixed(1), t: +m.t.toFixed(2)}); netEv('Fx', m.own, r1(m.x), r1(m.y), FGONE.indexOf(how), left, r1(m.far || 0));
   fxFungusGone(m.x, m.y, how, m, left, m.far);
   if (how === 'old' || how === 'scrap') huskOf(m);
 }
 function huskOf(m) { m.husk = G.t; G.husks.push(m); }   // it shrivels where it stood
+function mycAfter(m) {              // a mushroom that burnt down while fire still crept through its mycelium, now that the fire is out: what it never got to (over water) goes on by itself, the rest dies back from where it stood
+  if (G.myc.cut) mycSplit(null, m, m);
+  mycWilt(m);
+}
 function mycWilt(m) {               // its mycelium dies: at the mushroom first, and from there outward to its tips (the owner, 2026-12-19). Returns how many mushrooms its colony has left
   if (!G.myc || net.role === 'guest') return 0;
   const left = colony(colOf(m)).length, K = CARDS.fungus;
@@ -4111,6 +4140,7 @@ function mycTick(dt) {              // on the host: one step of it all
   }
   const holes = new Set(G.wilts.filter(w => w.part).map(w => w.m));
   G.wilts = G.wilts.filter(w => w.t < (w.T || K.wither)); if (!holes.size) g.cut = cut;   // (a patch dying whole needs no looking after; a hole round one of several mushrooms may part what is left)
+  if (G.mycWait.length && !G.mfires.length) { const w = G.mycWait; G.mycWait = []; for (const m of w) mycAfter(m); }
   if (g.cut && !G.mfires.length) mycSplit(holes);   // (while a fire races through it, not yet: what is cut off by it may burn the next moment)
   // how big each has got: its health grows with it
   const cells = LFMyc.count(g);
@@ -4141,7 +4171,7 @@ function mycTick(dt) {              // on the host: one step of it all
 function mycBig(cells) {            // a colony that has got big puts up more mushrooms, far apart in its ground: now all of them must die before it does (the owner, 2026-12-19). Once only
   const g = G.myc, K = CARDS.fungus; if (!K.hubsOn || !(K.hubs >= 1)) return;
   for (const id of new Set(G.fungi.filter(m => m.st !== 'gone').map(colOf))) {
-    const all = colony(id), m0 = all[0]; if (all.some(m => m.big) || (cells.get(id) || 0) < K.hubsAt * LFMyc.N) continue;
+    const all = colony(id), m0 = all[0]; if (all.some(m => m.big || m.flame) || G.mfires.length || (cells.get(id) || 0) < K.hubsAt * LFMyc.N) continue;   // (not while it burns: new mushrooms coming up out of a fire read as the fire making them, the owner, 2026-12-21)
     const side1 = G.fungi.filter(m => m.own === m0.own && m.st !== 'gone').length, n = Math.min(Math.round(K.hubs), Math.max(0, Math.round(K.hives) - side1)); if (n < 1) continue;
     const at = LFMyc.spots(g, id, all, n, 0.36 * H, (x, y) => x > 24 && x < C.W - 24 && y > C.base + 34 && y < H - C.base - 34);
     for (const m of all) m.big = true;
@@ -4152,10 +4182,10 @@ function mycBig(cells) {            // a colony that has got big puts up more mu
     }
   }
 }
-function mycSplit(holes, dead) {          // it was cut, eaten or built over: each piece that can't reach its own mushroom any more grows one of its own, where it is thickest, and goes on alone. Scraps wither. (A piece with one of the colony's mushrooms in it goes on with that.) holes: the colonies just losing the ground round a mushroom of theirs that was killed: what that parts from the rest dies too, and puts up no new one. (A mushroom on fire holds no ground, nor does one just burnt down, dead: what is left of theirs goes on alone)
+function mycSplit(holes, dead, was = null) {          // it was cut, eaten or built over: each piece that can't reach its own mushroom any more grows one of its own, where it is thickest, and goes on alone. Scraps wither. (A piece with one of the colony's mushrooms in it goes on with that.) holes: the colonies just losing the ground round a mushroom of theirs that was killed: what that parts from the rest dies too, and puts up no new one. (A mushroom on fire holds no ground, nor does one just burnt down, dead: what is left of theirs goes on alone)
   const g = G.myc, K = CARDS.fungus;
   for (const p of LFMyc.parts(g, G.fungi.filter(m => m.st !== 'gone' && m !== dead && !m.flame).map(m => ({id: colOf(m), x: m.x, y: m.y, m})).sort((a, b) => (b.m.id === b.id) - (a.m.id === a.id)))) {
-    const from = colony(p.mind)[0]; if (!from) continue;   // (dying back already)
+    const from = colony(p.mind)[0] || (was && colOf(was) === p.mind ? was : null); if (!from) continue;   // (dying back already. was: its last mushroom, burnt down while the fire went on: mycAfter)
     if (p.roots.length) { const id = p.roots[0].m.id; for (const r of p.roots) r.m.col = id; LFMyc.adopt(g, p.cells, id); log('part', {own: from.own, id, from: p.mind, hubs: p.roots.length, cells: p.cells.length}); continue; }
     const s = from.own, h = LFMyc.heart(g, p.cells), big = !(holes && holes.has(p.mind)) && p.cells.length >= K.least && G.fungi.filter(m => m.own === s && m.st !== 'gone').length < K.hives;
     const q = big ? room(PRINT.fungus(), h.x, h.y, [14, C.W - 14, C.base + 16, H - C.base - 16], (x, y) => LFMyc.mindAt(g, x, y) === p.mind) : null, id = G.nid;
@@ -4205,10 +4235,11 @@ function fxFungusHit(x, y, dmg, ball) {
   if (!ball) salt('hit'); sfx('fungusHit');
 }
 function fxFungusGone(x, y, how, m, left = 0, far = 0) {   // it bursts (or sinks back in on itself, its time up) in a cloud of spores, and its mycelium dies outward from there (diesStep). left: how many its colony still has; far: how far the dying goes
-  const old = how === 'old' || how === 'scrap', k = 0.6 + 0.6 * (m && m.look || 0), last = !left, K = CARDS.fungus;
-  ring(x, y, old ? '#ffffff' : EL.fungus.main, 5, 40 * k, 0.4, old ? 1.5 : 3.5);
-  if (!old) { spawn({kind: 'flash', x, y: y - 8, size: 70 * k, life: 0.16, el: 'fungus'}); for (let i = 0; i < 16; i++) { const a = fr(0, 6.28), v = fr(40, 150) * k; spawn({kind: 'drop', col: i % 3 ? EL.fungus.main : '#ffe3d8', x, y: y - 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, drag: 3, life: fr(0.35, 0.7), size: fr(1.8, 3.6)}); } }
-  for (let i = 0; i < 14; i++) fxSpore(x + fr(-12, 12) * k, y + fr(-10, 10) * k, 1.5);
+  const old = how === 'old' || how === 'scrap', k = 0.6 + 0.6 * (m && m.look || 0), last = !left, K = CARDS.fungus, ash = !!(m && m.ashed);   // (ash: the fire took it: it falls in on itself, charred, ashOf)
+  ring(x, y, old ? '#ffffff' : ash ? '#3a2a24' : EL.fungus.main, 5, 40 * k, 0.4, old ? 1.5 : 3.5);
+  if (ash) { for (let i = 0; i < 14; i++) { const a = fr(0, 6.28), v = fr(20, 80) * k; spawn({kind: 'drop', col: CRUMBS[i % 3], x, y: y - 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, drag: 2, life: fr(0.4, 0.8), size: fr(1, 2.2)}); } for (let i = 0; i < 3; i++) spawn({kind: 'smoke', x: x + fr(-8, 8), y: y - 14, h: 24, vh: fr(14, 24), vx: fr(-8, 8), vy: fr(-22, -10), drag: 1, life: fr(0.9, 1.4), size: fr(6, 10)}); }
+  else if (!old) { spawn({kind: 'flash', x, y: y - 8, size: 70 * k, life: 0.16, el: 'fungus'}); for (let i = 0; i < 16; i++) { const a = fr(0, 6.28), v = fr(40, 150) * k; spawn({kind: 'drop', col: i % 3 ? EL.fungus.main : '#ffe3d8', x, y: y - 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, drag: 3, life: fr(0.35, 0.7), size: fr(1.8, 3.6)}); } }
+  if (!ash) for (let i = 0; i < 14; i++) fxSpore(x + fr(-12, 12) * k, y + fr(-10, 10) * k, 1.5);
   const big = far > 60;
   if (!(G.t - G.deadT < 0.3) || last && big && !old) {     // (several go at once when their time is up: one word for them all. One blast that kills the last two: the colony's death is the one felt and heard)
     G.deadT = G.t;
@@ -4256,7 +4287,7 @@ function myc3d() {                 // what the 3D arena needs of it this frame (
   for (const f of [G.p, G.b]) { const k = clamp(((f.tang || 0) - 0.08) / 0.5, 0, 1); f.vine = (f.vine || 0) + (k - (f.vine || 0)) * Math.min(1, dt * 2); if (f.vine > 0.01) vs.push({x: C.W / 2, y: standY(f.side), s: STAND.pr * 1.04, z: 25, k: f.vine, own: foeI(f.side), seed: f.side === 'p' ? 0.4 : 2.1}); }
   for (const m of G.fungi) if (m.st !== 'gone') { const L = fungusLook(m); vs.push({x: L.x, y: L.y - 1, s: 3 + L.S * 0.13, z: 5, k: clamp((G.t - m.born) / 0.7, 0, 1), own: ownI(m.own), seed: m.seed}); }   // cotton round its own foot
   for (const [k, o] of things()) { const q = VINEFOOT[k]; if (!q || o.held != null) continue; const v = vinesOn(o, net.role === 'guest' ? LFMyc.at(g, o.x, o.y) === foeI(o.own) : o.rotT != null && G.t - o.rotT < 0.3, dt); if (v > 0.01) vs.push({x: o.x, y: o.y, s: q[0], z: q[1], k: v, own: foeI(o.own), seed: (o.id * 1.9) % 6.28}); }
-  return {key: G.mycKey || (G.mycKey = {}), W: C.W, H, own: g.own, mind: net.role === 'guest' ? null : g.mind, rev: g.rev, solid: CARDS.fungus.solid, vines: vs,
+  return {key: G.mycKey || (G.mycKey = {}), W: C.W, H, own: g.own, mind: net.role === 'guest' ? null : g.mind, rev: g.rev, solid: CARDS.fungus.solid, vines: vs, lit: G.mycLit, now: G.t, litT: G.mycLitT, charT: CARDS.fungus.charT,
     caps: G.fungi.filter(m => m.st !== 'gone').map(m => ({id: m.id, col: colOf(m), own: ownI(m.own), x: m.x, y: m.y, size: m.look || 0, fed: m.fed > 0 || m.soak > 0 ? 1 : 0, seed: m.seed}))};
 }
 const MYC2 = {cv: null, rev: null, g: null};
@@ -6722,7 +6753,7 @@ function update(dt, rdt) {
   for (const o of G.bags) bagStep(o, dt, live);   // Hazard Puffs: the bag loading its next one, the ones in the air, and what they set alight
   for (const p of G.puffs) puffStep(p, dt, live);
   G.puffs = G.puffs.filter(p => !p.done);
-  blazeStep(dt, live); fireStep(dt, live);
+  blazeStep(dt, live); fireStep(dt, live); ashStep(dt);
   G.bags = G.bags.filter(o => o.st !== 'gone');
   if (net.role === 'guest') glideStep(dt); else { knockStep(dt); if (live) heavyStep(dt); }   // what a bomb knocked slides to a stop; what an 8 Ball drags
   lifeStep(dt, live);              // and what has stood, or waited, its time is gone
@@ -7468,7 +7499,7 @@ function mycOut() {                // host: the rows of the mycelium that have c
 }
 function mycFrom(g, Hs) {          // guest: the host's mushrooms and their mycelium, seen from this end (their far row is your near one)
   if (arr(g.ev).some(e => Array.isArray(e) && e[1] === 'Mf')) G.burnT = G.t;
-  const was = G.myc && G.t - G.burnT < 2.5 ? G.myc.own.slice() : null, flames = now => { const out = []; for (let i = 0; i < LFMyc.N; i++) if (was[i] && !(now && now[i])) out.push(i); if (out.length) fxMycFire(out); };   // (fire has been through what this phone still had: a slow connection. It goes up in flames here too)
+  const was = G.myc && (G.t - G.burnT < 2.5 || G.mfires.length) ? G.myc.own.slice() : null, flames = now => { const out = []; for (let i = 0; i < LFMyc.N; i++) if (was[i] && !(now && now[i]) && !(G.mycLit && G.t - G.mycLit[i] < 1)) out.push(i); if (out.length) { mycLit(out); fxMycFire(out); } };   // (fire has been through what this phone still had: a slow connection. It goes up in flames here too)
   if (!Array.isArray(g.my)) { if (G.myc) { if (was) flames(null); G.myc = null; G.fungi = []; } return; }
   if (!G.myc) G.myc = LFMyc.make(C.W, H, 1);
   for (let i = 0; i + 1 < Math.min(g.my.length, 60); i += 2) LFMyc.unrow(G.myc, LFMyc.NY - 1 - (num(g.my[i], -1) | 0), g.my[i + 1], true);
@@ -7612,7 +7643,7 @@ function playEv(e, Hs) {          // guest: the host's hits and casts, as effect
     if (edge.size) G.mfires.push({own: s, r: 0, n: 1e9, edge, who, stop: !CARDS.fungus.race});
   }
   else if (e[1] === 'Ph') fxBagHit(X(3), Y(4), clamp(num(e[5], 20), 0, 999), null, !!e[6]);
-  else if (e[1] === 'Px') { const o = G.bags.find(q => q.id === num(e[6], -1)); if (o) o.st = 'gone'; fxBagGone(X(3), Y(4), BGONE[num(e[5], 1) | 0] || 'broke', o); }
+  else if (e[1] === 'Px') { const o = G.bags.find(q => q.id === num(e[6], -1)); if (o) { if (o.flame) ashOf('puffs', o); o.st = 'gone'; } fxBagGone(X(3), Y(4), BGONE[num(e[5], 1) | 0] || 'broke', o); }
   else if (e[1] === 'Pw') { const f = G[s], id = 'h' + num(e[5], -1), w = f.walls.find(q => q.id === id); if (w) { f.walls = f.walls.filter(q => q !== w); fxWallDown(w); } }
   else if (e[1] === '8s' && s === 'b') fxWell(X(3), Y(4), 'b');   // their Gravity 8 Ball: set down, rolled, hurt, gone
   else if (e[1] === '8r' && s === 'b') fxRoll({x: X(3), y: Y(4), vx: num(e[5], 0) / 1000, vy: -num(e[6], 1000) / 1000}, 'b');
@@ -7624,7 +7655,7 @@ function playEv(e, Hs) {          // guest: the host's hits and casts, as effect
   }
   else if (e[1] === 'Fs' && s === 'b') fxFungus(X(3), Y(4), 'b');   // their Foxfire Fungus: set down, hurt, gone, fed, something worn away in it, a piece cut off going on by itself
   else if (e[1] === 'Fh') { const x = X(3), y = Y(4), m = nearFungus(s, x, y); if (m) m.hitT = G.t; fxFungusHit(x, y, clamp(num(e[5], 20), 0, 999), !!e[6]); }
-  else if (e[1] === 'Fx') { const x = X(3), y = Y(4), how = FGONE[num(e[5], 0) | 0] || 'hit', m = nearFungus(s, x, y); if (m) { m.st = 'gone'; if (how === 'old' || how === 'scrap') huskOf(m); G.fungi = G.fungi.filter(o => o !== m); } fxFungusGone(x, y, how, m, clamp(num(e[6], 0), 0, 20), clamp(num(e[7], 0), 0, 2000)); }
+  else if (e[1] === 'Fx') { const x = X(3), y = Y(4), how = FGONE[num(e[5], 0) | 0] || 'hit', m = nearFungus(s, x, y); if (m) { if (m.flame) ashOf('fungus', m); m.st = 'gone'; if (how === 'old' || how === 'scrap') huskOf(m); G.fungi = G.fungi.filter(o => o !== m); } fxFungusGone(x, y, how, m, clamp(num(e[6], 0), 0, 20), clamp(num(e[7], 0), 0, 2000)); }
   else if (e[1] === 'Fn') { const m = nearFungus(s, X(5), Y(6)); if (m) m.fedT = G.t; fxFungusFeed(X(3), Y(4), X(5), Y(6)); }
   else if (e[1] === 'Fr') fxRotted(X(3), Y(4));
   else if (e[1] === 'Fd') fxHive(X(3), Y(4), s);
@@ -10943,7 +10974,7 @@ function modFloor() {              // the playfield's floor as the modular arena
 const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'graze', 'climb', 'feed', 'chew', 'gnaw', 'held', 'fly']);   // the crawler states it is seen in (a model in each)
 let engine = null;
 function engine3d() {              // the 3D engine and its models (window.LFArena3D, LFArenaModels): fetched once, for whoever asks first (the arena, the progression cases); asked again if it couldn't be
-  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=63'), loadJs('js/arena-models.js?v=13')]).catch(e => { engine = null; throw e; }));
+  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=64'), loadJs('js/arena-models.js?v=13')]).catch(e => { engine = null; throw e; }));
 }
 const MODELS3 = {spear: ['star'], wall: ['ridge'], crawler: ['egg', 'crawler'], hand: ['hand', 'arm', 'socket', 'cap'], ball: ['bomb'], laser: ['cannon'], mirror: ['mirror'], bear: ['bear'], battery: ['battery'], frog: ['frog', 'tongue'], well: ['well'],
   fungus: ['fungus'], tree: ['tree'], puffs: ['puff', 'pufftop', 'puffs']};   // each construct's 3D models: those you own are got ready first (the rest of them right after)
@@ -11779,8 +11810,37 @@ function things3d() {             // the models in the scene this frame
     T.push({key: m, m: 'ridge', x: (m.x1 + m.x2) / 2 + jx, y: m.y, z: -Math.max(0, 1 - up) * hh, sc: [(m.seed > 4.5 ? -1 : 1) * len * 1.08 / rs[0], hh * Math.max(1, up) / rs[1], len * 1.08 / rs[0]],
       tint: m.eaten ? [0.42, 0.75, 0.33, 0.45] : [0.93, 0.95, 0.97, 0.65 * cloud], alpha: 1 - 0.3 * cloud});
   }
+  for (const q of T) { const o = q.key; if (o && (o.char > 0.01 || o.flame)) charLook(q, o); }   // what has burnt is charred
+  for (const a of G.ashes) T.push(ashLook(a));
   if (gateUp() > 0) { const L = gateLook(); T.push({key: GATEKEY, m: 'gate', x: C.W / 2, y: H / 2 + C.gateT / 2, w: C.W, h: C.gateH, up: L.up, d: C.gateT, face: gateFace, top: gateTop, faceKey: 1, siren: L.siren, spin: L.spin, flash: L.beep}); }
   return T;
+}
+const SOOT = [0.022, 0.018, 0.016];   // charred: all but black
+function charLook(q, o) {          // q, a model's look this frame, charred as far as o has burnt (o.char), embers glowing in it while it still burns. Kept as o.l3: what it looked like last, for ashOf
+  const k = o.char || 0, a = Math.min(0.97, k * 1.15);
+  if (a > 0.01 && (!q.tint || q.tint[3] < a)) q.tint = [SOOT[0], SOOT[1], SOOT[2], a];
+  if (o.flame && k > 0) { const sd = ((+String(o.id).replace(/\D/g, '') || 0) * 0.618) % 1 * 9, fl = 0.55 + 0.45 * Math.sin(G.t * 17 + sd) * Math.sin(G.t * 7.3 + sd * 3), e = 0.32 * k * fl, g = q.glow || [0, 0, 0]; q.glow = [g[0] + e, g[1] + e * 0.26, g[2] + e * 0.04]; }
+  if (q.seam != null) q.seam *= 1 - 0.85 * k;
+  o.l3 = q;
+}
+function ashLook(a) {              // what burnt away, crumbling: its own shape, charred black, going grey, falling in on itself and gone
+  const e = Object.assign({}, a.e), u = clamp(a.t / a.T, 0, 1), s = u * u * (3 - 2 * u), grey = clamp((u - 0.3) / 0.6, 0, 1), fl = 0.6 + 0.4 * Math.sin(G.t * 19 + a.seed) * Math.sin(G.t * 8.1 + a.seed * 2), hot = (1 - u) * (1 - u) * fl;
+  const sc = e.sc ? e.sc.slice() : [e.s || 1, e.s || 1, e.s || 1];
+  e.sc = [sc[0] * (1 - 0.5 * s), sc[1] * Math.max(0.04, 1 - 0.9 * s), sc[2] * (1 - 0.5 * s)]; e.z = (e.z || 0) * (1 - s);   // (it slumps and shrinks to a little heap: seen from above, it gets smaller)
+  e.tint = [lerp(SOOT[0], 0.30, grey), lerp(SOOT[1], 0.29, grey), lerp(SOOT[2], 0.28, grey), 1];
+  e.glow = [0.7 * hot, 0.2 * hot, 0.03 * hot]; e.seam = 0; e.light = 0.4 * (1 - u);
+  e.alpha = (e.alpha == null ? 1 : e.alpha) * (1 - clamp((u - 0.72) / 0.28, 0, 1)); e.key = a.key;
+  return e;
+}
+function ash3d(a, t) {             // ...and the last of its flames, dying down round it
+  const u = a.t / a.T, k = clamp(1 - u / 0.65, 0, 1); if (k <= 0) return;
+  const n = 6, fl = 0.8 + 0.2 * Math.sin(t * 23 + a.seed * 9) * Math.sin(t * 13);
+  for (let i = 0; i < n; i++) {
+    const th = i * 2.39996 + a.seed, w = (i * 0.618 + a.seed * 0.37) % 1, d = a.r * (0.3 + 0.6 * w), s = (12 + 7 * w) * (0.5 + 0.5 * k) * (0.88 + 0.12 * Math.sin(t * (9 + 5 * w) + i * 2));
+    fq(FXK.flame, a.x + Math.cos(th) * d, a.y + Math.sin(th) * d * 0.6 - s * 0.75, a.tall * (1 - 0.8 * u) + 3, s, FXC.fire, k, 0, 0.7 + 0.3 * Math.sin(t * (6 + 4 * w) + i * 1.7) ** 2, w);
+  }
+  fq(FXK.pool, a.x, a.y, 0, 30 + a.r * 2, FXC.puffs, 0.9 * k * fl);
+  fq(FXK.scorch, a.x, a.y, 0, a.r * 3, FXC.white, 0.6 * Math.min(1, u * 4) * (1 - clamp((u - 0.8) / 0.2, 0, 1)), a.seed, (a.seed * 0.37) % 1, 0.6);
 }
 function bags3d(T) {               // bags of Hazard Puffs: the bag, the strip torn off its top, the puffs peeking out of it (as many as it has left), and the ones in the air, tumbling
   if (!G.bags.length && !G.puffs.length) return;
@@ -12153,12 +12213,13 @@ function puffs3d(t) {              // as light (fx3d): the mark a puff would lan
   }
   for (const b of G.blazes) blaze3d(b, t);
   for (const q of G.flares) {       // the fire racing through a mycelium: a flame where it has just got to, its light on the floor, the floor charred after it
-    const a = flareK(q), s0 = 17 * q.big * (0.5 + 0.5 * a);
+    const a = flareK(q), s0 = 19 * q.big * (0.5 + 0.5 * a);
     fq(FXK.flame, q.x, q.y - s0 * 0.75, 4, s0, FXC.fire, a, 0, 0.72 + 0.28 * Math.sin(t * (7 + 4 * q.w) + q.w * 9) ** 2, q.w);
     if (q.w < 0.3) fq(FXK.pool, q.x, q.y, 0, 52, FXC.puffs, 0.7 * a);
     if (q.w > 0.7) fq(FXK.scorch, q.x, q.y, 0, 22, FXC.white, 0.5 * a, q.w * 6.28, q.w, 0.6);
   }
   if (things().some(q => q[1].flame)) for (const T of targets()) if (T.o.flame && T.k !== 'tree') flames3d(T, t);   // (a Tree Wall's own fire: tree3d)
+  for (const a of G.ashes) ash3d(a, t);
 }
 function blaze3d(b, t) {           // a floor that burns: flames standing all over it, tallest in the middle, the floor charred and lit under them, embers and a curl of smoke going up. Dying down, it draws in
   const a = blazeK(b), R = b.r * (0.55 + 0.45 * clamp(b.age / 0.3, 0, 1)) * (0.7 + 0.3 * clamp(b.t / 0.55, 0, 1)), n = clamp(Math.round(b.r * 0.62), 7, 20), fl = 0.85 + 0.15 * Math.sin(t * 23 + b.seed * 9) * Math.sin(t * 13 + b.seed);
@@ -13154,7 +13215,7 @@ function tutGo(step, fresh, again) {      // fresh: a match lost, tried again. a
   Object.assign(T, {gap: null, sent: false, handUp: null, flung: 0, mine: false, part: null, foeC: null, bankC: null, turnA: 0, ionAt: null, ionOk: false, used: {}, nudge: T.clock + 13, clr: 0, freeze: false, tried: false, bear: null, ionT: 0, open: false});
   if (tMatch()) return tutMatch(step, fresh);
   if (G.phase !== 'play') reset();  // (straight from a match that is over: the whole training played again)
-  G.p.slots = slots0(); G.b.slots = slots0(); G.p.walls = []; G.b.walls = []; G.shots = []; G.crawlers = []; G.hands = []; G.acids = []; G.melts = []; G.lasers = []; G.mirrors = []; G.beams = []; G.downs = []; G.bears = []; G.puds = []; G.cells = []; G.frogs = []; G.bolts = []; G.wells = []; G.fungi = []; G.wilts = []; G.dies = []; G.husks = []; G.bags = []; G.puffs = []; G.blazes = []; G.mfires = []; G.flares = []; G.myc = null; G.mycIn = G.mycWalls = null; G.xp = {p: null, b: null}; G.bot.pen = null; G.gate = 0; G.gdown = null;
+  G.p.slots = slots0(); G.b.slots = slots0(); G.p.walls = []; G.b.walls = []; G.shots = []; G.crawlers = []; G.hands = []; G.acids = []; G.melts = []; G.lasers = []; G.mirrors = []; G.beams = []; G.downs = []; G.bears = []; G.puds = []; G.cells = []; G.frogs = []; G.bolts = []; G.wells = []; G.fungi = []; G.wilts = []; G.dies = []; G.husks = []; G.bags = []; G.puffs = []; G.blazes = []; G.mfires = []; G.flares = []; G.ashes = []; G.mycWait = []; G.mycLit = null; G.mycLitT = -1e9; G.myc = null; G.mycIn = G.mycWalls = null; G.xp = {p: null, b: null}; G.bot.pen = null; G.gate = 0; G.gdown = null;
   tutEven(); G.p.hp = G.p.max; G.b.hp = G.b.max;
   hud(); cheatUI();
   if (step === 'spear') { coach('Draw ^'); if (!again) sky([{say: 'The first rule of this lab: whatever you draw on your half of the floor comes to life.', pose: 'talk'}, {say: 'We’ll start with a classic, the Salt Ninja Star. Yes, actual salt. Don’t laugh, it hurts.', pose: 'cheer', card: 'spear'}]); tutSpear(); }

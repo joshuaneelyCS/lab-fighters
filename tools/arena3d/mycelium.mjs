@@ -11,7 +11,10 @@
 // What the game gives each frame (LFArena3D.draw's frame.myc, or nothing):
 //   {W, H: the arena; nx, ny, own: Uint8Array (1 yours, 2 theirs), mind: Int32Array or null (null: a duel's guest, told only whose ground it is), rev: changes
 //    when the ground does; solid: 0-1 how much of what is under it it hides (1: thick felt); caps: [{id, col: its colony (what mind says), own, x, y, size 0-1, fed 0-1, seed}] its mushrooms;
-//    vines: [{x, y, own, s: how far round it the down grows (board units), z: how high, k: 0-1 how far up it has got, seed}]}
+//    vines: [{x, y, own, s: how far round it the down grows (board units), z: how high, k: 0-1 how far up it has got, seed}];
+//    lit: Float32Array or null, when each cell burnt (the game's clock), now: that clock, litT: when the last one did, charT: how long it stays charred}
+// Burnt, it doesn't die the grey way: a front of flame creeps through it (the owner, 2026-12-21: "a flame edge that keeps creeping"), the hairs behind it glow and go
+// black, embers die out in the char, and the ash falls to holes
 import {
   Mesh, Group, BufferGeometry, BufferAttribute, InstancedBufferGeometry, InstancedBufferAttribute, ShaderMaterial, DataTexture, RGBAFormat, UnsignedByteType,
   LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, ClampToEdgeWrapping, CustomBlending, AddEquation, OneFactor, OneMinusSrcAlphaFactor, DynamicDrawUsage,
@@ -20,6 +23,7 @@ import {
 
 const NX = 50, NY = 100, N = NX * NY, MOST = 16, VINES = 40, ROUND = 11, GX = 25, GY = 52;   // MOST: patches shown at once; ROUND: tufts round one thing; GX, GY: the fluff's grid
 const OLD = 1 / 7, DIES = 1.05;       // how fast ground grows old (1: felt, rose), and how long what is lost takes to fall apart (s)
+const HEAT = 0.9;                     // how long a cell burns bright after the fire gets to it (s): the flame front is this deep
 const rng = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
@@ -95,16 +99,16 @@ vec3 kin(vec3 c, float theirs) { return mix(c, c * vec3(0.90, 0.66, 0.70), their
 `;
 const FILM_V = /* glsl */`varying vec2 vP; uniform vec2 uBoard;
 void main() { vP = position.xy * uBoard; gl_Position = projectionMatrix * viewMatrix * vec4(vP.x, 0.03, vP.y, 1.0); }`;
-const FILM_F = /* glsl */`uniform sampler2D uMap; uniform sampler2D uFelt; uniform sampler2D uThr; uniform vec2 uBoard; uniform float uTime; uniform float uSolid; uniform vec4 uHub[${MOST}]; uniform vec4 uKin[${MOST}];
+const FILM_F = /* glsl */`uniform sampler2D uMap; uniform sampler2D uFire; uniform sampler2D uFelt; uniform sampler2D uThr; uniform vec2 uBoard; uniform float uTime; uniform float uSolid; uniform vec4 uHub[${MOST}]; uniform vec4 uKin[${MOST}];
 varying vec2 vP;
 ${PINKS}
 void main() {
   float s1 = texture2D(uFelt, vP / 230.0).a, s2 = texture2D(uFelt, vP.yx / 190.0 + 0.37).a;
   vec2 bent = (vec2(s1, s2) - 0.5), q = vP + bent * 24.0;                       // its edge wanders: no cells to be seen
-  vec3 m = texture2D(uMap, q / uBoard).rgb * 2.0; vec2 up = vec2(0.0);
-  for (int i = 0; i < 6; i++) { float n = float(i) * 1.0472 + 0.3; vec2 o = vec2(cos(n), sin(n)); vec3 s = texture2D(uMap, (q + o * 12.0) / uBoard).rgb; m += s; up += o * s.r; }
-  m /= 8.0; float e = m.r, gone = m.g, under = texture2D(uMap, (q + vec2(-5.0, -8.0)) / uBoard).r;
-  if (max(max(e, gone), under) < 0.015) discard;
+  vec3 m = texture2D(uMap, q / uBoard).rgb * 2.0; vec2 up = vec2(0.0), fb = texture2D(uFire, q / uBoard).rg * 2.0;
+  for (int i = 0; i < 6; i++) { float n = float(i) * 1.0472 + 0.3; vec2 o = vec2(cos(n), sin(n)); vec3 s = texture2D(uMap, (q + o * 12.0) / uBoard).rgb; m += s; up += o * s.r; fb += texture2D(uFire, (q + o * 9.0) / uBoard).rg; }
+  m /= 8.0; fb /= 8.0; float e = m.r, gone = m.g, under = texture2D(uMap, (q + vec2(-5.0, -8.0)) / uBoard).r;
+  if (max(max(e, gone), max(under, fb.r + fb.g)) < 0.015) discard;
   float age = clamp(m.b / max(e, 0.06), 0.0, 1.0), foot = smoothstep(0.70, 0.95, age); age = min(1.0, age / 0.7);   // (b: 0.7 of it age, the rest how near a mushroom)
   int id = int(texelFetch(uMap, ivec2(clamp(q / uBoard, 0.0, 0.9999) * vec2(${NX}.0, ${NY}.0)), 0).a * 255.0 + 0.5); id = max(id - 1, 0);
   vec4 hub = uHub[id], kn = uKin[id];
@@ -140,8 +144,23 @@ void main() {
     vec3 dead = mix(ASH * (0.45 + 1.0 * lit), kin(BLUSH, kn.x) * (0.5 + 0.7 * lit), smoothstep(0.35, 0.85, gone)); dead = mix(dead, vec3(1.0, 0.95, 0.90) * (0.85 + 0.35 * lit), flash * 0.92);
     float da = left * smoothstep(0.02, 0.35, gone) * mix(0.95, min(0.95, uSolid * 1.5), thin); float w = da * (1.0 - smoothstep(0.35, 0.75, e)); c = mix(c, dead, clamp(w / max(a + w, 0.001) * 1.6, 0.0, 1.0)); a = max(a, w);
   }
+  // what is burning (fb: r how hot, g how charred): the flame front, ragged, brightest where it has just got to; behind it the hairs glow, go black, embers die out in them,
+  // and the ash goes grey and falls to holes. The floor under it is left sooty until it is gone
+  vec3 glow = vec3(0.0); float heat = fb.r, ch = fb.g;
+  if (heat + ch > 0.004) {
+    float nA = texture2D(uFelt, vP / 41.0 + vec2(0.0, uTime * 0.22)).a, nB = texture2D(uFelt, vP.yx / 27.0 + vec2(uTime * 0.31, 0.17)).g;
+    float flick = 0.78 + 0.22 * sin(uTime * 21.0 + nA * 31.0) * sin(uTime * 12.7 + nB * 23.0);
+    float hold = smoothstep(0.0, 0.3, ch - (f2.b * 0.5 + (1.0 - high) * 0.4) * (1.0 - ch) * 0.9);                    // (as it goes, it breaks up into holes)
+    vec3 soot = mix(vec3(0.030, 0.024, 0.022), vec3(0.30, 0.285, 0.27), smoothstep(0.55, 0.92, lit) * (0.30 + 0.70 * (1.0 - ch)));   // black hairs, their tips gone to ash
+    float ca = hold * smoothstep(0.02, 0.22, ch) * max(clamp(0.30 + 0.75 * hairs, 0.0, 0.9) * mix(0.55, 1.0, uSolid), 0.34);
+    c = (c * a * (1.0 - ca) + soot * ca) / max(a * (1.0 - ca) + ca, 0.001); a = a * (1.0 - ca) + ca;
+    float emb = smoothstep(0.62, 0.95, lit * (0.55 + 0.9 * nB)) * hold * clamp(heat * 1.6 + ch * ch * 0.4, 0.0, 1.0);   // embers in the char, dying out as it cools
+    float band = smoothstep(0.04, 0.55, heat + (nA - 0.5) * 0.45), front = smoothstep(0.55, 0.95, heat + (nA - 0.5) * 0.35);
+    vec3 fire = mix(vec3(1.0, 0.30, 0.04), vec3(1.0, 0.80, 0.38), front);
+    glow = (fire * (band * (0.50 + 0.50 * hairs) * 0.85 + front * 0.55) + vec3(1.0, 0.40, 0.07) * emb * 1.2) * flick;
+  }
   float shade = smoothstep(0.10, 0.75, max(under, gone * 0.6)) * mix(0.42, 0.30 * uSolid, thin) * (1.0 - a);                         // and it casts a shadow on the floor beside it
-  gl_FragColor = vec4(c * a, a + shade);
+  gl_FragColor = vec4(c * a + glow, a + shade);
 }`;
 // A tuft stands up facing the camera. aQ: its corner; iA: where (x, z), how high its foot is, how big; iB: which of the four, how grown (under 0: as the ground under it is), its seed, whose
 const TUFT_V = /* glsl */`attribute vec2 aQ; attribute vec4 iA; attribute vec4 iB; uniform sampler2D uMap; uniform sampler2D uFelt; uniform vec2 uBoard; uniform float uTime; uniform float uSolid; uniform vec4 uKin[${MOST}];
@@ -172,9 +191,9 @@ void main() {
 
 export function makeMycelium(R, scene, TIME) {
   const group = new Group(); group.name = 'mycelium'; scene.add(group);
-  let built = false, film, fluff, down, da, map = null, px = null, V = null, A = null, X = null, F = null, D = null, want = null, wantP = null, rev = null, busy = false, last = 0, cells = 0;
+  let built = false, film, fluff, down, da, map = null, fire = null, fp = null, burning = 0, px = null, V = null, A = null, X = null, F = null, D = null, want = null, wantP = null, rev = null, busy = false, last = 0, cells = 0;
   const slots = Array.from({ length: MOST }, () => ({ id: null, cap: null, at: new Vector4(0, 0, 0, 0), kin: new Vector4(0, 0, 0, 0), n: 0 }));   // each patch's number in the map (1 up): where it began, and whose it is
-  const U = { uMap: { value: null }, uFelt: { value: null }, uThr: { value: null }, uTuft: { value: null }, uBoard: { value: new Vector2(400, 800) }, uTime: TIME, uSolid: { value: 0.35 }, uHub: { value: slots.map(s => s.at) }, uKin: { value: slots.map(s => s.kin) } };
+  const U = { uMap: { value: null }, uFire: { value: null }, uFelt: { value: null }, uThr: { value: null }, uTuft: { value: null }, uBoard: { value: new Vector2(400, 800) }, uTime: TIME, uSolid: { value: 0.35 }, uHub: { value: slots.map(s => s.at) }, uKin: { value: slots.map(s => s.kin) } };
   const over = { transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: OneFactor, blendDstAlpha: OneMinusSrcAlphaFactor };
   function tuftGeo(n, usage) {
     const g = new InstancedBufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(12), 3)); g.setAttribute('aQ', new BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -184,7 +203,8 @@ export function makeMycelium(R, scene, TIME) {
     if (built) return; built = true;
     px = new Uint8Array(N * 4); V = new Float32Array(N); A = new Float32Array(N); X = new Float32Array(N); F = new Float32Array(N); D = new Uint8Array(N); want = new Uint8Array(N); wantP = new Uint8Array(N);
     map = new DataTexture(px, NX, NY, RGBAFormat, UnsignedByteType); map.magFilter = map.minFilter = LinearFilter; map.wrapS = map.wrapT = ClampToEdgeWrapping; map.generateMipmaps = false; map.colorSpace = NoColorSpace; map.needsUpdate = true;
-    U.uMap.value = map; U.uFelt.value = felt(); U.uThr.value = threads(); U.uTuft.value = tufts();
+    fp = new Uint8Array(N * 4); fire = new DataTexture(fp, NX, NY, RGBAFormat, UnsignedByteType); fire.magFilter = fire.minFilter = LinearFilter; fire.wrapS = fire.wrapT = ClampToEdgeWrapping; fire.generateMipmaps = false; fire.colorSpace = NoColorSpace; fire.needsUpdate = true;
+    U.uMap.value = map; U.uFire.value = fire; U.uFelt.value = felt(); U.uThr.value = threads(); U.uTuft.value = tufts();
     const fg = new BufferGeometry(); fg.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]), 3)); fg.setIndex([0, 2, 1, 0, 3, 2]);
     film = new Mesh(fg, new ShaderMaterial({ uniforms: U, vertexShader: FILM_V, fragmentShader: FILM_F, ...over, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
     film.renderOrder = -1.2; film.name = 'myc:film';   // (under the shadows on the floor, puddles and marks)
@@ -218,7 +238,7 @@ export function makeMycelium(R, scene, TIME) {
     for (let pass = 0; pass < 3; pass++) { const was = wantP.slice(); for (let i = 0; i < N; i++) if (!was[i]) { const x = i % NX; wantP[i] = (x && was[i - 1]) || (x < NX - 1 && was[i + 1]) || was[i - NX] || was[i + NX] || 0; } }   // the bare floor beside it is numbered too, for the threads feeling out over it
     const live = new Set(caps.keys()); for (const t of slots) t.empty = t.id != null && !live.has(t.id) && !t.n;
   }
-  function clear() { if (!built) return; V.fill(0); A.fill(0); X.fill(0); D.fill(0); px.fill(0); map.needsUpdate = true; for (const t of slots) { t.id = null; t.cap = null; } for (const m of [film, fluff, down]) m.visible = false; rev = null; busy = false; }
+  function clear() { if (!built) return; V.fill(0); A.fill(0); X.fill(0); D.fill(0); px.fill(0); map.needsUpdate = true; fp.fill(0); fire.needsUpdate = true; burning = 0; for (const t of slots) { t.id = null; t.cap = null; } for (const m of [film, fluff, down]) m.visible = false; rev = null; busy = false; }
   function draw(f, t) {
     const dt = Math.min(0.1, Math.max(0, t - last)); last = t;
     if (!f) { if (built && (film.visible || down.visible)) clear(); return null; }
@@ -227,12 +247,23 @@ export function makeMycelium(R, scene, TIME) {
     if (f.key !== map.key) { clear(); map.key = f.key; }   // another match's ground
     const sig = f.rev + ':' + f.caps.map(c => c.id).join();
     if (sig !== rev) { patches(f); rev = sig; busy = true; }
-    let dying = 0;
+    let dying = 0; const Lit = f.lit && f.lit.length === N ? f.lit : null, now = f.now || 0, CT = Math.max(0.1, f.charT == null ? 4 : f.charT);
+    if (Lit && (burning || now - (f.litT == null ? -1e9 : f.litT) < CT + HEAT + 0.2)) {   // burning: how hot each cell is now, and how charred (from when it burnt)
+      let n = 0;
+      for (let i = 0; i < N; i++) {
+        const age = now - Lit[i], o = i * 4;
+        if (!(age >= 0 && age < CT + HEAT)) { if (fp[o] || fp[o + 1]) fp[o] = fp[o + 1] = 0; continue; }
+        const heat = age < HEAT ? 1 - age / HEAT : 0, ch = want[i] && age > HEAT ? 0 : clamp(age / 0.35, 0, 1) * (1 - clamp((age - CT * 0.55) / (CT * 0.45 + HEAT), 0, 1));   // (grown over again: no char under it)
+        fp[o] = heat * 255; fp[o + 1] = ch * 255; if (heat || ch) n++;
+      }
+      if (n || burning) fire.needsUpdate = true; burning = n;
+    }
     if (busy && dt > 0) {             // what shows comes after what is: ground taken comes up and grows old; ground lost flashes, greys and falls apart
       const up = dt * 1.5, dn = dt * 6, old = dt * OLD, die = dt / DIES; let more = false;
       for (let i = 0; i < N; i++) {
         const w = want[i], o = i * 4; let v = V[i], a = A[i], x = X[i];
         if (w) { v = Math.min(1, v + up); a = Math.min(1, a + old); if (x) x = Math.max(0, x - die * 2); D[i] = wantP[i]; }
+        else if (Lit && now - Lit[i] < CT + HEAT && now >= Lit[i]) { x = 0; v = Math.max(0, v - dt * 1.4); if (!v) a = 0; }   // (burnt: it glows and chars, uFire, instead of going grey)
         else { if (v > 0.35 && x < v) x = v; else if (x) x = Math.max(0, x - die); v = Math.max(0, v - dn); if (!v) { a = 0; if (!x) D[i] = wantP[i]; } }
         if (x) dying++; if (w ? v < 1 || a < 1 || x : v || x) more = true;
         V[i] = v; A[i] = a; X[i] = x; px[o] = v * 255; px[o + 1] = x * 255; px[o + 2] = (a * 0.7 + 0.3 * F[i]) * v * 255; px[o + 3] = D[i];
@@ -241,7 +272,7 @@ export function makeMycelium(R, scene, TIME) {
     }
     for (const c of f.caps) { const q = slots.find(s => s.id === (c.col == null ? c.id : c.col)); if (q) q.fed = Math.max(q.fed2 || 0, c.fed || 0), q.fed2 = q.fed; }
     let any = false; for (const q of slots) { if (q.id == null) continue; any = true; q.at.w += ((q.fed || 0) - q.at.w) * Math.min(1, dt * 5); q.fed = q.fed2 = 0; if (q.empty && !busy) q.id = null; }
-    film.visible = fluff.visible = any || busy;
+    film.visible = any || busy || burning > 0; fluff.visible = any || busy;
     const vs = (f.vines || []).slice(0, VINES); let n = 0;
     for (const q of vs) for (let i = 0; i < ROUND; i++) {   // the down round what it has hold of: thick at its foot, thinner as it climbs
       const a = (q.seed || 0) + i * 2.39996, h = (i * 0.618) % 1, up = h * h * q.k, s = (0.55 - 0.22 * h) * (q.s * 0.42 + 3.2) * Math.min(1, Math.max(0, q.k * 1.6 - h)), rr = q.s * (1.02 - 0.16 * h);
@@ -249,11 +280,11 @@ export function makeMycelium(R, scene, TIME) {
     }
     down.geometry.instanceCount = n; down.visible = n > 0;
     if (n) for (const a of da) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; }
-    return { patches: slots.filter(q => q.id != null && q.n).length, cells, dying, vines: vs.length, busy };
+    return { patches: slots.filter(q => q.id != null && q.n).length, cells, dying, burning, vines: vs.length, busy };
   }
   async function warm(eye, pass) {    // its shaders and its pictures, made before a match
     build(); for (const o of group.children) o.visible = true; down.geometry.instanceCount = 1;
-    try { for (const t of [U.uFelt.value, U.uThr.value, U.uTuft.value, map]) R.initTexture(t); await R.compileAsync(group, eye, scene); if (pass) await pass(); } catch (e) {}
+    try { for (const t of [U.uFelt.value, U.uThr.value, U.uTuft.value, map, fire]) R.initTexture(t); await R.compileAsync(group, eye, scene); if (pass) await pass(); } catch (e) {}
     down.geometry.instanceCount = 0; for (const o of group.children) o.visible = false;
   }
   return { draw, warm, group, get tris() { return built ? 2 + GX * GY * 2 : 0; } };

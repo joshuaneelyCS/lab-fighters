@@ -96,6 +96,7 @@ const setup = async (t, quick = true) => { await fresh(t); await E(t.page, HELP)
 const GO = () => { window.again = () => { LF.reset(3); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; LF.G.gate = 0; return LF.G; };
   window.shot = (x, y, s = 'p', at = 0.56) => { const o = TP.bag(s, s === 'p' ? 30 : 370, LF.H * (s === 'p' ? at : 1 - at)); LF.step(0.6); o.hp = o.max = 1e6; LF.puffAt(s, x, y, o); };   // from a bag off to the side, never broken
   window.cells = (own, y0 = 0, y1 = 1) => { const g = LF.myc; let n = 0; if (g) for (let i = 0; i < LFMyc.N; i++) { const y = LFMyc.Y(g, i) / LF.H; if (g.own[i] === own && y >= y0 && y < y1) n++; } return n; };
+  window.burnOut = (most = 40) => { let s = 0; while (LF.G.mfires.length && s < most) { LF.step(0.1); s += 0.1; } return +s.toFixed(1); };   // (the fire creeps: on until it is out)
   window.pud = (x, y, r = 12) => LF.G.puds.push({ id: LF.G.nid++, own: 'b', x, y, r, t: -60, seed: 1 });
   window.reachAll = true; LF.CARDS.puffs.reach = 1.2; };
 const go = async t => { await setup(t); await E(t.page, GO); };
@@ -136,18 +137,32 @@ if (want(2)) {
   const r = await E(t.page, () => {
     const H = LF.H, G = again(); LF.CARDS.fungus.lifeOn = false; TP.free(); LF.fungus('b', 200, H * 0.3); LF.step(26); const m = G.fungi[0], n0 = cells(2), at = { x: 0, y: 0, d: 0 }; const g = LF.myc;
     for (let i = 0; i < LFMyc.N; i++) if (g.own[i] === 2) { const x = LFMyc.X(g, i), y = LFMyc.Y(g, i), d = Math.hypot(x - m.x, y - m.y); if (d > at.d && y > H * 0.15 && y < H * 0.6) Object.assign(at, { x, y, d }); }
-    shot(at.x, at.y, 'p', 0.8); TP.land(); const T0 = G.t, left = [], lit0 = !!m.flame; let litAt = null, dead = null, all = null;
-    for (let i = 0; i < 60 * 12 && dead == null; i++) { LF.step(1 / 60, 60); if (litAt == null && m.flame) litAt = G.t - T0; if (all == null && !G.mfires.length) all = G.t - T0; if (i % 12 === 0) left.push(cells(2)); if (!G.fungi.length) dead = G.t - T0; }
-    LF.step(3.5); const after = cells(2); LF.CARDS.fungus.lifeOn = true;
-    return { far: Math.round(at.d), n0, left: left.slice(0, 14), lit0, litAt, all, dead, after, fungi: G.fungi.length, how: TP.logs('fungusgone').map(e => e.how), hive: TP.logs('hive').length, fires: TP.logs('mycfire').length, me: [G.p.hp, G.b.hp] };
+    const L0 = G.log.length; shot(at.x, at.y, 'p', 0.8); TP.land(); const T0 = G.t, left = [], lit0 = !!m.flame, hp = []; let litAt = null, dead = null, all = null;
+    for (let i = 0; i < 60 * 45 && dead == null; i++) { LF.step(1 / 60, 60); if (litAt == null && m.flame) litAt = G.t - T0; if (litAt != null && G.fungi.includes(m) && i % 30 === 0) hp.push(m.hp); if (all == null && !G.mfires.length) all = G.t - T0; if (i % 30 === 0) left.push(cells(2)); if (!G.fungi.length) dead = G.t - T0; }
+    LF.step(3.5); const after = cells(2); LF.CARDS.fungus.lifeOn = true; const loss = hp.slice(1).map((h, i) => +(hp[i] - h).toFixed(2)).filter(d => d > 0);
+    return { far: Math.round(at.d), n0, left: left.slice(0, 24), lit0, litAt, all, dead, after, fungi: G.fungi.length, how: TP.logs('fungusgone').map(e => e.how), hive: TP.logs('hive', L0).length, hub: TP.logs('hub', L0).length, fires: TP.logs('mycfire').length, me: [G.p.hp, G.b.hp], loss: [...new Set(loss)], dps: LF.CARDS.puffs.burn[0] };
   });
-  check('lit at its far end, the fire races through all the mycelium within a second or two', r.n0 > 250 && r.far > 60 && r.all > 0.15 && r.all < 2.5 && r.left[7] < r.n0 * 0.1, r);
-  check('...and burns the mushroom down, and the colony is dead', !r.lit0 && r.litAt > 0 && r.litAt < 2 && r.dead > r.litAt + 1 && r.dead < 9 && r.after === 0 && r.fungi === 0 && r.how.every(h => h === 'burnt') && !r.hive, r);
+  check('lit at its far end, the fire creeps through all the mycelium, a front you can watch (the owner, 2026-12-21: slower, never all at once)', r.n0 > 250 && r.far > 60 && r.all > 5 && r.all < 25 && r.left[2] > r.n0 * 0.75 && r.left[8] < r.left[2] && r.left[8] > r.n0 * 0.1 && r.after === 0, r);
+  check('...the mushroom takes fire damage as anything does, and burns down over seconds; the colony is dead and puts up no new mushroom', !r.lit0 && r.litAt > 2 && r.litAt < 15 && r.loss.length && r.loss.every(d => Math.abs(d - r.dps / 2) < 0.01) && r.dead > r.litAt + 5 && r.dead < 45 && r.fungi === 0 && r.how.every(h => h === 'burnt') && !r.hive && !r.hub, r);
+  // the owner, 2026-12-21: a hot Cheeto on a fungus put up another mushroom right after (a small one burnt down while its fire still crept on, and what it hadn't got to yet counted as cut off)
+  const y = await E(t.page, () => {
+    const H = LF.H, out = [];
+    for (const grow of [1, 2, 3, 4, 6, 10, 16, 21]) for (const aim of ['m', 'mid', 'edge']) {
+      const G = again(); TP.free(); LF.fungus('b', 200, H * 0.3); LF.step(grow); const m = G.fungi[0], g = LF.myc; let x = m.x, y = m.y, far = 0;
+      for (let i = 0; i < LFMyc.N; i++) if (g.own[i]) { const cx = LFMyc.X(g, i), cy = LFMyc.Y(g, i), d = Math.hypot(cx - m.x, cy - m.y); if (d > far && cy > H * 0.12) { far = d; if (aim === 'edge') { x = cx; y = cy; } } }
+      if (aim === 'mid') y = m.y + far * 0.5;
+      // (counted from the moment it lands: one that got big while the puff was in the air put up its two more then, as any does)
+      shot(x, y, 'p', 0.8); TP.land(); const L0 = G.log.length, ids = G.fungi.map(q => q.id); let fresh = 0; for (let i = 0; i < 300; i++) { LF.step(0.1); fresh = Math.max(fresh, G.fungi.filter(q => !ids.includes(q.id)).length); }
+      out.push({ grow, aim, fresh, hive: TP.logs('hive', L0).length, hub: TP.logs('hub', L0).length, left: G.fungi.length, cells: cells(2) });
+    }
+    return out.filter(o => o.fresh || o.hive || o.hub || o.left || o.cells);
+  });
+  check('a Hazard Puff on a fungus, young or grown, on its mushroom, halfway out or at its edge: no new mushroom ever comes up, and it all burns', y.length === 0, y);
   const w = await E(t.page, () => {
     const H = LF.H, run = (gap, race = true) => { const G = again(); LF.CARDS.fungus.lifeOn = false; LF.CARDS.fungus.race = race; TP.free(); LF.fungus('b', 200, H * 0.25); LF.step(40); const y = H * 0.4;
       // a line of water right across the arena, or with a way round it at one side
       for (let x = gap ? 70 : 0; x <= 400; x += 8) pud(x, y, 11); const a0 = cells(2, 0, 0.38), b0 = cells(2, 0.42, 1), m = G.fungi[0], big = G.fungi.length;
-      shot(250, H * 0.5); TP.land(); LF.step(3); const a1 = cells(2, 0, 0.38), b1 = cells(2, 0.42, 1), wet = cells(2, 0.395, 0.405), lit = G.fungi.filter(q => q.y < y && q.flame).length; LF.step(12); const o = { a0, b0, a1, b1, wet, lit, big, top: G.fungi.filter(q => q.y < y - 12).length, low: G.fungi.filter(q => q.y > y + 12).length, end: cells(2, 0, 0.38) }; LF.CARDS.fungus.race = true; LF.CARDS.fungus.lifeOn = true; return o; };
+      shot(250, H * 0.5); TP.land(); let lit = 0, s = 0; for (; s < 40 && G.mfires.length; s += 0.1) { LF.step(0.1); lit = Math.max(lit, G.fungi.filter(q => q.y < y && q.flame).length); } const a1 = cells(2, 0, 0.38), b1 = cells(2, 0.42, 1), wet = cells(2, 0.395, 0.405); LF.step(30); const o = { a0, b0, a1, b1, wet, lit, big, top: G.fungi.filter(q => q.y < y - 12).length, low: G.fungi.filter(q => q.y > y + 12).length, end: cells(2, 0, 0.38) }; LF.CARDS.fungus.race = true; LF.CARDS.fungus.lifeOn = true; return o; };
     return { line: run(false), round: run(true), off: run(false, false) };
   });
   check('water across it stops the fire: the side it landed on burns off, the other side lives on with its mushroom', w.line.b0 > 150 && w.line.b1 < w.line.b0 * 0.05 && w.line.a1 >= w.line.a0 * 0.95 && w.line.lit === 0 && w.line.top >= 1 && w.line.end > 100, w.line);
@@ -155,10 +170,10 @@ if (want(2)) {
   check('racing can be switched off: then it only burns a hole', w.off.b1 > w.off.b0 * 0.7 && w.off.low >= 1 && w.off.top >= 1, w.off);
   const c = await E(t.page, () => {   // the mushroom's own side burns, the rest of its ground is over the water
     const H = LF.H, G = again(); LF.CARDS.fungus.lifeOn = false; TP.free(); LF.fungus('b', 200, H * 0.25); LF.CARDS.fungus.hubsOn = false; LF.step(40); const y = H * 0.4; for (let x = 0; x <= 400; x += 8) pud(x, y, 11); const low0 = cells(2, 0.42, 1), m = G.fungi[0];
-    shot(120, H * 0.2); TP.land(); LF.step(1.5); const lit = !!m.flame; LF.step(10); const o = { lit, low0, low1: cells(2, 0.42, 1), dead: !G.fungi.includes(m), hive: TP.logs('hive').length, fungi: G.fungi.map(q => +(q.y / H).toFixed(2)) }; LF.CARDS.fungus.hubsOn = LF.CARDS.fungus.lifeOn = true; return o; });
+    shot(120, H * 0.2); TP.land(); LF.step(1.5); const lit = !!m.flame; burnOut(); LF.step(20); const o = { lit, low0, low1: cells(2, 0.42, 1), dead: !G.fungi.includes(m), hive: TP.logs('hive').length, fungi: G.fungi.map(q => +(q.y / H).toFixed(2)) }; LF.CARDS.fungus.hubsOn = LF.CARDS.fungus.lifeOn = true; return o; });
   check('its mushroom burnt on this side of the water, what is over there grows one of its own and lives', c.lit && c.dead && c.low0 > 150 && c.low1 > c.low0 * 0.9 && c.hive >= 1 && c.fungi.length >= 1 && c.fungi.every(y => y > 0.38), c);
   const s = await E(t.page, () => {   // what stands in it
-    const H = LF.H, run = on => { const G = again(); LF.CARDS.fungus.raceOn = on; for (const k of ['fungus', 'hand', 'wall']) LF.CARDS[k].lifeOn = false; TP.free(); LF.fungus('b', 200, H * 0.3); LF.step(22); TP.put('b', 'hand', 120, H * 0.34); TP.put('b', 'wall', 290, H * 0.34); LF.step(1.5); const h = G.hands[0], w = G.b.walls[0], under = LFMyc.at(LF.myc, h.x, h.y); shot(200, H * 0.42); TP.land(); LF.step(1.2); const o = { under, hand: !!h.flame, wall: !!w.flame, m: !!G.fungi[0].flame }; LF.CARDS.fungus.raceOn = true; for (const k of ['fungus', 'hand', 'wall']) LF.CARDS[k].lifeOn = true; return o; };
+    const H = LF.H, run = on => { const G = again(); LF.CARDS.fungus.raceOn = on; for (const k of ['fungus', 'hand', 'wall']) LF.CARDS[k].lifeOn = false; TP.free(); LF.fungus('b', 200, H * 0.3); LF.step(22); TP.put('b', 'hand', 120, H * 0.34); TP.put('b', 'wall', 290, H * 0.34); LF.step(1.5); const h = G.hands[0], w = G.b.walls[0], under = LFMyc.at(LF.myc, h.x, h.y); shot(200, H * 0.42); TP.land(); LF.step(5); const o = { under, hand: !!h.flame, wall: !!w.flame, m: !!G.fungi[0].flame }; LF.CARDS.fungus.raceOn = true; for (const k of ['fungus', 'hand', 'wall']) LF.CARDS[k].lifeOn = true; return o; };
     return { on: run(true), off: run(false) }; });
   check('it lights what would burn that stands in it, not stone; and that can be switched off', s.on.under === 2 && s.on.hand && !s.on.wall && s.on.m && !s.off.hand && s.off.m, s);
   check('no page errors (fungus)', t.errors.length === 0, t.errors.join(' | ')); await t.context.close();
@@ -273,15 +288,15 @@ if (want(6)) {
     await E(guest.page, () => { window.__f = 0; const f = () => { window.__f = Math.max(window.__f, LF.G.flares.length); window.__raf = requestAnimationFrame(f); }; f(); });
     const mine = await E(guest.page, () => cells(1)), h0 = await E(host.page, () => cells(2));
     await E(host.page, () => { const m = LF.G.fungi[0]; TP.free(); LF.ball('p', m.x, m.y + 60, 0, -1); window.__t = LF.G.t; });
-    await sleep(2200); const seen = await E(guest.page, () => { cancelAnimationFrame(window.__raf); return window.__f; });
+    await sleep(1500); await host.page.waitForFunction(() => !LF.G.mfires.length, null, { timeout: 30000, polling: 100 }).catch(() => {}); await sleep(600); const seen = await E(guest.page, () => { cancelAnimationFrame(window.__raf); return window.__f; });
     const g1 = await E(guest.page, () => ({ n: cells(1), lit: LF.G.fungi.some(m => m.flame) })), h1 = await E(host.page, () => ({ n: cells(2), lit: LF.G.fungi.some(m => m.flame), log: LF.G.log.filter(e => /mycfire|mycburnt/.test(e.type)).length, boom: LF.G.log.filter(e => e.type === 'boom').map(e => e.on) }));
-    check('a bomb going off on the guest\'s mushroom sends fire racing through its mycelium on both phones', h1.boom.join() === 'fungus' && h0 > 150 && mine > h0 * 0.8 && seen > 5 && h1.n < h0 * 0.1 && g1.n < h0 * 0.12 && h1.lit && g1.lit, { h0, mine, seen, h1, g1 });
-    await sleep(7000); const e1 = await Promise.all([host, guest].map(p => E(p.page, () => LF.G.fungi.length))); check('...and the mushroom burns down on both', e1.join() === '0,0', e1);
+    check('a bomb going off on the guest\'s mushroom sends fire creeping through its mycelium on both phones', h1.boom.join() === 'fungus' && h0 > 150 && mine > h0 * 0.8 && seen > 5 && h1.n < h0 * 0.1 && g1.n < h0 * 0.12 && h1.lit && g1.lit, { h0, mine, seen, h1, g1 });
+    await host.page.waitForFunction(() => !LF.G.fungi.length, null, { timeout: 30000, polling: 100 }).catch(() => {}); await sleep(1500); const e1 = await Promise.all([host, guest].map(p => E(p.page, () => LF.G.fungi.length))); check('...and the mushroom burns down on both', e1.join() === '0,0', e1);
     // a slow connection: all of it has burnt before the guest's phone hears of it. It goes up in flames there all the same
     await E(guest.page, () => { TP.free(); LF.fungus('p', 200, LF.H * 0.72); }); await sleep(900);
     await E(host.page, () => { LF.manual(true); for (let i = 0; i < 12; i++) LF.step(1); LF.G.p.hp = LF.G.b.hp = 250; LF.G.clock = 100; LF.manual(false); LF.net.dirty = true; }); await sleep(3500);
     await E(guest.page, () => { window.__f = 0; const f = () => { window.__f = Math.max(window.__f, LF.G.flares.length); window.__raf = requestAnimationFrame(f); }; f(); });
-    await E(host.page, () => { const m = LF.G.fungi[0]; LF.manual(true); LF.mycFire([[m.x + 20, m.y + 20]], 30, { id: 902, own: 'p', lv: 1, dps: 0.5 }); LF.step(0.9); LF.manual(false); LF.net.dirty = true; }); await sleep(1500);
+    await E(host.page, () => { const m = LF.G.fungi[0]; LF.manual(true); const v = LF.CARDS.fungus.raceV; LF.CARDS.fungus.raceV = 3000; LF.mycFire([[m.x + 20, m.y + 20]], 30, { id: 902, own: 'p', lv: 1, dps: 0.5 }); LF.step(0.9); LF.CARDS.fungus.raceV = v; LF.manual(false); LF.net.dirty = true; }); await sleep(1500);
     const slow = await E(guest.page, () => { cancelAnimationFrame(window.__raf); return { most: window.__f, left: cells(1) }; }); check('...and on a slow connection, with all of it burnt before the guest hears of it, the guest still sees the flames', slow.most > 15 && slow.left < 60, slow);
     await sleep(5000);
     // a battery explodes on both
@@ -304,6 +319,13 @@ if (want(7)) {
   await E(t.page, () => { shot(120, LF.H * 0.42); TP.land(); LF.step(0.3); }); await frames(3); const q1 = await fx(), n = await E(t.page, () => LF.G.flares.length); await shotP(t, 'fungus-race');
   await E(t.page, () => LF.step(0.35)); await frames(3); await shotP(t, 'fungus-race-2'); await E(t.page, () => LF.step(1)); await frames(3); await shotP(t, 'fungus-burns');
   check('the fire racing through the mycelium is flames and light', n > 10 && q1.quads > q0.quads + 15, { q0, q1, n });
+  // what is left behind the front: it glows, then chars (the mycelium's own burn layer); what burns goes black, and what burns away crumbles to ash where it stood
+  const ch = await E(t.page, () => { again(); LF.CARDS.puffs.charge = 0; TP.free(); LF.fungus('b', 200, LF.H * 0.3); LF.CARDS.fungus.hubsOn = false; LF.step(22); TP.put('b', 'hand', 300, LF.H * 0.36); LF.step(1.5); shot(110, LF.H * 0.44); TP.land(); LF.step(3); return 0; });
+  await frames(3); const c1 = await E(t.page, () => ({ myc: LF.arena3d().info.myc, m: LF.G.fungi[0] && { char: +(LF.G.fungi[0].char || 0).toFixed(2), flame: !!LF.G.fungi[0].flame } })); await shotP(t, 'fungus-chars');
+  await E(t.page, () => { let s = 0; while (LF.G.fungi.length && s < 30) { LF.step(0.1); s += 0.1; } LF.step(0.4); }); await frames(3); const c2 = await E(t.page, () => ({ ashes: LF.G.ashes.map(a => a.k), things: LF.arena3d().info.things.filter(k => k === 'fungus').length, gone: LF.G.log.filter(e => e.type === 'fungusgone').map(e => e.how) })); await shotP(t, 'fungus-ash');
+  await E(t.page, () => LF.step(LF.CARDS.puffs.ash + 0.2)); await frames(3); const c3 = await E(t.page, () => ({ ashes: LF.G.ashes.length, burning: LF.arena3d().info.myc && LF.arena3d().info.myc.burning }));
+  check('behind the front the mycelium glows and chars, and a burning mushroom goes black', c1.myc && c1.myc.burning > 100 && c1.myc.dying < 60 && c1.m && c1.m.flame && c1.m.char > 0.1, c1);
+  check('...burnt down, it falls to ash where it stood: no pink burst', c2.ashes.join() === 'fungus' && c2.things === 1 && c2.gone.join() === 'burnt' && c3.ashes === 0, { c2, c3 });
   await E(t.page, () => { again(); TP.put('b', 'battery', 200, LF.H * 0.34); LF.step(0.8); LF.ignite(LF.targets()[0], { id: 900, own: 'p', lv: 1, dps: 6 }); LF.step(2.6); }); await frames(3); await shotP(t, 'battery-hot');
   await E(t.page, () => LF.step(0.5)); await frames(3); await shotP(t, 'battery-blows');
   await E(t.page, () => { again(); TP.put('b', 'hand', 200, LF.H * 0.34); LF.step(1.6); shot(200, LF.H * 0.34); let s = 0; while (!TP.logs('grab').length && s < 3) { LF.step(1 / 60, 60); s += 1 / 60; } LF.step(0.22); }); await frames(3); await shotP(t, 'hand-swings-puff');
@@ -342,7 +364,7 @@ if (want(8)) {
     const from = (w, last) => bomb('p', (w.x1 + w.x2) / 2, w.y + 70, -1, last);
     { const G = grown(), w = G.b.walls[0], n0 = cells(2), d = from(w); let s = 0; while (d.sqT == null && s < 5) { LF.step(1 / 60, 60); s += 1 / 60; } LF.step(0.2); out.off = { off: TP.logs('rebound').length, booms: TP.logs('boom').length, fires: TP.logs('mycfire').length + TP.logs('mycburn').length, lit: !!G.fungi[0].flame, kept: cells(2) / n0 }; }
     const blast = (o = {}) => { const G = grown(), w = G.b.walls[0], n0 = cells(2), m = G.fungi[0]; F.bombLit = o.set !== false; LF.CARDS.puffs.both = o.both !== false; if (o.wet) for (let x = -16; x <= 16; x += 8) for (let y = -8; y <= 16; y += 8) pud((w.x1 + w.x2) / 2 + x, w.y + y, 10);
-      const d = from(w, true); d.own = o.own || d.own; till(d); LF.step(1.5); const q = { booms: TP.logs('boom').map(e => e.on), fires: TP.logs('mycfire').length, holes: TP.logs('mycburn').length, n0, left: cells(2) / n0, lit: !!m.flame, wall: !!w.flame }; if (o.on) { LF.step(14); q.how = TP.logs('fungusgone').map(e => e.how); q.fungi = G.fungi.length; q.end = cells(2); } F.bombLit = LF.CARDS.puffs.both = true; return q; };
+      const d = from(w, true); d.own = o.own || d.own; till(d); LF.step(1.5); burnOut(); const q = { booms: TP.logs('boom').map(e => e.on), fires: TP.logs('mycfire').length, holes: TP.logs('mycburn').length, n0, left: cells(2) / n0, lit: !!m.flame || TP.logs('fungusgone').some(e => e.id === m.id && e.how === 'burnt'), wall: !!w.flame }; if (o.on) { LF.step(14); q.how = TP.logs('fungusgone').map(e => e.how); q.fungi = G.fungi.length; q.end = cells(2); } F.bombLit = LF.CARDS.puffs.both = true; return q; };
     out.blast = blast({ on: true }); out.wet = blast({ wet: true }); out.off2 = blast({ set: false });
     { const G = again(); TP.free(); LF.fungus('b', 200, H * 0.3); LF.step(12); const m = G.fungi[0]; m.hp = m.max = 5000; const d = bomb('p', m.x, m.y + 60, -1); till(d); LF.step(0.1); out.hit = { on: TP.logs('boom').map(e => e.on), took: Math.round(5000 - m.hp) > 0, lit: !!m.flame }; LF.step(3); out.hit.on3 = !!m.flame; }
     { const G = again(); TP.free(); LF.fungus('b', 200, H * 0.3); LF.step(1); const m = G.fungi[0]; m.hp = m.max = 5000; if (LF.myc) LF.mycBurn(m.x, m.y, 60); const d = bomb('p', m.x, m.y + 60, -1); LF.CARDS.puffs.both = false; till(d); out.bare = !!m.flame; LF.CARDS.puffs.both = true; }
