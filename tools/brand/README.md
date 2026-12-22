@@ -8,8 +8,9 @@ lookalikes. Finished pictures go in `brand/` at the top of the repo: that folder
   cyan: what every phone shows).
 - `banner.py`: the layout. Kept clean on purpose (the owner, 2026-12-21: the first, busy version was "too cluttery", "fuzzy",
   the logo hard to see): the logo between two big robots, colour from neon light and two paint splashes, no soft halos or grain,
-  the logo on a dark patch.
-- `robots.mjs`: any robot, in any move and suit, drawn by the game's own painter, transparent (`banner-robots.json` for the banner).
+  the logo on a dark patch. The floor is glossy tile in the robots' own perspective, and they stand on it (shadows at the soles).
+- `robots.mjs`: any robot, in any move and suit, drawn by the game's own painter, transparent, and its true mirror image in a
+  glossy floor (`banner-robots.json` for the banner; `drop` lowers a move that leaves it off the floor, and banner.py warns if one floats).
 - `logo.py`: the whole logo as one transparent picture.
 - `glbs.mjs` + `constructs_render.py`: any construct from its game model, in Blender, transparent (for other pictures).
 

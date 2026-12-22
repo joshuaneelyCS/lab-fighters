@@ -4,14 +4,21 @@
 # Everything that matters sits in YouTube's strip (y 508-931; a computer shows all 2560 wide, a phone the middle 1546);
 # the rest is seen only on a TV. Run by tools/brand/make-banner.sh, which renders the robots and the logo into <work dir>:
 #   python tools/brand/banner.py <work dir> <out.png> [opponent's skin, default toxic] [--guides]   (numpy, pillow, scipy)
-import sys, os, math, numpy as np
+import sys, os, math, json, numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage
 
 W, H = 2560, 1440
 CX = 1280
 STRIP = (508, 931)
-FLOOR = 1088                # the robots' feet: below the strip, so a computer shows them from the knees up
+# One camera for the whole picture, the one the robots are drawn with (banner-robots.json): level, at a robot's knee height
+CAM = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'banner-robots.json')))[0]
+PPU = 11.0                  # pixels per model unit where the robots stand (a robot is 50 tall)
+GROUND = 1100               # the floor under the robots' middles: below the strip, so a computer shows them from the knees up
+WALLB = 40                  # the wall stands this far behind them (model units)
+FOC = PPU * CAM['far']      # the camera's focal length in pixels
+HZ = GROUND - CAM['high'] * PPU                                          # the horizon, at the camera's height
+FLOOR = round(HZ + CAM['high'] * FOC / (CAM['far'] + WALLB))             # where the wall meets the floor, behind both robots
 WORK, out_p = sys.argv[1], sys.argv[2]
 opp = sys.argv[3] if len(sys.argv) > 3 and not sys.argv[3].startswith('--') else 'toxic'
 GUIDES = '--guides' in sys.argv
@@ -117,25 +124,66 @@ def place(im, cx, y, height, anchor='b'):
     return A[..., :3], A[..., 3], (x0, y0, x0 + im.width, y0 + im.height)
 def unpremul(rgb, a): return np.where(a[..., None] > 0, rgb, 0)
 
-# ---------------------------------------------------------------- 3. the floor: glossy, dark, mirroring the wall
-refl = img[FLOOR - 1::-1][:H - FLOOR]
-dep = (np.arange(H - FLOOR, dtype=np.float32) / (H - FLOOR))[:, None, None]
-img[FLOOR:] = hexc('0a0420') + refl * 0.30 * (1 - dep) ** 2
-img[FLOOR - 1:FLOOR + 1] += hexc('ff9ae8') * 0.25
+# ---------------------------------------------------------------- 3. the floor: polished dark tiles that mirror the wall
+# (the owner, 2026-12-21: from far away it "looks like a black line"; it should read as the glossy floor it is)
+n = H - FLOOR
+refl = img[FLOOR - 1::-1][:n].copy()                                  # a level camera: the wall's mirror image is the wall turned over
+dep = (np.arange(n, dtype=np.float32) / n)[:, None, None]
+mix = np.clip(dep * 1.6, 0, 1)
+mirror = blur(refl, 1.0) * (1 - mix) + blur(refl, 10) * mix          # sharp by the wall, softer nearer us
+fres = 0.66 - 0.40 * dep ** 0.8                                       # it mirrors most where you look along it
+fy, fx = yy[FLOOR:], xx[FLOOR:]
+def streak(x, col, k):                                                # a light's reflection, stretched down the floor
+    return np.exp(-((fx - x) / 240) ** 2 - ((fy - FLOOR) / 560) ** 2)[..., None] * col * k
+floor = hexc('0b0424') * (1 - dep * 0.3) + streak(560, MAG, 0.30) + streak(2000, CYAN, 0.24) + streak(CX, PURP, 0.14)
+# tile seams in the same perspective as the robots: 16-unit tiles, seen from the camera's height
+Z = CAM['high'] * FOC / (fy - HZ); X = (fx - CX) * Z / FOC; T = 16.0
+du = np.abs(X - np.round(X / T) * T) * FOC / Z
+dv = np.abs(Z - np.round(Z / T) * T) * CAM['high'] * FOC / Z ** 2
+seam = np.clip(1.3 - np.minimum(du, dv) / 1.1, 0, 1) * np.clip(0.45 + (fy - FLOOR) / 160, 0, 1)
+lip = np.clip(1.3 - np.abs(dv - 2.2) / 1.0, 0, 1) * (1 - seam) * (np.round(Z / T) * T > Z)   # each tile's far edge catches light
+img[FLOOR:] = (floor + mirror * fres) * (1 - seam[..., None] * 0.5) + lip[..., None] * (floor + hexc('3a1a70')) * 0.5
+img[FLOOR - 1:FLOOR + 2] += hexc('ff9ae8') * 0.35
+img[FLOOR:] += np.exp(-((fy - FLOOR) / 10))[..., None] * hexc('ff7ae0') * 0.18 * np.exp(-((fx - CX) / 1500) ** 2)[..., None]
 
-# ---------------------------------------------------------------- 4. the robots, squaring up, with their reflections
-BH = 566
-robots = [('L-classic.png', 690, BH), (f'R-{opp}.png', 1862, BH * 0.99)]
+# ---------------------------------------------------------------- 4. the robots, standing on it: contact shadows, then their reflections
+# Each robot comes with its own mirror image in the floor (robots.mjs, up -1), drawn in the same frame, so every sole meets its
+# reflection exactly; both are drawn to one scale, the floor under the robot's middle at GROUND.
+K = PPU * (CAM['z1'] - CAM['z0']) / CAM['h']                         # source pixels to banner pixels
+COL0 = -CAM['x0'] / (CAM['x1'] - CAM['x0']) * CAM['w']; ROW0 = CAM['z1'] / (CAM['z1'] - CAM['z0']) * CAM['h']
+def lay(arr, x):                                                      # a picture in the robots' frame, put in the banner
+    im = Image.fromarray(arr) if isinstance(arr, np.ndarray) else arr
+    im = im.resize((round(im.width * K), round(im.height * K)), Image.LANCZOS)
+    x0, y0 = round(x - COL0 * K), round(GROUND - ROW0 * K)
+    big = Image.new(im.mode, (W, H), 0); big.paste(im, (x0, y0)); return np.asarray(big).astype(np.float32) / 255
+def shadows(a, r):                                                    # where the soles touch, in the robots' frame
+    hgt = r.shape[0]; foot = np.zeros(r.shape, np.float32); lift = []
+    for c in range(a.shape[1]):
+        if not (a[:, c] > 0.5).any() or not (r[:, c] > 0.5).any(): continue
+        b = a.shape[0] - 1 - np.argmax(a[::-1, c] > 0.5); t = np.argmax(r[:, c] > 0.5); lift.append(t - b)
+        if t - b <= 6: foot[min(t, b) - 2:b + 3, c] = 1               # this column stands on the floor
+    tight = ndimage.gaussian_filter(foot, (3, 6))                     # right at the sole
+    soft = ndimage.gaussian_filter(foot, (12, 46)); soft /= max(soft.max(), 1e-6)   # the light the foot keeps off around it
+    body = np.exp(-(((np.arange(a.shape[1]) - COL0) / 170) ** 2)[None, :] - (((np.arange(hgt) - ROW0) / 22) ** 2)[:, None])
+    return np.clip(tight * 2.2, 0, 1), np.clip(soft * 1.3, 0, 1), body.astype(np.float32), min(lift) if lift else 0
+BOTS = [('L-classic', 690), (f'R-{opp}', 1862)]
 boxes = []
-for f, x, hgt in robots:
-    rgb, a, box = place(load('robots/' + f), x, FLOOR + 8, hgt); boxes.append(box)
-    cxs = (box[0] + box[2]) / 2
-    sh = np.exp(-(((xx - cxs) / ((box[2] - box[0]) * 0.5)) ** 2 + ((yy - FLOOR - 2) / 9) ** 2)); img *= (1 - sh[..., None] * 0.75)
-    fl = rgb[::-1]; fa = a[::-1]; shift = 2 * (FLOOR + 8) - H                 # mirrored about the feet
-    rr_, ra = np.roll(fl, shift, 0), np.roll(fa, shift, 0)
-    k = np.clip(1 - (yy - FLOOR) / 260, 0, 1) ** 1.6 * 0.28 * (yy >= FLOOR)
-    over(img, unpremul(rr_, ra), ra * k)
-    over(img, unpremul(rgb, a), a)
+for f, x in BOTS:
+    src = Image.open(os.path.join(WORK, 'robots', f + '.png')).convert('RGBA')
+    rsrc = Image.open(os.path.join(WORK, 'robots', f + '-refl.png')).convert('RGBA')
+    tight, soft, body, lift = shadows(np.asarray(src)[..., 3] / 255, np.asarray(rsrc)[..., 3] / 255)
+    if lift > 6: print(f'WARNING: {f} stands {lift} px off the floor: give it a drop in banner-robots.json')
+    T_, S_, B_ = (lay((m * 255).astype(np.uint8), x) for m in (tight, soft, body))
+    img *= (1 - (T_ * 0.9 + S_ * 0.62 + B_ * 0.4).clip(0, 0.94))[..., None]
+    R4 = lay(rsrc, x); ra = R4[..., 3]; rp = R4[..., :3] * ra[..., None]  # premultiplied, so blurring keeps its edges clean
+    far_ = np.clip((yy - GROUND) / 260, 0, 1)[..., None]
+    rp = rp * (1 - far_) + blur(rp, 4) * far_; ra = ra * (1 - far_[..., 0]) + blur(ra, 4) * far_[..., 0]
+    k = 0.55 * np.clip(1 - (yy - GROUND + 20) / 470, 0, 1) ** 1.3 * (yy >= FLOOR)
+    rp *= (1 - np.maximum(T_ * 0.75, S_ * 0.35))[..., None]                                   # the soles' edges, where they meet the floor, are in shade
+    img = img * (1 - (ra * k)[..., None]) + rp * k[..., None]
+    A4 = lay(src, x); a = A4[..., 3]; rgb = A4[..., :3] * (1 - T_ * 0.55)[..., None]
+    over(img, rgb, a)
+    ys, xs = np.where(a > 0.5); boxes.append((xs.min(), ys.min(), xs.max(), ys.max()))
 
 # ---------------------------------------------------------------- 5. the logo, big, on a dark patch so every letter reads
 logo = load('logo.png')
