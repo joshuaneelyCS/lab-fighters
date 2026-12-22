@@ -49,11 +49,13 @@ LFUI.add('guide', (() => {
   // {id, say, pose: her line (said once) | none: straight to the hand; at: what to press then (a selector) | none: just talk; lit: what is lit
   //  while she says it; wait: ms before it comes; bare: the hand alone, nothing dark (there is just the one button); go: what her button says; act: done
   //  as you tap it; form: your name, asked for; fig: the picture over her}
-  const STEPS = ['spear', 'curve', 'wall', 'hand', 'match', 'chest', 'upgrade', 'create', 'crawl', 'ball', 'match2', 'laser', 'bear', 'match3', 'bye'];
+  const STEPS = ['spear', 'curve', 'wall', 'hand', 'match', 'chest', 'upgrade', 'create', 'crawl', 'ball', 'match2', 'create2', 'laser', 'bear', 'match3', 'bye'];
   const says = (id, say, pose, o) => said.has(id) ? null : Object.assign({id, say, pose}, o);
   const recipe = k => { const n = U.H.CARDS[k].need, l = Object.keys(n).map(m => `${n[m]} ${U.H.mats[m]}`); return l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0]; };
-  const MADE = {crawler: ['It’s alive! The Acid Crawler eats walls for lunch. Don’t name it. You’ll get attached.', 'cheer'], ball: ['Two new constructs in one day! My first one took me a month.', 'cheer']};
-  const BUILD = {crawler: 'Now the fun part. A blueprint is the design for a new construct, and atoms are what you build it from.', ball: 'One blueprint to go: the Bouncy Bomb. And yes, it’s exactly what it sounds like.'};
+  const MADE = {crawler: ['It’s alive! The Acid Crawler eats walls for lunch. Don’t name it. You’ll get attached.', 'cheer'], ball: ['Two new constructs in one day! My first one took me a month.', 'cheer'],
+    battery: ['Charged and ready. Please don’t lick it.', 'cheer'], laser: ['A real Laser Cannon! Don’t look into the shiny end.', 'shock'], mirror: ['Ooh, shiny. And yes, you look great.', 'cheer'], bear: ['Look at that little face! Four new constructs, and you built every one of them.', 'cheer']};
+  const BUILD = {crawler: 'Now the fun part. A blueprint is the design for a new construct, and atoms are what you build it from.', ball: 'One blueprint to go: the Bouncy Bomb. And yes, it’s exactly what it sounds like.',
+    battery: 'Four blueprints to go! First the Lithium Battery: a little lithium, tucked into carbon.', laser: 'Next, the Laser Cannon. It runs on that battery you just made.', mirror: 'Now the Mirror. It’s pure silver.', bear: 'Last one: the Water Bear. I bet you can guess what it’s made of.'};
   const formula = k => `<div class="gd-rec">${Object.entries(U.H.CARDS[k].need).map(([m, n]) => `<span>${U.H.atile(m)}<b>×${n}</b></span>`).join('<i>+</i>')}<i>=</i>${U.H.cardIcon(k)}</div>`;   // what one of it takes, as a picture
   function rarities() {               // the four of them, a construct of each, and how many levels an upgrade gives it (js/balance.js: RARITIES)
     const EG = {Standard: 'spear', Variant: 'hand', Prime: 'laser', Hyper: 'well'}, R = U.H.rarities;
@@ -76,8 +78,9 @@ LFUI.add('guide', (() => {
       if (s === 'upgrade') return {id: 'lab', say: 'Nice haul! Atoms, credits, and two blueprints. Come on, I’ll show you the Laboratory.', pose: 'cheer', at: LAB, wait: 300};
       if (s === 'create') return {id: 'lab2', say: 'You’ve still got something to build. Back to the Laboratory!', pose: 'arms', at: LAB, wait: 300};
       if (s === 'crawl') return {id: 'fight2', say: 'Time to see what your new constructs can do.', pose: 'arms', at: FIGHT, wait: 300};
-      if (s === 'laser') return says('new4', 'A Laser Cannon, a Mirror, a Lithium Battery and a Water Bear? That’s my whole wish list.', 'shock', {wait: 300})
-        || {id: 'fight3', say: 'One battle to go. But first, let me show you how these four work. This is where it gets good.', pose: 'cheer', at: FIGHT};
+      if (s === 'create2') return says('new4', 'Blueprints for a Laser Cannon, a Mirror, a Lithium Battery and a Water Bear? That’s my whole wish list.', 'shock', {wait: 300})
+        || {id: 'lab3', say: 'And the atoms to build all four! To the Laboratory.', pose: 'cheer', at: LAB};
+      if (s === 'laser') return {wait: 300, id: 'fight3', say: 'One battle to go. But first, let me show you how these four work. This is where it gets good.', pose: 'cheer', at: FIGHT};
       if (s === 'match3') return {id: 'fight4', say: 'One rival to go!', pose: 'arms', at: FIGHT, wait: 300};
       if (s === 'bye') return bye();
       return null;
@@ -90,11 +93,12 @@ LFUI.add('guide', (() => {
         || says('up2', `You’ll want atoms, too: they fill in for the ones you’re missing. And that recipe never changes. For this one it’s always ${recipe(p)}.`, 'cheer', {fig: () => formula(p)})
         || {id: 'up', at: '#dpUp', wait: 250};
       if (c && p === c.k) return {id: 'make-' + p, at: '#dpMake', wait: 250};
-      if (c) return H.ob.lvl[p] > 1 && p !== 'crawler' && p !== 'ball' ? {id: 'x-' + p, say: `Level ${H.ob.lvl[p]}! See? Stronger already.`, pose: 'cheer', at: '#dpX', wait: 1500} : {id: 'x-' + p, say: (MADE[p] || ['Good as new!'])[0], pose: 'cheer', at: '#dpX', wait: 800};
+      if (c) return H.ob.lvl[p] > 1 && !MADE[p] ? {id: 'x-' + p, say: `Level ${H.ob.lvl[p]}! See? Stronger already.`, pose: 'cheer', at: '#dpX', wait: 1500} : {id: 'x-' + p, say: (MADE[p] || ['Good as new!'])[0], pose: 'cheer', at: '#dpX', wait: 800};
       if (s === 'crawl') return says('made', (MADE[p] || MADE.ball)[0], 'cheer', {wait: 800})
         || says('rar1', 'One more thing before we go. Constructs come in four rarities, and each one is harder to come by than the last.', 'cheer', {fig: rarities})
         || says('rar2', `The rarer it is, the more levels every upgrade gives it: ${['Standard', 'Variant', 'Prime'].map(r => H.rarities[r].step).join(', ')}, or a whopping ${H.rarities.Hyper.step}.`, 'cheer', {fig: rarities, figs: 'steps'})
         || {id: 'tab', say: 'Okay, class dismissed. Let’s go break something.', pose: 'arms', at: FIGHTTAB};
+      if (s === 'laser' && p) return says('made2', (MADE[p] || MADE.bear)[0], 'cheer', {wait: 800}) || {id: 'tab2', at: FIGHTTAB};
       if (s !== 'upgrade') return {id: 'tab2', at: FIGHTTAB};
     }
     return null;                      // (nothing to point at: never a screen you can't get out of)

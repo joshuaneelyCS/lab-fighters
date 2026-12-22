@@ -313,6 +313,7 @@ if (want(3)) {
 
   await fresh(t);
   const e4 = await E(t.page, () => {
+    LF.CARDS.crawler.meltAll = false;   // (what it leaves would melt the hand too, since 2026-12-22: tests/crawler-acid)
     const G = LF.G, H = LF.H; LF.hand('b', 200, H * 0.3); LF.crawl('p', 195, H * 0.8); const c = G.crawlers[0], h = G.hands[0], hp1 = h.hp; h.hp = 0.005;
     let t = 0; while (c.st === 'crawl' && t < 10) { LF.step(1 / 30); t += 1 / 30; }
     LF.step(0.3); LF.shoot('b', 200, H * 0.15, 0, 1);   // their own star down onto the crawler on their hand
@@ -320,6 +321,7 @@ if (want(3)) {
     const saved = { hands: G.hands.length, eat: G.hands[0] ? LF.handEat(G.hands[0]) : null, killed: G.log.some(e => e.type === 'pop') };
     h.hp = hp1; G.p.slots = G.p.slots.map(() => null); LF.step(0.5); LF.shoot('p', 200, H * 0.86, 0, -1);   // free to catch again
     let j = 0; while (!G.log.some(e => e.type === 'grab') && j < 300) { LF.step(1 / 60); j++; }
+    LF.CARDS.crawler.meltAll = true;
     return { saved, caught: G.log.some(e => e.type === 'grab') };
   });
   check('their star through their own hand (being eaten, it catches nothing) kills the crawler on it', e4.saved.killed && e4.saved.hands === 1, e4.saved);

@@ -19,6 +19,7 @@
 //                                       blast: [x, y, z up, how bright, how far it reaches, [r, g, b]] or null: a bomb going off or an egg hatching, its light on
 //                                       the models round it (rgb: its colour, linear; a bomb's fire when left out),
 //                                       myc: the mycelium over the floor (mycelium.mjs) or null,
+//                                       show: the song that is on, in light (show.mjs) or null,
 //                                       still: true when the camera stands still (a battle): a modular room's still parts are drawn once (SNAP)}
 //   LFArena3D.lightMask(img)          the map of the sunny patches on the board's floor (white in full sun), once for each room
 //   LFArena3D.lab                     the lab's customizing screen: the room seen through a camera the player moves (showroom.mjs)
@@ -59,6 +60,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { makeFx } from './fx.mjs';
+import { makeShow } from './show.mjs';
 import { makeMycelium } from './mycelium.mjs';
 import { makeCrawler, aboutM } from './crawler.mjs';
 import { makeGround, stone, stoneShadow, stoneShape, stoneTop, freshEat, setEat } from './stone.mjs';
@@ -90,6 +92,7 @@ eye.matrixAutoUpdate = false; eye.matrixWorldAutoUpdate = false;
 const tpl = {};                       // name: {root, rig}
 const live = new Map();               // thing.key: an instance in the scene
 let blastL = null;                    // a bomb going off: its light on everything round it (always in the scene, dark till then: no shader built mid-match)
+let SHOW = null, showLast = null;
 let floor = null, shade = null, sun = null, hemi = null, rigs = {}, FX = null, fxLast = null, MYC = null, mycLast = null;   // FX: the light effects (fx.mjs)
 let ROOM = null, roomOn = false, roomErr = null, roomT = 0;   // the modular arena (room.mjs): the room round the playfield built from an arena config, when one is set
 
@@ -135,6 +138,7 @@ function build() {
   LIT.mask.value = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); LIT.mask.value.needsUpdate = true;   // no sunny patches until the map comes
   surround(); scene.environmentIntensity = 0.85;   // and brighter reflections: glossy things shine
   FX = makeFx(R, scene, eye, LIT.lamp, TIME);   // the light effects: beams, lightning, liquids, a battery's charge, the particles
+  SHOW = makeShow(scene);                        // the song that is on, in light (show.mjs)
   MYC = makeMycelium(R, scene, TIME);           // a Foxfire Fungus's mycelium over the floor
   ROOM = makeRoom({ lit: m => shadeRoom(lit(m)), env: () => scene.environment, fit: h => LFArenaKit.layoutFit(h), around: LFArenaKit.AROUND, cam: h => LFArenaKit.camFor(h), world: () => Object.assign({ animated: window.LFArenaKit ? LFArenaKit.BUDGET.animated : 8 }, window.LFArenaKit && LFArenaKit.WORLD), tide: () => TIDE.own });
   ROOM.group.visible = false; ROOM.bake.visible = false;   // (the playfield's floor is drawn into the floor's picture, never live: roomBake)
@@ -489,6 +493,7 @@ async function warm() {
   try { await pixelPass(keep); } catch (e) {}   // and all of them at once, as in a busy match (the shadow pass shares its materials between things)
   if (FX) await FX.warm(() => pixelPass([]));   // and the light effects' shaders
   if (MYC) await MYC.warm(eye, () => pixelPass([]));
+  if (SHOW) await SHOW.warm(() => pixelPass([]));
   warmed = true;
 }
 
@@ -1918,6 +1923,12 @@ function roomInfo() {
     light: roomOn ? { sun: +sun.intensity.toFixed(2), hemi: +hemi.intensity.toFixed(2), exposure: R.toneMappingExposure, sunK: LIT.k.value } : null };
 }
 
+const SB_ = { W: 400, H: 800, curb: null, rail: 30, style: 'glass' };
+function showBoard(f) {                // the board and the walls the show lights up: a modular room's own
+  const K = window.LFArenaKit; if (!f.show || !roomOn || !f.light || !K) return null;
+  const r = ROOM.spec.railing; SB_.W = f.light.board[0]; SB_.H = f.light.board[1]; SB_.curb = K.WORLD.curb; SB_.rail = r.h; SB_.style = r.style;
+  return SB_;
+}
 function draw(f) {
   asleep = false;
   if (!ready || !back) return false;   // (back: its graphics are gone, and not made again yet: nothing is better than black)
@@ -1973,6 +1984,7 @@ function draw(f) {
   for (const [k, I] of live) if (I.seen !== stamp) { scene.remove(I.hold); live.delete(k); }
   if (FX) fxLast = FX.draw(f.fx, f.floor);   // (its liquids are drawn into their map first)
   if (MYC) mycLast = MYC.draw(f.myc || null, lastDraw / 1000);
+  if (SHOW) showLast = SHOW.draw(f.show || null, showBoard(f));
   R.render(scene, eye);
   return true;
 }
@@ -2065,7 +2077,7 @@ function portrait(o) {
 }
 function info() {
   return { ready, warmed, floorPic: !!(floor && floor.material.map), error: err && String(err), models: Object.keys(tpl), live: live.size, calls: R ? R.info.render.calls : 0, programs: R && R.info.programs ? R.info.programs.length : 0, tris: R ? R.info.render.triangles : 0,
-    things: [...live.values()].map(I => I.name), fx: fxLast, fxHalf: FX ? FX.half : null, myc: mycLast, room: roomInfo() };
+    things: [...live.values()].map(I => I.name), fx: fxLast, fxHalf: FX ? FX.half : null, myc: mycLast, show: showLast, room: roomInfo() };
 }
 
 // the progression screen's glass cases (cases/index.mjs): a canvas and a renderer of their own, the same rubber and the same models as here
