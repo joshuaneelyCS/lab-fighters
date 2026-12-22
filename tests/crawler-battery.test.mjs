@@ -238,6 +238,13 @@ if (want(4)) {
     const [ha, ga] = await Promise.all([host, guest].map(t => E(t.page, () => ({ r: LF.G.acids.map(a => Math.round(a.r)), zone: LF.G.acids.map(a => +a.zone.toFixed(2)), text: LF.G.texts.map(x => x.s).includes('Popped!') }))));
     check('an empty crawler broken by a star bursts small on both phones', ha.r.length === 1 && ha.r[0] < 40 && ha.r.join() === ga.r.join() && ha.zone.join() === ga.zone.join() && ha.text && ga.text, { ha, ga });
   }
+  {                                 // what stands in acid melts on both phones, either side's (tests/crawler-acid)
+    await E(host.page, () => { const G = LF.G, y = LF.H * 0.6; G.acids = []; LF.makeOne(G.p, 'mirror', 110, y); LF.makeOne(G.b, 'battery', 110, LF.H * 0.4); });
+    const up = await guest.page.waitForFunction(() => LF.G.mirrors.length === 1 && LF.G.cells.length === 1, null, { timeout: 6000 }).then(() => true, () => false);
+    await E(host.page, () => { const G = LF.G; for (const y of [0.6, 0.4]) G.acids.push({ id: G.nid++, own: 'b', x: 110, y: LF.H * y, sx: 110, sy: LF.H * y, t: 0, fly: 0, zone: 6, r: 40, landed: true, crawl: true }); });
+    const gone = await guest.page.waitForFunction(() => !LF.G.mirrors.length && !LF.G.cells.length && LF.G.acids.length === 2, null, { timeout: 6000 }).then(() => true, () => false), h = await E(host.page, () => [LF.G.mirrors.length, LF.G.cells.length]);
+    check('what stands in acid melts on both phones', up && gone && h.join() === '0,0', { up, gone, h });
+  }
   check('no errors on the host', host.errors.length === 0, host.errors.join(' | '));
   check('no errors on the guest', guest.errors.length === 0, guest.errors.join(' | '));
   await host.context.close(); await guest.context.close();
