@@ -53,6 +53,18 @@ check('filmed sharp for close-ups (1728x3072)', big === '1728,3072', big);
 check('the game\'s own limits on sharpness were all lifted for it (close-ups stay crisp: film.mjs still knows them)', tr && Array.isArray(tr.soft) && !tr.soft.length, tr && tr.soft);
 check('in your own 3D arena (the classic lab), with only the owner\'s recordings (no tones made in code)', tr && tr.probe && tr.probe.arena === 'lab' && tr.probe.osc === 0 && tr.probe.rec > 0, tr && tr.probe);
 
+// 1c. the newer cards, drawn and used by a finger as a person would: each letter read as its card, each swipe doing its thing
+const KIT = [{wait: 'go'}, {p: 'draw', card: 'battery', at: [0.1, 0.83]}, {wait: 0.7}, {p: 'draw', card: 'laser', at: [0.22, 0.76]}, {wait: 0.7},
+  {p: 'flick', of: 'laser', to: [0.5, 0.8222]}, {wait: 0.4}, {p: 'draw', card: 'mirror', at: [0.5, 0.6]}, {wait: 0.6}, {p: 'turn', by: -45}, {wait: 0.4}, {clear: true},   // (every slot is busy by then, as a player's would be)
+  {p: 'draw', card: 'frog', at: [0.8, 0.75]}, {wait: 0.8}, {p: 'flick', of: 'frog', to: [0.8, 0.4]}, {wait: 0.4},
+  {p: 'draw', card: 'well', at: [0.3, 0.62]}, {wait: 0.5}, {p: 'flick', of: 'well', to: [0.3, 0.4], len: 60}, {wait: 0.5}, {mark: '_end'}];
+fs.writeFileSync(path.join(dir, 'kit.json'), JSON.stringify(KIT));
+spawnSync('node', [path.join(T, 'film.mjs'), '--out', path.join(dir, 'kit'), '--seconds', '25', '--seed', '3', '--dsf', '1', '--fps', '30', '--scene', path.join(dir, 'kit.json'), '--here', '--quiet'], {encoding: 'utf8'});
+const kt = fs.existsSync(path.join(dir, 'kit/track.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'kit/track.json'), 'utf8')) : null;
+const did = kt ? kt.events.filter(e => e.own === 'p').map(e => e.type) : [];
+check('a finger draws a lightning bolt, an L, an M, a C and an 8, and each is read as its card', ['battery', 'cannon', 'mirror', 'frog', 'well'].every(k => did.includes(k)), did);
+check('and swipes aim the cannon, turn the mirror, send the Croaker\'s tongue and roll the 8 Ball', ['aim', 'turn', 'lick', 'roll'].every(k => did.includes(k)), did);
+
 // 2. the words
 fs.writeFileSync(path.join(dir, 'spec.json'), JSON.stringify({cards: [{id: 'cap', kind: 'caption', words: ['Draw', 'an', 'X'], hi: 2}, {id: 'hook', kind: 'hook', text: 'Every letter is a *weapon*'}, {id: 'end', kind: 'end', title: 'Coming soon to iPhone', sub: '@anythstudios'}]}));
 const cards = spawnSync('node', [path.join(T, 'cards.mjs'), path.join(dir, 'spec.json'), path.join(dir, 'cards')], {encoding: 'utf8'});

@@ -124,7 +124,8 @@ function autoCut(T, R) {
 // ---------- a staged match's cut: one shot per scene mark, as long as its action and its words need ----------
 // R.shots: [{mark, voice: line | [lines], tag, cam: {at: [x, y] of the frame, zoom, push}, after, min, len}], a line {text, on: event, own, lead}
 // is said as that event happens in the shot (its first); R.outro: a line said over the end card.
-const KEY = new Set(['hit', 'block', 'ate', 'dissolve', 'grab', 'fling', 'land', 'boom', 'burst', 'crack', 'bearhit', 'handblast', 'crawlhit', 'gate']);
+const KEY = new Set(['hit', 'block', 'ate', 'dissolve', 'grab', 'fling', 'land', 'boom', 'burst', 'crack', 'bearhit', 'handblast', 'crawlhit', 'gate',
+  'eat', 'froggone', 'rebound', 'reflect', 'wellhit']);   // (a Croaker's meals and its end, a bomb's bank off a side, a beam off a mirror, a shot on an 8 Ball)
 async function stagedCut(T, R) {
   const S = T.fps, N = T.frames.length, marks = T.events.filter(e => e.type === 'mark'), lines = [];
   R.shots.forEach((sh, k) => [].concat(sh.voice || []).forEach(l => lines.push(Object.assign({}, typeof l === 'string' ? {text: l} : l, {shot: k}))));

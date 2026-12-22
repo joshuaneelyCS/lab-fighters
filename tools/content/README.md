@@ -49,16 +49,18 @@ Each recipe becomes, in `clips/` (never committed):
 
 For explaining the game, a match can be staged instead of played: the bot is off, the board is emptied between moves, and the
 other side's star, wall or crawler is put down by the script, so each shot shows one thing. `recipes/counters.json` is one
-(star, then a wall against it, then an acid crawler against the wall, then a rubber hand against the crawler).
+(star, then a wall against it, then an acid crawler against the wall, then a rubber hand against the crawler). One card each:
+`bouncy-bomb` (banked round their wall), `croaker` (eats a crawler, a water bear, then bursts), `gravity-8-ball` (holds all they
+throw while yours flies past) and `laser-bank-shot` (battery, cannon aimed sideways, a mirror turns the beam into them).
 
-- `footage.scene`: the steps, done in order (film.mjs lists them all): `{"mark": "star"}` starts a shot; `{"p": "draw", "card": "spear", "at": [0.5, 0.62]}` draws a card with a finger on your side; `{"p": "flick", "to": "robot"}` throws it; `{"b": "shoot" | "wall" | "crawl" | "hand", "at": [x, y], "to": [x, y]}` is the other side's move; `{"until": "hit"}` waits for the game to log that; `{"clear": true}` empties the board. Places are fractions of the board: x across, y from their end (0) to yours (1). Keep moves near the middle line: things walk and fly slowly.
+- `footage.scene`: the steps, done in order (film.mjs lists them all): `{"mark": "star"}` starts a shot; `{"p": "draw", "card": "spear", "at": [0.5, 0.62]}` draws a card with a finger on your side; `{"p": "flick", "to": "robot"}` throws it (`"of": "frog"` swipes from your newest Croaker, 8 Ball or cannon instead: it licks, rolls or aims; `"to": "mirror"` at your mirror); `{"p": "turn", "by": -45}` turns your newest mirror; `{"b": "shoot" | "wall" | "crawl" | "hand" | "frog" | "well" | "laser" | any card, "at": [x, y], "to": [x, y]}` is the other side's move (never short of a slot); `{"until": "hit"}` waits for the game to log that; `{"clear": true}` empties the board. Places are fractions of the board: x across, y from their end (0) to yours (1). Keep moves near the middle line: things walk and fly slowly. Know the card's clock: a cannon fires 5 s after it is aimed and a mirror lasts 5 s, so aim first, then the mirror.
 - `shots`: one per mark, in order: `voice` (a line, or lines; `{"text": "Boom!", "on": "hit"}` is said as that happens), `tag` (the card's letter and name, on screen for the shot) and `cam`: `{"follow": true, "zoom": 1.5}` glides after what's happening, `{"at": [0.5, 0.3], "zoom": 1.6, "to": {"at": [0.5, 0.5], "zoom": 1}}` moves from one framing to another (fractions of the frame).
 - `outro`: a line said over the end card. `caption_y`: where the captions sit (0.27: above the action).
 - A staged match is filmed at 1728x3072, so close-ups stay sharp, and again whenever its scene changes.
 
 Write the way a creator talks, not like an ad: "Okay, but what if you hate walls?", "Well...", "right back at 'em!". Directions in brackets set the voice's mood: `[excited]`, `[laughs]`, `[curious]`, `[whispers]`; they are never said or shown.
 
-Keep scripts short: about 2.5 words a second, 50 to 60 words for a 26-second clip. Say only what the clip shows and what the game does.
+Keep scripts short: about 2.8 words a second, 50 to 65 words for a 26-second clip. Short lines, a direction only where the moment lands (the owner, 2026-12-21: "a tiny bit more animated, not overly"). Say only what the clip shows and what the game does.
 
 ## The voice
 
