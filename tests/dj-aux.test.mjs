@@ -17,7 +17,7 @@ const URL_ = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)
 let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const NAMES = { 'bass-house': 'Noxinity', 'bass-battle': 'Blue Ice', 'concrete-veil': 'Phase Shift', 'flashpoint': 'Flashpoint', 'nightshade': 'Nightshade', 'catalyst': 'Overload', 'malicia': 'Malicia', 'acid-loop': 'Acid Loop', 'crash-course': 'Crash Course', 'daybreak': 'Daybreak' };
+const NAMES = { 'bass-house': 'Noxinity', 'bass-battle': 'Blue Ice', 'concrete-veil': 'Phase Shift', 'flashpoint': 'Flashpoint', 'nightshade': 'Nightshade', 'catalyst': 'Overload', 'malicia': 'Malicia', 'acid-loop': 'Acid Loop', 'crash-course': 'Crash Course', 'daybreak': 'Daybreak', 'redline': 'Redline', 'tumbao': 'TUMBAO' };
 const ALL = { spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1 };
 
 const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
@@ -42,9 +42,9 @@ const banner = E => E(() => { const b = document.getElementById('auxB'); return 
 {
   const { context, E, errors } = await open({ songs: ['bass-house', 'nope', 'bass-house', 'raw-contour'] });
   const r = await E(() => ({ cfg: LF_CONFIG.songs.map(s => [s.id, s.starter, s.col]), mine: LFProgress.songs(), saved: LFProgress.pro.songs }));
-  check('ten songs, the first everyone\'s, each with a colour of its own', r.cfg.length === 10 && r.cfg.map(s => !!s[1]).join() === 'true,false,false,false,false,false,false,false,false,false' && r.cfg.every(s => /^#[0-9a-f]{6}$/i.test(s[2])) && new Set(r.cfg.map(s => s[2])).size === 10, r.cfg);
+  check('twelve songs, the first everyone\'s, each with a colour of its own', r.cfg.length === 12 && r.cfg.every((s, i) => !!s[1] === !i) && r.cfg.every(s => /^#[0-9a-f]{6}$/i.test(s[2])) && new Set(r.cfg.map(s => s[2])).size === 12, r.cfg);
   check('a player from before has them all', Object.keys(NAMES).every(id => r.mine.includes(id)), r.mine);
-  check('a save keeps only songs that are won, and one that is out of the game for now', Array.isArray(r.saved) && r.saved.join() === 'raw-contour,bass-battle,concrete-veil,flashpoint,nightshade,catalyst,malicia,acid-loop,crash-course,daybreak', r.saved);
+  check('a save keeps only songs that are won, and one that is out of the game for now', Array.isArray(r.saved) && r.saved.join() === 'raw-contour,bass-battle,concrete-veil,flashpoint,nightshade,catalyst,malicia,acid-loop,crash-course,daybreak,redline,tumbao', r.saved);
   check('a song out of the game isn\'t played, picked or won', await E(() => !LFProgress.songs().includes('raw-contour') && !LFProgress.setSong('raw-contour') && !LFLooks.inPool('song', 'raw-contour')));
   check('no errors', errors.length === 0, errors.slice(0, 3));
   await context.close();
@@ -62,8 +62,8 @@ const banner = E => E(() => { const b = document.getElementById('auxB'); return 
   check('the banner names who is on Aux and the song', b.shown && b.who === want && b.song === name, b);
   await sleep(3600);
   check('the banner goes after a few seconds', !(await banner(E)).shown);
-  const picks = await E(() => { const n = { p: 0, b: 0 }; for (const s of LF_CONFIG.songs) n[s.id] = 0; for (let i = 0; i < 600; i++) { LF.reset(); const x = LF.G.aux; n[x.who]++; n[x.id]++; } return n; });
-  check('over many matches each player is on Aux about half the time', picks.p > 220 && picks.b > 220, picks);
+  const picks = await E(() => { const n = { p: 0, b: 0 }; for (const s of LF_CONFIG.songs) n[s.id] = 0; for (let i = 0; i < 900; i++) { LF.reset(); const x = LF.G.aux; n[x.who]++; n[x.id]++; } return n; });
+  check('over many matches each player is on Aux about half the time', picks.p > 350 && picks.b > 350, picks);
   check('and every song comes up', Object.keys(NAMES).every(id => picks[id] > 20), picks);
   const sb = await E(() => { LF.prog.sandbox(); return { aux: LF.G.aux, gate: LF.G.gate }; });
   await sleep(300);
