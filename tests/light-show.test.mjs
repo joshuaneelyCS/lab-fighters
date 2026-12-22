@@ -14,15 +14,17 @@ for (const f of ['js/config.js', 'js/song-shows.js', 'js/show.js', ...fs.readdir
 let fresh = true; try { execFileSync('node', [path.join(root, 'tools/song_show.mjs'), '--check'], { stdio: 'pipe' }); } catch (e) { fresh = String(e.stderr); }
 check('every song has a light show, made from the sound file it has now', fresh === true, fresh);
 const songs = vm.runInContext('LF_CONFIG.songs', W), S = W.LF_SONGS, F = W.LFShow, at = (id, bar, beat = 0) => JSON.parse(JSON.stringify(F.at(id, S[id], S[id].t0 + W.LF_SHOWS[id].late + ((bar - 1) * 4 + beat) * 60 / S[id].bpm)));
-check('each with a pattern and two colours', songs.every(s => { const l = F.lookOf(s); return F.LOOKS.includes(l.look) && /^#[0-9a-f]{6}$/.test(l.col2); }));
-const nu = F.lookOf({ id: 'a-new-song', col: '#ff3cc8' }); check('a new song with only a colour gets a look by itself', F.LOOKS.includes(nu.look) && /^#[0-9a-f]{6}$/.test(nu.col2), nu);
+check('each with a shape and three colours', songs.every(s => { const l = F.lookOf(s); return F.LOOKS.includes(l.look) && [l.col2, l.col3].every(c => /^#[0-9a-f]{6}$/.test(c)) && l.col3 !== l.col; }));
+const nu = F.lookOf({ id: 'a-new-song', col: '#ff3cc8' }); check('a new song with only a colour gets a look by itself', F.LOOKS.includes(nu.look) && [nu.col2, nu.col3].every(c => /^#[0-9a-f]{6}$/.test(c)) && nu.col3 !== nu.col, nu);
 for (const id of Object.keys(S)) {
   const d = S[id].drop; let on = 0, off = 0;
   for (let b = 1; b < 9; b++) for (let k = 0; k < 4; k++) { on += at(id, d + b, k + 0.02).kick; off += at(id, d + b, k + 0.92).kick; }
   check(`${id}: the kick is brightest on the beat`, on > off * 1.25, { on: +on.toFixed(1), off: +off.toFixed(1) });
   const before = at(id, d - 1, 1), hit = at(id, d, 0.1), after = at(id, d + 2);
   check(`${id}: before its drop the light builds near its owner's end, at the drop it sweeps the arena, then it holds it`, before.reach < 0.75 && before.build > 0 && hit.dropped < 0.2 && hit.reach === 1 && after.reach >= 0.7 && after.lift > before.lift, { before: before.reach, lift: [before.lift, after.lift] });
-  let ok = true; for (let t = -3; t < S[id].dur + 3; t += 0.37) { const o = F.at(id, S[id], t); for (const v of [o.kick, o.snare, o.hat, o.lift, o.reach, o.build, ...o.bands]) if (!(v >= 0 && v <= 1.001)) ok = false; }
+  const hs = Array.from({ length: W.LF_SHOWS[id].bars }, (_, b) => at(id, b + 1, 2).heat), c = at(id, d, 2);
+  check(`${id}: its chorus runs wild from the drop, the intro does not, and it calms down in between`, c.heat > 0.7 && hs[0] < 0.1 && Math.min(...hs.slice(d)) < 0.5 && at(id, d + 1).turn > at(id, d).turn, { intro: hs[0], drop: +c.heat.toFixed(2) });
+  let ok = true; for (let t = -3; t < S[id].dur + 3; t += 0.37) { const o = F.at(id, S[id], t); for (const v of [o.kick, o.snare, o.hat, o.lift, o.heat, o.reach, o.build, ...o.bands]) if (!(v >= 0 && v <= 1.001)) ok = false; }
   check(`${id}: every light stays between none and full, from before the song to after it`, ok);
 }
 const dn = id => [...W.LF_SHOWS[id].m].reduce((a, c, i) => c === '!' ? [...a, i + 1] : a, []);
