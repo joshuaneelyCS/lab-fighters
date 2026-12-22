@@ -363,8 +363,10 @@
   const CHG = {hips: {drop: 3.0, bend: 6}, torso: {bend: 12, puff: 0.6}, head: {nod: 6}, both: {at: [11.6, 3.0, 20.0], elbow: [0.9, -0.9, 0.1], turn: 60, hand: 'tight', muscle: 0.7}, feet: {at: [3.0, 0], turn: 14}, visor: 0.2};
   const PLANT = also(CHG, {hips: {drop: 0.8, bend: 2}, torso: {bend: 3, puff: 0.2}, head: {nod: -2}, both: {at: [11.8, 2.6, 21.4], elbow: [0.9, -0.9, 0.1], turn: 50, hand: 'fist', muscle: 0.3}, visor: 0});
   const CURL = also(CHG, {hips: {drop: 4.6, bend: 10}, torso: {bend: 25, puff: 0.9}, head: {nod: 18}, both: {at: [12.2, 4.2, 19.2], elbow: [0.9, -0.9, 0.1], turn: 66, hand: 'tight', muscle: 1}, visor: 0.95});
-  const BLOWN = {hips: {drop: 0.2, bend: -4}, torso: {bend: -16, puff: 1}, head: {nod: -10}, both: {at: [16.6, 0.4, 28.6], elbow: [0.8, -0.7, -0.5], palm: 'fwd', hand: 'spread', muscle: 0.8}, feet: {at: [2.2, -0.6, 0], air: 1, square: 1, turn: 14, heel: 22}, visor: 1};
-  const HANG = {hips: {drop: 0.3}, torso: {bend: -6, puff: 0.9}, head: {nod: -8}, both: {at: [15.2, 2.2, 20.6], elbow: [0.9, -0.7, 0], palm: 'fwd', hand: 'open', muscle: 0.5}, feet: {at: [1.0, 0, 0], air: 1, square: 1, turn: 10, heel: 14}, visor: 0.9};
+  const BLOWN = {hips: {drop: 0.2, bend: -4}, torso: {bend: -16, puff: 1}, head: {nod: -10}, both: {at: [16.6, 0.4, 28.6], elbow: [0.8, -0.7, -0.5], palm: [0.15, 1, 0.1], knuckles: [1, 0, 0.45], hand: 'spread', muscle: 0.8}, feet: {at: [2.2, -0.6, 0], air: 1, square: 1, turn: 14, heel: 22}, visor: 1};
+  // (arms out, palms to the front, fingers spread outward and up; 'fwd' alone left the palms turned in to its body, fingers pointing at the
+  // camera, so they looked inside out: the owner, 2026-12-22)
+  const HANG = {hips: {drop: 0.3}, torso: {bend: -6, puff: 0.9}, head: {nod: -8}, both: {at: [15.2, 2.2, 20.6], elbow: [0.9, -0.7, 0], palm: [0.15, 1, 0.1], knuckles: [1, 0, 0.35], hand: 'open', muscle: 0.5}, feet: {at: [1.0, 0, 0], air: 1, square: 1, turn: 10, heel: 14}, visor: 0.9};
   film('loadUp', {name: 'Overload: it builds', len: BOOM, base: 'stand',
     keys: [[0, PLANT], [OB0 + 0.5, CHG, 'out'], [OB0 + 4 * OB, also(CHG, {hips: {drop: 3.8, bend: 8}, torso: {bend: 18}, visor: 0.7}), 'in'], [BOOM - 0.04, CURL, 'io']],
     add: t => { const k = sstep(OB0 + 0.4, BOOM - 0.15, t) ** 1.3, s = S(t * 71), r = S(t * 63 + 1); return {sx: 0.26 * s * k, cs: 0.02 * r * k, lu: 0.3 * r * k, ru: 0.3 * s * k, ns: 0.015 * s * k, glow: 0.4 * k * (0.5 + 0.5 * S(t * t * 9))}; }});
