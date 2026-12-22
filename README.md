@@ -243,7 +243,7 @@ What you win from other players is **Chemical X** (a win is 30, `LF_CONFIG.ratin
 | 6 Volatile | 2500 | Foxfire Fungus, Hazard Puffs |
 | 7 Critical Mass | 3200 | Tree Wall, Springtail |
 | 8 Meltdown | 4000 | Flaming Crayon |
-| 9 Singularity | 5000 | none yet |
+| 9 Singularity | 5000 | Duplicator |
 | 10 Construct X | 6000 | a secret: there is no card for it yet |
 
 The names, amounts, colours and rewards from 6 up are first guesses, made 2026-12-17.
@@ -346,6 +346,18 @@ An **S** brings a ball of slime up out of the floor (`CARDS.slime`, 2026-12-21).
 - **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
 - **Test:** `node tests/slime.test.mjs`
 
+## The Duplicator
+
+A **2** (or a Z) stands up a hologram on the floor (`CARDS.duplicator`, 2026-12-21). It stops nothing: whatever passes through it, from either side and whoever's it is, comes out as two (the owner). Stars, bombs, slimes, crayons, springtails, rolling 8 Balls, crawlers, water bears and Hazard Puffs low enough to go through; laser beams and tongues pass straight through and stay one. The two drift apart as they go on (`gap`, `splitT`), then carry on side by side, each as good as the one that went in (`copyK`).
+
+- **The rules** are `dupStep`, `duplicate` and `split` in `index.html`. After everything has moved, the host looks at which side of each Duplicator every mover is on, and doubles what has crossed. One Duplicator doubles a thing once (`dupBy`); several in a row go on doubling it (`gens`).
+- **Levels** (the owner, 2026-12-21): the copy has the level of the thing it was made from. Each level the thing is above the Duplicator makes the copy cost a lot more (`costLd`), each below a little less (`costLow`), and one `over` (10) levels above it isn't copied at all: the hologram flickers and it goes through as one.
+- **Each copy costs it health** (`cost`, `most`), and the last is made with whatever it has left. Fire, a battery's shock, mould and time end it like anything else.
+- **In a duel** the host decides. The guest is sent both halves (a copied shot has flag 64, so it is never taken for one the guest threw), the Duplicators (`du`) and what happens to them (`Du`, `Dc`, `Dx`).
+- **How it looks:** the owner's own Meshy model, `source_assets/duplicator/duplicator.blend` (not in git), put right as they asked (its hologram in the middle, four matching yellow tops) and made light by `tools/blender/arena_models.py duplicator`, then `node tools/arena3d/embed.mjs` and `node tools/arena3d/build.mjs`. The hologram is drawn by `tools/arena3d/duplicator.mjs`: it ripples where something goes through and loses squares as its health runs down. It leans back a little (`DUP.lean`), because the battle camera looks almost straight down. The 2D picture: `node tools/duplicator/sprite.mjs`. The card's painting: `tools/duplicator/card.py`.
+- **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
+- **Test:** `node tests/duplicator.test.mjs`
+
 ## The Springtail
 
 A **ribbon loop** (one stroke: up from one foot, round, and down across itself: its round body and forked tail) brings a springtail (`CARDS.springtail`, 2026-12-21), but **only on mycelium**: grow a Foxfire Fungus first. Hold it, slide, let go: its tail snaps down on the ground and flings it, it curls into a ball in the air like a pill bug, and rolls there nearly twice as fast as a star. It does about half a star's damage and its cooldown is the shortest of all.
@@ -376,7 +388,7 @@ Every construct has a rarity (the owner, 2026-12-18), and it decides the level t
 | Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery |
 | Variant | 3 | 3 levels | blue: polished sapphire | 6 | Rubber Hand, Croaker, Foxfire Fungus, Sentient Slime, Springtail |
 | Prime | 7 | 5 levels | yellow: bright gold | 25 | Laser Cannon, Flaming Crayon |
-| Hyper | 10 | 10 levels | pink: cut crystal, lit from inside | 100 | Gravity 8 Ball, Tree Wall, Hazard Puffs |
+| Hyper | 10 | 10 levels | pink: cut crystal, lit from inside | 100 | Gravity 8 Ball, Tree Wall, Hazard Puffs, Duplicator |
 | Secret | 10 | 10 levels | purple | 100 | Construct X, not out yet: its numbers are Hyper's until the owner decides |
 
 **The card in that frame is the card, wherever it shows** (the owner, 2026-12-18): in the Lab and its preview, out of a case, crafted, in the Shop and its deals, in gifts, at your clearances and cooling down in a match. Never draw a construct's card any other way: `hexCard` in `index.html`, `cardIcon` (small) or `U.cdi` (`js/ui/common.js`). A blueprint or a locked card has no rarity colour yet; a crafted one takes it on as it is made. `node tests/card-everywhere.test.mjs` checks it.

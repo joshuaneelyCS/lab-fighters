@@ -71,7 +71,7 @@ export const MAKE = {
     if (s < 0.86) return {p: [...bowl.slice().reverse(), ...stem(y0 + 0.05, 0).reverse()], w, h: 1, mir: 0.08, soft: 0.8};
     const c = r.u(0.4, 0.6) * bw; return {p: [[f, 1], [f * 0.3 + b, lerp(1, k * 0.5, 0.5)], ...ring(c, k / 2, c, k / 2, 180, 180 + r.u(250, 390), 60, -r.u(0, 0.25))], w, h: 1, mir: 0.05, soft: 0.8};   // one curl: up and round
   },
-  slime(r) { const g = r.u(-40, 10); return {p: r.yes(0.5) ? [...ring(0.5, 0.25, r.u(0.35, 0.5), 0.25, g, -270, 30), ...ring(0.5, 0.75, r.u(0.35, 0.5), 0.25, -90, r.u(110, 180), 30)] : curve([[0.95, 0.12], [0.5, 0], [0.06, 0.24], [0.5, 0.5], [0.95, 0.76], [0.5, 1], [0.05, 0.88]]), w: r.u(0.4, 1), h: 1, mir: 0.3, rev: 0.3}; },   // an S (until 2026-12-21 it was nothing)
+  slime(r) { const g = r.u(-40, 10); return {p: r.yes(0.5) ? [...ring(0.5, 0.25, r.u(0.35, 0.5), 0.25, g, -270, 30), ...ring(0.5, 0.75, r.u(0.35, 0.5), 0.25, -90, r.u(110, 180), 30)] : curve([[0.95, 0.12], [0.5, 0], [0.06, 0.24], [0.5, 0.5], [0.95, 0.76], [0.5, 1], [0.05, 0.88]]), w: r.u(0.4, 1), h: 1, rev: 0.3}; },   // an S (until 2026-12-21 it was nothing; never a backwards one: that is a 2, the duplicator's)
   crayon(r) {                      // a curly scribble: loop after loop, moving along (cursive e's, or l's, or a coil)
     const n = r.pick([2, 2, 2, 3, 3, 3, 3, 4, 4, 5, 6]), st = r.u(0.5, 1.9), tall = r.u(0.8, 2.6), a0 = 90 + r.g() * 60, end = r.g() * 60, slip = r.u(-0.3, 0.3), p = [], N = 60 * n;   // st: how far it moves with each loop (a loop is 1 across); a0, end: where it starts and stops on one; slip: the loops grow or shrink along it
     for (let i = 0; i <= N; i++) { const u = i / N, a = (a0 - 360 * n * u - end * u) * D, k = 1 + slip * (u - 0.5) + 0.12 * Math.sin(u * 7 + a0); p.push([st * n * u + 0.5 * k * Math.cos(a), 0.5 * tall * k * Math.sin(a)]); }
@@ -84,10 +84,17 @@ export const MAKE = {
     const loop = ring(0, -ry, rx, ry, 90 - a, -270 + b, 60), p = [[x0, L], ...loop, [x1, R]], X = p.map(q => q[0]), Y = p.map(q => q[1]), mx = Math.min(...X), my = Math.min(...Y), W = Math.max(...X) - mx, H = Math.max(...Y) - my, z = Math.max(W, H);
     return {p: p.map(([x, y]) => [(x - mx) / W, (y - my) / H]), w: W / z, h: H / z, mir: 0.5, soft: 0.6};
   },
+  duplicator(r) {                  // a 2: over the top, down across to the bottom left, and along its foot (a corner there, a curve or a little loop). A Z is one too, and so is a backwards S
+    const s = r(); if (s < 0.22) return {p: [[0, r.g() * 0.05], [1, r.g() * 0.05], [r.g() * 0.06, 1], [1, 1 + r.g() * 0.06]], w: r.u(0.5, 1.2), h: 1, rev: 0.25, soft: 0.6};
+    if (s < 0.27) return {p: curve([[r.u(0, 0.15), 0.14], [0.5, 0], [0.95, 0.24], [0.5, 0.5], [0.06, 0.76], [0.5, 1], [r.u(0.8, 1), 0.88]]), w: r.u(0.45, 1), h: 1, rev: 0.25};
+    const top = r.u(0.2, 0.34), rx = r.u(0.38, 0.5), a0 = -180 + r.g() * 28, a1 = r.u(5, 55), arc = ring(0.5, top, rx, top, a0, a1, 40), e = arc[arc.length - 1], y1 = 1 + r.g() * 0.05, bx = r.u(-0.04, 0.12), k = r(), bow = r.g() * 0.07, foot = [r.u(0.8, 1.25), 1 + r.g() * 0.09];
+    const mid = [(e[0] + bx) / 2 + bow + r.u(0, 0.1), (e[1] + y1) / 2 + bow], down = curve([e, mid, [bx, y1]], 30).slice(1);
+    const end = k < 0.5 ? [foot] : k < 0.78 ? (l => [...ring(bx + 0.02, y1 - l, l * 1.2, l, 120, 420, 24), foot])(r.u(0.05, 0.13)) : curve([[bx, y1], [bx + 0.3, y1 - r.u(0.02, 0.12)], [0.65, y1 + r.u(0, 0.08)], foot], 24);
+    return {p: [...arc, ...down, ...end], w: r.u(0.45, 1.05), h: 1, rev: 0.12, soft: 0.45};
+  },
   line(r) { const b = r.g() * 0.06, a = r.yes(0.5) ? 90 + r.g() * 10 : r.u(24, 156); return {p: curve([[0, 0.5], [0.5, 0.5 + b], [1, 0.5 + r.g() * 0.02]]), w: 1, h: 1, rev: 0.5, tilt: Math.abs(a) < 24 || Math.abs(a) > 156 ? 60 : a}; },
   junk(r) {
-    const s = 0.2 + 0.8 * r();   // (below 0.2 was the S: the slime's now)
-    if (s < 0.36) return {p: [[0, 0], [1, r.g() * 0.05], [r.g() * 0.05, 1], [1, 1 + r.g() * 0.05]], w: r.u(0.5, 1.2), h: 1, mir: 0.4, rev: 0.3, soft: 0.5};   // a Z
+    const s = 0.36 + 0.64 * r();   // (below 0.2 was the S, the slime's now, and up to 0.36 the Z, the duplicator's)
     if (s < 0.46) return {p: [[0, 1], [r.g() * 0.05, 0], [1, 1], [1 + r.g() * 0.05, 0]], w: r.u(0.5, 1.2), h: 1, mir: 0.4, rev: 0.3, soft: 0.5};   // an N
     if (s < 0.52) return {p: [[0, 0], [0, 1], ...ring(0.4, 0.72, 0.45, 0.28, -120, 150, 30)], w: r.u(0.5, 0.9), h: 1, mir: 0.4, rev: 0.2};   // a b or a d
     if (s < 0.6) return {p: [...ring(0.45, 0.25, 0.5, 0.25, -160, 80, 25), ...ring(0.45, 0.75, 0.52, 0.25, -80, 160, 25)], w: r.u(0.45, 0.9), h: 1, mir: 0.2, rev: 0.2};   // a 3
@@ -98,7 +105,7 @@ export const MAKE = {
       return {ps: [one(l, a * D, 0, 0), one(m, t, up && foot ? -x : x, up && foot ? -Math.abs(y) * 0.6 : y)], w: 1, h: 1, raw: true, rev: 0.3};
     }
     // two strokes that have nothing to do with each other: half of something, then something else somewhere near
-    const other = MAKE[r.pick(['spear', 'wall', 'ball', 'bear', 'mirror', 'laser', 'frog', 'tree', 'hand', 'well', 'puffs', 'fungus', 'slime', 'crayon', 'springtail'])], a = r.yes(0.75) ? MAKE.line(r) : other(r), q = other(r); const one = (o, k) => { const p = bend(r, o.p || o.ps[0], o, r.u(0, 1)); return p.map(([x, y]) => [x * k, y * k]); };
+    const other = MAKE[r.pick(['spear', 'wall', 'ball', 'bear', 'mirror', 'laser', 'frog', 'tree', 'hand', 'well', 'puffs', 'fungus', 'slime', 'crayon', 'springtail', 'duplicator'])], a = r.yes(0.75) ? MAKE.line(r) : other(r), q = other(r); const one = (o, k) => { const p = bend(r, o.p || o.ps[0], o, r.u(0, 1)); return p.map(([x, y]) => [x * k, y * k]); };
     const p1 = one(a, r.u(0.4, 1.3)), p2 = one(q, r.u(0.5, 1.2)), g = r.u(0, 6.28), far = r.u(0.6, 1.7); return {ps: [p1, p2.map(([x, y]) => [x + Math.cos(g) * far, y + Math.sin(g) * far])], w: 1, h: 1, raw: true};
   }
 };

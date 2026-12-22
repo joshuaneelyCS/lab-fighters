@@ -24,7 +24,7 @@ check('they start at levels 1, 3, 7 and 10, and an upgrade gives 1, 3, 5 and 10 
 check('every construct has one of them; the Water Bear is a Standard', B.ids().every(k => RR[B.of(k).rarity]) && B.of('bear').rarity === 'Standard', B.ids().map(k => [k, B.of(k).rarity]));
 check('white, blue, yellow and pink', new Set(list.map(r => r.col)).size === 5 && list.every(r => /^#[0-9a-f]{6}$/.test(r.col) && /^\d+,\d+,\d+$/.test(r.rgb)));
 const V = of('Variant'), P = of('Prime'), S = of('Standard'), Y = of('Hyper');
-check('the Gravity 8 Ball is a Hyper (the owner, 2026-12-18), and so are the Tree Wall and Hazard Puffs', B.ids().filter(k => B.of(k).rarity === 'Hyper').join() === 'well,tree,puffs', Y);
+check('the Gravity 8 Ball is a Hyper (the owner, 2026-12-18), and so are the Tree Wall, Hazard Puffs and the Duplicator', B.ids().filter(k => B.of(k).rarity === 'Hyper').join() === 'well,tree,puffs,duplicator', Y);
 check('their levels: 1 2 3, 3 6 9, 7 12 17, 10 20 30', JSON.stringify([S, V, P, Y].map(k => { const a = [RR[B.of(k).rarity].start]; while (a.length < 3) a.push(R.next(k, a.at(-1))); return a; })) === '[[1,2,3],[3,6,9],[7,12,17],[10,20,30]]');
 check('a level from before goes up to the next one its rarity has, never down', JSON.stringify([[V, 1], [V, 4], [V, 6], [P, 2], [P, 8], [P, 12], [S, 5], [P, 'x'], [V, null], [Y, 7], [Y, 12]].map(([k, l]) => R.fit(k, l))) === '[3,6,6,7,12,12,5,7,3,10,20]');
 // cards: the same levels take as many Standard cards as rarer ones times their worth
@@ -89,9 +89,9 @@ check('no atom kit sells a card for less than the daily deals do: those are the 
 const runs = Array.from({ length: 48 }, () => play(w)), avg = (lab, f) => { const a = runs.map(r => r.find(s => s.lab === lab)).filter(Boolean).map(f).filter(x => x != null); return sum(a) / a.length; };
 const far = []; for (const lab of [9, 10]) { const a = ['Standard', 'Variant', 'Prime'].map(r => avg(lab, s => s.lv[r])); if (Math.max(...a) - Math.min(...a) > 4) far.push([lab, a.map(x => +x.toFixed(1))]); }
 check('played through, the rarities stay within four levels of each other at Clearance 9 and 10 (at 5 to 8 new ones have just joined, at the level they start at)', !far.length, far);
-// (three share its cards since 2026-12-19: over 300 runs they average 11.7, 14.7 and 18.3; with the crayon and the springtail to feed as well, since 2026-12-21, about 11.4, 13.7 and 17.5)
+// (three share its cards since 2026-12-19: over 300 runs they average 11.7, 14.7 and 18.3; with the crayon and the springtail to feed as well, since 2026-12-21, about 11.4, 13.7 and 17.5; the Duplicator, a fourth, joins them at 9 at level 10: about 11.3, 12.2 and 15)
 const hy = [5, 8, 9, 10].map(lab => avg(lab, s => s.lv.Hyper));
-check('the Hyper goes up ten at a time: its first upgrade comes about as the others reach 20, and by Clearance 10 it is not far behind', hy[0] === 10 && hy[1] > 11 && hy[2] > 12.8 && hy[3] > 17, hy.map(x => +x.toFixed(1)));
+check('the Hyper goes up ten at a time: its first upgrade comes about as the others reach 20, and by Clearance 10 it is not far behind', hy[0] === 10 && hy[1] > 11 && hy[2] > 11.6 && hy[3] > 14, hy.map(x => +x.toFixed(1)));
 const good = Array.from({ length: 24 }, () => play(w, { win: 0.62 })), lvAt = (rs, lab) => { const a = rs.map(r => r.find(s => s.lab === lab)).filter(Boolean).map(s => s.level); return sum(a) / a.length; };
 const bots = []; for (let lab = 2; lab <= 10; lab++) { const l = (lvAt(runs, lab) + lvAt(good, lab)) / 2, [lo, hi] = C.matchmaking.botLevels[lab]; if (l < lo - 1.5 || l > hi + 1.5) bots.push([lab, +l.toFixed(1), lo, hi]); }
 check('a clearance\'s bots are about the level players who win 55% to 62% reach it at', !bots.length, bots);

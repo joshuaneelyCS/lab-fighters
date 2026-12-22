@@ -22,11 +22,13 @@ if (args.includes('--cases')) {
     `window.LFCaseModels = ${JSON.stringify({ ...Object.fromEntries(Object.entries(T).map(([k, n]) => [k, b(path.join(dir, n + '.glb'))])), room: pic('room'), lit: Object.fromEntries(Object.keys(T).map(k => [k, pic('room-' + k)])) })};\n`);
   console.log('wrote', path.relative(root, out), fs.statSync(out).size, 'bytes'); process.exit(0);
 }
-const names = ['bomb', 'star', 'ridge', 'crawler', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'egg', 'frog', 'fungus', 'puffs', 'pufftop', 'puff', 'crayon', 'springtail'];
-const facts = ['cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'fungus', 'puffs', 'springtail'];   // the points the game needs on each (its <name>.json)
+const names = ['bomb', 'star', 'ridge', 'crawler', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'egg', 'frog', 'fungus', 'puffs', 'pufftop', 'puff', 'crayon', 'springtail', 'duplicator'];
+const facts = ['cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'fungus', 'puffs', 'springtail', 'duplicator'];   // the points the game needs on each (its <name>.json)
 const parts = names.map(n => `  ${n}: '${fs.readFileSync(path.join(dir, n + '.glb')).toString('base64')}'`);
 const rig = JSON.parse(fs.readFileSync(path.join(dir, 'crawler.json'), 'utf8'));
+const known = Object.fromEntries(facts.map(n => [n, JSON.parse(fs.readFileSync(path.join(dir, n + '.json'), 'utf8'))]));
+known.duplicator.pane = 'data:image/webp;base64,' + fs.readFileSync(path.join(dir, 'duplicator_pane.webp')).toString('base64');   // its hologram's face (duplicator.mjs)
 const out = path.join(root, 'js/arena-models.js');
 fs.writeFileSync(out, `// The 3D arena's models (tools/blender/arena_models.py, packed by tools/arena3d/embed.mjs): GLBs, base64, and the Tree Wall's six ages (tools/tree/). Don't edit: rebuild.\n` +
-  `window.LFArenaModels = {\n${parts.join(',\n')},\n  tree: ${fs.readFileSync(path.join(dir, 'tree.json'), 'utf8')},\n  crawlerRig: ${JSON.stringify(rig)},\n  facts: ${JSON.stringify(Object.fromEntries(facts.map(n => [n, JSON.parse(fs.readFileSync(path.join(dir, n + '.json'), 'utf8'))])))}\n};\n`);
+  `window.LFArenaModels = {\n${parts.join(',\n')},\n  tree: ${fs.readFileSync(path.join(dir, 'tree.json'), 'utf8')},\n  crawlerRig: ${JSON.stringify(rig)},\n  facts: ${JSON.stringify(known)}\n};\n`);
 console.log('wrote', path.relative(root, out), fs.statSync(out).size, 'bytes:', names.map(n => n + ' ' + fs.statSync(path.join(dir, n + '.glb')).size).join(', '));

@@ -84,6 +84,14 @@ When a chat adds one of these, it ticks it off here.
 | Lithium Battery Heat | on fire, it heats up for 3 s: a crackle and a whine that climb | silent |
 | Lithium Battery Blow | ...and it explodes: a sharp metal bang and a crackle of lightning | your Bouncy Bomb Explode, a little higher |
 
+### Duplicator (none of yours yet, new 2026-12-21)
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Duplicator Summon | the 2 stands it up: a heavy base lands, then its hologram hums up, about 0.8 s | silent |
+| Duplicator Copy | something goes through and comes out as two: a quick shimmer that splits in two, about 0.4 s | silent |
+| Duplicator Out | its hologram tears and goes out, about 0.6 s | silent |
+
 ### Springtail (none of yours yet, new 2026-12-21)
 
 | Export as | Plays when | Now |

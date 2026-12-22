@@ -1,6 +1,6 @@
 # The 3D arena's models: each card's own Meshy model, made small enough to draw live (js/arena-models.js, by tools/arena3d/embed.mjs).
 #
-#   Blender -b --factory-startup --python tools/blender/arena_models.py -- <source_assets dir> <out dir> [bomb star ridge crawler egg cannon battery mirror hand bear frog crayon springtail]
+#   Blender -b --factory-startup --python tools/blender/arena_models.py -- <source_assets dir> <out dir> [bomb star ridge crawler egg cannon battery mirror hand bear frog crayon springtail duplicator]
 #
 # Runs in the background (no window). Writes <out dir>/<name>.glb for each model asked for (all of them when none is named).
 # Every model follows the same rules, so the arena can stand any of them on its floor the same way (glTF axes, as three.js reads them):
@@ -37,7 +37,7 @@ from mathutils import Vector, Matrix
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT = argv[0], argv[1]
-WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'egg', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'crayon', 'springtail', 'dummy']
+WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'egg', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'crayon', 'springtail', 'duplicator', 'dummy']
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -742,6 +742,52 @@ def crayon():
     ob, info = meshy(os.path.join(SRC, 'crayon', 'crayon.blend'), place, 5000, 512)
     json.dump(info, open(os.path.join(OUT, 'crayon.json'), 'w'))
     export(os.path.join(OUT, 'crayon.glb'), ob)
+
+
+def duplicator():
+    """The Duplicator (the 'duplicator' card): the owner's Meshy device (2026-12-21) in its own paint, set right as they asked: the
+    hologram stood along its back edge, one of its four top knobs was missing and another cut off by it. Its front right quarter is whole,
+    so all four are that one, mirrored both ways: four matching corners, a front on both sides, and the slot of light it stood behind now runs
+    along the middle. The hologram's own picture is kept (duplicator_pane.webp) and stands in that slot, drawn by tools/arena3d/duplicator.mjs.
+    One unit is the hologram's width; the floor point under the middle is the origin."""
+    path = os.path.join(SRC, 'duplicator', 'duplicator.blend')
+    bpy.ops.wm.open_mainfile(filepath=path, load_ui=False)
+    ob = [o for o in bpy.data.objects if o.type == 'MESH'][0]
+    co = coords(ob); lo_, hi_ = co.min(0), co.max(0)
+    pane = co[co[:, 2] > 0]; px0, px1 = pane[:, 0].min(), pane[:, 0].max(); py0 = pane[:, 1].min(); W = float(px1 - px0)
+    body = co[(co[:, 1] < py0 - 0.02)]; top = float(np.percentile(body[np.abs(body[:, 0]) < 0.3][:, 2], 99.5)); cx = float((lo_[0] + hi_[0]) / 2)
+    knob = float(body[:, 2].max())
+    # its hologram, straight on, as Meshy painted it
+    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 8; sc.cycles.device = 'CPU'; sc.view_settings.view_transform = 'Standard'
+    m0 = ob.material_slots[0].material; nt = m0.node_tree; out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'); col = nt.nodes['Image Texture']; keep = out.inputs[0].links[0].from_socket
+    em = nt.nodes.new('ShaderNodeEmission'); nt.links.new(col.outputs[0], em.inputs[0]); nt.links.new(em.outputs[0], out.inputs[0])
+    cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; H = float(hi_[2]) - knob; cam.ortho_scale = max(W, H) * 0.99
+    c = bpy.data.objects.new('c', cam); sc.collection.objects.link(c); sc.camera = c; c.location = ((px0 + px1) / 2, -5, knob + H / 2); c.rotation_euler = (math.pi / 2, 0, 0)
+    sc.render.resolution_x = 512; sc.render.resolution_y = int(round(512 * H / W)); sc.render.image_settings.file_format = 'WEBP'; sc.render.image_settings.quality = 88
+    sc.render.filepath = os.path.join(OUT, 'duplicator_pane.webp'); bpy.ops.render.render(write_still=True)
+    nt.links.new(keep, out.inputs[0]); nt.nodes.remove(em)
+    # its front right quarter, four times
+    def place(co):
+        me = ob2().data; bm = bmesh.new(); bm.from_mesh(me)
+        for at, no in (((cx, 0, 0), (-1, 0, 0)), ((0, 0, 0), (0, 1, 0))):
+            bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=at, plane_no=no, clear_outer=True)
+        bm.to_mesh(me); bm.free(); me.update()
+        return Matrix.Scale(1 / W, 4) @ Matrix.Translation(-Vector((cx, 0, float(lo_[2])))), {"slot": round((top - float(lo_[2])) / W, 4), "tall": round((float(hi_[2]) - float(lo_[2])) / W, 4), "base": [round(float(hi_[0] - lo_[0]) / W, 4), round(-2 * float(lo_[1]) / W, 4)]}
+    ob2 = lambda: [o for o in bpy.data.objects if o.type == 'MESH'][0]
+    ob, info = meshy(path, place, 3400, 768, lambda rgb: ramp(np.minimum(rgb[..., 1], rgb[..., 2]) - rgb[..., 0], 0.12, 0.5), 2.0)
+    bm = bmesh.new(); bm.from_mesh(ob.data)
+    for v in bm.verts:                                   # its cut edges exactly on the middle lines
+        if v.co.x < 2e-3: v.co.x = 0
+        if v.co.y > -2e-3: v.co.y = 0
+    for ax in (0, 1):
+        g = bmesh.ops.duplicate(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:])['geom']
+        for v in g:
+            if isinstance(v, bmesh.types.BMVert): v.co[ax] = -v.co[ax]
+        bmesh.ops.reverse_faces(bm, faces=[f for f in g if isinstance(f, bmesh.types.BMFace)])
+        bmesh.ops.remove_doubles(bm, verts=[v for v in bm.verts if abs(v.co[ax]) < 1e-6], dist=2e-4)
+    bm.to_mesh(ob.data); bm.free(); smooth(ob); ob.data.update()
+    json.dump(info, open(os.path.join(OUT, 'duplicator.json'), 'w'))
+    export(os.path.join(OUT, 'duplicator.glb'), ob)
 
 
 def dummy():

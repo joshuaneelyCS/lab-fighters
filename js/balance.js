@@ -409,7 +409,28 @@
       ...grows('ability', 'burn', 'Fire damage a second', 5, 0, 1000, 0.5, '', 'to constructs, never the player', STEADY),
       onoff('react', 'both', 'Its line burns either side’s things', false, 'off: only the other side’s catch it'),
       burns(false),
-      st('feel', 'r', 'Hit radius', 8, 2, 40, 0.5, 'units')]}
+      st('feel', 'r', 'Hit radius', 8, 2, 40, 0.5, 'units')]},
+    // The Duplicator: whatever passes through its hologram, from either side and whoever's it is, comes out as two (the owner, 2026-12-21). Each copy is made out of its own health
+    {id: 'duplicator', name: 'Duplicator', short: 'Duplicator', also: 'Duplicator, hologram', formula: 'AgCl', need: {Ag: 1, Cl: 1}, stat: 'Health', rarity: 'Hyper', type: 'Object', stats: [
+      ...grows('basics', 'hp', 'Health', 100, 1, 5000, 1, '', 'each copy it makes is taken out of it', STEADY, {also: 'lv'}),
+      cool(24), ...lives(null, 12),
+      burns(false),
+      st('ability', 'cost', 'A copy costs', 50, 0, 5000, 1, 'health', 'it makes its last one with whatever it has left. 0: free'),
+      st('level', 'costLd', 'A copy costs more, per level the thing is above it', 0.2, 0, 3, 0.01, '×', 'at 0.2 a thing 5 levels higher costs twice as much'),
+      st('level', 'costLow', 'A copy costs less, per level the thing is below it', 0.04, 0, 1, 0.01, '×', 'never less than half'),
+      st('level', 'over', 'Can\u2019t copy a thing this many levels above it', 10, 0, 100, 1, 'levels', 'it goes straight through, still one. 0: it copies any level', {type: 'int'}),
+      st('ability', 'most', 'Most copies', 0, 0, 50, 1, '', '0: as many as its health is good for', {type: 'int'}),
+      st('ability', 'copyK', 'A copy has', 1, 0.05, 3, 0.05, '×', 'the damage and health of the thing it was made from'),
+      st('ability', 'gens', 'A thing can be doubled', 3, 1, 6, 1, 'times', 'by as many Duplicators, one after the other: 3 makes 8 of it', {type: 'int'}),
+      onoff('ability', 'both', 'Works for either side\u2019s things', true, 'off: only its own side\u2019s'),
+      onoff('ability', 'shots', 'Copies what is thrown', true, 'stars, bombs, slimes, crayons, springtails'),
+      onoff('ability', 'walkers', 'Copies what walks', true, 'crawlers and water bears'),
+      onoff('ability', 'wells', 'Copies rolling 8 Balls', true),
+      onoff('ability', 'puffs', 'Copies Hazard Puffs', true, 'the ones low enough to go through it'),
+      st('ability', 'w', 'Width', 42, 20, 300, 1, 'units'),
+      st('ability', 'arm', 'Ready after', 0.45, 0, 10, 0.05, 's', 'its hologram comes up'),
+      st('move', 'gap', 'The two come out this far apart', 34, 4, 160, 1, 'units', 'the big ones, a little further'),
+      st('move', 'splitT', 'They part over', 0.45, 0.02, 3, 0.05, 's')]}
   ];
   // What the fight needs of a construct that is no balance: drawing, set sizes, the timing of its moves
   const FIXED = {
