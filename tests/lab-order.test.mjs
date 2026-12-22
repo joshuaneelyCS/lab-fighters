@@ -113,7 +113,7 @@ check('no page errors (small phone)', !s.errors.length, s.errors); await s.conte
 
 // ---------- 4. what a save may hold ----------
 for (const [name, comb, ok] of [
-  ['a construct that is new since you arranged them takes the first empty space', ['wall', null, 'spear', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'octo', 'crawler'], o => o[0] === 'wall' && o[1] === 'fungus' && o[2] === 'spear' && o.length === 20 && o.indexOf(null) === 19],
+  ['a construct that is new since you arranged them takes the first empty space', ['wall', null, 'spear', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'octo', 'crawler'], o => o[0] === 'wall' && o[1] === 'fungus' && o[2] === 'spear' && o.length === 20 && !o.includes(null)],
   ['a damaged order is put right: every construct once, nothing else', ['wall', 'wall', 'zzz', 7, { a: 1 }, 'constructor', 'spear'], o => o[0] === 'wall' && o.filter(Boolean).length === KS.length && new Set(o.filter(Boolean)).size === KS.length && o[6] === 'spear'],
   ['...one that isn\'t a list is the usual order', 'spear', o => JSON.stringify(o) === JSON.stringify(was)]]) {
   const q = await open(undefined, { ...OB, comb }), o = await q.order(); check(name, ok(o) && await q.tidy() && !q.errors.length, { o, e: q.errors }); await q.context.close();
