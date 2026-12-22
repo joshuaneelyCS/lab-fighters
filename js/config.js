@@ -98,7 +98,7 @@ window.LF_CONFIG = (() => {
   // How this was set (2026-12-18, after Clash Royale: research in reports/): Platinum Credits spent on a case take you at least as far as the
   // same spent on credits and cards in the Market, at every stage; the toolbox about a quarter further. node tools/case-worth.mjs measures it.
   // Look at them again when a construct joins: node tools/progress-sim.mjs plays the whole climb and prints every card's level.
-  // Cards and atoms both upgrade a construct: its own cards are spent first, and atoms stand in for the missing ones, worth recipes each.
+  // An upgrade takes a construct's own cards. Atoms make more of them in the Creation Lab, worth recipes for each (the owner, 2026-12-22; until then they stood in by themselves).
   // Each tier is its own case: small the briefcase, large the toolbox, advanced the crate (the biggest, with the most in it).
   const cases = {
     small: {name: 'Small Specimen Case', short: 'Small Case', coins: [60, 90], elements: [8, 12], bucks: {p: 0.08, n: [5, 10]}, tint: '#9fe8ff',
@@ -482,8 +482,9 @@ window.LF_CONFIG = (() => {
     assistant: {board: 9, plays: 2, rows: 5, fresh: 120},
     // the News key at the top of Home (js/ui/news.js), the newest first. id: its own for good (it is how a phone remembers what you have
     // seen). tag: new, event or offer. card: the construct it shows, whose page it opens; or pic, its picture, and to, the page it opens
-    // ('pass', 'shop', 'social'), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
+    // ('pass', 'shop', 'social', or 'create', the Creation Lab), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
     news: [
+      {id: 'creation-lab', tag: 'new', name: 'The Creation Lab', pic: 'media/shop/a-salt.webp', to: 'create'},
       {id: 'elytra-shield', tag: 'new', name: 'Elytra Shield', card: 'elytra'},
       {id: 'molten-bunny', tag: 'new', name: 'Molten Bunny', card: 'bunny'},
       {id: 'octo', tag: 'new', name: 'Mimic Octopus', card: 'octo'},

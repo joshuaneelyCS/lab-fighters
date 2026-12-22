@@ -200,15 +200,21 @@ const FULL = 250;
     LF.flickStar(TT.flick(d, 0, -90));
     const runs = !LF.T.freeze;
     const tried = TT.until(() => theirs().length > n0, 3), wl = theirs()[n0];
-    const melt = TT.coach(), standing = LF.G.b.walls.length;
+    const melt = TT.coach(); let why = null; for (let i = 0; i < 40 && !why; i++) { if (LFUI.guide.talking) why = LFUI.guide.lines.join(' '); else LF.step(0.05, 30); } LFUI.guide.skip();
+    const standing = LF.G.b.walls.length;
     const hit = TT.until(() => LF.G.b.hp < hp, 8), after = LF.G.b.hp, coach = TT.coach();
     TT.until(() => LF.T.step !== 'crawl', 4);
-    return { runs, tried, dissolved: !!(wl && wl.dissolved), melt, standing, hit, hp, after, coach, step: LF.T.step, end: [LF.G.p.hp, LF.G.b.hp] };
+    return { runs, tried, dissolved: !!(wl && wl.dissolved), why, melt, standing, hit, hp, after, coach, step: LF.T.step, end: [LF.G.p.hp, LF.G.b.hp] };
   });
   check('the throw starts time again', d.runs, d);
   check('their bot tries to wall off the gap, in the acid, and the wall melts at once', d.tried && d.dissolved && d.standing === 1 && /melted/i.test(d.melt), d);
+  check('Dr. Sky says why: they tried to build a wall, and the acid melted it', /tried to build a wall, but the acid melted it away/.test(d.why) && /Acid pools stop walls/.test(d.why), d);
   check('the star goes through the gap and hits (−50)', d.hit && d.after === d.hp - 50 && /Hit! −50/.test(d.coach), d);
   check('on to the bomb\'s lesson, both sides healed', d.step === 'ball' && d.end[0] === 250 && d.end[1] === 250, d);
+  const y = await E(page, () => {     // your own wall, in training: the same, and only the once
+    LF.tutGo('match2'); LFUI.guide.skip(); const go = () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.G.acids = [{ x: LF.C ? LF.C.W / 2 : 195, y: LF.H * 0.7, r: 60, t: 1, fly: 0, zone: 7, landed: true, own: 'b', id: 999 }]; const n = LF.G.p.walls.length; LF.release(Array.from({ length: 12 }, (_, i) => ({ x: 130 + i * 11, y: LF.H * 0.7 }))); const no = LF.G.p.walls.length === n, coach = TT.coach(); let say = ''; for (let i = 0; i < 40 && !say; i++) { if (LFUI.guide.talking) say = LFUI.guide.lines.join(' '); else LF.step(0.05, 30); } LFUI.guide.skip(); return { no, coach, say }; };
+    return [go(), go()]; });
+  check('your own wall drawn in acid: Dr. Sky says the acid melted it away, the first time', y[0].no && /Your wall melted/.test(y[0].coach) && /You just tried to build a wall, but the acid melted it away/.test(y[0].say) && !y[1].say, y);
   check('the crawler: no page errors', errors.length === 0, errors.join(' | '));
   await context.close();
 }
@@ -307,7 +313,7 @@ const FULL = 250;
     for (const k of n > 2 ? ['hand', 'battery', 'laser', 'mirror', 'bear'] : ['hand']) { o.bp[k] = 1; o.own[k] = 1; }   // (handed over before it)
     Object.assign(o, { step: 'chest', won: n, opened: n - 1, chest: 1, got: true, cp: n - 1 });
     LF.openChest(); const seen = [o.step], ok = [];
-    for (const a of acts) { const [v, k] = a.split(':'); ok.push(v === 'c' ? LF.craft(k) : LF.upgrade(k)); seen.push(o.step); }
+    for (const a of acts) { const [v, k] = a.split(':'); ok.push(v === 'c' ? LF.craft(k) : (LF.create(k, LFRarity.need(k, o.lvl[k]) - o.cards[k]), LF.upgrade(k))); seen.push(o.step); }
     LF.goHome();
     return { seen, ok, go: document.querySelector('#hub .hbattle').textContent };
   }, { n, acts });
@@ -333,7 +339,7 @@ for (const [what, mats, want] of [['a card still to upgrade', { Si: 2, O: 4 }, '
   const a = await E(page, () => ({ step: LF.ob.step, done: LFProgress.tutorialDone() }));
   check(`stuck at "done" after game 1, ${what}: back in training at ${want}`, a.step === want && !a.done, a);
   if (want === 'upgrade') {
-    const b = await E(page, () => ({ ok: LF.upgrade('wall'), step: LF.ob.step }));
+    const b = await E(page, () => ({ ok: LF.create('wall', 2) && LF.upgrade('wall'), step: LF.ob.step }));
     check('...and the upgrade leads on to the bomb, whose blueprint and atoms the first case holds now', b.ok && b.step === 'create' && await E(page, () => LF.ob.bp.ball === 1 && !LF.ob.own.ball && LF.craft('ball') && LF.ob.step === 'crawl'), b);
   }
   check(`stuck save (${what}): no page errors`, errors.length === 0, errors.join(' | '));
@@ -383,7 +389,7 @@ for (const bal of [null, OUT]) {
     const says = () => { let g = 0; while (LFUI.guide.talking && g++ < 12) { out.words.add('x'); LFUI.guide.lines.forEach(l => out.words.add(l)); LFUI.guide.skip(); } out.words.delete('x'); };
     const win = () => { LF.prog.hurt('b', 999); LF.step(3, 30); };
     const play = (from, end) => { LF.tutStart(); let tries = 0, t = 0; while (LF.T.step !== end && t < 200 && tries < 60) { says(); if (LF.T.step === end) break; if (out.path.at(-1) !== LF.T.step) { out.path.push(LF.T.step); out.has[LF.T.step] = own(); out.saved[LF.T.step] = LF.ob.step; } if (LF.T.hint && !LF.T.after) { tries++; follow(); } LF.step(0.1, 30); t += 0.1; } says(); out.path.push(LF.T.step); out.hold[LF.T.step] = { tries, t: Math.round(t) }; };
-    play('spear', 'match'); win(); out.c1 = [LF.ob.step, LF.ob.won, LF.ob.chest]; LF.goHome(); LF.openChest(); LF.upgrade('spear'); LF.craft('crawler'); LF.craft('ball'); out.lab = LF.ob.step; LF.goHome();
+    play('spear', 'match'); win(); out.c1 = [LF.ob.step, LF.ob.won, LF.ob.chest]; LF.goHome(); LF.openChest(); LF.create('spear', 2); LF.upgrade('spear'); LF.craft('crawler'); LF.craft('ball'); out.lab = LF.ob.step; LF.goHome();
     play('crawl', 'match2'); win(); out.c2 = [LF.ob.step, LF.ob.won, LF.ob.chest]; LF.goHome(); LF.openChest(); out.lab2 = [LF.ob.step, own()]; play('laser', 'match3');
     LF.step(0.2, 30); win(); out.c3 = [LF.ob.step, LF.ob.won, LF.ob.chest]; LF.goHome(); LF.openChest(); out.bye = [LF.ob.step, LFProgress.tutorialDone()]; LFUI.guide.skip(); LFUI.H.farewell(); out.gift = [LF.kit.K.on, document.getElementById('kit').textContent, LFProgress.tutorialDone()]; out.end = [LF.ob.step, own()]; out.les = Object.keys(LF.ob.les).sort().join();
     out.words = [...out.words]; out.long = out.words.filter(w => w && w.length > 150); out.wrong = out.words.filter(w => /\bcards?\b|\bchests?\b|counter/i.test(w)); return out;

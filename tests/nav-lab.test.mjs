@@ -225,10 +225,10 @@ if (want(2)) {
 }
 
 // ---------- 3. the Lab: honeycomb, each card's atoms and copies bar, the one-screen panel, upgrading with atoms ----------
-// an upgrade takes 2, 4 or 10 of the construct's own cards and credits; atoms are wild cards: a whole recipe stands in for a card that is missing
+// an upgrade takes 2, 4 or 10 of the construct's own cards and credits. Atoms make cards in the Creation Lab (tests/creation), and never stand in for them
 const LAB = () => ({ v: 8, step: 'done', got: true, won: 5, opened: 5, chest: 0, old: false,
   mats: { Na: 20, Cl: 3, Si: 6, O: 13, H: 24, F: 6, C: 14, Ag: 4, Li: 2 },
-  lvl: { spear: 3, wall: 2, crawler: 2, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1 },
+  lvl: { spear: 3, wall: 2, crawler: 2, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1 }, cards: { spear: 3, wall: 6, crawler: 4 },
   own: { spear: 1, wall: 1, crawler: 1, hand: 1, ball: 0, laser: 1, mirror: 1, bear: 1, battery: 1 },
   bp: { crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1 } });
 const panelInfo = page => E(page, () => {
@@ -258,9 +258,9 @@ if (want(3)) {
     const rows = {}; for (const c of cells) (rows[Math.round(c.y)] ||= []).push(c);
     const comb = document.getElementById('cardsL').getBoundingClientRect(), head = document.querySelector('.lab-head');
     return { tabs: document.querySelectorAll('.tab,[role=tab]').length, craftList: /Craft &|Upgrade<small/.test(document.getElementById('build').innerHTML), cells, rows: Object.values(rows).map(r => r.map(c => c.k)), comb: { l: comb.left, r: comb.right },
-      inv: !!document.getElementById('inv'), headAtoms: head.querySelectorAll('.atile,.ab,.inv,.inv-i').length, headH: Math.round(head.getBoundingClientRect().height) };
+      inv: !!document.getElementById('inv'), headAtoms: head.querySelectorAll('.atile,.ab,.inv-i').length, headH: Math.round(head.getBoundingClientRect().height) };
   });
-  check('no Craft & Upgrade tab or duplicate crafting list', lab.tabs === 0 && !lab.craftList);
+  check('two tabs, Constructs and Create, and no crafting list among the constructs', lab.tabs === 2 && !lab.craftList);
   check('every construct appears (22, and MORE SOON to fill the last row)', lab.cells.length === 23 && lab.cells.filter(c => c.k !== 'soon').length === 22 && lab.cells[10].k === 'well' && lab.cells[11].k === 'slime' && lab.cells[12].k === 'fungus' && lab.cells[13].k === 'puffs' && lab.cells[14].k === 'tree', lab.cells.map(c => c.k));
   check('rows of three, two, three, two, and so on', JSON.stringify(lab.rows.map(r => r.length)) === '[3,2,3,2,3,2,3,2,3]', lab.rows);
   const [r0, r1] = [lab.rows[0].map(k => lab.cells.find(c => c.k === k)), lab.rows[1].map(k => lab.cells.find(c => c.k === k))];
@@ -268,25 +268,25 @@ if (want(3)) {
   const gapX = r0[1].x - (r0[0].x + r0[0].w), gapY = r1[0].y - r0[0].y - r0[0].h * 0.75;
   check('two-card rows centred between, hexes nested with even spacing', Math.max(...nest) < 0.6 && gapX > 4 && Math.abs(gapY - gapX * 0.866) < 0.6, { nest, gapX, gapY });
   check('comb fits the screen width', lab.cells.every(c => c.x >= lab.comb.l - 0.5 && c.x + c.w <= lab.comb.r + 0.5), lab.comb);
-  check('no atoms bar above the honeycomb: just the title, the coins and the guide line', !lab.inv && lab.headAtoms === 0 && lab.headH < 60, lab);
+  check('no atoms bar above the honeycomb: just the title and the tabs', !lab.inv && lab.headAtoms === 0 && lab.headH < 125, lab);
   let sp = await cardOf(t.page, 'spear');
   const wall = await cardOf(t.page, 'wall'), crawler = await cardOf(t.page, 'crawler'), ball = await cardOf(t.page, 'ball');
   check('the cards show no atoms: just the level, and how far it is to the next', [sp, wall, crawler, ball].every(c => c.atoms.length === 0) && await E(t.page, () => document.querySelectorAll('#cardsL .hb .ha,#cardsL .hb .ab').length === 0), { sp: sp.atoms, wall: wall.atoms });
-  check('the star: Lv 3, 3/10 toward the next (its atoms make 3 of the 10 copies Level 4 takes), the bar 30% full and blue', sp.lv === 'Lv 3' && sp.t === '3/10' && +sp.p === 0.3 && /115, 228, 247/.test(sp.green) && !sp.ok && !sp.arrow && !/ready/.test(sp.cls) && sp.label === 'Salt Ninja Star: level 3, 3 of 10 cards to level 4', sp);
-  check('the wall: its atoms make 6 copies of the 4 it needs: Lv 2 with a full green bar, 6/4, an upgrade arrow, and it glows', wall.lv === 'Lv 2' && wall.t === '6/4' && +wall.p === 1 && wall.ok && wall.arrow && /ready/.test(wall.cls) && /134, 247, 166/.test(wall.green) && /upgrade available/.test(wall.label), wall);
+  check('the star: Lv 3, 3/10 toward the next (its 3 cards of the 10 Level 4 takes), the bar 30% full and blue', sp.lv === 'Lv 3' && sp.t === '3/10' && +sp.p === 0.3 && /115, 228, 247/.test(sp.green) && !sp.ok && !sp.arrow && !/ready/.test(sp.cls) && sp.label === 'Salt Ninja Star: level 3, 3 of 10 cards to level 4', sp);
+  check('the wall: 6 cards of the 4 it needs: Lv 2 with a full green bar, 6/4, an upgrade arrow, and it glows', wall.lv === 'Lv 2' && wall.t === '6/4' && +wall.p === 1 && wall.ok && wall.arrow && /ready/.test(wall.cls) && /134, 247, 166/.test(wall.green) && /upgrade available/.test(wall.label), wall);
   check('the crawler: an upgrade arrow too', crawler.arrow && crawler.ok && /ready/.test(crawler.cls), crawler);
   check('blueprint state on the Bouncy Bomb', /hb bp/.test(ball.cls) && ball.lv === 'Blueprint' && await E(t.page, () => !!document.querySelector('.hcell[data-k="ball"] .hx.st-bp .hx-grid svg') && getComputedStyle(document.querySelector('.hcell[data-k="ball"] .hx-bp')).mixBlendMode === 'color'), ball);
   check('Lab nav item shows a dot (an upgrade is waiting)', await E(t.page, () => !document.getElementById('nvLab').hidden));
-  // the bar is the atoms you hold now: 20 Na and 20 Cl make 20 copies; with no Chlorine there are none
-  await E(t.page, () => { LF.ob.mats.Cl = 20; LF.openBuild(); });
+  // the bar is the cards you hold now, whatever atoms you have
+  await E(t.page, () => { LF.ob.cards.spear = 20; LF.openBuild(); });
   const sp20 = await cardOf(t.page, 'spear');
-  await E(t.page, () => { LF.ob.mats.Cl = 0; LF.openBuild(); });
+  await E(t.page, () => { LF.ob.cards.spear = 0; LF.ob.mats.Cl = 20; LF.openBuild(); });
   const sp0 = await cardOf(t.page, 'spear');
-  await E(t.page, () => { LF.ob.mats.Cl = 3; LF.openBuild(); });
-  check('20 Na + 20 Cl: the star gets its upgrade arrow; no Chlorine: none', sp20.ok && sp20.arrow && /upgrade available/.test(sp20.label) && sp0.t === '0/10' && +sp0.p === 0 && !sp0.arrow && !/ready/.test(sp0.cls), { sp20, sp0 });
-  const purse = await E(t.page, () => { const c = LFProgress.coins(); LF.ob.mats.Cl = 20; LFProgress.spend(c); LF.openBuild(); return c; });
+  await E(t.page, () => { LF.ob.cards.spear = 3; LF.ob.mats.Cl = 3; LF.openBuild(); });
+  check('20 cards: the star gets its upgrade arrow; none, and it has none, for all its 20 Na and 20 Cl', sp20.ok && sp20.arrow && /upgrade available/.test(sp20.label) && sp0.t === '0/10' && +sp0.p === 0 && !sp0.arrow && !/ready/.test(sp0.cls), { sp20, sp0 });
+  const purse = await E(t.page, () => { const c = LFProgress.coins(); LF.ob.cards.spear = 20; LFProgress.spend(c); LF.openBuild(); return c; });
   const poor = await cardOf(t.page, 'spear');
-  await E(t.page, c => { LF.ob.mats.Cl = 3; LFProgress.pro.coins = c; LF.openBuild(); }, purse);
+  await E(t.page, c => { LF.ob.cards.spear = 3; LFProgress.pro.coins = c; LF.openBuild(); }, purse);
   check('enough copies but no coins: the bar is full and green, with no arrow and no glow', poor.t === '20/10' && poor.ok && !poor.arrow && !/ready/.test(poor.cls), poor);
   // the badges: over the cards of the next row, off the art, and a tap on one (or on a card's own corner) is a tap on that card
   const bg = await E(t.page, () => [...document.querySelectorAll('#cardsL .hcell[data-k]')].map(c => {
@@ -298,13 +298,13 @@ if (want(3)) {
   check('tapping a card, its badge or its lower corners always means that card', bg.filter(b => b.inView).length >= 7 && bg.filter(b => b.inView).every(b => b.hits.every(h => h === b.k)), bg.map(b => [b.k, b.inView, b.hits.join()]));
   await shot(t, '02-lab');
 
-  // half its own cards, half what atoms stand in for: one plain blue bar, no second colour in it
-  await E(t.page, () => { LF.ob.cards.spear = 2; });
+  // one plain blue bar, no second colour in it
+  await E(t.page, () => { LF.ob.cards.spear = 5; });
   await tap(t, '.hcell[data-k="spear"] .hb'); await sleep(450);
   const mix = await E(t.page, () => ({ t: document.getElementById('dpBar').textContent, fills: [...document.querySelectorAll('#dpBar i')].map(i => [i.style.width, getComputedStyle(i).backgroundImage]) }));
-  check('tapping the star\'s badge opens the star; 2 cards and 3 made of atoms are one blue bar, 5/10', await E(t.page, () => document.getElementById('dpName').textContent) === 'Salt Ninja Star' && mix.t === '5/10' && mix.fills.length === 1 && /^50(\.0)?%$/.test(mix.fills[0][0]) && /127, 214, 255/.test(mix.fills[0][1]), mix);
+  check('tapping the star\'s badge opens the star; 5 cards are one blue bar, 5/10', await E(t.page, () => document.getElementById('dpName').textContent) === 'Salt Ninja Star' && mix.t === '5/10' && mix.fills.length === 1 && /^50(\.0)?%$/.test(mix.fills[0][0]) && /127, 214, 255/.test(mix.fills[0][1]), mix);
   await tap(t, '#dpX'); await sleep(450);
-  await E(t.page, () => { LF.ob.cards.spear = 0; LF.openBuild(); });
+  await E(t.page, () => { LF.ob.cards.spear = 3; LF.openBuild(); });
 
   // open the Salt Ninja Star
   await tap(t, '.hcell[data-k="spear"] .hex');
@@ -320,10 +320,10 @@ if (want(3)) {
   check('top right: the big name, "Level 3" under it, then Rarity and Type side by side', pan.name === 'Salt Ninja Star' && pan.nameR.l > pan.art.r && pan.lv === 'Level 3' && pan.lvR.t >= pan.nameR.b - 2 && JSON.stringify(pan.chips) === '["RARITY Standard","TYPE Projectile"]' && Math.abs(pan.chipR[0].t - pan.chipR[1].t) < 1 && pan.chipR[0].r <= pan.chipR[1].l && pan.chipR[0].t >= pan.lvR.b - 1, pan);
   check('a red ✕ at the panel\'s top right', pan.x.r > pan.box.r - 20 && pan.x.t < pan.box.t + 10 && /224, 40, 58/.test(pan.xBg), pan.x);
   check('the middle: a framed pager of two pages, on the construct in action (its recorded plays, or its sketch)', JSON.stringify(pan.pages) === '["In action","Statistics"]' && pan.dots.join() === 'true,false' && pan.shown === 0 && pan.cast === 'Draw ^, then hold, slide, let go' && (pan.clip || pan.anims >= 2) && pan.frame.t > pan.art.b && pan.frame.b < pan.footR.t + 1, pan);
-  check('the bottom: Upgrade with its coin cost, greyed, and what it\'s short of: cards, or the atoms that stand in for them', pan.up && pan.up.t === 'Upgrade 200' && pan.up.off && /7 more constructs or Cl 7/.test(pan.foot) && pan.footR.b <= pan.box.b && !pan.qty, pan);
+  check('the bottom: Upgrade with its coin cost, greyed, and how many it\'s short of, with Create to make them', pan.up && pan.up.t === 'Upgrade 200' && pan.up.off && /7 more constructs Create/.test(pan.foot) && pan.footR.b <= pan.box.b && !pan.qty, pan);
   const starH = pan.hero.h;
   await tap(t, '#dpUp'); await sleep(120);
-  check('tapping Upgrade while short says what\'s missing and changes nothing', await E(t.page, () => LF.ob.lvl.spear === 3 && LFProgress.coins() === 5000 && LF.ob.mats.Na === 20 && /Needs 7 more constructs, or 7 Cl/.test(document.getElementById('toast').textContent)));
+  check('tapping Upgrade while short says what\'s missing and changes nothing', await E(t.page, () => LF.ob.lvl.spear === 3 && LFProgress.coins() === 5000 && LF.ob.mats.Na === 20 && /^Needs 7 more constructs$/.test(document.getElementById('toast').textContent)));
   await shot(t, '03-panel-owned');
   // swipe the pager to the statistics, tap the dot for the atoms
   const pr = await rect(t.page, '#dpSc');
@@ -334,22 +334,22 @@ if (want(3)) {
   check('no third page: an owned card\'s footer is Upgrade, with no recipe beside it', pan.rows.length === 0 && pan.dots.length === 2, pan.rows);
   await tap(t, '#dpX'); await sleep(450);
 
-  // more Chlorine (a case, say): the star's copies are ready
-  await E(t.page, () => { LF.ob.mats.Cl = 22; LF.openBuild(); });
+  // more cards (a case, say): the star is ready
+  await E(t.page, () => { LF.ob.cards.spear = 20; LF.openBuild(); });
   await tap(t, '.hcell[data-k="spear"] .hex'); await sleep(450);
   pan = await panelInfo(t.page);
   const spR = await cardOf(t.page, 'spear');
-  check('enough atoms: 20/10 turns green with an arrow, Upgrade lights up, the card glows, nothing short', pan.bar.t === '20/10' && pan.bar.ready && pan.bar.arrow && !pan.up.off && pan.up.ready && /Level 4 is ready/.test(pan.foot) && pan.short.length === 0 && /ready/.test(spR.cls), { bar: pan.bar, up: pan.up, foot: pan.foot, cell: spR.cls });
+  check('enough cards: 20/10 turns green with an arrow, Upgrade lights up, the card glows, nothing short', pan.bar.t === '20/10' && pan.bar.ready && pan.bar.arrow && !pan.up.off && pan.up.ready && /Level 4 is ready/.test(pan.foot) && pan.short.length === 0 && /ready/.test(spR.cls), { bar: pan.bar, up: pan.up, foot: pan.foot, cell: spR.cls });
   await sleep(500);
   await shot(t, '03c-panel-ready');
   await tap(t, '#dpUp'); await sleep(80);
   const flying = await E(t.page, () => document.querySelectorAll('.atile.fly').length);
   await sleep(100);
   const up = await E(t.page, () => ({ lv: LF.ob.lvl.spear, na: LF.ob.mats.Na, cl: LF.ob.mats.Cl, coins: LFProgress.coins(), saved: JSON.parse(localStorage.labfighters), text: document.getElementById('dpLv').textContent, pop: document.querySelector('#dpArt .pop')?.textContent, glow: document.getElementById('dpArt').classList.contains('lvup') }));
-  check('upgrade: its 10 copies\' atoms stream into the card', flying >= 2, flying);
-  check('it spends 10 Na, 10 Cl and 200 coins: level 4, glow and level pop, all saved', up.lv === 4 && up.na === 10 && up.cl === 12 && up.coins === 4800 && up.saved.ob.lvl.spear === 4 && up.saved.ob.mats.Na === 10 && up.saved.pro.coins === 4800 && !('copies' in up.saved.ob) && up.text === 'Level 4' && up.pop === 'Level 4!' && up.glow, { ...up, saved: undefined });
+  check('upgrade: no atoms fly, for it takes none', flying === 0, flying);
+  check('it spends 10 cards and 200 coins, and no atoms: level 4, glow and level pop, all saved', up.lv === 4 && up.na === 20 && up.cl === 3 && up.coins === 4800 && up.saved.ob.lvl.spear === 4 && up.saved.ob.cards.spear === 10 && up.saved.pro.coins === 4800 && !('copies' in up.saved.ob) && up.text === 'Level 4' && up.pop === 'Level 4!' && up.glow, { ...up, saved: undefined });
   pan = await panelInfo(t.page);
-  check('no top level: level 4 goes on to 5 for 20 copies and 350 coins, its gain in green', pan.up && pan.up.t === 'Upgrade 350' && pan.up.off && pan.bar && pan.bar.t === '10/20' && /10 more constructs or Na 10 Cl 8/.test(pan.foot) && /^Damage 66 ?\+6$/.test(pan.stats[0]) && pan.over.every(o => o <= 0), pan);
+  check('no top level: level 4 goes on to 5 for 20 copies and 350 coins, its gain in green', pan.up && pan.up.t === 'Upgrade 350' && pan.up.off && pan.bar && pan.bar.t === '10/20' && /10 more constructs Create/.test(pan.foot) && /^Damage 66 ?\+6$/.test(pan.stats[0]) && pan.over.every(o => o <= 0), pan);
   await sleep(900);
   await shot(t, '03d-panel-level-4');
 
@@ -361,17 +361,16 @@ if (want(3)) {
   const cl2 = await E(t.page, () => ({ hidden: document.getElementById('dpWrap').hidden }));
   check('closing: the panel goes, the card in the Lab never left, now Lv 4 with no Max bar', cl.closing === 'closing' && cl.stay === '1' && cl2.hidden && sp.lv === 'Lv 4' && !/max/.test(sp.cls) && sp.t === '10/20' && sp.atoms.length === 0, { cl, cl2, sp });
 
-  // atoms are shared: upgrading the Rubber Hand spends Hydrogen, and the crawler's copies shrink with it. A Variant: ten cards for the first
-  // upgrade, three levels at once, and six recipes of atoms (30 C, 48 H) for each card that is missing
-  await E(t.page, () => { LF.ob.cards.hand = 9; LF.ob.mats.C = 34; LF.ob.mats.H = 56; LF.openBuild(); });
+  // a Variant: ten cards for its upgrade, three levels at once
+  await E(t.page, () => { LF.ob.cards.hand = 10; LF.ob.mats.C = 4; LF.ob.mats.H = 8; LF.openBuild(); });
   await tap(t, '.hcell[data-k="hand"] .hex'); await sleep(450);
   pan = await panelInfo(t.page);
   check('the Ninja Star stands smaller over the panel than the others', starH < pan.hero.h * 0.75, { starH, handH: pan.hero.h });
-  check('the hand: 10/10 (nine cards, and one of 34 C and 56 H, less the bomb blueprint\'s 4 C and 6 H), Upgrade 1,100 for its three levels', pan.lv === 'Level 3' && pan.bar.t === '10/10' && pan.bar.ready && pan.up.t === 'Upgrade 1,100' && pan.up.ready && /Level 6 is ready/.test(pan.foot), pan);
+  check('the hand: 10/10, Upgrade 1,100 for its three levels', pan.lv === 'Level 3' && pan.bar.t === '10/10' && pan.bar.ready && pan.up.t === 'Upgrade 1,100' && pan.up.ready && /Level 6 is ready/.test(pan.foot), pan);
   await tap(t, '#dpUp'); await sleep(300);
   await tap(t, '#dpX'); await sleep(450);
   const cr = await cardOf(t.page, 'crawler'), hd = await E(t.page, () => ({ lv: LF.ob.lvl.hand, C: LF.ob.mats.C, H: LF.ob.mats.H }));
-  check('after the hand\'s upgrade (9 cards, 30 C, 48 H) the crawler\'s atoms make 2 of the 4 copies: its upgrade arrow goes', hd.lv === 6 && hd.C === 4 && hd.H === 8 && cr.t === '2/4' && !cr.arrow && !/ready/.test(cr.cls), { hd, cr });
+  check('the hand\'s upgrade takes its cards alone: the atoms stay, and the crawler\'s arrow with them', hd.lv === 6 && hd.C === 4 && hd.H === 8 && cr.t === '4/4' && cr.arrow && /ready/.test(cr.cls), { hd, cr });
 
   // blueprint → manufactured
   await tap(t, '.hcell[data-k="ball"] .hex'); await sleep(450);
@@ -419,7 +418,7 @@ if (want(4)) {
   await t.context.close();
 }
 
-// ---------- 5. the first chest → upgrade with its atoms → create, all in the panel ----------
+// ---------- 5. the first chest → create with its atoms → upgrade → build, all in the panel ----------
 if (want(5)) {
   const t = await open(CHEST1());
   await t.page.waitForFunction(() => LFUI.guide.now && LFUI.guide.now.at0 === 'talk', null, { timeout: 8000 });   // the game was closed on the win card: Dr. Sky brings you the briefcase you left behind
@@ -435,14 +434,17 @@ if (want(5)) {
   const c = await E(t.page, () => ({ step: LF.ob.step, go: document.querySelector('#hub .hbattle').textContent, dot: !document.getElementById('nvLab').hidden, coins: LFProgress.coins() }));
   check('chest opened: its 100 coins paid, FIGHT still says FIGHT, and the Lab button has a dot', c.step === 'upgrade' && c.go === 'FIGHT' && c.dot && c.coins === 100, c);
   await guided(t, '.nv[data-go="build"]'); await sleep(400);
-  const g = await E(t.page, () => ({ scr: LF.scr, guide: document.querySelector('.hcell.guide')?.dataset.k, bar: !!document.querySelector('.hcell[data-k="spear"] .hbar.ok svg') }));
-  check('the Lab opens, pointing at the Salt Ninja Star: its 2 Na and 2 Cl are the 2 copies it needs, so it shows its upgrade arrow', g.scr === 'build' && g.guide === 'spear' && g.bar, g);
-  await guided(t, '.hcell[data-k="spear"] .hex'); await sleep(450);
+  check('the Lab opens on your constructs, the star with none of its 2 cards yet', await E(t.page, () => LF.scr === 'build' && document.querySelector('.hcell[data-k="spear"] .hbar').textContent === '0/2'));
+  await guided(t, '#labMake'); await sleep(400);
+  check('off to the Creation Lab, pointing at the Salt Ninja Star: its 2 Na and 2 Cl make 2', await E(t.page, () => document.querySelector('#makeL .hcell.guide')?.dataset.k === 'spear' && document.querySelector('#makeL [data-k="spear"] .hb').textContent === '×2'));
+  await guided(t, '#makeL .hcell[data-k="spear"] .hex'); await sleep(450); await guided(t, '#dpNew'); await t.page.waitForFunction(() => !LF.panel.busy && !document.querySelector('.hl'), null, { timeout: 15000 });
+  check('both made at once, of all 2 Na and 2 Cl', await E(t.page, () => LF.ob.cards.spear === 2 && LF.ob.mats.Na === 0 && LF.ob.mats.Cl === 0 && LF.ob.step === 'upgrade'));
+  await guided(t, '#dpSw'); await sleep(450);
   const s1 = await E(t.page, () => ({ pulse: document.getElementById('dpUp').classList.contains('pulse'), ready: document.getElementById('dpUp').classList.contains('ready'), cost: document.querySelector('#dpUp small').textContent, crafting: !!document.querySelector('#dpCraft,#dpQ') }));
   check('its Upgrade button pulses, costing 50 coins even in training, with nothing to craft first', s1.pulse && s1.ready && s1.cost === '50' && !s1.crafting, s1);
   await guided(t, '#dpUp'); await sleep(300);
   const s2 = await E(t.page, () => ({ step: LF.ob.step, lv: LF.ob.lvl.spear, na: LF.ob.mats.Na, cl: LF.ob.mats.Cl, coins: LFProgress.coins() }));
-  check('upgrade done (its 2 Na, 2 Cl and 50 coins spent): on to creating the Acid Crawler', s2.step === 'create' && s2.lv === 2 && s2.na === 0 && s2.cl === 0 && s2.coins === 50, s2);
+  check('upgrade done (its 2 cards and 50 coins spent): on to creating the Acid Crawler', s2.step === 'create' && s2.lv === 2 && s2.na === 0 && s2.cl === 0 && s2.coins === 50, s2);
   await guided(t, '#dpX'); await sleep(450);
   const gk = await E(t.page, () => document.querySelector('.hcell.guide')?.dataset.k);
   check('the guide moves to the crawler', gk === 'crawler', gk);
@@ -494,7 +496,7 @@ if (want(8)) {
   const t = await open(v4);
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
   const s = await E(t.page, () => ({ v: LF.ob.v, n: document.querySelectorAll('.hcell.s-own').length, wall: document.querySelector('.hcell[data-k="wall"] .hb b').textContent, bar: !!document.querySelector('.hcell[data-k="wall"] .hbar.ok svg'), copies: LF.ob.copies, Na: LF.ob.mats.Na, Si: LF.ob.mats.Si }));
-  check('a v4 save loads into the new Lab, its crafted copies turned back into their atoms (1 star: +1 Na; 3 walls: +3 Si)', s.v === 9 && s.n === 7 && s.wall === 'Lv 2' && s.copies === undefined && s.Na === 4 && s.Si === 4 && s.bar, s);
+  check('a v4 save loads into the new Lab, its crafted copies turned back into their atoms (1 star: +1 Na; 3 walls: +3 Si)', s.v === 9 && s.n === 7 && s.wall === 'Lv 2' && s.copies === undefined && s.Na === 4 && s.Si === 4 && !s.bar, s);
   check('no errors with an old save', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
