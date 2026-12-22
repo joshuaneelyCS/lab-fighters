@@ -225,8 +225,24 @@ function song(id) {
 }
 
 // ---------- one clip ----------
+// The opening (recipes/parts/opening.json) introduces the game before a recipe's own story: its name, one on one against real
+// players, you draw your cards, a star to hit them and a wall against theirs (the owner, 2026-12-21: "introduce the game", "I don't
+// get any context"). A recipe's "opening": "always" puts it first; "both" makes the clip twice, NAME.mp4 jumping straight in and
+// NAME-intro.mp4 with the opening, to see which keeps people watching (the owner, the same day). With it, the recipe's scene
+// steps up to its {"story": true} (its own short intro) and its shots before the story's first mark are left out.
+function versions(R0, name) {
+  if (!R0.opening) return [[R0, name]];
+  const O = JSON.parse(fs.readFileSync(path.join(RDIR, 'parts', 'opening.json'), 'utf8'));
+  const sc = R0.footage.scene, rest = sc.slice(sc.findIndex(s => s.story) + 1);
+  const first = (rest.find(s => s.mark) || {}).mark, j = Math.max(0, R0.shots.findIndex(s => s.mark === first));
+  const withIt = Object.assign({}, R0, {footage: Object.assign({}, R0.footage, {scene: O.scene.concat(rest)}), shots: O.shots.concat(R0.shots.slice(j))});
+  return R0.opening === 'both' ? [[R0, name], [withIt, name + '-intro']] : [[withIt, name]];
+}
 async function make(file) {
-  const R = JSON.parse(fs.readFileSync(file, 'utf8')), name = R.name || path.basename(file, '.json');
+  const R0 = JSON.parse(fs.readFileSync(file, 'utf8'));
+  for (const [R, name] of versions(R0, R0.name || path.basename(file, '.json'))) await clip(R, name);
+}
+async function clip(R, name) {
   console.log(`${name}`);
   const T = footage(R, name), S = T.fps;
   let lines = (R.voice || []).map(l => typeof l === 'string' ? {text: l} : l), segs, vo = null, said = 0;

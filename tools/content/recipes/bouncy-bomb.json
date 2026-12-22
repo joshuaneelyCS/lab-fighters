@@ -1,39 +1,42 @@
 {
   "name": "bouncy-bomb",
+  "opening": "both",
   "footage": {
     "seed": 31,
     "scene": [
       {"wait": 2.25},
       {"mark": "intro"},
       {"wait": "go"},
+      {"wait": 0.3},
+      {"story": true},
       {"js": "LF.G.b.lv.wall = 6"},
       {"b": "wall", "at": [0.5, 0.38]},
       {"wait": 0.9},
-      {"mark": "wall"},
+      {"mark": "theirwall"},
       {"wait": 0.7},
       {"p": "draw", "card": "spear", "at": [0.5, 0.72]},
       {"wait": 0.5},
       {"p": "flick", "to": "robot"},
       {"until": "block", "max": 4},
-      {"wait": 1.4},
+      {"wait": 2.3},
       {"mark": "bomb"},
       {"wait": 0.3},
       {"p": "draw", "card": "ball", "at": [0.5, 0.78]},
-      {"wait": 2.1},
+      {"wait": 2.7},
       {"mark": "bank"},
       {"p": "flick", "of": "ball", "to": [1.0, 0.41]},
       {"until": "boom", "max": 6},
-      {"wait": 2.2},
+      {"wait": 2.5},
       {"mark": "_end"}
     ]
   },
   "shots": [
-    {"mark": "intro", "voice": "[excited] Okay, in Bad Chemistry you draw your cards. Check this out.", "cam": {"zoom": 1.0, "push": 0.02}},
-    {"mark": "wall", "voice": ["They've got a wall up, and your star just...", {"text": "[laughs] bonk.", "on": "block", "lead": 0.05}], "cam": {"follow": true, "zoom": 1.4, "lead": -0.04}},
-    {"mark": "bomb", "tag": "O  Bouncy Bomb", "voice": "So draw an O. That's a bouncy bomb.", "cam": {"at": [0.5, 0.74], "zoom": 1.55, "push": 0.03}},
-    {"mark": "bank", "voice": ["Bank it off the side,", {"text": "around the wall...", "on": "rebound", "lead": 0.1}, {"text": "[excited] and boom! Right in the face!", "on": "boom", "lead": 0.15}], "cam": {"follow": true, "zoom": 1.3, "lead": -0.03}, "after": 1.1}
+    {"mark": "intro", "voice": "[excited] In Bad Chemistry, you draw your cards. And this one bounces!", "cam": {"zoom": 1.0, "push": 0.02}},
+    {"mark": "theirwall", "voice": ["But what if THEY'VE got a wall up? Your star just...", {"text": "[laughs] bonk.", "on": "block", "lead": 0.05}], "cam": {"follow": true, "zoom": 1.4, "lead": -0.04}},
+    {"mark": "bomb", "tag": "O  Bouncy Bomb", "voice": "So draw an O. That's a bouncy bomb!", "cam": {"at": [0.5, 0.74], "zoom": 1.55, "push": 0.03}},
+    {"mark": "bank", "voice": ["Bank it off the side,", {"text": "around the wall,", "on": "rebound", "lead": 0.1}, {"text": "[excited] and BOOM! Right in the face!", "on": "boom", "lead": 0.15}], "cam": {"follow": true, "zoom": 1.3, "lead": -0.03}, "after": 1.1}
   ],
-  "outro": "Walls can't stop what bounces. [curious] So... what would you draw?",
+  "outro": "Walls can't stop what bounces! [curious] So what would you draw?",
   "post": "Walls can't stop what bounces. Draw an O, bank the bomb off the side, and it goes right around their wall. Bad Chemistry is a real-time 1v1 where you draw your cards. Coming soon to iPhone. What would you draw?\n#badchemistry #indiegame #mobilegames #gamedev #pvp",
   "caption_y": 0.27
 }

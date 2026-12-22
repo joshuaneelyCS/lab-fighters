@@ -58,6 +58,23 @@ function wordsOf(al, from, to, t0) {
   return words;
 }
 async function eleven(text, file, key, E) { const al = await elevenRaw(text, file, key, E); return wordsOf(al, 0, al.chars.length, 0); }
+// E.takes readings of the whole script, and the liveliest kept (voice_lively.py: how far its pitch moves, less for a take that
+// drags): each reading is a new performance, and some come out flat or robotic (the owner, 2026-12-21: "more enthusiasm", "other
+// times they sounded very AI"). What each scored is kept beside the take (.pick.json).
+async function bestTake(text, takeFile, key, E) {
+  const n = Math.max(1, E.takes | 0);
+  if (n === 1) return elevenRaw(text, takeFile, key, E);
+  const tries = [];
+  for (let i = 0; i < n; i++) { const f = takeFile.replace(/\.wav$/, `-try${i}.wav`); tries.push({f, al: await elevenRaw(text, f, key, E)}); }
+  const got = execFileSync(path.join(VENV, 'bin/python'), [path.join(here, 'voice_lively.py')], {input: tries.map(t => t.f).join('\n')}).toString().trim().split('\n').map(l => JSON.parse(l));
+  const quick = Math.min(...got.map(g => g.dur));
+  tries.forEach((t, i) => Object.assign(t, got[i], {score: +(got[i].spread - 3 * (got[i].dur / quick - 1)).toFixed(3)}));
+  const best = tries.reduce((m, t) => t.score > m.score ? t : m);
+  fs.copyFileSync(best.f, takeFile);
+  fs.writeFileSync(takeFile.replace(/\.wav$/, '.pick.json'), JSON.stringify(tries.map(x => { const {f, al, ...r} = x; return Object.assign(r, {kept: x === best || undefined}); })));
+  for (const t of tries) fs.rmSync(t.f, {force: true});
+  return best.al;
+}
 // one take of every line, cut apart where one line ends and the next begins (in the quiet between them, with a short fade)
 async function elevenTake(todo, key, E, takeFile) {
   const parts = [], spans = [];
@@ -65,7 +82,7 @@ async function elevenTake(todo, key, E, takeFile) {
     const t = /[\w"')\]]$/.test(o.text.trim()) ? o.text.trim() + '.' : o.text.trim();
     spans.push([parts.join(' ').length + (parts.length ? 1 : 0)]); parts.push(t); spans[spans.length - 1].push(parts.join(' ').length);
   }
-  const text = parts.join(' '), al = await elevenRaw(text, takeFile, key, E), len = probe(takeFile);
+  const text = parts.join(' '), al = await bestTake(text, takeFile, key, E), len = probe(takeFile);
   const first = (s, e) => { for (let i = s; i < e; i++) if (!/\s/.test(al.chars[i])) return i; return s; };
   const last = (s, e) => { for (let i = e - 1; i >= s; i--) if (!/\s/.test(al.chars[i])) return i; return e - 1; };
   const on = spans.map(([s, e]) => [al.a[first(s, e)], al.b[last(s, e)]]);

@@ -1,5 +1,6 @@
 {
   "name": "croaker",
+  "opening": "both",
   "footage": {
     "seed": 31,
     "scene": [
@@ -7,6 +8,8 @@
       {"mark": "intro"},
       {"wait": "go"},
       {"wait": 2.4},
+      {"story": true},
+      {"js": "Object.assign(LF.G.b.lv, {crawler: 6, bear: 6})"},
       {"mark": "crawler"},
       {"b": "crawl", "at": [0.5, 0.22], "to": [0.5, 1]},
       {"wait": 1.6},
@@ -25,11 +28,11 @@
     ]
   },
   "shots": [
-    {"mark": "intro", "voice": "[excited] Okay, in Bad Chemistry you draw your cards... and this one's a frog.", "cam": {"zoom": 1.0, "push": 0.02}},
-    {"mark": "crawler", "tag": "C  Croaker", "voice": ["Acid crawler coming at you? Draw a C, aim its tongue...", {"text": "[excited] Gulp!", "on": "eat", "lead": 0.05}], "cam": {"follow": true, "zoom": 1.45, "lead": -0.04}},
-    {"mark": "bear", "voice": ["Water bear? Same deal.", {"text": "Gulp!", "on": "eat", "lead": 0.05}, {"text": "[laughs] Okay... maybe don't overfeed it.", "on": "froggone", "lead": 0.0}], "cam": {"follow": true, "zoom": 1.45, "lead": -0.04}, "after": 2.8}
+    {"mark": "intro", "voice": "[excited] In Bad Chemistry, you draw your cards. And this one's a FROG!", "cam": {"zoom": 1.0, "push": 0.02}},
+    {"mark": "crawler", "tag": "C  Croaker", "voice": ["Acid crawler coming at you? Draw a C, aim the tongue, and...", {"text": "[excited] GULP!", "on": "eat", "lead": 0.05}], "cam": {"follow": true, "zoom": 1.45, "lead": -0.04}},
+    {"mark": "bear", "voice": ["Water bear? Same deal.", {"text": "Gulp!", "on": "eat", "lead": 0.05}, {"text": "[laughs] Oops. Maybe don't overfeed it.", "on": "froggone", "lead": 0.0}], "cam": {"follow": true, "zoom": 1.45, "lead": -0.04}, "after": 2.8}
   ],
-  "outro": "That's the Croaker. [curious] So... what would you feed it?",
+  "outro": "That's the Croaker! [curious] So what would you feed it?",
   "post": "Draw a C and you get the Croaker. It eats acid crawlers and water bears... until it's had too much. Bad Chemistry is a real-time 1v1 where you draw your cards. Coming soon to iPhone. What would you feed it?\n#badchemistry #indiegame #mobilegames #gamedev #pvp",
   "caption_y": 0.27
 }

@@ -65,6 +65,14 @@ const did = kt ? kt.events.filter(e => e.own === 'p').map(e => e.type) : [];
 check('a finger draws a lightning bolt, an L, an M, a C and an 8, and each is read as its card', ['battery', 'cannon', 'mirror', 'frog', 'well'].every(k => did.includes(k)), did);
 check('and swipes aim the cannon, turn the mirror, send the Croaker\'s tongue and roll the 8 Ball', ['aim', 'turn', 'lick', 'roll'].every(k => did.includes(k)), did);
 
+// 1d. recipes with the game's opening: each "both" one marks where its own story starts, and that story starts with a shot of its own
+const RD = path.join(T, 'recipes'), OPEN = JSON.parse(fs.readFileSync(path.join(RD, 'parts/opening.json'), 'utf8'));
+const opened = fs.readdirSync(RD).filter(f => f.endsWith('.json')).map(f => JSON.parse(fs.readFileSync(path.join(RD, f), 'utf8'))).filter(R => R.opening);
+const storyOk = R => { const sc = R.footage.scene, k = sc.findIndex(s => s.story), m = (sc.slice(k + 1).find(s => s.mark) || {}).mark;
+  return (R.opening === 'always' || k >= 0) && R.shots.some(s => s.mark === m) && !OPEN.shots.some(s => s.mark === m); };
+check('the opening introduces the game first (its name, the star, the wall), and every recipe that uses it says where its own story starts',
+  OPEN.shots.map(s => s.mark).join() === 'intro,arena,star,wall' && opened.length >= 5 && opened.every(storyOk), opened.filter(R => !storyOk(R)).map(R => R.name));
+
 // 2. the words
 fs.writeFileSync(path.join(dir, 'spec.json'), JSON.stringify({cards: [{id: 'cap', kind: 'caption', words: ['Draw', 'an', 'X'], hi: 2}, {id: 'hook', kind: 'hook', text: 'Every letter is a *weapon*'}, {id: 'end', kind: 'end', title: 'Coming soon to iPhone', sub: '@anythstudios'}]}));
 const cards = spawnSync('node', [path.join(T, 'cards.mjs'), path.join(dir, 'spec.json'), path.join(dir, 'cards')], {encoding: 'utf8'});

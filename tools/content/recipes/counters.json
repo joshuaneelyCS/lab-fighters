@@ -1,31 +1,9 @@
 {
   "name": "counters",
+  "opening": "always",
   "footage": {
     "seed": 31,
     "scene": [
-      {"wait": 2.25},
-      {"mark": "intro"},
-      {"wait": "go"},
-      {"wait": 1.65},
-      {"mark": "arena"},
-      {"wait": 4.4},
-      {"mark": "star"},
-      {"wait": 2.2},
-      {"p": "draw", "card": "spear", "at": [0.5, 0.62]},
-      {"wait": 0.6},
-      {"p": "flick", "to": "robot"},
-      {"until": "hit", "max": 6},
-      {"wait": 1.4},
-      {"clear": true},
-      {"wait": 0.4},
-      {"mark": "wall"},
-      {"wait": 0.3},
-      {"b": "shoot", "at": [0.45, 0.1], "to": [0.45, 1]},
-      {"wait": 1.75},
-      {"p": "draw", "card": "wall", "at": [0.45, 0.7]},
-      {"until": "block", "max": 6},
-      {"wait": 1.4},
-      {"clear": true},
       {"js": "LF.G.b.lv.wall = 1"},
       {"b": "wall", "at": [0.5, 0.44]},
       {"wait": 1.6},
@@ -49,105 +27,10 @@
     ]
   },
   "shots": [
-    {
-      "mark": "intro",
-      "voice": "[excited] Okay, this is Bad Chemistry. You don't pick your cards... you draw them!",
-      "cam": {
-        "zoom": 1.0,
-        "push": 0.02
-      }
-    },
-    {
-      "mark": "arena",
-      "voice": "It's real-time PvP. One on one, against real players.",
-      "cam": {
-        "at": [
-          0.5,
-          0.3
-        ],
-        "zoom": 1.6,
-        "to": {
-          "at": [
-            0.5,
-            0.5
-          ],
-          "zoom": 1.0
-        },
-        "push": 0
-      }
-    },
-    {
-      "mark": "star",
-      "tag": "^  Salt Ninja Star",
-      "voice": [
-        "So how do you actually hit someone? Easy. Draw a ninja star, and throw it...",
-        {
-          "text": "[excited] Boom!",
-          "on": "hit"
-        }
-      ],
-      "cam": {
-        "follow": true,
-        "zoom": 1.45,
-        "lead": -0.05
-      }
-    },
-    {
-      "mark": "wall",
-      "tag": "—  Silica Wall",
-      "voice": [
-        "Don't want that coming at you? Well...",
-        {
-          "text": "draw a wall.",
-          "on": "wall",
-          "own": "p",
-          "lead": 0.15
-        }
-      ],
-      "cam": {
-        "follow": true,
-        "zoom": 1.5,
-        "lead": -0.05
-      }
-    },
-    {
-      "mark": "crawler",
-      "tag": "X  Acid Crawler",
-      "voice": [
-        "Okay, but what if you hate walls? Send an acid crawler,",
-        {
-          "text": "and it eats right through.",
-          "on": "latch",
-          "lead": 0.1
-        }
-      ],
-      "cam": {
-        "follow": true,
-        "zoom": 1.6,
-        "lead": -0.05
-      },
-      "after": 0.7
-    },
-    {
-      "mark": "hand",
-      "tag": "U  Rubber Hand",
-      "voice": [
-        "Don't like acid crawlers? [laughs] Draw a rubber hand,",
-        {
-          "text": "and throw it right back at 'em!",
-          "on": "grab",
-          "lead": 0.1
-        }
-      ],
-      "cam": {
-        "follow": true,
-        "zoom": 1.55,
-        "lead": -0.05
-      },
-      "after": 1.3
-    }
+    {"mark": "crawler", "tag": "X  Acid Crawler", "voice": ["Okay, but what if you hate walls? Send an acid crawler,", {"text": "and it eats right through!", "on": "latch", "lead": 0.1}], "cam": {"follow": true, "zoom": 1.6, "lead": -0.05}, "after": 0.7},
+    {"mark": "hand", "tag": "U  Rubber Hand", "voice": ["Don't like acid crawlers? [laughs] Draw a rubber hand,", {"text": "and throw it right back at 'em!", "on": "grab", "lead": 0.1}], "cam": {"follow": true, "zoom": 1.55, "lead": -0.05}, "after": 1.3}
   ],
-  "outro": "Every move has a counter. [curious] So... what would you draw?",
+  "outro": "Every move has a counter! [curious] So what would you draw?",
   "post": "Every move has a counter. Star? Wall. Wall? Acid crawler. Crawler? Rubber hand. Bad Chemistry is a real-time 1v1 where you draw your cards. Coming soon to iPhone. What would you draw?\n#badchemistry #indiegame #mobilegames #gamedev #pvp",
   "caption_y": 0.27
 }
