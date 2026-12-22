@@ -213,6 +213,7 @@ window.LFAccount = (() => {
     return enter(r);
   });
   function clear() {                  // this phone as new
+    if (window.LFCount) LFCount.forget();
     st = null; write(); for (const k of ALONG.concat(CID, OWED)) set(k, null); LFDrawn.wipe(); LFSave.wipe(); LFSave.hold(); location.reload();
   }
   const out = tried(async () => {      // signed out: the game stays in the account
@@ -227,6 +228,7 @@ window.LFAccount = (() => {
   });
   async function leave() {            // (developer tools: the save is about to be wiped, and mustn't come back by itself)
     read(); if (!base() || !st) return;
+    if (window.LFCount) LFCount.forget();
     const k = st.key; st = null; write(); await Promise.race([Promise.all([call('out', {key: k}).catch(() => {}), chain.drop()]), new Promise(r => setTimeout(r, 2500))]);
   }
 

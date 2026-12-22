@@ -28,7 +28,7 @@ window.LFRanked = (() => {
     pro.history.unshift({id, t: rec.t, res: result, opp: opp ? opp.name : 'Opponent', oppRp: opp ? opp.rp : 0, ai: opp ? opp.ai : true, rp: pro.rp, d: r.delta, coins: coins + promoCoins, ab: rec.abandoned || undefined});
     pro.history = pro.history.slice(0, LF_CONFIG.save.history);
     pro.settled = pro.settled.concat(id).slice(-LF_CONFIG.save.settled);
-    if (live) pro.live = null;
+    if (live) { pro.live = null; if (window.LFCount) LFCount.match(live.opp.ai); }   // (js/net/count.js)
     pro.last = rec;
     return rec;
   }

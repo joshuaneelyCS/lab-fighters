@@ -119,7 +119,7 @@ export async function accounts(req, env, url, net) {
     return a && {id: a.id, apple: !!a.apple, rev: a.rev, sum: a.sum, t: a.t, doc: a.doc ? JSON.parse(a.doc) : null};
   };
   const enter = async id => { const s = await session(id); await s.row.run(); return yes(Object.assign(await load(id), {key: s.key})); };   // another phone comes in
-  const wipe = id => DB.batch(['sessions', 'codes', 'history'].map(t => DB.prepare(`DELETE FROM ${t} WHERE account = ?`).bind(id)).concat(DB.prepare('DELETE FROM accounts WHERE id = ?').bind(id)));
+  const wipe = id => DB.batch([DB.prepare('DELETE FROM count_days WHERE id IN (SELECT id FROM count_phones WHERE account = ?)').bind(id), DB.prepare('DELETE FROM count_phones WHERE account = ?').bind(id)].concat(['sessions', 'codes', 'history'].map(t => DB.prepare(`DELETE FROM ${t} WHERE account = ?`).bind(id)), DB.prepare('DELETE FROM accounts WHERE id = ?').bind(id)));   // (count_: who comes back, count.js)
   const trim = id => DB.prepare('DELETE FROM history WHERE account = ?1 AND id NOT IN (SELECT id FROM history WHERE account = ?1 ORDER BY id DESC LIMIT ?2)').bind(id, KEPT);
   const good = d => !!d && typeof d === 'object' && d.format === 'lf-account' && !!d.save && typeof d.save === 'object';
 

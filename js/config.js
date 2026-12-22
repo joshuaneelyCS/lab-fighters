@@ -316,6 +316,12 @@ window.LF_CONFIG = (() => {
   // can't be reached. Both [from, to], another number every time.
   const online = {url: 'wss://lab-fighters.lab-fighters.workers.dev/ws', wait: [7, 10], alone: [4, 6], debug: false};
 
+  // ---------- who comes back ----------
+  // on: the game tells our own server that it was opened today, that training was finished, and how many ranked matches were against
+  // people and against bots (js/net/count.js, server/src/count.js; npm run numbers reads it). Off: nothing is kept or sent.
+  // It goes on only once the privacy policy is out.
+  const count = {on: false};
+
   // ---------- back into a match after a crash ----------
   // The game lost in the middle of a match (iOS closed the page, the app crashed or was closed) puts you straight back into it
   // on the next start (index.html, "back into a match"). within: seconds after which a match left that way is over instead (it
@@ -402,7 +408,7 @@ window.LF_CONFIG = (() => {
   return {
     premium,
     save: {key: 'labfighters', version: 2, history: 20, settled: 60},
-    labs, home, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, looks, bundles, milestones, crates, shop, deals, keepers, packs, exchange, chemical, pass, daily, exhibits, matchmaking, online, resume,
+    labs, home, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, looks, bundles, milestones, crates, shop, deals, keepers, packs, exchange, chemical, pass, daily, exhibits, matchmaking, online, count, resume,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random

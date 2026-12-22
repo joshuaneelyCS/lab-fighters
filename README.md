@@ -623,6 +623,17 @@ Every player's game is kept on the phone first, as always, and in an account on 
 - **Before the App Store:** deleting an account should also tell Apple to forget the sign-in (its token revocation, which needs a Sign in with Apple key), and the app needs a privacy policy and its privacy answers in App Store Connect.
 - **Tests:** `node tests/account-server.test.mjs` (the server) and `node tests/account.test.mjs` (headless phones), against `npm run server:dev`. They play Apple's part with a key of their own, which only the local server accepts.
 
+## Who comes back
+
+The game can tell the owner's own server three things, and only these: that it was opened today, that training was finished, and how many ranked matches that day were against people and against bots. No name, network or place goes with it.
+
+- **Switch:** `LF_CONFIG.count.on` in `js/config.js`. Off, nothing is kept or sent. It goes on only once the privacy policy is out.
+- **Reading it:** `npm run numbers`: new players, training, Day 1, Day 7, matches against people. `-- --players` lists the new players, `-- --friend <id>` counts one apart from strangers, `-- --since 2027-01-18` starts later.
+- **Who is new:** a phone whose first day is the day it was first counted. Not one that already had a game on it when counting began, and not one whose account is older than that day (a new phone, or the app deleted and installed again).
+- **The account:** a phone has a random id made for this. Once it has an account the two are linked, so that deleting the account deletes its numbers too. A day's row is kept 400 days.
+- **Not counted:** a page on `http:` (a developer's copy) or driven by a test, unless it names its own server.
+- **Where it is:** `js/net/count.js`, `server/src/count.js`, `server/migrations/0004_count.sql`, `tools/numbers.mjs`. Test: `tests/count.test.mjs` (needs `npm run server:dev`).
+
 ## Balance
 
 **Every number of every construct is in one file, `js/balance.js`** (`LFBalance`): health, damage, cooldown, the two lifetimes, charge, radii, speeds, what it does to others, how it grows with its level, and whether it can be played at all. The fight, the card pages, the live duels and the Balance Lab all read it there, so a number exists once. The almanac (the owner's spreadsheet, 2026-12-18) is what the defaults are; `node tests/balance.test.mjs` holds the game to it.

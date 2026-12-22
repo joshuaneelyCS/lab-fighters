@@ -1611,7 +1611,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=66"></script>
+<script src="js/config.js?v=67"></script>
 <script src="js/balance.js?v=28"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
@@ -1640,12 +1640,13 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/net/online.js?v=23"></script>
 <script src="js/core/friends.js?v=2"></script>
 <script src="js/core/gifts.js?v=5"></script>
-<script src="js/net/account.js?v=5"></script>
+<script src="js/net/account.js?v=6"></script>
+<script src="js/net/count.js?v=1"></script>
 <script src="js/net/balance.js?v=4"></script>
 <script src="js/plays.js?v=8"></script>
 <script src="js/highlights.js?v=2"></script>
 <script src="js/sounds.js?v=3"></script>
-<script src="js/core/ranked.js?v=9"></script>
+<script src="js/core/ranked.js?v=10"></script>
 <script src="js/progress.js?v=25"></script>
 <script src="js/anim.js?v=5"></script>
 <script src="js/dances.js?v=3"></script>
@@ -16459,6 +16460,7 @@ function start(data) {
   initNet(); boot();
   if (window.LFOnline) LFOnline.start();   // Battle looks for real players online (when js/config.js names a server)
   if (window.LFAccount) LFAccount.start({choose: LFUI.account.choose});   // your game, kept in your account as well (js/net/account.js)
+  if (window.LFCount) LFCount.start();     // who comes back (js/net/count.js; off until LF_CONFIG.count.on)
   if (window.LF_APP) unlockAudio();   // the iPhone app may play sound before any tap: the menu music starts as it opens
   LOAD.ready(LOAD.slow ? getReady() : []);   // the loading screen goes once all of this is there
 }
