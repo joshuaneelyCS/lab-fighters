@@ -98,7 +98,7 @@ const GO = () => { window.again = () => { LF.reset(3); LF.manual(true); LF.bot(f
   window.cells = (own, y0 = 0, y1 = 1) => { const g = LF.myc; let n = 0; if (g) for (let i = 0; i < LFMyc.N; i++) { const y = LFMyc.Y(g, i) / LF.H; if (g.own[i] === own && y >= y0 && y < y1) n++; } return n; };
   window.burnOut = (most = 40) => { let s = 0; while (LF.G.mfires.length && s < most) { LF.step(0.1); s += 0.1; } return +s.toFixed(1); };   // (the fire creeps: on until it is out)
   window.pud = (x, y, r = 12) => LF.G.puds.push({ id: LF.G.nid++, own: 'b', x, y, r, t: -60, seed: 1 });
-  window.reachAll = true; LF.CARDS.puffs.reach = 1.2; };
+  window.reachAll = true; LF.CARDS.puffs.reach = 1.2; LF.CARDS.fungus.raceR = 2000; };   // (raceR: as far as the mycelium is joined up, the setting's far end; what the game has is section 20)
 const go = async t => { await setup(t); await E(t.page, GO); };
 
 // ---------- 1. what burns, and what doesn't ----------
@@ -377,6 +377,35 @@ if (want(8)) {
   check('a bomb that goes off on water lights nothing', f.wet.booms.length === 1 && !f.wet.fires && !f.wet.lit && f.wet.left > 0.9, f.wet);
   check('switched off, its blast only burns a hole', f.off2.booms.length === 1 && !f.off2.fires && f.off2.holes >= 1 && !f.off2.lit && f.off2.left > 0.7, f.off2);
   check('no page errors (bombs)', t.errors.length === 0, t.errors.join(' | ')); await t.context.close();
+}
+
+
+// ---------- 20. a burnt patch, never the whole of it; and a Water Bear puts fires out every time (the owner, 2026-12-22) ----------
+if (want(20)) {
+  const t = await open(OWNED()); await go(t);
+  const r = await E(t.page, () => {
+    const H = LF.H, out = {}, K = LF.CARDS; K.fungus.raceR = LFBalance.defaults().cards.fungus.raceR; K.fungus.hubsOn = false;
+    const grown = () => { const G = again(); K.fungus.lifeOn = false; TP.free(); LF.fungus('b', 200, H * 0.25); LF.step(30); return G; };
+    { const G = grown(), m = G.fungi[0], n0 = cells(2), y = m.y + 130; shot(200, y); TP.land(); LF.step(8); let far = 0, burnt = 0; for (let i = 0; i < LFMyc.N; i++) if (LF.G.mycLit && LF.G.mycLit[i] > 0 && ++burnt) far = Math.max(far, Math.hypot(LFMyc.X(LF.myc, i) - 200, LFMyc.Y(LF.myc, i) - y)); out.patch = { n0, left: 1 - burnt / n0, far: Math.round(far), top: K.puffs.radius + K.fungus.raceR, lit: !!m.flame, there: G.fungi.includes(m), on: G.mfires.length }; }
+    { const G = grown(), m = G.fungi[0]; shot(200, m.y + 60); TP.land(); let lit = false; for (let i = 0; i < 80 && !lit; i++) { LF.step(0.1); lit = !!m.flame; } LF.step(1); out.base = { lit }; }
+    // a bear set down on a fire
+    const burning = (x, y) => { const G = again(); TP.put('p', 'hand', x, y); LF.step(1); const h = G.hands[0]; LF.ignite(LF.targets().find(q => q.o === h), { id: 900, own: 'b', lv: 1, dps: 1 }); return h; };
+    { const h = burning(200, H * 0.7), was = !!h.flame; TP.free(); LF.bear('p', 235, H * 0.7); LF.step(0.1); const o = { was, out: !h.flame }; h.burnt = []; LF.ignite(LF.targets().find(q => q.o === h), { id: 901, own: 'b', lv: 1, dps: 1 }); o.safe = !h.flame; LF.step(K.bear.splashT + 0.5); o.dry = !LF.G.puds.length; out.arrive = o; }
+    { const G = again(); LF.blaze(150, H * 0.7, { id: 902, own: 'b', lv: 1, dps: 1 }); const was = G.blazes.length; TP.free(); LF.bear('p', 150, H * 0.7); LF.step(0.1); out.floor = { was, now: G.blazes.length }; }
+    { const G = grown(); shot(200, H * 0.42); TP.land(); LF.step(0.3); const on = G.mfires.length; G.bears.length = 0; TP.free(); K.bear.splash = 90; LF.bear('b', 200, H * 0.42); K.bear.splash = 42; const n = cells(2); LF.step(3); out.front = { on, off: G.mfires.length, n, now: cells(2) }; }
+    // one that walks by, at every distance its body or trail touches: always out
+    K.bear.splashOn = false;
+    out.walk = ['wall', 'hand', 'puffs', 'battery'].map(k => { let n = 0, all = 0; for (const dx of [-24, -12, 0, 12, 24]) { const G = again(); K[k].lifeOn = false; TP.put('p', k, 200, H * 0.66); LF.step(1.2); const t0 = LF.targets().find(q => q.k === k); LF.ignite(t0, { id: 903, own: 'b', lv: 1, dps: 0.1 }); if (!t0.o.flame) continue; t0.o.flame.t = 60; all++; TP.free(); LF.bear('p', 200 + dx, H * 0.8); LF.send('p', 0, -1); for (let i = 0; i < 70 && t0.o.flame; i++) LF.step(0.05); if (!t0.o.flame && !t0.o.dead && t0.o.st !== 'gone') n++; } return [k, n, all]; });
+    { const G = again(); TP.put('p', 'tree', 200, H * 0.7); LF.step(1); const w = G.p.walls[0]; LF.treeFire('p', 'b'); TP.free(); K.bear.splashOn = true; LF.bear('p', 200, H * 0.74); LF.step(0.6); out.tree = w.fire; }
+    return out;
+  });
+  check('fire on mycelium burns a patch round where it took hold, and dies out: the rest and its mushroom live on', r.patch.left > 0.55 && r.patch.left < 1 && r.patch.far > 40 && r.patch.far <= r.patch.top + 12 && !r.patch.lit && r.patch.there && !r.patch.on, r.patch);
+  check('...but one that gets to the foot of a mushroom sets it on fire', r.base.lit, r.base);
+  check('a Water Bear arrives in a puddle: what burns there goes out, and doesn\'t catch fire again while it lasts; then it dries up', r.arrive.was && r.arrive.out && r.arrive.safe && r.arrive.dry, r.arrive);
+  check('...a burning floor goes out under it, and fire creeping through mycelium stops at it', r.floor.was === 1 && r.floor.now === 0 && r.front.on > 0 && r.front.off === 0 && r.front.now >= r.front.n, [r.floor, r.front]);
+  check('walking by, it puts out whatever it touches, every time', r.walk.every(q => q[2] === 5 && q[1] === 5), r.walk);
+  check('...a burning Tree Wall too, in about half a second', r.tree === 0, r.tree);
+  await t.context.close();
 }
 
 await browser.close();

@@ -47,7 +47,7 @@ await page.click('#sbOpt'); await sleep(300);
 const m1 = await E(() => { const M = document.getElementById('sbMenu'), r = M.getBoundingClientRect(), hb = document.getElementById('hpwBot').getBoundingClientRect();
   return { open: !M.hidden, rows: [...M.querySelectorAll('.sbrow>b')].map(b => b.textContent), clear: !!M.querySelector('#sbClear'), within: r.left >= 0 && r.right <= innerWidth, belowBar: r.top >= hb.bottom, expanded: document.getElementById('sbOpt').getAttribute('aria-expanded'),
     fits: [...M.querySelectorAll('.sbrow')].every(w => { const [n, c] = w.children, a = n.getBoundingClientRect(), b = c.getBoundingClientRect(); return a.right <= b.left || a.bottom <= b.top; }) }; });
-check('the gear opens it: Bot, Cooldown, Lifetime, Bot level, Bot cards, Your cards, Damage, Hit list and Clear, on the screen, under the bot\'s health bar', m1.open && m1.rows.join() === 'Bot,Cooldown,Lifetime,Bot level,Bot cards,Your cards,Damage,Hit list' && m1.clear && m1.within && m1.belowBar && m1.expanded === 'true', m1);
+check('the gear opens it: Bot, Cooldown, Lifetime, both levels and healths, Bot cards, Your cards, Damage, Hit list and Clear, on the screen, under the bot\'s health bar', m1.open && m1.rows.join() === 'Bot,Cooldown,Lifetime,Bot level,Bot health,Your level,Your health,Bot cards,Your cards,Damage,Hit list' && m1.clear && m1.within && m1.belowBar && m1.expanded === 'true', m1);
 check('each row\'s name clear of its control (even in the fallback font)', m1.fits, m1);
 const ink0 = await E(() => LF.G.log.length);
 await page.touchscreen.tap(200, 620); await sleep(200);
@@ -93,13 +93,22 @@ await tapCrd(1, 3); await E(() => { LF.prog.practice(); }); check('no other batt
 await E(() => LF.prog.sandbox()); await E(() => { LF.manual(true); LF.bot(false); LF.G.gate = 0; }); await openMenu(); check('back in the Sandbox it is as you left it', (await crd()).lv === 'Lv 3', await crd()); await tapCrd(-1, 3);
 
 // ---------- 2c. the level of yours ----------
+// your level and either side's health (the owner, 2026-12-22)
+{ await openMenu(); const see = () => E(() => ({ me: document.querySelector('#sbMe b').textContent, p: [LF.G.p.hp, LF.G.p.max, +document.querySelector('#sbHpP b').textContent], b: [LF.G.b.hp, LF.G.b.max, +document.querySelector('#sbHpB b').textContent], own: LFProgress.level().level, scroll: (M => [M.getBoundingClientRect().bottom <= innerHeight, M.scrollHeight - M.clientHeight])(document.getElementById('sbMenu')) }));
+  const press = (q, n = 1) => E(([q, n]) => { for (let i = 0; i < n; i++) document.querySelector(q).click(); }, [q, n]);
+  const a = await see(); await press('#sbMe [data-mlv="1"]', 4); const b = await see(); await press('#sbHpP [data-hpv="1"]', 2); await press('#sbHpB [data-hpv="-1"]'); const c = await see(); await press('#sbClear'); await openMenu(); const d = await see(); await press('#sbMe [data-mlv="-1"]', 4); const e = await see();
+  const lv = +a.me.slice(3), hp = n => 250 + 15 * (n - 1);
+  check('your level there goes up and your health with it, full at once; the level you own stays', a.p.every(v => v === hp(lv)) && b.me === 'Lv ' + (lv + 4) && b.p.every(v => v === hp(lv + 4)) && b.own === a.own, [a, b]);
+  check('either side\'s health can be set itself, in steps of 50, and Clear keeps it', c.p.every(v => v === Math.floor(hp(lv + 4) / 50) * 50 + 100) && c.b[0] < b.b[0] && c.b[0] % 50 === 0 && JSON.stringify([d.p, d.b]) === JSON.stringify([c.p, c.b]), [c, d]);
+  check('a level chosen again gives its own health back', e.p.every(v => v === hp(lv)), e); check('the menu stays on the screen', a.scroll[0], a.scroll);
+  await press('#sbLvl [data-lv="1"]'); await press('#sbLvl [data-lv="-1"]'); }
 const own = () => E(() => { const L = document.getElementById('sbMine'), [lo, hi] = L.querySelectorAll('button'), o = LF.save ? LF.save().lvl : null; return { lv: L.querySelector('b').textContent, bot: document.querySelector('#sbCrd b').textContent, lo: lo.disabled, hi: hi.disabled, b: { ...LF.G.b.lv }, p: { ...LF.G.p.lv }, mine: { ...o }, hp: LF.G.p.max }; });
 const every = (o, n) => Object.keys(want.lv).every(k => o[k] === n);
 await E(() => document.getElementById('sbClear').click()); await sleep(200); await openMenu(); const o0 = await own();
 check('your cards: as you have them to start with', o0.lv === 'Normal' && o0.lo && !o0.hi && JSON.stringify(o0.p) === JSON.stringify({ ...o0.p, ...o0.mine }), o0);
 await E(() => { const H = LF.H; for (const s of ['p', 'b']) LF.G[s].slots = LF.G[s].slots.map(() => null); LF.cast('p', 'wall', 120, H * 0.75); LF.cast('b', 'wall', 120, H * 0.25); LF.step(0.3); const w = LF.G.p.walls[0]; w.hp = w.max / 2; });
 await tapCrd(1, 1, 'sbMine'); const o1 = await own();
-check('+ starts at Lv 1, every card at exactly that, also those that come higher: the Balance Lab\'s own numbers', o1.lv === 'Lv 1' && every(o1.p, 1) && await E(() => LFBalance.ids().every(k => LF.CARDS[k].hp[LF.G.p.lv[k] - 1] === LF.BAL.cfg.cards[k].hp)), o1);
+check('+ starts at Lv 1, every card at exactly that, also those that come higher: the Balance Lab\'s own numbers', o1.lv === 'Lv 1' && every(o1.p, 1) && await E(() => LFBalance.ids().every(k => !LF.CARDS[k].hp || LF.CARDS[k].hp[LF.G.p.lv[k] - 1] === LF.BAL.cfg.cards[k].hp)), o1);
 await tapCrd(1, 9, 'sbMine'); const o2 = await own(), q2 = await E(() => { const a = LF.G.p.walls[0], b = LF.G.b.walls[0], m = LF.CARDS.wall.hp[9]; return { a: [a.lv, a.max === m, a.hp / a.max], b: [b.lv, b.max === m] }; });
 check('...and up to Lv 10; the bot\'s, as high as yours, go with them; your health stays, and what you own', o2.lv === 'Lv 10' && o2.bot === 'Yours' && every(o2.p, 10) && every(o2.b, 10) && o2.hp === o0.hp && JSON.stringify(o2.mine) === JSON.stringify(o0.mine), o2);
 check('what stands on both sides has it at once, with the share of its health it had', q2.a[0] === 10 && q2.a[1] && Math.abs(q2.a[2] - 0.5) < 0.01 && q2.b[0] === 10 && q2.b[1], q2);

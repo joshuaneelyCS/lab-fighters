@@ -683,7 +683,7 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 <link rel="stylesheet" href="css/playtest.css?v=4">
 <link rel="stylesheet" href="css/social.css?v=9">
 <link rel="stylesheet" href="css/send.css?v=2">
-<link rel="stylesheet" href="css/sandbox.css?v=5">
+<link rel="stylesheet" href="css/sandbox.css?v=6">
 <link rel="stylesheet" href="css/customize.css?v=10">
 <link rel="stylesheet" href="css/look.css?v=11">
 <link rel="stylesheet" href="css/panels.css?v=7">
@@ -1151,6 +1151,9 @@ window.LOAD = (() => {
       <div class="sbrow"><b>Cooldown</b><div class="sbseg" role="group" aria-label="Cooldowns"><button type="button" data-sbcd="normal" aria-pressed="false">Normal</button><button type="button" data-sbcd="fast" aria-pressed="true">Fast</button><button type="button" data-sbcd="none" aria-pressed="false">None</button></div></div>
       <div class="sbrow"><b>Lifetime</b><button type="button" class="sbsw" data-sbtog="life" role="switch" aria-checked="true" aria-label="Lifetime"></button></div>
       <div class="sbrow"><b>Bot level</b><span class="sblv" id="sbLvl" role="group" aria-label="Bot level"><button type="button" data-lv="-1" aria-label="Lower level">−</button><b>Lv 1</b><button type="button" data-lv="1" aria-label="Higher level">+</button></span></div>
+      <div class="sbrow"><b>Bot health</b><span class="sblv" id="sbHpB" role="group" aria-label="Bot health"><button type="button" data-hpv="-1" aria-label="Less health">−</button><b>250</b><button type="button" data-hpv="1" aria-label="More health">+</button></span></div>
+      <div class="sbrow"><b>Your level</b><span class="sblv" id="sbMe" role="group" aria-label="Your level"><button type="button" data-mlv="-1" aria-label="Lower level">−</button><b>Lv 1</b><button type="button" data-mlv="1" aria-label="Higher level">+</button></span></div>
+      <div class="sbrow"><b>Your health</b><span class="sblv" id="sbHpP" role="group" aria-label="Your health"><button type="button" data-hpv="-1" aria-label="Less health">−</button><b>250</b><button type="button" data-hpv="1" aria-label="More health">+</button></span></div>
       <div class="sbrow"><b>Bot cards</b><span class="sblv" id="sbCrd" role="group" aria-label="Bot card levels"><button type="button" data-clv="-1" aria-label="Lower card level">−</button><b>Yours</b><button type="button" data-clv="1" aria-label="Higher card level">+</button></span></div>
       <div class="sbrow"><b>Your cards</b><span class="sblv" id="sbMine" role="group" aria-label="Your card levels"><button type="button" data-clv="-1" aria-label="Lower card level">−</button><b>Normal</b><button type="button" data-clv="1" aria-label="Higher card level">+</button></span></div>
       <div class="sbrow"><b>Damage</b><button type="button" class="sbsw" data-sbtog="nums" role="switch" aria-checked="true" aria-label="Damage numbers"></button></div>
@@ -1616,8 +1619,8 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=95"></script>
-<script src="js/balance.js?v=41"></script>
+<script src="js/config.js?v=96"></script>
+<script src="js/balance.js?v=42"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=3"></script>
@@ -1688,7 +1691,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/results.js?v=26"></script>
 <script src="js/ui/daily.js?v=9"></script>
 <script src="js/ui/shop.js?v=22"></script>
-<script src="js/ui/sandbox.js?v=8"></script>
+<script src="js/ui/sandbox.js?v=9"></script>
 <script src="js/ui/social.js?v=9"></script>
 <script src="js/ui/send.js?v=5"></script>
 <script src="js/ui/talk.js?v=1"></script>
@@ -1723,7 +1726,7 @@ let ctx = cv.getContext('2d');   // the canvas's own context; the tilted camera 
 // What decides a match (the star's speed and size, a wall's width, how long a match lasts...) comes from js/balance.js: useBalance fills it in
 const C = {
   W: 400, base: 22,                                   // each side's barrier sits 22 units in from its end
-  hp: 250, slots: 3,                                   // health, and the three shared cooldown slots each player has
+  hp: 250, hpLv: 15, slots: 3,                         // health at level 1 and what each level adds (both the balance's), and the three shared cooldown slots each player has
   curveMin: 0.12, curveFull: 0.3, curveScale: 10, curveTurn: 120, botCurve: 0.3,   // curve shots: how bent a swipe must be to curve the star at all, and to curve it fully (its widest gap from a straight line, against its length); the most it is scaled up; the most it may turn from the swipe's overall direction (degrees); how often the bot curls one round your walls
   starR: 13, spin: 18,                                 // Salt Ninja Star: drawn radius, spin in radians per second
   wallT: 12,                                           // a wall's thickness; one comes up out of the floor in time with its sound (WALLRISE)
@@ -1786,6 +1789,7 @@ const BAL = {cfg: null, id: '', src: ''};
 function useBalance(cfg, src) {
   BAL.cfg = cfg; BAL.id = LFBalance.hash(cfg); BAL.src = src || 'game';
   LFBalance.build(cfg, CARDS, C);
+  LF_CONFIG.player.hp = C.hp; LF_CONFIG.player.hpPerLevel = C.hpLv;   // (js/core/level.js works out every level's health from these)
 }
 useBalance(LFBalance.defaults());
 const cardOn = k => !!CARDS[k] && CARDS[k].on;          // a card switched off in the balance: nobody can play it, on either side
@@ -2048,6 +2052,8 @@ function side(s) { return {side: s, hp: C.hp, max: C.hp, slots: slots0(), lv: LF
 // health comes from levels (js/core/level.js): yours from your RP; the other side's from theirs
 const myHp = () => LFSave.pro ? LFProgress.maxHp() : C.hp;
 const myLevel = () => LFSave.pro ? LFProgress.level().level : 1;
+const sbHp = s => SB[s === 'p' ? 'hpP' : 'hpB'] || LFLevel.hp(s === 'p' ? sbMe() : sbLv());   // a side's health in the Sandbox: as chosen, or what its level gives it
+const sbMe = () => SB && SB.me ? SB.me : myLevel();   // your level there: as chosen, or your own
 const sbLv = () => SB && SB.lv ? SB.lv : myLevel();   // the Sandbox bot's level: as chosen by its health bar, or yours
 // The levels of the cards there, yours and the bot's: every one at exactly the level chosen, also one its rarity never has (a level 1 Tree Wall), so that they can be compared (the owner, 2026-12-20:
 // "all the cards tend to be different levels"). At level 1 each is just what the Balance Lab's numbers say. With none chosen, yours are as you have them, and the bot's as high as yours
@@ -2056,7 +2062,7 @@ const sbMine = () => SB && SB.mine ? sbAll(SB.mine) : Object.assign({}, ob.lvl);
 const sbCards = () => SB && SB.cards ? sbAll(SB.cards) : sbMine();
 function foeHp() {                // a real player's own (their phone says); a ranked bot's level; training's bots level 1; the Sandbox's as chosen; any other bot yours
   if (net.role) return net.foeHp || C.hp;
-  if (SB) return LFLevel.hp(sbLv());
+  if (SB) return sbHp('b');
   if (T.mode) return C.hp;
   if (RK && RK.opp && RK.opp.level) return LFLevel.hp(RK.opp.level);
   return myHp();
@@ -2118,6 +2124,7 @@ function tuneNow() {
     if (h !== hp && o.max === hp) { o.hp *= h / hp; o.max = h; }
     if (o.tl != null && s && secs && s !== secs) o.tl *= s / secs;
   }
+  if (d.some(x => /^match\.hp/.test(x.path)) && !net.role && !T.mode) { fitHp(G.p, SB ? sbHp('p') : myHp()); fitHp(G.b, foeHp()); }   // health changed: both bars, less what they had lost
   const cool = d.some(x => /^match\.(cd|late)|\.cd$/.test(x.path));
   if (cool) for (const f of [G.p, G.b]) f.slots = f.slots.map(o => { if (!o) return o; const c = sbCool(f, cdOf(o.card)); return c > 0 ? Object.assign(o, {t: o.t * c / o.dur, dur: c}) : null; });
   if (cool) G.fast = late();       // (the slots are at what they are now, so it doesn't start a second time; switched off and on again, it does)
@@ -2163,7 +2170,7 @@ function reset(seed) {
   countClear(); if (G.gate > 0) countLoad();   // (its countdown's sounds loaded while both sides set up)
   G.clock = G.clock0 = G.gate > 0 && !T.mode ? C.clock : 0; G.drain = null;   // and lasts two minutes (not the Sandbox, not training)
   G.p.lv = Object.assign({}, ob.lvl);         // your upgrades apply in every match
-  G.p.max = G.p.hp = myHp(); G.b.max = G.b.hp = foeHp();   // and so does your level's health
+  G.p.max = G.p.hp = SB && !net.role ? sbHp('p') : myHp(); G.b.max = G.b.hp = foeHp();   // and so does your level's health
   HITS.list.length = 0; HITS.dirty = true; HITS.drawn = 0;     // (the Sandbox's list of hits starts empty)
   if (SB) { G.bot.sk = SB.sk; G.p.lv = sbMine(); G.b.lv = sbCards(); }   // the Sandbox: the levels chosen for your cards and the bot's (which are the ones you have: botDeck)
   if (net.role && net.foeLv) G.b.lv = Object.assign({}, net.foeLv);
@@ -2997,6 +3004,7 @@ function waterBear(f, x, y) {     // the W sets it down where it was drawn: it w
   ({x, y} = room(PRINT.bear(0, 1), x, y, [18, C.W - 18, lo + 12, hi - 8]));
   const b = {id: G.nid++, own: f.side, kind: 'bear', x, y, st: 'idle', staged: true, t: 0, ux: 0, uy: f.side === 'p' ? -1 : 1, born: G.t, walk: 0, drip: 0, lift: 0, lv: f.lv.bear || 1, wet: stat('bear', f.lv.bear || 1), hp: hpAt('bear', f.lv.bear), max: hpAt('bear', f.lv.bear), seed: fr(0, 9)};
   G.bears.push(b);
+  bearSplash(x, y, f.side, b);
   fxBear(x, y, f.side);
   log('bear', {own: f.side, id: b.id, x: +x.toFixed(1), y: +y.toFixed(1), wet: b.wet}); netEv('e', f.side, r1(x), r1(y));
   if (T.mode && f.side === 'p') tutCast('bear', b);
@@ -3021,8 +3029,13 @@ function ridgeLift(w) {           // how far up a bear on top of this wall is dr
   const r = ridgeBox(w.x1, w.x2, w.y);
   return Math.max(0, r.h * 0.74 * Math.min(1, wallUp(w.age)) * (1 - 0.45 * wallEat(w)) - (r.foot - w.y));
 }
+const pudT = q => q.dur || CARDS.bear.pud;   // how long a puddle lasts: a bear's trail pud, the one it arrives in splashT
+function bearSplash(x, y, own, b) {   // it arrives in a puddle of its own, all round it: what burns there goes out, and nothing there catches fire while the water lasts (the owner, 2026-12-22). Not in the lessons, which need their floor dry
+  const K = CARDS.bear; if (!K.splashOn || !(K.splash > 0) || T.mode && !tMatch()) return;
+  splashPud(x, y, own, K.splash, b); G.puds[G.puds.length - 1].dur = K.splashT;
+}
 const splashPud = (x, y, own, r, b) => { G.puds.push({x, y, own, t: 0, r, seed: fr(0, 9), bid: b ? b.id : null, ion: !!(b && b.ion)}); if (G.puds.length > C.pudMax) G.puds.shift(); };   // it lasts CARDS.bear.pud s; an ionized bear leaves ionized water
-const pudDry = q => clamp((CARDS.bear.pud - q.t) / 1.5, 0, 1);   // how much of a puddle is left as it dries up over its last second and a half
+const pudDry = q => clamp((pudT(q) - q.t) / 1.5, 0, 1);   // how much of a puddle is left as it dries up over its last second and a half
 function bearStep(b, dt, live) {  // it walks on (up and over walls, off the sides) and drips; what it touches, the host decides
   if (b.st === 'gone') return;
   if (aloft(b)) { if (net.role !== 'guest') { if (live) (b.st === 'held' ? holdWalker : airStep)(b, dt); } else if (b.st === 'held') swingGo(b, dt); return; }   // in a rubber hand's grip, or thrown by one (its walk isn't counted)
@@ -3042,7 +3055,7 @@ function bearStep(b, dt, live) {  // it walks on (up and over walls, off the sid
   }
   b.lift += ((w ? ridgeLift(w) : 0) - b.lift) * Math.min(1, dt * 12);   // up onto a wall and down the other side (drawn only)
   if (net.role === 'guest' || !live) return;
-  if (b.st === 'walk') { const h = catchIn(b); if (h) return grabWalker(b, h); }   // into a rubber hand's reach (either side's): caught and thrown on
+  if (b.st === 'walk') { const h = catchIn(b); if (h) { if (h.flame) { h.flame = null; fxDouse(h.x, h.y); } return grabWalker(b, h); } }   // into a rubber hand's reach (either side's): caught and thrown on (a hand on fire goes out as it closes on the water)
   if (b.st !== 'walk') return;
   if (CARDS.puffs.soak) for (const o of G.bags) if (o.own !== b.own && o.st !== 'gone' && segGap(printAt(PRINT.puffs(...bagFace(o)), o.x, o.y), [b.x, b.y, b.x, b.y, 0]).gap <= K.size * 0.4) bagGone(o, 'doused', b);   // over the other side's bag of Hazard Puffs: it puts it out, for good (the owner, 2026-12-20)
   if (b.y < C.base + 6 || b.y > H - C.base - 6) {   // it walked into an end: at theirs it crashes over that player for its damage (the owner's almanac, 2026-12-18), and either way it melts into the trail it made
@@ -3055,8 +3068,8 @@ function bearStep(b, dt, live) {  // it walks on (up and over walls, off the sid
 }
 function wetStep(dt) {            // the puddles dry up after a while (on each phone: a guest's are its own)
   const keep = T.mode && !tMatch();   // (in its lesson the water waits for you)
-  for (const q of G.puds) q.t = keep ? Math.min(q.t + dt, Math.max(0, CARDS.bear.pud - 2)) : q.t + dt;
-  if (G.puds.some(q => q.t >= CARDS.bear.pud)) G.puds = G.puds.filter(q => q.t < CARDS.bear.pud);
+  for (const q of G.puds) q.t = keep ? Math.min(q.t + dt, Math.max(0, pudT(q) - 2)) : q.t + dt;
+  if (G.puds.some(q => q.t >= pudT(q))) G.puds = G.puds.filter(q => q.t < pudT(q));
 }
 function bearTake(b, d, k = 1) {  // a star or bomb meets a water bear: it hurts it as it would a crawler (crawlTake), k of its damage (a star only waiting there does half). A star's salt goes into the bear and all its water: a bear that stands it walks on, hurt and ionized. If that breaks it, the star loses the health the bear had left, and if it has any still it goes on (true); if not, it shatters on it. A bomb goes off on it (boom, the caller's)
   let dmg = starHit(d) * k; const ball = d.el === 'ball', had = b.hp != null ? b.hp : hpAt('bear', 1), x = b.x, y = b.y - 6 - b.lift;
@@ -4365,10 +4378,11 @@ function targets() {               // every construct standing or walking on the
 const midOf = p => [(p[0] + p[2]) / 2, (p[1] + p[3]) / 2];
 // ---- fire and water: common sense fire rules (the owner, 2026-12-20). What would burn, burns until there is nothing left of it, or until water puts it out (burns in js/balance.js: a Tree
 // Wall, a mushroom, an Acid Crawler, a Rubber Hand, a bomb that waits, a bag of puffs); on stone, metal, glass and salt a fire goes out by itself (puffs.fire). A Lithium Battery heats up and
-// explodes (cellBlow). In a Foxfire Fungus's mycelium it races through all that is joined up, lighting its mushrooms and whatever in it would burn (mycFire). Water stops it: a puff that comes
+// explodes (cellBlow). In a Foxfire Fungus's mycelium it creeps out into a patch round where it took hold, lighting a mushroom it gets to the foot of and whatever in it would burn (mycFire). Water stops it: a puff that comes
 // down on a puddle or a Water Bear lights nothing, and fire never gets across either ----
 const burnsOut = k => k !== 'bear' && !!CARDS[k].burns;   // does a thing of card k burn until it is gone
-const wetAt = (x, y) => !!CARDS.puffs.wetStop && (!!pudHit(x, y) || G.bears.some(b => b.st !== 'gone' && !aloft(b) && Math.hypot(b.x - x, b.y - y) <= CARDS.bear.size));   // water there that stops fire: a puddle, or a water bear
+const bearWet = (x, y, m = 0) => G.bears.some(b => b.st !== 'gone' && !aloft(b) && Math.hypot(b.x - x, b.y - y) <= CARDS.bear.size + CARDS.bear.near + m);   // a water bear, waiting or walking, close enough to put a fire there out (near)
+const wetAt = (x, y, m = 0) => !!CARDS.puffs.wetStop && (!!pudHit(x, y, m) || bearWet(x, y, m));   // water there (or within m of it) that stops fire: a puddle, or a water bear
 function dryWay(x0, y0, x1, y1) {  // can fire get from there to there: no water on the way
   if (!CARDS.puffs.wetStop || !G.puds.length && !G.bears.length) return true;
   const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 4));
@@ -4401,7 +4415,7 @@ function cellBlow(b, f) {          // a battery that has burnt long enough explo
   hits.forEach((t, i) => puffHurt(t, dmg, s, f, dry[i]));
 }
 function blaze(x, y, f) {          // the floor at (x, y) burns on with fire f (as ignite's): not in a puddle
-  const K = CARDS.puffs; if (!(K.floor > 0) || pudHit(x, y) || wetAt(x, y)) return;
+  const K = CARDS.puffs; if (!(K.floor > 0) || pudHit(x, y) || wetAt(x, y, K.floorR * 0.5)) return;
   G.blazes.push({id: G.nid++, fire: f.id, own: f.own, lv: f.lv, dps: f.dps, x, y, r: K.floorR, t: K.floor, max: K.floor, age: 0, tick: 0, look: 0, seed: fr(0, 9)});
   log('blaze', {own: f.own, by: f.id, x: +x.toFixed(1), y: +y.toFixed(1)});
 }
@@ -4412,7 +4426,7 @@ function blazeStep(dt, live) {     // floors that burn: whatever stands or walks
     const s = Math.min(dt, b.t); b.age += s; b.t -= s;
     if (!glfx() && Math.random() < dt * (b.line ? 14 : 40)) { const a = fr(0, 6.28), d = b.r * 0.8 * Math.sqrt(Math.random()); spawn({kind: 'drop', col: CRUMBS[(Math.random() * 4) | 0], x: b.x + Math.cos(a) * d, y: b.y + Math.sin(a) * d, vx: fr(-8, 8), vy: fr(-46, -18), drag: 1, life: fr(0.3, 0.6), size: fr(2, 4.5)}); }   // (in 3D it is light: blaze3d)
     if (!host) continue;
-    if (pudHit(b.x, b.y) || wetAt(b.x, b.y)) { b.t = 0; fxDouse(b.x, b.y); continue; }
+    if (pudHit(b.x, b.y) || wetAt(b.x, b.y, b.r * 0.5)) { b.t = 0; fxDouse(b.x, b.y); continue; }
     if ((b.look -= dt) <= 0) { b.look = 0.1; for (const q of all) if (!q.o.flame && q.o.hp !== 0 && ((b.line ? CARDS.crayon.both : b.bun ? CARDS.bunny.both : K.both) || q.o.own !== b.own) && segGap(q.p, [b.x, b.y, b.x, b.y, 0]).gap <= b.r && dryTo(b.x, b.y, q.p)) ignite(q, {id: b.fire, own: b.own, lv: b.lv, dps: b.dps}); }
     if ((b.tick += s) >= PFIRE) { b.tick = 0; mycFire([[b.x, b.y]], b.r, {id: b.fire, own: b.own, lv: b.lv, dps: b.dps, only: !!b.line && !CARDS.crayon.both || !!b.bun && !CARDS.bunny.both}); }
   }
@@ -4463,7 +4477,9 @@ function ashStep(dt) {             // what burnt away, crumbling: embers and fla
   }
   G.ashes = G.ashes.filter(a => a.t < a.T);
 }
-const damp = (k, p) => k === 'bear' || !!pudHit(...midOf(p));   // water doesn't burn, nor does what stands in it
+// Water doesn't burn, nor does what it touches: a puddle that gets to any part of a thing, or a water bear at it (the owner, 2026-12-22: it has to put fires out every time. Until then only a puddle under
+// a thing's very middle did, and a bear walks round things, so its trail mostly ran by beside them)
+const damp = (k, p) => k === 'bear' || !!pudHit(...midOf(p)) || G.puds.some(q => capNear(q.x, q.y, p).d <= q.r + p[4] * 0.5) || G.bears.some(b => b.st !== 'gone' && !aloft(b) && capNear(b.x, b.y, p).d <= CARDS.bear.size + CARDS.bear.near + p[4]);
 function ignite(t, f) {            // t (one of targets()) catches fire f: {id: the puff that started it, own: whose, lv, dps}. Each fire takes hold of a thing once, however close it stays to it
   const o = t.o, K = CARDS.puffs;
   if (f.own !== o.own && coverOf(o)) return false;   // (fire doesn't get through a shield's bubble)
@@ -4490,7 +4506,7 @@ function fireStep(dt, live) {      // what burns: it is hurt a little twice a se
     if (cell) { fxCellHot(o, dt, 1 - f.t / Math.max(0.01, CARDS.battery.heat)); if (f.over) { if (host) cellBlow(o, f); continue; } }   // (a guest's phone waits for the host's word)
     if (host && (f.tick >= PFIRE - 1e-6 || f.over)) {
       const [x, y] = midOf(t.p), d = f.dps * f.tick * (t.k === 'fungus' ? CARDS.fungus.burnK : 1); f.tick = 0;
-      mycFire((t.p[0] !== t.p[2] && t.k !== 'laser' ? [0, 0.25, 0.5, 0.75, 1] : [0.5]).map(u => [lerp(t.p[0], t.p[2], u), y]), t.p[4] + 9, f);
+      mycFire((t.p[0] !== t.p[2] && t.k !== 'laser' ? [0, 0.25, 0.5, 0.75, 1] : [0.5]).map(u => [lerp(t.p[0], t.p[2], u), y]), t.p[4] + 9, f, true);
       if (t.k !== 'tree' && !cell && scorch(t.k, o, d, {id: f.id, own: f.own, lv: f.lv, el: 'fire', x, y})) continue;
     }
     if (f.over) { o.flame = null; continue; }
@@ -5088,12 +5104,12 @@ function mycBurn(x, y, r, dmg = 0, own = null) {   // fire that only burns a hol
   if (n) { log('mycburn', {n, x: +x.toFixed(1), y: +y.toFixed(1), r}); for (let i = 0; i < Math.min(8, 2 + n / 3); i++) { const a = fr(0, 6.28), q = r * Math.sqrt(Math.random()); fxSpore(x + Math.cos(a) * q, y + Math.sin(a) * q, 1.4); } }
   return n;
 }
-function mycFire(at, r, f) {        // fire f (as ignite's) burns there, within r of any of those points: where it can get to mycelium, anyone's, it takes hold of it and races on through all of it that is joined up (the owner, 2026-12-20). Returns how many cells it lit
+function mycFire(at, r, f, stay = false) {   // fire f (as ignite's) burns there, within r of any of those points: where it can get to mycelium, anyone's, it takes hold of it and creeps on through what is joined up, as far as raceR from there (the owner, 2026-12-22: a patch, never the whole of it). stay: it only burns there (round a thing that burns: or each thing it lit would start another patch, and so on to the end). Returns how many cells it lit
   const g = G.myc, K = CARDS.fungus, who = CARDS.puffs.both && !f.only ? 0 : foeI(f.own); if (!g || !(r > 0) || !g.n[1] && !g.n[2] || net.role === 'guest') return 0;
   const edge = new Map(); for (const [x, y] of at) for (const i of LFMyc.kindle(g, x, y, r, who, (cx, cy) => dryWay(x, y, cx, cy)).keys()) edge.set(i, 0);
   const n = edge.size; if (!n) return 0;
-  const [x, y] = at[at.length >> 1], q = {own: f.own, fire: f.id, lv: f.lv, dps: f.dps, r: 0, n: 1e9, edge, who, stop: !K.race};
-  log('mycfire', {own: f.own, by: f.id, n, x: +x.toFixed(1), y: +y.toFixed(1), race: !!K.race}); netEv('Mf', f.own, r1(x), r1(y), r1(r), f.only ? 1 : 0);
+  const [x, y] = at[at.length >> 1], q = {own: f.own, fire: f.id, lv: f.lv, dps: f.dps, r: 0, n: 1e9, edge, who, stop: stay || !K.race};
+  log('mycfire', {own: f.own, by: f.id, n, x: +x.toFixed(1), y: +y.toFixed(1), race: !q.stop}); netEv('Mf', f.own, r1(x), r1(y), r1(r), f.only ? 1 : 0, stay ? 1 : 0);
   G.mfires.push(q); mycRace(0);
   return n;
 }
@@ -5102,9 +5118,9 @@ function mycRace(dt) {              // the fires racing through the mycelium: wh
   const g = G.myc, K = CARDS.fungus, guest = net.role === 'guest', all = guest ? null : targets();
   for (const q of G.mfires) {
     q.n += dt; if (q.n < 0.05 - 1e-6) continue;
-    q.r += q.n < 1e6 ? K.raceV * q.n : 0; q.n = 0;
+    q.r = Math.min(K.raceR, q.r + (q.n < 1e6 ? K.raceV * q.n : 0)); q.n = 0;
     const out = [], n = g ? LFMyc.race(g, q.edge, q.r, q.who, wetAt, guest ? 0.8 : 0, K.burnBare, out) : 0;
-    if (q.stop || !g) q.edge.clear();
+    if (q.stop || !g || q.r >= K.raceR) q.edge.clear();   // (as far as it gets: there it dies out)
     if (n) { q.sum = (q.sum || 0) + n; mycLit(out); fxMycFire(out); }
     if (n && !guest) for (const t of all) {
       if (t.o.flame || !burnsOut(t.k) || t.k !== 'fungus' && !K.raceOn || !CARDS.puffs.both && t.o.own === q.own) continue;
@@ -5497,7 +5513,7 @@ function treeStep(f, w, dt, live) {
   if (w.fire > 0) {
     const on = w.ever && !water, t = on ? dt : Math.min(dt, w.fire); if (!on) w.fire = Math.max(0, w.fire - dt * (water ? K.douse : 1));
     if (!(w.fire > 0)) w.ever = false;
-    if (!(G.t - w.burnT < 0.25)) { w.burnT = G.t; const at = []; for (let x = w.x1; x < w.x2 + 10; x += 14) at.push([Math.min(x, w.x2), w.y]); if (w.flame) mycFire(at, 16, w.flame); else for (const q of at) mycBurn(...q, 16); }   // mycelium round a burning tree burns with it
+    if (!(G.t - w.burnT < 0.25)) { w.burnT = G.t; const at = []; for (let x = w.x1; x < w.x2 + 10; x += 14) at.push([Math.min(x, w.x2), w.y]); if (w.flame) mycFire(at, 16, w.flame, true); else for (const q of at) mycBurn(...q, 16); }   // mycelium round a burning tree burns with it
     if (treeHurt(f, w, K.burn * w.max * t, 'fire', w.fireBy, 2)) return;
   }
   if (sour && treeHurt(f, w, K.acid * w.max * dt, 'acid', sour.own, 0)) return;
@@ -8740,7 +8756,7 @@ function hud() {
     el.children[0].style.width = pc; el.children[1].style.width = pc;
     el.setAttribute('aria-valuemax', mx); el.setAttribute('aria-valuenow', hp);
     setText(hpN[s], Math.ceil(hp));
-    const lv = T.mode ? 0 : s === 'p' ? myLevel() : foeLevel(), L = hpLv[s];   // (the lessons have no levels)
+    const lv = T.mode ? 0 : s === 'p' ? SB ? sbMe() : myLevel() : foeLevel(), L = hpLv[s];   // (the lessons have no levels)
     if (L.hidden !== !lv) L.hidden = !lv;
     if (lv) setText(L, 'LV ' + lv);
   }
@@ -9249,7 +9265,7 @@ function playEv1(e, Hs) {
   else if (e[1] === 'q' && s === 'b') fxCannon(X(3), Y(4), 'b');
   else if (e[1] === 'j' && s === 'b') { laserSnd(); throwAct('b', 'send', num(e[5], 0) / 1000, -num(e[6], 1000) / 1000, 'laser'); }   // their cannon aimed: its sound follows it (laserSnd), their robot points its shot
   else if (e[1] === 'y' && s === 'b') fxMirrorUp(X(3), Y(4), 'b');
-  else if (e[1] === 'e' && s === 'b') fxBear(X(3), Y(4), 'b');
+  else if (e[1] === 'e') { bearSplash(X(3), Y(4), s, null); if (s === 'b') fxBear(X(3), Y(4), 'b'); }   // (the water either side's arrives in is this phone's own to lay)
   else if (e[1] === 'E' && s === 'b') { sfx('bear-send'); throwAct('b', 'send', num(e[5], 0) / 1000, -num(e[6], 1000) / 1000, 'bear'); }
   else if (e[1] === 'r') fxNeutral(X(3), Y(4), clamp(num(e[6], 20), 5, 300), e[5] ? 'acid' : 'crawler');
   else if (e[1] === 'x') {          // a bear gone: its water splashes down here too (this phone's own bear, nearest, goes with it)
@@ -9266,7 +9282,7 @@ function playEv1(e, Hs) {
   else if (e[1] === 'Kb') { const x = X(3), y = Y(4); G.cells = G.cells.filter(o => Math.hypot(o.x - x, o.y - y) > 8); fxCellBlow(x, y, CARDS.battery.blowR); }   // a battery that was on fire exploded
   else if (e[1] === 'Mf' && G.myc) {   // fire took hold of the mycelium there: it races on through it here too, till the host's word on the ground comes
     const x = X(3), y = Y(4), who = CARDS.puffs.both && !e[6] ? 0 : foeI(s), edge = LFMyc.kindle(G.myc, x, y, clamp(num(e[5], 0), 0, 200), who, (a, b) => dryWay(x, y, a, b));
-    if (edge.size) G.mfires.push({own: s, r: 0, n: 1e9, edge, who, stop: !CARDS.fungus.race});
+    if (edge.size) G.mfires.push({own: s, r: 0, n: 1e9, edge, who, stop: !!e[7] || !CARDS.fungus.race});
   }
   else if (e[1] === 'Ph') fxBagHit(X(3), Y(4), clamp(num(e[5], 20), 0, 999), null, !!e[6]);
   else if (e[1] === 'Px') { const o = G.bags.find(q => q.id === num(e[6], -1)); if (o) { if (o.flame) ashOf('puffs', o); o.st = 'gone'; } fxBagGone(X(3), Y(4), BGONE[num(e[5], 1) | 0] || 'broke', o); }
@@ -15104,7 +15120,7 @@ function sandbox(o = {}) {          // into the Sandbox: the board you left in i
   dummy3d();                        // their robot is a test dummy here (once the 3D arena is on)
   if (SB && !o.bot && !o.cd) { showScr('arena', o); sbUI(); tuneNow(); return; }
   const c = LFUI.sandbox.cfg, bot = o.bot || c.bot, cd = o.cd || c.cd, lv = o.lv || c.lv || 0;
-  arenaMode(null, {bot, cd, lv, nums: c.nums !== false, list: c.list !== false, life: c.life !== false, cards: o.cards || c.cards || 0, mine: o.mine || c.mine || 0, sk: sandboxSkill(bot)}, o);
+  arenaMode(null, {bot, cd, lv, nums: c.nums !== false, list: c.list !== false, life: c.life !== false, cards: o.cards || c.cards || 0, mine: o.mine || c.mine || 0, me: o.me || c.me || 0, hpP: o.hpP || c.hpP || 0, hpB: o.hpB || c.hpB || 0, sk: sandboxSkill(bot)}, o);
   G.bot.next = Math.max(G.bot.next, 1.2 + SB.sk.gap0 * 0.4);
   foeName('Bot' + labTag()); sbUI();
 }
@@ -15116,6 +15132,8 @@ function sbUI() {                   // the options menu shows the Sandbox's choi
   for (const b of M.querySelectorAll('[data-sbtog]')) b.setAttribute('aria-checked', String(SB[b.dataset.sbtog] !== false));
   const L = $('sbLvl'), lv = sbLv(), [lo, hi] = L.querySelectorAll('button');
   L.querySelector('b').textContent = 'Lv ' + lv; lo.disabled = lv <= 1; hi.disabled = lv >= LFLevel.top;
+  { const Q = $('sbMe'), n = sbMe(), [a, b] = Q.querySelectorAll('button'); Q.querySelector('b').textContent = 'Lv ' + n; a.disabled = n <= 1; b.disabled = n >= LFLevel.top; }
+  for (const s of ['p', 'b']) { const Q = $(s === 'p' ? 'sbHpP' : 'sbHpB'), n = sbHp(s), [a, b] = Q.querySelectorAll('button'); Q.querySelector('b').textContent = n; a.disabled = n <= SBHP.step; b.disabled = n >= SBHP.top; }
   for (const [id, n, none] of [['sbCrd', SB.cards || 0, 'Yours'], ['sbMine', SB.mine || 0, 'Normal']]) {
     const Q = $(id), [cl, ch] = Q.querySelectorAll('button');
     Q.querySelector('b').textContent = n ? 'Lv ' + n : none; cl.disabled = n <= 0; ch.disabled = n >= LFUI.sandbox.CARDTOP;
@@ -15129,6 +15147,7 @@ function sbMenu(open) {             // the options menu opened or closed (only o
   if (!on) return;
   const h = $('foeH').getBoundingClientRect(), b = $('hpwBot').getBoundingClientRect();
   M.style.top = Math.round(Math.max(h.height + 12, b.bottom - h.top + 10)) + 'px';   // under the bot's health bar, so you see its health as you set its level
+  M.style.maxHeight = Math.max(160, Math.round($('slotsYou').getBoundingClientRect().top - M.getBoundingClientRect().top - 8)) + 'px';   // and above your slots: on a small phone its rows scroll, over Clear
   sbUI();
 }
 function sbTog(k, v) {              // the damage numbers (nums), the list of hits (list) or lifetimes (life) on or off. Kept for next time
@@ -15143,10 +15162,14 @@ function sbBot(v) {                 // the bot switched off, on, or between easy
   G.bot.next = G.t + 0.8 + SB.sk.gap0 * 0.4;   // a moment before it starts
   LFUI.sandbox.set('bot', v);
 }
-function sbLevel(v) {               // the bot's level (1 to the top), and so its health: full at once. Kept for next time
-  SB.lv = clamp(v | 0, 1, LFLevel.top);
-  G.b.max = G.b.hp = LFLevel.hp(SB.lv); hud();
-  LFUI.sandbox.set('lv', SB.lv); sbUI();
+const SBHP = {step: 50, top: 5000};   // the health buttons: how much a tap changes it, and the most
+function sbLevel(v, s = 'b') {      // a side's level (1 to the top), and so its health: what that level gives, full at once. Kept for next time
+  const k = s === 'p' ? 'me' : 'lv'; SB[k] = clamp(v | 0, 1, LFLevel.top); LFUI.sandbox.set(k, SB[k]);
+  sbHealth(s, 0);
+}
+function sbHealth(s, v) {           // a side's health itself, whatever its level (0: what its level gives): full at once. Kept for next time
+  const k = s === 'p' ? 'hpP' : 'hpB'; SB[k] = v ? clamp(v | 0, SBHP.step, SBHP.top) : 0; LFUI.sandbox.set(k, SB[k]);
+  G[s].max = G[s].hp = sbHp(s); hud(); sbUI();
 }
 function sbCardLv(who, v) {         // the level of the bot's cards (who 'cards'; 0: as high as yours) or of yours (who 'mine'; 0: as you have them), for what is drawn on that half and what stands there already (with the share of its health it had). Kept for next time
   SB[who] = clamp(v | 0, 0, LFUI.sandbox.CARDTOP);
@@ -16784,6 +16807,8 @@ $('sbMenu').addEventListener('click', e => {   // a choice in them: it takes eff
   if (b.dataset.sbbot) { if (b.dataset.sbbot !== SB.bot) sbBot(b.dataset.sbbot); }
   else if (b.dataset.sbcd) { if (b.dataset.sbcd !== SB.cd) sbCd(b.dataset.sbcd); }
   else if (b.dataset.lv) sbLevel(sbLv() + +b.dataset.lv);   // the bot's level: its health follows at once (full)
+  else if (b.dataset.mlv) sbLevel(sbMe() + +b.dataset.mlv, 'p');   // yours, the same way
+  else if (b.dataset.hpv) { const s = b.closest('#sbHpP') ? 'p' : 'b', d = +b.dataset.hpv, n = sbHp(s) / SBHP.step; sbHealth(s, (d > 0 ? Math.floor(n) + 1 : Math.ceil(n) - 1) * SBHP.step); }   // to the next round number
   else if (b.dataset.clv) { const who = b.closest('#sbMine') ? 'mine' : 'cards'; sbCardLv(who, (SB[who] || 0) + +b.dataset.clv); }   // the level of your cards, or of its
   else if (b.dataset.sbtog) sbTog(b.dataset.sbtog, SB[b.dataset.sbtog] === false);
   else if (b.id === 'sbClear') { reset(); sbMenu(false); }   // a clean board, full health

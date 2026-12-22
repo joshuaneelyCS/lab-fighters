@@ -262,7 +262,7 @@ if (want(3)) {
   // a trail by your own end hurts you
   await fresh(t, 6);
   const own = await E(t.page, () => {
-    const G = LF.G, H = LF.H; LF.bear('p', 200, H * 0.95); LF.send('p', 1, 0); LF.step(3);
+    const G = LF.G, H = LF.H; LF.CARDS.bear.splashOn = false; LF.bear('p', 200, H * 0.95); LF.CARDS.bear.splashOn = true; LF.send('p', 1, 0); LF.step(3);   // (without the puddle it arrives in, which would reach your robot: double)
     G.p.slots = G.p.slots.map(() => null); LF.shoot('p', 140, G.puds.length ? G.puds[0].y : H * 0.95, 1, 0); LF.step(1.5);   // across its trail (the bear starts just off your robot's platform)
     const ionized = G.log.some(e => e.type === 'ionize'), hp = G.p.hp;
     G.p.slots = G.p.slots.map(() => null); LF.battery('p', 260, H * 0.88); LF.step(1 / 60);

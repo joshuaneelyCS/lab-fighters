@@ -83,7 +83,7 @@ async function labUpgrade(page, k) {
   check('past the table, each level needs 50 more RP', JSON.stringify(r.past) === '[300,350,400]', r.past);
   check('the top level stops the climb', r.top.level === 30 && r.top.max && r.top.k === 1 && r.maxHp === 685, r.top);
   check('the bar: halfway through level 2', Math.abs(r.k - 0.25) < 1e-9, r.k);
-  check('every card at level 4 reaches level 7', r.allCards === 7, r.allCards);
+  check('every card at level 4 reaches level 8', r.allCards === 8, r.allCards);
   check('a ranked bot at 0 Chemical X is level 1 or 2', r.start.every(x => x === 1 || x === 2) && r.start.includes(1));
   const up = await page.evaluate(() => {
     const C = LF.CARDS, at = (k, n) => C[k].lv[n - 1], L = [1, 2, 3, 4, 5, 8, 12, 30, 60];

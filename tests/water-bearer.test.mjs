@@ -157,7 +157,7 @@ if (want(2)) {
     LF.step(1);
     return { ok, idle, sent, st: b.st, dy: +(y0 - b.y).toFixed(2), want: +(LF.CARDS.bear.speed * LF.H).toFixed(2), puds: G.puds.length, pudsBehind: G.puds.every(q => q.y >= b.y - 4), own: G.puds.every(q => q.own === 'p') };
   });
-  check('a W sets a bear down; it waits there (and holds a slot for its cooldown)', a.ok && a.idle.st === 'idle' && a.idle.dy === 0 && a.idle.puds === 0 && a.idle.slot.join() === 'bear', a.idle);
+  check('a W sets a bear down; it waits there in a puddle (and holds a slot for its cooldown)', a.ok && a.idle.st === 'idle' && a.idle.dy === 0 && a.idle.puds === 1 && a.idle.slot.join() === 'bear', a.idle);
   check('a swipe sends it walking that way at its speed', a.sent && a.st === 'walk' && Math.abs(a.dy - a.want) < 1.5, a);
   check('it leaves a trail of puddles behind it', a.puds >= 4 && a.pudsBehind && a.own, a);
   const sec = await E(t.page, () => { const b = LF.G.bears[0]; LF.send('p', 0, 1); return b.uy; });
@@ -272,7 +272,7 @@ if (want(4)) {
     return { one, bear: b.st, left, hp0: hp, hp: G.b.hp, how: G.log.filter(e => e.type === 'beargone').map(e => e.how), puds: G.puds.map(q => q.ion) };
   });
   check('a waiting bear stands a Salt Star of its level: the star is spent, the bear is left hurt and ionized', trade.one.bear === 'idle' && trade.one.left === 15 && trade.one.max === 65 && trade.one.ion === true && trade.one.shots === 0 && trade.one.gone === 0, trade.one);
-  check('a second star breaks it, loses the health it had left and flies on into them for its full damage (their robot: double); its last splash is ionized', trade.bear === 'gone' && trade.left === 35 && trade.hp === trade.hp0 - 2 * 50 && trade.how.join() === '0' && trade.puds.length === 1 && trade.puds[0] === true, trade);
+  check('a second star breaks it, loses the health it had left and flies on into them for its full damage (their robot: double); its last splash and the puddle it came in are ionized', trade.bear === 'gone' && trade.left === 35 && trade.hp === trade.hp0 - 2 * 50 && trade.how.join() === '0' && trade.puds.length === 2 && trade.puds.every(Boolean), trade);
   await fresh(t);
   const strong = await E(t.page, () => {
     const G = LF.G, o = {}; G.p.lv.spear = 6; LF.bear('b', 200, LF.H * 0.3); const hp = G.b.hp;   // a much higher level star against a level 1 bear

@@ -78,7 +78,8 @@ window.LF_CONFIG = (() => {
     cardsPerLevel: 0.05,                                     // and how many cards and atoms a case, a deal, a gift or a bundle holds grows by this much: an upgrade takes more of them by then
     costPerLevel: 0.3,                                       // and what the shop asks in credits for atoms and cards grows by this much: slower than you earn, so they get
                                                              // easier to afford, but never next to free
-    hp: 250, hpPerLevel: 15,                                 // health at level 1, and how much each level adds (the owner, 2026-12-16: a little more than 10, matches were over too quickly)
+    hp: 250, hpPerLevel: 15,                                 // health at level 1, and how much each level adds (the owner, 2026-12-16: a little more than 10, matches were over too quickly).
+                                                             // The balance's numbers replace these: match.hp and match.hpLv in js/balance.js
   };
 
   // ---------- specimen cases ----------
