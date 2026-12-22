@@ -9,6 +9,7 @@
 //   'closed'  the app itself went: swiped away, or ended by iOS while it was put away. front: it was still on the screen, so that one is a crash too
 //
 //   LFBox.why(text)   said just before the game loads itself again
+//   LFBox.ret(r)      the last time you came back to it (js/core/back.js): {away (s), ok, why}. ok null: it hadn't been found well by the time the run ended
 //   LFBox.list()      the runs kept, newest first (this one is now())
 window.LFBox = (() => {
   const KEY = 'lf.box', NOW = KEY + '.now', RUN = 'lf.box.run', KEEP = 40, BEAT = 10000;
@@ -37,5 +38,5 @@ window.LFBox = (() => {
   document.addEventListener('visibilitychange', mark);
   addEventListener('pagehide', () => { me.end = 1; mark(); }); addEventListener('pageshow', e => { if (e.persisted) { delete me.end; mark(); } });
   setInterval(() => { if (!document.hidden) mark(); }, BEAT); mark();
-  return {why(s) { me.why = s; mark(); }, list: () => runs, now: () => me, mark};
+  return {why(s) { me.why = s; mark(); }, ret(r) { if (r && r.ok == null) me.rets = (me.rets || 0) + 1; me.ret = r; mark(); }, list: () => runs, now: () => me, mark};
 })();

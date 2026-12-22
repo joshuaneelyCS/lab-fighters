@@ -517,16 +517,20 @@ void main() {
     const got = LFGL.take('stage', {alpha: true, premultipliedAlpha: true, antialias: true, depth: true, stencil: true}, cv);   // (the stages' one canvas, in cv's place: js/core/gl.js)
     if (!got) return null;
     const gl = got.gl; cv = got.cv;
-    let R = null, dead = false, err = null;
-    const ready = painter(gl, 1024, {blend: true, alive: () => !dead}).then(bot => {
-      if (dead || !bot) return false;
+    let R = null, dead = false, err = null, turn = 0, seen = null;
+    const build = () => { const me = ++turn, here = () => !dead && me === turn && !gl.isContextLost(); return painter(gl, 1024, {blend: true, alive: here}).then(bot => {
+      if (!here() || !bot) return false;
       const prog = (vs, fs) => program(gl, vs, fs), flo = prog(FVS, FFS), msk = prog(MVS, MFS);
       const FU = {}; for (const k of ['uV', 'uPr', 'uC', 'uR', 'uCol', 'uRing', 'uAdd']) FU[k] = gl.getUniformLocation(flo, k);
       const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
       const mb = gl.createBuffer(), fQ = gl.getAttribLocation(flo, 'aQ'), mQ = gl.getAttribLocation(msk, 'aQ');
       R = {bot, flo, msk, FU, qb, mb, fQ, mQ};
       return true;
-    }).catch(e => { err = e; console.warn(e.message || e); return false; });
+    }).catch(e => { err = e; console.warn(e.message || e); return false; }); };
+    const ready = build();
+    // the phone took the graphics back (the app left for a while): the robots are made again once it gives them, and stand where they stood. They used to stay gone
+    cv.addEventListener('webglcontextlost', e => { if (dead) return; e.preventDefault(); turn++; R = null; });
+    cv.addEventListener('webglcontextrestored', () => { if (!dead) build().then(ok => { if (ok && seen) draw(seen); }); });
     const off = () => { R.bot.end(); gl.disableVertexAttribArray(R.fQ); gl.disableVertexAttribArray(R.mQ); };
     function size() {                  // the canvas's pixels follow its size on screen (up to 2x), or are o.size's [w, h] (one that grows and shrinks as it moves)
       if (o.size) { const [w, h] = o.size; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } return o.size; }
@@ -536,7 +540,7 @@ void main() {
       return [w, h];
     }
     function draw(scene) {
-      if (!R || dead || gl.isContextLost()) return false;
+      seen = scene; if (!R || dead || gl.isContextLost()) return false;
       const [W, H] = size();
       gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clearStencil(0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);

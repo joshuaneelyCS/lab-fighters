@@ -423,7 +423,7 @@ window.LFPresent = (() => {
         R = run(S); R.start();
         // the cut into the arena: VS.out s before the end (a preview just fades)
         outT = setTimeout(() => this.out(), (len - VS.out) * 1000 / P.speed);
-        addEventListener('resize', onResize);
+        addEventListener('resize', onResize); addEventListener('lf-gpu', onResize);
       },
       out(now) {                       // the ink wipe and the logo, then onDone (once)
         if (ended) return; ended = true; clearTimeout(outT);
@@ -433,10 +433,10 @@ window.LFPresent = (() => {
         setTimeout(finish, VS.out * 1000);
       },
       skip() { if (R) R.skip(); },
-      stop() { el.classList.add('px-gone'); clearTimeout(outT); ended = true; if (R) R.stop(); setTimeout(() => U.drop(el), 320); removeEventListener('resize', onResize); },   // (its pictures go once it has faded away)
+      stop() { el.classList.add('px-gone'); clearTimeout(outT); ended = true; if (R) R.stop(); setTimeout(() => U.drop(el), 320); (removeEventListener('resize', onResize), removeEventListener('lf-gpu', onResize)); },   // (its pictures go once it has faded away)
       get t() { return R ? R.t : 0; }, get three() { return !!S.stage; }
     };
-    function finish() { removeEventListener('resize', onResize); if (o.onDone) o.onDone(); }
+    function finish() { (removeEventListener('resize', onResize), removeEventListener('lf-gpu', onResize)); if (o.onDone) o.onDone(); }
     function onResize() { setup(); if (R) R.redraw(); }
   }
 
@@ -521,12 +521,12 @@ window.LFPresent = (() => {
         setup();
         if (A && !o2.noRobots) { st = A.stage(el.querySelector('.px-3d')); if (st) { el.classList.add('three'); S.stage = st; } }
         R = run(S); R.start();
-        addEventListener('resize', onResize);
+        addEventListener('resize', onResize); addEventListener('lf-gpu', onResize);
         return R;
       },
       skip() { if (R) R.skip(); },
       redraw() { if (R) R.redraw(); },
-      stop() { el.classList.add('px-gone'); if (R) R.stop(); removeEventListener('resize', onResize); },
+      stop() { el.classList.add('px-gone'); if (R) R.stop(); (removeEventListener('resize', onResize), removeEventListener('lf-gpu', onResize)); },
       get t() { return R ? R.t : 0; }, get three() { return !!S.stage; }
     };
   }
