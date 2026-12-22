@@ -1,0 +1,47 @@
+{
+  "name": "hazard-puffs",
+  "opening": "both",
+  "footage": {
+    "seed": 31,
+    "scene": [
+      {"wait": 2.25},
+      {"mark": "intro"},
+      {"wait": "go"},
+      {"wait": 0.8},
+      {"story": true},
+      {"js": "Object.assign(LF.G.b.lv,{wall:6,battery:3,laser:3})"},
+      {"mark": "theirs"},
+      {"wait": 0.2},
+      {"b": "wall", "at": [0.5, 0.5]},
+      {"wait": 0.4},
+      {"b": "laser", "at": [0.44, 0.36]},
+      {"wait": 0.5},
+      {"b": "battery", "at": [0.57, 0.38]},
+      {"wait": 1.9},
+      {"mark": "puffs"},
+      {"p": "draw", "card": "puffs", "at": [0.5, 0.6]},
+      {"wait": 2.2},
+      {"mark": "one"},
+      {"p": "flick", "of": "puffs", "to": [0.505, 0.37], "hold": 0.5},
+      {"until": "puffboom", "max": 8},
+      {"wait": 0.3},
+      {"until": "cellblow", "max": 6},
+      {"wait": 1.4},
+      {"mark": "two"},
+      {"p": "flick", "of": "puffs", "to": "robot", "hold": 0.3},
+      {"until": "hit", "own": "p", "max": 8},
+      {"wait": 1.8},
+      {"mark": "_end"}
+    ]
+  },
+  "shots": [
+    {"mark": "intro", "voice": "[excited] In Bad Chemistry, you draw your cards. And this one's a bag of FIRE!", "cam": {"zoom": 1.0, "push": 0.02}},
+    {"mark": "theirs", "voice": "They're building a laser behind a wall. Safe, right?", "cam": {"at": [0.5, 0.42], "zoom": 1.45, "push": 0.03}},
+    {"mark": "puffs", "tag": "P  Hazard Puffs", "voice": "Draw a P. Hazard Puffs!", "cam": {"at": [0.5, 0.6], "zoom": 1.5, "push": 0.03}},
+    {"mark": "one", "voice": ["Pull to aim, let go,", {"text": "right over the wall,", "on": "puff", "lead": 0.0}, {"text": "[excited] BOOM! Bye, laser!", "on": "puffboom", "lead": 0.05}, "And the battery's on fire. Wait for it...", {"text": "[laughs] There it goes!", "on": "cellblow", "lead": 0.05}], "cam": {"follow": true, "zoom": 1.2, "lead": -0.04}},
+    {"mark": "two", "voice": ["Oh, and there's one for you!", {"text": "[excited] BOOM!", "on": "hit", "own": "p", "lead": 0.05}], "cam": {"follow": true, "zoom": 1.2, "lead": -0.04}, "linger": 0.9}
+  ],
+  "outro": "Hazard Puffs! [curious] So what would you set on fire?",
+  "post": "Safe behind a wall? Not from this. 🔥\nBad Chemistry: a real-time 1v1 where you draw your cards. Coming soon to iPhone.\nDraw a P and launch a puff right over their wall. It blows up, and everything around it catches fire. What would you set on fire?\n#badchemistry #indiegame #mobilegames #gamedev #pvp",
+  "caption_y": 0.27
+}

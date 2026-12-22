@@ -1,0 +1,38 @@
+{
+  "name": "molten-bunny",
+  "opening": "both",
+  "footage": {
+    "seed": 31,
+    "scene": [
+      {"wait": 2.25},
+      {"mark": "intro"},
+      {"wait": "go"},
+      {"wait": 0.8},
+      {"story": true},
+      {"js": "Object.assign(LF.G.b.lv,{wall:6,battery:6,mirror:6})"},
+      {"b": "wall", "at": [0.5, 0.487]},
+      {"wait": 0.5},
+      {"mark": "wall2"},
+      {"wait": 2.3},
+      {"mark": "bunny"},
+      {"p": "draw", "card": "bunny", "at": [0.5, 0.84]},
+      {"wait": 2.1},
+      {"mark": "hop"},
+      {"b": "battery", "at": [0.5, 0.385]},
+      {"wait": 0.2},
+      {"p": "flick", "of": "bunny", "to": "robot", "hold": 0.9},
+      {"until": "hit", "own": "p", "max": 10},
+      {"wait": 2.6},
+      {"mark": "_end"}
+    ]
+  },
+  "shots": [
+    {"mark": "intro", "voice": "[excited] In Bad Chemistry, you draw your cards. And this one's a bunny made of LAVA!", "cam": {"zoom": 1.0, "push": 0.02}},
+    {"mark": "wall2", "voice": "Oh, they've got a wall up? [laughs] That's cute.", "cam": {"at": [0.5, 0.45], "zoom": 1.5, "push": 0.03}},
+    {"mark": "bunny", "tag": "h  Molten Bunny", "voice": "Draw a little h. That's the Molten Bunny!", "cam": {"at": [0.5, 0.74], "zoom": 1.6, "push": 0.03}},
+    {"mark": "hop", "voice": ["You pick where it lands,", {"text": "hop!", "on": "hop", "lead": 0.05}, {"text": "OVER the wall!", "on": "hop", "lead": 0.45}, {"text": "[excited] and BOOM! Right in the face!", "on": "hit", "own": "p", "lead": 0.05}], "cam": {"follow": true, "zoom": 1.25, "lead": -0.04}, "linger": 0.9}
+  ],
+  "outro": "The Molten Bunny! [curious] So where would you land it?",
+  "post": "A bunny. Made of lava. That hops over walls. 🐰🔥\nBad Chemistry: a real-time 1v1 where you draw your cards. Coming soon to iPhone.\nDraw a little h, pick where it lands, and it hops right over their wall and sets the floor on fire. Where would you land it?\n#badchemistry #indiegame #mobilegames #gamedev #pvp",
+  "caption_y": 0.27
+}

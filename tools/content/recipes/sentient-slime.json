@@ -1,0 +1,41 @@
+{
+  "name": "sentient-slime",
+  "opening": "both",
+  "footage": {
+    "seed": 31,
+    "scene": [
+      {"wait": 2.25},
+      {"mark": "intro"},
+      {"wait": "go"},
+      {"wait": 0.5},
+      {"story": true},
+      {"js": "Object.assign(LF.G.b.lv,{wall:1,battery:1}); LF.G.p.lv.slime=6"},
+      {"b": "battery", "at": [0.5, 0.62]},
+      {"wait": 0.2},
+      {"b": "wall", "at": [0.5, 0.36]},
+      {"wait": 0.2},
+      {"b": "wall", "at": [0.5, 0.22]},
+      {"wait": 1.2},
+      {"mark": "slime"},
+      {"wait": 0.4},
+      {"p": "draw", "card": "slime", "at": [0.5, 0.88]},
+      {"wait": 3.2},
+      {"mark": "eat"},
+      {"p": "flick", "of": "slime", "to": [0.5, 0.0]},
+      {"until": "hit", "own": "p", "max": 12},
+      {"wait": 0.4},
+      {"mark": "gone"},
+      {"wait": 3.2},
+      {"mark": "_end"}
+    ]
+  },
+  "shots": [
+    {"mark": "intro", "voice": "[excited] In Bad Chemistry, you draw your cards. And this one is HUNGRY!", "cam": {"zoom": 1.0, "push": 0.02}},
+    {"mark": "slime", "tag": "S  Sentient Slime", "voice": "See all their stuff? Draw an S. That's lunch for the Sentient Slime!", "cam": {"at": [0.5, 0.62], "zoom": 1.2, "push": 0.03}},
+    {"mark": "eat", "voice": ["It DOUBLES with every bite!", {"text": "Gulp!", "on": "slurp", "lead": 0.05}, {"text": "Gulp!", "on": "slurp", "lead": 0.05}, {"text": "GULP!", "on": "slurp", "lead": 0.05}, {"text": "[excited] BOOM!", "on": "hit", "own": "p", "lead": 0.05}], "cam": {"follow": true, "zoom": 1.35, "lead": -0.04}},
+    {"mark": "gone", "voice": "[laughs] ONE hit!", "cam": {"zoom": 1.0, "push": 0.03}, "linger": 1.6}
+  ],
+  "outro": "The Sentient Slime! [curious] So what would you feed it?",
+  "post": "It eats everything you build. Then it gets STRONGER. 😈\nBad Chemistry: a real-time 1v1 where you draw your cards. Coming soon to iPhone.\nDraw an S. Every time the slime breaks something, it eats it and doubles in strength. What would you feed it?\n#badchemistry #indiegame #mobilegames #gamedev #pvp",
+  "caption_y": 0.27
+}
