@@ -9,13 +9,16 @@
 //   track.json             frame by frame: the match's time, both health bars, where the action is (for the editor's camera),
 //                          the screen; and the game's log of what happened (hits, blocks, knockouts), each with its frame
 //   game.json              which game it was filmed from ({id, from: 'main' | 'here', commit}: game.mjs)
-// Usage: node tools/content/film.mjs --out DIR [--seconds 75] [--fps 60] [--seed 7] [--name NAME] [--scene FILE] [--dsf 2.5] [--here | --game DIR] [--every N] [--no-gpu] [--quiet]
+// Usage: node tools/content/film.mjs --out DIR [--seconds 75] [--fps 60] [--seed 7] [--name NAME] [--scene FILE] [--song ID] [--arena JSON] [--suit ID] [--dsf 2.5] [--here | --game DIR] [--every N] [--no-gpu] [--quiet]
 // The game filmed is the game as it is now on GitHub's main (game.mjs: a fresh copy in clips/game), never this folder's copy, which
 // may be behind it. --here films this folder's copy instead (a change not on main yet, the tests); --game DIR one already copied.
 // --dsf: pixels per CSS pixel (2.5: 1080x1920 frames; 4: 1728x3072, for close-ups). Over 2.5, the game's own limits on how sharp
 //   it draws (the 3D arena 2x, the board 2.5x, the robots 2x) are lifted for the film, in the page only: its files stay as they are.
 // --every N: a picture only every N frames (a quick look at a scene while writing it; the clips need every frame).
 // The match is a ranked one against a bot you outrank, so it is fought in your own arena (the classic lab), with the game's own sound.
+// --song ID: the song on Aux (LF_CONFIG.songs; the arena's light show plays to it), instead of one the game picks.
+// --arena JSON: your arena, as Edit Lab makes one: parts of js/arena-kit.js's catalogue ({"theme": "toxic"}, {"floor": "concrete-pad",
+//   "setting": "rooftop", ...}); a part the game doesn't have stops the film. --suit ID: your robot's look (LF_CONFIG.skins).
 // --scene FILE: a staged match instead (the bot off, one thing at a time): a list of steps, done in order, places as fractions of
 //   the board (x across, y from their end to yours):
 //   {"mark": name}                      a shot starts here (the editor cuts on marks; a name starting with _ is never shown)
@@ -45,6 +48,7 @@ const args = process.argv.slice(2), flag = f => args.includes('--' + f), opt = (
 const OUT = opt('out'); if (!OUT) { console.log('Usage: node tools/content/film.mjs --out DIR [--seconds 75] [--fps 60] [--seed 7]'); process.exit(1); }
 const FPS = +opt('fps', 60), MAXS = +opt('seconds', 75), SEED = +opt('seed', 7), NAME = opt('name', 'LabRat'), QUIET = flag('quiet'), EVERY = Math.max(1, +opt('every', 1) | 0);
 const SCENE = opt('scene') ? JSON.parse(fs.readFileSync(opt('scene'), 'utf8')) : null;
+const SONG = opt('song', null), ARENA = opt('arena') ? JSON.parse(opt('arena')) : null, SUIT = opt('suit', null);
 const VIEW = {width: 432, height: 768}, DSF = +opt('dsf', 2.5);   // 2.5: 1080x1920
 const say = (...a) => { if (!QUIET) console.log(...a); };
 const GAME = opt('game') ? (d => ({dir: d, id: fs.existsSync(path.join(d, '.id')) ? fs.readFileSync(path.join(d, '.id'), 'utf8').trim() : filesId(d), from: 'main',
@@ -91,17 +95,34 @@ const all = v => Object.fromEntries(KS.map(k => [k, typeof v === 'number' && v ?
 const OB = {v: 7, step: 'done', got: true, won: 40, opened: 12, chest: 0, old: false, mats: {Na: 20, Cl: 20, Si: 6, O: 12, H: 20, F: 4, C: 10, Ag: 4, Li: 3}, copies: all(0), lvl: all(6), own: all(6), bp: all(6)};
 await page.addInitScript(`window.__filmSeconds = ${MAXS + 40};`);
 await page.addInitScript({path: path.join(here, 'vclock.js')});
-await page.addInitScript(([ob, name]) => {
+await page.addInitScript(([ob, name, suit]) => {
   window.WebSocket = class { constructor() { this.readyState = 3; } send() {} close() {} addEventListener() {} removeEventListener() {} };   // offline: no servers
   if (!sessionStorage.getItem('seeded')) {
     sessionStorage.setItem('seeded', '1');
     localStorage.setItem('labfighters', JSON.stringify({rec: {w: 31, l: 9}, muted: true, name, ob, sv: 2,
-      pro: {tutorial: true, tutorialPaid: true, labMax: 5, coins: 5000, rp: 1400, xp: 9000, claimed: {lab1: 1}}}));
+      pro: {tutorial: true, tutorialPaid: true, labMax: 5, coins: 5000, rp: 1400, xp: 9000, claimed: {lab1: 1}, ...(suit ? {skins: [suit], skin: suit} : {})}}));
   }
-}, [OB, NAME]);
+}, [OB, NAME, SUIT]);
 await page.goto(pathToFileURL(path.join(GAME.dir, 'index.html')).href + '?film&a3&av');   // a3, av: the 3D arena and the robots, which the game leaves off for test browsers
 await page.waitForFunction(() => window.LF && window.LF.G && window.LFMatchmaking && window.LFProgress, null, {timeout: 60000});
 await page.waitForTimeout(1500);
+const wrong = await page.evaluate(([song, arena, suit]) => {   // the song, the arena and the look asked for: the game's own, or nothing is filmed
+  const C = LF_CONFIG, bad = [];
+  if (song && !C.songs.some(s => s.id === song)) bad.push(`no song "${song}" in the game now (one of: ${C.songs.map(s => s.id).join(', ')})`);
+  if (suit && LFProgress.pro.skin !== suit) bad.push(`your robot doesn't wear "${suit}" (LF_CONFIG.skins: ${C.skins.map(s => s.id).join(', ')})`);
+  if (arena) {
+    const K = LFArenaKit, S = arena.setting && K.CATALOG.settings[arena.setting], cfg = Object.assign({format: K.FORMAT, v: K.VERSION, id: 'film', name: 'Film', theme: 'lab'}, S ? {deck: S.deck, walls: S.walls, platform: S.platform} : {}, arena);
+    if (arena.setting && !S) bad.push(`no setting "${arena.setting}" (one of: ${Object.keys(K.CATALOG.settings).join(', ')})`);
+    delete cfg.setting; const v = K.setHome(cfg); bad.push(...v.errors);
+  }
+  return bad;
+}, [SONG, ARENA, SUIT]);
+if (wrong.length) { console.log('  ' + wrong.join('\n  ')); await browser.close(); process.exit(1); }
+if (ARENA) {                       // (from the top again, so the arena is built as this one from the start)
+  await page.reload();
+  await page.waitForFunction(() => window.LF && window.LF.G && window.LFMatchmaking && window.LFProgress, null, {timeout: 60000});
+  await page.waitForTimeout(1500);
+}
 const cdp = await context.newCDPSession(page);
 
 // ---------- into a ranked match against the bot, once to load the arena, then for real on the film's clock ----------
@@ -116,10 +137,11 @@ await page.waitForFunction(() => LF.scr === 'arena' && LF.arena3d().drawn, null,
 await page.waitForTimeout(2500);
 await page.evaluate(() => LF.goHome());   // (out of the warm-up match, so nothing of it is left over the real one)
 await page.waitForTimeout(1500);
-await page.evaluate(([o, staged]) => {
+await page.evaluate(([o, staged, song]) => {
   __film.start();
   const ob = LF.save(); for (const k in ob.own) ob.own[k] = 1;   // every card made (the save's own list is trimmed to the clearances claimed)
   startRanked(o);                  // a fresh board, the striped wall up, on the film's clock
+  if (song) LF.G.aux.id = song;    // (this song on Aux, whoever's it is)
   if (staged) LF.bot(false);       // a staged match: their moves are the scene's
   LF.aux.vol = 0; LF.music.vol = 0;   // no music in the film's sound: the editor lays the same song under the whole clip, unbroken by its cuts
   LF.prog.HOST.setMuted(false);    // the sound starts with the film (its clock is the film's)
@@ -129,7 +151,7 @@ await page.evaluate(([o, staged]) => {
   document.head.appendChild(st);
   if (staged) st.textContent += ' #auxB,#talkB,#talkP,#arena>.talk{display:none!important}';   // (one thing at a time: no banners, no chat)
   const f = document.createElement('div'); f.id = 'film-finger'; document.body.appendChild(f);
-}, [opp, !!SCENE]);
+}, [opp, !!SCENE, SONG]);
 say(`Filming a ranked match against ${opp.name} (${opp.personality}), up to ${MAXS} s at ${FPS} fps`);
 
 // ---------- the bottom side's player ----------
@@ -277,8 +299,9 @@ async function scene(f) {          // does the scene's next steps, up to one tha
       if (!ok) say(`  (their ${s.b} didn't go down at step ${si})`);
     }
     if (s.clear) await page.evaluate(seed => {   // the Sandbox's Clear (an empty board), keeping both health bars and the clock
-      const G0 = LF.G, hp = [G0.p.hp, G0.b.hp], clock = G0.clock;
+      const G0 = LF.G, hp = [G0.p.hp, G0.b.hp], clock = G0.clock, aux = G0.aux;
       LF.reset(seed); const G = LF.G; G.p.hp = hp[0]; G.b.hp = hp[1]; G.clock = clock; window.__logN = 0;
+      if (aux) G.aux = aux;        // (and the song: a new board would pick another, and the light show would play to that)
       LF.aux.vol = 0; LF.music.vol = 0;
     }, SEED);
     if (s.js) await page.evaluate(s.js);

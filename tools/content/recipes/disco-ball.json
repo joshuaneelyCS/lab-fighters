@@ -1,6 +1,10 @@
 {
   "name": "disco-ball",
+  "song": "daybreak",
+  "arena": {"lights": "disco", "markings": "disco-lines", "lighting": {"preset": "night-shift"}, "setting": "rooftop", "floor": "concrete-pad"},
+  "suit": "quantum",
   "opening": "both",
+  "opener": {"part": "opening-cold", "say": {"star": ["Watch this. I draw an arrow, throw it,", {"text": "[excited] BOOM! Ninja star!", "on": "hit", "lead": 0.05}], "intro": "[excited] It's called Bad Chemistry! One-on-one, and you DRAW your cards.", "wall": ["They shoot back?", {"text": "Draw a line,", "on": "wall", "own": "p", "lead": 0.35}, {"text": "[laughs] and BLOCKED!", "on": "block", "lead": 0.05}]}},
   "footage": {
     "seed": 31,
     "scene": [
@@ -16,13 +20,12 @@
       {"wait": 0.7},
       {"p": "flick", "of": "laser", "to": [0.5, 0.0]},
       {"wait": 3.1},
+      {"mark": "one"},
       {"b": "crawl", "at": [0.5, 0.36], "to": [0.5, 1]},
       {"b": "crawl", "at": [0.4, 0.32], "to": [0.4, 1]},
       {"b": "crawl", "at": [0.6, 0.32], "to": [0.6, 1]},
       {"b": "crawl", "at": [0.36, 0.22], "to": [0.36, 1]},
       {"b": "crawl", "at": [0.64, 0.22], "to": [0.64, 1]},
-      {"wait": 0.35},
-      {"mark": "one"},
       {"until": "zap", "max": 9},
       {"wait": 1.0},
       {"clear": true},
@@ -32,28 +35,28 @@
       {"p": "draw", "card": "laser", "at": [0.566, 0.86]},
       {"wait": 0.7},
       {"p": "flick", "of": "laser", "to": [0.5, 0.0]},
-      {"wait": 0.6},
+      {"wait": 0.1},
       {"mark": "ball"},
       {"p": "draw", "card": "disco", "at": [0.5, 0.68]},
-      {"wait": 1.6},
+      {"wait": 1.9},
       {"mark": "fire"},
+      {"wait": 0.4},
       {"b": "crawl", "at": [0.5, 0.36], "to": [0.5, 0.9]},
       {"b": "crawl", "at": [0.4, 0.32], "to": [0.45, 0.9]},
       {"b": "crawl", "at": [0.6, 0.32], "to": [0.55, 0.9]},
       {"b": "crawl", "at": [0.36, 0.22], "to": [0.43, 0.9]},
       {"b": "crawl", "at": [0.64, 0.22], "to": [0.5700000000000001, 0.9]},
       {"until": "refract", "max": 8},
-      {"wait": 3.2},
+      {"wait": 4.4},
       {"mark": "_end"}
     ]
   },
   "shots": [
-    {"mark": "intro", "voice": "[excited] In Bad Chemistry, you draw your cards. And this one's a DISCO BALL!", "cam": {"zoom": 1.0, "push": 0.02}},
-    {"mark": "one", "voice": ["Getting swarmed? One laser", {"text": "only gets ONE of them.", "on": "fire", "lead": 0.1}], "cam": {"at": [0.5, 0.5], "zoom": 1.1, "push": 0.02}},
-    {"mark": "ball", "tag": "△  Disco Ball Refractor", "voice": "So put a triangle in front of it. That's a disco ball!", "cam": {"at": [0.5, 0.68], "zoom": 1.45, "push": 0.03}},
+    {"mark": "one", "voice": ["[excited] Help, I'm getting SWARMED! One laser", {"text": "only gets ONE of them.", "on": "fire", "lead": 0.1}], "cam": {"at": [0.5, 0.5], "zoom": 1.1, "push": 0.02}},
+    {"mark": "ball", "tag": "△  Disco Ball Refractor", "voice": "So I draw a triangle. That's a DISCO BALL!", "cam": {"at": [0.5, 0.68], "zoom": 1.45, "push": 0.03}},
     {"mark": "fire", "voice": ["Same laser. Now watch.", {"text": "[excited] RAINBOW!", "on": "refract", "lead": 0.0}, {"text": "Everybody gets some! [laughs] Buh-bye!", "on": "zap", "lead": 0.05}], "cam": {"at": [0.5, 0.45], "zoom": 1.1, "push": 0.03}, "linger": 1.5}
   ],
-  "outro": "The Disco Ball Refractor! [laughs] Who's ready to party?",
+  "outro": "[laughs] Party's over. That's Bad Chemistry!",
   "post": "One laser. One disco ball. Zero survivors. 🪩\nBad Chemistry: a real-time 1v1 where you draw your cards. Coming soon to iPhone.\nDraw a triangle in front of your laser and the beam bursts into a rainbow that hits the whole crowd. Who would you invite?\n#badchemistry #indiegame #mobilegames #gamedev #pvp",
   "caption_y": 0.27
 }

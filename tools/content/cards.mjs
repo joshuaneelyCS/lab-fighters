@@ -42,6 +42,7 @@ const page0 = `<!doctype html><html><head><meta charset="utf-8">
   .hook .hl{color:#c4ff3d}
   /* a small tag over the footage (a card's name) */
   .tag{top:0;padding:8px;font:900 25px/1 var(--text);text-transform:uppercase;letter-spacing:.06em;color:#fff}
+  .tag i{font-style:normal;text-transform:none}   /* (the shape as you draw it: a small h stays small) */
   .tag span{background:#10061fe6;border:2.5px solid #c4ff3d;border-radius:12px;padding:8px 14px 7px;box-shadow:0 6px 16px #000a}
   /* the end card: the logo and what to do */
   .end{top:0;bottom:0;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(120% 70% at 50% 42%,#2a0f4cf2,#0a0414fa 70%)}
@@ -61,7 +62,7 @@ for (const c of spec.cards) {
   let inner;
   if (c.kind === 'caption') inner = `<div class="c cap" id="el">${c.words.map((w, i) => `<b class="${i === c.hi ? 'on' : ''}">${esc(w)}</b>`).join('')}</div>`;
   else if (c.kind === 'hook') inner = `<div class="c hook" id="el"><div>${esc(c.text).replace(/\*([^*]+)\*/g, '<span class="hl">$1</span>')}</div></div>`;
-  else if (c.kind === 'tag') inner = `<div class="c tag" id="el"><span>${esc(c.text)}</span></div>`;
+  else if (c.kind === 'tag') inner = `<div class="c tag" id="el"><span>${esc(c.text).replace(/^(\S.*?)(?=  )/, '<i>$1</i>')}</span></div>`;   // (what you draw, then two spaces, then the name)
   else if (c.kind === 'end') inner = `<div class="c end" id="el"><div class="logo"><img src="${LOGO.chem}"><img src="${LOGO.bad}"></div>` +
     (c.title ? `<div class="sub">${esc(c.title)}</div>` : '') + (c.sub ? `<div class="sub2">${esc(c.sub)}</div>` : '') + `</div>`;
   else throw new Error('unknown card kind ' + c.kind);

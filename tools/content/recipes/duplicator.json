@@ -1,13 +1,17 @@
 {
   "name": "duplicator",
+  "song": "concrete-veil",
+  "arena": {"theme": "night-shift"},
+  "suit": "chrome",
   "opening": "both",
+  "opener": {"part": "opening-letters", "say": {"intro": "[excited] Pop quiz! I draw it, you tell me what it is.", "first": "Arrow? Ninja star!", "second": "X? Acid crawler!", "third": "Circle? Bouncy bomb!", "fire": "And who gets it? The other player! [laughs] Welcome to Bad Chemistry."}},
   "footage": {
     "seed": 31,
     "scene": [
       {"wait": 2.25},
       {"mark": "intro"},
       {"wait": "go"},
-      {"wait": 1.0},
+      {"wait": 1.6},
       {"story": true},
       {"js": "LF.G.b.hp=LF.G.b.max"},
       {"mark": "dup"},
@@ -37,13 +41,13 @@
     ]
   },
   "shots": [
-    {"mark": "intro", "voice": "[excited] In Bad Chemistry, you draw your cards. And this one doubles them!", "cam": {"zoom": 1.0, "push": 0.02}},
+    {"mark": "intro", "voice": "[excited] Quick math question! What's one ninja star, times two?", "cam": {"zoom": 1.0, "push": 0.02}},
     {"mark": "dup", "tag": "2  Duplicator", "voice": "Draw a 2. That's the Duplicator!", "cam": {"at": [0.5, 0.6], "zoom": 1.5, "push": 0.03}},
     {"mark": "star2", "voice": ["Throw one ninja star through it,", {"text": "[excited] and now it's TWO! Heads up!", "on": "duplicate", "lead": 0.1}, {"text": "BOOM! BOOM!", "on": "hit", "own": "p", "lead": 0.05}], "cam": {"follow": true, "zoom": 1.3, "lead": -0.04}},
     {"mark": "bomb", "voice": ["One bouncy bomb?", {"text": "TWO bouncy bombs!", "on": "duplicate", "lead": 0.1}, {"text": "[laughs] Good luck.", "on": "boom", "lead": -0.1}], "cam": {"follow": true, "zoom": 1.3, "lead": -0.04}},
     {"mark": "theirs", "voice": ["Careful, though. It works for THEM too.", {"text": "Uh oh.", "on": "duplicate", "lead": 0.0}, {"text": "[laughs] Ow!", "on": "hit", "own": "b", "lead": 0.05}], "cam": {"follow": true, "zoom": 1.3, "lead": -0.04}, "linger": 0.9}
   ],
-  "outro": "The Duplicator! [curious] So what would you double?",
+  "outro": "Two for one, only in Bad Chemistry! [curious] What would you double?",
   "post": "One ninja star? Cute. Have two. ✌️\nBad Chemistry: a real-time 1v1 where you draw your cards. Coming soon to iPhone.\nDraw a 2 and whatever goes through it comes out as TWO. Even theirs. What would you double?\n#badchemistry #indiegame #mobilegames #gamedev #pvp",
   "caption_y": 0.27
 }

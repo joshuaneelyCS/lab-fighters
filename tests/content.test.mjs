@@ -58,20 +58,42 @@ const KIT = [{wait: 'go'}, {p: 'draw', card: 'battery', at: [0.1, 0.83]}, {wait:
   {p: 'flick', of: 'laser', to: [0.5, 0.8222]}, {wait: 0.4}, {p: 'draw', card: 'mirror', at: [0.5, 0.6]}, {wait: 0.6}, {p: 'turn', by: -45}, {wait: 0.4}, {clear: true},   // (every slot is busy by then, as a player's would be)
   {p: 'draw', card: 'frog', at: [0.8, 0.75]}, {wait: 0.8}, {p: 'flick', of: 'frog', to: [0.8, 0.4]}, {wait: 0.4},
   {p: 'draw', card: 'well', at: [0.3, 0.62]}, {wait: 0.5}, {p: 'flick', of: 'well', to: [0.3, 0.4], len: 60}, {wait: 0.5}, {mark: '_end'}];
+KIT.unshift({js: "window.__filmProbe = () => { const h = LFArenaKit.home(); return {song: LF.G.aux && LF.G.aux.id, arena: LF.arenaKit().id, deck: h.deck, lights: h.lights, floor: h.floor, suit: LFProgress.pro.skin}; }"});
 fs.writeFileSync(path.join(dir, 'kit.json'), JSON.stringify(KIT));
-spawnSync('node', [path.join(T, 'film.mjs'), '--out', path.join(dir, 'kit'), '--seconds', '25', '--seed', '3', '--dsf', '1', '--fps', '30', '--scene', path.join(dir, 'kit.json'), '--here', '--quiet'], {encoding: 'utf8'});
+spawnSync('node', [path.join(T, 'film.mjs'), '--out', path.join(dir, 'kit'), '--seconds', '25', '--seed', '3', '--dsf', '1', '--fps', '30', '--scene', path.join(dir, 'kit.json'),
+  '--song', 'daybreak', '--arena', '{"setting":"lava","floor":"concrete-pad","lights":"disco"}', '--suit', 'gold', '--here', '--quiet'], {encoding: 'utf8'});
 const kt = fs.existsSync(path.join(dir, 'kit/track.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'kit/track.json'), 'utf8')) : null;
 const did = kt ? kt.events.filter(e => e.own === 'p').map(e => e.type) : [];
 check('a finger draws a lightning bolt, an L, an M, a C and an 8, and each is read as its card', ['battery', 'cannon', 'mirror', 'frog', 'well'].every(k => did.includes(k)), did);
 check('and swipes aim the cannon, turn the mirror, send the Croaker\'s tongue and roll the 8 Ball', ['aim', 'turn', 'lick', 'roll'].every(k => did.includes(k)), did);
 
+const as = kt && kt.probe || {};   // (read at the end: after the scene's {"clear"}, which would pick another song)
+check('a recipe\'s song, arena and robot are the ones filmed, and the song stays through a cleared board', kt && kt.song === 'daybreak' && as.song === 'daybreak' && as.arena === 'film' && as.deck === 'lava-crust' && as.lights === 'disco' && as.floor === 'concrete-pad' && as.suit === 'gold', as);
+const no = spawnSync('node', [path.join(T, 'film.mjs'), '--out', path.join(dir, 'no'), '--seconds', '2', '--song', 'raw-contour', '--here', '--quiet'], {encoding: 'utf8'});
+check('and a song that is not in the game stops the film, saying which there are', no.status === 1 && /no song "raw-contour"/.test(no.stdout) && /daybreak/.test(no.stdout), (no.stdout || '').slice(-300));
+
 // 1d. recipes with the game's opening: each "both" one marks where its own story starts, and that story starts with a shot of its own
 const RD = path.join(T, 'recipes'), OPEN = JSON.parse(fs.readFileSync(path.join(RD, 'parts/opening.json'), 'utf8'));
 const opened = fs.readdirSync(RD).filter(f => f.endsWith('.json')).map(f => JSON.parse(fs.readFileSync(path.join(RD, f), 'utf8'))).filter(R => R.opening);
-const storyOk = R => { const sc = R.footage.scene, k = sc.findIndex(s => s.story), own = sc.slice(k + 1).filter(s => s.mark).map(s => s.mark), names = OPEN.shots.map(s => s.mark);
+const partOf = R => JSON.parse(fs.readFileSync(path.join(RD, 'parts', ((R.opener || {}).part || 'opening') + '.json'), 'utf8'));
+const storyOk = R => { const sc = R.footage.scene, k = sc.findIndex(s => s.story), own = sc.slice(k + 1).filter(s => s.mark).map(s => s.mark), names = partOf(R).scene.filter(s => s.mark).map(s => s.mark);
   return (R.opening === 'always' || k >= 0) && R.shots.some(s => s.mark === own[0]) && !own.some(m => names.includes(m)); };   // (a shot named like one of the opening's would show the opening's footage)
 check('the opening introduces the game first (its name, the star, the wall), and every recipe that uses it says where its own story starts',
   OPEN.shots.map(s => s.mark).join() === 'intro,arena,star,wall' && opened.length >= 5 && opened.every(storyOk), opened.filter(R => !storyOk(R)).map(R => R.name));
+
+// each opening shows only what its scene films, ends on an empty board with both sides at full health, and is said in words for shots it has;
+// and no two of the clips with an opener of their own start with the same words, straight in or with the opening, or play the same song
+const text = v => [].concat(v || []).map(l => typeof l === 'string' ? l : l.text).join(' ');
+const parts = fs.readdirSync(path.join(RD, 'parts')).map(f => JSON.parse(fs.readFileSync(path.join(RD, 'parts', f), 'utf8')));
+check('every opening: its shots are in its scene, and it ends on an empty board at full health', parts.length >= 4 && parts.every(O => O.shots.every(s => O.scene.some(x => x.mark === s.mark)) &&
+  O.scene.findLastIndex(s => s.clear) > O.scene.findLastIndex(s => s.p || s.b) && O.scene.some(s => s.js && /hp/.test(s.js))));
+const tags = [...opened, ...parts].flatMap(R => R.shots).map(s => s.tag).filter(Boolean), cardsJs = fs.readFileSync(path.join(T, 'cards.mjs'), 'utf8');
+check('a card\'s label is what you draw, two spaces, its name, and the shape is never put in capitals (a small h stays small)',
+  tags.length > 20 && tags.every(t => /^\S.*?  \S/.test(t)) && /\.tag i\{[^}]*text-transform:none/.test(cardsJs), tags.filter(t => !/^\S.*?  \S/.test(t)));
+const own = opened.filter(R => R.opener), firsts = own.flatMap(R => { const O = partOf(R), m = O.shots[0].mark; return [text(R.shots[0].voice), text(R.opener.say[m])]; });
+check('clips with an opener of their own: its words are for shots that opening has, and no two start the same, end the same or play the same song',
+  own.length >= 10 && own.every(R => Object.keys(R.opener.say).every(m => partOf(R).shots.some(s => s.mark === m))) && new Set(firsts).size === firsts.length &&
+  new Set(own.map(R => R.outro)).size === own.length && new Set(own.map(R => R.song)).size === own.length, {firsts, songs: own.map(R => R.song)});
 
 // 1e. the tight cut (tools/content/tight.mjs), on made-up footage: 7 s where nothing moves for 5, then a star flies for 2 and hits.
 // Two lines: one, then "boom" on the hit. The words run on with no pause; the still part is cut, the flight played faster, and the

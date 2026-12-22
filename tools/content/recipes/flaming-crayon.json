@@ -1,6 +1,10 @@
 {
   "name": "flaming-crayon",
+  "song": "redline",
+  "arena": {"theme": "graffiti"},
+  "suit": "graffiti",
   "opening": "both",
+  "opener": {"part": "opening-letters", "say": {"intro": "[laughs] Can't draw? Doesn't matter. Not in Bad Chemistry!", "first": "That's a ninja star.", "second": "That's an acid crawler.", "third": "That's a bouncy bomb!", "fire": "And that's the other player, having a really BAD day. [laughs]"}},
   "footage": {
     "seed": 31,
     "scene": [
@@ -41,12 +45,12 @@
     ]
   },
   "shots": [
-    {"mark": "intro", "voice": "[excited] In Bad Chemistry, you draw your cards. And this one draws FIRE!", "cam": {"zoom": 1.0, "push": 0.02}},
-    {"mark": "scribble", "tag": "eee  Flaming Crayon", "voice": "Remember scribbling as a kid? [laughs] Yeah, do that.", "cam": {"at": [0.5, 0.68], "zoom": 1.4, "push": 0.03}},
+    {"mark": "intro", "voice": "[excited] This one's for everybody who got in trouble for drawing in class!", "cam": {"zoom": 1.0, "push": 0.02}},
+    {"mark": "scribble", "tag": "ℓℓℓ  Flaming Crayon", "voice": "Just scribble some loops. [laughs] Yep, like that.", "cam": {"at": [0.5, 0.68], "zoom": 1.4, "push": 0.03}},
     {"mark": "go", "voice": ["[excited] That's the Flaming Crayon!", {"text": "Through the wall,", "on": "wax", "lead": 0.1}, {"text": "the battery,", "on": "wax", "lead": 0.05}, {"text": "the laser!", "on": "wax", "lead": 0.05}, "Everything's on fire!", {"text": "[laughs] Yep.", "on": "cellblow", "lead": -0.15}], "cam": {"follow": true, "zoom": 1.3, "lead": -0.04}},
     {"mark": "two", "voice": ["And if nothing's in the way?", {"text": "[excited] BOOM! They get ALL of it!", "on": "hit", "own": "p", "lead": 0.05}], "cam": {"follow": true, "zoom": 1.25, "lead": -0.04}, "linger": 0.9}
   ],
-  "outro": "The Flaming Crayon! [curious] So what would you scribble on?",
+  "outro": "Bad Chemistry! [laughs] Your art teacher would be SO proud.",
   "post": "Remember scribbling? It's a weapon now. 🖍️🔥\nBad Chemistry: a real-time 1v1 where you draw your cards. Coming soon to iPhone.\nScribble some loops and the Flaming Crayon draws a line of fire right through their wall. What would you scribble on?\n#badchemistry #indiegame #mobilegames #gamedev #pvp",
   "caption_y": 0.27
 }
