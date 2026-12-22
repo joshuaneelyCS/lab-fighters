@@ -396,8 +396,13 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 .hx.rar.r-hyper .hx-gl{background-image:linear-gradient(105deg,#0000 40%,#ffe6f700 43%,#fff 50%,#ffe6f700 57%,#0000 60%);animation-duration:4s}
 @keyframes hxShine{0%{background-position:100% 0}28%,100%{background-position:0 0}}
 @keyframes hxGlow{from{opacity:.6}to{opacity:1}}
+/* on a page of cards one frame shines at a time, and only while the page rests (glint, below): all of them moving at once had the iPhone paint every frame again on every frame drawn, and each button waited (2026-12-22) */
+#pages .hx.rar .hx-gl{animation:none;visibility:hidden}
+#pages .hx.rar.r-hyper::after{animation:none;opacity:.85}
+#pages .hx.rar.glint .hx-gl{visibility:visible;animation:hxOnce 1.4s ease-in-out both}
+@keyframes hxOnce{from{background-position:100% 0}to{background-position:0 0}}
 .slots .hx.rar .hx-gl,.slots .hx.rar::after{animation:none}   /* in a match the cards cooling down keep still */
-@media (prefers-reduced-motion:reduce){.hx.rar .hx-gl,.hx.rar.r-hyper::after{animation:none}}
+@media (prefers-reduced-motion:reduce){.hx.rar .hx-gl,.hx.rar.r-hyper::after,#pages .hx.rar.glint .hx-gl{animation:none}}
 .hx-art{position:absolute;left:21%;top:24%;width:58%;height:52%;display:grid;place-items:center}
 .hx-art img{width:100%;filter:drop-shadow(0 0 7px #8fd3ff);animation:spin 7s linear infinite}
 .hx-art svg{width:104%}
@@ -15883,6 +15888,19 @@ const BPLINES = `<svg viewBox="0 0 100 115.47" preserveAspectRatio="none" aria-h
 const rarKey = k => { const R = LFBalance.RARITIES, r = LFRarity.of(k); return (Object.keys(R).find(n => R[n] === r) || 'Standard').toLowerCase(); };   // its rarity's name in RARITIES: the frame's look (.hx.rar.r-prime...)
 const SHINES = new Set(['variant', 'prime', 'hyper']);                                                    // the frames a shine runs over now and then
 const shineAt = k => -([...k].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 40) / 10 + 's';            // each construct its own moment in it, so cards side by side don't shine together
+{ // one card's frame on the page in front shines, then another: never two at once, never within a second and a half of a touch or a change of page, and none while something is over the page
+  let last = null, on = null, t0 = 0; const busy = () => { t0 = performance.now(); if (on) { on.classList.remove('glint'); on = null; } };
+  for (const e of ['pointerdown', 'pointermove', 'wheel']) addEventListener(e, busy, {passive: true, capture: true});
+  document.addEventListener('scroll', busy, {passive: true, capture: true});
+  let pg = null;
+  setInterval(() => {
+    const now = PG[scr]; if (now !== pg) { pg = now; busy(); return; }
+    if (on) { on.classList.remove('glint'); on = null; }
+    if (!pg || reduce || document.hidden || P.k || performance.now() - t0 < 1500) return;
+    const L = [...pg.querySelectorAll('.hx-gl')].map(e => e.parentNode).filter(h => { if (h === last) return false; const b = h.getBoundingClientRect(); return b.width && b.top > 0 && b.bottom < innerHeight; });
+    if (L.length) { on = last = L[Math.random() * L.length | 0]; on.classList.add('glint'); }
+  }, 4000);   // (each shine is work for the phone: keep them rare)
+}
 const rarOf = k => LFRarity.of(k), hexCard = (k, st) => `<span class="hx st-${st}${st === 'own' ? ` rar r-${rarKey(k)}" style="--rc:${rarOf(k).col};--sd:${shineAt(k)}` : ''}"><span class="hx-face">${hexFace(k)}</span>` +
   (st === 'bp' ? `<span class="hx-bp"></span><span class="hx-grid">${BPLINES}</span>` : st === 'lock' ? '<span class="hx-lk"><svg><use href="#i-lock"/></svg></span>' : st === 'own' && SHINES.has(rarKey(k)) ? '<i class="hx-gl"></i>' : '') + '</span>';
 const SOON = `<span class="hx hx-soon"><svg viewBox="0 0 100 115.47" preserveAspectRatio="none" aria-hidden="true"><path d="${hexD(0.95)}" fill="#ffffff8c" stroke="#a9c1c9" stroke-width="1.1" stroke-dasharray="3.2 3"/><text x="50" y="61" text-anchor="middle" font-family="Exo,'Barlow Condensed',sans-serif" font-weight="800" font-size="8.5" letter-spacing="1.2" fill="#8ea6ae">MORE SOON</text></svg></span>`;
