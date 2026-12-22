@@ -9,8 +9,10 @@
 //   6. the sound: the match's sound, the song the match had on Aux laid under the whole clip (stopping for the knockout, as the
 //      game's does), the voice over both with the rest ducked under it, loudness set for the apps (-14 LUFS)
 // Writes clips/<name>.mp4, clips/<name>.txt (what to post with it) and clips/<name>.jpg (a cover).
-// Usage: node tools/content/make.mjs [recipe ...] [--out DIR] [--engine kokoro|elevenlabs] [--refilm] [--here]
+// Usage: node tools/content/make.mjs [recipe ...] [--out DIR] [--engine kokoro|elevenlabs] [--refilm] [--here] [--as-filmed] [--plan]
 //   --here: film this folder's own copy of the game instead of main's (to try a change before it is on main)
+//   --as-filmed: cut the footage there is again, without looking for a newer game (only the words changed, minutes later)
+//   --plan: only a staged clip's timing (and its voice), from the footage there is: which words come late, how long each shot is
 //   no recipe: every recipe in tools/content/recipes. A recipe is a path or a name in that folder.
 // Needs ffmpeg, the browser the tests use, and the content Python (tools/content/setup.sh). Headless: no windows.
 import path from 'path';
@@ -49,7 +51,8 @@ function footage(R, name) {
   const F = R.footage || {}, seed = F.seed ?? 7, scene = F.scene ? JSON.stringify(F.scene) : null;
   const dir = path.join(OUT, 'footage', scene ? 'scene-' + name : 'seed-' + seed), sf = path.join(dir, 'scene.json');
   const stale = scene && (!fs.existsSync(sf) || fs.readFileSync(sf, 'utf8') !== scene);   // (a staged match is filmed again when its scene changes)
-  const old = filmedFrom(dir) !== game().id;   // (and any footage of another game than the one on main now: never an old version of the game)
+  const asFilmed = !stale && (flag('as-filmed') || flag('plan')) && fs.existsSync(path.join(dir, 'track.json'));   // (words changed right after filming: the same footage, cut again)
+  const old = !asFilmed && filmedFrom(dir) !== game().id;   // (and any footage of another game than the one on main now: never an old version of the game)
   if (flag('refilm') || stale || old || !fs.existsSync(path.join(dir, 'track.json'))) {
     console.log(`  filming ${scene ? 'the staged match' : `a match (seed ${seed})`}${old && fs.existsSync(path.join(dir, 'track.json')) ? ' again: the game has changed since' : ''}: a few minutes`);
     fs.mkdirSync(dir, {recursive: true}); if (scene) fs.writeFileSync(sf + '.new', scene);
@@ -126,7 +129,8 @@ function autoCut(T, R) {
 // R.shots: [{mark, voice: line | [lines], tag, cam: {at: [x, y] of the frame, zoom, push}, after, min, len}], a line {text, on: event, own, lead}
 // is said as that event happens in the shot (its first); R.outro: a line said over the end card.
 const KEY = new Set(['hit', 'block', 'ate', 'dissolve', 'grab', 'fling', 'land', 'boom', 'burst', 'crack', 'bearhit', 'handblast', 'crawlhit', 'gate',
-  'eat', 'froggone', 'rebound', 'reflect', 'wellhit']);   // (a Croaker's meals and its end, a bomb's bank off a side, a beam off a mirror, a shot on an 8 Ball)
+  'eat', 'froggone', 'rebound', 'reflect', 'wellhit',   // (a Croaker's meals and its end, a bomb's bank off a side, a beam off a mirror, a shot on an 8 Ball)
+  'slurp', 'wax', 'ignite', 'cellblow', 'puffboom', 'hop', 'duplicate', 'equip', 'elyhit', 'octotake', 'octoout', 'octocopy', 'refract', 'grown']);   // (what the newer constructs do)
 async function stagedCut(T, R) {
   const S = T.fps, N = T.frames.length, marks = T.events.filter(e => e.type === 'mark'), lines = [];
   R.shots.forEach((sh, k) => [].concat(sh.voice || []).forEach(l => lines.push(Object.assign({}, typeof l === 'string' ? {text: l} : l, {shot: k}))));
@@ -136,6 +140,7 @@ async function stagedCut(T, R) {
     for (const v of vo) v.span = speechSpan(v.file);   // (where its sound starts and ends: a laugh before the first word is sound too)
     const P = tightPlan(T, R, lines, vo, KEY);
     for (const [where, s] of P.waits) if (s > 0.25) console.log(`  (the words wait ${s.toFixed(1)} s at ${where}: shorten what's before it, or say more)`);
+    for (const [where, s] of P.lates) if (s > 0.15) console.log(`  (the words come ${s.toFixed(1)} s late at ${where}: say less before it, or wait longer in the scene)`);
     return {lines, vo, segs: P.segs, cursor: P.cursor, tight: true};
   }
   const segs = []; let clip = 0, cursor = R.voice_start ?? 0.25;
@@ -259,6 +264,14 @@ async function clip(R, name) {
   else {
     R.shows = lines.filter(l => l.show).map(l => l.show);
     segs = Array.isArray(R.cut) ? R.cut.map(([a, b, k]) => [Math.round(a * S), Math.round(b * S), k || 'action']) : autoCut(T, R);
+  }
+  if (R.shots && flag('plan')) {
+    let t = 0;
+    segs.forEach((sg, k) => {
+      const n = framesOf(sg).length / S; console.log(`  ${t.toFixed(1)} s  ${sg[2]}, ${n.toFixed(1)} s`); t += n;
+      vo.forEach((v, i) => { if (lines[i].shot === k) console.log(`      ${v.start.toFixed(1)}-${(v.start + v.dur).toFixed(1)}  ${lines[i].text}${lines[i].on ? `  (on ${lines[i].on})` : ''}`); });
+    });
+    return console.log(`  ${t.toFixed(1)} s, then the end card`);
   }
   const work = path.join(OUT, 'cache', 'work-' + name);
   fs.rmSync(work, {recursive: true, force: true}); fs.mkdirSync(work, {recursive: true});

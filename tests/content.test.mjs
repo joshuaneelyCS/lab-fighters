@@ -68,8 +68,8 @@ check('and swipes aim the cannon, turn the mirror, send the Croaker\'s tongue an
 // 1d. recipes with the game's opening: each "both" one marks where its own story starts, and that story starts with a shot of its own
 const RD = path.join(T, 'recipes'), OPEN = JSON.parse(fs.readFileSync(path.join(RD, 'parts/opening.json'), 'utf8'));
 const opened = fs.readdirSync(RD).filter(f => f.endsWith('.json')).map(f => JSON.parse(fs.readFileSync(path.join(RD, f), 'utf8'))).filter(R => R.opening);
-const storyOk = R => { const sc = R.footage.scene, k = sc.findIndex(s => s.story), m = (sc.slice(k + 1).find(s => s.mark) || {}).mark;
-  return (R.opening === 'always' || k >= 0) && R.shots.some(s => s.mark === m) && !OPEN.shots.some(s => s.mark === m); };
+const storyOk = R => { const sc = R.footage.scene, k = sc.findIndex(s => s.story), own = sc.slice(k + 1).filter(s => s.mark).map(s => s.mark), names = OPEN.shots.map(s => s.mark);
+  return (R.opening === 'always' || k >= 0) && R.shots.some(s => s.mark === own[0]) && !own.some(m => names.includes(m)); };   // (a shot named like one of the opening's would show the opening's footage)
 check('the opening introduces the game first (its name, the star, the wall), and every recipe that uses it says where its own story starts',
   OPEN.shots.map(s => s.mark).join() === 'intro,arena,star,wall' && opened.length >= 5 && opened.every(storyOk), opened.filter(R => !storyOk(R)).map(R => R.name));
 
@@ -88,6 +88,15 @@ check('the opening introduces the game first (its name, the star, the wall), and
   check('the tight cut: no pause between the lines, nothing still kept long, the flight sped up, and the hit lands on its word',
     pause < TIGHT.gap + 0.03 && Math.abs(upTo - (vo[1].start + vo[1].words[0].a + 0.05)) < 2.5 / 60 && runs.reduce((s, r) => s + r.f1 - r.f0, 0) < 420 && runs.some(r => r.speed > 1.5) && P.waits.every(([, w]) => w < 0.1),
     {pause: +pause.toFixed(3), hit: +upTo.toFixed(3), said: +(vo[1].start + vo[1].words[0].a + 0.05).toFixed(3), runs: runs.map(r => [r.f0, r.f1, r.speed]), waits: P.waits});
+  // the same kind of moment twice (gulp, gulp): each line gets its own; and words that can't be there in time are reported
+  const two = Object.assign({}, TT, {events: [TT.events[0], {f: 360, type: 'hit', own: 'p'}, {f: 420, type: 'hit', own: 'p'}, TT.events[2]]});
+  const word = () => ({dur: 0.5, words: [{w: 'boom', a: 0.05, b: 0.4}]}), v2 = [vo[0], word(), word()], l2 = [lines[0], lines[1], Object.assign({}, lines[1])];
+  const Q = tightPlan(two, {shots: [{mark: 'a', linger: 1}]}, l2, v2, new Set(['hit'])), q = Q.segs[0][5];
+  const atF = f => { let n = 0; for (const r of q) { if (f < r.f1) return (n + Math.max(0, f - r.f0) / r.speed) / 60; n += r.n; } return n / 60; };
+  const early = tightPlan(Object.assign({}, TT, {events: [TT.events[0], {f: 30, type: 'hit', own: 'p'}, TT.events[2]]}), {shots: [{mark: 'a'}]}, lines, [vo[0], word()], new Set(['hit']));
+  check('two lines on the same kind of moment land one on each, a last shot can linger, and late words are reported',
+    Math.abs(atF(360) - v2[1].start - 0.1) < 0.05 && Math.abs(atF(420) - v2[2].start - 0.1) < 0.05 && !Q.lates.length && q.reduce((s, r) => s + r.n, 0) / 60 - atF(420) > 0.9 && early.lates.length === 1,
+    {hits: [atF(360), atF(420)], said: v2.map(v => v.start), lates: Q.lates, early: early.lates});
 }
 
 // 2. the words

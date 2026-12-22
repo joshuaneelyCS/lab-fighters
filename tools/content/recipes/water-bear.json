@@ -1,0 +1,45 @@
+{
+  "name": "water-bear",
+  "opening": "both",
+  "footage": {
+    "seed": 31,
+    "scene": [
+      {"wait": 2.25},
+      {"mark": "intro"},
+      {"wait": "go"},
+      {"wait": 0.9},
+      {"story": true},
+      {"js": "Object.assign(LF.G.b.lv,{wall:6,spear:6})"},
+      {"b": "wall", "at": [0.5, 0.5]},
+      {"wait": 0.8},
+      {"mark": "bear"},
+      {"wait": 0.3},
+      {"p": "draw", "card": "bear", "at": [0.5, 0.74]},
+      {"wait": 2.2},
+      {"mark": "climb"},
+      {"p": "flick", "of": "bear", "to": "robot"},
+      {"wait": 2.6},
+      {"mark": "over"},
+      {"wait": 1.9},
+      {"mark": "star2"},
+      {"b": "shoot", "at": [0.5, 0.1], "to": [0.5, 1]},
+      {"until": "bearhit", "max": 6},
+      {"wait": 1.2},
+      {"mark": "home"},
+      {"until": "hit", "own": "p", "max": 16},
+      {"wait": 1.8},
+      {"mark": "_end"}
+    ]
+  },
+  "shots": [
+    {"mark": "intro", "voice": "[excited] In Bad Chemistry, you draw your cards. And this one just won't STOP!", "cam": {"zoom": 1.0, "push": 0.02}},
+    {"mark": "bear", "tag": "W  Water Bear", "voice": "Draw a W. [laughs] Aww, it's a water bear!", "cam": {"at": [0.5, 0.68], "zoom": 1.5, "push": 0.03}},
+    {"mark": "climb", "voice": "There's a wall in the way?", "cam": {"follow": true, "zoom": 1.5, "lead": -0.04}},
+    {"mark": "over", "voice": "[laughs] It climbs right OVER it!", "cam": {"follow": true, "zoom": 1.6, "lead": -0.04}},
+    {"mark": "star2", "voice": ["They hit it with a star?", {"text": "[laughs] It's fine.", "on": "bearhit", "lead": 0.05}], "cam": {"follow": true, "zoom": 1.5, "lead": -0.04}},
+    {"mark": "home", "voice": ["It just keeps walking,", {"text": "[excited] and BOOM! Right in the lab!", "on": "hit", "own": "p", "lead": 0.25}], "cam": {"follow": true, "zoom": 1.35, "lead": -0.04}, "linger": 0.9}
+  ],
+  "outro": "Never underestimate the water bear! [curious] So how would you stop it?",
+  "post": "Tiny. Cute. Will not stop walking. 🐻💧\nBad Chemistry: a real-time 1v1 where you draw your cards. Coming soon to iPhone.\nDraw a W and send your water bear. Walls? It climbs them. Stars? It's fine. How would you stop it?\n#badchemistry #indiegame #mobilegames #gamedev #pvp",
+  "caption_y": 0.27
+}

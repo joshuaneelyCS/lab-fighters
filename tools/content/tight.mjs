@@ -9,8 +9,9 @@
 //     cut in its middle), then by playing what's travelling faster (up to TIGHT.fast), or a touch slower when the words need
 //     longer (TIGHT.slow). The countdown, and each moment a line is said on (a hit, a gulp, a bounce: TIGHT.hold round it),
 //     always play as they happened, sound and all
-//   - the last shot ends as the last words do, its last moments played faster if they run longer
-// Only when even that can't make room do the words wait for the picture. A shot's picture is a list of runs: frames [f0, f1)
+//   - the last shot ends as the last words do, its last moments played faster if they run longer; "linger": seconds on it keeps
+//     the picture that long after its last moment, at its own speed, before the end card and its line
+// Only when even that can't make room do the words wait for the picture (waits). Words that are still busy when a moment comes are late for it (lates). A shot's picture is a list of runs: frames [f0, f1)
 // of the footage at a speed, shown as n frames of the clip.
 export const TIGHT = {gap: 0.08, still: 0.2, fast: 2.2, slow: 0.75, after: 0.5, ahead: 0.45, start: 0.05, hold: [0.12, 0.35]};
 
@@ -61,14 +62,14 @@ export function squeeze(kind, p, e, D, S, slow = true) {
 
 // the plan: when each line is said (v.start) and each shot's runs. lines[i] goes with vo[i] ({dur, words: [{a, b}], span: [from, to]
 // of its sound, if measured}).
-// Returns {segs: [[a, b, mark, cam, shot, runs]], cursor: when the end card's line may start, waits: [[where, seconds]]}
+// Returns {segs: [[a, b, mark, cam, shot, runs]], cursor: when the end card's line may start, waits: [[where, seconds]], lates: the same, for words that come after their moment}
 export function tightPlan(T, R, lines, vo, KEY) {
   const S = T.fps, N = T.frames.length, kind = frameKinds(T), marks = T.events.filter(e => e.type === 'mark');
   // where a line's sound starts and ends: its first word or its sound (a laugh before the word), whichever is first; its last word or
   // its sound, whichever is last (a quiet word can be under the loudness that v.span is measured by)
   const W = v => v.words && v.words.length ? [v.words[0].a, v.words[v.words.length - 1].b] : [0, v.dur];
   const w0 = v => Math.min(W(v)[0], v.span ? v.span[0] : Infinity), w1 = v => Math.max(W(v)[1], v.span ? v.span[1] : 0);
-  const segs = [], waits = []; let clip = 0, c = R.voice_start ?? TIGHT.start;   // c: when the next words may start
+  const segs = [], waits = [], lates = [], used = new Set(); let clip = 0, c = R.voice_start ?? TIGHT.start;   // c: when the next words may start
   R.shots.forEach((sh, k) => {
     const m = marks.find(e => e.name === sh.mark); if (!m) throw new Error(`no "${sh.mark}" in the footage: film it again (--refilm)`);
     const a = m.f + Math.round((sh.skip || 0) * S), next = marks.find(e => e.f > m.f), lim = (next ? next.f : N) - 1, last = k === R.shots.length - 1;
@@ -77,18 +78,20 @@ export function tightPlan(T, R, lines, vo, KEY) {
     vo.forEach((v, i) => {
       const L = lines[i]; if (L.shot !== k) return;
       let start = c - w0(v);
-      const e = L.on ? T.events.find(x => x.f >= p && x.f <= lim && x.type === L.on && (!L.own || x.own === L.own)) : null;
+      const e = L.on ? T.events.find(x => x.f >= p && x.f <= lim && x.type === L.on && (!L.own || x.own === L.own) && !used.has(x)) : null;   // (each moment has one line: a second "Gulp!" is for the next one)
       if (L.on && !e) console.log(`  (no ${L.on} in the ${sh.mark} shot${T.events.some(x => x.f >= a && x.f < p && x.type === L.on) ? ' after the last moment a line was said on' : ''})`);
       if (e) {
-        hold(kind, e.f, S); anchored = true;
+        used.add(e); hold(kind, e.f, S); anchored = true;
         const lead = L.lead ?? 0.05, rs = squeeze(kind, p, e.f, c + lead - tp, S);   // (its sound starts lead before the moment: a laugh, or the word)
         runs.push(...rs); tp += lenOf(rs) / S; p = e.f;
         if (tp - lead > c + 0.02) { waits.push([`${sh.mark}: "${L.text.replace(/\[[^\]]*\]\s*/g, '').slice(0, 28)}"`, tp - lead - c]); start = tp - lead - w0(v); }
+        else if (c - (tp - lead) > 0.12) lates.push([`${sh.mark}: "${L.text.replace(/\[[^\]]*\]\s*/g, '').slice(0, 28)}"`, c - (tp - lead)]);
       }
       v.start = Math.max(0, start); c = v.start + w1(v) + (L.gap ?? TIGHT.gap);
     });
     // the cut: as the next words start (the last shot: as its words end), once its last moment and a little after it have been seen
-    const target = last ? c - (TIGHT.gap) + 0.1 : c - 0.06;
+    const target = last ? Math.max(c - (TIGHT.gap) + 0.1, sh.linger ? tp + sh.linger : 0) : c - 0.06;
+    if (last && sh.linger) c = Math.max(c, target - 0.1);
     const keys = anchored ? [{f: p}] : T.events.filter(x => x.f >= p && x.f <= lim && KEY.has(x.type));
     const kf = keys.length ? Math.min(lim + 1, keys[keys.length - 1].f + Math.round((sh.tight_after ?? TIGHT.after) * S)) : p;
     if (kf > p) { const rs = squeeze(kind, p, kf, target - tp, S, false); runs.push(...rs); tp += lenOf(rs) / S; p = kf; }
@@ -97,7 +100,8 @@ export function tightPlan(T, R, lines, vo, KEY) {
     if (!runs.length) runs.push(run(p, Math.min(lim + 1, p + 1), 1));
     segs.push([a, runs[runs.length - 1].f1 - 1, sh.mark, Object.assign({}, sh.cam || {}), sh, runs]);
     clip += lenOf(runs) / S;
+    if (!last && target - clip > 0.4) lates.push([sh.mark + ' (its picture runs out first)', target - clip]);
     if (last && clip > target + 0.02) waits.push([sh.mark + ' (its last moments, before the end card)', clip - target]);
   });
-  return {segs, cursor: c, waits};
+  return {segs, cursor: c, waits, lates};
 }

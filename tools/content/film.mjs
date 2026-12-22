@@ -9,20 +9,22 @@
 //   track.json             frame by frame: the match's time, both health bars, where the action is (for the editor's camera),
 //                          the screen; and the game's log of what happened (hits, blocks, knockouts), each with its frame
 //   game.json              which game it was filmed from ({id, from: 'main' | 'here', commit}: game.mjs)
-// Usage: node tools/content/film.mjs --out DIR [--seconds 75] [--fps 60] [--seed 7] [--name NAME] [--scene FILE] [--dsf 2.5] [--here | --game DIR] [--no-gpu] [--quiet]
+// Usage: node tools/content/film.mjs --out DIR [--seconds 75] [--fps 60] [--seed 7] [--name NAME] [--scene FILE] [--dsf 2.5] [--here | --game DIR] [--every N] [--no-gpu] [--quiet]
 // The game filmed is the game as it is now on GitHub's main (game.mjs: a fresh copy in clips/game), never this folder's copy, which
 // may be behind it. --here films this folder's copy instead (a change not on main yet, the tests); --game DIR one already copied.
 // --dsf: pixels per CSS pixel (2.5: 1080x1920 frames; 4: 1728x3072, for close-ups). Over 2.5, the game's own limits on how sharp
 //   it draws (the 3D arena 2x, the board 2.5x, the robots 2x) are lifted for the film, in the page only: its files stay as they are.
+// --every N: a picture only every N frames (a quick look at a scene while writing it; the clips need every frame).
 // The match is a ranked one against a bot you outrank, so it is fought in your own arena (the classic lab), with the game's own sound.
 // --scene FILE: a staged match instead (the bot off, one thing at a time): a list of steps, done in order, places as fractions of
 //   the board (x across, y from their end to yours):
 //   {"mark": name}                      a shot starts here (the editor cuts on marks; a name starting with _ is never shown)
 //   {"wait": seconds} / {"wait": "go"}   / {"until": "hit", "own": "p", "max": 5}   (until the game logs that, or max seconds)
-//   {"p": "draw", "card": "spear", "at": [0.5, 0.78]}   your side, with a finger: a card's letter (spear wall crawler ball bear hand
-//                                                       laser mirror battery frog well)
+//   {"p": "draw", "card": "spear", "at": [0.5, 0.78]}   your side, with a finger: a card's letter (any card: the newer ones' as the
+//                                                       game's own guide draws them; "size": how big, in arena units)
 //   {"p": "flick", "to": "robot" | [x, y], "of": "frog", "len": 95}   your side: swipe from what's waiting (or your newest of that kind:
-//                                                       a Croaker licks, an 8 Ball rolls, a cannon aims) at that
+//                                                       a Croaker licks, an 8 Ball rolls, a cannon aims, an octopus reaches) at that;
+//                                                       from Hazard Puffs it pulls just far enough to land one there ("hold": seconds held before letting go)
 //   {"p": "turn", "by": 45}                             your side: turn your newest mirror (degrees, clockwise on the screen)
 //   {"b": "shoot" | "wall" | "crawl" | "hand" | "bear" | "ball" | "frog" | "well" | "laser" | any card, "at": [x, y], "to": [x, y]}
 //                                                       their side (the bot's moves, placed; "to" licks, rolls or aims theirs)
@@ -41,7 +43,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_CORE || path.join(os.homedir
 const SHELL = process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell');
 const args = process.argv.slice(2), flag = f => args.includes('--' + f), opt = (f, d) => { const i = args.indexOf('--' + f); return i >= 0 ? args[i + 1] : d; };
 const OUT = opt('out'); if (!OUT) { console.log('Usage: node tools/content/film.mjs --out DIR [--seconds 75] [--fps 60] [--seed 7]'); process.exit(1); }
-const FPS = +opt('fps', 60), MAXS = +opt('seconds', 75), SEED = +opt('seed', 7), NAME = opt('name', 'LabRat'), QUIET = flag('quiet');
+const FPS = +opt('fps', 60), MAXS = +opt('seconds', 75), SEED = +opt('seed', 7), NAME = opt('name', 'LabRat'), QUIET = flag('quiet'), EVERY = Math.max(1, +opt('every', 1) | 0);
 const SCENE = opt('scene') ? JSON.parse(fs.readFileSync(opt('scene'), 'utf8')) : null;
 const VIEW = {width: 432, height: 768}, DSF = +opt('dsf', 2.5);   // 2.5: 1080x1920
 const say = (...a) => { if (!QUIET) console.log(...a); };
@@ -153,7 +155,9 @@ GEST.mirror = [[[-0.45, 0.35], [-0.36, -0.35], [0, 0.18], [0.36, -0.35], [0.45, 
 GEST.battery = [[[0.24, -0.5], [-0.13, 0.03], [0.13, -0.03], [-0.24, 0.5]]];               // a lightning bolt
 GEST.frog = [Array.from({length: 41}, (_, i) => { const a = (-62 - 285 * i / 40) * Math.PI / 180; return [0.42 * Math.cos(a), 0.45 * Math.sin(a)]; })];   // a C: from its top round the left to its bottom
 GEST.well = [curve([[0.27, -0.46], [0, -0.5], [-0.36, -0.26], [0, -0.02], [0.43, 0.24], [0, 0.5], [-0.43, 0.24], [0, -0.02], [0.36, -0.26], [0.22, -0.47]]).map(([x, y]) => [x * 0.62, y])];   // an 8, in one stroke
-const SIZE = {spear: 120, ball: 110, wall: 110, crawler: 90, bear: 120, hand: 120, laser: 110, mirror: 120, battery: 110, frog: 110, well: 150};
+const SIZE = {spear: 120, ball: 110, wall: 110, crawler: 90, bear: 120, hand: 120, laser: 110, mirror: 120, battery: 110, frog: 110, well: 150, fungus: 130, tree: 130, puffs: 130, elytra: 130, duplicator: 130, slime: 130, bunny: 130, octo: 140, disco: 120, springtail: 130, crayon: 170};
+const OWNG = await page.evaluate(() => JSON.parse(JSON.stringify(LF.GEST)));   // the newer cards' letters, as the game's own guide draws them
+for (const k in OWNG) if (!GEST[k]) GEST[k] = OWNG[k];
 let rs = SEED * 7919 >>> 0;
 const rnd = () => { rs = rs + 0x6D2B79F5 >>> 0; let t = rs; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const rr = (a, b) => a + (b - a) * rnd();
@@ -177,8 +181,8 @@ function stroke(plan, pts, speed = 560) {
   plan.push([['touchEnd', P[P.length - 1]]]);
 }
 const pause = (plan, s) => { for (let i = 0, n = Math.round(s * FPS); i < n; i++) plan.push([]); };
-function drawCard(plan, k, x, y) {
-  GEST[k].forEach((st, i) => { if (i) pause(plan, 0.06); stroke(plan, st.map(([u, v]) => [x + u * SIZE[k], y + v * SIZE[k]])); });
+function drawCard(plan, k, x, y, size = SIZE[k] || 120) {
+  GEST[k].forEach((st, i) => { if (i) pause(plan, 0.06); stroke(plan, st.map(([u, v]) => [x + u * size, y + v * size])); });
 }
 // what to do next, from the board as it is (S): returns a plan, or null to wait
 function decide(S) {
@@ -216,7 +220,8 @@ const state = () => page.evaluate(() => {
 // your newest thing of a kind that waits for a swipe (where a finger would start it), or null
 const mine = kind => page.evaluate(k => {
   const G = LF.G, by = (a, ok) => a.filter(o => o.own === 'p' && ok(o)).sort((a, b) => b.born - a.born)[0];
-  const o = k === 'spear' || k === 'ball' ? by(G.shots, d => d.staged && d.el === k) : by(G[{crawler: 'crawlers', bear: 'bears', laser: 'lasers', frog: 'frogs', well: 'wells'}[k]] || [], o => o.st === 'idle');
+  const o = ['spear', 'ball', 'slime', 'crayon', 'springtail', 'bunny'].includes(k) ? by(G.shots, d => d.staged && (d.el === k || k === 'spear' && !['ball', 'slime', 'crayon', 'springtail', 'bunny'].includes(d.el)))
+    : by(G[{crawler: 'crawlers', bear: 'bears', laser: 'lasers', frog: 'frogs', well: 'wells', octo: 'octos', puffs: 'bags'}[k]] || [], o => o.st === 'idle');
   return o ? {kind: k, x: o.x, y: o.y - 8, at: [o.x, o.y]} : null;   // (a finger takes it a little above its middle; it is aimed from its middle)
 }, kind);
 
@@ -238,13 +243,16 @@ async function scene(f) {          // does the scene's next steps, up to one tha
     if (s.wait === 'go') waitFor = {type: 'go', max: f + 30 * FPS};
     else if (typeof s.wait === 'number') waitTo = f + Math.round(s.wait * FPS);
     if (s.until) waitFor = {type: s.until, own: s.own, from: f, max: f + Math.round((s.max || 6) * FPS)};
-    if (s.p === 'draw') drawCard(plan, s.card, ...pt(s.at));
+    if (s.p === 'draw') drawCard(plan, s.card, ...pt(s.at), s.size);
     if (s.p === 'flick') {         // a swipe from the newest thing of yours that waits for one ({"of": "frog"}: that kind), at their robot or a place
       const st = s.of ? await mine(s.of) : (await state()).staged; if (!st) { say(`  (nothing waiting to flick at step ${si})`); continue; }
       const tg = s.to === 'robot' || !s.to ? await page.evaluate(() => { const r = LF.robot('b'); return [r.x != null ? r.x : 200, r.y]; })
         : s.to === 'mirror' ? await page.evaluate(() => { const m = LF.G.mirrors.filter(m => m.own === 'p').sort((a, b) => b.born - a.born)[0]; return m ? [m.x, m.y] : [200, 300]; }) : pt(s.to);
-      const [ox, oy] = st.at || [st.x, st.y], d = Math.hypot(tg[0] - ox, tg[1] - oy) || 1, len = s.len || 95;
-      stroke(plan, [[st.x, st.y], [st.x + (tg[0] - ox) / d * len, st.y + (tg[1] - oy) / d * len]], s.speed || 950);
+      const [ox, oy] = st.at || [st.x, st.y], d = Math.hypot(tg[0] - ox, tg[1] - oy) || 1;
+      const len = s.len || (s.of === 'puffs' ? await page.evaluate(([d, pull]) => { const K = LF.CARDS.puffs, a = LF.C.throwMin * LF.C.W; return a + (pull - a) * Math.max(0, Math.min(1, (d / LF.H - K.near) / (K.reach - K.near))); }, [d, 168]) : 95);   // (168: BAG.pull in index.html)
+      const lift = s.hold ? plan.length : -1;
+      stroke(plan, [[st.x, st.y], [st.x + (tg[0] - ox) / d * len, st.y + (tg[1] - oy) / d * len]], s.speed || (s.hold ? 300 : 950));
+      if (lift >= 0) plan.splice(plan.length - 1, 0, ...Array.from({length: Math.round(s.hold * FPS)}, () => []));   // held there, aiming, before the finger lifts
     }
     if (s.p === 'turn') {          // your newest mirror, turned by its end round its middle ({"by": degrees, + clockwise on the screen})
       const m = await page.evaluate(() => { const m = LF.G.mirrors.filter(m => m.own === 'p' && !m.set).sort((a, b) => b.born - a.born)[0]; return m && {x: m.x, y: m.y, a: m.a || 0, w: m.w}; });
@@ -313,7 +321,9 @@ for (let f = 0; f < MAXS * FPS; f++) {
     const moving = [...G.shots.filter(d => !d.staged).map(d => ({k: 'shot', own: d.own, at: sc(d.x, d.y)})),
       ...G.crawlers.filter(o => o.st !== 'gone' && o.st !== 'idle').map(o => { const c = LF.crawlPos(o); return {k: 'crawler', own: o.own, at: sc(c.x, c.y)}; }),
       ...G.bears.filter(o => o.st !== 'gone' && o.st !== 'idle').map(o => ({k: 'bear', own: o.own, at: sc(o.x, o.y)})),
-      ...(G.wells || []).filter(o => o.st !== 'gone' && o.st !== 'idle').map(o => ({k: 'well', own: o.own, at: sc(o.x, o.y)}))];
+      ...(G.wells || []).filter(o => o.st !== 'gone' && o.st !== 'idle').map(o => ({k: 'well', own: o.own, at: sc(o.x, o.y)})),
+      ...(G.octos || []).filter(o => o.st !== 'gone' && o.st !== 'idle').map(o => ({k: 'octo', own: o.own, at: sc(o.x, o.y)})),
+      ...(G.puffs || []).filter(o => o.x != null).map(o => ({k: 'puff', own: o.own, at: sc(o.x, o.y)}))];
     const log = G.log.slice(window.__logN || 0); window.__logN = G.log.length;
     return {t: +G.t.toFixed(3), hp: [Math.round(G.p.hp), Math.round(G.b.hp)], max: [G.p.max, G.b.max], gate: +G.gate.toFixed(2), phase: G.phase, scr: LF.scr,
       cine: !!(window.LFCine && LFCine.busy),   // the winner's film is playing
@@ -321,8 +331,10 @@ for (let f = 0; f < MAXS * FPS; f++) {
   }, [finger, finger ? 1 : Math.max(0, fade / 6), 1000 / FPS, (f + 1) / FPS]);
   if (!finger && fade > 0) fade--;
   lastInfo = info;
-  const shot = await cdp.send('Page.captureScreenshot', {format: 'jpeg', quality: 92, clip: {x: 0, y: 0, width: VIEW.width, height: VIEW.height, scale: DSF}});
-  fs.writeFileSync(path.join(FR, String(f).padStart(6, '0') + '.jpg'), Buffer.from(shot.data, 'base64'));
+  if (f % EVERY === 0) {
+    const shot = await cdp.send('Page.captureScreenshot', {format: 'jpeg', quality: 92, clip: {x: 0, y: 0, width: VIEW.width, height: VIEW.height, scale: DSF}});
+    fs.writeFileSync(path.join(FR, String(f).padStart(6, '0') + '.jpg'), Buffer.from(shot.data, 'base64'));
+  }
   const {log, ...fr} = info;
   fr.finger = finger ? [finger.x, finger.y] : null;
   track.frames.push(fr);
@@ -350,6 +362,6 @@ track.errors = errors;
 track.soft = [...new Set(soft)];
 track.probe = await page.evaluate(() => window.__filmProbe ? window.__filmProbe() : undefined);   // (a scene's {"js"} can leave a report for the track)
 fs.writeFileSync(path.join(OUT, 'track.json'), JSON.stringify(track));
-fs.writeFileSync(path.join(OUT, 'game.json'), JSON.stringify({id: GAME.id, from: GAME.from, commit: GAME.commit}) + '\n');   // (last: footage is only ever marked once it is whole)
+fs.writeFileSync(path.join(OUT, 'game.json'), JSON.stringify({id: EVERY > 1 ? 'a quick look' : GAME.id, from: GAME.from, commit: GAME.commit}) + '\n');   // (last: footage is only ever marked once it is whole, and a quick look never is)
 if (errors.length) say('Page errors:\n  ' + errors.slice(0, 8).join('\n  '));
 await browser.close();
