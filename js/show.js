@@ -13,7 +13,7 @@
 // lights stand in is that line's show: {look, col2, col3}, or one picked by its name when it has none.
 (function () {
   const G = typeof globalThis !== 'undefined' ? globalThis : window;
-  const LOOKS = ['checks', 'ice', 'venom', 'waves', 'liquid'];
+  const LOOKS = ['checks', 'venom', 'waves', 'liquid'];
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); };
   const D = (s, i) => { const c = s.charCodeAt(i); return c !== c ? 0 : (c < 58 ? c - 48 : c - 87) / 15; };   // a hex digit, 0-1
   const cfg = () => (G.LF_CONFIG && G.LF_CONFIG.show) || {};

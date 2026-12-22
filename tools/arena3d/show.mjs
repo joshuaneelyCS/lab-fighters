@@ -4,7 +4,7 @@
 //
 // Two draws, both light laid over what is there (premultiplied, as fx.mjs's):
 //   the ground   round the arena, behind the far wall and out along both sides: the song's bands standing away from the walls, in the shape
-//                of the song's look: checks (stacks of glass blocks), ice (crystals), venom (flames), liquid (a sloshing tank, beads
+//                of the song's look: checks (stacks of glass blocks), venom (flames), liquid (a sloshing tank, beads
 //                leaping out of it and falling back), waves (silk ribbons). Behind the far wall the low notes are in the middle; along a side they are nearest the Aux player's end. In the
 //                chorus (heat) they leap about, come loose and throw sparks, and the song's three colours turn round through them.
 //                Nothing in front, where your cards are
@@ -18,7 +18,7 @@ import { Mesh, Group, BufferGeometry, BufferAttribute, ShaderMaterial,
   CustomBlending, AddEquation, OneFactor, OneMinusSrcAlphaFactor, DoubleSide, Vector2, Vector3, Vector4 } from 'three';
 
 const LIGHT = { transparent: true, depthWrite: false, depthTest: true, side: DoubleSide, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: OneFactor, blendDstAlpha: OneMinusSrcAlphaFactor };
-const MODE = { checks: 0, ice: 1, venom: 2, waves: 3, liquid: 4 };
+const MODE = { checks: 0, venom: 2, waves: 3, liquid: 4 };
 const OUT = { back: 150, side: 90 };     // how far from the walls the ground's light goes (board units)
 
 // ---------------------------------------------------------------- the light
@@ -64,29 +64,6 @@ float tall(float x, float id) {
 vec3 col; float cov;                    // what has been laid so far: its colour, and how much of what is behind it hides
 void lay(vec3 c, float a) { a = clamp(a, 0.0, 1.0); col = mix(col, c, a); cov = a + cov * (1.0 - a); }
 
-// ice: one clean row of tall crystals, a short one in front of each gap, all upright and evenly set, fanning out a little from the middle.
-// Flat faces, thin bright edges and one smooth run of colour from foot to point: nothing in them, nothing showing through (the owner,
-// 2026-12-22: the first ones, leaning over each other in three rows, looked messy)
-void ice(float X, float Y) {
-  float n = floor(len / 27.0), w = len / n, go = 1.0 - uCalm;
-  for (int k = 0; k < 2; k++) {
-    float K = float(k), s = X / w + K * 0.5, i0 = floor(s);
-    for (int j = -1; j <= 1; j++) {
-      float i = i0 + float(j), cx = (i + 0.5 - K * 0.5) * w; if (cx < 0.0 || cx > len) continue;
-      float side = back ? (cx / len - 0.5) * 2.0 : 0.0, r = h1(i + K * 57.0 + 3.0), H0 = tall(cx, i + K * 57.0) * 1.15 + 8.0, H = (H0 < 60.0 || !back ? H0 : 60.0 + 48.0 * (1.0 - exp((60.0 - H0) / 48.0))) * (1.0 - 0.5 * K), hw = w * (0.31 + 0.11 * r - 0.10 * K) * smoothstep(0.0, 30.0, H + 6.0), tip = min(hw * 2.1, H * 0.6);
-      float x0 = X - cx - Y * (side * 0.26 + (r - 0.5) * 0.10), e = clamp((Y - H + tip) / tip, 0.0, 1.0), off = (r - 0.5) * 0.9 * hw * e, x = x0 - off, W = hw * (0.8 + 0.2 * clamp(Y / max(H - tip, 1.0), 0.0, 1.0)) * (1.0 - e), sd = (W - abs(x)) * mix(1.0, 0.9, step(0.001, e));
-      vec3 base = pal(Y / max(H, 1.0) * 0.75 + 0.08 * K); float out1 = length(vec2(max(-sd, 0.0), max(Y - H, 0.0)));
-      lay(base * (1.0 - uDay * 0.2), exp(-out1 * 0.3) * 0.16 * (1.0 - uDay * 0.7) * (1.0 - K));      // its glow
-      float in1 = Y > H ? 0.0 : smoothstep(-0.5, 0.5, sd); if (in1 <= 0.0) continue;
-      float q = x / max(W, 0.01), f1 = smoothstep(-0.5, 0.5, x + W * 0.34), f2 = smoothstep(-0.5, 0.5, x - W * 0.34), up = smoothstep(-0.5, 0.5, Y - (H - tip) - (abs(q) < 0.34 ? 0.0 : (abs(q) - 0.34) * hw * 0.55));   // which face: left, middle, right; the shaft or the point
-      float face = mix(mix(0.50, 0.95, f1), 0.68, f2) * mix(1.0, 1.28, up), run = Y / max(H, 1.0);
-      float edge = max(exp(-pow((x + W * 0.34) / 0.55, 2.0)), exp(-pow((x - W * 0.34) / 0.55, 2.0))), rim = exp(-pow((sd - 0.7) / 0.6, 2.0));
-      float sweepUp = exp(-pow((run - fract(uP.w * 0.25) * 1.5 + 0.25) / 0.09, 2.0)) * (0.12 + 0.4 * uN.y) * go;         // a soft light rising through all of them together
-      vec3 cc = base * face * (0.45 + 0.75 * run + 0.35 * uN.x * go * (1.0 - run)) + mix(base, vec3(1.0), 0.7) * (edge * 0.22 + rim * 0.38 + sweepUp * face + 0.30 * up * f1 * (1.0 - f2));
-      lay(cc * (K > 0.5 ? 0.92 : 1.0), in1 * 0.97);
-    }
-  }
-}
 // blocks: thick glass, each lit from inside, a lid that hangs over the stack and sinks; in the heat some break loose
 void blocks(float X, float Y) {
   float w = len / floor(len / 15.0), i = floor(X / w), cx = (i + 0.5) * w, bh = 9.5, H = tall(cx, i), k = floor(Y / bh), r = h2(i, k), n = H / bh;
@@ -190,7 +167,7 @@ float sparks(float X, float Y) {
 void main() {
   back = vU.z < 0.5; len = vU.w; deep = back ? 150.0 : 90.0; float X = vU.x * len, Y = vU.y * deep, d = where(X), own = back ? max(held(d), 0.5) : held(d);
   push0 = max(sweep(d), roll(d)); col = pal(vU.y * 0.8); cov = 0.0;
-  if (uMode == 0) blocks(X, Y); else if (uMode == 1) ice(X, Y); else if (uMode == 2) drips(X, Y); else if (uMode == 4) liquid(X, Y); else ribbons(X, Y);
+  if (uMode == 0) blocks(X, Y); else if (uMode == 2) drips(X, Y); else if (uMode == 4) liquid(X, Y); else ribbons(X, Y);
   float sp = sparks(X, Y); lay(mix(pal(0.7), vec3(1.0), 0.6 * (1.0 - uDay)), sp);
   float far = 1.0 - smoothstep(0.72, 1.0, vU.y), ends = back ? 1.0 : smoothstep(0.0, 0.05, vU.x), go = 1.0 - uCalm;
   float k = max(own * (0.55 + 0.45 * uN.w), push0) * (0.8 + 0.2 * uN.x * go) * (0.92 + 0.18 * uQ.x) * far * ends * uK.y;
