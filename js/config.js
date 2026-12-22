@@ -470,7 +470,7 @@ window.LF_CONFIG = (() => {
       {id: 'bass-battle', name: 'Blue Ice', col: '#8fa2ff', cover: 'media/covers/bass-battle.webp?v=1', show: {look: 'ice', col2: '#f4a8ff', col3: '#7ff3e4'}},
       {id: 'concrete-veil', name: 'Phase Shift', col: '#ffa52e', cover: 'media/covers/concrete-veil.webp?v=1', show: {look: 'venom', col2: '#ff4d6a', col3: '#b13cff'}},
       {id: 'flashpoint', name: 'Flashpoint', col: '#ffe23d', cover: 'media/covers/flashpoint.webp?v=1', show: {look: 'venom', col2: '#ff7a1f', col3: '#ff2f5e'}},
-      {id: 'nightshade', name: 'Nightshade', col: '#b06bff', show: {look: 'checks', col2: '#ff5fd2', col3: '#36d6ff'}},
+      {id: 'nightshade', name: 'Nightshade', col: '#b06bff', show: {look: 'liquid', col2: '#ff5fd2', col3: '#36d6ff'}},
       {id: 'catalyst', name: 'Overload', col: '#ff5fc4', cover: 'media/covers/catalyst.webp?v=1', show: {look: 'ice', col2: '#ffc2ec', col3: '#8f6bff'}}
     ],
     // songs taken out of the game for now (the owner, 2026-12-22): nobody sees, wins or hears them, but whoever had one still has it in
@@ -480,7 +480,7 @@ window.LF_CONFIG = (() => {
     ],
     // the arena's light show (js/show.js, tools/arena3d/show.mjs): the song in light round the arena, never on the field: up the walls, out along
     // the sides and behind the far end, coming from the end of whoever
-    // is on Aux. Every song has one by itself; its line above may choose show: {look: 'checks' (blocks), 'ice' (shards), 'venom' (drips) or 'waves', col2: its
+    // is on Aux. Every song has one by itself; its line above may choose show: {look: 'checks' (blocks), 'ice' (crystals), 'venom' (flames), 'liquid' or 'waves', col2: its
     // second colour}. col3: the colour its chorus burns in. heat: how wild a chorus gets (0: never). around: how bright the ground's part is, of the walls' (1); drawing: how much of it is left while you draw or aim;
     // sandbox: how much of it the Sandbox's quiet music has; rise, fall: seconds it takes to come up and to go out; hits: whether the Aux
     // player's hits send a wave of it; momentum: how much brighter a run of them makes it, at most; hold: seconds that takes to die down.
