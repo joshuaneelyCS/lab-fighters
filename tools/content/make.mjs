@@ -5,14 +5,16 @@
 //   2. the cut: the countdown, the biggest moments of the match, the knockout and the winner's film, joined by hard cuts
 //   3. the voice: the recipe's lines (voice.mjs: ElevenLabs, or the free backup voice), one after another
 //   4. the words: a hook to open on, captions that follow the voice word by word, the logo to end on (cards.mjs)
-//   5. the camera: a window into each frame that leans in on a finger drawing, on hits and on the knockout
-//   6. the sound: the match's sound, the song the match had on Aux laid under the whole clip (stopping for the knockout, as the
-//      game's does), the voice over both with the rest ducked under it, loudness set for the apps (-14 LUFS)
+//   5. the look: the footage a little brighter and richer, its lights with a soft glow (look)
+//   6. the camera: a window into each frame that leans in on a finger drawing, on hits and on the knockout
+//   7. the sound: the match's sound, the song the match had on Aux (a recipe's "song") laid under the whole clip (stopping for the
+//      knockout, as the game's does), the voice over both with the rest ducked under it, loudness set for the apps (-14 LUFS)
 // Writes clips/<name>.mp4, clips/<name>.txt (what to post with it) and clips/<name>.jpg (a cover).
 // Usage: node tools/content/make.mjs [recipe ...] [--out DIR] [--engine kokoro|elevenlabs] [--refilm] [--here] [--as-filmed] [--plan]
 //   --here: film this folder's own copy of the game instead of main's (to try a change before it is on main)
 //   --as-filmed: cut the footage there is again, without looking for a newer game (only the words changed, minutes later)
-//   --plan: only a staged clip's timing (and its voice), from the footage there is: which words come late, how long each shot is
+//   --plan: only a staged clip's timing (and its voice): which words come late, how long each shot is. From its footage if that is
+//     up to date, or a quick look at the scene (footage-quick: a picture in ten), so writing a scene takes seconds, not minutes
 //   no recipe: every recipe in tools/content/recipes. A recipe is a path or a name in that folder.
 // Needs ffmpeg, the browser the tests use, and the content Python (tools/content/setup.sh). Headless: no windows.
 import path from 'path';
@@ -49,17 +51,24 @@ const game = () => GAME || (GAME = gameToFilm({root, keep: path.join(OUT, 'game'
 const filmedFrom = dir => { try { return JSON.parse(fs.readFileSync(path.join(dir, 'game.json'), 'utf8')).id; } catch (e) { return null; } };
 function footage(R, name) {
   const F = R.footage || {}, seed = F.seed ?? 7, scene = F.scene ? JSON.stringify(F.scene) : null;
-  const dir = path.join(OUT, 'footage', scene ? 'scene-' + name : 'seed-' + seed), sf = path.join(dir, 'scene.json');
-  const stale = scene && (!fs.existsSync(sf) || fs.readFileSync(sf, 'utf8') !== scene);   // (a staged match is filmed again when its scene changes)
+  let dir = path.join(OUT, 'footage', scene ? 'scene-' + name : 'seed-' + seed), sf = path.join(dir, 'scene.json'), wf = path.join(dir, 'with.json');
+  const as = JSON.stringify({song: R.song || null, arena: R.arena || null, suit: R.suit || null}), plain = JSON.stringify({song: null, arena: null, suit: null});   // the recipe's song, arena and robot's look: in the picture too (the light show, the room)
+  const isStale = () => scene && (!fs.existsSync(sf) || fs.readFileSync(sf, 'utf8') !== scene) || (fs.existsSync(wf) ? fs.readFileSync(wf, 'utf8') : plain) !== as;   // (a staged match is filmed again when its scene changes, any when its song, arena or look does)
+  let stale = isStale(), quick = false;
+  if (flag('plan') && (stale || !fs.existsSync(path.join(dir, 'track.json')))) {   // only the timing: a quick look is enough (a picture in ten, small), kept apart from the real footage
+    dir = path.join(OUT, 'footage-quick', path.basename(dir)); sf = path.join(dir, 'scene.json'); wf = path.join(dir, 'with.json'); stale = isStale(); quick = true;
+  }
   const asFilmed = !stale && (flag('as-filmed') || flag('plan')) && fs.existsSync(path.join(dir, 'track.json'));   // (words changed right after filming: the same footage, cut again)
   const old = !asFilmed && filmedFrom(dir) !== game().id;   // (and any footage of another game than the one on main now: never an old version of the game)
   if (flag('refilm') || stale || old || !fs.existsSync(path.join(dir, 'track.json'))) {
     console.log(`  filming ${scene ? 'the staged match' : `a match (seed ${seed})`}${old && fs.existsSync(path.join(dir, 'track.json')) ? ' again: the game has changed since' : ''}: a few minutes`);
     fs.mkdirSync(dir, {recursive: true}); if (scene) fs.writeFileSync(sf + '.new', scene);
     const r = spawnSync('node', [path.join(here, 'film.mjs'), '--out', dir, '--seed', String(seed), '--seconds', String(F.seconds || (scene ? 90 : 110)),
-      '--dsf', String(F.dsf || (scene ? 4 : 2.5)), ...(scene ? ['--scene', sf + '.new'] : []), ...(GAME.from === 'here' ? ['--here'] : ['--game', GAME.dir])], {stdio: 'inherit'});   // (staged: sharp enough for close-ups)
+      '--dsf', String(quick ? 1.5 : F.dsf || (scene ? 4 : 2.5)), ...(quick ? ['--every', '10', '--quiet'] : []), ...(scene ? ['--scene', sf + '.new'] : []),
+      ...(R.song ? ['--song', R.song] : []), ...(R.arena ? ['--arena', JSON.stringify(R.arena)] : []), ...(R.suit ? ['--suit', R.suit] : []), ...(GAME.from === 'here' ? ['--here'] : ['--game', GAME.dir])], {stdio: 'inherit'});   // (staged: sharp enough for close-ups)
     if (r.status) throw new Error('filming failed');
     if (scene) fs.renameSync(sf + '.new', sf);
+    fs.writeFileSync(wf, as);
   }
   const T = JSON.parse(fs.readFileSync(path.join(dir, 'track.json'), 'utf8'));
   T.dir = dir; T.src = f => path.join(dir, 'frames', String(f).padStart(6, '0') + '.jpg');
@@ -70,7 +79,7 @@ function footage(R, name) {
     spawnSync(path.join(VENV, 'bin/python'), [path.join(here, 'edit.py'), '--lum', dir], {stdio: 'inherit'});
   T.lum = JSON.parse(fs.readFileSync(lumFile, 'utf8'));
   const med = [...T.lum].sort((a, b) => a - b)[T.lum.length >> 1];
-  T.dark = T.lum.map(l => l < med * 0.35);
+  T.dark = T.lum.map(l => l < med * 0.35); T.med = med;
   return T;
 }
 
@@ -244,9 +253,13 @@ function song(id) {
 // get any context"). A recipe's "opening": "always" puts it first; "both" makes the clip twice, NAME.mp4 jumping straight in and
 // NAME-intro.mp4 with the opening, to see which keeps people watching (the owner, the same day). With it, the recipe's scene
 // steps up to its {"story": true} (its own short intro) and its shots before the story's first mark are left out.
+// Not the same one every time (the owner, 2026-12-22: "the intro every time says the same thing and that gets repetitive"): a recipe's
+// "opener": {"part": a file in recipes/parts, "say": {mark: its voice, ...}} picks which opening it has and says it in its own words.
 function versions(R0, name) {
   if (!R0.opening) return [[R0, name]];
-  const O = JSON.parse(fs.readFileSync(path.join(RDIR, 'parts', 'opening.json'), 'utf8'));
+  const O = JSON.parse(fs.readFileSync(path.join(RDIR, 'parts', ((R0.opener || {}).part || 'opening') + '.json'), 'utf8')), say = (R0.opener || {}).say || {};
+  for (const k in say) if (!O.shots.some(s => s.mark === k)) throw new Error(`the opening has no "${k}" shot to say that over (it has ${O.shots.map(s => s.mark).join(', ')})`);
+  O.shots = O.shots.map(s => say[s.mark] ? Object.assign({}, s, {voice: say[s.mark]}) : s);
   const sc = R0.footage.scene, rest = sc.slice(sc.findIndex(s => s.story) + 1);
   const first = (rest.find(s => s.mark) || {}).mark, j = Math.max(0, R0.shots.findIndex(s => s.mark === first));
   const withIt = Object.assign({}, R0, {footage: Object.assign({}, R0.footage, {scene: O.scene.concat(rest)}), shots: O.shots.concat(R0.shots.slice(j))});
@@ -283,8 +296,8 @@ async function clip(R, name) {
     cuts.push(frames.length);
     framesOf(sg).forEach((f, i) => {
       if (!(sg[2] in at)) at[sg[2]] = frames.length / S;
-      if (T.frames[f].phase === 'ko' && at.koHit == null) at.koHit = frames.length / S;
-      if (gateF != null && f >= gateF && f <= gateF + 3 && at.go == null) at.go = frames.length / S;   // (a sped-up run may step over it)
+      if (T.frames[f].phase === 'ko' && at._koHit == null) at._koHit = frames.length / S;
+      if (gateF != null && f >= gateF && f <= gateF + 3 && at._go == null) at._go = frames.length / S;   // (a sped-up run may step over it; _go, _koHit: a shot may be named "go")
       frames.push({src: T.src(f), crop: cam[i], ov: []});
     });
   }
@@ -354,24 +367,25 @@ async function clip(R, name) {
     parts.push(`[1:a]atrim=start=${(f0 / S).toFixed(4)}:end=${(f1 / S).toFixed(4)},asetpts=PTS-STARTPTS,${tempo}apad=whole_dur=${len.toFixed(4)},atrim=end=${len.toFixed(4)},afade=t=in:d=0.008,afade=t=out:st=${Math.max(0, len - 0.012).toFixed(4)}:d=0.012[g${i}]`);
   });
   parts.push(`${pieces.map((_, i) => `[g${i}]`).join('')}concat=n=${pieces.length}:v=0:a=1,apad=whole_dur=${dur.toFixed(3)}[game]`);
-  let bed = '[game]';
   const sg = R.music !== false && T.song ? song(T.song) : null;
   if (sg) {
     inputs.push('-i', sg.file);
-    const k = inputs.length / 2, dropAt = at.go ?? 0.6, ss = sg.drop - dropAt, koT = at.koHit != null ? at.koHit + 0.05 : 1e9;
+    const k = inputs.length / 2, dropAt = at._go ?? 0.6, ss = sg.drop - dropAt, koT = at._koHit != null ? at._koHit + 0.05 : 1e9;
     const lead = ss < 0 ? `adelay=${Math.round(-ss * 1000)}|${Math.round(-ss * 1000)},` : '';
-    parts.push(`[${k}:a]atrim=start=${Math.max(0, ss).toFixed(3)},asetpts=PTS-STARTPTS,${lead}volume=${R.music_vol ?? 0.2},` +
+    parts.push(`[${k}:a]atrim=start=${Math.max(0, ss).toFixed(3)},asetpts=PTS-STARTPTS,${lead}volume=${R.music_vol ?? 0.42},` +
       `volume='if(between(t,${koT.toFixed(3)},${(body + 0.05).toFixed(3)}),0,1)':eval=frame,afade=t=out:st=${(dur - 0.7).toFixed(3)}:d=0.7,apad=whole_dur=${dur.toFixed(3)},atrim=end=${dur.toFixed(3)}[mus]`);
-    parts.push(`[game][mus]amix=inputs=2:normalize=0[bed]`); bed = '[bed]';
   }
   if (vo.length) {
     vo.forEach((v, i) => { inputs.push('-i', v.file); const k = inputs.length / 2, ms = Math.round(v.start * 1000); parts.push(`[${k}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${R.voice_vol ?? 1.4},adelay=${ms}|${ms}[v${i}]`); });
-    parts.push(`${vo.map((_, i) => `[v${i}]`).join('')}amix=inputs=${vo.length}:normalize=0:duration=longest,apad=whole_dur=${dur.toFixed(3)},asplit=2[vo1][vo2]`);
-    parts.push(`${bed}[vo1]sidechaincompress=threshold=0.015:ratio=7:attack=12:release=320[duck]`);
-    parts.push(`[duck][vo2]amix=inputs=2:normalize=0,atrim=end=${dur.toFixed(3)},loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[aout]`);
-  } else parts.push(`${bed}atrim=end=${dur.toFixed(3)},loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[aout]`);
+    parts.push(`${vo.map((_, i) => `[v${i}]`).join('')}amix=inputs=${vo.length}:normalize=0:duration=longest,apad=whole_dur=${dur.toFixed(3)},asplit=3[vo1][vo2][vo3]`);
+    parts.push(`[game][vo1]sidechaincompress=threshold=0.015:ratio=7:attack=12:release=320[duck]`);
+    // the song gives way to the voice far less than the game's sound does, so each clip's song is heard all through it (the owner,
+    // 2026-12-22: different songs "to show the variety"): about 13 LU under the voice while it talks
+    parts.push(sg ? `[mus][vo3]sidechaincompress=threshold=0.015:ratio=2.3:attack=20:release=260[song]` : `[vo3]volume=0[song]`);
+    parts.push(`[duck][song][vo2]amix=inputs=3:normalize=0,atrim=end=${dur.toFixed(3)},loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[aout]`);
+  } else parts.push(`${sg ? '[game][mus]amix=inputs=2:normalize=0,' : '[game]'}atrim=end=${dur.toFixed(3)},loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[aout]`);
   const out = path.join(OUT, name + '.mp4');
-  const plan = {fps: S, w: W, h: H, out, cards: Object.fromEntries(Object.entries(boxes)), frames: frames.map(({src, crop, ov, dim}) => ({src, crop, ov, dim})),
+  const plan = {fps: S, w: W, h: H, out, look: R.look === false ? null : look(T), cards: Object.fromEntries(Object.entries(boxes)), frames: frames.map(({src, crop, ov, dim}) => ({src, crop, ov, dim})),
     audio: {inputs: inputs.map((x, i) => x), filter: parts.join(';'), map: '[aout]'}};
   fs.writeFileSync(path.join(work, 'plan.json'), JSON.stringify(plan));
   console.log(`  ${segs.length} shots, ${dur.toFixed(1)} s, ${vo.length} voice lines (${vo[0] ? vo[0].engine : 'no voice'}), music: ${sg ? sg.name : 'none'}`);
@@ -382,6 +396,14 @@ async function clip(R, name) {
   fs.writeFileSync(path.join(OUT, name + '.txt'), (R.post || '') + ai + '\n');
   fs.rmSync(work, {recursive: true, force: true});
   const rel = path.relative(process.cwd(), out); console.log(`  -> ${rel.startsWith("..") ? out : rel}`);
+}
+
+// the picture's look (edit.py): the footage a little brighter, its colours richer, a soft glow round its lights (the owner, 2026-12-22:
+// "brighten it up... make it a little more aesthetic"). A dark arena is lifted more than a light one: by how bright its footage is.
+// Only the footage, never the words. "look": false in a recipe leaves it as filmed.
+function look(T) {
+  const dark = clamp((120 - T.med) / 50, 0, 1), mix = (a, b) => +(a + (b - a) * dark).toFixed(3);   // 0: a light arena, 1: a dark one
+  return {gamma: mix(1, 0.77), contrast: mix(0.4, 0.3), sat: mix(1.22, 1.17), glow: mix(0.14, 0.32), at: Math.round(mix(196, 150))};
 }
 
 let bad = 0;

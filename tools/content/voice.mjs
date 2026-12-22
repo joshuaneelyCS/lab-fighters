@@ -30,10 +30,12 @@ export const untag = s => s.replace(/\[[^\]]*\]\s*/g, '').replace(/\s+/g, ' ').t
 
 // ElevenLabs: the text as a WAV (at E.tempo: a little quicker, same pitch) and, letter by letter, when each is said
 async function elevenRaw(text, file, key, E) {
-  const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${E.voice_id}/with-timestamps?output_format=mp3_44100_128`, {
+  const ask = () => fetch(`https://api.elevenlabs.io/v1/text-to-speech/${E.voice_id}/with-timestamps?output_format=mp3_44100_128`, {
     method: 'POST', headers: {'xi-api-key': key, 'content-type': 'application/json'},
     body: JSON.stringify({text, model_id: E.model_id, voice_settings: E.voice_settings})
   });
+  let r = await ask();
+  for (let n = 0; r.status === 429 && n < 20; n++) { await new Promise(go => setTimeout(go, 3000 + Math.random() * 4000)); r = await ask(); }   // (too many at once, with several clips being made: a moment, then again; nothing was charged)
   if (!r.ok) throw new Error(`ElevenLabs said ${r.status}: ${(await r.text()).slice(0, 300)}`);
   const j = await r.json(), k = E.tempo || 1;
   const mp3 = file.replace(/\.wav$/, '.mp3');

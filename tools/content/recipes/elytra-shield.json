@@ -1,13 +1,17 @@
 {
   "name": "elytra-shield",
+  "song": "malicia",
+  "arena": {"theme": "lab", "lights": "disco", "markings": "disco-lines"},
+  "suit": "yellow",
   "opening": "both",
+  "opener": {"part": "opening", "say": {"intro": "[excited] You don't tap your cards in this game. You DRAW them!", "arena": "It's called Bad Chemistry, and it's one-on-one, against real players.", "star": ["Draw an arrow, throw it,", {"text": "[excited] BOOM!", "on": "hit", "lead": 0.05}], "wall": ["Star coming at you?", {"text": "Quick, draw a line!", "on": "wall", "own": "p", "lead": 0.35}, {"text": "[laughs] BLOCKED!", "on": "block", "lead": 0.05}]}},
   "footage": {
     "seed": 31,
     "scene": [
       {"wait": 2.25},
       {"mark": "intro"},
       {"wait": "go"},
-      {"wait": 0.8},
+      {"wait": 1.6},
       {"story": true},
       {"js": "Object.assign(LF.G.b.lv,{spear:11,ball:6})"},
       {"mark": "alone"},
@@ -23,7 +27,7 @@
       {"js": "Object.assign(LF.G.b.lv,{spear:11,ball:6})"},
       {"mark": "shield"},
       {"p": "draw", "card": "elytra", "at": [0.5, 0.62]},
-      {"wait": 2.2},
+      {"wait": 3.2},
       {"mark": "wear"},
       {"p": "draw", "card": "bear", "at": [0.5, 0.82]},
       {"wait": 0.6},
@@ -44,14 +48,13 @@
     ]
   },
   "shots": [
-    {"mark": "intro", "voice": "[excited] In Bad Chemistry, you draw your cards. And this one's a shield you can WEAR!", "cam": {"zoom": 1.0, "push": 0.02}},
-    {"mark": "alone", "voice": ["Your poor water bear. One star, and...", {"text": "[laughs] splat.", "on": "beargone", "lead": 0.05}], "cam": {"follow": true, "zoom": 1.4, "lead": -0.04}},
-    {"mark": "shield", "tag": "3  Elytra Shield", "voice": "So draw a 3. That's the Elytra Shield!", "cam": {"at": [0.5, 0.6], "zoom": 1.5, "push": 0.03}},
+    {"mark": "alone", "voice": ["Rest in peace, little water bear. One star, and...", {"text": "[laughs] splat.", "on": "beargone", "lead": 0.05}], "cam": {"follow": true, "zoom": 1.4, "lead": -0.04}},
+    {"mark": "shield", "tag": "3  Elytra Shield", "voice": "Not this time! I draw a 3, and that's the Elytra Shield!", "cam": {"at": [0.5, 0.6], "zoom": 1.5, "push": 0.03}},
     {"mark": "wear", "voice": ["Walk your bear into it,", {"text": "[excited] and now it's WEARING it!", "on": "equip", "lead": 0.1}], "cam": {"follow": true, "zoom": 1.4, "lead": -0.04}},
     {"mark": "star2", "voice": ["Star?", {"text": "Bonk.", "on": "elyhit", "lead": 0.05}, "Bomb?", {"text": "[laughs] BONK!", "on": "elyhit", "lead": 0.05}], "cam": {"follow": true, "zoom": 1.35, "lead": -0.04}},
     {"mark": "home", "voice": ["All the way home,", {"text": "[excited] and BOOM!", "on": "hit", "own": "p", "lead": 0.25}], "cam": {"follow": true, "zoom": 1.35, "lead": -0.04}, "linger": 0.9}
   ],
-  "outro": "The Elytra Shield! [curious] So what would you protect?",
+  "outro": "[laughs] NOBODY touches my water bear. That's Bad Chemistry!",
   "post": "Protect the water bear at all costs. 🛡️\nBad Chemistry: a real-time 1v1 where you draw your cards. Coming soon to iPhone.\nDraw a 3, walk something through it, and it WEARS the shield. Stars? Bonk. Bombs? Bonk. What would you protect?\n#badchemistry #indiegame #mobilegames #gamedev #pvp",
   "caption_y": 0.27
 }

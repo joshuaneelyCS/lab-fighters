@@ -1,0 +1,33 @@
+{
+  "_": "Theirs first: a star coming at you, blocked, then one of yours back at them.",
+  "scene": [
+    {"wait": 2.25},
+    {"mark": "intro"},
+    {"wait": "go"},
+    {"wait": 1.0},
+    {"mark": "guard"},
+    {"wait": 0.3},
+    {"b": "shoot", "at": [0.45, 0.1], "to": [0.45, 1]},
+    {"wait": 1.75},
+    {"p": "draw", "card": "wall", "at": [0.45, 0.7]},
+    {"until": "block", "max": 6},
+    {"wait": 1.9},
+    {"clear": true},
+    {"wait": 0.4},
+    {"mark": "back"},
+    {"wait": 2.2},
+    {"p": "draw", "card": "spear", "at": [0.5, 0.62]},
+    {"wait": 0.6},
+    {"p": "flick", "to": "robot"},
+    {"until": "hit", "max": 6},
+    {"wait": 1.4},
+    {"clear": true},
+    {"wait": 0.4},
+    {"js": "for (const s of ['p', 'b']) LF.G[s].hp = LF.G[s].max"}
+  ],
+  "shots": [
+    {"mark": "intro", "voice": "[excited] This is Bad Chemistry! One-on-one, against a real player, and you DRAW your cards.", "cam": {"zoom": 1.0, "push": 0.02}},
+    {"mark": "guard", "tag": "—  Silica Wall", "voice": ["They throw a star?", {"text": "Draw a line,", "on": "wall", "own": "p", "lead": 0.35}, {"text": "[laughs] and BLOCKED!", "on": "block", "lead": 0.05}], "cam": {"follow": true, "zoom": 1.5, "lead": -0.05}},
+    {"mark": "back", "tag": "^  Salt Ninja Star", "voice": ["Now hit them back.", {"text": "[excited] BOOM!", "on": "hit"}], "cam": {"follow": true, "zoom": 1.45, "lead": -0.05}}
+  ]
+}

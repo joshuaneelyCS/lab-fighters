@@ -1,0 +1,36 @@
+{
+  "_": "Three letters, three cards, then all three thrown at the other player.",
+  "scene": [
+    {"wait": 2.25},
+    {"mark": "intro"},
+    {"wait": "go"},
+    {"wait": 1.5},
+    {"mark": "first"},
+    {"wait": 0.1},
+    {"p": "draw", "card": "spear", "at": [0.24, 0.64]},
+    {"wait": 1.1},
+    {"mark": "second"},
+    {"p": "draw", "card": "crawler", "at": [0.5, 0.64]},
+    {"wait": 1.6},
+    {"mark": "third"},
+    {"p": "draw", "card": "ball", "at": [0.76, 0.64]},
+    {"wait": 1.6},
+    {"mark": "fire"},
+    {"p": "flick", "of": "crawler", "to": "robot"},
+    {"wait": 0.15},
+    {"p": "flick", "of": "ball", "to": "robot"},
+    {"wait": 0.15},
+    {"p": "flick", "of": "spear", "to": "robot"},
+    {"wait": 3.4},
+    {"clear": true},
+    {"js": "for (const s of ['p', 'b']) LF.G[s].hp = LF.G[s].max"},
+    {"wait": 0.4}
+  ],
+  "shots": [
+    {"mark": "intro", "voice": "[excited] In this game, everything you draw comes to LIFE!", "skip": 0.5, "cam": {"zoom": 1.0, "push": 0.02}},
+    {"mark": "first", "tag": "^  Salt Ninja Star", "voice": "An arrow? Ninja star.", "cam": {"at": [0.3, 0.62], "zoom": 1.6, "push": 0.03}},
+    {"mark": "second", "tag": "X  Acid Crawler", "voice": "An X? Acid crawler.", "cam": {"at": [0.5, 0.62], "zoom": 1.6, "push": 0.03}},
+    {"mark": "third", "tag": "O  Bouncy Bomb", "voice": "A circle? Bouncy bomb!", "cam": {"at": [0.7, 0.62], "zoom": 1.6, "push": 0.03}},
+    {"mark": "fire", "voice": "Now throw it all at the other player! That's Bad Chemistry.", "cam": {"at": [0.5, 0.5], "zoom": 1.05, "push": 0.02}}
+  ]
+}

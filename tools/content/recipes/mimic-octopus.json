@@ -1,19 +1,22 @@
 {
   "name": "mimic-octopus",
+  "song": "nightshade",
+  "arena": {"lights": "disco", "markings": "disco-lines", "lighting": {"preset": "night-shift"}, "setting": "night-lab", "floor": "lab-tile"},
+  "suit": "splat",
   "opening": "both",
+  "opener": {"part": "opening-defend", "say": {"intro": "[excited] Welcome to Bad Chemistry, where your drawings FIGHT other people's drawings!", "guard": ["They throw a star?", {"text": "You draw a wall.", "on": "wall", "own": "p", "lead": 0.35}, {"text": "[laughs] BLOCKED!", "on": "block", "lead": 0.05}], "back": ["You draw a star?", {"text": "[excited] BOOM! Right in the lab!", "on": "hit", "lead": 0.05}]}},
   "footage": {
     "seed": 31,
     "scene": [
       {"wait": 2.25},
       {"mark": "intro"},
       {"wait": "go"},
-      {"wait": 0.8},
+      {"wait": 1.6},
       {"story": true},
       {"js": "Object.assign(LF.G.b.lv,{bear:6,spear:6})"},
-      {"b": "bear", "at": [0.5, 0.1], "to": [0.5, 1]},
-      {"wait": 0.8},
       {"mark": "octo"},
-      {"wait": 0.3},
+      {"b": "bear", "at": [0.5, 0.1], "to": [0.5, 1]},
+      {"wait": 1.1},
       {"p": "draw", "card": "octo", "at": [0.5, 0.72]},
       {"wait": 2.4},
       {"mark": "grab"},
@@ -38,12 +41,11 @@
     ]
   },
   "shots": [
-    {"mark": "intro", "voice": "[excited] In Bad Chemistry, you draw your cards. And this one's an octopus that COPIES!", "cam": {"zoom": 1.0, "push": 0.02}},
-    {"mark": "octo", "tag": "♥  Mimic Octopus", "voice": ["They send in a water bear? Draw a heart.", "[laughs] Yep, a heart!"], "cam": {"follow": true, "zoom": 1.35, "lead": -0.04}},
+    {"mark": "octo", "tag": "♥  Mimic Octopus", "voice": ["They sent a water bear, so I drew it a heart.", "[laughs] Just kidding, it's an OCTOPUS!"], "cam": {"follow": true, "zoom": 1.35, "lead": -0.04}},
     {"mark": "grab", "voice": ["It grabs the bear,", {"text": "[laughs] spits it out at half health,", "on": "octoout", "lead": 0.1}, "[excited] and now YOU'VE got one too!"], "cam": {"at": [0.5, 0.56], "zoom": 1.4, "push": 0.03}},
     {"mark": "star2", "voice": ["Star flying at your face?", {"text": "Yoink!", "on": "octotake", "lead": 0.05}, {"text": "Thanks for the star. Here, have it back!", "on": "octocopy", "lead": 0.1}, {"text": "[excited] BOOM!", "on": "hit", "own": "p", "lead": 0.05}], "cam": {"at": [0.5, 0.5], "zoom": 1.15, "push": 0.02}, "linger": 0.9}
   ],
-  "outro": "The Mimic Octopus! [curious] So what would you copy?",
+  "outro": "That's Bad Chemistry! [curious] What would you steal first?",
   "post": "That water bear? It's mine now. 🐙\nBad Chemistry: a real-time 1v1 where you draw your cards. Coming soon to iPhone.\nDraw a heart and the Mimic Octopus grabs their stuff, spits it out at half health, and makes a copy for YOU. What would you copy?\n#badchemistry #indiegame #mobilegames #gamedev #pvp",
   "caption_y": 0.27
 }
