@@ -177,7 +177,7 @@ window.LF_CONFIG = (() => {
       skin: {name: 'Colour', base: 'classic', pool: ['red', 'blue', 'green', 'yellow', 'black']},
       dance: {name: 'Dance', base: 'flex', pool: ['wiggle', 'dance', 'gangnam', 'yuh', 'floss', 'goggles', 'sixseven', 'shuffle', 'moonwalk', 'robot', 'aura', 'tubeman', 'kicks',
         'fistpump', 'leap', 'cheerup', 'wave', 'crossed', 'dab', 'shh', 'nap', 'cold', 'airspin', 'backflip', 'bow']},
-      song: {name: 'Record', base: 'bass-house', pool: ['bass-battle', 'concrete-veil', 'raw-contour', 'flashpoint', 'chain-reaction']},
+      song: {name: 'Record', base: 'bass-house', pool: ['bass-battle', 'concrete-veil', 'raw-contour', 'flashpoint', 'nightshade']},
       card: {name: 'Title Card', base: 'concrete', pool: ['comic', 'manga']},
       entrance: {name: 'Entrance', base: 'guard', pool: ['point', 'beckon', 'flex', 'dab', 'shh', 'salute', 'tpose', 'hero', 'warmup', 'powerup']},
       victory: {name: 'Victory', base: 'showoff', pool: ['chill', 'eureka', 'punk', 'superhero', 'smooth', 'highlight', 'overload', 'ninja']}
@@ -464,7 +464,7 @@ window.LF_CONFIG = (() => {
       {id: 'concrete-veil', name: 'Antivenom', col: '#ffa52e', show: {look: 'venom', col2: '#ff4d6a'}},
       {id: 'raw-contour', name: 'Raw Contour', col: '#ff4a5e', show: {look: 'waves', col2: '#ff9a3c'}},
       {id: 'flashpoint', name: 'Flashpoint', col: '#ffe23d', show: {look: 'venom', col2: '#ff7a1f'}},
-      {id: 'chain-reaction', name: 'Chain Reaction', col: '#b06bff', show: {look: 'checks', col2: '#ff5fd2'}}
+      {id: 'nightshade', name: 'Nightshade', col: '#b06bff', show: {look: 'checks', col2: '#ff5fd2'}}
     ],
     // the arena's light show (js/show.js, tools/arena3d/show.mjs): the song in light on the floor and up the walls, coming from the end of whoever
     // is on Aux. Every song has one by itself; its line above may choose show: {look: 'checks' (tiles), 'ice', 'venom' (veins) or 'waves', col2: its
