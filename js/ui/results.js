@@ -109,6 +109,16 @@ LFUI.add('results', (() => {
     if (!film) on();
     return film ? film.el : (cur && cur.el);
   }
+  // a training battle won: the Showoff, everyone's own film, with YOU WIN where the name goes, and then on to what comes next (the win card)
+  function cheer(done) {
+    const Cn = window.LFCine, p = LFProgress.pro || {}, L = window.LFPresent ? LFPresent.loadout({side: 'you', you: true}) : {};
+    if (film) { film.stop(); film = null; }
+    let went = false;
+    const on = () => { if (went) return; went = true; film = null; done(); };
+    if (!Cn || !Cn.can() || ((window.LF_CONFIG && LF_CONFIG.cine) || {}).on === false) return on();
+    film = Cn.play({id: 'showoff', word: 'YOU WIN', who: {name: '', skin: p.skin, card: L.card}, onDone: on});
+    if (!film) on();
+  }
   function skip() {                    // to the end at once: every reward shown, the counting finished (the robots go on)
     const C = cur; if (!C || C.done) return;
     for (const c of C.counters) try { c.finish(); } catch (err) {}
@@ -199,5 +209,5 @@ LFUI.add('results', (() => {
       if (done) done();
     });
   }
-  return {show, after, skip, close, duelUI, promo, welcome, get open() { return !!cur; }, get scene() { return cur && cur.sc; }, get film() { return film; }};
+  return {show, after, cheer, skip, close, duelUI, promo, welcome, get open() { return !!cur; }, get scene() { return cur && cur.sc; }, get film() { return film; }};
 })());

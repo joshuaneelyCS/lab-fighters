@@ -47,6 +47,7 @@
 //   LFCine.play(o)                                  plays one: o {id, who: {name, skin, tint, card}, preview, onDone(why)};
 //                                                   returns {el, skip(), next(), stop(), t, phase}. null if it can't (no robot)
 //                                                   o.manual: the clock moves only by step(dt) (the tests); o.stay: hold on and on. skip() and next() are for the tests and the preview
+//                                                   o.word: these big words instead of the name and the film's own (a training battle: YOU WIN)
 //   LFCine.can()                                    whether this phone can play them (the robot can be drawn)
 //   LFCine.forWinner(who)                           which one a winner plays: who.vic if it's real, else (yours) one of those you
 //                                                   wear at random, else one that always goes with their name
@@ -690,15 +691,15 @@ window.LFCine = (() => {
     const d = get(o.id) || list()[0];
     if (!A || !d || !U) return null;
     const B = build(d), who = o.who || {}, pal = palOf(who.card || 'concrete'), R = rng(hash(d.id + (who.name || '')));
-    const name = who.name || 'Winner';
-    const el = U.el(`<div class="ov cine" id="cine" role="dialog" aria-modal="true" aria-label="${esc(name)} wins" style="--cn-r:${screenCorner()}px">
+    const name = who.name || 'Winner', word = o.word || d.word;
+    const el = U.el(`<div class="ov cine" id="cine" role="dialog" aria-modal="true" aria-label="${o.word ? esc(o.word) : esc(name) + ' wins'}" style="--cn-r:${screenCorner()}px">
       <div class="cn-stage">
         <div class="cn-bg" aria-hidden="true">${Object.keys(d.layers).filter(k => !d.layers[k].room).map(k => `<canvas data-l="${k}"></canvas>`).join('')}</div>
         <div class="cn-dim" aria-hidden="true"></div>
         <canvas class="cn-3d" aria-hidden="true"></canvas>
         <div class="cn-wash" aria-hidden="true"></div>
         <div class="cn-tone" aria-hidden="true"></div>
-        <div class="cn-who" style="--c-base:${pal.base};--c-hi:${pal.hi};--c-deep:${pal.deep}"><b class="cn-nm"><span>${esc(name)}</span></b>${d.word ? `<span class="cn-word" aria-hidden="true">${window.LFPresent ? LFPresent.word(d.word, {dust: true}) : esc(d.word)}</span>` : ''}</div>
+        <div class="cn-who" style="--c-base:${pal.base};--c-hi:${pal.hi};--c-deep:${pal.deep}"><b class="cn-nm"><span>${o.word ? '' : esc(name)}</span></b>${word ? `<span class="cn-word" aria-hidden="true">${window.LFPresent ? LFPresent.word(word, {dust: true}) : esc(word)}</span>` : ''}</div>
       </div>
       <div class="cn-frame" aria-hidden="true"></div><div class="cn-flash" aria-hidden="true"></div>
       <div class="cn-card on" aria-hidden="true"><i class="cn-splat"></i>${LOGO.chem ? `<span class="cn-logo"><img alt="" src="${LOGO.bad}"><img alt="" src="${LOGO.chem}"></span>` : '<b class="cn-logo sp">BAD CHEMISTRY</b>'}</div>

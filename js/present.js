@@ -194,9 +194,9 @@ window.LFPresent = (() => {
   }, GAP = 4, KERN = {AT: -7, AW: -8, RA: -1, RY: -3, VS: -1, EA: -1}, LEAN = 0.2;
   // dust: the spray the winner's word is fresh from, thickest at its first letter
   function word(text, o = {}) {
-    let x = 0, d = ''; const T = [...text].filter(c => GLYPHS[c]);
+    let x = 0, d = ''; const T = [...text].filter(c => GLYPHS[c] || c === ' ');   // (a space: 20 wide, YOU WIN)
     // (a V's or a W's foot, not its arm, is where a word starts: x0)
-    T.forEach((c, i) => { if (i) x += GAP + (KERN[T[i - 1] + c] || 0); d += `<path transform="translate(${x} 0)" d="${GLYPHS[c][1]}"/>`; x += GLYPHS[c][0]; });
+    T.forEach((c, i) => { if (c === ' ') { x += 20; return; } if (i) x += GAP + (KERN[T[i - 1] + c] || 0); d += `<path transform="translate(${x} 0)" d="${GLYPHS[c][1]}"/>`; x += GLYPHS[c][0]; });
     const R = rnd(5), x0 = {V: 14, W: 11}[T[0]] || 0, w = x + LEAN * 100 - x0; let dots = ['', '', ''];
     if (o.dust) for (let i = 0; i < 190; i++) { const far = R() ** 2.2, a = R() * 6.2832, px = 14 + Math.cos(a) * far * 46 - 4, py = 22 + Math.sin(a) * far * 58; dots[i % 3] += `M${px.toFixed(1)} ${py.toFixed(1)}h.01`; }
     return `<svg class="px-let" viewBox="${x0 - 5} -5 ${(w + 10).toFixed(1)} 110" style="aspect-ratio:${((w + 10) / 110).toFixed(4)}" aria-hidden="true">${dots.map((p, i) => p ? `<path class="px-dust" d="${p}" stroke-width="${[0.9, 1.5, 2.2][i]}"/>` : '').join('')}<g transform="matrix(1 0 ${-LEAN} 1 ${LEAN * 100} 0)" fill-rule="evenodd">${d}</g></svg>`;

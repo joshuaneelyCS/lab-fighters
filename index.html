@@ -711,7 +711,7 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 <link rel="stylesheet" href="css/type.css?v=6">
 <link rel="stylesheet" href="css/present.css?v=15">
 <link rel="stylesheet" href="css/cine.css?v=11">
-<link rel="stylesheet" href="css/guide.css?v=6">
+<link rel="stylesheet" href="css/guide.css?v=7">
 </head>
 <body>
 <script>(function () {   // inside the Balance Lab (balance-lab/): a game of its own, which keeps nothing. Your save, settings and account on this site aren't read or written
@@ -1667,9 +1667,9 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/bot-skin.js?v=1"></script>
 <script src="js/avatar.js?v=24"></script>
 <script src="js/present-cards.js?v=6"></script>
-<script src="js/present.js?v=20"></script>
+<script src="js/present.js?v=21"></script>
 <script src="js/cine-room.js?v=4"></script>
-<script src="js/cine.js?v=18"></script>
+<script src="js/cine.js?v=19"></script>
 <script src="js/cine-props.js?v=1"></script>
 <script src="js/cine-wins.js?v=17"></script>
 <script src="js/ui/common.js?v=27"></script>
@@ -1691,7 +1691,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/tube.js?v=9"></script>
 <script src="js/ui/launch.js?v=11"></script>
 <script src="js/ui/match.js?v=27"></script>
-<script src="js/ui/results.js?v=24"></script>
+<script src="js/ui/results.js?v=25"></script>
 <script src="js/ui/daily.js?v=9"></script>
 <script src="js/ui/shop.js?v=22"></script>
 <script src="js/ui/sandbox.js?v=8"></script>
@@ -1700,7 +1700,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/talk.js?v=1"></script>
 <script src="js/ui/profile.js?v=21"></script>
 <script src="js/ui/account.js?v=4"></script>
-<script src="js/ui/guide.js?v=6"></script>
+<script src="js/ui/guide.js?v=7"></script>
 <script src="js/ui/dev.js?v=17"></script>
 <script src="js/ui/tide.js?v=1"></script>
 <script src="js/music.js?v=1" async onload="window.dispatchEvent(new Event('lf-music'))"></script>
@@ -9827,7 +9827,7 @@ function auxNew() {               // a new board: who's on Aux, and what they pl
   const match = G.gate > 0, b = $('auxB');
   clearTimeout(AUX.ban); b.hidden = true; b.classList.remove('in', 'out');   // (the last board's banner, gone)
   G.myAu = myPick();
-  if (SB) { G.aux = {who: 'p', id: SBMUS.id, match: false, sb: true}; return; }   // the Sandbox's own music
+  if (SB || T.mode === 'tut') { G.aux = {who: 'p', id: SBMUS.id, match: false, sb: true, tut: !SB}; return; }   // the Sandbox's own music, and the training's (the owner, 2026-12-22): it plays on from lesson to lesson
   SBMUS.pos = 0;                   // (another board: the next Sandbox is a fresh one, its music from the top)
   if (net.role === 'guest') { G.aux = G.myAu && !net.home ? {who: 'p', id: G.myAu, match: false, guess: true} : null; return; }
   const who = !match ? 'p' : net.role ? (net.home ? 'b' : 'p') : RK ? (RK.home ? 'b' : 'p') : Math.random() < 0.5 ? 'b' : 'p';
@@ -9914,10 +9914,10 @@ function auxTick() {              // each frame (and whenever the sound changes)
   const a = scr === 'arena' ? G && G.aux : AUX.demo;
   if (a && a.match && G.phase === 'play' && AUX.shown !== G && !LFUI.guide.talking) { AUX.shown = G; auxBanner(); }   // (once Dr. Sky has said her piece)
   if (!AC) return;
-  const won = !!a && !a.demo && !a.sb && (G.phase === 'ko' || G.phase === 'over');   // somebody has won: the song fades away under the knockout, and what comes after (the winner's film, the results) has none of it (the owner, 2026-12-21)
+  const won = !!a && !a.demo && (!a.sb || a.tut) && (G.phase === 'ko' || G.phase === 'over');   // somebody has won: the song fades away under the knockout, and what comes after (the winner's film, the results) has none of it (the owner, 2026-12-21)
   const want = !!a && !muted && AC.state === 'running' && !document.hidden && !filmOn() && !won && (a.demo || G.phase !== 'wait');
   if (!want) {
-    if (AUX.bus) { auxStop(document.hidden ? QUIET : AUX.sb ? SBMUS.fadeOut : won ? AUX.winOut : scr === 'arena' ? AUX.fadeOut : 0.5); AUX.off = performance.now(); }
+    if (AUX.bus) { auxStop(document.hidden ? QUIET : won ? AUX.winOut : AUX.sb ? SBMUS.fadeOut : scr === 'arena' ? AUX.fadeOut : 0.5); AUX.off = performance.now(); }
     else if (AUX.have && (!a || won) && !AUX.loading && performance.now() - AUX.off > (SB ? 10000 : 2000)) { AUX.bufs = {}; AUX.env = {}; AUX.buf = null; AUX.have = false; }   // away from the match: decoded, its song is tens of megabytes (the Sandbox's waits a little: you may be right back)
     return;
   }
@@ -15160,9 +15160,13 @@ function tutOver() {
   const again = T.step, next = touring() && TUTNEXT[again];
   if (G.winner === 'p') {
     tutWon();
-    if (!T.replay) return overCard('You win!', '', 'Open', openWon, 'win', true);
-    overCard('You win!', T.lesson ? 'Lesson complete.' : next ? 'On to the next one!' : 'Training complete.', next ? 'Continue' : 'Home', next ? () => { $('over').hidden = true; tutGo(next); } : goHome, 'win');
+    const g = G, card = () => { if (G === g && T.mode === 'tut' && scr === 'arena') winCard(again, next); };
+    LFUI.results.cheer(card);         // your robot's celebration, then the card (the owner, 2026-12-22)
   } else overCard('So close!', TUTTIP[again] || 'Go again!', 'Try again', () => { $('over').hidden = true; tutGo(again, true); }, 'lose');
+}
+function winCard(again, next) {     // a training battle won
+  if (!T.replay) return overCard('You win!', '', 'Open', openWon, 'win', true);
+  overCard('You win!', T.lesson ? 'Lesson complete.' : next ? 'On to the next one!' : 'Training complete.', next ? 'Continue' : 'Home', next ? () => { $('over').hidden = true; tutGo(next); } : goHome, 'win');
 }
 function openWon() {                // the briefcase on the win card, tapped: straight into its opening (the owner, 2026-12-21). Home comes up behind it, unseen, for when it is over
   if (KIT.on) return;
