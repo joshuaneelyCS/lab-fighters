@@ -34,6 +34,7 @@ const ALMANAC = {
   duplicator: { hp: 100, cost: 50, costLd: 0.2, costLow: 0.04, over: 10, most: 0, copyK: 1, gens: 3, both: true, shots: true, walkers: true, wells: true, puffs: true, w: 42, cd: 24, p: null, life: 12 },   // (nor these: Claude's first numbers, 2026-12-21; both sides' things, from either side, into two, is the owner's)
   springtail: { hp: 20, dmg: 24, myc: true, own: false, cd: 5, p: 10, life: null },   // (nor these: Claude's first numbers, 2026-12-21; fast and soon back, and only on mycelium, are the owner's)
   octo: { hp: 55, cd: 24, reach: 200, hpK: 0.5, dmgK: 0.5, cdK: 0.5, wait: true, spot: true, p: 12, life: null },   // (nor these: Claude's first numbers, 2026-12-22; the three halves and the cooldown that waits are the owner's)
+  rift: { radius: 72, hold: 15, warn: 0.8, reach: 1, flying: true, mine: false, cd: 34, p: 12 },   // (nor these: Claude's first numbers, 2026-12-22; that things are away for 15 s is the owner's)
   disco: { hp: 60, reach: 0.55, most: 0.75, fan: 60, power: 1.4, rays: 14, laserK: 0.3, cd: 18, p: null, life: 14 }   // (nor these: Claude's first numbers, 2026-12-21; a wide spread that reaches less far is the owner's)
 };
 
@@ -84,6 +85,7 @@ await E(() => {
 });
 
 for (const k of KS) {
+  if (k === 'rift') continue;      // its shard has no health and is not among the things in the arena: tests/rift.test.mjs
   const a = ALMANAC[k], first = a.p != null ? a.p : a.life, hp = k === 'tree' ? 60 : a.hp;   // (a tree starts as a sapling, with a quarter of it: tests/tree-wall.test.mjs)
   const r = await E(([k, T]) => {
     fresh(); const G = LF.G; LF.cast('p', k, 195, LF.H * 0.72); const o = one(k), hp = o && [o.hp, o.max, o.pow, o.cap], cd = G.p.slots.find(Boolean).dur, me = G.p.hp; LF.step(T - 0.15); const there = !!one(k), tl = there && one(k).tl; LF.step(0.35);

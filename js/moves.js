@@ -534,6 +534,7 @@
   //   elytra      both arms crossed on the chest, then swept up and out wide, as its wings open
   //   duplicator  both hands together, then pulled apart: one becomes two
   //   bunny       both hands up by its head for ears, a crouch, a hop in place, and down with a stamp of heat
+  //   rift     both hands take hold of the air in front of it and tear it open, then one fist punches the floor
   //   octo     sways its hand up off the floor and back like a tentacle, wrist rolling, then reaches out and closes it on something
   //   disco    turns a ball between its hands before its face, then a hip out and a finger up at the lights
   //   throw    whips a star, a crayon or a springtail away, sidearm (a flick); lob: bowls a bomb or a slime, underarm; send: points a crawler, a bear or a cannon's
@@ -616,6 +617,12 @@
     const down = C(plusP(b, {right: {at: [12.4, 8.2, 20.2], elbow: [0.9, -0.3, -0.2], palm: 'down', hand: 'open'}, left: REST})), up = C({hips: {drop: 1.0, bend: 0}, torso: {bend: -3, turn: -6, puff: 0.3}, head: {nod: -10}, right: {at: [14.6, 5.4, 25.8], elbow: [1, -0.4, -0.5], palm: 'down', hand: 'open'}, left: REST, visor: 0.6});
     const roll = C({hips: {drop: 1.6, bend: 4}, torso: {bend: 4, turn: 5}, head: {nod: -12}, right: {at: [11.8, 7.4, 22.4], elbow: [1, -0.3, -0.4], palm: 'up', hand: 'open'}, left: REST, visor: 0.6}), grab = C({hips: {drop: 1.4, bend: 6, fwd: 0.4}, torso: {bend: 9, turn: 8}, head: {nod: -13}, right: {at: [10.4, 10.0, 21.4], elbow: [0.9, -0.5, -0.4], palm: 'down', hand: 'fist'}, left: REST, visor: 0.8});
     cast('octo', {len: 1.3, fade: [0.12, 0.34], follow: {head: 0.05, wrists: 0.09}, keys: [[0, down], [0.26, up, 'io'], [0.5, roll, 'io'], [0.72, up, 'io'], [0.92, grab, 'out'], [1.3, grab]], fx: t => Math.max(0.5 * pulse(t, [0.26, 0.72], 0.2), pulse(t, [0.9], 0.3))});
+  }
+  {                                                      // tears the air open: both hands meet in front of its chest, haul apart, then a fist comes down and the floor goes
+    const b = {hips: {drop: 1.8, bend: 5}, torso: {bend: 7}, head: {nod: -9}, visor: 0.4};
+    const grip = C(plusP(b, {right: {at: [3.2, 10.6, 26.4], elbow: [1, -0.4, -0.4], palm: 'left', hand: 'fist'}, left: {at: [-3.2, 10.6, 26.4], elbow: [-1, -0.4, -0.4], palm: 'right', hand: 'fist'}})), strain = plus(grip, {drop: 0.8}), rip = C({hips: {drop: 1.2, bend: 0}, torso: {bend: -5, puff: 0.5}, head: {nod: -14}, right: {at: [15.2, 6.4, 28.6], elbow: [1, -0.4, -0.5], palm: 'down', hand: 'fist'}, left: {at: [-15.2, 6.4, 28.6], elbow: [-1, -0.4, -0.5], palm: 'down', hand: 'fist'}, visor: 0.9});
+    const slam = C({hips: {drop: 3.4, bend: 12}, torso: {bend: 16, turn: -8}, head: {nod: -16}, right: {at: [8.6, 11.0, 15.4], elbow: [0.9, -0.4, -0.2], palm: 'down', hand: 'fist'}, left: REST, visor: 0.9});
+    cast('rift', {len: 1.3, fade: [0.12, 0.34], follow: {head: 0.05, wrists: 0.04}, keys: [[0, grip], [0.22, grip], [0.4, strain, 'io'], [0.56, rip, 'out'], [0.76, rip], [0.92, slam, 'in'], [1.06, slam], [1.3, plus(slam, {drop: -0.6})]], fx: t => Math.max(pulse(t, [0.54], 0.3), pulse(t, [0.92], 0.3), 0.3 * pulse(t, [0.22, 0.38], 0.12))});
   }
   {                                                      // coaxes the springtail out of the mycelium: a hand low over the floor, two little taps, a crouch, then the whole hand snaps up, as its tail will
     const b = {hips: {drop: 3.2, bend: 11, lean: -3}, torso: {bend: 14, lean: -5, turn: -8}, head: {nod: -16, turn: -5}, left: REST, visor: 0.35};
@@ -701,7 +708,7 @@
     return seq(t, [[0, wind], [0.04, wind], [0.13, plus(aim, {cb: 0.05, ct: 0.08}), 'in'], [0.3, aim, 'settle']]);
   }, fx: [[0.13, 0.6, 0.15]]});
 
-  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'throw', 'lob', 'send'];
+  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'throw', 'lob', 'send'];
   const actLen = k => A.len('cast-' + k);
   function act(base, kind, t, o = {}) {
     const id = 'cast-' + kind, d = A.get(id); if (!d || !(t >= 0) || t >= d.len) return base;

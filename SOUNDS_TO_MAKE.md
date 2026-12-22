@@ -111,6 +111,16 @@ When a chat adds one of these, it ticks it off here.
 | Duplicator Copy | something goes through and comes out as two: a quick shimmer that splits in two, about 0.4 s | silent |
 | Duplicator Out | its hologram tears and goes out, about 0.6 s | silent |
 
+### Dimension Rift (none of yours yet, new 2026-12-22)
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Rift Deploy | the star brings its shard: a cold ring of glass and a low hum, about 0.7 s | silent |
+| Rift Throw | the shard is let go and flies off: a sharp glassy whoosh, about 0.4 s | silent |
+| Rift Crack | it hits the floor and the cracks run out: thick glass cracking, about 0.3 s | silent |
+| Rift Open | the hole opens and sucks everything in: a deep shatter, then a rush of air inward, about 1 s | silent |
+| Rift Back | it opens again and everything pops back: the rush the other way and a low thump, about 0.7 s | silent |
+
 ### Mimic Octopus (none of yours yet, new 2026-12-22)
 
 | Export as | Plays when | Now |

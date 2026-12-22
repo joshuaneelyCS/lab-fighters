@@ -27,7 +27,7 @@ import {
 
 export const QN = 16, LN = 8;
 export const Q = { ember: 1, crystal: 2, droplet: 3, acid: 4, steam: 5, bubble: 6, flare: 7, orb: 8, frost: 9, fire: 10, smoke: 11, dust: 12, pebble: 13, mist: 14, flake: 15, leaf: 16, flame: 17,
-  ring: 20, field: 21, pool: 22, arc: 23, caustic: 24, ripple: 25, scorch: 26, rift: 27, vortex: 28, implode: 29 };
+  ring: 20, field: 21, pool: 22, arc: 23, caustic: 24, ripple: 25, scorch: 26, rift: 27, vortex: 28, implode: 29, hole: 30 };
 export const RIB = { beam: 0, bolt: 1, spill: 2, trail: 3, fan: 4, fanUp: 5 };   // (a fan, on the floor and in the air: a slice of a disco ball's spread, quad: its corners [x, y, z] x 4 (near left, near right, far left, far right), s: [how far out its near and its far edge are], u: [where across the whole fan its left and right sides are, 0-1], far: how far the fan reaches)
 
 const NOISE = /* glsl */`
@@ -274,6 +274,42 @@ void main() {
     float rim = exp(-pow((d - core) / 0.03, 2.0)), inside = 1.0 - smoothstep(core * 0.8, core, d);
     vec3 lit = col * (arms * deep * 0.5 * (0.45 + n)) + col * edge * 0.4 + mix(col, vec3(1.0), 0.55) * rim * 0.85;
     o = vec4(lit * on * a, (dark * 0.8 + inside * 0.15 + rim * 0.15) * on * a);
+  } else if (k > 29.5) {              // a Dimension Rift: the floor broken like a pane of glass, and the hole in it, violet light at every edge (its colour's red: how far the cracks have run,
+                                      // 0-1, its green: its seed; p0: how wide the hole is, 0-1, p1: how far black glass has closed over it, 0-1, p2: the share of its time left: the ring round it)
+    const float E = 0.588; float crack = vCol.r, sd = vCol.g * 9.0, open = vPar.x, seal = vPar.y, left = vPar.z;
+    if (d > 1.0) discard;
+    float ang = atan(c.y, c.x), f = (ang + 3.14159265) / 6.2831853 * 14.0, id = floor(f), near = 9.0, side = 1.0;
+    for (int j = -1; j <= 1; j++) { float i0 = mod(id + float(j) + 14.0, 14.0), i1 = mod(i0 + 1.0, 14.0);   // the hole's edge: a jagged star, straight from point to point
+      float a0 = i0 / 14.0 * 6.2831853 - 3.14159265, a1 = a0 + 0.4487990;
+      float r0 = E * open * (mod(i0, 2.0) < 0.5 ? 0.9 + 0.12 * lfH(vec2(i0, sd)) : 0.62 + 0.16 * lfH(vec2(i0, sd))), r1 = E * open * (mod(i1, 2.0) < 0.5 ? 0.9 + 0.12 * lfH(vec2(i1, sd)) : 0.62 + 0.16 * lfH(vec2(i1, sd)));
+      vec2 A = vec2(cos(a0), sin(a0)) * r0, B = vec2(cos(a1), sin(a1)) * r1, e = B - A, w = c - A;
+      near = min(near, length(w - e * clamp(dot(w, e) / max(dot(e, e), 1e-6), 0.0, 1.0)));
+      if (j == 0) side = dot(w, vec2(e.y, -e.x)) > 0.0 ? 1.0 : -1.0; }
+    float hole = open > 0.01 ? smoothstep(0.004, -0.004, near * side) : 0.0;
+    float fr = fract(f), ln = 0.0, pn = 0.0;                                       // the cracks: out from each point, wandering, with others across between them
+    for (int j = 0; j <= 1; j++) { float i0 = mod(id + float(j), 14.0), a0 = i0 / 14.0 * 6.2831853 - 3.14159265 + (lfN(vec2(d * 7.0, i0 * 3.1 + sd)) - 0.5) * 0.34 * smoothstep(E * open, 1.0, d);
+      float da = abs(mod(ang - a0 + 3.14159265, 6.2831853) - 3.14159265) * d, far = crack * (0.62 + 0.38 * lfH(vec2(i0 + 5.0, sd)));
+      ln = max(ln, exp(-pow(da / (0.009 * (1.25 - d)), 2.0)) * smoothstep(far, far - 0.12, d)); }
+    float q0 = mix(0.66, 0.86, lfH(vec2(id, sd + 2.0))), q1 = mix(0.66, 0.86, lfH(vec2(id + 1.0, sd + 7.0))), qd = abs(d - mix(q0, q1, fr));
+    float far = crack * 0.92; ln = max(ln, 0.8 * exp(-pow(qd / 0.006, 2.0)) * smoothstep(far, far - 0.1, d));
+    pn = lfH(vec2(id, sd + (d > mix(q0, q1, fr) ? 11.0 : 3.0)));                    // the panes between them: some catch the light
+    float lost = smoothstep(crack * 0.95, crack * 0.4, d), sheen = pn * pn * (0.6 + 0.4 * sin(uTime * 0.9 + pn * 20.0));
+    vec3 lit = vec3(0.55, 0.16, 1.0) * (sheen * 0.32 * lost); float dark = (0.34 + 0.3 * pn) * lost;
+    lit += (vec3(0.62, 0.2, 1.0) * 0.9 + vec3(0.55) * ln) * ln; dark = max(dark, ln * 0.5);
+    vec2 sp = c / E; float sl = length(sp), tw = uTime * 0.35 + 1.9 / (0.35 + sl), cw = cos(tw), sw = sin(tw); vec2 sv = vec2(sp.x * cw - sp.y * sw, sp.x * sw + sp.y * cw);   // down in it: nearly nothing, violet clouds drawn round and in, and splinters far below that catch the light
+    float cloud = smoothstep(0.34, 0.75, lfF(sv * 2.6 + sd)), dust = 0.0;
+    for (int j = 0; j < 2; j++) { float z = 5.0 + 4.0 * float(j); vec2 q = sp * z + vec2(sd, uTime * 0.12 * (1.0 + float(j))), qi = floor(q), at = 0.2 + 0.6 * vec2(lfH(qi + 3.1), lfH(qi + 8.7)); float h = lfH(qi + 5.0);
+      dust += step(0.55, h) * exp(-dot(fract(q) - at, fract(q) - at) * 260.0) * (0.55 + 0.45 * sin(uTime * (1.0 + 3.0 * h) + h * 40.0)); }
+    vec3 deep = vec3(0.34, 0.06, 0.78) * cloud * 0.8 * smoothstep(0.05, 0.85, sl) + vec3(0.8, 0.6, 1.0) * dust;
+    vec2 cell = floor(sp * 2.4 + vec2(lfN(sp * 1.3 + sd), lfN(sp * 1.3 - sd)) * 1.6); float face = lfH(cell + sd);   // black glass over it: its faces catch a little light, a glint going across
+    float glint = exp(-pow((sp.x * 0.8 + sp.y * 0.6 - mod(uTime * 0.55, 4.5) + 2.2) / 0.16, 2.0));
+    vec3 shut = vec3(0.10, 0.03, 0.22) * (0.65 + 0.9 * face) + deep * 0.5 + vec3(0.6, 0.35, 1.0) * glint * 0.16;
+    lit = mix(lit, mix(deep, shut, seal), hole); dark = mix(dark, mix(0.985, 0.95, seal), hole);
+    float rim = open > 0.01 ? exp(-near / 0.012) : 0.0, halo = open > 0.01 ? exp(-near / 0.075) * (side > 0.0 ? 1.0 : 0.6) : 0.0, live = 0.82 + 0.18 * lfN(vec2(ang * 4.0, uTime * 3.0));
+    lit += (vec3(0.66, 0.24, 1.0) * (rim * 1.1 + halo * 0.42) + vec3(1.0) * exp(-near / 0.0045) * (open > 0.01 ? 0.75 : 0.0)) * live; dark = max(dark, max(rim * 0.7, halo * 0.3));
+    if (left > 0.0) { float R = 0.655, on = step(mod(atan(c.x, -c.y) + 6.2831853, 6.2831853) / 6.2831853, left), rg = smoothstep(0.022, 0.015, abs(d - R)), gl = exp(-abs(d - R) / 0.03);   // its time, running down round it
+      lit = mix(lit, mix(vec3(0.10, 0.03, 0.2), vec3(0.93, 0.8, 1.0), on), rg); dark = max(dark, rg * 0.95); lit += vec3(0.62, 0.2, 1.0) * gl * on * 0.5; }
+    o = vec4(lit * a, dark * a);
   } else if (k > 28.5) {              // an 8 Ball imploding: its whole field rushing in to its middle, a bright violet front with darkness closing behind it,
                                       // gone in a blink (p0: how far through, 0-1)
     float ph = vPar.x, R = max(0.0, 1.0 - pow(ph, 0.65));
