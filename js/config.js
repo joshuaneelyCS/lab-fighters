@@ -177,7 +177,7 @@ window.LF_CONFIG = (() => {
       skin: {name: 'Colour', base: 'classic', pool: ['red', 'blue', 'green', 'yellow', 'black']},
       dance: {name: 'Dance', base: 'flex', pool: ['wiggle', 'dance', 'gangnam', 'yuh', 'floss', 'goggles', 'sixseven', 'shuffle', 'moonwalk', 'robot', 'aura', 'tubeman', 'kicks',
         'fistpump', 'leap', 'cheerup', 'wave', 'crossed', 'dab', 'shh', 'nap', 'cold', 'airspin', 'backflip', 'bow']},
-      song: {name: 'Record', base: 'bass-house', pool: ['bass-battle', 'concrete-veil', 'raw-contour', 'flashpoint', 'nightshade']},
+      song: {name: 'Record', base: 'bass-house', pool: ['bass-battle', 'concrete-veil', 'raw-contour', 'flashpoint', 'nightshade', 'catalyst']},
       card: {name: 'Title Card', base: 'concrete', pool: ['comic', 'manga']},
       entrance: {name: 'Entrance', base: 'guard', pool: ['point', 'beckon', 'flex', 'dab', 'shh', 'salute', 'tpose', 'hero', 'warmup', 'powerup']},
       victory: {name: 'Victory', base: 'showoff', pool: ['chill', 'eureka', 'punk', 'superhero', 'smooth', 'highlight', 'overload', 'ninja']}
@@ -464,7 +464,8 @@ window.LF_CONFIG = (() => {
       {id: 'concrete-veil', name: 'Antivenom', col: '#ffa52e', show: {look: 'venom', col2: '#ff4d6a'}},
       {id: 'raw-contour', name: 'Raw Contour', col: '#ff4a5e', show: {look: 'waves', col2: '#ff9a3c'}},
       {id: 'flashpoint', name: 'Flashpoint', col: '#ffe23d', show: {look: 'venom', col2: '#ff7a1f'}},
-      {id: 'nightshade', name: 'Nightshade', col: '#b06bff', show: {look: 'checks', col2: '#ff5fd2'}}
+      {id: 'nightshade', name: 'Nightshade', col: '#b06bff', show: {look: 'checks', col2: '#ff5fd2'}},
+      {id: 'catalyst', name: 'Catalyst', col: '#ff5fc4', show: {look: 'ice', col2: '#ffc2ec'}}
     ],
     // the arena's light show (js/show.js, tools/arena3d/show.mjs): the song in light on the floor and up the walls, coming from the end of whoever
     // is on Aux. Every song has one by itself; its line above may choose show: {look: 'checks' (tiles), 'ice', 'venom' (veins) or 'waves', col2: its
@@ -493,7 +494,7 @@ window.LF_CONFIG = (() => {
     // seen). tag: new, event or offer. card: the construct it shows, whose page it opens; or pic, its picture, and to, the page it opens
     // ('pass', 'shop', 'social'), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
     news: [
-      {id: 'records-3', tag: 'new', name: 'Three new records', pic: 'media/station/tab-music.webp', look: 'music'},
+      {id: 'records-4', tag: 'new', name: 'Four new records', pic: 'media/station/tab-music.webp', look: 'music'},
       {id: 'elytra-shield', tag: 'new', name: 'Elytra Shield', card: 'elytra'},
       {id: 'molten-bunny', tag: 'new', name: 'Molten Bunny', card: 'bunny'},
       {id: 'octo', tag: 'new', name: 'Mimic Octopus', card: 'octo'},
