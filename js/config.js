@@ -470,7 +470,7 @@ window.LF_CONFIG = (() => {
       {id: 'bass-battle', name: 'Blue Ice', col: '#8fa2ff', cover: 'media/covers/bass-battle.webp?v=1', show: {look: 'waves', col2: '#f4a8ff', col3: '#7ff3e4'}},
       {id: 'concrete-veil', name: 'Phase Shift', col: '#ffa52e', cover: 'media/covers/concrete-veil.webp?v=1', show: {look: 'venom', col2: '#ff4d6a', col3: '#b13cff'}},
       {id: 'flashpoint', name: 'Flashpoint', col: '#ffe23d', cover: 'media/covers/flashpoint.webp?v=1', show: {look: 'venom', col2: '#ff7a1f', col3: '#ff2f5e'}},
-      {id: 'nightshade', name: 'Nightshade', col: '#b06bff', show: {look: 'liquid', col2: '#ff5fd2', col3: '#36d6ff'}},
+      {id: 'nightshade', name: 'Fallout', col: '#b06bff', cover: 'media/covers/nightshade.webp?v=1', show: {look: 'liquid', col2: '#ff5fd2', col3: '#36d6ff'}},
       {id: 'catalyst', name: 'Overload', col: '#ff5fc4', cover: 'media/covers/catalyst.webp?v=1', show: {look: 'liquid', col2: '#ffc2ec', col3: '#8f6bff'}},
       {id: 'malicia', name: 'Malicia', col: '#1fdce0', cover: 'media/covers/malicia.webp?v=1', show: {look: 'checks', col2: '#ff3fa0', col3: '#c8ff1f'}},
       {id: 'acid-loop', name: 'Acid Loop', col: '#f2ff00', cover: 'media/covers/acid-loop.webp?v=1', show: {look: 'waves', col2: '#7dff1a', col3: '#ff7a00'}},

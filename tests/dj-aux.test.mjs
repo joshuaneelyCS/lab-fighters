@@ -17,7 +17,7 @@ const URL_ = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)
 let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const NAMES = { 'bass-house': 'Noxinity', 'bass-battle': 'Blue Ice', 'concrete-veil': 'Phase Shift', 'flashpoint': 'Flashpoint', 'nightshade': 'Nightshade', 'catalyst': 'Overload', 'malicia': 'Malicia', 'acid-loop': 'Acid Loop', 'crash-course': 'Crash Course', 'daybreak': 'Daybreak', 'redline': 'Redline', 'tumbao': 'TUMBAO' };
+const NAMES = { 'bass-house': 'Noxinity', 'bass-battle': 'Blue Ice', 'concrete-veil': 'Phase Shift', 'flashpoint': 'Flashpoint', 'nightshade': 'Fallout', 'catalyst': 'Overload', 'malicia': 'Malicia', 'acid-loop': 'Acid Loop', 'crash-course': 'Crash Course', 'daybreak': 'Daybreak', 'redline': 'Redline', 'tumbao': 'TUMBAO' };
 const ALL = { spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1 };
 
 const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
