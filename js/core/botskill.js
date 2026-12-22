@@ -23,10 +23,13 @@ window.LFBotSkill = (() => {
     s.pen = Math.max(0.8, s.pen); s.think = Math.max(0, s.think);
     return s;
   }
+  // A personality's way to play goes with its numbers (s.style, s.play, s.focus, s.swap), so that whatever keeps a bot's skill keeps that too: a rematch, a match
+  // taken up again. The fight reads it there (index.html: botPlan); a bot without one (training, the Sandbox) plays each card by the numbers alone
   function personalize(s, p) {
     const P = D().personalities[p]; if (!P) return s;
     for (const k in P.mul) if (k in s) s[k] *= P.mul[k];
     for (const k in P.add) if (k in s) s[k] += P.add[k];
+    if (P.play) { s.style = p; s.play = Object.assign({}, P.play); s.focus = P.focus; if (P.swap) s.swap = P.swap.slice(); }
     return s;
   }
   // matches: ranked matches the player has played (the first few are gentler)
@@ -42,11 +45,15 @@ window.LFBotSkill = (() => {
     for (const key in e) for (const q of key === 'gap' || key === 'react' ? [key + '0', key + '1'] : [key]) s[q] *= e[key] ** k;
     return tidy(s);
   }
-  function pickPersonality(rand = Math.random) {
-    const odds = D().personalityOdds, tot = Object.values(odds).reduce((a, b) => a + b, 0);
-    let r = rand() * tot;
-    for (const k in odds) { if (r < odds[k]) return k; r -= odds[k]; }
-    return 'balanced';
+  const met = [];                      // the last few, so that bot after bot plays another way
+  // has: how likely this bot has a card at all, 0 to 1 (js/core/matchmaking.js by its clearance; practice: the ones you own)
+  function pickPersonality(has = () => 1, rand = Math.random) {
+    const P = D().personalities, one = p => p.any ? 1 - p.any.reduce((q, k) => q * (1 - has(k)), 1) : (p.key || []).reduce((q, k) => q * has(k), 1);
+    const all = Object.keys(P).map(k => [k, P[k].odds * one(P[k])]).filter(q => q[1] > 0), fresh = all.filter(q => !met.includes(q[0])), from = fresh.length ? fresh : all;
+    let r = rand() * from.reduce((a, q) => a + q[1], 0), got = 'balanced';
+    for (const [k, w] of from) { got = k; if (r < w) break; r -= w; }
+    met.push(got); while (met.length > D().personalityAgain) met.shift();
+    return got;
   }
   return {blend, tierOf, forPlayer, training, pickPersonality, personalities: () => Object.keys(D().personalities), tiers: () => D().tiers.map(t => t[1])};
 })();

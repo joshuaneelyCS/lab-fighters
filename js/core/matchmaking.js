@@ -21,16 +21,21 @@ window.LFMatchmaking = (() => {
   // The cards of a bot with this much Chemical X (LF_CONFIG.matchmaking.cards): the ones a player who climbed there would have, whatever you have (the owner,
   // 2026-12-20: "a bot shouldn't have every card in the game"; until then it could have any of yours). open: every card its clearance has opened: its upgrades are
   // shared out over them all, as a player's are, or a bot with few cards would have each too high. deck: the few it plays with beside the star and the wall, of
-  // those it has, by its taste (likes: its personality's). most: no card from past this clearance
+  // those it has, by its taste (likes: its personality's). most: no card from past this clearance. key: the cards its personality is built round, which it has and brings
   const ALWAYS = ['spear', 'wall'];
-  function cardsFor(rp, likes = {}, most = Infinity) {
+  function chance(k, lab) {            // how likely a bot at this clearance has a card at all
+    const l = LFLabs.withCard(k), Q = M().cards, [p, more] = Q.has[LFBalance.of(k).rarity] || [0, 0];
+    return !l || l.n > lab ? 0 : p >= 1 ? 1 : Math.min(Q.most, p + more * (lab - l.n));
+  }
+  function cardsFor(rp, likes = {}, most = Infinity, key = []) {
     const Q = M().cards, lab = Math.min(LFLabs.of(rp).n, most), rar = k => LFBalance.of(k).rarity;
     const labs = LFLabs.list().filter(l => l.n <= lab), open = labs.flatMap(l => l.cards);
-    const own = labs.flatMap(l => l.cards.filter(k => { const [p, more] = Q.has[rar(k)] || [0, 0]; return p >= 1 || Math.random() < Math.min(Q.most, p + more * (lab - l.n)); }));
-    const {lo, hi, at} = LFLabs.climb(rp, Q.count, M().botTop), n = Math.max(lo, Math.min(hi, Math.round(at) + pick(Q.vary)));
+    const own = labs.flatMap(l => l.cards.filter(k => key.includes(k) || k === 'battery' || Math.random() < chance(k, lab)));
+    const {lo, hi, at} = LFLabs.climb(rp, Q.count, M().botTop), must = key.filter(k => open.includes(k)), need = must.length + must.includes('laser'), n = Math.max(lo, ALWAYS.length + need, Math.min(hi, Math.round(at) + pick(Q.vary)));
     const deck = Object.fromEntries(LFBalance.ids().filter(k => !ALWAYS.includes(k)).map(k => [k, false]));
-    const pool = own.filter(k => k in deck && k !== 'battery' && (k !== 'laser' || own.includes('battery')) && (k !== 'springtail' || own.includes('fungus'))), w = k => (Q.play[rar(k)] || 1) * (likes[k] || 1);
-    for (let left = n - ALWAYS.length; left > 0 && pool.length;) {
+    for (const k of must) deck[k] = true;
+    const pool = own.filter(k => k in deck && !deck[k] && k !== 'battery' && (k !== 'laser' || own.includes('battery')) && (k !== 'springtail' || own.includes('fungus'))), w = k => (Q.play[rar(k)] || 1) * (likes[k] || 1);
+    for (let left = n - ALWAYS.length - need; left > 0 && pool.length;) {
       let x = Math.random() * pool.reduce((t, k) => t + w(k), 0), i = 0;
       while (i < pool.length - 1 && x >= w(pool[i])) x -= w(pool[i++]);
       const k = pool.splice(i, 1)[0], cost = k === 'laser' || k === 'springtail' && !deck.fungus ? 2 : 1;   // (a cannon is nothing without a battery to fire off: the two count as two. Nor is a springtail without a fungus)
@@ -44,10 +49,11 @@ window.LFMatchmaking = (() => {
   // req: {rp, recent, matches: ranked matches played, personality?, skillRp?} (and, for a real player's phone: levels, level)
   function makeOpponent(req) {
     const rp = Math.max(0, Math.round(req.rp + (Math.random() * 2 - 1) * M().spread));
-    const personality = req.personality || LFBotSkill.pickPersonality();
+    const lab = Math.min(LFLabs.of(rp).n, LFLabs.of(req.rp).n), has = k => chance(k, lab);   // (one just past you in Chemical X has no card yet that your clearance hasn't opened)
+    const personality = req.personality || LFBotSkill.pickPersonality(has);
     const skillRp = req.skillRp != null ? req.skillRp : req.rp;   // how well it plays follows your rating
-    const P = LF_CONFIG.difficulty.personalities[personality] || {deck: {}};
-    const {open, deck} = cardsFor(rp, P.deck, LFLabs.of(req.rp).n);   // (one just past you in Chemical X has no card yet that your clearance hasn't opened)
+    const P = LF_CONFIG.difficulty.personalities[personality] || {deck: {}}, any = (P.any || []).filter(k => has(k) > 0), key = P.any ? any.length ? [pick(any)] : [] : P.key || [];
+    const {open, deck} = cardsFor(rp, P.deck, lab, key);
     const level = LFLevel.botLevel(rp), levels = LFLevel.botCards(level, open);   // both from its own clearance, never from yours
     return {
       id: 'o' + rid(), name: freshName(req.recent), icon: pick(LF_CONFIG.icons).id, rp, lab: LFLabs.of(rp).n,

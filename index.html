@@ -1616,8 +1616,8 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=92"></script>
-<script src="js/balance.js?v=38"></script>
+<script src="js/config.js?v=93"></script>
+<script src="js/balance.js?v=39"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=3"></script>
@@ -1640,8 +1640,8 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/rewards.js?v=7"></script>
 <script src="js/core/deals.js?v=5"></script>
 <script src="js/core/racks.js?v=1"></script>
-<script src="js/core/botskill.js?v=4"></script>
-<script src="js/core/matchmaking.js?v=17"></script>
+<script src="js/core/botskill.js?v=5"></script>
+<script src="js/core/matchmaking.js?v=18"></script>
 <script src="js/core/store.js?v=4"></script>
 <script src="js/net/online.js?v=28"></script>
 <script src="js/core/friends.js?v=2"></script>
@@ -7703,6 +7703,57 @@ function penStep(dt) {            // the bot's pen: one stroke at a time, read b
 const xAt = (d, y) => d.cv ? curveX(d, y) : d.vy ? d.x + d.vx * (y - d.y) / d.vy : d.x;   // where a flying star will be when it reaches height y
 // Training's second match has just told you to eat their walls: no Rubber Hand of theirs, that could throw your crawler straight back, till the first one you send is done (the owner, 2026-12-22)
 const noHandYet = () => T.mode && T.step === 'match2' && (G.sent1 == null || G.crawlers.some(c => c.id === G.sent1 && c.st !== 'gone'));
+// ---------- bot: the way it plays ----------
+// Its personality's (LF_CONFIG.difficulty.personalities, kept in its skill: play, focus, swap). For each attack it makes a plan: most of the time one of its own cards, which it
+// then goes for, waiting a moment for the slots if they are busy; else (and for a bot with no style: training, the Sandbox) every card has its chance, as it comes up in bot().
+const crawlFood = () => { const o = G.lasers.concat(G.cells, G.hands, G.fungi).find(q => q.own === 'p' && q.st !== 'gone' && !q.gone); return o ? {x: o.x, y: o.y, id: o.id} : null; };   // no wall to eat: a cannon, a battery, a hand or a mushroom of yours
+const LATER = ['frog', 'octo', 'well', 'fungus', 'rift', 'puffs', 'ball', 'crayon', 'bunny', 'springtail', 'slime'];   // not while the striped wall stands
+const PLANSLOTS = {spear: 1, ball: 1, crayon: 1, bunny: 1, springtail: 1, slime: 1, rift: 1, battery: 1, bear: 1};   // the slots free that a card takes to play well (any other: 2)
+function botCan(k, set) {         // could it play this card now, slots aside?
+  const b = G.b, D = G.bot.deck, none = (a, f = () => true) => !a.some(o => o.own === 'b' && f(o));
+  if (cooling(b, k) || (k === 'spear' || k === 'wall' ? D[k] === false : !D[k]) || set && LATER.includes(k)) return false;
+  switch (k) {
+    case 'spear': return !stagedOf(b);
+    case 'wall': return b.walls.length < Math.max(1, bk().walls);
+    case 'crawler': return none(G.crawlers) && (G.p.walls.length > 0 || !!crawlFood());
+    case 'laser': return none(G.lasers) && (!none(G.cells, c => c.pow >= CARDS.laser.drain * 0.5) || !!D.battery && !cooling(b, 'battery'));
+    case 'bear': return bearReady(b);
+    case 'hand': return none(G.hands) && !noHandYet();
+    case 'frog': return none(G.frogs);
+    case 'octo': return none(G.octos);
+    case 'well': return none(G.wells);
+    case 'fungus': return none(G.fungi, m => m.st !== 'gone');
+    case 'duplicator': return none(G.dups);
+    case 'elytra': return none(G.elys);
+    case 'tree': return !treeOf(b) && !treeAway(b) && G.clock !== 0;
+    case 'rift': return none(G.rifts, o => o.st !== 'shut') && !!riftWants(null);
+    case 'puffs': return none(G.bags);
+    case 'springtail': return tailGround(b).some(([, y]) => y > H * 0.08);
+    case 'mirror': case 'battery': case 'disco': return false;   // (these answer something: your beam, its own cannon)
+  }
+  return true;
+}
+function weighed(o) {              // one of {key: weight}, by its weight; null when there is nothing
+  const ks = Object.keys(o); let x = rnd() * ks.reduce((t, k) => t + o[k], 0);
+  for (const k of ks) if ((x -= o[k]) < 0) return k;
+  return ks.length ? ks[ks.length - 1] : null;
+}
+function botPlan(free, set) {      // what its next attack is (B.plan: a card, or null for whatever comes up). false: wait, it needs another slot
+  const B = G.bot, K = bk();
+  if (!K.play || !C.styles) { B.plan = null; return true; }
+  if (K.swap && !(G.t < (B.mood ? B.mood.till : 0))) {   // one that changes its mind: one or two of its cards for now, and stars between them
+    const ks = Object.keys(B.deck).filter(k => B.deck[k] && !['spear', 'wall', 'mirror', 'battery', 'disco'].includes(k)), play = {spear: 1};
+    for (let n = 1 + (rnd() < 0.5); n > 0 && ks.length; n--) play[ks.splice(Math.floor(rnd() * ks.length), 1)[0]] = 2;
+    B.mood = {play, till: G.t + rr(K.swap[0], K.swap[1])};
+  }
+  if (B.planAt !== B.next) {       // made up once for each attack
+    const play = K.swap ? B.mood.play : K.play; B.planAt = B.next; B.planT = G.t;
+    B.plan = rnd() < K.focus * C.styleK ? weighed(Object.fromEntries(Object.keys(play).filter(k => botCan(k, set)).map(k => [k, play[k]]))) : null;
+  } else if (B.plan && !botCan(B.plan, set)) B.plan = null;
+  if (!B.plan || free >= (PLANSLOTS[B.plan] || 2)) return true;
+  if (G.t - B.planT > 3) { B.plan = null; return true; }   // too long: something else
+  return false;
+}
 function bot(dt) {
   const b = G.b, B = G.bot, K = bk();
   if (penStep(dt)) return;
@@ -7808,68 +7859,76 @@ function bot(dt) {
     log('botcast', {kind: 'ready', x: +x.toFixed(1)});
     return;
   }
-  const cw = K.crawl > 0 && B.deck.crawler && free >= 2 && !cooling(b, 'crawler') && !G.crawlers.some(c => c.own === 'b') ? crawlPlan() : null;
-  if (cw && rnd() < K.crawl) { // send a crawler at one of your walls, then throw through the hole it leaves
+  if (!botPlan(free, set)) return;   // it is waiting for the slots its next move takes
+  const want = (k, p) => B.plan ? B.plan === k : rnd() < p;   // its plan, if it has one for this attack; if not, each card by its own chance
+  if (B.plan === 'bear') {         // a Water Bear sent walking at you, down the clearest lane
+    const s = rr(0.13, 0.16) * C.W, tx = botAim(), x = clamp(tx + rr(-45, 45), s * 0.6 + 4, C.W - s * 0.6 - 4), y = rr(H * 0.3, H / 2 - s * 0.4 - 16), strokes = place(botW(s), x, y).concat([{flick: {x: tx, y: H - C.base}, bear: true, dur: rr(0.14, 0.2), wait: rr(0.15, 0.3)}]);
+    botPen(strokes); B.next = G.t + penTime(strokes) + botGap() * 0.7;
+    log('botcast', {kind: 'bear', x: +x.toFixed(1), sent: true});
+    return;
+  }
+  const cw = K.crawl > 0 && B.deck.crawler && free >= 2 && !cooling(b, 'crawler') && !G.crawlers.some(c => c.own === 'b') ? crawlPlan() || (B.plan === 'crawler' ? crawlFood() : null) : null;
+  if (cw && want('crawler', K.crawl)) { // send a crawler at one of your walls, then throw through the hole it leaves
     const s = rr(0.12, 0.16) * C.W, x = clamp(cw.x + rr(-12, 12), s * 0.6 + 4, C.W - s * 0.6 - 4), strokes = place(botX(s), x, rr(H * 0.22, H * 0.4)).concat([{flick: {x: cw.x, y: cw.y}, crawler: true, dur: rr(0.14, 0.2), wait: rr(0.1, 0.25)}]);   // then a flick from it at the wall
     botPen(strokes); B.next = G.t + penTime(strokes) + rr(0.8, 1.6);
     log('botcast', {kind: 'crawler', x: +x.toFixed(1), wall: cw.id});
     return;
   }
-  if (K.hand > 0 && B.deck.hand && !noHandYet() && free >= 2 && !cooling(b, 'hand') && !G.hands.some(h => h.own === 'b') && rnd() < K.hand) {   // a rubber hand where your stars come through
+  if (K.hand > 0 && B.deck.hand && !noHandYet() && free >= 2 && !cooling(b, 'hand') && !G.hands.some(h => h.own === 'b') && want('hand', K.hand)) {   // a rubber hand where your stars come through
     const s = rr(0.12, 0.15) * C.W, x = clamp((B.lastX == null ? C.W / 2 : B.lastX) + gauss() * 30, 40, C.W - 40), strokes = place(botU(s), x, rr(H * 0.24, H * 0.36));
     botPen(strokes); B.next = G.t + penTime(strokes) + rr(0.4, 0.8);
     log('botcast', {kind: 'hand', x: +x.toFixed(1)});
     return;
   }
-  const os = !set && B.deck.octo && free >= 2 && !cooling(b, 'octo') && !G.octos.some(o => o.own === 'b') && rnd() < K.guard * C.botOcto ? octoPlace() : null;
+  const os = !set && B.deck.octo && free >= 2 && !cooling(b, 'octo') && !G.octos.some(o => o.own === 'b') && want('octo', K.guard * C.botOcto) ? octoPlace() : null;
   if (os) {                        // a Mimic Octopus in reach of something worth having two of
     const s = rr(0.13, 0.16) * C.W, strokes = place(botHeart(s), os.x, os.y).concat([{flick: q => octoWants(q) || {x: q.x, y: q.y + 50}, octo: true, dur: rr(0.14, 0.2), wait: rr(0.2, 0.4)}]);
     botPen(strokes); B.next = G.t + penTime(strokes) + rr(0.4, 0.9);
     log('botcast', {kind: 'octo', x: +os.x.toFixed(1)});
     return;
   }
-  const fs = !set && K.hand > 0 && B.deck.frog && free >= 2 && !cooling(b, 'frog') && !G.frogs.some(o => o.own === 'b') && rnd() < K.hand ? frogSpot() : null;
+  const fs = !set && K.hand > 0 && B.deck.frog && free >= 2 && !cooling(b, 'frog') && !G.frogs.some(o => o.own === 'b') && want('frog', K.hand) ? frogSpot() || (B.plan === 'frog' ? {x: B.lastX == null ? C.W / 2 : B.lastX, y: H * 0.68, wait: true} : null) : null;
   if (fs) {                        // a croaker set down in reach of something of yours, then its tongue at it
     const s = rr(0.12, 0.15) * C.W, x = clamp(fs.x + rr(-25, 25), 40, C.W - 40), y = clamp(fs.y - rr(0.22, 0.3) * H, H * 0.22, H / 2 - 26);
-    const strokes = place(botC(s), x, y).concat([{flick: q => frogTarget(q) || fs, frog: true, dur: rr(0.14, 0.2), wait: rr(0.2, 0.4)}]);
+    const strokes = place(botC(s), x, y).concat([{flick: q => frogTarget(q) || fs, frog: true, dur: rr(0.14, 0.2), wait: rr(0.2, 0.4)}].slice(fs.wait ? 1 : 0));   // (one kept for what is still to come just sits there, its tongue ready)
     botPen(strokes); B.next = G.t + penTime(strokes) + rr(0.4, 0.9);
     log('botcast', {kind: 'frog', x: +x.toFixed(1)});
     return;
   }
-  if (B.deck.well && free >= 2 && !set && !cooling(b, 'well') && !G.wells.some(w => w.own === 'b') && rnd() < K.guard * C.botWell) {   // a Gravity 8 Ball rolled out into the lane your stars come down: it pulls them into itself, off its robot
+  if (B.deck.well && free >= 2 && !set && !cooling(b, 'well') && !G.wells.some(w => w.own === 'b') && want('well', K.guard * C.botWell)) {   // a Gravity 8 Ball rolled out into the lane your stars come down: it pulls them into itself, off its robot
     const s = rr(0.12, 0.15) * C.W, lx = B.lastX == null ? C.W / 2 : B.lastX, x = clamp(lx + gauss() * 30, 40, C.W - 40), y = rr(H * 0.16, H * 0.24);
     const to = {x: clamp(lx + gauss() * 20, 30, C.W - 30), y: rr(H * 0.32, H * 0.42)}, strokes = place(botEight(s), x, y).concat([{flick: to, well: true, D: Math.hypot(to.x - x, to.y - y), dur: rr(0.12, 0.18), wait: rr(0.1, 0.25)}]);
     botPen(strokes); B.next = G.t + penTime(strokes) + rr(0.4, 0.8);
     log('botcast', {kind: 'well', x: +x.toFixed(1)});
     return;
   }
-  if (B.deck.fungus && free >= 2 && !set && !cooling(b, 'fungus') && !G.fungi.some(m => m.own === 'b' && m.st !== 'gone') && rnd() < K.guard * C.botFungus) {   // a Foxfire Fungus, left to grow, out of the way of where your last star came down
+  if (B.deck.fungus && free >= 2 && !set && !cooling(b, 'fungus') && !G.fungi.some(m => m.own === 'b' && m.st !== 'gone') && want('fungus', K.guard * C.botFungus)) {   // a Foxfire Fungus, left to grow, out of the way of where your last star came down
     const s = rr(0.13, 0.16) * C.W, lx = B.lastX == null ? C.W / 2 : B.lastX, x = clamp(lx + (lx > C.W / 2 ? -1 : 1) * rr(70, 170), 46, C.W - 46), y = rr(H * 0.2, H * 0.36), strokes = place(botSpiral(s), x, y);
     if (sourFor(b, 'fungus', x, y)) return;   // acid there: another time
     botPen(strokes); B.next = G.t + penTime(strokes) + rr(0.4, 0.8);
     log('botcast', {kind: 'fungus', x: +x.toFixed(1)});
     return;
   }
-  if (B.deck.duplicator && free >= 2 && !cooling(b, 'duplicator') && !G.dups.some(o => o.own === 'b') && rnd() < K.guard * C.botDup) {   // a Duplicator out in front of it, in the way of what it throws at your robot (and never where your stars come down on its own)
+  if (B.deck.duplicator && free >= 2 && !cooling(b, 'duplicator') && !G.dups.some(o => o.own === 'b') && want('duplicator', K.guard * C.botDup)) {   // a Duplicator out in front of it, in the way of what it throws at your robot (and never where your stars come down on its own)
     const s = rr(0.13, 0.16) * C.W, lx = B.lastX == null ? C.W / 2 : B.lastX, x = clamp(C.W / 2 + (Math.abs(lx - C.W / 2) < 45 ? (lx > C.W / 2 ? -1 : 1) * 62 : 0) + gauss() * 22, 55, C.W - 55), y = H / 2 - rr(40, 70), strokes = place(botTwo(s), x, y);
     botPen(strokes); B.next = G.t + penTime(strokes) + rr(0.5, 0.9);
     log('botcast', {kind: 'duplicator', x: +x.toFixed(1)});
     return;
   }
-  if (B.deck.elytra && free >= 2 && !cooling(b, 'elytra') && !G.elys.some(o => o.own === 'b') && rnd() < K.guard * C.botEly) {   // an Elytra Shield where your stars come down, or out in front of what it throws and sends: it goes on with the first of them
+  if (B.deck.elytra && free >= 2 && !cooling(b, 'elytra') && !G.elys.some(o => o.own === 'b') && want('elytra', K.guard * C.botEly)) {   // an Elytra Shield where your stars come down, or out in front of what it throws and sends: it goes on with the first of them
     const s = rr(0.13, 0.16) * C.W, front = rnd() < 0.5, x = clamp((front || B.lastX == null ? C.W / 2 : B.lastX) + gauss() * 30, 46, C.W - 46), y = front ? H / 2 - rr(45, 75) : rr(H * 0.18, H * 0.28), strokes = place(botThree(s), x, y);
     botPen(strokes); B.next = G.t + penTime(strokes) + rr(0.5, 0.9);
     log('botcast', {kind: 'elytra', x: +x.toFixed(1)});
     return;
   }
-  if (B.deck.tree && free >= 2 && !cooling(b, 'tree') && !treeOf(b) && !treeAway(b) && G.clock !== 0 && rnd() < K.guard * C.botTree) {   // a Tree Wall, planted early and well back, in front of its robot or where your stars come through: it needs time to grow (and the striped wall is the best time there is)
+  if (B.deck.tree && free >= 2 && !cooling(b, 'tree') && !treeOf(b) && !treeAway(b) && G.clock !== 0 && want('tree', K.guard * C.botTree)) {   // a Tree Wall, planted early and well back, in front of its robot or where your stars come through: it needs time to grow (and the striped wall is the best time there is)
     const s = rr(0.26, 0.34) * C.W, x = clamp((B.lastX == null || rnd() < 0.5 ? C.W / 2 : B.lastX) + gauss() * 30, 70, C.W - 70), y = rr(H * 0.17, H * 0.27), strokes = place(botTrees(s), x, y);
     if (sourFor(b, 'tree', x, y)) return;   // acid there: another time
     botPen(strokes); B.next = G.t + penTime(strokes) + rr(0.4, 0.8);
     log('botcast', {kind: 'tree', x: +x.toFixed(1)});
     return;
   }
-  if (B.deck.rift && free >= 1 && !set && !cooling(b, 'rift') && !G.rifts.some(o => o.own === 'b' && o.st !== 'shut') && rnd() < K.guard * C.botRift) {   // a Dimension Rift, once enough of yours stands close together
+  if (B.deck.rift && free >= 1 && !set && !cooling(b, 'rift') && !G.rifts.some(o => o.own === 'b' && o.st !== 'shut') && want('rift', K.guard * C.botRift)) {   // a Dimension Rift, once enough of yours stands close together
     const w = riftWants(null);
     if (w) {
       const s = rr(0.18, 0.22) * C.W, x = clamp(C.W / 2 + gauss() * 45, 55, C.W - 55), strokes = place(botStar5(s), x, rr(H * 0.26, H / 2 - s * 0.6 - 14)).concat([{flick: q => riftWants(q) || w, rift: true, dur: rr(0.35, 0.6), wait: rr(0.2, 0.4)}]);
@@ -7877,13 +7936,13 @@ function bot(dt) {
       log('botcast', {kind: 'rift', x: +x.toFixed(1), n: w.n}); return;
     }
   }
-  if (B.deck.puffs && free >= 2 && !set && !cooling(b, 'puffs') && !G.bags.some(o => o.own === 'b') && rnd() < K.guard * C.botPuffs) {   // a bag of Hazard Puffs near the middle, where your robot is in its reach
+  if (B.deck.puffs && free >= 2 && !set && !cooling(b, 'puffs') && !G.bags.some(o => o.own === 'b') && want('puffs', K.guard * C.botPuffs)) {   // a bag of Hazard Puffs near the middle, where your robot is in its reach
     const s = rr(0.13, 0.16) * C.W, x = clamp(C.W / 2 + gauss() * 45, 50, C.W - 50), strokes = place(botP(s), x, H / 2 - rr(34, 62));
     botPen(strokes); B.next = G.t + penTime(strokes) + rr(1, 1.6);
     log('botcast', {kind: 'puffs', x: +x.toFixed(1)});
     return;
   }
-  if (b.walls.length < K.walls && free >= 3 && B.deck.wall !== false && !cooling(b, 'wall') && rnd() < K.guard) {   // sometimes builds a wall ahead of time
+  if (b.walls.length < K.walls && free >= (B.plan === 'wall' ? 2 : 3) && B.deck.wall !== false && !cooling(b, 'wall') && want('wall', K.guard)) {   // sometimes builds a wall ahead of time
     const strokes = botSwipe(rr(0.26, 0.34) * C.W), cx = clamp((B.lastX == null || rnd() < C.botGuardRobot ? C.W / 2 : B.lastX) + gauss() * 50, 45, C.W - 45);   // in front of its robot, or where your last star came through
     botPen(place(strokes, cx, rr(H * 0.18, H * 0.36)));
     B.next = G.t + penTime(strokes) + rr(0.3, 0.6);
@@ -7902,7 +7961,7 @@ function bot(dt) {
     }
   }
   const dry = G.lasers.find(c => c.own === 'b' && c.dry);
-  if (K.laser > 0 && dry && B.deck.battery && !cooling(b, 'battery') && rnd() < K.laser) {   // its cannon has nothing to draw on: a battery beside it
+  if (K.laser > 0 && dry && B.deck.battery && !cooling(b, 'battery') && (K.play && K.play.laser ? true : want('battery', K.laser))) {   // its cannon has nothing to draw on: a battery beside it
     const s = rr(0.1, 0.12) * C.W, x = clamp(dry.x + rr(-30, 30), 60, C.W - 60), y = clamp(dry.y + (dry.y < H * 0.2 ? 1 : -1) * rr(22, 34), H * 0.1, H * 0.32), strokes = place(botBolt(s), x, y);
     botPen(strokes); B.next = G.t + penTime(strokes) + rr(0.3, 0.6);
     log('botcast', {kind: 'battery', x: +x.toFixed(1), dry: dry.id});
@@ -7911,13 +7970,13 @@ function bot(dt) {
   if (B.keepAt !== B.next) { B.keepAt = B.next; B.keep = K.keepFree >= 1 || K.keepFree > 0 && rnd() < K.keepFree; }   // whether it holds its last slot back for a block: made up its mind once for each attack
   if (free < (!lane && B.keep && (B.deck.wall !== false && !cooling(b, 'wall') || bearReady(b)) ? 2 : 1)) return;   // (never while it has nothing to block with: until 2026-12-20 the better bots always did, and played worse for it)
   let cell = null; for (const c of G.cells) if (c.own === 'b' && c.pow >= CARDS.laser.drain * 0.5 && (!cell || c.pow > cell.pow)) cell = c;   // its fullest battery, if one has a shot's worth left
-  if (K.laser > 0 && B.deck.laser && !cell && B.deck.battery && free >= 2 && !cooling(b, 'battery') && !cooling(b, 'laser') && !G.lasers.some(c => c.own === 'b') && rnd() < K.laser) {   // no battery yet: its cannon first, then a battery beside it (above): a battery only lasts long enough for one that is already there
+  if (K.laser > 0 && B.deck.laser && !cell && B.deck.battery && free >= 2 && !cooling(b, 'battery') && !cooling(b, 'laser') && !G.lasers.some(c => c.own === 'b') && want('laser', K.laser)) {   // no battery yet: its cannon first, then a battery beside it (above): a battery only lasts long enough for one that is already there
     const s = rr(0.12, 0.15) * C.W, x = rr(60, C.W - 60), y = rr(H * 0.15, H * 0.24), strokes = place(botL(s), x, y).concat([{flick: q => laserAim(q), cannon: true, dur: rr(0.14, 0.2), wait: rr(0.2, 0.45)}]);
     botPen(strokes); B.next = G.t + penTime(strokes) + rr(0.2, 0.5);
     log('botcast', {kind: 'laser', x: +x.toFixed(1), first: true});
     return;
   }
-  if (K.laser > 0 && B.deck.laser && cell && free >= 2 && !cooling(b, 'laser') && !G.lasers.some(c => c.own === 'b') && rnd() < K.laser) {   // a laser cannon by its battery, aimed round your mirrors
+  if (K.laser > 0 && B.deck.laser && cell && free >= 2 && !cooling(b, 'laser') && !G.lasers.some(c => c.own === 'b') && want('laser', K.laser)) {   // a laser cannon by its battery, aimed round your mirrors
     const s = rr(0.12, 0.15) * C.W, a = rr(0, 6.2832), r = rr(0.2, 0.6) * cell.r;
     let x = clamp(cell.x + Math.cos(a) * r, 50, C.W - 50), y = clamp(cell.y + Math.sin(a) * r, H * 0.12, H * 0.32);
     if (!powerOf(b, x, y)) { x = cell.x; y = cell.y + (cell.y < H * 0.2 ? 1 : -1) * cell.r * 0.4; }   // squeezed against a side: straight beside it
@@ -7926,24 +7985,24 @@ function bot(dt) {
     log('botcast', {kind: 'laser', x: +x.toFixed(1)});
     return;
   }
-  if (K.ball > 0 && B.deck.ball && !lane && !set && !cooling(b, 'ball') && rnd() < (cooling(b, 'spear') ? K.ballCool : K.ball)) {   // a bouncy bomb, banked round your walls when it has to be (and, the better it is, while its star cools)
+  if (K.ball > 0 && B.deck.ball && !lane && !set && !cooling(b, 'ball') && want('ball', cooling(b, 'spear') ? K.ballCool : K.ball)) {   // a bouncy bomb, banked round your walls when it has to be (and, the better it is, while its star cools)
     const s = rr(0.1, 0.13) * C.W, x = clamp(rr(70, C.W - 70), s * 0.6 + 4, C.W - s * 0.6 - 4), y = rr(H * 0.2, H / 2 - s * 0.6 - 12);
     const strokes = place(botO(s), x, y).concat([{flick: q => bankAim(q), dur: rr(0.12, 0.18), wait: rr(0.15, 0.3)}]);
     botPen(strokes); B.next = G.t + penTime(strokes) + botGap();
     log('botcast', {kind: 'ball', x: +x.toFixed(1)});
     return;
   }
-  if (B.deck.crayon && !lane && !set && !cooling(b, 'crayon') && rnd() < C.botCrayon) {   // a crayon: at a thing of yours with more behind it, or at you
+  if (B.deck.crayon && !lane && !set && !cooling(b, 'crayon') && want('crayon', C.botCrayon)) {   // a crayon: at a thing of yours with more behind it, or at you
     const s = rr(0.2, 0.25) * C.W, T = targets().filter(t => t.o.own === 'p').map(t => midOf(t.p)), tx = T.length && rnd() < 0.65 ? T[Math.floor(rnd() * T.length)][0] : botAim(), x = clamp(tx + rr(-30, 30), s * 0.6 + 4, C.W - s * 0.6 - 4), y = rr(H * 0.22, H / 2 - s * 0.4 - 14);
     const strokes = place(botCurls(s), x, y).concat([{flick: {x: tx, y: H - C.base}, dur: rr(0.14, 0.2), wait: rr(0.15, 0.3)}]);
     botPen(strokes); B.next = G.t + penTime(strokes) + botGap(); log('botcast', {kind: 'crayon', x: +x.toFixed(1), n: T.length}); return;
   }
-  if (B.deck.bunny && !lane && !set && !cooling(b, 'bunny') && rnd() < C.botBunny) {   // a bunny: over what stands in front, to come down on a thing of yours; or at you
+  if (B.deck.bunny && !lane && !set && !cooling(b, 'bunny') && want('bunny', C.botBunny)) {   // a bunny: over what stands in front, to come down on a thing of yours; or at you
     const s = rr(0.14, 0.18) * C.W, T = targets().filter(t => t.o.own === 'p').map(t => midOf(t.p)), at = T.length && rnd() < 0.8 ? T[Math.floor(rnd() * T.length)] : null, tx = at ? at[0] : botAim(), x = clamp(tx + rr(-30, 30), s * 0.6 + 4, C.W - s * 0.6 - 4), y = rr(H * 0.22, H / 2 - s * 0.6 - 14);
     const strokes = place(botAitch(s), x, y).concat([{flick: {x: tx, y: at ? at[1] : H - C.base}, dur: rr(0.16, 0.24), wait: rr(0.15, 0.3)}]);
     botPen(strokes); B.next = G.t + penTime(strokes) + botGap(); log('botcast', {kind: 'bunny', x: +x.toFixed(1), n: T.length}); return;
   }
-  const turf = B.deck.springtail && !lane && !set && !cooling(b, 'springtail') && rnd() < C.botTail ? tailGround(b).filter(([, y]) => y > H * 0.08) : null;
+  const turf = B.deck.springtail && !lane && !set && !cooling(b, 'springtail') && want('springtail', C.botTail) ? tailGround(b).filter(([, y]) => y > H * 0.08) : null;
   if (turf && turf.length) {        // a springtail, wherever there is mycelium on its half, at your end or at something of yours a hit would finish
     const tx = clamp(botAim(), 12, C.W - 12), dmg = stat('springtail', b.lv.springtail || 1), weak = targets().filter(t => t.o.own === 'p' && t.o.hp <= dmg && !THROWN[t.k]).map(t => midOf(t.p))[0], aim = weak ? {x: weak[0], y: weak[1]} : {x: tx, y: H - C.base};
     let at = turf[0], bd = 1e9; for (const q of turf) { const k = Math.abs(q[0] - aim.x) + Math.abs(q[1] - H * 0.3) * 0.4 + rr(0, 30); if (k < bd) { bd = k; at = q; } }
@@ -7951,11 +8010,12 @@ function bot(dt) {
     botPen(strokes); B.next = G.t + penTime(strokes) + botGap(); log('botcast', {kind: 'springtail', x: +x.toFixed(1), y: +y.toFixed(1)}); return;
   }
   const meal = B.deck.slime && !lane && !set && !cooling(b, 'slime') ? slimeMeal() : null;
-  if (meal && rnd() < C.botSlime || B.deck.slime && !lane && !set && !cooling(b, 'slime') && cooling(b, 'spear') && rnd() < C.botSlime * 0.3) {   // a slime, at what of yours is nearly gone (or, while its star cools, at you)
+  if (meal && want('slime', C.botSlime) || B.deck.slime && !lane && !set && !cooling(b, 'slime') && (B.plan === 'slime' || cooling(b, 'spear')) && want('slime', C.botSlime * 0.3)) {   // a slime, at what of yours is nearly gone (or, while its star cools, at you)
     const s = rr(0.13, 0.17) * C.W, tx = meal ? meal.x : botAim(), x = clamp(tx + rr(-40, 40), s * 0.6 + 4, C.W - s * 0.6 - 4), y = rr(H * 0.22, H / 2 - s * 0.6 - 14);
     const strokes = place(botEss(s), x, y).concat([{flick: meal ? {x: meal.x, y: meal.y} : {x: tx, y: H - C.base}, dur: rr(0.14, 0.2), wait: rr(0.15, 0.3)}]);
     botPen(strokes); B.next = G.t + penTime(strokes) + botGap(); log('botcast', {kind: 'slime', x: +x.toFixed(1), for: meal ? meal.id : undefined}); return;
   }
+  if (B.plan && B.plan !== 'spear') B.plan = null;   // there was nothing for it to do just now: a star instead, or whatever else it has
   if (B.deck.spear === false || cooling(b, 'spear')) return;   // no stars (in the Sandbox), or its star is still cooling: wait
   const tx = clamp(lane ? B.lane.x : botAim(), 12, C.W - 12), s = rr(0.11, 0.15) * C.W;
   const x = clamp(tx + (lane ? rr(-12, 12) : rr(-55, 55)), s * 0.6 + 4, C.W - s * 0.6 - 4), y = rr(H * 0.2, H / 2 - s * 0.6 - 12);
@@ -14982,7 +15042,7 @@ function friendEnd(msg) {           // a friendly duel is over: out of its room 
 }
 const socBusy = () => !LFProgress.tutorialDone() || T.mode === 'tut' || !!RK || !!net.role || net.mode === 'online' || net.mode === 'friend' || !!(LFUI.match && LFUI.match.busy) || KIT.on || !!document.querySelector('.ov');   // can't take a challenge now (.ov: a search, a versus screen, results)
 function practice() {               // a friendly battle: no rank, no coins
-  const sk = LFProgress.tutorialDone() ? LFBotSkill.forPlayer(LFProgress.pro.rp, 'balanced', 99) : LFBotSkill.training(Math.min(LAST, ob.opened + 1));
+  const sk = LFProgress.tutorialDone() ? LFBotSkill.forPlayer(LFProgress.pro.rp, LFBotSkill.pickPersonality(k => ob.own[k] ? 1 : 0), 99) : LFBotSkill.training(Math.min(LAST, ob.opened + 1));
   arenaMode(null, null, {pr: sk});   // (known before its board is made: practice may try the Balance Lab's test numbers)
   G.bot.sk = sk; G.bot.next = Math.max(G.bot.next, 1.2 + sk.gap0 * 0.4);
   foeName('Practice Bot' + labTag());
@@ -14995,7 +15055,7 @@ const labTag = () => BAL.src === 'test' && !window.LF_LAB ? ' · test' : '';   /
 function sandboxSkill(level) {      // slow or sharp, but it always tries every card it knows
   const s = LFBotSkill.forPlayer(level === 'hard' ? 2800 : 200), k = level === 'hard' ? 0.6 : 0.4;
   for (const q of ['crawl', 'hand', 'ball', 'laser', 'mirror', 'hunt']) s[q] = Math.max(s[q], k);
-  s.bear = k;
+  s.bear = k; delete s.play;       // (and no way to play of its own)
   return s;
 }
 function sandbox(o = {}) {          // into the Sandbox: the board you left in it, just as it was (it waits while you're away), or a new one

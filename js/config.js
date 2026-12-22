@@ -375,19 +375,40 @@ window.LF_CONFIG = (() => {
   // the first few matches are gentler still: multipliers on the blended numbers
   const newcomer = {matches: 3, block: 0.6, gap: 1.2, react: 1.25, aimErr: 1.25};
 
-  // personalities: multipliers (×) and additions (+) on the numbers above
+  // personalities: every bot has a way to play that it sticks to, so that playing bots shows you the different ways a player could (the owner, 2026-12-22: "I want them to
+  // have like personalities and play styles"). Until then there were five that only nudged the numbers above, and measured, they all played the same match: 4 stars in 10, then bombs.
+  // key: the cards it is built round, which it always brings (they count among its cards); a bot is only this kind if it could have them (matchmaking.cards.has, so a cannoneer is
+  //   rare at the first clearance, and nobody keeps frogs before frogs open). any: one of these instead
+  // play: what it goes for, and how much rather, of the cards it has. focus: how often an attack is one of those (the rest of the time it plays like anyone)
+  // swap: [least, most] seconds till it changes its mind: it goes for one or two others of its cards, picked at random
+  // mul, add: multipliers and additions on the numbers above; deck: how much rather it brings a card. odds: how common it is
   const personalities = {
-    aggressive: {label: 'Aggressive', blurb: 'Attacks constantly', mul: {gap0: 0.7, gap1: 0.7, block: 0.75, guard: 0.5, crawl: 1.35, laser: 1.35, ball: 1.2, curve: 1.2}, add: {keepFree: -0.5},
-      deck: {crawler: 1.3, laser: 1.3, ball: 1.3, puffs: 1.5, slime: 1.5, crayon: 1.5, bunny: 1.5, disco: 1.3, rift: 1.3, hand: 0.6, mirror: 0.6}},
-    defensive: {label: 'Defensive', blurb: 'Blocks and waits for openings', mul: {block: 1.35, guard: 2, gap0: 1.25, gap1: 1.3, mirror: 1.25, hunt: 1.25, crawl: 0.7}, add: {keepFree: 0.5, walls: 1},
-      deck: {mirror: 1.5, hand: 1.4, octo: 1.5, bear: 1.5, well: 1.4, fungus: 1.5, tree: 1.7, elytra: 1.8, rift: 1.2, springtail: 1.2, crawler: 0.7, laser: 0.7}},
-    balanced: {label: 'Balanced', blurb: 'A bit of everything', mul: {}, add: {}, deck: {}},
-    combo: {label: 'Combo', blurb: 'Sets up card combinations', mul: {crawl: 1.5, hand: 1.5, laser: 1.2, gap0: 1.05}, add: {combo: 0.3},
-      deck: {crawler: 1.6, hand: 1.5, octo: 1.4, laser: 1.3, mirror: 1.2, well: 1.5, fungus: 1.4, springtail: 1.6, duplicator: 1.8, disco: 1.6, rift: 1.7}},
-    chaotic: {label: 'Chaotic', blurb: 'Unpredictable', mul: {aimErr: 1.5, curve: 1.6, ball: 1.6, gap0: 0.8, gap1: 1.35, lanePick: 0.7}, add: {odd: 0.22},
-      deck: {ball: 1.6, crawler: 1.2, laser: 1.2, hand: 1.2, mirror: 1.2, well: 1.3, puffs: 1.3, slime: 1.3, crayon: 1.4, bunny: 1.4, disco: 1.4, rift: 1.4}}
+    darts: {label: 'Dart Thrower', blurb: 'Salt stars, straight and curved', odds: 1.1, key: [], play: {spear: 1}, focus: 0.85, mul: {gap0: 0.8, gap1: 0.8, curve: 1.8, aimErr: 0.85, ball: 0.3, ballCool: 0.2}, add: {lanePick: 0.1, keepFree: -0.2},
+      deck: {mirror: 1.5, bear: 1.3, hand: 1.3, duplicator: 2, elytra: 1.5}},
+    cannon: {label: 'Cannoneer', blurb: 'Laser cannons and batteries', odds: 1.4, key: ['laser'], play: {laser: 3, spear: 1, hand: 0.4}, focus: 0.85, mul: {gap0: 1.3, gap1: 1.3, ball: 0.5, ballCool: 0.4}, add: {keepFree: -0.4},
+      deck: {disco: 5, mirror: 2, octo: 1.5, tree: 1.5}},
+    bears: {label: 'Bear Tamer', blurb: 'Water Bears, one after another', odds: 1, key: ['bear'], play: {bear: 3, spear: 1.2, elytra: 0.8, hand: 0.5}, focus: 0.85, mul: {gap0: 1.6, gap1: 1.6, ball: 0.5, ballCool: 0.5}, add: {keepFree: -0.2},
+      deck: {elytra: 2.5, hand: 1.6, octo: 1.8}},
+    crawlers: {label: 'Crawler Breeder', blurb: 'Crawlers through your walls, stars through the holes', odds: 1, key: ['crawler'], play: {crawler: 3, spear: 1, springtail: 0.8}, focus: 0.85, mul: {gap0: 0.85, gap1: 0.85, ball: 0.6, ballCool: 0.6}, add: {combo: 0.3, keepFree: -0.2},
+      deck: {hand: 1.6, slime: 1.5, octo: 1.8, elytra: 1.5}},
+    bombs: {label: 'Bomber', blurb: 'Bouncy Bombs off every wall', odds: 1, key: ['ball'], play: {ball: 3, puffs: 2.5, bunny: 1, spear: 0.6, duplicator: 0.8}, focus: 0.85, mul: {block: 0.8, guard: 0.7, gap0: 0.9, gap1: 0.9}, add: {keepFree: -0.4},
+      deck: {puffs: 3, duplicator: 2, bunny: 1.5, crayon: 1.3}},
+    fortress: {label: 'Fortress', blurb: 'Walls up first, then waits for openings', odds: 1, key: [], play: {wall: 3, hand: 1.6, tree: 3, duplicator: 0.6, elytra: 1, well: 1, spear: 2}, focus: 0.8, mul: {block: 1.3, guard: 1.8, mirror: 1.25, hunt: 1.25, gap0: 0.8, gap1: 0.8, ballCool: 0.6}, add: {walls: 1, keepFree: 0.2},
+      deck: {hand: 2, tree: 4, mirror: 2, bear: 1.5, elytra: 2, well: 1.6}},
+    frogs: {label: 'Frog Keeper', blurb: 'Croakers that catch what you send', odds: 1.5, key: ['frog'], play: {frog: 3, spear: 1.2, crawler: 0.7, octo: 1}, focus: 0.85, mul: {gap0: 0.68, gap1: 0.68, ball: 0.5, ballCool: 0.5}, add: {keepFree: -0.2},
+      deck: {octo: 3, crawler: 1.6, bear: 1.4, hand: 1.3}},
+    slimes: {label: 'Slime Rancher', blurb: 'Wears things down, then feeds the slime', odds: 1.2, key: ['slime'], play: {slime: 3, spear: 1.6, crawler: 0.8}, focus: 0.85, mul: {gap0: 0.9, gap1: 0.9, ballCool: 0.6}, add: {keepFree: -0.2},
+      deck: {crawler: 1.6, ball: 1.3, elytra: 1.4, duplicator: 1.5}},
+    fungi: {label: 'Mycologist', blurb: 'Mycelium first, springtails out of it', odds: 1.6, key: ['fungus'], play: {fungus: 3, springtail: 3.5, spear: 1.2, tree: 0.8}, focus: 0.85, mul: {ball: 0.5, ballCool: 0.4}, add: {keepFree: -0.2},
+      deck: {springtail: 12, tree: 1.6, bear: 1.4, mirror: 1.3, puffs: 0.15, crayon: 0.15, bunny: 0.15}},   // (fire would burn its own mycelium)
+    fire: {label: 'Pyromaniac', blurb: 'Sets everything alight', odds: 1.6, key: ['crayon'], play: {crayon: 3, bunny: 2.5, puffs: 2.5, spear: 0.8}, focus: 0.65, mul: {gap0: 1.7, gap1: 1.7, block: 0.7, guard: 0.6, ballCool: 0.6}, add: {keepFree: -0.4},
+      deck: {bunny: 4, puffs: 4, ball: 1.3, fungus: 0.15, tree: 0.15, springtail: 0.15}},
+    theorist: {label: 'Theorist', blurb: 'Rifts, 8 Balls, doubles and copies', odds: 1.5, any: ['well', 'rift', 'duplicator', 'octo'], play: {well: 2.5, rift: 3, duplicator: 2.5, octo: 2.5, spear: 1.2}, focus: 0.85, mul: {gap0: 0.6, gap1: 0.6, ballCool: 0.7}, add: {combo: 0.2, keepFree: -0.2},
+      deck: {well: 2, rift: 2, duplicator: 2, octo: 2, disco: 1.4}},
+    balanced: {label: 'All-rounder', blurb: 'Mixes it up, and changes plan mid-match', odds: 1.6, key: [], play: {}, focus: 0.7, swap: [16, 28], mul: {}, add: {}, deck: {}},
+    chaotic: {label: 'Wild Card', blurb: 'Unpredictable', odds: 0.6, key: [], play: {}, focus: 0.9, swap: [5, 10], mul: {aimErr: 1.4, curve: 1.6, gap0: 0.75, gap1: 1.25, lanePick: 0.7}, add: {odd: 0.2}, deck: {}}
   };
-  const personalityOdds = {aggressive: 1, defensive: 1, balanced: 1.3, combo: 0.8, chaotic: 0.7};
+  const personalityAgain = 3;      // no bot plays like any of the last few you met, while there are others it could be
 
   // the bot in training's three matches (1 to 3), and in the practice match after a lesson played from the Lab (4). Both sides start at full
   // health, so these are real matches (the owner, 2026-12-20: "it was too easy"): 1 throws and blocks now and then, 2 hides behind walls, 3 has
@@ -417,7 +438,7 @@ window.LF_CONFIG = (() => {
     premium,
     save: {key: 'labfighters', version: 2, history: 20, settled: 60},
     labs, home, back, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, looks, bundles, milestones, crates, shop, deals, keepers, packs, exchange, chemical, pass, daily, exhibits, matchmaking, online, count, resume,
-    difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
+    difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityAgain, training},
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random
     // the versus and victory / defeat screens (js/present.js). Each player's Title Card (js/present-cards.js), entrance
