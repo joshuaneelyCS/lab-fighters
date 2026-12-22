@@ -1709,6 +1709,8 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/music.js?v=1" async onload="window.dispatchEvent(new Event('lf-music'))"></script>
 <script src="js/camera.js?v=1"></script>
 <script src="js/arena-kit.js?v=14"></script>
+<script src="js/song-shows.js?v=1"></script>
+<script src="js/show.js?v=1"></script>
 <script src="js/arena-floors.js?v=dc28d421fc"></script>
 <script src="js/core/mylab.js?v=6"></script>
 <script src="js/ui/customize.js?v=10"></script>
@@ -8196,6 +8198,7 @@ function hurt(f, dmg, x, o, d) {  // f takes dmg at x (from a star d, or a crawl
   return dmg;
 }
 function fxHit(s, x, hp, dmg, star, beam, direct, acid) {   // star: a Salt Ninja Star's impact (else a crawler's); beam: a laser burning into them, a few times a second (a light burn, no freeze); direct: on their robot; acid: poison (fxPoison)
+  showHit(s, dmg, beam || acid);
   if (acid && hp) return fxPoison(s, x, dmg);
   const f = G[s], y = barrierY(f), back = s === 'p' ? -1 : 1;
   if (direct) fxRobot(s, x, beam);
@@ -9889,7 +9892,7 @@ const AUX = {vol: 0.34, fadeIn: 0.3, fadeOut: 1.1, winOut: 2, xf: 1, bufs: {}, e
 // into the Sandbox (an S-curve over fadeIn s, once the menu music has gone) and out quickly as you go to another tab (the menu music
 // waits for it: no overlap), and coming back it carries on where it left off, the
 // way the board you left waits for you. Clear keeps it playing; a fresh Sandbox (after another battle) starts it from the top.
-const SBMUS = {id: 'lab-loop', name: 'Lab Game Loop', col: '#62f0ff', vol: 0.31, fadeIn: 4, fadeOut: 0.5, pos: 0};
+const SBMUS = {id: 'lab-loop', name: 'Lab Game Loop', col: '#62f0ff', show: {look: 'waves', col2: '#7c8cff'}, vol: 0.31, fadeIn: 4, fadeOut: 0.5, pos: 0};
 const XFIN = Float32Array.from({length: 32}, (_, i) => Math.sin(i / 31 * Math.PI / 2)), XFOUT = XFIN.slice().reverse();   // an equal-power crossfade
 const SONGS = () => (window.LF_CONFIG && LF_CONFIG.songs) || [];
 const songCfg = id => SONGS().find(g => g.id === id) || (id === SBMUS.id ? SBMUS : null);
@@ -10022,6 +10025,33 @@ function auxBeat() {              // where the music is, for the DJ: sec (into t
   }
   const bpm = S ? S.bpm : 128, sec = performance.now() / 1000, since = sec * bpm / 60;   // no music (the sound off, still loading): he keeps a beat of his own
   return {on: false, sec, since, k: 0.8 * Math.exp(-(since - Math.floor(since)) * 6), e: 0.7, col};
+}
+// The song in light on the arena (js/show.js: what plays when; tools/arena3d/show.mjs: what it looks like). It comes from the end of whoever is on
+// Aux, follows what you hear (auxBeat), burns stronger for a while after they land a hit, draws back while you are drawing or
+// aiming, and goes out with the song (nothing plays with the sound off, so nothing is lit).
+const SHOW3 = {k: 0, calm: 1, at: 0, st: {}, o: {}, id: null, look: null, reduce: matchMedia('(prefers-reduced-motion: reduce)'), force: null};   // k: how far it has come up (0-1); calm: 1, or less while you draw; force: {id, sec, who} shows that moment of a song (tests)
+function show3d() {
+  const c = LF_CONFIG.show, F = SHOW3.force, a = F || G.aux, now = performance.now() / 1000, dt = clamp(now - SHOW3.at, 0, 0.1); SHOW3.at = now;
+  if (!c || !c.on || !window.LFShow || PT.on) return null;
+  if (SHOW3.g !== G) { SHOW3.g = G; LFShow.fresh(); }
+  const B = F ? {on: true, sec: F.sec} : auxBeat(), on = B.on && a && LFShow.has(a.id), st = SHOW3.st;
+  SHOW3.k = F ? 1 : clamp(SHOW3.k + (on ? dt / c.rise : -dt / c.fall), 0, 1);
+  if (on) {
+    LFShow.at(a.id, songOf(a.id), B.sec, st);
+    if (SHOW3.id !== a.id) { const L = LFShow.lookOf(songCfg(a.id)); SHOW3.id = a.id; SHOW3.look = {look: L.look, col: rgb01(L.col), col2: rgb01(L.col2)}; }
+  }
+  if (SHOW3.k <= 0 || !SHOW3.look) return null;
+  SHOW3.calm += ((drawing ? c.drawing : 1) - SHOW3.calm) * Math.min(1, dt * (drawing ? 9 : 3));
+  const m = LFShow.momentum(now), w = LFShow.wave, t = now - w.at, still = SHOW3.reduce.matches, o = SHOW3.o;
+  Object.assign(o, SHOW3.look, st);
+  o.k = SHOW3.k * SHOW3.calm * (1 + c.momentum * m) * (G.aux && G.aux.sb && !F ? c.sandbox : 1); o.floor = c.floor; o.from = a && a.who === 'b' ? 0 : 1; o.calm = still;
+  o.reach = Math.min(1, st.reach + 0.35 * m);        // (on a run of hits their light holds the arena even through a breakdown)
+  o.hit = still || t > 1.1 ? [0, 0] : [t / 0.75, w.k * Math.max(0, 1 - t / 1.1)];
+  if (still) { o.dropped = 99; o.kick = o.snare = o.hat = 0; }
+  return o;
+}
+function showHit(s, dmg, slow) {  // someone was hit: if it was the Aux player who landed it, their song answers (slow: a burn or poison, many small ones: no wave for each)
+  if (window.LFShow && G.aux && !G.aux.sb && s !== G.aux.who && dmg > 0) LFShow.hit(dmg / Math.max(1, G[s].max), performance.now() / 1000, slow);
 }
 // ---------- the tap, the Fight tab and the FIGHT button ----------
 // Recorded sounds: CLICKSND for every button that has no sound of its own, TAPSND for swipes and for taps that aren't on a button, FIGHTSND for the Fight tab, LABSND for the
@@ -12393,7 +12423,7 @@ function modFloor() {              // the playfield's floor as the modular arena
 const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'graze', 'climb', 'feed', 'chew', 'gnaw', 'held', 'fly']);   // the crawler states it is seen in (a model in each)
 let engine = null;
 function engine3d() {              // the 3D engine and its models (window.LFArena3D, LFArenaModels): fetched once, for whoever asks first (the arena, the progression cases); asked again if it couldn't be
-  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=71'), loadJs('js/arena-models.js?v=18')]).catch(e => { engine = null; throw e; }));
+  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=72'), loadJs('js/arena-models.js?v=18')]).catch(e => { engine = null; throw e; }));
 }
 const MODELS3 = {bunny: ['bunny'], octo: ['octo'], spear: ['star'], wall: ['ridge'], crawler: ['egg', 'crawler'], hand: ['hand', 'arm', 'socket', 'cap'], ball: ['bomb'], laser: ['cannon'], mirror: ['mirror'], bear: ['bear'], battery: ['battery'], frog: ['frog', 'tongue'], well: ['well'],
   fungus: ['fungus'], tree: ['tree'], puffs: ['puff', 'pufftop', 'puffs'], slime: ['slime'], crayon: ['crayon'], springtail: ['springtail'], duplicator: ['duplicator', 'duppane'], elytra: ['elytra', 'elydome'], disco: ['disco']};   // each construct's 3D models: those you own are got ready first (the rest of them right after)
@@ -12512,7 +12542,7 @@ function render3d() {
   document.body.classList.add('a3');
   const P2 = PERF.on ? performance.now() : 0;
   const L = MOD.spec ? MOD.spec.lighting.key.pos : LAMP0; LAMP.lamp[0] = L[0]; LAMP.lamp[1] = L[1] * H; LAMP.lamp[2] = L[2]; LAMP.board[0] = C.W; LAMP.board[1] = H;
-  LFArena3D.draw({cam: c, px: glPx(), floor: {x: -BM.l, y: -BM.t, w: C.W + BM.l + BM.r, h: H + BM.t + BM.b}, things: T, light: LAMP, fx: glfx() ? fx3d() : null, myc: myc3d(), blast: glfx() ? boomLight() : null, still: true});
+  LFArena3D.draw({cam: c, px: glPx(), floor: {x: -BM.l, y: -BM.t, w: C.W + BM.l + BM.r, h: H + BM.t + BM.b}, things: T, light: LAMP, fx: glfx() ? fx3d() : null, myc: myc3d(), blast: glfx() ? boomLight() : null, show: show3d(), still: true});
   const P3 = PERF.on ? performance.now() : 0;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, cv.width, cv.height);
   if (camMode === 'tilt' && chamberOn()) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); LFChamber.lights(ctx, c, C.W, performance.now() / 1000); }
@@ -17353,6 +17383,7 @@ window.LF = {
   get panel() { return {k: P.k, busy: P.busy, mk: P.mk, n: P.n}; }, get page() { return pgNow; },
   get drawing() { return drawing; }, get net() { return net; }, get ob() { return ob; }, get T() { return T; }, get scr() { return scr; }, get link() { return LK; }, onRoom: () => onRoom(), endDuel: m => endDuel(m),
   music: MUSIC, get ac() { return AC; }, get master() { return master; },
+  show: SHOW3,                     // the light show (tests: force a moment of a song)
   aux: AUX, auxBeat: () => auxBeat(), barT: (id, n) => barT(LF_SONGS[id], n), auxTick: () => auxTick(),   // the match music (tests)
   sbmus: SBMUS,                                // the Sandbox's own music (tests)
   resume: {keep: () => resumeKeep(), get kept() { return RESUME.kept; }, get hold() { return !!RESUME.hold; }, get wait() { return !!RESUME.wait; }, get tries() { return RESUME.tries; }, get id() { return RESUME.id; }, pack, unpack},   // back into a match after a crash (tests)

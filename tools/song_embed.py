@@ -14,6 +14,7 @@
 # drop: the bar where the beat comes in after the intro. The match starts the song so that this bar lands just as the striped
 # wall drops ("Go!"). loop A B: if a match outlasts the song, at the start of bar B it crossfades (one beat) into bar A, which
 # must sit at the same place in its phrase (B - A a multiple of 8), so the swap is not heard.
+# Then the song is listened to for its light show on the arena (tools/song_show.mjs: js/song-shows.js).
 import argparse, base64, json, os, subprocess, tempfile
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
@@ -43,6 +44,8 @@ def main():
     tmp = out + '.tmp'
     open(tmp, 'w', encoding='utf-8').write(js); os.replace(tmp, out)
     print(f'js/songs/{a.id}.js: "{a.name}", {a.bpm:g} bpm, drop at bar {a.drop} ({a.t0 + (a.drop - 1) * bar:.2f} s), loop {a.loop[1]} -> {a.loop[0]}, {dur:.1f} s, MP3 {len(data) // 1024} KB')
+    # what is in it, for the arena's light show (js/song-shows.js)
+    subprocess.run(['node', os.path.join(ROOT, 'tools', 'song_show.mjs')], check=True)
 
 if __name__ == '__main__':
     main()
