@@ -1793,7 +1793,7 @@ function useBalance(cfg, src) {
 }
 useBalance(LFBalance.defaults());
 const cardOn = k => !!CARDS[k] && CARDS[k].on;          // a card switched off in the balance: nobody can play it, on either side
-const hpAt = (k, lv) => CARDS[k].hp[clamp((lv || 1) | 0, 1, MAXLV) - 1];
+const hpAt = (k, lv) => Math.max(1, CARDS[k].hp[clamp((lv || 1) | 0, 1, MAXLV) - 1]);   // (never none: numbers being tried in the Balance Lab can come to 0 at a high level)
 const share = o => o.max ? Math.round(clamp(o.hp / o.max, 0, 1) * 100) : 100;   // the share of its health something has left, in hundredths (what a duel sends)
 const KINDS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift'];   // every playable card; the order is part of the duel protocol
 const CRAFT = ['spear', 'wall', 'ball', 'crawler', 'hand', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift'];   // the cards with a recipe and upgrades (the crawler and the hand need their blueprint first)
