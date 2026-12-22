@@ -1619,8 +1619,8 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=96"></script>
-<script src="js/balance.js?v=42"></script>
+<script src="js/config.js?v=97"></script>
+<script src="js/balance.js?v=43"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=3"></script>
@@ -1641,7 +1641,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/inventory.js?v=5"></script>
 <script src="js/core/milestones.js?v=8"></script>
 <script src="js/core/rewards.js?v=7"></script>
-<script src="js/core/deals.js?v=5"></script>
+<script src="js/core/deals.js?v=6"></script>
 <script src="js/core/racks.js?v=1"></script>
 <script src="js/core/botskill.js?v=5"></script>
 <script src="js/core/matchmaking.js?v=18"></script>
@@ -2598,9 +2598,10 @@ function bounce(m, ux, uy) {      // a beam off a mirror: it leaves at the angle
 // ---------- the Duplicator (the owner, 2026-12-21): "it can duplicate objects that pass through it on either side, so enemies and yours. Just turns it into 2." The 2 stands it up level
 // where it was drawn. It stops nothing: stars, bombs, slimes, crayons, rolling 8 Balls, Hazard Puffs, crawlers and water bears go straight through its hologram, and each comes out
 // as two of the same, every bit as good as it was, that part from each other as they go on (the way each was heading: only for a moment they drift apart, split) and then carry on side
-// by side. A thing is doubled by one Duplicator once. Each copy is made out of the Duplicator's own health (cost), the last of it with whatever it has left; and what could
+// by side. The one that went in stays what it was; its copy has the Duplicator's own level (ownLv; the owner, 2026-12-22: "it duplicates at the level of the duplicator"). A laser's beam comes out
+// as two as well, side by side, for as long as it burns (beams, beamFork). A thing is doubled by one Duplicator once. Each copy is made out of the Duplicator's own health (cost), the last of it with whatever it has left; and what could
 // break any construct breaks it too: fire, a shock, mould, its time. The host decides; a guest's phone is told (Dc, Dx) and sent both halves ----------
-const DUP = {lean: 0.55, out: 0.55, tall: 1.19, tint: 0.7, big: {crawler: 46, bear: 40}};   // how far its hologram leans back (looks only); seconds it takes to go out; its top, in widths; seconds what came out glows; how far apart what is big must come out
+const DUP = {beam: 19, lean: 0.55, out: 0.55, tall: 1.19, tint: 0.7, big: {crawler: 46, bear: 40}};   // how high a beam goes through; how far its hologram leans back (looks only); seconds it takes to go out; its top, in widths; seconds what came out glows; how far apart what is big must come out
 const DHOW = ['spent', 'broke', 'shock'];   // how one goes: its last copy made, hurt till it broke, a battery's shock
 function duplicator(f, x, y) {    // the 2 stands it up
   const [lo, hi] = half(f), K = CARDS.duplicator, w = K.w, lv = f.lv.duplicator || 1, hw = w * 0.6;
@@ -2644,10 +2645,59 @@ function dupStep(dt, live) {       // on the host, once everything has moved: wh
   for (const o of G.dups) { o.px = o.x; o.py = o.y; }
   G.dups = G.dups.filter(o => o.st !== 'gone');
 }
+function relevel(c, kind, lv) {    // a copy is of level lv: all it does and has, by as much as that level has more (or less) of it
+  const a = clamp((c.lv || 1) | 0, 1, MAXLV), b = clamp((lv || 1) | 0, 1, MAXLV); if (a === b) return;
+  const K = CARDS.puffs, of = l => kind === 'puffs' ? {dmg: K.lv[l - 1], burst: K.burst[l - 1], burn: K.burn[l - 1]} : CARRY[kind](l), was = of(a), now = of(b);
+  for (const q in now) if (typeof c[q] === 'number' && was[q] > 0) c[q] = c[q] === was[q] ? now[q] : c[q] * now[q] / was[q];
+  if (c.max > 0) { const k = hpAt(kind, b) / hpAt(kind, a); c.hp *= k; c.max *= k; }
+  c.lv = b;
+}
+// A beam through a hologram: from there a second one goes on beside it (the owner, 2026-12-22: "the duplicator should be able to duplicate lasers as well"). beamTrace asks every step, so both
+// change with whatever is in their way; on a duel guest's phone too, which draws them from its own path
+const dupBeam = (o, c, by, gen) => { const K = CARDS.duplicator; return K.beams && dupUp(o) && (K.both || c.own === o.own) && !by.includes(o.id) && gen < K.gens && !dupOver(o, 'laser', c) && !(K.most > 0 && o.made >= K.most && !(c.dupd || []).some(q => q[1] === o.id)); };
+function dupForks(c, segs, by = [], gen = 0) {   // the holograms a beam from cannon c, going along segs, crosses, in order: [{o, x, y, ux, uy, leg, by, gen}]
+  const out = [], seen = by.slice();
+  if (G.dups.length) for (const [x0, y0, x1, y1, leg] of segs) {
+    const L = Math.hypot(x1 - x0, y1 - y0) || 1, on = [];
+    for (const o of G.dups) { if (y0 < o.y === y1 < o.y) continue; const t = (o.y - y0) / (y1 - y0), x = lerp(x0, x1, t); if (Math.abs(x - o.x) <= o.w / 2) on.push({o, t, x, y: o.y, ux: (x1 - x0) / L, uy: (y1 - y0) / L, leg}); }
+    for (const h of on.sort((a, b) => a.t - b.t)) { if (!dupBeam(h.o, c, seen, gen + out.length)) continue; seen.push(h.o.id); out.push(Object.assign(h, {by: seen.slice(), gen: gen + out.length + 1})); }
+  }
+  return out;
+}
+function dupOut(h) {               // where the second beam goes from there: aside (toward the arena's middle), gap away, then on the way the first is going
+  const g = CARDS.duplicator.gap, to = h.x <= C.W / 2 ? 1 : -1, s = -h.uy * to >= 0 ? 1 : -1, r = Math.SQRT1_2;
+  return {x: h.x, y: h.y, ux: (h.ux - h.uy * s) * r, uy: (h.uy + h.ux * s) * r, leg: h.leg, out: 99, jog: {ux: h.ux, uy: h.uy, left: g / r}};
+}
+function beamFork(c, root, tr, by, gen, k, key) {   // every beam that comes of this one, into root.twins: k, its damage against the cannon's own; key, the Duplicators that made it
+  const K = CARDS.duplicator;
+  for (const h of dupForks(c, tr.segs, by, gen)) {
+    const q = beamRun(c, dupOut(h)); q.o = h.o; q.key = key + '.' + h.o.id;
+    q.k = k * K.copyK * (K.ownLv ? stat('laser', levelOf(h.o, 'duplicator')) / stat('laser', levelOf(c, 'laser')) : 1);
+    root.twins.push(q); beamFork(c, root, q, h.by, h.gen, k * K.copyK, q.key);
+  }
+}
+const beamsOf = tr => tr ? [tr].concat(tr.twins || []) : [];
+const beamGlow = (c, q) => G.beams.push({own: c.own, segs: q.segs.map(v => v.slice()), fan: fanKeep(q.fan), t: 0, life: 0.3, heat: 1});   // a beam just over: its glow fades
+function dupShine(c, tr, dt, host) {   // the Duplicators a beam is going through: their holograms ripple, and each second beam is made out of their health for as long as it burns
+  const K = CARDS.duplicator;
+  for (const q of tr.twins) {
+    const o = q.o, [x, y, x1, y1] = q.segs[0]; if (G.t - (o.beamT == null ? -9 : o.beamT) > 0.16) { o.beamT = G.t; o.rip.push({u: x - o.x, z: DUP.beam, t: G.t}); if (o.rip.length > 4) o.rip.shift(); }
+    if (!host || o.st === 'gone') continue;
+    if (!c.dupd) c.dupd = [];
+    if (!c.dupd.some(v => v[0] === q.key)) {
+      c.dupd.push([q.key, o.id]); o.made++;
+      log('duplicate', {own: o.own, by: o.id, what: 'laser', of: c.own, id: c.id, twin: q.key, x: r1(x), y: r1(y), hp: Math.round(o.hp), made: o.made});
+      netEv('Dc', o.own, r1(x), r1(y), DUP.beam, y1 > y ? 1 : 0, 0); fxDupCopy(o, x, y, DUP.beam, y1 - y);
+    }
+    o.hp = rest(o, o.hp - dupCost(o, c, 'laser') * dt / CARDS.laser.beam);
+    if (o.hp <= 0) dupGone(o, 'spent');
+  }
+}
 const twinOf = o => { const c = {}; for (const k in o) { const v = o[k], flat = q => q && typeof q === 'object' && Object.getPrototypeOf(q) === Object.prototype ? Object.assign({}, q) : q; c[k] = Array.isArray(v) ? v.map(q => Array.isArray(q) ? q.slice() : flat(q)) : flat(v); } return c; };
 function duplicate(o, k, d, list, u, z) {   // d, going through o's hologram u from its middle and z up, is two
   const K = CARDS.duplicator, kind = k === 'shot' ? d.el : k, by = (d.dupBy || []).concat(o.id), c = twinOf(d);
   c.id = G.nid++; c.copy = true; d.gen = c.gen = (d.gen || 0) + 1; d.dupBy = by; c.dupBy = by.slice(); d.dupT = c.dupT = G.t;
+  if (K.ownLv) relevel(c, kind, levelOf(o, 'duplicator'));
   if (K.copyK !== 1) for (const q of ['dmg', 'base', 'full', 'burst', 'burn', 'hp', 'max', 'boom', 'wet', 'pk']) if (typeof c[q] === 'number') c[q] *= K.copyK;
   if (k === 'bear') c.ck = (d.ck || 1) * K.copyK;
   if (d.own === 'p' && d.seen != null) { c.seen = G.t + botReact(); c.noticed = false; }   // (the bot has to see the second one too)
@@ -4723,7 +4773,7 @@ function cannonHit(c, dmg, d) {     // the same for a cannon (the owner, 2026-12
   const out = c.hp <= 0;
   log('cannonhit', {own: c.own, id: c.id, shot: d.id, el: d.el, dmg, hp: Math.ceil(c.hp), out, x: +c.x.toFixed(1), y: +c.y.toFixed(1)});
   for (let i = 0; i < 6; i++) spawn({kind: 'spark', x: c.x + fr(-10, 10), y: c.y - fr(2, 18), life: fr(0.1, 0.22), size: fr(3, 6), rot: fr(0, 6.28), col: EL.laser.main});
-  if (out) { c.hp = 0; if (drawing && drawing.star === c) drawing = null; if (c.st === 'fire' && c.trace) G.beams.push({own: c.own, segs: c.trace.segs.map(q => q.slice()), fan: fanKeep(c.trace.fan), t: 0, life: 0.3, heat: 1}); zap({kind: 'laser', o: c}, d); }
+  if (out) { c.hp = 0; if (drawing && drawing.star === c) drawing = null; if (c.st === 'fire') for (const q of beamsOf(c.trace)) beamGlow(c, q); zap({kind: 'laser', o: c}, d); }
   return out;
 }
 function cannonTake(c, d) {         // a star meets a cannon: as with a battery
@@ -4837,21 +4887,27 @@ function fire(c) {                // full charge: the beam comes on and burns fo
   fxFire(c.x, c.y);
 }
 function fxFire(x, y) { ring(x, y, EL.laser.main, 4, 30, 0.25, 3); spawn({kind: 'flash', x, y, size: 70, life: 0.15, el: 'spear'}); G.shake = Math.max(G.shake, 3); }   // (its sound: LASERSHOT, from laserSnd)
-function beamTrace(c) {           // a firing cannon's beam as it is now: off its mirrors (as often as it meets one) to the first thing in its way, which it is burning, or to where it leaves the arena
+function beamTrace(c) {           // a firing cannon's beam as it is now, and in twins every beam the Duplicators in its way make of it
+  const tr = beamRun(c, {x: c.x, y: c.y, ux: c.ux, uy: c.uy, leg: 0, out: 0}); tr.twins = [];
+  if (G.dups.length) beamFork(c, tr, tr, [], 0, 1, '');
+  return tr;
+}
+function beamRun(c, s) {          // one beam of cannon c from s on (jog: first a little way aside, out of a Duplicator, then on that way): off its mirrors (as often as it meets one) to the first thing in its way, which it is burning, or to where it leaves the arena
   const K = CARDS.laser, hw = K.width / 2, segs = [], ms = [];
-  let x = c.x, y = c.y, ux = c.ux, uy = c.uy, skip = null, gone = 0, out = 0;
-  for (let leg = 0, n = 0; leg < K.legs && n < 400; n++) {
-    const far = bending(c) ? beamLeap(x, y, ux, uy, c) : beamReach(), tr = beamHits(x, y, ux, uy, far, hw, skip, selfFree(c, leg, out), c), e = tr.hits[0], t = e ? e.t : tr.tEnd, x1 = x + ux * t, y1 = y + uy * t;
+  let {x, y, ux, uy, out} = s, skip = null, gone = 0, jog = s.jog, aside = jog ? jog.left : 0;
+  for (let leg = s.leg, n = 0; leg < K.legs && n < 400; n++) {
+    const way = bending(c) ? beamLeap(x, y, ux, uy, c) : beamReach(), far = jog ? Math.min(way, aside) : way, tr = beamHits(x, y, ux, uy, far, hw, skip, selfFree(c, leg, out), c), e = tr.hits[0], t = e ? e.t : tr.tEnd, x1 = x + ux * t, y1 = y + uy * t;
     segs.push([x, y, x1, y1, leg]); out += t;
     if (!e) {
       if (tr.end || far >= beamReach()) return {segs, ms, end: tr.end, leg};   // nothing in its way: on to an end (that player) or out the side
-      x = x1; y = y1; [ux, uy] = beamTurn(x, y, ux, uy, t, c); gone += t;   // a step through an 8 Ball's field: it bends on
+      x = x1; y = y1; if (jog) { if ((aside -= t) < 0.01) { ux = jog.ux; uy = jog.uy; jog = null; } continue; }
+      [ux, uy] = beamTurn(x, y, ux, uy, t, c); gone += t;   // a step through an 8 Ball's field: it bends on
       if (gone > 30) skip = null;   // (well clear of the mirror it last came off: bent round, it may meet it again)
       continue;
     }
     if (e.kind === 'disco') { const L = segs[segs.length - 1]; L[2] = e.o.x; L[3] = e.o.y; return {segs, ms, end: null, leg, fan: fanTrace(c, e.o, ux, uy, leg)}; }   // into a disco ball: out of it comes a fan
     if (e.kind !== 'mirror') return {segs, ms, hit: e, leg};   // it burns this until it breaks
-    x = x1; y = y1; [ux, uy] = bounce(e.o, ux, uy); skip = e.o; gone = 0; leg++; ms.push([e.o, x, y]);   // off the mirror at the angle it came in, mirrored about its face
+    x = x1; y = y1; [ux, uy] = bounce(e.o, ux, uy); skip = e.o; gone = 0; jog = null; leg++; ms.push([e.o, x, y]);   // off the mirror at the angle it came in, mirrored about its face
   }
   return {segs, ms, end: null, leg: K.legs};                // turned as often as a beam can be: it fades out there
 }
@@ -4878,36 +4934,47 @@ function beamStep(c, dt, live) {  // a firing cannon: its beam burns hotter and 
   const k1 = clamp(c.bt / dur, 0, 1) ** 2, host = net.role !== 'guest' && live;
   const need = K.drain * (k1 - k0), pw = host && need > 1e-9 ? drawPower(c, need) / need : 1;   // its battery pays for it as it burns
   if (pw < 1 - 1e-6) c.cut = true;  // it ran dry: this is the beam's last moment
-  let dmg = host ? c.dmg * (k1 - k0) * pw : 0, tr = beamTrace(c);
-  for (let i = 0; i < 16 && dmg > 1e-9 && tr.hit && c.st === 'fire'; i++) {   // what it breaks, it reaches past at once (unless that was its own cannon)
-    const was = dmg, e = tr.hit, sg = tr.segs[tr.segs.length - 1];
-    dmg = burn(e, dmg, c); if (e.kind === 'elytra' && e.o.st !== 'gone') { e.o.wornT = null; elyTouch(e.o, sg[2], sg[3], 0.05); }
-    hitNote('laser', c.own, e.kind === 'shot' ? e.o.el : e.kind === 'laser' ? 'cannon' : e.kind, e.o.id, (was - dmg) * burnK(e), sg[2], sg[3]);   // what it took (the Sandbox shows it)
-    if (c.st === 'fire') tr = beamTrace(c);
+  const full = host ? c.dmg * (k1 - k0) * pw : 0, ends = []; let tr = beamTrace(c);
+  for (const key of [null, ...tr.twins.map(q => q.key)]) {   // the beam itself, then every one a Duplicator made of it, each with its own damage
+    if (key && c.st !== 'fire') break;
+    const now = () => key ? tr.twins.find(q => q.key === key) : tr; let q = now(); if (!q) continue;   // (what the ones before it broke may have changed its way)
+    const mine = full * (key ? q.k : 1); let dmg = mine;
+    for (let i = 0; i < 16 && dmg > 1e-9 && q.hit && c.st === 'fire'; i++) {   // what it breaks, it reaches past at once (unless that was its own cannon)
+      const was = dmg, e = q.hit, sg = q.segs[q.segs.length - 1];
+      dmg = burn(e, dmg, c); if (e.kind === 'elytra' && e.o.st !== 'gone') { e.o.wornT = null; elyTouch(e.o, sg[2], sg[3], 0.05); }
+      hitNote('laser', c.own, e.kind === 'shot' ? e.o.el : e.kind === 'laser' ? 'cannon' : e.kind, e.o.id, (was - dmg) * burnK(e), sg[2], sg[3]);   // what it took (the Sandbox shows it)
+      if (c.st === 'fire') { tr = beamTrace(c); q = now(); if (!q) break; }
+    }
+    if (!q) continue;
+    if (q.fan && dmg > 1e-9) { fanBurn(c, q.fan, dmg, q.leg); dmg = 0; if (!c.lit) c.lit = []; if (!c.lit.includes(q.fan.m.id)) { c.lit.push(q.fan.m.id); log('refract', {own: q.fan.m.own, id: q.fan.m.id, by: c.id, from: c.own}); } }
+    if (q.fan) q.fan.m.litT = G.t;
+    if (mine > 0) for (const m of new Set(q.ms.map(v => v[0]))) if (G.mirrors.includes(m)) mirrorBurn(m, mine * CARDS.mirror.laserK, c);   // every mirror it turns off this moment wears a little
+    if (mine > 0 && q.fan) {
+      const w = new Map(); for (const r of q.fan.rays) for (const m of new Set(r.ms.map(v => v[0]))) if (!q.ms.some(v => v[0] === m)) w.set(m, (w.get(m) || 0) + CARDS.disco.power / q.fan.F.n);   // and the ones its rays turn off, by how many of them do
+      for (const [m, k] of w) if (G.mirrors.includes(m)) mirrorBurn(m, mine * k * CARDS.mirror.laserK, c);
+      if (G.discos.includes(q.fan.m)) discoBurn(q.fan.m, mine * CARDS.disco.laserK, c);
+    }
+    ends.push([key, q, dmg]);
   }
-  if (tr.fan && dmg > 1e-9) { fanBurn(c, tr.fan, dmg, tr.leg); dmg = 0; if (!c.lit) c.lit = []; if (!c.lit.includes(tr.fan.m.id)) { c.lit.push(tr.fan.m.id); log('refract', {own: tr.fan.m.own, id: tr.fan.m.id, by: c.id, from: c.own}); } }
-  if (tr.fan) tr.fan.m.litT = G.t;
-  const all = tr.fan ? tr.ms.concat(...tr.fan.rays.map(q => q.ms)) : tr.ms;
+  const all = [].concat(...beamsOf(tr).map(q => q.fan ? q.ms.concat(...q.fan.rays.map(r => r.ms)) : q.ms));
+  if (c.trace) for (const q of c.trace.twins || []) if (!tr.twins.some(v => v.key === q.key)) beamGlow(c, q);   // (one that is over before the rest)
   c.trace = tr; if (all.length) c.back = true;
   if (CARDS.mirror.lock) for (const [m] of all) mirrorLock(m);
-  if (host && k1 > k0) for (const m of new Set(tr.ms.map(q => q[0]))) if (G.mirrors.includes(m)) mirrorBurn(m, c.dmg * (k1 - k0) * pw * CARDS.mirror.laserK, c);   // every mirror it turns off this moment wears a little
-  if (host && k1 > k0 && tr.fan) {
-    const w = new Map(); for (const q of tr.fan.rays) for (const m of new Set(q.ms.map(v => v[0]))) if (!tr.ms.some(v => v[0] === m)) w.set(m, (w.get(m) || 0) + CARDS.disco.power / tr.fan.F.n);   // and the ones its rays turn off, by how many of them do
-    for (const [m, k] of w) if (G.mirrors.includes(m)) mirrorBurn(m, c.dmg * (k1 - k0) * pw * k * CARDS.mirror.laserK, c);
-    if (G.discos.includes(tr.fan.m)) discoBurn(tr.fan.m, c.dmg * (k1 - k0) * pw * CARDS.disco.laserK, c);
-  }
   if (host) for (const [m, x, y] of all) if (!c.refl.includes(m.id)) {   // the first time the beam turns off each mirror
     c.refl.push(m.id); log('reflect', {own: m.own, id: m.id, by: c.id, from: c.own, x: +x.toFixed(1), y: +y.toFixed(1)});
   }
-  const L = tr.segs[tr.segs.length - 1], ex = L[2], ey = L[3];
-  if (rnd() < dt * 40) spawn({kind: 'drop', col: rnd() < 0.5 ? EL.laser.main : '#ffffff', x: ex + fr(-4, 4), y: ey + fr(-4, 4), vx: fr(-90, 90), vy: fr(-90, 90), drag: 4, life: fr(0.15, 0.3), size: fr(1.2, 2.4)});   // sparks where it burns
+  for (const q of beamsOf(tr)) { const [, , ex, ey] = q.segs[q.segs.length - 1]; if (rnd() < dt * 40) spawn({kind: 'drop', col: rnd() < 0.5 ? EL.laser.main : '#ffffff', x: ex + fr(-4, 4), y: ey + fr(-4, 4), vx: fr(-90, 90), vy: fr(-90, 90), drag: 4, life: fr(0.15, 0.3), size: fr(1.2, 2.4)}); }   // sparks where it burns
+  dupShine(c, tr, Math.min(dt, Math.max(0, dur - (c.bt - dt))) * (host ? pw : 1), host);
   const pb = powerCell(c);          // its charge crackling over from the battery it draws on
   if (pb && Math.random() < dt * 9) bolt(pb.x, pb.y, c.x, c.y, 0, 0.9, 14, 8);
   if (pb && Math.random() < dt * 30) { const k = fr(0.2, 0.9); spawn({kind: 'spark', x: pb.x + (c.x - pb.x) * k + fr(-4, 4), y: pb.y - 12 + (c.y - pb.y) * k + fr(-4, 4), life: fr(0.08, 0.18), size: fr(3, 5), rot: fr(0, 6.28), col: EL.battery.main}); }
   if (!host) return;              // a guest draws it; the host's phone decides what it does (and when it's over)
   if (c.st === 'gone') c.cut = true;   // it burnt its own cannon down: that is the end of it
-  const own = c.self = c.st === 'gone', end = own ? null : tr.end === 'p' || tr.end === 'b' ? tr.end : null;
-  if (end && dmg > 1e-9 && !(tr.leg === 0 && end === c.own)) { c.pour[end] += dmg; c.at[end] = ex; }   // aimed back, missing every mirror, it burns out at its owner's end and hurts nobody
+  const own = c.self = c.st === 'gone';
+  if (!own) for (const [key, q, dmg] of ends) {
+    const end = q.end === 'p' || q.end === 'b' ? q.end : null, ex = q.segs[q.segs.length - 1][2]; if (!end || !(dmg > 1e-9) || q.leg === 0 && end === c.own) continue;
+    if (key) { const on = onStand(ex) ? 1 : 0; c.fan[end][on] += dmg; c.fanAt[end][on] = ex; } else { c.pour[end] += dmg; c.at[end] = ex; }   // (a Duplicator's beam may land beside the robot the first one hits, so the two are counted apart)
+  }   // aimed back, missing every mirror, it burns out at its owner's end and hurts nobody
   const done = c.bt >= dur || !!c.cut;
   if ((c.tick += dt) >= 0.25 || done) {   // what reached an end hurts that player a few times a second (whole points; the rest at the end, so all of it adds up to lv)
     c.tick = 0;
@@ -4920,7 +4987,8 @@ function beamStep(c, dt, live) {  // a firing cannon: its beam burns hotter and 
   if (!done) return;
   c.st = 'gone'; c.spent = true;  // burnt out
   if (!own) cannonDown(c);        // it powers down where it stands
-  G.beams.push({own: c.own, segs: tr.segs.map(q => q.slice()), fan: fanKeep(tr.fan), t: 0, life: 0.3, heat: 1});   // its glow fades
+  if (CARDS.duplicator.most > 0) for (const o of G.dups.slice()) if (o.made >= CARDS.duplicator.most && (c.dupd || []).some(v => v[1] === o.id)) dupGone(o, 'spent');
+  for (const q of beamsOf(tr)) beamGlow(c, q);
   log('beamend', {own: c.own, id: c.id, dealt: c.dealt, legs: tr.leg + 1, drew: Math.round((c.drew || 0) * 10) / 10, cut: !!c.cut, self: own});
   if (T.mode) tutBeam(c, new Set(['p', 'b'].filter(s => c.dealt[s] > 0)), c.back, false);
 }
@@ -9511,7 +9579,7 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     nextL.push(c);
   }
   const endL = G.lasers.filter(c => c.st === 'fire' && !nextL.includes(c));   // beams the host ended (or cannons it destroyed as they fired)
-  for (const c of endL) if (c.trace) G.beams.push({own: c.own, segs: c.trace.segs.map(q => q.slice()), fan: fanKeep(c.trace.fan), t: 0, life: 0.3, heat: 1});   // its glow fades here too
+  for (const c of endL) for (const q of beamsOf(c.trace)) beamGlow(c, q);   // its glow fades here too
   G.lasers = nextL;
   const oldM = new Map(G.mirrors.map(m => [m.id, m])), nextM = [];
   for (const q of arr(g.mr).slice(0, 16)) {   // mirrors
@@ -11429,10 +11497,17 @@ function beamEnd(x0, y0, ux, uy) {   // where a beam from (x0, y0) would leave t
 const aimSeen = c => c.own === 'p' || !!T.mode || !!SB;   // a charging cannon's line: yours only (theirs shows only which way it faces), except in training, whose lesson is a mirror across their line, and the Sandbox, where both sides are yours
 function drawAimLine(c) {         // a charging cannon's line, on its owner's phone: thin and faint at first, brighter and wider as the charge builds, flickering at the end; off a mirror, where it bounces to
   const K = CARDS.laser, k = clamp(c.t / K.charge, 0, 1), hw = K.width / 2, fl = k > 0.8 ? 0.55 + 0.45 * Math.sin(G.t * 60) : 1;
-  const legs = beamPath(c.x, c.y, c.ux, c.uy, null, c), last = legs[legs.length - 1], e = {x: last.x1, y: last.y1};
+  aimLine(c, beamPath(c.x, c.y, c.ux, c.uy, null, c), k, hw, fl, false, [], 0);
+}
+function aimLine(c, legs, k, hw, fl, off, by, gen) {   // one line of it; off: it has been off a mirror already. Through a Duplicator there is a second beside it
+  const last = legs[legs.length - 1], e = {x: last.x1, y: last.y1}; let turns = 0;
+  if (G.dups.length) for (const h of dupForks(c, legs.map(L => { const q = [L.x0, L.y0, L.x1, L.y1, turns]; if (L.m) turns++; return q; }), by, gen)) {
+    const d = dupOut(h), x = d.x + d.ux * d.jog.left, y = d.y + d.uy * d.jog.left; if (y <= C.base || y >= H - C.base) continue;
+    aimLine(c, [{x0: d.x, y0: d.y, x1: x, y1: y, ux: d.ux, uy: d.uy, m: null, end: null}].concat(beamPath(x, y, h.ux, h.uy, null, c)), k, hw, fl, off || h.leg > 0, h.by, h.gen);
+  }
   ctx.save(); ctx.lineCap = 'round';
   legs.forEach((L, i) => {
-    const nx = -L.uy * hw, ny = L.ux * hw, a = legs.slice(0, i).some(q => q.m) ? 0.75 : 1;   // the bounce a little fainter
+    const nx = -L.uy * hw, ny = L.ux * hw, a = off || legs.slice(0, i).some(q => q.m) ? 0.75 : 1;   // the bounce a little fainter
     ctx.globalAlpha = (0.06 + 0.18 * k) * fl * a; ctx.fillStyle = EL.laser.main;   // the width it will burn
     ctx.beginPath(); ctx.moveTo(L.x0 + nx, L.y0 + ny); ctx.lineTo(L.x1 + nx, L.y1 + ny); ctx.lineTo(L.x1 - nx, L.y1 - ny); ctx.lineTo(L.x0 - nx, L.y0 - ny); ctx.closePath(); ctx.fill();
     ctx.globalAlpha = (0.35 + 0.55 * k) * fl * a; ctx.strokeStyle = EL.laser.dark; ctx.lineWidth = 1 + 1.6 * k;
@@ -11440,7 +11515,7 @@ function drawAimLine(c) {         // a charging cannon's line, on its owner's ph
     if (k > 0.5) { ctx.globalAlpha = (k - 0.5) * 1.6 * fl * a; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; seg(L.x0, L.y0, L.x1, L.y1); }
   });
   if (last.disco) { drawFan(fanTrace(c, last.disco, last.ux, last.uy, legs.length - 1), (0.10 + 0.24 * k) * fl); ctx.restore(); return; }   // into a disco ball: the fan it will come out as
-  if (last.stop || !last.end || !legs.some(L => L.m) && last.end === c.own) { ctx.restore(); return; }   // turned as often as a beam can be, or aimed back it misses every mirror and burns out at your end: nowhere it lands
+  if (last.stop || !last.end || !off && !legs.some(L => L.m) && last.end === c.own) { ctx.restore(); return; }   // turned as often as a beam can be, or aimed back it misses every mirror and burns out at your end: nowhere it lands
   ctx.globalAlpha = 0.5 + 0.5 * k; ctx.strokeStyle = EL.laser.dark; ctx.lineWidth = 2;   // where it lands
   ctx.beginPath(); ctx.arc(e.x, e.y, 7 + 5 * (1 - k), 0, 6.2832); ctx.stroke(); seg(e.x - 11, e.y, e.x + 11, e.y); seg(e.x, e.y - 11, e.x, e.y + 11);
   ctx.restore();
@@ -11796,7 +11871,7 @@ function drawBear(b) {             // a cub of living water, turned the way it w
   tag(b, b.x, y - 40, 'bear', hpK(b), clamp(pop * 2 - 1, 0, 1) * end);
 }
 function drawBeams() {            // the beams of firing cannons as they burn now, and the glow of ones just over (an older host's beams are drawn as they were)
-  for (const c of G.lasers) if (c.st === 'fire' && c.trace) { drawFan(c.trace.fan, 0.8); beamBody(c.trace.segs, clamp(c.bt / CARDS.laser.beam, 0, 1), 1); }
+  for (const c of G.lasers) if (c.st === 'fire') for (const q of beamsOf(c.trace)) { drawFan(q.fan, 0.8); beamBody(q.segs, clamp(c.bt / CARDS.laser.beam, 0, 1), 1); }
   for (const b of G.beams) { if (b.fan) drawFan(b.fan, 0.8 * clamp(1 - b.t / b.life, 0, 1)); if (b.heat != null) beamBody(b.segs, b.heat, clamp(1 - b.t / b.life, 0, 1)); else drawBeam(b); }
 }
 const fanHue = u => { const h = 0.8 * u - 0.01, f = v => clamp(Math.abs((((h + v) % 1 + 1) % 1) * 6 - 3) - 1, 0, 1); return [f(0), f(2 / 3), f(1 / 3)]; };   // its colour u of the way across: red, through every colour, to violet
@@ -14290,8 +14365,7 @@ function fx3d() {                  // this frame's light, for js/arena3d.js
     const L = laserLook(c);
     fq(FXK.pool, c.x, c.y, 0, 26, FXC.laser, 0.15 + 0.35 * L.k);
     if (L.k > 0 && c.st !== 'fire') { fq(FXK.flare, L.mx, L.my, L.mz, 6 + 20 * L.k, FXC.laser, 0.4 + 0.6 * L.k, t * 0.8); fq(FXK.pool, L.mx, L.my, 0, 14 + 24 * L.k, FXC.laser, 0.4 * L.k); }
-    if (c.st === 'fire' && c.trace) spread(c.trace.fan, clamp(c.bt / CARDS.laser.beam, 0, 1), 1, (c.id * 3.7) % 9);
-    if (c.st === 'fire' && c.trace) beam(c.trace.segs, clamp(c.bt / CARDS.laser.beam, 0, 1), 1, MZ, (c.id * 3.7) % 9);
+    if (c.st === 'fire') for (const q of beamsOf(c.trace)) { const heat = clamp(c.bt / CARDS.laser.beam, 0, 1); spread(q.fan, heat, 1, (c.id * 3.7) % 9); beam(q.segs, heat, 1, MZ, (c.id * 3.7) % 9); }
   }
   for (const b of G.beams) spread(b.fan, 1, clamp(1 - b.t / b.life, 0, 1), 4);
   for (const b of G.beams) beam(b.segs, b.heat != null ? b.heat : 1, b.heat != null ? clamp(1 - b.t / b.life, 0, 1) : clamp(1 - (b.t - 0.12) / (b.life - 0.12), 0, 1), MZ, 4);
@@ -17001,7 +17075,7 @@ const BLURB = {                                          // a line or two each, 
   springtail: () => `${CARDS.springtail.myc ? `It only comes up on mycelium${CARDS.springtail.own ? ' of your own' : ', yours or theirs'}, so grow a Foxfire Fungus first. ` : ''}It whips itself away with its tail, curls into a ball and gets there fast, and the next one is ready in ${secs(CARDS.springtail.cd)}.`,
   elytra: () => `A bubble that takes the hits for everything inside it. The first thing of yours to move into it, thrown or walking, puts it on and takes it along${CARDS.elytra.drop ? '. If that is destroyed, it drops for the next one' : ''}.`,
   bunny: () => `It hops over whatever is in its way and lands in fire. Every hop is as long: how far you slide decides where they land. It is spent after ${CARDS.bunny.hits === 1 ? 'one landing that hits' : CARDS.bunny.hits + ' landings that hit'}.${CARDS.bunny.douse ? ' Water puts it out.' : ''}`,
-  duplicator: () => `Whatever passes through its hologram, from either side${CARDS.duplicator.both ? ', yours or theirs' : ''}, comes out as two. Each copy costs it health, a lot more for things of a higher level, and ${CARDS.duplicator.both ? 'it works for them too, so mind where you stand it' : 'the last one uses it up'}.`,
+  duplicator: () => `Whatever passes through its hologram, from either side${CARDS.duplicator.both ? ', yours or theirs' : ''}, comes out as two${CARDS.duplicator.beams ? ', laser beams too' : ''}.${CARDS.duplicator.ownLv ? ' A copy has the Duplicator’s level.' : ''} Each copy costs it health, a lot more for things of a higher level, and ${CARDS.duplicator.both ? 'it works for them too, so mind where you stand it' : 'the last one uses it up'}.`,
   disco: () => `Put it in a laser’s way and the beam comes out as a rainbow ${CARDS.disco.fan}° wide. It doesn’t reach as far, but it burns everything in the spread. Any beam works, theirs too.`,
   crayon: () => `It scribbles its way there and draws a line of fire. It goes on through what it hits, for less each time, and burns out on hit ${CARDS.crayon.hits}. If it hits nothing on the way, their robot takes all of it.`
 };

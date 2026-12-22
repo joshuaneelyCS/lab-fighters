@@ -25,7 +25,8 @@ window.LFDeals = (() => {
   }
   function roll(seed, inv, labN, xp) {
     const r = I.rng(seed), D = C(), out = [Object.assign({price: 0}, D.free[Math.floor(r() * D.free.length)])];
-    const kinds = Object.keys(I.rollCards(D.cards.length, D.cards.length, inv, r));   // a different construct in each, while there are enough
+    const rare = D.rare || {}, all = Object.keys(I.rollCards(99, 99, inv, r)), kinds = all.filter(k => !(LFBalance.of(k).rarity in rare)).slice(0, D.cards.length);   // a different construct in each, while there are enough
+    for (const q in rare) { const k = all.find(k => LFBalance.of(k).rarity === q); if (r() < rare[q] && k && kinds.length) kinds[Math.min(kinds.length, D.cards.length) - 1] = k; }   // (a rare rarity: only so many days have one, in the last place)
     if (kinds.length) D.cards.forEach((c, i) => {   // c: how many Standard cards, or as many of a rarer one as they are worth (at least one), at that price
       const k = kinds[i % kinds.length], worth = LFRarity.of(k).worth, n = LFLevel.cards(c / worth, xp), at = LFLevel.price, was = at(n * worth * D.card, xp), price = at(n * worth * D.card * (1 - (D.off[i] || 0)), xp);
       out.push(Object.assign({cards: {[k]: n}, price}, price < was ? {was} : {}));

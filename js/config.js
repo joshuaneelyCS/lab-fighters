@@ -92,10 +92,10 @@ window.LF_CONFIG = (() => {
   // bucks: the rare chance (p) of some Platinum Credits, and how many [min, max].
   // The rarities rise together when, over all the cases, each construct gets 1 / worth of a Standard one's cards (its worth in RARITIES).
   // Today that is 9 Standards to 7 Variants (worth 6), 4 Primes (worth 25) and 3 Hypers (worth 100): 100 Standard cards to about 13 Variants, 1.8 Primes
-  // and 0.3 Hypers. They hold more than that of the Primes and Hypers (10, 4 and 1): those are what makes a case worth opening, and a construct that joins
-  // late catches up sooner. (The Hyper's chances went up from 3, 10 and 35% as it got its first card, the Gravity 8 Ball, 2026-12-18: at those it
-  // stayed at the level it starts at until Clearance 9. Now its first upgrade comes around Clearance 8, when the rest are at 20 too.
-  // Up twice more, from 5, 20 and 60%, as the Tree Wall and then Hazard Puffs came to share them, 2026-12-19: each would have fallen behind.)
+  // and 0.3 Hypers. They hold more than that of the Primes (4): those are what makes a case worth opening, and a construct that joins late catches up sooner.
+  // Hypers are the exception (the owner, 2026-12-22: "much rarer now, like they're equivalent to the legendary cards in Clash Royale"): 1% of briefcases, 5% of toolboxes
+  // and a fifth of the crates have one, where it was 10%, 45% and every crate. Over the whole climb that is about 11 Hyper cards instead of 58, so a Hyper stays near
+  // the level it starts at for a long time (about 13 at Clearance 10, the others at 17 to 19), and one coming out of a case is an event.
   // How this was set (2026-12-18, after Clash Royale: research in reports/): Platinum Credits spent on a case take you at least as far as the
   // same spent on credits and cards in the Market, at every stage; the toolbox about a quarter further. node tools/case-worth.mjs measures it.
   // Look at them again when a construct joins: node tools/progress-sim.mjs plays the whole climb and prints every card's level.
@@ -103,11 +103,11 @@ window.LF_CONFIG = (() => {
   // Each tier is its own case: small the briefcase, large the toolbox, advanced the crate (the biggest, with the most in it).
   const cases = {
     small: {name: 'Small Specimen Case', short: 'Small Case', coins: [60, 90], elements: [8, 12], bucks: {p: 0.08, n: [5, 10]}, tint: '#9fe8ff',
-      cards: {Standard: {n: [10, 14], kinds: 2}, Variant: {n: [1, 2]}, Prime: {p: 0.25, n: [1, 1]}, Hyper: {p: 0.1, n: [1, 1]}}},
+      cards: {Standard: {n: [10, 14], kinds: 2}, Variant: {n: [1, 2]}, Prime: {p: 0.25, n: [1, 1]}, Hyper: {p: 0.01, n: [1, 1]}}},
     large: {name: 'Large Specimen Case', short: 'Large Case', coins: [180, 270], elements: [20, 30], bucks: {p: 0.15, n: [10, 25]}, tint: '#ffd88a',
-      cards: {Standard: {n: [30, 40], kinds: 3}, Variant: {n: [2, 4]}, Prime: {n: [1, 2]}, Hyper: {p: 0.45, n: [1, 1]}}},
+      cards: {Standard: {n: [30, 40], kinds: 3}, Variant: {n: [2, 4]}, Prime: {n: [1, 2]}, Hyper: {p: 0.05, n: [1, 1]}}},
     advanced: {name: 'Advanced Specimen Case', short: 'Advanced Case', coins: [500, 700], elements: [60, 80], bucks: {p: 0.35, n: [20, 50]}, tint: '#d6b8ff',
-      cards: {Standard: {n: [90, 110], kinds: 4}, Variant: {n: [8, 11], kinds: 2}, Prime: {n: [4, 5]}, Hyper: {n: [1, 1]}}}
+      cards: {Standard: {n: [90, 110], kinds: 4}, Variant: {n: [8, 11], kinds: 2}, Prime: {n: [4, 5]}, Hyper: {p: 0.2, n: [1, 1]}}}
   };
   const bundles = {elements: 20, big: 32, small: 10};         // element bundles: how many elements each holds (small: the daily gift's)
 
@@ -150,9 +150,10 @@ window.LF_CONFIG = (() => {
   // Six a day, new at midnight, each sold once. The first is free. Then construct cards for credits (cards: how many
   // Standard cards each deal comes to: of a rarer construct, as many as they are worth, at least one; card: what a Standard one costs
   // at level 1, growing with your level by player.costPerLevel, less off), for constructs you have. Never a case: those take Platinum Credits.
+  // rare: a rarity that is seldom on offer at all, and how likely a day has one (never more than one; the owner, 2026-12-22: Hypers as rare as legendaries).
   const deals = {
     free: [{coins: 30}, {bundle: 'small'}, {coins: 50}, {bundle: 'small'}],   // one of these, at random
-    cards: [5, 10, 15, 25, 40], card: 12, off: [0, 0, 0, 0.1, 0.2]
+    cards: [5, 10, 15, 25, 40], card: 12, off: [0, 0, 0, 0.1, 0.2], rare: {Hyper: 0.05}
   };
   // ---------- the Shop's three keepers: js/core/racks.js, js/ui/shop.js; their shops and themselves are made in tools/shop/keepers.py ----------
   // Each has a sign, a shelf under it and things on it that are new at midnight, for Platinum Credits (the owner's sketch, 2026-12-21).
