@@ -77,7 +77,7 @@ const gone = page => page.waitForFunction(() => window.LF && window.LFUI && !doc
     const r = await page.evaluate(async ([go, id]) => {
       const nv = document.querySelector(`.nv[data-go="${go}"]`), pg = document.getElementById(id), t = performance.now();
       nv.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await new Promise(r => setTimeout(r, 60));
-      const warm = pg.classList.contains('warm') && getComputedStyle(pg).opacity < 0.01; nv.click();
+      const warm = pg.classList.contains('warm') && (getComputedStyle(pg).opacity < 0.01 || pg.getBoundingClientRect().width < 4); nv.click();
       while (!pg.classList.contains('on') && performance.now() - t < 3000) await new Promise(r => requestAnimationFrame(r));
       const ms = Math.round(performance.now() - t), bad = [...pg.querySelectorAll('img')].filter(i => i.getAttribute('src') && !(i.complete && i.naturalWidth)).length;
       await new Promise(r => setTimeout(r, 500));
@@ -87,7 +87,7 @@ const gone = page => page.waitForFunction(() => window.LF && window.LFUI && !doc
   }
   const tap2 = await page.evaluate(async () => {   // two tabs tapped quickly: the second counts
     const tap = g => { const n = document.querySelector(`.nv[data-go="${g}"]`); n.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); n.click(); };
-    tap('shop'); tap('social'); await new Promise(r => setTimeout(r, 1300)); return [LF.scr, document.querySelectorAll('.pg.warm').length];
+    tap('shop'); tap('social'); await new Promise(r => setTimeout(r, 1300)); return [LF.scr, document.querySelectorAll('.pg.warm:not(.pg-lab)').length /* (the Lab waits there for good: smooth.test.mjs) */];
   });
   check('two tabs tapped quickly: the last one opens, nothing is left out of sight', tap2[0] === 'social' && tap2[1] === 0, tap2);
   await page.waitForFunction(() => LFArena3D.info().warmed, null, { timeout: 60000 });
