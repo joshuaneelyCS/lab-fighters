@@ -249,6 +249,16 @@
       st('feel', 'chew', 'Chews', 0.7, 0.05, 5, 0.05, 's'),
       st('feel', 'spit', 'Spits both out', 0.6, 0.1, 5, 0.05, 's'),
       st('feel', 'size', 'Hit radius', 17, 4, 60, 0.5, 'units')]},
+    // The rift: a decent sized piece of their side, and everything on it, gone for 15 s, then back exactly as it left (the owner, 2026-12-22). It hurts nothing. (Never call it a void: another game has that card)
+    {id: 'rift', name: 'Dimension Rift', short: 'Rift', also: 'Dimension, portal, black hole', formula: 'Li\u2082SiO\u2083', need: {Li: 2, Si: 1, O: 3}, stat: 'Radius', rarity: 'Hyper', type: 'Object', stats: [
+      ...grows('ability', 'radius', 'Radius', 72, 10, 300, 1, 'units', 'the arena is 400 wide: whatever of theirs the ring touches goes', [4, 8, 12], {to: 'lv'}),
+      st('ability', 'hold', 'Away for', 15, 0.5, 120, 0.5, 's', 'nothing happens to anything while it is away: it comes back as it was'),
+      cool(34), ...lives(12, -1).slice(0, 2),
+      st('ability', 'warn', 'Opens after', 0.8, 0, 10, 0.05, 's', 'from letting go: the ring and the cracks show on both phones'),
+      st('move', 'reach', 'Range', 1, 0.1, 2, 0.01, 'arena', 'at the longest pull. It never leaves their half'),
+      st('move', 'near', 'Shortest pull', 0.12, 0.01, 1, 0.01, 'arena'),
+      onoff('ability', 'flying', 'Takes what is flying', true, 'stars, bombs and the like, thrown already. Off: only while they wait'),
+      onoff('ability', 'mine', 'Takes its own side\u2019s things too', false)]},
     {id: 'well', name: 'Gravity 8 Ball', short: '8 Ball', also: 'Magic 8 Ball', formula: 'C₈H₈', need: {C: 8, H: 8}, stat: 'Field', rarity: 'Hyper', type: 'Object', stats: [
       ...health(100),
       ...grows('basics', 'charge', 'Charge', 100, 1, 9000, 1, '', 'its gravity runs on it', STEADY, {to: 'energy'}),

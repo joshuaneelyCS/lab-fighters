@@ -72,6 +72,10 @@ export const SHAPES = {
     const X = q.map(o => o[0]), Y = q.map(o => o[1]), x0 = Math.min(...X), y0 = Math.min(...Y), W = Math.max(...X) - x0, H = Math.max(...Y) - y0; let p = q.map(([x, y]) => [(x - x0) / W, (y - y0) / H]); if (r() < .5) p = p.map(([x, y]) => [1 - x, y]);
     const h = r.u(80, 170); return hand(r, p, h * W / H, h, r.g() * .12);
   },
+  star(r) {   // a five-pointed star in one line through itself, from any point, either way round, not quite shut or a little past
+    const n = Math.floor(r() * 5), way = r() < .5 ? 2 : 3, line = (a, b, n) => Array.from({length: n}, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]), V = Array.from({length: 5}, (_, i) => { const a = -Math.PI / 2 + i * 1.2566 + r.g() * .06; return [.5 + .52 * Math.cos(a), .52 + .52 * Math.sin(a)]; }), c = [0, 1, 2, 3, 4].map(i => V[(n + way * i) % 5]);
+    const o = r.u(-.1, .06), t = o < 0 ? c[4] : c[1], e = [c[0][0] + (t[0] - c[0][0]) * Math.abs(o), c[0][1] + (t[1] - c[0][1]) * Math.abs(o)], p = [...line(c[0], c[1], 40), ...line(c[1], c[2], 40), ...line(c[2], c[3], 40), ...line(c[3], c[4], 40), ...line(c[4], c[0], o < 0 ? 36 : 40), e]; const w = r.u(80, 210); return hand(r, p, w, w * r.u(.85, 1.1), r.g() * .1);
+  },
   tri(r) {   // a triangle, point up (now and then down), from any corner, either way round, not quite shut or a little past
     const k = r.u(.3, .7), n = r.pick([0, 1, 2]), line = (a, b, n) => Array.from({length: n}, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]);
     let c = [[k, 0], [1, r.u(.85, 1.1)], [0, 1]]; c = [...c.slice(n), ...c.slice(0, n)]; if (r() < .5) c.reverse(); const o = r.u(-.07, .1), e = [c[0][0] + (c[1][0] - c[0][0]) * o, c[0][1] + (c[1][1] - c[0][1]) * o];
@@ -122,5 +126,5 @@ export const PAIRS = {
   }
 };
 export const pairs = (k, n, seed = 78) => { const r = rng(seed); return Array.from({ length: n }, () => PAIRS[k](r)); };
-export const WANT = {spiral: 'fungus', twice: 'ball', trees: 'tree', pee: 'puffs', eight: 'well', cee: 'frog', you: 'hand', oh: 'ball', hat: 'spear', em: 'mirror', dub: 'bear', bolt: 'battery', ell: 'laser', swipe: 'wall', ex: 'crawler', ess: 'slime', curls: 'crayon', ribbon: 'springtail', two: 'duplicator', heart: 'octo', tri: 'disco', zed: 'duplicator', three: 'elytra', aitch: 'bunny'};
+export const WANT = {spiral: 'fungus', twice: 'ball', trees: 'tree', pee: 'puffs', eight: 'well', cee: 'frog', you: 'hand', oh: 'ball', hat: 'spear', em: 'mirror', dub: 'bear', bolt: 'battery', ell: 'laser', swipe: 'wall', ex: 'crawler', ess: 'slime', curls: 'crayon', ribbon: 'springtail', two: 'duplicator', heart: 'octo', tri: 'disco', star: 'rift', zed: 'duplicator', three: 'elytra', aitch: 'bunny'};
 export const many = (k, n, seed = 77) => { const r = rng(seed); return Array.from({ length: n }, () => SHAPES[k](r)); };

@@ -71,6 +71,7 @@ import { BUNNY } from './bunny.mjs';
 import { PANE } from './duplicator.mjs';
 import { ELYTRA, DOME } from './elytra.mjs';
 import { OCTO } from './octo.mjs';
+import { SHARD, GLASS } from './rift.mjs';
 import { DISCO } from './disco.mjs';
 import { LIT, SUNLIT, WORLD_VERT, lit, litAll, aimCamera, RIG } from './look.mjs';
 import { makeRoom, applyLighting, EYE } from './room.mjs';
@@ -779,6 +780,8 @@ const MADE = {
   elytra: ELYTRA,                     // the Elytra Shield, and its bubble: elytra.mjs
   elydome: DOME,
   octo: OCTO,                         // the Mimic Octopus: octo.mjs
+  riftshard: SHARD,                   // the Dimension Rift's shard, and the panes round its hole: rift.mjs
+  riftglass: GLASS,
   disco: { make: () => DISCO.make(tpl.disco && tpl.disco.root), pose: DISCO.pose },                       // the Disco Ball Refractor: disco.mjs
   tongue: {
     make() {                        // a tube from its mouth to the tip, and the sticky blob on the end
