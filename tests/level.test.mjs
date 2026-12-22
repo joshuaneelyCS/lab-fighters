@@ -43,11 +43,11 @@ async function graduate(page) {
   await page.click('#tdone [data-act="go"]');
   await page.waitForFunction(() => !document.getElementById('tdone') && LF.scr === 'home');
 }
-// upgrade a card the real way: in the Lab, its panel's Upgrade button (enough atoms and coins first)
+// upgrade a card the real way: in the Lab, its panel's Upgrade button (enough cards and coins first)
 async function labUpgrade(page, k) {
   await page.evaluate(k => {
     const o = LF.ob, need = LF.CARDS[k].need;
-    for (const m in need) o.mats[m] += need[m] * 12;
+    for (const m in need) o.mats[m] += need[m] * 12; o.cards[k] += 12;
     LFProgress.pro.coins += 1000; LFProgress.save();
     LF.showScr('build'); LF.openSheet(k);
   }, k);
@@ -114,7 +114,7 @@ async function labUpgrade(page, k) {
   const p1 = await page.evaluate(() => ({ xp: LFProgress.pro.xp, lv: LFProgress.level().level }));
   check('a first upgrade (to level 2): +10 RP, still level 1', p1.xp === 10 && p1.lv === 1, p1);
   check('...and a banner says so, letting taps through', /\+10 RP/.test(a.rib.text) && /10 \/ 20 RP to level 2/.test(a.rib.text) && !a.rib.up && a.rib.taps === 'none', a.rib);
-  await page.evaluate(() => { LF.ob.mats.Si += 24; LF.ob.mats.O += 48; LFProgress.pro.coins += 500; LFProgress.save(); LF.showScr('build'); LF.openSheet('wall'); });
+  await page.evaluate(() => { LF.ob.cards.wall += 12; LFProgress.pro.coins += 500; LFProgress.save(); LF.showScr('build'); LF.openSheet('wall'); });
   await page.waitForSelector('#dpUp.ready');
   await page.click('#dpUp');
   await page.waitForSelector('.lvrib.up');

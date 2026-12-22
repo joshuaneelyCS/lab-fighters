@@ -52,7 +52,7 @@ LFUI.add('guide', (() => {
   const recipe = k => { const n = U.H.CARDS[k].need, l = Object.keys(n).map(m => `${n[m]} ${U.H.mats[m]}`); return l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0]; };
   const MADE = {crawler: ['It’s alive! The Acid Crawler eats walls for lunch. Don’t name it. You’ll get attached.', 'cheer'], ball: ['Two new constructs in one day! My first one took me a month.', 'cheer'],
     battery: ['Charged and ready. Please don’t lick it.', 'cheer'], laser: ['A real Laser Cannon! Don’t look into the shiny end.', 'shock'], mirror: ['Ooh, shiny. And yes, you look great.', 'cheer'], bear: ['Look at that little face! Four new constructs, and you built every one of them.', 'cheer']};
-  const BUILD = {crawler: 'Now the fun part. A blueprint is the design for a new construct, and atoms are what you build it from.', ball: 'One blueprint to go: the Bouncy Bomb. And yes, it’s exactly what it sounds like.',
+  const BUILD = {crawler: 'Now the fun part. A blueprint is the design for a new construct, and atoms are what you build your first one from.', ball: 'One blueprint to go: the Bouncy Bomb. And yes, it’s exactly what it sounds like.',
     battery: 'Four blueprints to go! First the Lithium Battery: a little lithium, tucked into carbon.', laser: 'Next, the Laser Cannon. It runs on that battery you just made.', mirror: 'Now the Mirror. It’s pure silver.', bear: 'Last one: the Water Bear. I bet you can guess what it’s made of.'};
   const formula = k => `<div class="gd-rec">${Object.entries(U.H.CARDS[k].need).map(([m, n]) => `<span>${U.H.atile(m)}<b>×${n}</b></span>`).join('<i>+</i>')}<i>=</i>${U.H.cardIcon(k)}</div>`;   // what one of it takes, as a picture
   function rarities() {               // the four of them, a construct of each, and how many levels an upgrade gives it (js/balance.js: RARITIES)
@@ -88,9 +88,18 @@ LFUI.add('guide', (() => {
     if (H.scr === 'build') {
       if (G.busy) return {id: 'busy', hold: 1};
       const c = G.card, p = G.panel;
-      if (c && !p) return {id: 'cell-' + c.k, say: c.act === 'up' ? 'Constructs level up, and every level makes them stronger. Let’s start with your star.' : BUILD[c.k], pose: 'talk', at: `.hcell[data-k="${c.k}"] .hex`, wait: 350};
-      if (c && p === c.k && c.act === 'up') return says('up1', `To level one up, you fill this bar with more of the same construct. This time it takes ${H.upCost(p)}. Each upgrade takes more than the one before.`, 'cheer', {lit: '#dpBar', wait: 350})
-        || says('up2', `You’ll want atoms, too: they fill in for the ones you’re missing. And that recipe never changes. For this one it’s always ${recipe(p)}.`, 'cheer', {fig: () => formula(p)})
+      if (c && c.act === 'create') {     // short of cards for its first upgrade: the Creation Lab, where atoms make them (index.html: LABT)
+        const nm = H.CARDS[c.k].name;
+        if (p) return p !== c.k ? {id: 'x-' + p, at: '#dpX', wait: 300} : !G.mk ? {id: 'sw', at: '#dpSw', wait: 300}
+          : says('cr3', `Here’s what one takes: ${recipe(p)}. That recipe never changes. The more atoms you have, the more you can create.`, 'cheer', {fig: () => formula(p), wait: 350}) || {id: 'crgo', at: '#dpNew', wait: 250};
+        if (G.tab === 'make') return {id: 'crcell', say: `Every construct you have is in here. Let’s make a few more of the ${nm}.`, pose: 'cheer', at: `#makeL .hcell[data-k="${c.k}"] .hex`, wait: 350};
+        return says('cr1', 'Constructs level up, and every level makes them stronger. But to level one up, you need more of it.', 'talk', {wait: 350})
+          || {id: 'crtab', say: 'Need extras you haven’t gotten from a briefcase? Don’t wait around. Come over to the Creation Lab!', pose: 'cheer', at: '#labMake'};
+      }
+      if (c && !p && G.tab === 'make') return {id: 'tocards', at: '#labCards', wait: 300};
+      if (c && p === c.k && G.mk) return {id: 'crdone', say: 'Fresh out of the lab! Now let’s use them to level it up.', pose: 'cheer', at: '#dpSw', wait: 500};
+      if (c && !p) return {id: 'cell-' + c.k, say: c.act === 'up' ? 'You’ve got everything you need. Let’s level this one up.' : BUILD[c.k], pose: 'talk', at: `.hcell[data-k="${c.k}"] .hex`, wait: 350};
+      if (c && p === c.k && c.act === 'up') return says('up1', `See this bar? Your constructs fill it up. This time it takes ${G.cost}, and you’ve got them. Each upgrade takes more than the one before.`, 'cheer', {lit: '#dpBar', wait: 350})
         || {id: 'up', at: '#dpUp', wait: 250};
       if (c && p === c.k) return {id: 'make-' + p, at: '#dpMake', wait: 250};
       if (c) return H.ob.lvl[p] > 1 && !MADE[p] ? {id: 'x-' + p, say: `Level ${H.ob.lvl[p]}! See? Stronger already.`, pose: 'cheer', at: '#dpX', wait: 1500} : {id: 'x-' + p, say: (MADE[p] || ['Good as new!'])[0], pose: 'cheer', at: '#dpX', wait: 800};
@@ -289,7 +298,7 @@ LFUI.add('guide', (() => {
     if (cur.at0 === 'point') { if (!r) { cur = null; hide(); } else if (k !== cur.r) { cur.r = k; aim(r); } return; }
     if (!r) { if (now - cur.t0 > 2500) hide(); return; }   // (its button isn't there: nothing is held back for it)
     if (k !== cur.r) { cur.r = k; return; }
-    if (cur.at.startsWith('.hcell') && !cur.seek && (r.bottom > innerHeight - 110 || r.top < 60)) { cur.seek = true; document.querySelector(cur.at).scrollIntoView({block: 'center', behavior: 'instant'}); cur.r = ''; return; }   // (a small phone: the card is further down)
+    if (cur.at.includes('.hcell') && !cur.seek && (r.bottom > innerHeight - 110 || r.top < 60)) { cur.seek = true; document.querySelector(cur.at).scrollIntoView({block: 'center', behavior: 'instant'}); cur.r = ''; return; }   // (a small phone: the card is further down)
     cur.at0 = 'point'; root.className = `g-on ${cur.bare ? 'g-bare' : 'g-press'}`; aim(r);
   }
   function stop() { putAway(); if (iv) clearInterval(iv); iv = 0; cur = null; talk = []; after = null; fighting = false; hide(); if (root) { root.remove(); root = null; } }

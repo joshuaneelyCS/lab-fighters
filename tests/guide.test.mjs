@@ -63,7 +63,7 @@ async function walk(vp, full) {
       if (!seen.includes(nk + ':talk')) { seen.push(nk + ':talk'); lines.push(n.say);
         if (!n.sky || n.sky[1] < 0 || n.sky[0] > 10 || n.sky[2] < n.vw * 0.5 || !n.box || n.box[0] < 0 || n.box[2] > n.vw || n.box[3] > n.vh || n.sky[3] < n.box[1]) bad.off.push([n.say, n.sky, n.box]);
         if (!n.go || n.go[2] - n.go[0] < 80 || n.go[3] - n.go[1] < 30 || n.go[0] < n.box[0] || n.go[2] > n.box[2] || n.go[3] > n.box[3] + 2 || !n.goT) bad.go.push([n.say, n.go, n.goT]);
-        if (/^(rar|up2)/.test(n.id)) { await sleep(500); const f = await E(page, () => [...document.querySelectorAll('#gdCard .hx-pic')].map(e => [getComputedStyle(e).visibility, e.naturalWidth > 0, e.getBoundingClientRect().width > 20].join())); check(`${tag}: ${n.id}: what she shows can be seen`, f.length === (n.id === 'up2' ? 1 : 4) && f.every(v => v === 'visible,true,true'), f); }
+        if (/^(rar|cr3)/.test(n.id)) { await sleep(500); const f = await E(page, () => [...document.querySelectorAll('#gdCard .hx-pic')].map(e => [getComputedStyle(e).visibility, e.naturalWidth > 0, e.getBoundingClientRect().width > 20].join())); check(`${tag}: ${n.id}: what she shows can be seen`, f.length === (n.id === 'cr3' ? 1 : 4) && f.every(v => v === 'visible,true,true'), f); }
         await shot('say-' + (n.free ? n.T : n.id)); }
       if (full && waited < 3 && (waited === 0 || n.free || n.at)) { waited++; await sleep(5200); const m = await state(page); if (m.id !== n.id || m.at0 !== 'talk') bad.auto.push([n.id, m.id]); }   // (she waits: nothing scrolls on by itself)
       if (n.free && held == null) { const a = n.clock; await sleep(400); held = (await state(page)).clock === a; }   // the battle waits
@@ -89,7 +89,7 @@ async function walk(vp, full) {
         if (n.box) bad.cover.push(n.id);
         if (!n.hand || n.hand[0] < n.t[0] - 4 || n.hand[0] > n.t[2] + 4 || n.hand[1] < n.t[1] - 4 || n.hand[1] > n.t[3] + 4) bad.hand.push([n.id, n.hand, n.t]);
         if (full && n.at !== '#kitGo') {          // everything else does nothing: the other tabs, FIGHT, the cards, a corner, a swipe to the next page
-          const out = await E(page, at => { const q = ['.nv[data-go="sandbox"]', '.nv[data-go="build"]', '.nv[data-go="home"]', '.nv[data-go="shop"]', '.nv[data-go="social"]', '#hub .hbattle', '.hcell[data-k="wall"] .hex', '.hcell[data-k="laser"] .hex', '#dpX', '#dpUp'].filter(x => x !== at).map(x => document.querySelector(x)).filter(e => e && e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }), t = document.querySelector(at).getBoundingClientRect();
+          const out = await E(page, at => { const q = ['.nv[data-go="sandbox"]', '.nv[data-go="build"]', '.nv[data-go="home"]', '.nv[data-go="shop"]', '.nv[data-go="social"]', '#hub .hbattle', '.hcell[data-k="wall"] .hex', '.hcell[data-k="laser"] .hex', '#dpX', '#dpUp', '#dpNew', '#dpSw', '#labCards', '#labMake'].filter(x => x !== at).map(x => document.querySelector(x)).filter(e => e && e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }), t = document.querySelector(at).getBoundingClientRect();
             return [...q, [innerWidth / 2, innerHeight * 0.4]].filter(([x, y]) => x > 0 && y > 0 && x < innerWidth && y < innerHeight && !(x >= t.left - 8 && x <= t.right + 8 && y >= t.top - 8 && y <= t.bottom + 8)); }, n.at);
           for (const [x, y] of out) await page.touchscreen.tap(x, y);
           await E(page, () => dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))); await sleep(160);
@@ -119,7 +119,7 @@ async function walk(vp, full) {
     await sleep(50);
   }
   const acts = seen.filter(k => /:point$/.test(k)).map(k => k.split(':')[0]);
-  check(`${tag}: every step, one tap at a time, in order`, acts.join() === 'fight,collect,lab,cell-spear,up,x-spear,cell-crawler,' + (full ? 'lab2,' : '') + 'make-crawler,x-crawler,cell-ball,make-ball,tab,fight2,lab3,cell-battery,make-battery,x-battery,cell-laser,make-laser,x-laser,cell-mirror,make-mirror,x-mirror,cell-bear,make-bear,tab2,fight3,lab-go,lab-edit,lab-tab,lab-mood,lab-done,lab-home', acts);
+  check(`${tag}: every step, one tap at a time, in order`, acts.join() === 'fight,collect,lab,crtab,crcell,crgo,crdone,up,x-spear,cell-crawler,' + (full ? 'lab2,' : '') + 'make-crawler,x-crawler,cell-ball,make-ball,tab,fight2,lab3,cell-battery,make-battery,x-battery,cell-laser,make-laser,x-laser,cell-mirror,make-mirror,x-mirror,cell-bear,make-bear,tab2,fight3,lab-go,lab-edit,lab-tab,lab-mood,lab-done,lab-home', acts);
   const at = q => seen.findIndex(k => k.startsWith(q));
   check(`${tag}: a colour after the first battle, a soundtrack after the second, a celebration after the last: one of three each, yours and on`, ['skin', 'song', 'victory'].every(k => picks[k] === true) && at('pick-skin') < at('lab:point') && at('fight2') < at('pick-song') && at('pick-song') < at('lab3') && at('fight3') < at('pick-victory'), [picks, seen]);
   check(`${tag}: your lab and how to change it, and only then her send-off, the last thing she says`, at('pick-victory') < at('lab-go') && at('lab-home') < at('bye2') && at('bye2') < at('name') && seen.filter(k => /:talk$/.test(k)).pop() === 'bye7:talk', seen.slice(-20));
@@ -137,7 +137,7 @@ async function walk(vp, full) {
     check('the battle waits while she talks over it', held === true, held);
     check('the bar ticks off the battles you have won, and only those', Object.entries({ spear: 0, upgrade: 1, create: 1, crawl: 1, laser: 2, bye: 3 }).every(([k, n]) => bars[k] && bars[k][0] === n && bars[k][1] === n), bars);
     const all = lines.join(' ');
-    check('she tells you about the world, drawing, levels, rarities, reactions and the Sandbox', [/world of science/, /DRAW them/, /fill this bar/, /recipe never changes/, /four rarities/, /higher ranked player hosts/, /gets the aux/, /Don’t tell the others/, /1, 3, 5, or a whopping 10/, /reactions/, /Sandbox/].every(r => r.test(all)), lines);
+    check('she tells you about the world, drawing, levels, rarities, reactions and the Sandbox', [/world of science/, /DRAW them/, /fill it up/, /Creation Lab/, /recipe never changes/, /four rarities/, /higher ranked player hosts/, /gets the aux/, /Don’t tell the others/, /1, 3, 5, or a whopping 10/, /reactions/, /Sandbox/].every(r => r.test(all)), lines);
     check('they are constructs, never cards; briefcases, never chests; and no counters', !/\bcards?\b|\bchests?\b|counter/i.test(all), lines.filter(l => /\bcards?\b|\bchests?\b|counter/i.test(l)));
     check('no line of hers runs long', lines.every(l => l.length <= 150), lines.filter(l => l.length > 150));
     check('the name you pick is yours, and she uses it', (await E(page, () => LFUI.H.name)) === 'Nova Quill' && lines.filter(l => /Nova Quill/.test(l)).length === 2, lines.slice(-4));
