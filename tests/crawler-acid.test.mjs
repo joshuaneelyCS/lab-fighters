@@ -106,6 +106,33 @@ check('acid is acid: a player\'s own poisons them too, and two pools at once are
 check('a pool poisons from the moment it reaches their wall, not before', odd.short === 0 && odd.reach > 0, [odd.short, odd.reach]);
 check('poison can knock a player out', odd.ko.hp === 0 && ['ko', 'over'].includes(odd.ko.phase) && odd.ko.winner === 'b' && odd.still === 0, odd.ko);
 check('the poisoned player\'s robot turns a sickly green, and only theirs; it wears off', sick.before.join() === '0,0' && sick.p > 0.2 && sick.b === 0 && well === 0, [sick, well]);
+// ---------- nothing stands in acid (the owner, 2026-12-22) ----------
+const KINDS = ['spear', 'ball', 'slime', 'crayon', 'bunny', 'wall', 'crawler', 'hand', 'laser', 'mirror', 'disco', 'bear', 'battery', 'frog', 'octo', 'well', 'puffs', 'duplicator', 'elytra', 'fungus', 'tree'];
+await E(() => {
+  window.POOL = (x, y, r = 50, own = 'b', zone = 7) => { const a = { id: LF.G.nid++, own, x, y, sx: x, sy: y, t: 0, fly: 0, zone, r, landed: true, crawl: true }; LF.G.acids.push(a); return a; };
+  window.LEFT = () => LF.things().map(t => t[0]);
+  window.MAKE = (s, k, x, y) => LF.makeOne(LF.G[s], k, x, y);
+});
+const was = await E(ks => ks.map(k => { const o = [k]; for (const s of ['p', 'b']) { const G = FRESH(), y = LF.H * (s === 'p' ? 0.68 : 0.32); MAKE(s, k, 110, y); LF.step(0.3); const n = LEFT().length, hp = [G.p.hp, G.b.hp]; POOL(110, y); LF.step(0.6); o.push(n === 1 && !LEFT().length && G.acids.length === 1 && G.log.some(e => e.type === 'melt' || e.type === 'dissolve') && hp[0] === G.p.hp && hp[1] === G.b.hp); } return o; }), KINDS);
+check('whatever stood where a pool spreads melts, every construct, either side\'s: no blast, no more acid, nobody hurt', was.every(o => o[1] && o[2]), was.filter(o => !o[1] || !o[2]));
+const put = await E(ks => ks.map(k => { FRESH(); const y = LF.H * 0.68; POOL(110, y); LF.cast('p', k, 110, y); LF.step(0.6); const inn = LEFT().length; LF.G.p.slots = LF.G.p.slots.map(() => null); LF.cast('p', k, 300, y); LF.step(0.6); return [k, inn, LEFT().length]; }), KINDS);
+check('what is set down in one never stands; clear of it, it does', put.every(o => o[1] === 0 && o[2] === 1), put.filter(o => o[1] || o[2] !== 1));
+const two = await E(() => {   // the owner's own case: two walls close by, the crawler eats one
+  const G = FRESH(), H = LF.H; MAKE('b', 'wall', 200, H * 0.34); MAKE('b', 'wall', 200, H * 0.28); MAKE('b', 'mirror', 200, H * 0.31); LF.step(1.2); const n = LEFT().length; LF.crawl('p', 200, H * 0.4); let t = 0; while (!G.log.some(e => e.type === 'burst') && t < 12) { LF.step(1 / 60); t += 1 / 60; } LF.step(0.6);
+  return { n, burst: G.log.some(e => e.type === 'burst'), left: LEFT() };
+});
+check('a crawler eats one of two walls and bursts: the other goes too, and what stood between them', two.n === 3 && two.burst && !two.left.length, two);
+const go = await E(() => {
+  const o = {}, H = LF.H; let G = FRESH(); POOL(200, H * 0.5, 40, 'p'); LF.shoot('p', 200, H * 0.62, 0, -1); LF.step(1.2); o.star = G.shots.length === 1 && G.shots[0].y < H * 0.45;
+  G = FRESH(); POOL(200, H * 0.5, 40, 'p'); LF.crawl('p', 200, H * 0.6); LF.step(2.2); o.crawler = G.crawlers.length === 1 && G.crawlers[0].y < H * 0.45;
+  const K = LF.CARDS.crawler; K.meltAll = false; G = FRESH(); MAKE('p', 'mirror', 110, H * 0.68); MAKE('p', 'wall', 200, H * 0.68); LF.step(0.3); POOL(110, H * 0.68); LF.step(1); o.off = LEFT(); K.meltAll = true;
+  G = FRESH(); MAKE('p', 'mirror', 110, H * 0.68); LF.step(0.3); POOL(110, H * 0.68, 50, 'b', 1); LF.step(0.2); o.held = LEFT().length; LF.G.acids.length = 0; LF.step(1); o.quick = LEFT().length;
+  G = FRESH(); MAKE('p', 'elytra', 110, H * 0.68); MAKE('p', 'mirror', 110, H * 0.68 - 34); LF.step(1.5); const s = G.elys[0], m = G.mirrors[0], hp = s && s.hp; s.max = s.hp = 1000; POOL(m.x, m.y - 26, 24); LF.step(0.6); const h1 = s.hp; LF.step(2); o.shield = { left: LEFT(), took: 1000 - h1, again: h1 - s.hp, hp: m.max };
+  return o;
+});
+check('what is on its way goes through: a star, a crawler', go.star && go.crawler, go);
+check('switched off in the Balance Lab (meltAll), only walls melt', go.off.includes('mirror'), go.off);
+check('a shield takes it for what it covers, once a pool', go.shield.left.includes('mirror') && go.shield.took >= go.shield.hp * 0.99 && go.shield.again === 0, go.shield);
 check('no errors', errors.length === 0, errors.join(' | '));
 
 console.log(`\n${pass} passed, ${fail} failed`);
