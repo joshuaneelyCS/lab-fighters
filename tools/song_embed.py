@@ -25,6 +25,7 @@ def main():
     ap.add_argument('--bpm', type=float, required=True); ap.add_argument('--t0', type=float, required=True)
     ap.add_argument('--drop', type=int, required=True); ap.add_argument('--loop', type=int, nargs=2, required=True)
     ap.add_argument('--q', type=int, default=6); ap.add_argument('--af', default=None)
+    ap.add_argument('--late', type=float, default=None)   # s the kicks land after the grid, when the grid was measured and song_show.mjs misreads them (a bass that ducks under the kick)
     a = ap.parse_args()
     with tempfile.TemporaryDirectory() as d:
         wav, mp3 = os.path.join(d, 's.wav'), os.path.join(d, 's.mp3')
@@ -34,7 +35,7 @@ def main():
         data = open(mp3, 'rb').read()
     bar = 240 / a.bpm
     if (a.loop[1] - a.loop[0]) % 8 or a.t0 + (a.loop[1] - 1) * bar >= dur: raise SystemExit('--loop: B - A must be a multiple of 8 bars, and bar B inside the track')
-    meta = json.dumps({'name': a.name, 'bpm': a.bpm, 't0': a.t0, 'drop': a.drop, 'loop': a.loop, 'dur': round(dur, 3)})[1:-1]
+    meta = json.dumps({'name': a.name, 'bpm': a.bpm, 't0': a.t0, 'drop': a.drop, 'loop': a.loop, 'dur': round(dur, 3), **({} if a.late is None else {'late': a.late})})[1:-1]
     js = (f"// A match song (LF_CONFIG.songs): made by tools/song_embed.py, not by hand. bpm and t0 are its beat grid (bar 1 starts t0 s in); drop,\n"
           f"// the bar the beat comes in; loop [A, B], at bar B it crossfades back into bar A.\n"
           f"(window.LF_SONGS = window.LF_SONGS || {{}})[{json.dumps(a.id)}] = {{{meta}, src: 'data:audio/mpeg;base64,{base64.b64encode(data).decode()}'}};\n"
