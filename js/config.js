@@ -320,8 +320,8 @@ window.LF_CONFIG = (() => {
   // ---------- who comes back ----------
   // on: the game tells our own server that it was opened today, that training was finished, and how many ranked matches were against
   // people and against bots (js/net/count.js, server/src/count.js; npm run numbers reads it). Off: nothing is kept or sent.
-  // It goes on only once the privacy policy is out.
-  const count = {on: false};
+  // The privacy policy (privacy.html) says so: change that first if this ever says more.
+  const count = {on: true};
 
   // ---------- back into a match after a crash ----------
   // The game lost in the middle of a match (iOS closed the page, the app crashed or was closed) puts you straight back into it

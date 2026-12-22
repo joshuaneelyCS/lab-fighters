@@ -13,7 +13,8 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), WS =
 await needServer(WS);
 let pass = 0, fail = 0;
 const ok = (c, m, d = '') => { c ? pass++ : fail++; console.log(`${c ? 'PASS' : 'FAIL'}  ${m}${!c && d !== '' ? '  — ' + JSON.stringify(d).slice(0, 400) : ''}`); };
-const post = async (p, body) => { const r = await fetch(BASE + p, {method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body)}); return Object.assign({status: r.status}, await r.json()); };
+// (a connection of its own each time: sql() stops this process meanwhile, and a kept one may be gone after that)
+const post = async (p, body) => { const r = await fetch(BASE + p, {method: 'POST', headers: {connection: 'close'}, body: typeof body === 'string' ? body : JSON.stringify(body)}); return Object.assign({status: r.status}, await r.json()); };
 const sql = c => { const o = execFileSync(path.join(root, 'node_modules/.bin/wrangler'), ['d1', 'execute', 'bad-chemistry', '--local', '--json', '--config', path.join(root, 'server/wrangler.jsonc'), '--command', c], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']}); return JSON.parse(o.slice(o.search(/^\[/m)))[0].results; };
 const numbers = (...a) => execFileSync(process.execPath, [path.join(root, 'tools/numbers.mjs'), '--local', ...a], {encoding: 'utf8'});
 const id = () => Array.from({length: 24}, () => 'abcdefghijklmnopqrstuvwxyz234567'[Math.random() * 32 | 0]).join('');

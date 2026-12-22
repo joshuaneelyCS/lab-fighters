@@ -628,7 +628,7 @@ Every player's game is kept on the phone first, as always, and in an account on 
 
 The game can tell the owner's own server three things, and only these: that it was opened today, that training was finished, and how many ranked matches that day were against people and against bots. No name, network or place goes with it.
 
-- **Switch:** `LF_CONFIG.count.on` in `js/config.js`. Off, nothing is kept or sent. It goes on only once the privacy policy is out.
+- **Switch:** `LF_CONFIG.count.on` in `js/config.js`. Off, nothing is kept or sent. On since 2026-12-22, with the privacy policy (`privacy.html`) out: anything more it says goes into that first.
 - **Reading it:** `npm run numbers`: new players, training, Day 1, Day 7, matches against people. `-- --players` lists the new players, `-- --friend <id>` counts one apart from strangers, `-- --since 2027-01-18` starts later.
 - **Who is new:** a phone whose first day is the day it was first counted. Not one that already had a game on it when counting began, and not one whose account is older than that day (a new phone, or the app deleted and installed again).
 - **The account:** a phone has a random id made for this. Once it has an account the two are linked, so that deleting the account deletes its numbers too. A day's row is kept 400 days.
