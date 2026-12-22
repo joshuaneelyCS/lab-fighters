@@ -199,7 +199,10 @@ void main() { float k = vC.x;
   function stop(keep) {                                                // done, or called off: the flask is where you are, and everything goes back. keep: it had not begun to pour, so all of it waits
     const s = S, F = U.ranktube; S = null; if (!keep) due = null; if (s) { cancelAnimationFrame(s.raf); s.n.remove(); } if (F.stream) { F.stream(0); F.lid(false); } letGo(); U.ranktube.amount(keep ? due.from : null); if (!keep) passes(after); else if (home()) return go(); F.refresh();
   }
-  const after = () => { if (home() && U.$('pgHome').classList.contains('on') && !U.busy()) U.afterMatch(U.openLeft); };      // (a new clearance is granted once it is full)
+  const after = (n = 0) => {                                           // (a new clearance is granted once it is full, and has gone into the crate's lock, and that has unlocked, or been opened: js/ui/crate.js)
+    if (n < 60 && home() && (U.ranktube.keyed && U.ranktube.keyed() || U.crate && U.crate.opening && U.crate.opening())) return setTimeout(() => after(n + 1), 150);
+    if (home() && U.$('pgHome').classList.contains('on') && !U.busy()) U.afterMatch(U.openLeft);
+  };
   const passes = f => U.passfill ? U.passfill.go(null, f) : f();      // the same Chemical X goes into the Bad Pass, as the barrel leaves (js/ui/passfill.js)
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
   function begin() {

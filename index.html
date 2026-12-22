@@ -694,7 +694,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/news.css?v=1">
 <link rel="stylesheet" href="css/homekeys.css?v=2">
 <link rel="stylesheet" href="css/ranktube.css?v=7">
-<link rel="stylesheet" href="css/crate.css?v=1">
+<link rel="stylesheet" href="css/crate.css?v=2">
 <link rel="stylesheet" href="css/pour.css?v=2">
 <link rel="stylesheet" href="css/passfill.css?v=2">
 <link rel="stylesheet" href="css/gift.css?v=4">
@@ -1651,7 +1651,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/cine.js?v=16"></script>
 <script src="js/cine-props.js?v=1"></script>
 <script src="js/cine-wins.js?v=14"></script>
-<script src="js/ui/common.js?v=26"></script>
+<script src="js/ui/common.js?v=27"></script>
 <script src="js/ui/credits-gl.js?v=3"></script>
 <script src="js/ui/credits.js?v=7"></script>
 <script src="js/ui/haul.js?v=1"></script>
@@ -1661,9 +1661,9 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/assistant.js?v=8"></script>
 <script src="js/ui/badpass.js?v=18"></script>
 <script src="js/ui/pass.js?v=17"></script>
-<script src="js/ui/ranktube.js?v=15"></script>
-<script src="js/ui/crate.js?v=1"></script>
-<script src="js/ui/pour.js?v=10"></script>
+<script src="js/ui/ranktube.js?v=16"></script>
+<script src="js/ui/crate.js?v=2"></script>
+<script src="js/ui/pour.js?v=11"></script>
 <script src="js/ui/passfill.js?v=1"></script>
 <script src="js/ui/exhibits.js?v=12"></script>
 <script src="js/ui/gift.js?v=6"></script>
@@ -1691,7 +1691,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/station-rig.js?v=2"></script>
 <script src="js/ui/station-gl.js?v=7"></script>
 <script src="js/ui/looks.js?v=6"></script>
-<script src="js/ui/station.js?v=32"></script>
+<script src="js/ui/station.js?v=33"></script>
 <script src="js/club.js?v=4"></script>
 <script src="js/ui/chamber.js?v=2"></script>
 <script src="js/ui/playtest.js?v=3"></script>
@@ -13833,6 +13833,8 @@ function payChests() {             // each opened training chest's coins, paid o
 // and bursts open, lighting the room; then what it held comes up out of it, beat by beat (KQ, kitBeats). The camera comes closer while it
 // strains and draws back as it opens. Everything follows from KIT.t, seconds in (KT, kit3Pose), so a tap can skip ahead and the tests can
 // step it. There is no other film: where a device can't draw 3D at all, what was in it comes straight up out of a burst of light.
+// The mystery crate on Home has no case here (o.from, js/ui/crate.js: the owner, 2026-12-21, "you actually open this clearance crate"): its own lid flies open on Home, and
+// what it held comes up out of it, through a veil over Home, with the advanced crate's opening sound.
 // It sounds like the owner's recordings and nothing else (2026-12-17), each with its moment on the picture's (KSND, kitCues).
 const KT = {rays: 0.12, drop: 0.62, land: 1.0, ant: 1.95, pop: 2.7, out: 3.05};
 const KE = {out3: u => 1 - (1 - u) ** 3, inOut: u => u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2, back: u => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2};
@@ -13960,7 +13962,7 @@ function kit3Open() {              // the stage: made for the first opening, kep
   const me = K3.wait = kit3Make().catch(e => { if (K3.wait === me) kit3Drop(); throw e; }); return me;
 }
 function kit3Drop() { const {st, cv} = K3; K3.st = K3.wait = K3.cv = null; if (st) try { st.close(); } catch (e) {} if (cv) LFGL.give(cv); }
-function kit3Lost() { kit3Drop(); KIT.st = null; if (KIT.on && !KIT.closing) kitUse(KIT.tier); }   // the phone took its graphics back (the app was put aside): a new stage, and a case that was opening goes on from where it was
+function kit3Lost() { kit3Drop(); KIT.st = null; if (KIT.on && !KIT.closing && !KIT.from) kitUse(KIT.tier); }   // the phone took its graphics back (the app was put aside): a new stage, and a case that was opening goes on from where it was
 async function kitUse(tier) {      // the reveal opens this tier's case (nothing is drawn, and no time passes, until it is there)
   const key = K3.open[tier] ? tier : 'small', me = KIT.turn = (KIT.turn || 0) + 1, mine = () => KIT.turn === me;
   KIT.tier = key; KIT.ready = false; KIT.st = null; $('kit').classList.remove('d3');
@@ -14007,9 +14009,9 @@ function kit3Pose(t) {             // the camera and the case at time t
   return {t, a: c.a, lid: c.lid, lift: c.lift, zoom, up, frame: c.lid > 60 ? 6 : c.lid > 5 ? 2 : 0, y: KIT.st.at('foot').y, x: KIT.st.at('foot').x, rot: c.roll, k: 1};
 }
 // where things are on the screen, whichever way it is drawn
-const kitMouth = () => KIT.st ? KIT.st.at('mouth') : {x: KIT.L.W / 2, y: KIT.L.H * 0.66};
+const kitMouth = () => KIT.st ? KIT.st.at('mouth') : KIT.from ? {x: KIT.from.x, y: KIT.from.y} : {x: KIT.L.W / 2, y: KIT.L.H * 0.66};
 const kitMid = () => KIT.st ? KIT.st.at('mid') : kitMouth();
-const kitWide = () => KIT.st ? KIT.st.w : Math.min(KIT.L.W * 0.62, 320);
+const kitWide = () => KIT.st ? KIT.st.w : KIT.from ? KIT.from.w : Math.min(KIT.L.W * 0.62, 320);
 const KINK = {a: 0, rot: 0, add: 1, hot: 1, c: null};
 function kit3Put(over, name, x, y, w, h, a, c, rot = 0, hot = 1, add = 1) { KINK.a = a; KINK.c = c; KINK.rot = rot; KINK.hot = hot; KINK.add = add; KIT.st.put(over, name, x, y, w, h, KINK); }
 function kit3Part(q) {
@@ -14347,9 +14349,15 @@ function kitDraw() {
   for (const x of [B, F]) { x.setTransform(d, 0, 0, d, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, L.W, L.H); }
   if (!KIT.ready) return;
   // the lab at night
-  const bg = B.createRadialGradient(L.W / 2, L.H * 0.45, 0, L.W / 2, L.H * 0.45, Math.hypot(L.W, L.H) * 0.6);
-  bg.addColorStop(0, '#3a2c96'); bg.addColorStop(0.45, '#141a58'); bg.addColorStop(1, '#040820');
-  B.fillStyle = bg; B.fillRect(0, 0, L.W, L.H);
+  if (KIT.from) {                  // (out of the crate on Home: Home stays, under a veil that comes down as it opens, thinnest round the crate)
+    const v = clamp((t - KIT.t0) / 0.3, 0, 1), bg = B.createRadialGradient(m.x, m.y, 0, m.x, m.y, Math.hypot(L.W, L.H) * 0.85);
+    bg.addColorStop(0, `rgba(58,44,150,${0.28 * v})`); bg.addColorStop(0.35, `rgba(20,26,88,${0.66 * v})`); bg.addColorStop(1, `rgba(4,8,32,${0.86 * v})`);
+    B.fillStyle = bg; B.fillRect(0, 0, L.W, L.H);
+  } else {
+    const bg = B.createRadialGradient(L.W / 2, L.H * 0.45, 0, L.W / 2, L.H * 0.45, Math.hypot(L.W, L.H) * 0.6);
+    bg.addColorStop(0, '#3a2c96'); bg.addColorStop(0.45, '#141a58'); bg.addColorStop(1, '#040820');
+    B.fillStyle = bg; B.fillRect(0, 0, L.W, L.H);
+  }
   // the light behind it all: a soft bloom with a hot core, and shafts of light through the haze, turning slowly opposite ways
   const {x: lx, y: ly} = KIT.lc || m, e = t - KT.pop, boost = e > 0 ? Math.exp(-e * 2.2) : 0, lit = e > 0 ? 0.9 + 0.7 * boost : 0.5, br = 1 + 0.035 * Math.sin(t * 1.7);   // it breathes
   const R = Math.min(L.W, L.H) * (0.8 + 0.28 * boost), h = R * 1.08 * br, c0 = R * (0.42 + 0.25 * boost);
@@ -14441,13 +14449,15 @@ function kitPlay(ch, sub, done, o = {}) {  // the reveal of what a case held (ch
   $('kit').classList.add('stage'); L.classList.remove('sum', 'many');
   KIT.seq = {q: kitBeats(ch, L), cur: null, fly: [], done: [], started: false, tick: 0, nextAt: null, build: null};
   KIT.ev = [{t: KT.land, f: kitLand}, {t: KT.pop, f: kitPop}, {t: KT.out, f: kitSeqStart}];
-  const snd = KSND[K3.open[o.tier] ? o.tier : 'small'], low = {rate: snd.rate};
+  const snd = KSND[o.from ? 'advanced' : K3.open[o.tier] ? o.tier : 'small'], low = {rate: snd.rate};
   kitCue('kchime', 0.08); kitCue(snd.land, KT.land); if (snd.latch) kitCue('klatch', KT.ant, low); kitCue(snd.open, KT.pop, low);
   $('kitT').textContent = $('kitS').textContent = ''; $('kitHead').classList.remove('in'); $('kitGo').hidden = true; $('kitGo').textContent = o.more ? 'Next' : 'Collect'; $('kitSkip').hidden = false; $('kitSkip').textContent = 'Tap to skip';
   const k = $('kit'); k.classList.toggle('row', !k.hidden); k.classList.remove('out', 'next'); k.hidden = false;   // (row: it follows another, whose dark it stands in)
   KIT.L = kitLay();
   const lk = KIT.seq.q.find(i => i.kind === 'look'); if (lk) kitLive(lk);   // (begun in the dark at the start, so that it is ready)
-  kitUse(o.tier); kitSize();       // each tier of specimen case is its own case: briefcase, toolbox, crate
+  KIT.from = o.from || null;       // each tier of specimen case is its own case: briefcase, toolbox, crate; the mystery crate on Home is its own (no case here: straight to its burst)
+  if (KIT.from) { KIT.turn = (KIT.turn || 0) + 1; KIT.tier = K3.open[o.tier] ? o.tier : 'small'; KIT.st = null; k.classList.remove('d3'); kitToPop(); KIT.t0 = KIT.t; KIT.L = kitLay(); KIT.ready = true; KIT.last = performance.now(); } else kitUse(o.tier);
+  kitSize();
   cancelAnimationFrame(KIT.raf); KIT.raf = requestAnimationFrame(kitFrame);
 }
 function kitLetGo() { for (const v of KIT.lives) v.stop(); KIT.lives = []; KIT.seen = null; }   // the looks' live pictures, and a song that plays
@@ -14475,7 +14485,7 @@ function kitClose() {
     Object.assign(KIT, {parts: [], fly: [], news: [], anims: [], kicks: [], seq: {q: [], fly: [], done: [], started: false}, G: null, lc: null});
     $('kit').classList.remove('out', 'next', 'stage', 'd3'); $('kitLoot').innerHTML = ''; $('kitLoot').classList.remove('sum'); $('kitStage').innerHTML = ''; $('kitLeft').hidden = true;
     if (KIT.st) KIT.st.rest(); KIT.st = null; kitSize(); clearTimeout(K3.bye); K3.bye = setTimeout(() => { if (!KIT.on) kit3Drop(); }, 25000);   // the next case, if there is one, opens at once; then its memory goes
-    kitLetGo(); if (KIT.purse) { KIT.purse.bye(0); KIT.purse = null; } const d = KIT.done; KIT.done = null; $('kit').hidden = !KIT.more; if (d) d(); if (!KIT.on) $('kit').hidden = true;
+    kitLetGo(); KIT.from = null; if (KIT.purse) { KIT.purse.bye(0); KIT.purse = null; } const d = KIT.done; KIT.done = null; $('kit').hidden = !KIT.more; if (d) d(); if (!KIT.on) $('kit').hidden = true;
   }, 360);
 }
 $('kit').addEventListener('pointerdown', e => { if (!e.target.closest('button')) kitSkip(); });

@@ -1,7 +1,8 @@
 // Your Chemical X on Home, under the Bad Pass: a glass flask of it, held by an arm out of the left wall, and how much you have on the screen of the
 // clamp that holds it (amount(v) while a barrel still pours it in, js/ui/pour.js). How full it is, is how far you are toward your next lab clearance
 // (LFLabs.progress: LF_CONFIG.labs, each with its `liquid` colour). Win and it
-// rises; reach the next clearance and it fills to the top, flashes, and starts again in the new colour. A tap opens your
+// rises; reach the next clearance and it fills to the top, flashes, goes down into the lid of the mystery crate under it and empties into its lock (key()), and starts
+// again in the new colour. Its clamp hangs level with the Customize arm's hand across the room (spot()). A tap opens your
 // clearances and their rewards (js/ui/exhibits.js). Under it stands the mystery crate of the clearance you are on (js/ui/crate.js), whose lock fills with it: shows().
 //   Round the glass, a ring of light at the mark the next reward takes, and beside it the reward (LFMilestones.next; a clearance
 //   shows the card it opens). The liquid reaches it, it pops, and the next one takes its place. On the cap, how many wait to be
@@ -58,6 +59,7 @@ uniform vec4 uLid;                     // the cap, flipped open on its hinge at 
 uniform vec4 uJa, uJb;                 // what is being poured in (J, above): its lip and how it leaves it sideways (x, y, V, c), and how it falls, its clock and for how long it runs (v, g, t, D)
 uniform vec4 uHit;                     // half the stream's width; where it lands, how hard, and how much is foaming there
 uniform float uPx, uL, uLevel, uTilt, uStir, uTime, uFlash, uPic1;   // a pixel; the round bottom's middle; the surface, its slant and its chop; a flash; is the painting there?
+uniform vec2 uCut;                     // gone into the crate's lid (js/ui/crate.js): the slot's middle (y), and is it? Under the near edge of the slot nothing of it shows
 const float RI = 0.885, RB = ${ROUND.toFixed(3)};
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
@@ -181,14 +183,15 @@ void main() {
     c = mix(c, min(z, 1.0), m.a); a = mix(a, 1.0, m.a);
   }
   c += uB * 0.16 * pulse * (1.0 - uLid.z) * exp(-abs(p.y + 0.32) * 4.5) * smoothstep(1.5, 1.0, abs(p.x)) * step(0.001, a);              // and its glow in front of it all
+  if (uCut.y > 0.5) { float sy = uCut.x + (uT.x + uT.y * uCut.x) * 1.08 * sqrt(max(1.0 - sq(vP.x / 1.08), 0.0)), k = clamp(0.5 + (sy - vP.y) / uPx, 0.0, 1.0); c *= k; a *= k; }
   gl_FragColor = vec4(min(c, vec3(max(a, 0.0001))), a);
 }`;
 
   let el = null, cv, btn, mk, num, kn, held = null, G = null, loading = null, raf = 0, last = 0, t = 3, frames = 0, odd = false;
-  let here = false, gone = true, going = false, r = 22, L = 7, X0 = -3, cw = 0, ch = 0, map = null, far = -200; const timers = new Set();
+  let here = false, gone = true, going = false, r = 22, L = 7, X0 = -3, cw = 0, ch = 0, map = null, far = -200, bot = 0; const timers = new Set();      // (bot: the lowest point of the glass, in Home's px)
   const spring = (k, c, x = 0) => ({x, v: 0, to: x, k, c}), go = (s, dt) => { s.v += (s.k * (s.to - s.x) - s.c * s.v) * dt; s.x += s.v * dt; };
-  const M = {x: spring(80, 17), turn: spring(120, 3.4), size: spring(230, 15, 1), tilt: spring(150, 4.2), lid: spring(210, 15)};   // how far out the arm is (CSS px), how the flask hangs in the clamp, the size of it all; the liquid's slant; how open the cap is
-  const S = {level: 0, stir: 0, flash: 0, col: null, down: false, pour: 0, jet: null, run: [0, 0, 0], hit: [0, 0, 0], wet: false};   // what it shows: how full (0..1), how choppy, a flash, its colour; is it being poured into, the stream (J) and what of it is in the glass (its half width, from where down to where), and where it lands, how hard, and how it foams there
+  const M = {x: spring(80, 17), y: spring(95, 15), turn: spring(120, 3.4), size: spring(230, 15, 1), tilt: spring(150, 4.2), lid: spring(210, 15)};   // how far out the arm is and how far down it has let the flask (CSS px), how the flask hangs in the clamp, the size of it all; the liquid's slant; how open the cap is
+  const S = {level: 0, stir: 0, flash: 0, col: null, down: false, pour: 0, jet: null, run: [0, 0, 0], hit: [0, 0, 0], wet: false, cut: null};   // what it shows: how full (0..1), how choppy, a flash, its colour; is it being poured into, the stream (J) and what of it is in the glass (its half width, from where down to where), and where it lands, how hard, and how it foams there
   let next = null, size = 0, waiting = 0;                           // the reward it points at, and how big its bubble is; how many wait
   let shown = null, legs = [];                                      // the clearance and how far, as last shown; what it has still to do to get there: [{to, ms, col, flash}]
   let said = '';                                                    // what its screen says. (held: the Chemical X it says while that is still being poured)
@@ -208,7 +211,7 @@ void main() {
     const [cap, clamp] = await Promise.all(['cap.webp?v=2', 'clamp.webp?v=2'].map(f => pic('media/ranktube/' + f))), gl = cv.getContext('webgl', {alpha: true, antialias: false, depth: false, premultipliedAlpha: true}); if (!gl) throw new Error('no WebGL');
     const p = gl.createProgram();
     for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
-    gl.linkProgram(p); gl.useProgram(p); const at = {}; for (const n of ['uBox', 'uPic', 'uCap', 'uClamp', 'uMap', 'uCapBox', 'uClampBox', 'uTurn', 'uA', 'uB', 'uC', 'uT', 'uPx', 'uL', 'uLevel', 'uTilt', 'uStir', 'uTime', 'uFlash', 'uPic1', 'uLid', 'uJa', 'uJb', 'uHit']) at[n] = gl.getUniformLocation(p, n);
+    gl.linkProgram(p); gl.useProgram(p); const at = {}; for (const n of ['uBox', 'uPic', 'uCap', 'uClamp', 'uMap', 'uCapBox', 'uClampBox', 'uTurn', 'uA', 'uB', 'uC', 'uT', 'uPx', 'uL', 'uLevel', 'uTilt', 'uStir', 'uTime', 'uFlash', 'uPic1', 'uLid', 'uJa', 'uJb', 'uHit', 'uCut']) at[n] = gl.getUniformLocation(p, n);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); const q = gl.getAttribLocation(p, 'aQ'); gl.enableVertexAttribArray(q); gl.vertexAttribPointer(q, 2, gl.FLOAT, false, 0, 0);
     const tex = i => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); for (const k of ['TEXTURE_WRAP_S', 'TEXTURE_WRAP_T']) gl.texParameteri(gl.TEXTURE_2D, gl[k], gl.CLAMP_TO_EDGE); for (const k of ['TEXTURE_MIN_FILTER', 'TEXTURE_MAG_FILTER']) gl.texParameteri(gl.TEXTURE_2D, gl[k], gl.LINEAR); };
     const put = im => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
@@ -223,7 +226,7 @@ void main() {
   }
   function draw() {
     if (!G || !cw) return;
-    if (G.plain) { const c = (S.col || now().col).map(v => Math.round(v * 255)).join(), y = deep(S.level); el.style.transform = `translate3d(${M.x.x.toFixed(2)}px,0,0) scale(${M.size.x.toFixed(4)})`; frames++;
+    if (G.plain) { const c = (S.col || now().col).map(v => Math.round(v * 255)).join(), y = deep(S.level); el.style.transform = `translate3d(${M.x.x.toFixed(2)}px,${M.y.x.toFixed(2)}px,0) scale(${M.size.x.toFixed(4)})`; frames++;
       return Object.assign(G.plain.style, {left: ((-X0 - 1) * r).toFixed(1) + 'px', width: (2 * r).toFixed(1) + 'px', top: (OVER * r).toFixed(1) + 'px', height: (L * r).toFixed(1) + 'px', background: `linear-gradient(90deg,#ffffff2e,#fff0 30% 70%,#ffffff3d),linear-gradient(#0a1230b3 ${(y * r).toFixed(1)}px,rgb(${c}) ${(y * r + 1).toFixed(1)}px)`}); }
     if (G.gl.isContextLost()) return;
     const {gl, at} = G, B = S.col || now().col, y = deep(S.level);
@@ -232,8 +235,9 @@ void main() {
     gl.uniform3f(at.uA, ...mix(B, [0.02, 0.0, 0.10], 0.74)); gl.uniform3f(at.uB, ...B); gl.uniform3f(at.uC, ...mix(B, [1, 0.93, 1], 0.52));
     gl.uniform1f(at.uPx, (SIDE - X0) / cv.width); gl.uniform1f(at.uL, L); gl.uniform1f(at.uLevel, y); gl.uniform1f(at.uTilt, clamp(M.tilt.x, -0.42, 0.42)); gl.uniform1f(at.uStir, clamp(S.stir, 0, 1)); gl.uniform1f(at.uTime, t % 600); gl.uniform1f(at.uFlash, S.flash);
     const o = clamp(M.lid.x, 0, 1.15), w = o * WIDE_OPEN; gl.uniform4f(at.uLid, Math.cos(w), Math.sin(w), clamp(o * 3, 0, 1), S.pour); const j = S.jet; gl.uniform4f(at.uJa, ...j ? [j.x, j.y, j.V, j.c] : [0, 0, 0, 1]); gl.uniform4f(at.uJb, ...j ? [j.v, j.g, j.t, j.D] : [0, 1, 0, 0]); gl.uniform4f(at.uHit, j ? j.w : 0, S.hit[0], S.hit[1], S.hit[2]);
+    gl.uniform2f(at.uCut, S.cut == null ? 0 : (S.cut - (parseFloat(el.style.top) + OVER * r + M.y.x)) / r, S.cut == null ? 0 : 1);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); frames++;
-    el.style.transform = `translate3d(${M.x.x.toFixed(2)}px,0,0) scale(${M.size.x.toFixed(4)})`;
+    el.style.transform = `translate3d(${M.x.x.toFixed(2)}px,${M.y.x.toFixed(2)}px,0) scale(${M.size.x.toFixed(4)})`;
   }
 
   // ---------- how it moves ----------
@@ -241,7 +245,7 @@ void main() {
   function move(dt) {
     t += dt; const v0 = M.x.v;
     M.turn.to = 0.007 * Math.sin(t * 0.9); M.size.to = S.down ? 0.97 : 1;
-    for (const k of ['x', 'turn', 'size']) go(M[k], dt);
+    for (const k of ['x', 'y', 'turn', 'size']) go(M[k], dt);
     const lv = M.lid.v; go(M.lid, dt); if (M.lid.x < 0) { M.lid.x = 0; M.lid.v = 0; if (lv < -2) { M.size.v += 0.7; M.turn.v += 0.16; } }      // (it shuts with a knock)
     S.pour += ((S.on ? 1 : 0) - S.pour) * Math.min(1, dt * 12);
     const lands = S.jet && S.run[0] > 0 && S.run[2] >= deep(S.level) - 0.01, [, hit, foam] = S.hit;                   // the stream is landing in it
@@ -250,13 +254,27 @@ void main() {
     M.turn.v += (M.x.v - v0) / r * 0.022;                             // the arm moves, and the flask hangs back
     M.tilt.v += (M.x.v - v0) / r * 0.42; go(M.tilt, dt);              // pushed one way, the liquid piles up on the other side
     S.stir += (Math.min(Math.abs(M.tilt.v) * 0.10, 0.6) - S.stir) * Math.min(1, dt * 2.2); S.flash = Math.max(0, S.flash - dt * 1.6);
-    const g = legs[0]; if (!g) return;
+    const g = legs[0]; if (!g) return; if (g.key) return key(g, dt);
     if (g.t == null) { g.t = 0; g.from = S.level; g.c0 = S.col; if (g.flash) { S.flash = 1; S.stir = 1; } }
     g.t += dt * 1000; const k = clamp(g.t / g.ms, 0, 1), s = k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k); S.level = g.from + (g.to - g.from) * s; if (g.col) S.col = mix(g.c0, g.col, Math.min(1, s * 1.6));
     S.stir = Math.max(S.stir, 0.55 * Math.sin(Math.PI * k) * Math.min(1, Math.abs(g.to - g.from) * 5)); if (k >= 1) { legs.shift(); M.tilt.v += 0.5; if (!legs.length) point(); }
   }
+  // Full, it is the crate's key (the owner, 2026-12-21: "the vial goes in, fills in the lock, and then it opens up"): the arm lets it down into the lid of the crate under it,
+  // all of it runs into the lock, and up it comes, empty, for the next clearance's. Where the crate can't take it (not there, still, being opened) it empties where it is
+  const KEY = {down: 0.5, run: 1.2, up: 0.45, sink: 1.55};          // s: down into the lid, emptying, back up; and how far under the slot's middle its lowest point goes (radii)
+  function key(g, dt) {
+    if (g.t == null) { const s = !reduce() && cw && U.crate && U.crate.slot ? U.crate.slot(old) : null; g.t = 0; g.from = S.level; g.slot = s ? s.y : null; g.dy = s ? Math.max(0, s.y + KEY.sink * r - bot) : 0; g.drained = 0; if (s) U.H.sfx('vialKey'); }
+    g.t += dt; const e = u => u * u * (3 - 2 * u);
+    if (g.slot == null) { const k = clamp(g.t / 0.62, 0, 1); S.level = g.from * (1 - e(k)); g.drained = e(k); if (k >= 1) emptied(g); return; }
+    const run = clamp((g.t - KEY.down) / KEY.run, 0, 1), was = g.drained; M.y.to = g.t < KEY.down + KEY.run ? g.dy : 0;
+    S.cut = parseFloat(el.style.top) + (OVER + L + ROUND) * r + M.y.x > g.slot ? g.slot : null;                                   // (in under the lid, it is cut off at the slot)
+    if (g.t < KEY.down && M.y.x > g.dy * 0.92 && !g.in) { g.in = true; M.size.v += 0.35; M.tilt.v += 1.4; S.stir = Math.max(S.stir, 0.5); U.H.buzz(14); }      // (it goes in with a knock)
+    S.level = g.from * (1 - e(run)); g.drained = e(run); if (g.drained > was) S.stir = Math.max(S.stir, 0.45 * Math.sin(Math.PI * run));
+    if (g.t >= KEY.down + KEY.run + KEY.up && Math.abs(M.y.x) < 1 && Math.abs(M.y.v) < 25) { S.cut = null; M.y.x = M.y.v = 0; emptied(g); }
+  }
+  function emptied(g) { g.drained = 1; legs.shift(); M.tilt.v += 0.5; if (!legs.length) point(); }
   function step(dt) { const n = Math.max(1, Math.ceil(dt / 0.008)); for (let i = 0; i < n; i++) move(dt / n); }
-  const calm = () => !legs.length && !S.down && !S.on && !S.hit[2] && S.pour < 0.01 && !M.lid.x && S.flash < 0.01 && S.stir < 0.08 && Math.abs(M.x.v) < 2 && Math.abs(M.size.x - 1) < 0.004;
+  const calm = () => !legs.length && Math.abs(M.y.x) < 0.5 && !S.down && !S.on && !S.hit[2] && S.pour < 0.01 && !M.lid.x && S.flash < 0.01 && S.stir < 0.08 && Math.abs(M.x.v) < 2 && Math.abs(M.size.x - 1) < 0.004;
   const seen = () => here && !document.hidden && !U.$('shell').hidden && (U.$('pgHome').classList.contains('on') || U.$('pgHome').classList.contains('peek'));
   function frame(at) {
     raf = 0; if (!G || !seen()) return; raf = requestAnimationFrame(frame);
@@ -268,7 +286,7 @@ void main() {
   // ---------- what it shows ----------
   const ms = (a, b) => 500 + 1300 * Math.abs(a - b);
   let old = 0;                                                      // (the clearance whose liquid still stands in it while the next one's is on its way)
-  const way = (was, p, from) => p.n > was.n ? (old = was.n, [{to: 1, ms: ms(from, 1)}, {to: 1, ms: 260, flash: true}, {to: 0, ms: 620, col: p.col}, {to: p.k, ms: ms(0, p.k)}])   // the next clearance: full, a flash, and its own liquid from the bottom
+  const way = (was, p, from) => p.n > was.n ? (old = was.n, [{to: 1, ms: ms(from, 1)}, {to: 1, ms: 260, flash: true}, {key: true, own: true}, {to: 0, ms: 1, col: p.col, own: true}, {to: p.k, ms: ms(0, p.k), own: true}])   // the next clearance: full, a flash, into the crate's lock (key), and its own liquid from the bottom. (own: a barrel's pour doesn't time it)
     : [{to: p.k, ms: ms(from, p.k), col: p.n === was.n ? null : p.col}];
   function fill() {                                                 // to where you are now, from what it last showed
     const p = now(), due = U.pour && U.pour.due; say(p);
@@ -283,8 +301,8 @@ void main() {
   }
   // ---- poured into (js/ui/pour.js)
   const sum = l => l.reduce((a, g) => a + g.ms, 0);
-  function takes(d) { const a = now(d.from), b = now(d.to), l = way(a, b, a.k); return clamp(sum(l), l.length > 1 ? 2300 : 1150 + 4 * Math.min(d.to - d.from, 200), 3200); }   // how long it runs, ms
-  function pour(ms) { const p = now(), was = shown || p; shown = p; legs = way(was, p, S.level); const k = ms / sum(legs); for (const g of legs) g.ms *= k; wake(); }
+  function takes(d) { const a = now(d.from), b = now(d.to), l = way(a, b, a.k); return l.some(g => g.key) ? clamp(sum(l.filter(g => !g.own)), 1500, 2600) : clamp(sum(l), 1150 + 4 * Math.min(d.to - d.from, 200), 3200); }   // how long it runs, ms
+  function pour(ms) { const p = now(), was = shown || p; shown = p; legs = way(was, p, S.level); const k = ms / sum(legs.filter(g => !g.own)); for (const g of legs) if (!g.own) g.ms *= k; wake(); }
 
   // ---------- the number ----------
   const light = (p, k) => p.map(v => Math.round((v + (1 - v) * k) * 255)).join();
@@ -337,16 +355,21 @@ void main() {
   // Down Home's left side: under the Bad Pass the flask, its cap with room to flip open; at the bottom, on the floor, the mystery crate (js/ui/crate.js), as big as the present across the
   // room. The flask is as long as it likes over it; on a short screen it is shorter, then smaller.
   // The flask stands where the middle of the neon rank frame once was. WIDE: that frame's size, at most and at least
+  // Its clamp hangs level with the hand across the room that holds the spray can (the owner, 2026-12-21: "so everything's even"), as far as the crate under it leaves room: on a
+  // short screen the flask is shorter for it, down to LONG[0], and never hangs higher than it would without it
   const RIGHT = 346, WIDE = [136, 240], MARGIN = 10, LONG = [6, 8], GLASS = 35, THIN = [13.5, 33];   // (the painting's px, but for 136, MARGIN and THIN, the screen's; LONG: the flask's height in radii, at least and at most; GLASS: its radius, THIN: at least and at most)
+  const HOLD = (LID + SCREEN[1] + SCREEN[3] / 2) / R;               // the middle of the clamp's screen, under the top of the glass (radii)
   function spot(g) {                  // g: HOMEBOT.geo(). In Home's px: the flask's middle, its top and bottom, its radius
     const pg = U.$('pgHome'), f = pg.querySelector('.hbattle'), foot = U.pass && U.pass.foot(); if (!f || foot == null) return null;
     const right = g.ox + RIGHT * g.s, w = Math.min(Math.max(WIDE[0], WIDE[1] * g.s), right - MARGIN), x = right - w / 2, roof = U.crate && U.crate.roof();
-    const room = (roof == null ? f.getBoundingClientRect().top - pg.getBoundingClientRect().top - 120 : roof) - foot - 14, r = Math.min(clamp(GLASS * g.s, ...THIN), room / LONG[0]), long = clamp(room / r - 0.6, ...LONG);
-    const over = clamp((room + 14 - long * r) * 0.34, 5, 1.2 * r), top = foot + over; return {x, top, bottom: top + long * r, r};
+    const room = (roof == null ? f.getBoundingClientRect().top - pg.getBoundingClientRect().top - 120 : roof) - foot - 14, r = Math.min(clamp(GLASS * g.s, ...THIN), room / LONG[0]); let long = clamp(room / r - 0.6, ...LONG);
+    const over = clamp((room + 14 - long * r) * 0.34, 5, 1.2 * r), hand = U.station && U.station.hand && U.station.hand(), low = foot + room;      // (low: as far down as its bottom goes)
+    const top = hand ? Math.max(foot + over, Math.min(hand[1] - HOLD * r, low - LONG[0] * r)) : foot + over; long = Math.min(long, Math.max((low - top) / r, LONG[0]));
+    return {x, top, bottom: top + long * r, r};
   }
   function place() {
     const g = typeof HOMEBOT !== 'undefined' && HOMEBOT.geo ? HOMEBOT.geo() : null, c = g && spot(g); if (!c) return false;
-    r = c.r; X0 = -c.x / r - PAST; const top = c.top + LID / R * r, end = c.bottom - ROUND * r; L = Math.max((end - top) / r, 2.2);   // (the cap's top, and the round bottom's lowest point)
+    r = c.r; bot = c.bottom; X0 = -c.x / r - PAST; const top = c.top + LID / R * r, end = c.bottom - ROUND * r; L = Math.max((end - top) / r, 2.2);   // (the cap's top, and the round bottom's lowest point)
     cw = (SIDE - X0) * r; ch = (L + OVER + UNDER) * r; far = -cw;
     const k = Math.min(devicePixelRatio || 1, 3), w = Math.round(cw * k), h = Math.round(ch * k); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     Object.assign(el.style, {left: (-PAST * r).toFixed(2) + 'px', top: (top - OVER * r).toFixed(2) + 'px', width: cw.toFixed(2) + 'px', height: ch.toFixed(2) + 'px', transformOrigin: `${(PAST * r).toFixed(1)}px ${((OVER + PIN) * r).toFixed(1)}px`});
@@ -372,7 +395,7 @@ void main() {
     if (!here || gone) return; gone = true; btn.disabled = true; stop(); if (reduce() || !seen()) return hide();
     M.x.to = far * 1.6; M.x.k = 70; M.x.c = 6; after(800, () => { if (gone) hide(); }); wake();
   }
-  function hide() { stop(); here = false; gone = true; going = false; el.hidden = true; cancelAnimationFrame(raf); raf = 0; cv.width = cv.height = 1; cw = 0; S.on = false; S.pour = 0; dry(); M.lid.x = M.lid.v = M.lid.to = 0; if (legs.length) { const l = legs[legs.length - 1]; S.level = l.to; S.col = now().col; legs = []; point(); } }   // (its canvas's memory goes back)
+  function hide() { stop(); here = false; gone = true; going = false; el.hidden = true; cancelAnimationFrame(raf); raf = 0; cv.width = cv.height = 1; cw = 0; S.on = false; S.pour = 0; S.cut = null; dry(); M.lid.x = M.lid.v = M.lid.to = 0; M.y.x = M.y.v = M.y.to = 0; if (legs.length) { const l = legs[legs.length - 1]; S.level = l.to; S.col = now().col; legs = []; point(); } }   // (its canvas's memory goes back)
 
   // ---------- the button ----------
   const opens = () => U.exhibits.open();                            // the progression screen (js/ui/exhibits.js)
@@ -404,7 +427,9 @@ void main() {
   }
   return {init, refresh: sync, count, amount, open, leave, pour, takes,
     mouth: () => here && !gone && cw && G && !G.plain ? {x: (-X0 - PAST) * r, y: parseFloat(el.style.top) + OVER * r, r} : null,   // where its mouth is, in Home's px
-    shows: () => shown && here && !gone ? {n: legs.length > 2 ? old : shown.n, k: S.level} : null,   // which clearance's liquid is in it, and how high (js/ui/crate.js: its lock fills with it)
+    shows: () => { if (!shown || !here || gone) return null; const i = legs.findIndex(g => g.key); return {n: i >= 0 ? old : shown.n, k: S.level, key: i === 0 ? legs[0].drained || 0 : 0}; },   // which clearance's liquid is in it, how high, and how much of it has run into the crate's lock (js/ui/crate.js)
+    keyed: () => legs.some(g => g.key),   // it has yet to empty into the crate's lock, or is doing it
+    nudge() { if (!here || gone || reduce()) return; M.size.v += 0.9; M.turn.v += 0.55; M.tilt.v += 2.4; S.stir = 1; S.flash = Math.max(S.flash, 0.45); wake(); },   // look here (js/ui/crate.js: a tap on the crate while it is locked)
     settled: () => here && !gone && !!cw && !going && !legs.length && Math.abs(M.x.x) < 2 && Math.abs(M.x.v) < 30, color: () => S.col,
     lid(v) { if (!cw && v) return; el.classList.toggle('pours', !!v); M.lid.to = v ? 1 : 0; M.lid.k = v ? 210 : 260; M.lid.c = v ? 13 : 18; wake(); },
     // what a barrel pours in, as it is now (J, above), in the glass's radii from the middle of its mouth; null once the last of it has landed. (S.run: what of it is in the glass)
@@ -413,6 +438,6 @@ void main() {
     }, jet: J, liquid: LIQUID, drips: DRIPS, depth: () => deep(S.level),
     moved() { if (here && place()) draw(); },
     // for the tests: what it is doing, and time stepped by hand
-    state: () => ({here, gone, ready: !!G, plain: !!(G && G.plain), shown: !!el && !el.hidden, running: !!raf, frames, level: S.level, color: S.col && S.col.slice(), legs: legs.length, lab: shown && shown.n, x: M.x.x, tilt: M.tilt.x, turn: M.turn.x, r, long: L, axis: -X0 * r, over: OVER, lid: M.lid.x, run: S.run.slice(), hit: S.hit.slice(), next: next && next.id, waiting, mark: next && cw ? (OVER + deep(high(next))) * r : null}),
+    state: () => ({here, gone, ready: !!G, plain: !!(G && G.plain), shown: !!el && !el.hidden, running: !!raf, frames, level: S.level, color: S.col && S.col.slice(), legs: legs.length, key: legs.some(g => g.key), dy: M.y.x, cut: S.cut, lab: shown && shown.n, x: M.x.x, tilt: M.tilt.x, turn: M.turn.x, r, long: L, axis: -X0 * r, over: OVER, lid: M.lid.x, run: S.run.slice(), hit: S.hit.slice(), next: next && next.id, waiting, mark: next && cw ? (OVER + deep(high(next))) * r : null}),
     step(dt) { step(dt); draw(); }, place, spot, set(o) { Object.assign(S, o); draw(); }, pause() { cancelAnimationFrame(raf); raf = -1; }, resume() { raf = 0; wake(); }};
 })());

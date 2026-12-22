@@ -1,7 +1,8 @@
 // The mystery crate on Home, bottom left, the present's opposite number: a black crate in chains, for the clearance you are on. Its lock is a keyhole of glass, and Chemical X is the
-// key: it fills as the flask over it does (js/ui/ranktube.js). At the next clearance it is full: the chains fall off, the clasps drop, light pours out from under the lid and it says
-// COLLECT. A tap throws it open, and what was in it opens as every case does (LF_CONFIG.crates; LFMilestones.crate). Then the next clearance's crate drops in, locked.
-//   Locked, it won't say what it holds: something in it knocks about now and then, the more the fuller the lock. A tap makes it rattle, and shows your clearances (js/ui/exhibits.js).
+// key: its lock stays empty while the flask over it fills (js/ui/ranktube.js), and once that is full the flask goes down into its lid and all of it runs into the lock (the owner,
+// 2026-12-21). Full, the chains fall off, the clasps drop, light pours out from under the lid and it says COLLECT. A tap throws the lid open and what was in it comes up out of
+// it, over Home (LF_CONFIG.crates; LFMilestones.crate; the chest reveal's film without its case: H.reveal's `from`). Then it jumps away, and the next clearance's drops in, locked.
+//   Locked, it won't say what it holds: something in it knocks about now and then, the more the fuller the flask. A tap makes it rattle, says to fill the flask, and the flask jiggles.
 //   FIGHT, Customize     it jumps off the left of the screen, as the present does off the right, and back in after.
 //   A match, the app put away: its memory goes back (free()), and its pictures are loaded again on Home.
 // Its pictures are rendered by the home painting's own camera (tools/crate, into media/crate): the crate sealed, unlocked and open, and, apart, the light that leaks out of it, the light
@@ -15,8 +16,9 @@ LFUI.add('crate', (() => {
   const KEY = [[159.15, 1185.55], [192.03, 1180.93], [192.03, 1230.66], [159.15, 1235.67]], LOCK = [176, 1207];
   const PLATE = {a: [[124.38, 1129.68], [221.78, 1117.36], [221.78, 1139.38], [124.38, 1152.21]], b: [[123.26, 1117.73], [220.53, 1105.7], [221.26, 1128.09], [123.91, 1140.65]]};      // (open, its plate is turned away)
   const LOW = [[240.4, 1168.4], [103.1, 1242.4], [200.2, 1181.5]], GLINTS = {a: [[241.8, 1112.7], [102.4, 1130.3], [196.7, 1081.6], ...LOW], b: [[240.5, 1101.2], [101.3, 1118.3], [195.3, 1079.9], ...LOW]};
-  const T = {fill: .55, bang: .55, end: 1.5, wind: .16, open: .62, out: .3};       // s: unlocking (its lock brims, everything lets go, it settles); opening (it crouches, stands open before its case takes over)
-  let el = null, cv, btn, tag, G = null, loading = null, tries = 0, raf = 0, last = 0, t = 0, odd = false, frames = 0, k = 1, left = 0, top = 0, timers = new Set(), anims = [];
+  const T = {fill: .55, bang: .55, end: 1.5, wind: .16, open: .62, out: .3, hint: 2.6};       // s: unlocking (its lock brims, everything lets go, it settles); opening (it crouches); how long FILL THE VIAL stays
+  const SLOT = 1094, HINT = 'Fill the vial to open it';            // the middle of its lid's top, where the flask goes in (the painting's px); what a tap on it says while it is locked
+  let el = null, cv, btn, tag, tip, G = null, loading = null, tries = 0, raf = 0, last = 0, t = 0, odd = false, frames = 0, k = 1, left = 0, top = 0, timers = new Set(), anims = [];
   let here = false, gone = true, busy = false, cur = null, said = '', knock = 3, quiet = 0;      // cur: the crate that stands there, {n, id, ready}; busy: it is being opened
   const S = {st: 'a', lv: 0, v: 0, tilt: 0, tv: 0, stir: 0, seam: .5, flash: 0, rays: 0, un: -1, op: -1, x: 0, y: 0, a: 0, sx: 1, sy: 1, floor: 1, shake: 0, sweep: -1, gl: -1, gk: 0};      // as it is drawn (un, op: s since it began to unlock, to open)
   const reduce = () => U.reduce(), still = () => reduce() || !LIVE, cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { const q = cl((x - a) / (b - a)); return q * q * (3 - 2 * q); }, rnd = (a, b) => a + Math.random() * (b - a);
@@ -29,8 +31,8 @@ LFUI.add('crate', (() => {
     const f = U.ranktube && U.ranktube.shows(); if (f) return f; const p = LFLabs.progress(U.pour && U.pour.due ? U.pour.due.from : LFProgress.pro.rp); return {n: p.lab.n, k: p.k};
   }
   function want() {
-    const c = LFMilestones.crate(LFProgress.pro), f = shows(); if (c.ready && f.n > c.n) return {n: c.n, id: c.id, ready: true, k: 1};
-    return {n: c.n, id: c.id, ready: false, k: c.last ? 0 : f.n === c.n ? f.k : f.n > c.n ? 1 : 0};      // (the last clearance's has no key yet: Construct X)
+    const c = LFMilestones.crate(LFProgress.pro), f = shows(); if (c.ready && f.n > c.n) return {n: c.n, id: c.id, ready: true, k: 1, vial: 1};
+    return {n: c.n, id: c.id, ready: false, k: c.last ? 0 : f.n === c.n ? f.key || 0 : f.n > c.n ? 1 : 0, vial: f.n === c.n ? f.k : 1};      // k: its lock, which only the flask fills, pouring itself in; vial: how full that is. (The last clearance's has no key yet: Construct X)
   }
 
   // ---------- the picture ----------
@@ -140,6 +142,8 @@ void main() {
     t += dt; const w = want(), k0 = S.lv; S.stir = Math.max(0, S.stir - dt * .9); S.flash = Math.max(0, S.flash - dt * 2.6); S.shake = Math.max(0, S.shake - dt * 2.2);
     S.tv += (-S.tilt * 90 - S.tv * 3.4) * dt; S.tilt += S.tv * dt;
     if (S.un < 0 && S.op < 0 && !cur.ready && w.ready && w.n === cur.n && !U.busy()) { S.un = 0; rest(); }                                                 // full: it lets go
+    if (w.k > 0 && w.k < 1 && !cur.ready && S.un < 0) { S.shake = Math.max(S.shake, .3); S.seam = Math.max(S.seam, .7 + .9 * w.k); }                // (the flask runs into it: it hums with it)
+    S.vial = w.vial;
     const to = S.un >= 0 || cur.ready ? 1 : w.n === cur.n ? w.k : S.lv; S.lv += (to - S.lv) * (1 - Math.exp(-dt * (S.un >= 0 ? 7 : 9))); if (Math.abs(to - S.lv) < .0005) S.lv = to; if (S.lv !== k0) { S.stir = Math.min(1, Math.max(S.stir, Math.abs(S.lv - k0) / dt * .9)); }
     if (S.un >= 0) {                                               // it unlocks
       const a = S.un; S.un += dt; S.shake = Math.max(S.shake, .9 * ss(0, T.fill, S.un) * (S.un < T.bang ? 1 : 0)); if (S.un < T.bang) S.seam = .55 + 1.1 * ss(0, T.bang, S.un);
@@ -150,7 +154,7 @@ void main() {
     if (jump >= 0) { jump += dt / .72; if (jump >= 1) { jump = -1; Object.assign(S, {y: 0, a: 0, sx: 1, sy: 1, floor: 1}); } else hop(S, jump, tall); }
     const rest_ = cur.ready ? 1.25 + .35 * Math.sin(t * 2.6) : .68 + .20 * Math.sin(t * 1.15) + 1.9 * S.shake; S.seam += (rest_ - S.seam) * Math.min(1, dt * (cur.ready ? 2.2 : 7));
     knock -= dt; if (knock <= 0 && S.un < 0) {                                       // the next thing it does by itself: something in it knocks about; or, unlocked, it hops to be opened
-      if (cur.ready) { jump = 0; tall = .8; knock = rnd(3.2, 5.2); } else { S.shake = .55 + .45 * S.lv; S.tv += rnd(.8, 1.6) * (Math.random() < .5 ? -1 : 1); if (Math.random() < .5) after(330, () => { S.shake = Math.max(S.shake, .4 + .4 * S.lv); }); knock = rnd(5.5, 9.5) - 3 * S.lv; }
+      if (cur.ready) { jump = 0; tall = .8; knock = rnd(3.2, 5.2); } else { const v = S.vial || 0; S.shake = .55 + .45 * v; S.tv += rnd(.8, 1.6) * (Math.random() < .5 ? -1 : 1); if (Math.random() < .5) after(330, () => { S.shake = Math.max(S.shake, .4 + .4 * v); }); knock = rnd(5.5, 9.5) - 3 * v; }
       S.sweep = 0; }
     if (S.sweep >= 0) { S.sweep += dt * 430; if (S.sweep > 560) S.sweep = -1; }
     if (S.gl >= 0) { S.gl += dt; if (S.gl > .55) S.gl = -1; } else if (Math.random() < dt * (cur.ready ? 1.5 : .55)) { S.gl = 0; S.gk = Math.random() * 6 | 0; }
@@ -177,9 +181,13 @@ void main() {
     const s = stand(); if (!s) return false; k = s.k; left = s.x + BOX[0] * k; top = s.y + BOX[1] * k; const px = v => v.toFixed(2) + 'px', X = v => px((v - BOX[0]) * k), Y = v => px((v - BOX[1]) * k), W = BOX[2] * k, H = BOX[3] * k, d = Math.min(devicePixelRatio || 1, 3);
     Object.assign(el.style, {left: px(left), top: px(top), width: px(W), height: px(H)}); el.style.setProperty('--k', k.toFixed(4)); const w = Math.round(W * d), h = Math.round(H * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     Object.assign(btn.style, {left: X(BODY[0]), top: Y(BODY[1]), width: px((BODY[2] - BODY[0]) * k), height: px((BODY[3] - BODY[1]) * k)}); const f = document.querySelector('#hub .hbattle').getBoundingClientRect().top - U.$('pgHome').getBoundingClientRect().top - top;      // (COLLECT, on its lock: all of it over FIGHT)
+    const hh = 2 * Math.max(12, 19 * k) * 1.15 + 13; Object.assign(tip.style, {left: px((BODY[2] - BODY[0]) / 2 * k), top: px(Math.min((LOCK[1] - 6 - BOX[1]) * k, f - 6 - hh / 2) - (BODY[1] - BOX[1]) * k)});      // (FILL THE VIAL: over its lock, all of it over FIGHT)
     Object.assign(tag.style, {left: px((LOCK[0] - 8 - BODY[0]) * k), top: px(Math.min((LOCK[1] - 11 - BOX[1]) * k, f - 6 - 24 * k) - (BODY[1] - BOX[1]) * k)}); return true;
   }
   const roof = () => { const s = stand(); return s ? s.y + BODY[1] * s.k : null; };      // how high it reaches (js/ui/ranktube.js: the flask hangs over it)
+  // where the flask goes into its lid (js/ui/ranktube.js), in Home's px: null if this one can't take it now (another clearance's, open, being opened, standing still, not drawn)
+  const slot = n => here && !gone && !busy && cur && cur.n === n && !cur.ready && S.un < 0 && S.op < 0 && !still() && G && !G.plain ? {y: top + (SLOT - BOX[1]) * k} : null;
+  function mouth() { const r = el.getBoundingClientRect(), q = r.width / BOX[2]; return {x: r.left + ((BODY[0] + BODY[2]) / 2 - BOX[0]) * q, y: r.top + (BODY[1] + 18 - BOX[1]) * q, w: (BODY[2] - BODY[0]) * q}; }   // its open mouth, on the screen
 
   // ---------- coming and going ----------
   const go = (kf, ms, o = {}) => { const a = el.animate(kf, {duration: ms, fill: 'backwards', ...o}); anims.push(a); a.onfinish = () => { if (o.fill !== 'both') anims = anims.filter(b => b !== a); if (o.done) o.done(); }; return a; };
@@ -193,10 +201,10 @@ void main() {
     go([{transform: `translateY(${-up}px)`, opacity: 0, easing: 'cubic-bezier(.5,0,.9,.6)'}, {opacity: 1, offset: .25}, {transform: 'none', opacity: 1}], 430, {done: () => { jump = .62; tall = 1.25; S.shake = .5; S.tv = 2.4; U.H.buzz(8); if (cur && cur.ready) pop(); }});
   }
   function leave() {                                               // out of the way, now: one jump, off to the left
-    if (!here || gone) return; gone = true; btn.disabled = true; stop(); tag.hidden = true; if (still() || document.hidden || busy) return hide();
+    if (!here || gone) return; gone = true; btn.disabled = true; stop(); tag.hidden = true; tip.hidden = true; if (still() || document.hidden || busy) return hide();
     const w = (BODY[2] + 40) * k; go([{transform: 'none', easing: 'ease-out'}, {transform: 'translateX(3px) scale(1.06,.9)', offset: .28, easing: 'cubic-bezier(.4,0,.8,.7)'}, {transform: `translate(${-w * 1.35}px,${-w * .35}px) rotate(-26deg)`}], 330, {fill: 'both', done: () => { if (gone) hide(); }}); el.style.transformOrigin = '50% 80%';
   }
-  function hide() { stop(); here = false; gone = true; busy = false; if (el) { el.hidden = true; tag.hidden = true; } cancelAnimationFrame(raf); raf = 0; }
+  function hide() { stop(); here = false; gone = true; busy = false; if (el) { el.hidden = true; tag.hidden = true; tip.hidden = true; el.style.transform = ''; } cancelAnimationFrame(raf); raf = 0; }
   function free() {                                                // all its memory back
     hide(); if (!G) return; const g = G; G = null; if (g.plain) return; const old = cv, c = document.createElement('canvas'); c.setAttribute('aria-hidden', 'true'); LFGL.give(old); el.prepend(c); cv = c;
   }
@@ -206,13 +214,23 @@ void main() {
   function pop() { if (!tag.hidden) return; tag.hidden = false; if (!still()) tag.animate([{transform: 'translate(-50%,-50%) scale(.2)', opacity: 0}, {transform: 'translate(-50%,-50%) scale(1.14)', opacity: 1, offset: .6}, {transform: 'translate(-50%,-50%)'}], {duration: 360, delay: 260, fill: 'backwards', easing: 'ease-out'}); }
   function press() {
     if (!here || gone || busy || S.un >= 0 && !cur.ready) return; U.H.unlock();
-    if (!cur.ready) { U.H.buzz(10); if (still()) return U.exhibits.open(); S.shake = 1; S.tv += 2.2; S.seam += .8; S.sweep = 0; busy = true; after(330, () => { busy = false; if (ready()) U.exhibits.open(); }); return; }
-    busy = true; tag.hidden = true; U.H.buzz([15, 30, 15]); U.H.sfx('tick'); const id = cur.id, give = () => {              // (paid only now: gone from Home meanwhile, it all waits)
+    if (!cur.ready) { U.H.buzz(10); hint(); if (U.ranktube.nudge) U.ranktube.nudge(); if (still()) return; S.shake = 1; S.tv += 2.2; S.seam += .8; S.sweep = 0; return; }
+    busy = true; tag.hidden = true; tip.hidden = true; U.H.buzz([15, 30, 15]); U.H.sfx('tick'); const id = cur.id, give = () => {              // (paid only now: gone from Home meanwhile, it all waits)
       if (!ready()) { busy = false; hide(); return sync(); } const out = LFProgress.claim(id); if (!out || !out.case) { busy = false; hide(); return sync(); }
-      U.openCase(out.case.id, () => { busy = false; U.H.navUI(); hide(); sync(); if (ready() && !U.busy() && !(U.pour && U.pour.due) && !(U.passfill && U.passfill.on)) U.afterMatch(U.openLeft); });      // (the clearance itself, if it hasn't been granted yet)
-      after(500, () => { el.hidden = true; });
+      U.openCase(out.case.id, () => { busy = false; U.H.navUI(); away(() => { sync(); if (ready() && !U.busy() && !(U.pour && U.pour.due) && !(U.passfill && U.passfill.on)) U.afterMatch(U.openLeft); }); },      // (the clearance itself, if it hasn't been granted yet)
+        {title: 'Mystery Crate', from: mouth()});      // (no case of its own: what was in it comes up out of this one)
     };
-    if (still()) return give(); rest().then(() => { if (!busy) return; S.op = 0; S.un = jump = -1; Object.assign(S, {x: 0, y: 0, a: 0, floor: 1}); after(T.wind * 1000, () => { S.st = 'c'; S.flash = 1; U.H.sfx('crateOpen'); burst(44); }); after((T.wind + T.open) * 1000, give); });
+    if (still()) return give(); rest().then(() => { if (!busy) return; S.op = 0; S.un = jump = -1; Object.assign(S, {x: 0, y: 0, a: 0, floor: 1}); after(T.wind * 1000, () => { S.st = 'c'; S.flash = 1; burst(44); give(); }); });
+  }
+  function away(then) {                                            // opened and emptied: off it jumps, and the next one drops in
+    if (still() || !here || gone || document.hidden) { hide(); return then(); }
+    gone = true; btn.disabled = true; const w = (BODY[2] + 40) * k; el.style.transformOrigin = '50% 80%';
+    go([{transform: 'none', easing: 'ease-out'}, {transform: 'translateX(3px) scale(1.06,.9)', offset: .28, easing: 'cubic-bezier(.4,0,.8,.7)'}, {transform: `translate(${-w * 1.35}px,${-w * .35}px) rotate(-26deg)`}], 330, {fill: 'both', done: () => { stop(); hide(); then(); }});
+  }
+  let hinted = 0;
+  function hint() {                                                // FILL THE VIAL, on its lock for a moment
+    clearTimeout(hinted); tip.hidden = false; hinted = setTimeout(() => { tip.hidden = true; }, T.hint * 1000);
+    if (!still()) tip.animate([{transform: 'translate(-50%,-50%) scale(.3)', opacity: 0}, {transform: 'translate(-50%,-50%) scale(1.08)', opacity: 1, offset: .6}, {transform: 'translate(-50%,-50%)'}], {duration: 300, easing: 'ease-out'});
   }
   const ready = () => { const h = U.$('hub'); return !!h && !h.hidden && LFProgress.tutorialDone() && !document.getElementById('mm') && !(U.station && U.station.busy) && !U.$('shell').hidden && U.$('pgHome').classList.contains('on'); };
   function sync() {
@@ -224,8 +242,8 @@ void main() {
   }
   function init() {
     const pg = U.$('pgHome'); if (!pg) return;
-    el = U.el(`<div id="homeCrate" hidden><canvas aria-hidden="true"></canvas><button type="button"><b class="cr-c" hidden>Collect</b></button></div>`); pg.insertBefore(el, U.$('hub'));      // (under the hub, as the present is: FIGHT is in front of it)
-    cv = el.querySelector('canvas'); btn = el.querySelector('button'); tag = el.querySelector('.cr-c'); btn.addEventListener('click', press); if (document.fonts) document.fonts.ready.then(() => { if (G && cur) { G.say = null; write(); draw(); } });
+    el = U.el(`<div id="homeCrate" hidden><canvas aria-hidden="true"></canvas><button type="button"><b class="cr-c" hidden>Collect</b><b class="cr-h" role="status" hidden>${HINT}</b></button></div>`); pg.insertBefore(el, U.$('hub'));      // (under the hub, as the present is: FIGHT is in front of it)
+    cv = el.querySelector('canvas'); btn = el.querySelector('button'); tag = el.querySelector('.cr-c'); tip = el.querySelector('.cr-h'); btn.addEventListener('click', press); if (document.fonts) document.fonts.ready.then(() => { if (G && cur) { G.say = null; write(); draw(); } });
     new ResizeObserver(() => requestAnimationFrame(() => { if (here && place()) draw(); })).observe(pg);      // (after FIGHT has found its own place)
     const eyes = new MutationObserver(sync);
     eyes.observe(pg, {attributes: true, attributeFilter: ['class']}); eyes.observe(U.$('shell'), {attributes: true, attributeFilter: ['hidden']}); eyes.observe(U.$('hub'), {attributes: true, attributeFilter: ['hidden'], childList: true});
@@ -233,7 +251,7 @@ void main() {
     document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else sync(); }); addEventListener('lf-away', () => { if (!busy) free(); }); if (U.onCover) U.onCover(on => { if (!on) wake(); });
     sync();
   }
-  return {init, refresh: sync, leave, free, press, roof, prepare: () => G ? Promise.resolve() : load(),
-    state: () => ({here, gone, busy, built: !!G, plain: !!(G && G.plain), shown: !!el && !el.hidden, moving: anims.length, running: !!raf, frames, t, n: cur && cur.n, ready: !!(cur && cur.ready), says: G && (G.plain ? G.plain.textContent : G.say), collect: !!tag && !tag.hidden, level: S.lv, st: S.st, un: S.un, op: S.op, box: el && !el.hidden ? {x: left, y: top, k} : null, body: BODY.map((v, i) => (i % 2 ? top + (v - BOX[1]) * k : left + (v - BOX[0]) * k)), key: KEY.map(p => [left + (p[0] - BOX[0]) * k, top + (p[1] - BOX[1]) * k])}),
+  return {init, refresh: sync, leave, free, press, roof, slot, opening: () => S.un >= 0 || busy, prepare: () => G ? Promise.resolve() : load(),
+    state: () => ({here, gone, busy, built: !!G, plain: !!(G && G.plain), shown: !!el && !el.hidden, moving: anims.length, running: !!raf, frames, t, n: cur && cur.n, ready: !!(cur && cur.ready), says: G && (G.plain ? G.plain.textContent : G.say), collect: !!tag && !tag.hidden, hint: !!tip && !tip.hidden, level: S.lv, st: S.st, un: S.un, op: S.op, box: el && !el.hidden ? {x: left, y: top, k} : null, body: BODY.map((v, i) => (i % 2 ? top + (v - BOX[1]) * k : left + (v - BOX[0]) * k)), key: KEY.map(p => [left + (p[0] - BOX[0]) * k, top + (p[1] - BOX[1]) * k])}),
     pause() { cancelAnimationFrame(raf); raf = -1; }, resume() { raf = 0; wake(); }, step(dt) { for (let i = 0, n = Math.ceil(dt / .017 - 1e-6); i < n; i++) move(dt / n); draw(); }, set(o) { Object.assign(S, o); draw(); }};      // (the tests: stopped, and stepped by hand)
 })());
