@@ -33,9 +33,9 @@ window.LF_CONFIG = (() => {
     {n: 7, name: 'Critical Mass', min: 3200, tint: '#12b8a6', glow: '#84fff0', liquid: '#17f2d2', art: 'home', arena: null,
       cards: ['tree', 'springtail'], elements: []},   // (the Tree Wall, 2026-12-19, a Hyper: wood is cellulose, C6H10O5, its atoms all opened already; the Springtail, 2026-12-21, a Variant, the clearance after the fungus it needs: glycerol, C3H8O3, which real springtails make to live through frost)
     {n: 8, name: 'Meltdown', min: 4000, tint: '#e2452a', glow: '#ffb09c', liquid: '#ff3d1a', art: 'home', arena: null,
-      cards: ['crayon'], elements: []},   // (the Flaming Crayon, 2026-12-21, a Prime: wax is CH2 over and over, both opened already)
+      cards: ['crayon', 'elytra'], elements: []},   // (the Elytra Shield, 2026-12-22, a Prime: silicon carbide, SiC, what body armour is made of; the Flaming Crayon, 2026-12-21, a Prime: wax is CH2 over and over, both opened already)
     {n: 9, name: 'Singularity', min: 5000, tint: '#5560ff', glow: '#b9c0ff', liquid: '#4a52ff', art: 'home', arena: null,
-      cards: ['disco'], elements: []},   // (the Disco Ball Refractor, 2026-12-21, a Prime: lithium fluoride, what real prisms are cut from, both opened already)
+      cards: ['duplicator', 'disco'], elements: []},   // (the Duplicator, 2026-12-21, a Hyper: silver chloride, AgCl, what photographic paper makes its copies with; both opened already)   // (the Disco Ball Refractor, 2026-12-21, a Prime: lithium fluoride, what real prisms are cut from, both opened already)
     {n: 10, name: 'Construct X', min: 6000, tint: '#8f96b8', glow: '#ffffff', liquid: '#eef1ff', art: 'home', arena: null, cards: [], elements: [], mystery: true}
   ];
 
@@ -135,11 +135,11 @@ window.LF_CONFIG = (() => {
   // price: in credits (at level 1: it grows with your level, player.costPerLevel), or with pay: 'bucks' in Platinum Credits. pic: a kit's picture (media/shop/a-*). for: the constructs it is for: it
   // goes on sale with the first of them your clearance opens
   const shop = [
-    {id: 'kit-salt', name: 'Salt Kit', price: 80, mats: {Na: 4, Cl: 4}, pic: 'a-salt', for: ['spear', 'slime']},
-    {id: 'kit-silica', name: 'Silica Kit', price: 90, mats: {Si: 3, O: 6}, pic: 'a-silica', for: ['wall']},
+    {id: 'kit-salt', name: 'Salt Kit', price: 80, mats: {Na: 4, Cl: 4}, pic: 'a-salt', for: ['spear', 'slime', 'duplicator']},
+    {id: 'kit-silica', name: 'Silica Kit', price: 90, mats: {Si: 3, O: 6}, pic: 'a-silica', for: ['wall', 'elytra']},
     {id: 'kit-acid', name: 'Acid Kit', price: 90, mats: {H: 4, F: 4}, pic: 'a-acid', for: ['crawler']},
     {id: 'kit-polymer', name: 'Polymer Kit', price: 160, mats: {C: 9, H: 14}, pic: 'a-polymer', for: ['hand', 'ball', 'well', 'tree', 'puffs', 'slime', 'crayon', 'springtail']},
-    {id: 'kit-optics', name: 'Optics Kit', price: 120, mats: {C: 3, O: 6, Ag: 3}, pic: 'a-optics', for: ['laser', 'mirror', 'disco']},
+    {id: 'kit-optics', name: 'Optics Kit', price: 120, mats: {C: 3, O: 6, Ag: 3}, pic: 'a-optics', for: ['laser', 'mirror', 'duplicator', 'disco']},
     {id: 'kit-lithium', name: 'Lithium Kit', price: 170, mats: {Li: 3, C: 18}, pic: 'a-lithium', for: ['battery']},
     {id: 'case-small', name: 'Small Specimen Case', price: 50, pay: 'bucks', case: 'small'},
     {id: 'case-large', name: 'Large Specimen Case', price: 125, pay: 'bucks', case: 'large'},
@@ -317,6 +317,12 @@ window.LF_CONFIG = (() => {
   // can't be reached. Both [from, to], another number every time.
   const online = {url: 'wss://lab-fighters.lab-fighters.workers.dev/ws', wait: [7, 10], alone: [4, 6], debug: false};
 
+  // ---------- who comes back ----------
+  // on: the game tells our own server that it was opened today, that training was finished, and how many ranked matches were against
+  // people and against bots (js/net/count.js, server/src/count.js; npm run numbers reads it). Off: nothing is kept or sent.
+  // The privacy policy (privacy.html) says so: change that first if this ever says more.
+  const count = {on: true};
+
   // ---------- back into a match after a crash ----------
   // The game lost in the middle of a match (iOS closed the page, the app crashed or was closed) puts you straight back into it
   // on the next start (index.html, "back into a match"). within: seconds after which a match left that way is over instead (it
@@ -367,10 +373,10 @@ window.LF_CONFIG = (() => {
     aggressive: {label: 'Aggressive', blurb: 'Attacks constantly', mul: {gap0: 0.7, gap1: 0.7, block: 0.75, guard: 0.5, crawl: 1.35, laser: 1.35, ball: 1.2, curve: 1.2}, add: {keepFree: -0.5},
       deck: {crawler: 1.3, laser: 1.3, ball: 1.3, puffs: 1.5, slime: 1.5, crayon: 1.5, disco: 1.3, hand: 0.6, mirror: 0.6}},
     defensive: {label: 'Defensive', blurb: 'Blocks and waits for openings', mul: {block: 1.35, guard: 2, gap0: 1.25, gap1: 1.3, mirror: 1.25, hunt: 1.25, crawl: 0.7}, add: {keepFree: 0.5, walls: 1},
-      deck: {mirror: 1.5, hand: 1.4, bear: 1.5, well: 1.4, fungus: 1.5, tree: 1.7, springtail: 1.2, crawler: 0.7, laser: 0.7}},
+      deck: {mirror: 1.5, hand: 1.4, bear: 1.5, well: 1.4, fungus: 1.5, tree: 1.7, elytra: 1.8, springtail: 1.2, crawler: 0.7, laser: 0.7}},
     balanced: {label: 'Balanced', blurb: 'A bit of everything', mul: {}, add: {}, deck: {}},
     combo: {label: 'Combo', blurb: 'Sets up card combinations', mul: {crawl: 1.5, hand: 1.5, laser: 1.2, gap0: 1.05}, add: {combo: 0.3},
-      deck: {crawler: 1.6, hand: 1.5, laser: 1.3, mirror: 1.2, well: 1.5, fungus: 1.4, springtail: 1.6, disco: 1.6}},
+      deck: {crawler: 1.6, hand: 1.5, laser: 1.3, mirror: 1.2, well: 1.5, fungus: 1.4, springtail: 1.6, duplicator: 1.8, disco: 1.6}},
     chaotic: {label: 'Chaotic', blurb: 'Unpredictable', mul: {aimErr: 1.5, curve: 1.6, ball: 1.6, gap0: 0.8, gap1: 1.35, lanePick: 0.7}, add: {odd: 0.22},
       deck: {ball: 1.6, crawler: 1.2, laser: 1.2, hand: 1.2, mirror: 1.2, well: 1.3, puffs: 1.3, slime: 1.3, crayon: 1.4, disco: 1.4}}
   };
@@ -403,7 +409,7 @@ window.LF_CONFIG = (() => {
   return {
     premium,
     save: {key: 'labfighters', version: 2, history: 20, settled: 60},
-    labs, home, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, looks, bundles, milestones, crates, shop, deals, keepers, packs, exchange, chemical, pass, daily, exhibits, matchmaking, online, resume,
+    labs, home, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, looks, bundles, milestones, crates, shop, deals, keepers, packs, exchange, chemical, pass, daily, exhibits, matchmaking, online, count, resume,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random
@@ -478,7 +484,9 @@ window.LF_CONFIG = (() => {
     // seen). tag: new, event or offer. card: the construct it shows, whose page it opens; or pic, its picture, and to, the page it opens
     // ('pass', 'shop', 'social'), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
     news: [
+      {id: 'elytra-shield', tag: 'new', name: 'Elytra Shield', card: 'elytra'},
       {id: 'springtail', tag: 'new', name: 'Springtail', card: 'springtail'},
+      {id: 'duplicator', tag: 'new', name: 'Duplicator', card: 'duplicator'},
       {id: 'disco-ball', tag: 'new', name: 'Disco Ball Refractor', card: 'disco'},
       {id: 'flaming-crayon', tag: 'new', name: 'Flaming Crayon', card: 'crayon'},
       {id: 'sentient-slime', tag: 'new', name: 'Sentient Slime', card: 'slime'},

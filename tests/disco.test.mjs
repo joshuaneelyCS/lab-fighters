@@ -16,7 +16,7 @@ const ONLY = (process.env.ONLY || '').split(',').filter(Boolean).map(Number), wa
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
 const near = (a, b, e = 0.5) => Math.abs(a - b) <= e, SHOTS = process.argv[3];
 const browser = await chromium.launch({ executablePath: process.env.CHROME_SHELL || EXE, headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
-const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'puffs', 'fungus', 'tree', 'slime', 'crayon', 'disco'];
+const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'puffs', 'fungus', 'tree', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'disco'];
 const all = v => Object.fromEntries(KS.map(k => [k, v]));
 const OB = { v: 9, clr: 1, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false, mats: { Na: 20, Cl: 20, Si: 6, O: 12, H: 20, F: 4, C: 20, Ag: 4, Li: 4 }, copies: all(0), lvl: all(1), own: all(1), bp: all(1) };
 
@@ -98,6 +98,15 @@ if (want(3)) {
   check('a star breaks a hurt one, and only dents a healthy one', r.broke[0] === 0 && r.broke[1] === 1 && r.kept[0] === 1 && r.kept[1], [r.broke, r.kept]);
   check('it stands for its 14 seconds', r.lived === 1 && r.gone === 0, [r.lived, r.gone]);
   check('its rays turn off a mirror', r.off > 0, r.off);
+  const sh = await E(() => {   // an Elytra Shield, and a Duplicator
+    let G = again(); const R = LF.CARDS.elytra.r, shield = (s, x, y) => { free(); LF.ely(s, x, LF.H * y); free(); const o = G.elys[G.elys.length - 1]; LF.step(LF.CARDS.elytra.arm + 0.2); return o; };
+    const m = ball('p', 110, 0.72), s = shield('p', 110, 0.72), had = [m.hp, s.hp]; star(1); const mine = { kept: m.hp === had[0], took: s.hp < had[1] };
+    G = again(); ball('p', 200, 0.6); const e = shield('b', 200, 0.42), h = e.hp, c = gun('p', 200, 0.86), T = fire(c), mid = T.fan.rays.filter(q => q.hit && q.hit.kind === 'elytra').length; LF.step(1); const theirs = { mid, of: T.fan.rays.length, took: e.hp < h || e.st === 'gone' };
+    G = again(); ball('p', 200, 0.6); shield('p', 200, 0.42); const own = fire(gun('p', 200, 0.86)).fan.rays.filter(q => q.hit && q.hit.kind === 'elytra').length;
+    G = again(); ball('p', 200, 0.6); free(); LF.dup('b', 200, LF.H * 0.42); free(); LF.step(1); const F = fire(gun('p', 200, 0.86)).fan; return { mine, theirs, own, dup: F.rays.filter(q => q.hit).length };
+  });
+  check('a shield of its own side takes a star meant for the ball', sh.mine.kept && sh.mine.took, sh.mine);
+  check('the other side\'s shield stops the rays that meet it, and is hurt by them; your own lets them by, and so does a Duplicator', sh.theirs.mid > 0 && sh.theirs.mid < sh.theirs.of && sh.theirs.took && sh.own === 0 && sh.dup === 0, sh);
 }
 
 // ---------- 4. drawn, and by a bot ----------

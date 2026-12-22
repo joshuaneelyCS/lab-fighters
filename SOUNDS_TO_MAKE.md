@@ -84,6 +84,23 @@ When a chat adds one of these, it ticks it off here.
 | Lithium Battery Heat | on fire, it heats up for 3 s: a crackle and a whine that climb | silent |
 | Lithium Battery Blow | ...and it explodes: a sharp metal bang and a crackle of lightning | your Bouncy Bomb Explode, a little higher |
 
+### Elytra Shield (none of yours yet, new 2026-12-22)
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Elytra Summon | the 3 sets it down: metal feet land, its wings open and the bubble closes over it, about 0.8 s | silent |
+| Elytra Equip | something puts it on: a quick clasp and a rising shimmer, about 0.4 s | silent |
+| Elytra Hit | a blow stopped on the bubble: a glassy, tuned knock, about 0.3 s | silent |
+| Elytra Break | the bubble bursts into scales, about 0.6 s | silent |
+
+### Duplicator (none of yours yet, new 2026-12-21)
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Duplicator Summon | the 2 stands it up: a heavy base lands, then its hologram hums up, about 0.8 s | silent |
+| Duplicator Copy | something goes through and comes out as two: a quick shimmer that splits in two, about 0.4 s | silent |
+| Duplicator Out | its hologram tears and goes out, about 0.6 s | silent |
+
 ### Springtail (none of yours yet, new 2026-12-21)
 
 | Export as | Plays when | Now |

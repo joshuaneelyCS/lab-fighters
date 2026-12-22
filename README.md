@@ -242,8 +242,8 @@ What you win from other players is **Chemical X** (a win is 30, `LF_CONFIG.ratin
 | 5 Quantum | 1800 | Croaker, Gravity 8 Ball, Sentient Slime |
 | 6 Volatile | 2500 | Foxfire Fungus, Hazard Puffs |
 | 7 Critical Mass | 3200 | Tree Wall, Springtail |
-| 8 Meltdown | 4000 | Flaming Crayon |
-| 9 Singularity | 5000 | Disco Ball Refractor |
+| 8 Meltdown | 4000 | Flaming Crayon, Elytra Shield |
+| 9 Singularity | 5000 | Duplicator, Disco Ball Refractor |
 | 10 Construct X | 6000 | a secret: there is no card for it yet |
 
 The names, amounts, colours and rewards from 6 up are first guesses, made 2026-12-17.
@@ -346,6 +346,30 @@ An **S** brings a ball of slime up out of the floor (`CARDS.slime`, 2026-12-21).
 - **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
 - **Test:** `node tests/slime.test.mjs`
 
+## The Elytra Shield
+
+A **3** sets down a machine that holds up a bubble (`CARDS.elytra`, 2026-12-22). The owner: "anything that passes in, it just touches it or its radius, equips it, and it provides its shield", and "it protects a radius from getting hurt". The first thing of its own side's to move into the bubble (a star, bomb, slime, crayon, springtail, crawler, water bear, leaping croaker or rolling 8 Ball) puts it on, and from then on the bubble goes where that goes. Making it fly is the owner's plan for later; it doesn't yet.
+
+- **What it does:** whatever of its side's is inside the bubble isn't hurt; the shield loses the health instead (`guard`, `elyHurt`), until it has none and breaks. That goes for what wears it, walls, robots and the player's own end. Thrown things break on the bubble's skin (`elyMeet`, `elyTake`: a bomb bounces off, a crayon goes on through as it does through walls), and lasers and tongues stop on it. A Hazard Puff that lands on it lights nothing inside. A crawler can't eat what is inside: its acid eats at the shield (`gnaw`). It doesn't stop walkers or an 8 Ball's pull.
+- **When what wore it is gone** it drops there for the next one (`drop`); at the far end it goes. What was already inside when it came up isn't stopped on its way out (`ins`).
+- **A new thing that hurts something** must go through `guard(o, dmg, x, y, by)` first, which gives back what gets past the shield.
+- **In a duel** the host decides. The guest is sent the shields and who wears each (`ely`), and what happens to them (`Eu` set down, `Ee` put on, `Eh` hit, `Eg` gone).
+- **How it looks:** the owner's own Meshy model, `source_assets/elytra/elytra.blend` (not in git), made light and its wings cut off at their hinges by `tools/blender/arena_models.py elytra`, then `node tools/arena3d/embed.mjs source_assets/arena` and `node tools/arena3d/build.mjs`. `tools/arena3d/elytra.mjs` opens the wings and draws the glow in its crown and the bubble, whose skin lights up in fish scales where it is hit (the owner's picture, which is its card). The 2D picture: `node tools/elytra/sprite.mjs`.
+- **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
+- **Test:** `node tests/elytra.test.mjs`
+
+## The Duplicator
+
+A **2** (or a Z) stands up a hologram on the floor (`CARDS.duplicator`, 2026-12-21). It stops nothing: whatever passes through it, from either side and whoever's it is, comes out as two (the owner). Stars, bombs, slimes, crayons, springtails, rolling 8 Balls, crawlers, water bears and Hazard Puffs low enough to go through; laser beams and tongues pass straight through and stay one. The two drift apart as they go on (`gap`, `splitT`), then carry on side by side, each as good as the one that went in (`copyK`).
+
+- **The rules** are `dupStep`, `duplicate` and `split` in `index.html`. After everything has moved, the host looks at which side of each Duplicator every mover is on, and doubles what has crossed. One Duplicator doubles a thing once (`dupBy`); several in a row go on doubling it (`gens`).
+- **Levels** (the owner, 2026-12-21): the copy has the level of the thing it was made from. Each level the thing is above the Duplicator makes the copy cost a lot more (`costLd`), each below a little less (`costLow`), and one `over` (10) levels above it isn't copied at all: the hologram flickers and it goes through as one.
+- **Each copy costs it health** (`cost`, `most`), and the last is made with whatever it has left. Fire, a battery's shock, mould and time end it like anything else.
+- **In a duel** the host decides. The guest is sent both halves (a copied shot has flag 64, so it is never taken for one the guest threw), the Duplicators (`du`) and what happens to them (`Du`, `Dc`, `Dx`).
+- **How it looks:** the owner's own Meshy model, `source_assets/duplicator/duplicator.blend` (not in git), put right as they asked (its hologram in the middle, four matching yellow tops) and made light by `tools/blender/arena_models.py duplicator`, then `node tools/arena3d/embed.mjs` and `node tools/arena3d/build.mjs`. The hologram is drawn by `tools/arena3d/duplicator.mjs`: it ripples where something goes through and loses squares as its health runs down. It leans back a little (`DUP.lean`), because the battle camera looks almost straight down. The 2D picture: `node tools/duplicator/sprite.mjs`. The card's painting: `tools/duplicator/card.py`.
+- **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
+- **Test:** `node tests/duplicator.test.mjs`
+
 ## The Springtail
 
 A **ribbon loop** (one stroke: up from one foot, round, and down across itself: its round body and forked tail) brings a springtail (`CARDS.springtail`, 2026-12-21), but **only on mycelium**: grow a Foxfire Fungus first. Hold it, slide, let go: its tail snaps down on the ground and flings it, it curls into a ball in the air like a pill bug, and rolls there nearly twice as fast as a star. It does about half a star's damage and its cooldown is the shortest of all.
@@ -385,8 +409,8 @@ Every construct has a rarity (the owner, 2026-12-18), and it decides the level t
 |---|---|---|---|---|---|
 | Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery |
 | Variant | 3 | 3 levels | blue: polished sapphire | 6 | Rubber Hand, Croaker, Foxfire Fungus, Sentient Slime, Springtail |
-| Prime | 7 | 5 levels | yellow: bright gold | 25 | Laser Cannon, Flaming Crayon, Disco Ball Refractor |
-| Hyper | 10 | 10 levels | pink: cut crystal, lit from inside | 100 | Gravity 8 Ball, Tree Wall, Hazard Puffs |
+| Prime | 7 | 5 levels | yellow: bright gold | 25 | Laser Cannon, Flaming Crayon, Elytra Shield, Disco Ball Refractor |
+| Hyper | 10 | 10 levels | pink: cut crystal, lit from inside | 100 | Gravity 8 Ball, Tree Wall, Hazard Puffs, Duplicator |
 | Secret | 10 | 10 levels | purple | 100 | Construct X, not out yet: its numbers are Hyper's until the owner decides |
 
 **The card in that frame is the card, wherever it shows** (the owner, 2026-12-18): in the Lab and its preview, out of a case, crafted, in the Shop and its deals, in gifts, at your clearances and cooling down in a match. Never draw a construct's card any other way: `hexCard` in `index.html`, `cardIcon` (small) or `U.cdi` (`js/ui/common.js`). A blueprint or a locked card has no rarity colour yet; a crafted one takes it on as it is made. `node tests/card-everywhere.test.mjs` checks it.
@@ -621,6 +645,17 @@ Every player's game is kept on the phone first, as always, and in an account on 
 - **The database** is Cloudflare D1, `bad-chemistry`. Its tables are in `server/migrations/`; a change to them is a new numbered file there. `npm run server:deploy` applies new ones before it deploys. `npm run server:players` lists the latest 50 players. The table `history` holds up to 12 older copies of each save (one a day, and any a player chose against), for putting one back by hand.
 - **Before the App Store:** deleting an account should also tell Apple to forget the sign-in (its token revocation, which needs a Sign in with Apple key), and the app needs a privacy policy and its privacy answers in App Store Connect.
 - **Tests:** `node tests/account-server.test.mjs` (the server) and `node tests/account.test.mjs` (headless phones), against `npm run server:dev`. They play Apple's part with a key of their own, which only the local server accepts.
+
+## Who comes back
+
+The game can tell the owner's own server three things, and only these: that it was opened today, that training was finished, and how many ranked matches that day were against people and against bots. No name, network or place goes with it.
+
+- **Switch:** `LF_CONFIG.count.on` in `js/config.js`. Off, nothing is kept or sent. On since 2026-12-22, with the privacy policy (`privacy.html`) out: anything more it says goes into that first.
+- **Reading it:** `npm run numbers`: new players, training, Day 1, Day 7, matches against people. `-- --players` lists the new players, `-- --friend <id>` counts one apart from strangers, `-- --since 2027-01-18` starts later.
+- **Who is new:** a phone whose first day is the day it was first counted. Not one that already had a game on it when counting began, and not one whose account is older than that day (a new phone, or the app deleted and installed again).
+- **The account:** a phone has a random id made for this. Once it has an account the two are linked, so that deleting the account deletes its numbers too. A day's row is kept 400 days.
+- **Not counted:** a page on `http:` (a developer's copy) or driven by a test, unless it names its own server.
+- **Where it is:** `js/net/count.js`, `server/src/count.js`, `server/migrations/0004_count.sql`, `tools/numbers.mjs`. Test: `tests/count.test.mjs` (needs `npm run server:dev`).
 
 ## Balance
 

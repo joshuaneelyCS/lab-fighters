@@ -65,6 +65,8 @@ import { makeGround, stone, stoneShadow, stoneShape, stoneTop, freshEat, setEat 
 import { TREE, treeInfo, loadTree } from './tree.mjs';
 import { SLIME } from './slime.mjs';
 import { SPRINGTAIL } from './springtail.mjs';
+import { PANE } from './duplicator.mjs';
+import { ELYTRA, DOME } from './elytra.mjs';
 import { DISCO } from './disco.mjs';
 import { LIT, SUNLIT, WORLD_VERT, lit, litAll, aimCamera, RIG } from './look.mjs';
 import { makeRoom, applyLighting, EYE } from './room.mjs';
@@ -765,6 +767,9 @@ const MADE = {
   tree: TREE,                         // the Tree Wall: tree.mjs
   slime: SLIME,                       // the Sentient Slime: slime.mjs
   springtail: SPRINGTAIL,             // the Springtail: springtail.mjs
+  duppane: PANE,                      // the Duplicator's hologram: duplicator.mjs
+  elytra: ELYTRA,                     // the Elytra Shield, and its bubble: elytra.mjs
+  elydome: DOME,
   disco: { make: () => DISCO.make(tpl.disco && tpl.disco.root), pose: DISCO.pose },                       // the Disco Ball Refractor: disco.mjs
   tongue: {
     make() {                        // a tube from its mouth to the tip, and the sticky blob on the end
@@ -2021,7 +2026,9 @@ function portrait(o) {
   }
   const I = pInst[o.m] || (pInst[o.m] = instance(o.m, false));
   if (I.hold.parent !== pScene) pScene.add(I.hold);
+  const more = (o.with || []).map(q => { const X = pInst[q.m] || (pInst[q.m] = instance(q.m, false)); pScene.add(X.hold); X.made.pose(X, q.t); X.hold.updateMatrixWorld(true); return X; });   // (with: something made here that belongs to it, the Duplicator's hologram)
   I.cs = null;
+  if (o.scale) I.hold.scale.setScalar(o.scale);
   if (POSE[o.m]) POSE[o.m](I, Object.assign({ snap: true, time: 0 }, o.pose || {}), null);
   else if (I.made && I.made.pose && o.pose) I.made.pose(I, o.pose);   // (one made here: the Tree Wall)
   if (o.m === 'crawler' && o.part && o.part !== 'all') {   // the abdomen alone, or all but the abdomen (the 2D arena swells it itself)
@@ -2046,6 +2053,7 @@ function portrait(o) {
   R.setSize(w, h, false); R.setClearColor(0x000000, 0);
   I.hold.updateMatrixWorld(true);
   R.render(pScene, pCam);
+  for (const X of more) pScene.remove(X.hold);
   const out = document.createElement('canvas'); out.width = w; out.height = h; out.getContext('2d').drawImage(cv, 0, 0);
   R.setSize(size[0], size[1], false); R.setClearColor(0x000000, clear);
   const where = (x, y, z) => { const v = rig(x, y, z).project(pCam); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; };

@@ -531,6 +531,8 @@
   //   slime    heaves it up out of the floor with both hands, against its own weight
   //   crayon   scribbles it in the air, a hand going round and round as if colouring, then a stab to set it alight
   //   springtail  coaxes it up with two fingers low over the floor, then snaps its hand up like a tail
+  //   elytra      both arms crossed on the chest, then swept up and out wide, as its wings open
+  //   duplicator  both hands together, then pulled apart: one becomes two
   //   disco    turns a ball between its hands before its face, then a hip out and a finger up at the lights
   //   throw    whips a star, a crayon or a springtail away, sidearm (a flick); lob: bowls a bomb or a slime, underarm; send: points a crawler, a bear or a cannon's
   //            aim the way it goes (its arm on that side)
@@ -613,6 +615,18 @@
     const coil = C(plusP(b, {hips: {drop: 4.4, bend: 15, lean: -3}, torso: {bend: 18, lean: -6, turn: -10}, right: {at: [10.6, 8.6, 14.0], elbow: [1, -0.4, -0.1], palm: 'up', hand: 'fist'}})), snap = C({hips: {drop: 0.8, bend: -2, fwd: 0.4}, torso: {bend: -6, turn: 4, puff: 0.4}, head: {nod: -13}, right: {at: [12.8, 5.6, 28.6], elbow: [0.9, -0.3, -0.9], palm: 'up', hand: 'open'}, left: REST, visor: 0.75});
     cast('springtail', {len: 1.25, fade: [0.12, 0.34], follow: {head: 0.05, wrists: 0.05}, keys: [[0, low], [0.12, tap, 'in'], [0.22, low, 'out'], [0.32, tap, 'in'], [0.44, low, 'out'], [0.62, coil, 'io'], [0.76, snap, 'out'], [1.25, snap]], fx: t => Math.max(pulse(t, [0.74], 0.28), 0.35 * pulse(t, [0.12, 0.32], 0.1))});
   }
+  {                                                      // stands the Duplicator up, and shows what it does: both hands together in front, then drawn apart, one thing becoming two
+    const one = C({hips: {drop: 2.2, bend: 7}, torso: {bend: 11}, head: {nod: -12}, both: {at: [2.4, 9.8, 20.6], elbow: [1, -0.2, -0.5], palm: [-1, 0, 0.1], hand: 'flat'}, visor: 0.35});
+    const lift = C({hips: {drop: 1.2, bend: 1}, torso: {bend: 1}, head: {nod: -12}, both: {at: [2.6, 9.4, 27.6], elbow: [1, -0.2, -0.6], palm: [-1, 0, 0.1], hand: 'flat'}, visor: 0.55});
+    const two = C({hips: {drop: 1.0, bend: -1, fwd: 0.3}, torso: {bend: -5, puff: 0.5}, head: {nod: -12}, both: {at: [14.2, 7.4, 26.4], elbow: [0.8, -0.3, -0.8], palm: [-0.8, 0.2, 0.4], hand: 'open'}, visor: 0.8});
+    cast('duplicator', {len: 1.3, fade: [0.12, 0.36], follow: {head: 0.05, wrists: 0.05}, keys: [[0, one], [0.14, one], [0.4, lift, 'out'], [0.52, lift], [0.72, two, 'out'], [1.3, two]], fx: t => Math.max(pulse(t, [0.7], 0.26), 0.4 * pulse(t, [0.36], 0.14))});
+  }
+  {                                                      // opens the Elytra Shield: crouched over it, both forearms shut in front like wing cases, then swept up and out wide, chest first
+    const shut = C({hips: {drop: 3.4, bend: 12}, torso: {bend: 16}, head: {nod: -14}, both: {at: [2.8, 9.8, 22.8], elbow: [1, -0.5, 0.1], palm: [0, -1, 0.2], hand: 'fist'}, visor: 0.3});
+    const rise = C({hips: {drop: 1.6, bend: 2}, torso: {bend: 2, puff: 0.3}, head: {nod: -12}, both: {at: [7.6, 9.0, 29.2], elbow: [1, -0.4, -0.3], palm: [0, -1, 0.3], hand: 'flat'}, visor: 0.6});
+    const wide = C({hips: {drop: 0.8, bend: -3, fwd: 0.4}, torso: {bend: -8, puff: 0.7}, head: {nod: -10}, both: {at: [15.4, 5.6, 29.6], elbow: [0.9, -0.3, -0.7], palm: [0.2, -1, 0.3], hand: 'open'}, visor: 0.9});
+    cast('elytra', {len: 1.3, fade: [0.12, 0.36], follow: {head: 0.05, wrists: 0.05}, keys: [[0, shut], [0.2, shut], [0.42, rise, 'out'], [0.64, wide, 'out'], [1.3, wide]], fx: t => Math.max(pulse(t, [0.6], 0.3), 0.35 * pulse(t, [0.3], 0.14))});
+  }
   {                                                      // the disco ball: turned between both hands before its face, then the pose: a hip out, one finger up at the lights
     const over = {hips: {drop: 0.8, bend: -1}, torso: {bend: -6, puff: 0.4}, head: {nod: -20}, visor: 0.5};
     const T1 = C({...over, right: {at: [6.6, 6.4, 33.4], elbow: [1, -0.2, -0.4], palm: 'in', hand: 'cup'}, left: {at: [6.6, 9.4, 31.4], elbow: [1, -0.2, -0.4], palm: 'in', hand: 'cup'}}), T2 = C({...over, right: {at: [6.6, 9.4, 31.4], elbow: [1, -0.2, -0.4], palm: 'in', hand: 'cup'}, left: {at: [6.6, 6.4, 33.4], elbow: [1, -0.2, -0.4], palm: 'in', hand: 'cup'}});
@@ -672,7 +686,7 @@
     return seq(t, [[0, wind], [0.04, wind], [0.13, plus(aim, {cb: 0.05, ct: 0.08}), 'in'], [0.3, aim, 'settle']]);
   }, fx: [[0.13, 0.6, 0.15]]});
 
-  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'disco', 'throw', 'lob', 'send'];
+  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'disco', 'throw', 'lob', 'send'];
   const actLen = k => A.len('cast-' + k);
   function act(base, kind, t, o = {}) {
     const id = 'cast-' + kind, d = A.get(id); if (!d || !(t >= 0) || t >= d.len) return base;
