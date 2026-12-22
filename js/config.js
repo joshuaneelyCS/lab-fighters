@@ -177,7 +177,7 @@ window.LF_CONFIG = (() => {
       skin: {name: 'Colour', base: 'classic', pool: ['red', 'blue', 'green', 'yellow', 'black']},
       dance: {name: 'Dance', base: 'flex', pool: ['wiggle', 'dance', 'gangnam', 'yuh', 'floss', 'goggles', 'sixseven', 'shuffle', 'moonwalk', 'robot', 'aura', 'tubeman', 'kicks',
         'fistpump', 'leap', 'cheerup', 'wave', 'crossed', 'dab', 'shh', 'nap', 'cold', 'airspin', 'backflip', 'bow']},
-      song: {name: 'Record', base: 'bass-house', pool: ['bass-battle', 'concrete-veil']},
+      song: {name: 'Record', base: 'bass-house', pool: ['bass-battle', 'concrete-veil', 'raw-contour']},
       card: {name: 'Title Card', base: 'concrete', pool: ['comic', 'manga']},
       entrance: {name: 'Entrance', base: 'guard', pool: ['point', 'beckon', 'flex', 'dab', 'shh', 'salute', 'tpose', 'hero', 'warmup', 'powerup']},
       victory: {name: 'Victory', base: 'showoff', pool: ['chill', 'eureka', 'punk', 'superhero', 'smooth', 'highlight', 'overload', 'ninja']}
@@ -461,7 +461,8 @@ window.LF_CONFIG = (() => {
     songs: [
       {id: 'bass-house', name: 'Noxinity', col: '#7dff3a', starter: true},
       {id: 'bass-battle', name: 'Blue Ice', col: '#4fc3ff'},
-      {id: 'concrete-veil', name: 'Antivenom', col: '#ffa52e'}
+      {id: 'concrete-veil', name: 'Antivenom', col: '#ffa52e'},
+      {id: 'raw-contour', name: 'Raw Contour', col: '#ff4a5e'}
     ],
     // what you can say in a match against someone else (js/ui/talk.js): the speech bubble at the bottom left. say: in the order shown.
     // id: what travels to the other phone, so never change one in use. back: what a bot may answer. gap: seconds before you can speak
@@ -484,6 +485,7 @@ window.LF_CONFIG = (() => {
     // seen). tag: new, event or offer. card: the construct it shows, whose page it opens; or pic, its picture, and to, the page it opens
     // ('pass', 'shop', 'social'), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
     news: [
+      {id: 'raw-contour', tag: 'new', name: 'Raw Contour record', pic: 'media/station/tab-music.webp', look: 'music'},
       {id: 'elytra-shield', tag: 'new', name: 'Elytra Shield', card: 'elytra'},
       {id: 'molten-bunny', tag: 'new', name: 'Molten Bunny', card: 'bunny'},
       {id: 'octo', tag: 'new', name: 'Mimic Octopus', card: 'octo'},
