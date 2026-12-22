@@ -7,7 +7,7 @@
 import { rng } from './strokes.mjs';
 
 const D = Math.PI / 180, lerp = (a, b, t) => a + (b - a) * t;
-export const CARDS = ['spear', 'wall', 'ball', 'crawler', 'bear', 'laser', 'mirror', 'battery', 'frog', 'tree', 'hand', 'fungus', 'well', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco'];
+export const CARDS = ['spear', 'wall', 'ball', 'crawler', 'bear', 'laser', 'mirror', 'battery', 'frog', 'tree', 'hand', 'fungus', 'well', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift'];
 export const JUNK = ['tail', 'squiggle'];   // and drawings that are nothing
 
 export function crowd(n, seed = 1, mess = 1) {
@@ -131,6 +131,11 @@ const SHAPE = {
     const C = bump(r, s, [[r.u(0.35, 0.65), 0], [1, 1], [0, 1]], 0.06), k = Math.floor(r() * 3); let c = [...C.slice(k), ...C.slice(0, k)]; if (p.left) c.reverse();
     const a = c[0], b = c[1], f = r.g() * 0.07 * (0.5 + s); c = [...c, [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]];
     return {q: poly(c), w: r.u(0.75, 1.15), h: r.u(0.65, 1.05), t: 0.4};
+  },
+  rift(p, r, s) {                  // a star the way it is taught at school: up from the bottom left, down, up across, over, and back, never quite meeting where it began; some begin at the top
+    const C = bump(r, s, [[0.18, 1], [0.5, 0], [0.82, 1], [0, 0.38], [1, 0.38]], 0.06), k = r() < 0.65 ? 0 : r() < 0.6 ? 1 : Math.floor(r() * 5); let c = [...C.slice(k), ...C.slice(0, k)]; if (p.left) c = c.map(([x, y]) => [1 - x, y]);
+    const a = c[0], e = c[4], f = 1 + r.g() * 0.09 * (0.5 + s); c.push([e[0] + (a[0] - e[0]) * f + r.g() * 0.03 * s, e[1] + (a[1] - e[1]) * f + r.g() * 0.03 * s]);
+    return {q: poly(c), w: r.u(0.9, 1.2), h: r.u(0.85, 1.1), t: 0.7};
   },
   zed(p, r, s) { return {q: poly(bump(r, s, [[0, 0], [1, 0], [0, 1], [1, 1]], 0.05)), w: r.u(0.6, 1), h: r.u(0.8, 1.1), t: 0.4}; },
   tail(p, r) { return {q: line([0.5, 0], [0.5 + r.g() * 0.06, 1], 30), w: 0.8, h: r.u(0.6, 1.1), t: 0.2}; },   // a lone upright line: half of something at most

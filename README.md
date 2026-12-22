@@ -251,7 +251,7 @@ What you win from other players is **Chemical X** (a win is 30, `LF_CONFIG.ratin
 | 6 Volatile | 2500 | Foxfire Fungus, Hazard Puffs |
 | 7 Critical Mass | 3200 | Tree Wall, Springtail, Mimic Octopus |
 | 8 Meltdown | 4000 | Flaming Crayon, Elytra Shield, Molten Bunny |
-| 9 Singularity | 5000 | Duplicator, Disco Ball Refractor |
+| 9 Singularity | 5000 | Duplicator, Disco Ball Refractor, Dimension Rift |
 | 10 Construct X | 6000 | a secret: there is no card for it yet |
 
 The names, amounts, colours and rewards from 6 up are first guesses, made 2026-12-17.
@@ -388,6 +388,19 @@ A **2** (or a Z) stands up a hologram on the floor (`CARDS.duplicator`, 2026-12-
 - **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
 - **Test:** `node tests/duplicator.test.mjs`
 
+## The Dimension Rift
+
+A **five-pointed star**, drawn in one line, sets down a shard of black glass on your side (`CARDS.rift`, 2026-12-22, the owner's idea and picture). Pull from it and hold, like a bag of Hazard Puffs, to aim a ring on the other side's half. Let go, and the shard flies there and breaks the floor: a moment's warning, then everything of theirs that the ring touches is **sucked into another dimension**. It is gone for **15 seconds**, seen small in the closed hole with the seconds counting down on it, then it is all back **exactly as it left**: same places, same health, same clocks, whatever it was doing. Nothing is hurt by it.
+
+- **The name:** never "void", on screen or in the code: another game has a card called that (the owner). Its id is `rift`.
+- **What goes:** everything of the other side's, and what is flying (`flying`). What a hand holds goes with the hand, a shield with what wears it, an unhatched egg with its crawler, and mycelium lies still while its mushroom is away. Your own things stay (`mine`).
+- **While they are away** they are off every list, kept in the rift's `items`. Their places are kept free (`footprints`), a Tree Wall that is away still counts as that side's one tree, and an octopus's cooldown goes on waiting for it. The moments a thing remembers are moved on when it comes back (`RIFTAGE`): **a new construct that keeps a time in `G.t` needs its field in that list.**
+- **The shard** waits 12 s, can't be hit, and can't be sent while the striped wall is up. An empty hole just closes.
+- **Its settings** are in `js/balance.js`; the rules are in `index.html`, from `dimRift` to `botStar5`. In a duel the host decides; the guest's phone sends its own shard off at once (`netRift`, snapshot `rf`, events `Rs`, `Ro`, `Rt`, `Rb`).
+- **How it looks:** the hole is light and dark on the floor (`tools/arena3d/fx.mjs`, kind 30), the shard and the panes round the hole are `tools/arena3d/rift.mjs`, and what is away is its own model, small and violet (`RIFTLOOK`). The 2D picture: `tools/rift/sprite.mjs`. The card is the owner's picture.
+- **Sounds:** none yet; the hooks are in [SOUNDS_TO_MAKE.md](SOUNDS_TO_MAKE.md).
+- **Test:** `node tests/rift.test.mjs` (`ONLY=1` to `ONLY=6` for one part of it).
+
 ## The Mimic Octopus
 
 A **heart** sets down an octopus (`CARDS.octo`, 2026-12-22) in the middle of its reach, a dashed ring on the floor. Swipe from it at something in that ring, yours or theirs, standing or flying: an arm goes out, brings it back and puts it in its mouth. Out it comes again where it was, still its owner's, with **half of what it had** (health, and damage for anything thrown). Then a **copy** of it takes the octopus's own place (the owner, 2026-12-22; `spot`), on the octopus's side, waiting to be sent if it is that kind of thing, and the octopus is gone in a puff of ink. Something snatched out of the air flies on past its copy (`pass`).
@@ -440,7 +453,7 @@ Every construct has a rarity (the owner, 2026-12-18), and it decides the level t
 | Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery |
 | Variant | 3 | 3 levels | blue: polished sapphire | 6 | Rubber Hand, Croaker, Foxfire Fungus, Sentient Slime, Springtail |
 | Prime | 7 | 5 levels | yellow: bright gold | 25 | Laser Cannon, Flaming Crayon, Elytra Shield, Molten Bunny, Disco Ball Refractor |
-| Hyper | 10 | 10 levels | pink: cut crystal, lit from inside | 100 | Gravity 8 Ball, Tree Wall, Hazard Puffs, Duplicator, Mimic Octopus |
+| Hyper | 10 | 10 levels | pink: cut crystal, lit from inside | 100 | Gravity 8 Ball, Tree Wall, Hazard Puffs, Duplicator, Mimic Octopus, Dimension Rift |
 | Secret | 10 | 10 levels | purple | 100 | Construct X, not out yet: its numbers are Hyper's until the owner decides |
 
 **The card in that frame is the card, wherever it shows** (the owner, 2026-12-18): in the Lab and its preview, out of a case, crafted, in the Shop and its deals, in gifts, at your clearances and cooling down in a match. Never draw a construct's card any other way: `hexCard` in `index.html`, `cardIcon` (small) or `U.cdi` (`js/ui/common.js`). A blueprint or a locked card has no rarity colour yet; a crafted one takes it on as it is made. `node tests/card-everywhere.test.mjs` checks it.
