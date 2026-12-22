@@ -68,7 +68,7 @@ LFUI.add('match', (() => {
   }
   // The versus screen: js/present.js (LFPresent.versus) stages it. Each player as it shows them: their details, their
   // constructs, and their presentation choices (Title Card, entrance, victory move); a bot's come from js/core/matchmaking.js
-  const KINDS = ['crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon'];
+  const KINDS = ['crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail'];
   function players(opp) {
     const H = U.H, p = LFProgress.pro, A = window.LFAvatar, look = p.look || {};
     const foe = {side: 'foe', name: opp.name, icon: opp.icon, rp: opp.rp, level: opp.level || 0,

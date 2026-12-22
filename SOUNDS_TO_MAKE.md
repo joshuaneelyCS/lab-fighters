@@ -84,6 +84,14 @@ When a chat adds one of these, it ticks it off here.
 | Lithium Battery Heat | on fire, it heats up for 3 s: a crackle and a whine that climb | silent |
 | Lithium Battery Blow | ...and it explodes: a sharp metal bang and a crackle of lightning | your Bouncy Bomb Explode, a little higher |
 
+### Springtail (none of yours yet, new 2026-12-21)
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Springtail Summon | the ribbon loop brings it up out of the mycelium: a soft rustle and a chirp, about 0.5 s | silent |
+| Springtail Whip | it is let go: its tail snaps down like a mousetrap and it springs off, about 0.4 s | silent |
+| Springtail Hit | the ball lands on something: a small, hard, shelly knock | silent |
+
 ### Flaming Crayon (none of yours yet, new 2026-12-21)
 
 | Export as | Plays when | Now |

@@ -37,7 +37,7 @@ const P = await phone(true);
 await P.fresh(); await P.finger([seg([180, 540], [183, 650]), ring(212, 572, 31)], 1.5); await P.fresh(); await P.finger([ring(212, 572, 31)]); await P.fresh(); await P.finger([seg([160, 560], [235, 560]).concat(seg([235, 560], [165, 640]), seg([165, 640], [240, 640]))]);
 await P.finger([[{ x: 200, y: 600 }, { x: 200, y: 600 }]]);
 const L = await P.list(); check('a P in two strokes, an O and a Z by a real finger: four strokes kept, with what each was read as; a tap isn\'t one', L.map(e => e.r + (e.two ? '+' : '')).join() === 'half,puffs+,ball,Draw it again', L.map(e => e.r));
-check('...each with what could be drawn then', L.every(e => e.can && e.can.length === 16 && e.s.length >= 20));
+check('...each with what could be drawn then', L.every(e => e.can && e.can.length === 17 && e.s.length >= 20));
 const at = await P.page.evaluate(() => ({ H: LF.H })), o = L[2].s, mx = (Math.min(...o.filter((_, i) => i % 2 === 0)) + Math.max(...o.filter((_, i) => i % 2 === 0))) / 4; check('...and as it was drawn: the O is where the finger went', Math.abs(mx - 212) < 2, { mx, H: at.H });
 check('nothing is written while the hand is busy, then all of it a moment later', (await P.stored()) === null && (await sleep(3600), JSON.parse(await P.stored()).length === 4));
 const R = replay(L); check('read again on the Mac, they come out the same: puffs (its two strokes as one), bomb, nothing', R.map(d => d.now || 'nothing').join() === 'puffs,ball,nothing' && R[0].strokes.length === 2, R.map(d => [d.then, d.now, +d.p.toFixed(2)]));
@@ -67,6 +67,6 @@ try {
   execFileSync('sqlite3', [db, "delete from ItemTable where key='lf.drawn'"]); check('...none there: an empty list', fromStore(db).length === 0);
   check('the same ones copied twice are kept once', merge(got, got).length === got.length && merge(got.slice(0, 2), got).length === got.length);
 } finally { fs.rmSync(dir, { recursive: true, force: true }); }
-const e = (t, pts, r) => ({ t, s: pts.flatMap(q => [Math.round(q.x * 2), Math.round(q.y * 2)]), r }), doubt = Array.from({ length: 60 }, (_, i) => ring(200, 570, 40, -60, -240 - 2 * i)).find(q => { const g = LFStrokes.read([q]); return g.card === 'frog' && g.odds.ball >= 0.05; }) || [], T = replay([e(1000, doubt, 'frog'), e(3000, ring(200, 570, 40), 'ball'), e(20000, ring(200, 570, 40), 'ball'), e(22000, seg([150, 560], [240, 558]), 'wall'), e(40000, seg([200, 500], [200, 600]), 'half'), e(42000, ring(200, 570, 40), 'ball')]);
+const e = (t, pts, r) => ({ t, s: pts.flatMap(q => [Math.round(q.x * 2), Math.round(q.y * 2)]), r }), doubt = Array.from({ length: 120 }, (_, i) => ring(200, 570, 40, -60, -240 - i)).find(q => { const g = LFStrokes.read([q]); return g.card === 'frog' && g.odds.ball >= 0.12; }) || [], T = replay([e(1000, doubt, 'frog'), e(3000, ring(200, 570, 40), 'ball'), e(20000, ring(200, 570, 40), 'ball'), e(22000, seg([150, 560], [240, 558]), 'wall'), e(40000, seg([200, 500], [200, 600]), 'half'), e(42000, ring(200, 570, 40), 'ball')]);
 check('a drawing that came to nothing, or was nearly the one right after it, is marked as tried again; two different constructs in a row are not', doubt.length > 0 && T.map(d => +d.again).join('') === '100010', T.map(d => [d.then, d.again]));
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

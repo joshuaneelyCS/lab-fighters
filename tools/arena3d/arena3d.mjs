@@ -64,6 +64,7 @@ import { makeCrawler, aboutM } from './crawler.mjs';
 import { makeGround, stone, stoneShadow, stoneShape, stoneTop, freshEat, setEat } from './stone.mjs';
 import { TREE, treeInfo, loadTree } from './tree.mjs';
 import { SLIME } from './slime.mjs';
+import { SPRINGTAIL } from './springtail.mjs';
 import { LIT, SUNLIT, WORLD_VERT, lit, litAll, aimCamera, RIG } from './look.mjs';
 import { makeRoom, applyLighting, EYE } from './room.mjs';
 import { tideSettings } from './quantum-graffiti-void.mjs';
@@ -378,7 +379,8 @@ function eggCut(root) {
   if (goo) goo.name = 'egg:goo';
 }
 function instance(name, add = true) {   // a copy of a model of its own (its own materials, so it can be tinted or fade alone)
-  if (MADE[name]) { const root = MADE[name].make(), hold = new Object3D(); litAll(root); hold.add(root); if (add) scene.add(hold); return { name, hold, root, mats: [], seen: 0, made: MADE[name] }; }
+  if (MADE[name] && MADE[name].glb && !tpl[name]) return null;   // (made from a model that isn't here yet)
+  if (MADE[name]) { const root = MADE[name].make(MADE[name].glb ? tpl[name].root : undefined), hold = new Object3D(); litAll(root); hold.add(root); if (add) scene.add(hold); return { name, hold, root, mats: [], seen: 0, made: MADE[name] }; }
   const t = tpl[name]; if (!t) return null;
   const root = cloneSkinned(t.root), mats = [];
   root.traverse(o => {
@@ -761,6 +763,7 @@ function wetPink() {                    // a frog's tongue: wet, glossy pink, a 
 const MADE = {
   tree: TREE,                         // the Tree Wall: tree.mjs
   slime: SLIME,                       // the Sentient Slime: slime.mjs
+  springtail: SPRINGTAIL,             // the Springtail: springtail.mjs
   tongue: {
     make() {                        // a tube from its mouth to the tip, and the sticky blob on the end
       const grp = new Group(), m = wetPink();
@@ -1969,7 +1972,7 @@ function project(x, y, z = 0) {       // where a board point lands on the canvas
   return { x: (v.x + 1) / 2 * c.width, y: (1 - v.y) / 2 * c.height };
 }
 function size(name) { const t = tpl[name]; return t ? t.size : [1, 1, 1]; }   // a model's extent along x, up and z, in its own units
-function has(name) { return !!(tpl[name] || MADE[name]); }   // whether it has such a model
+function has(name) { return !!(tpl[name] || MADE[name] && !MADE[name].glb); }   // whether it has such a model
 const _tw = new Vector3(), _tc = new Vector3(), _te = new Vector3();
 function tip(key) {                  // the bomb's fuse cap where it is now (board units: x, y, z up), or null when it's round the back
   const I = live.get(key), t = I && tpl[I.name]; if (!t || !t.top) return null;

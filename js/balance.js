@@ -379,6 +379,18 @@
       burns(false),
       st('move', 'speed', 'Speed', 0.85, 0.1, 5, 0.05, '×', 'of a star’s'),
       st('feel', 'r', 'Hit radius', 9, 2, 40, 0.5, 'units', 'before it has eaten')]},
+    // The springtail: a quick, weak shot that is back soon, but only from mycelium (the owner, 2026-12-21: only on mycelium, a projectile, pretty fast, a low cooldown). About half a star's damage, at a third of its wait or so
+    {id: 'springtail', name: 'Springtail', short: 'Springtail', also: 'Springtail', formula: 'C₃H₈O₃', need: {C: 3, H: 8, O: 3}, stat: 'Damage', rarity: 'Variant', type: 'Projectile', stats: [
+      ...health(20),
+      ...grows('basics', 'dmg', 'Damage', 24, 0, 5000, 1, '', '', STEADY, {to: 'lv'}),
+      cool(5), ...lives(10, -20),
+      onoff('ability', 'myc', 'Only on mycelium', true, 'off: it can be placed anywhere'),
+      onoff('ability', 'own', 'Only on your own mycelium', false, 'off: the other side’s will do as well, wherever it has crept onto your half'),
+      st('ability', 'snap', 'A near miss still counts within', 24, 0, 200, 1, 'units', 'drawn just off the mycelium, it goes to the nearest of it'),
+      onoff('react', 'home', 'At home in mycelium', true, 'the other side’s neither wears it down nor slows it. Off: it does'),
+      burns(false),
+      st('move', 'speed', 'Speed', 1.9, 0.1, 5, 0.05, '×', 'of a star’s'),
+      st('feel', 'r', 'Hit radius', 9, 2, 40, 0.5, 'units')]},
     // The crayon: a line of fire (the owner, 2026-12-21: it scribbles its way there, draws fire behind it, hits up to three things for less each time, and hits the player for all of it if it met nothing on the way)
     {id: 'crayon', name: 'Flaming Crayon', short: 'Crayon', also: 'Crayon', formula: 'CH₂', need: {C: 1, H: 2}, stat: 'Damage', rarity: 'Prime', type: 'Projectile', stats: [
       ...health(40, 'only while it waits, or against a beam: what it runs into never stops it, its last hit does'),

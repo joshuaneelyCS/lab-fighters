@@ -28,7 +28,8 @@ const ALMANAC = {
   tree: { hp: 240, cd: 40, p: null, life: 75 },
   puffs: { hp: 60, dmg: 15, burst: 30, ammo: 3, reach: 0.55, cd: 28, p: 8, life: 14 },   // (not the almanac's: Claude's first numbers, 2026-12-19; its reach is the owner's)
   slime: { hp: 42, dmg: 38, grow: 2, meals: 0, heal: true, cd: 16, p: 10, life: null },   // (nor these: Claude's first numbers, 2026-12-21; twice as strong with each meal, under a star till then, is the owner's)
-  crayon: { hp: 40, dmg: 46, hits: 3, fall: 0.6, cd: 20, p: 10, life: null }   // (nor these: Claude's first numbers, 2026-12-21; three hits, each less than the last, is the owner's)
+  crayon: { hp: 40, dmg: 46, hits: 3, fall: 0.6, cd: 20, p: 10, life: null },   // (nor these: Claude's first numbers, 2026-12-21; three hits, each less than the last, is the owner's)
+  springtail: { hp: 20, dmg: 24, myc: true, own: false, cd: 5, p: 10, life: null }   // (nor these: Claude's first numbers, 2026-12-21; fast and soon back, and only on mycelium, are the owner's)
 };
 
 // ---------- 1. the numbers, as they are written down ----------
@@ -70,7 +71,7 @@ await page.goto(pathToFileURL(FILE).href); await page.waitForFunction(() => wind
 const E = (f, a) => page.evaluate(f, a);
 await E(() => {
   LF.showScr('arena'); LF.manual(true); LF.bot(false);
-  window.fresh = () => { LF.reset(3); LF.manual(true); LF.bot(false); const G = LF.G; G.bot.sk = null; G.wait = 0; G.gate = 0; G.phase = 'play'; return G; };
+  window.fresh = () => { LF.reset(3); LF.CARDS.springtail.myc = false; LF.manual(true); LF.bot(false); const G = LF.G; G.bot.sk = null; G.wait = 0; G.gate = 0; G.phase = 'play'; return G; };
   window.free = s => { LF.G[s].slots = LF.G[s].slots.map(() => null); };
   window.logs = (...k) => LF.G.log.filter(l => k.includes(l.type));
   window.use = over => { const cfg = LFBalance.defaults(); for (const k in over || {}) LFBalance.set(cfg, k, over[k]); LF.balanceSet('live', { cfg, src: 'a test' }); return cfg; };
