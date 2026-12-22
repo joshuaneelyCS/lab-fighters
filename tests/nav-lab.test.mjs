@@ -366,7 +366,7 @@ if (want(3)) {
   await tap(t, '.hcell[data-k="hand"] .hex'); await sleep(450);
   pan = await panelInfo(t.page);
   check('the Ninja Star stands smaller over the panel than the others', starH < pan.hero.h * 0.75, { starH, handH: pan.hero.h });
-  check('the hand: 10/10, Upgrade 1,100 for its three levels', pan.lv === 'Level 3' && pan.bar.t === '10/10' && pan.bar.ready && pan.up.t === 'Upgrade 1,100' && pan.up.ready && /Level 6 is ready/.test(pan.foot), pan);
+  check('the hand: ten of the 2 it takes, Upgrade 1,100 for its three levels', pan.lv === 'Level 3' && pan.bar.t === '10/2' && pan.bar.ready && pan.up.t === 'Upgrade 1,100' && pan.up.ready && /Level 6 is ready/.test(pan.foot), pan);
   await tap(t, '#dpUp'); await sleep(300);
   await tap(t, '#dpX'); await sleep(450);
   const cr = await cardOf(t.page, 'crawler'), hd = await E(t.page, () => ({ lv: LF.ob.lvl.hand, C: LF.ob.mats.C, H: LF.ob.mats.H }));

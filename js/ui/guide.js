@@ -88,7 +88,7 @@ LFUI.add('guide', (() => {
       if (c && c.act === 'create') {     // short of cards for its first upgrade: the Creation Lab, where atoms make them (index.html: LABT)
         const nm = H.CARDS[c.k].name;
         if (p) return p !== c.k ? {id: 'x-' + p, at: '#dpX', wait: 300} : !G.mk ? {id: 'sw', at: '#dpSw', wait: 300}
-          : says('cr3', `Here’s what one takes: ${recipe(p)}. That recipe never changes. The more atoms you have, the more you can create.`, 'talk', {fig: () => formula(p), wait: 350}) || {id: 'crgo', at: '#dpNew', wait: 250};
+          : says('cr3', `Here’s what one takes: ${recipe(p)}. That recipe never changes. The more atoms you have, the more you can create.`, 'cheer', {fig: () => formula(p), wait: 350}) || {id: 'crgo', at: '#dpNew', wait: 250};
         if (G.tab === 'make') return {id: 'crcell', say: `Every construct you have is in here. Let’s make a few more of the ${nm}.`, pose: 'cheer', at: `#makeL .hcell[data-k="${c.k}"] .hex`, wait: 350};
         return says('cr1', 'Constructs level up, and every level makes them stronger. But to level one up, you need more of it.', 'talk', {wait: 350})
           || {id: 'crtab', say: 'Need extras you haven’t gotten from a briefcase? Don’t wait around. Come over to the Creation Lab!', pose: 'cheer', at: '#labMake'};
