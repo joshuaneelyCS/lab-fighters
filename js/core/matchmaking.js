@@ -29,13 +29,14 @@ window.LFMatchmaking = (() => {
     const own = labs.flatMap(l => l.cards.filter(k => { const [p, more] = Q.has[rar(k)] || [0, 0]; return p >= 1 || Math.random() < Math.min(Q.most, p + more * (lab - l.n)); }));
     const {lo, hi, at} = LFLabs.climb(rp, Q.count, M().botTop), n = Math.max(lo, Math.min(hi, Math.round(at) + pick(Q.vary)));
     const deck = Object.fromEntries(LFBalance.ids().filter(k => !ALWAYS.includes(k)).map(k => [k, false]));
-    const pool = own.filter(k => k in deck && k !== 'battery' && (k !== 'laser' || own.includes('battery'))), w = k => (Q.play[rar(k)] || 1) * (likes[k] || 1);
+    const pool = own.filter(k => k in deck && k !== 'battery' && (k !== 'laser' || own.includes('battery')) && (k !== 'springtail' || own.includes('fungus'))), w = k => (Q.play[rar(k)] || 1) * (likes[k] || 1);
     for (let left = n - ALWAYS.length; left > 0 && pool.length;) {
       let x = Math.random() * pool.reduce((t, k) => t + w(k), 0), i = 0;
       while (i < pool.length - 1 && x >= w(pool[i])) x -= w(pool[i++]);
-      const k = pool.splice(i, 1)[0], cost = k === 'laser' ? 2 : 1;   // (a cannon is nothing without a battery to fire off: the two count as two)
+      const k = pool.splice(i, 1)[0], cost = k === 'laser' || k === 'springtail' && !deck.fungus ? 2 : 1;   // (a cannon is nothing without a battery to fire off: the two count as two. Nor is a springtail without a fungus)
       if (cost > left) continue;
       deck[k] = true; left -= cost;
+      if (k === 'springtail' && !deck.fungus) { deck.fungus = true; const j = pool.indexOf('fungus'); if (j >= 0) pool.splice(j, 1); }
     }
     deck.battery = deck.laser;
     return {open, deck};

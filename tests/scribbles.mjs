@@ -7,7 +7,7 @@
 import { rng } from './strokes.mjs';
 
 const D = Math.PI / 180, lerp = (a, b, t) => a + (b - a) * t;
-export const CARDS = ['spear', 'wall', 'ball', 'crawler', 'bear', 'laser', 'mirror', 'battery', 'frog', 'tree', 'hand', 'fungus', 'well', 'puffs', 'slime', 'crayon'];
+export const CARDS = ['spear', 'wall', 'ball', 'crawler', 'bear', 'laser', 'mirror', 'battery', 'frog', 'tree', 'hand', 'fungus', 'well', 'puffs', 'slime', 'crayon', 'springtail'];
 export const JUNK = ['zed', 'tail', 'squiggle'];   // and drawings that are nothing
 
 export function crowd(n, seed = 1, mess = 1) {
@@ -102,6 +102,10 @@ const SHAPE = {
     return {q: [...line([r.g() * 0.06, 1], [x0, y0 + 0.05], 30), ...bowl()], w, h, t: 0.44};
   },
   slime(p, r) { const q = [...arc(0.5, 0.25, 0.45, 0.25, -20 * D, -270 * D, 40), ...arc(0.5, 0.75, 0.48, 0.25, -90 * D, 160 * D, 40)]; return {q: r() < 0.3 ? flipX(q) : q, w: r.u(0.5, 0.8), h: r.u(0.9, 1.2), t: 0.4}; },
+  springtail(p, r, s) {            // a ribbon: up from one foot, round a loop, down across to the other
+    const a = r.u(32, 62) * D, L = r.u(0.55, 1.2), R = L * r.u(0.8, 1.25), w0 = r.u(0.5, 1), w1 = r.u(0.5, 1), rx = r.u(0.6, 0.95), q = [[-w0 * L, L]]; for (let i = 0; i <= 50; i++) { const t = Math.PI / 2 - a - i / 50 * (2 * Math.PI - 2 * a), k = 1 + 0.08 * s * Math.sin(i * 0.12); q.push([rx * k * Math.cos(t), -1 + k * Math.sin(t)]); } q.push([w1 * R, R]);
+    const X = q.map(o => o[0]), Y = q.map(o => o[1]), x0 = Math.min(...X), y0 = Math.min(...Y), W = Math.max(...X) - x0, H = Math.max(...Y) - y0; return {q: q.map(([x, y]) => [(p.ccw ? x - x0 : W - x + x0) / W, (y - y0) / H]), w: 1.05 * W / H, h: 1.05, t: 0.48};
+  },
   crayon(p, r, s) {                // a curly scribble, along like joined-up writing: loops up over and back, two to four of them
     const n = 2 + Math.floor(r() * 2.6), up = r.u(0.7, 1.1), go = r.u(0.32, 0.6), q = []; for (let i = 0; i <= 44 * n; i++) { const t = i / 44, k = 1 + r.g() * 0.004 + 0.1 * s * Math.sin(t * 2.3); q.push([go * t * 2 - 0.5 * k * Math.sin(2 * Math.PI * t), 0.5 + 0.5 * k * Math.cos(2 * Math.PI * t)]); }
     const X = q.map(o => o[0]), a = Math.min(...X), W = Math.max(...X) - a; return {q: q.map(([x, y]) => [(x - a) / W, y]), w: W * 0.62, h: up * 0.62, t: 0.33 * n + 0.06};

@@ -79,6 +79,11 @@ export const MAKE = {
     const X = p.map(q => q[0]), Y = p.map(q => q[1]), x0 = Math.min(...X), y0 = Math.min(...Y), W = Math.max(...X) - x0, H = Math.max(...Y) - y0, z = Math.max(W, H);
     return {p: p.map(([x, y]) => [(x - x0) / W, (y - y0) / H]), w: W / z * r.u(0.9, 1.15), h: H / z, mir: 0.25, flip: 0.35, rev: 0.25, soft: 0.25, tilt: r.yes(0.12) ? 90 : 0};
   },
+  springtail(r) {                  // a ribbon: one stroke up into a round loop and down across itself, two tails under it (the springtail and its forked tail)
+    const rx = r.u(0.55, 1), ry = r.u(0.7, 1.25), a = r.u(28, 66), b = a + r.g() * 9, L = r.u(0.5, 1.6), R = L * r.u(0.7, 1.4), c1 = r.u(0.8, 1.15), c2 = r.u(0.8, 1.15), x0 = -c1 * L * r.u(0.45, 1.05), x1 = c2 * R * r.u(0.45, 1.05);   // a, b: where the loop is left and joined, L and R how long the tails are, x0 and x1 how wide they stand
+    const loop = ring(0, -ry, rx, ry, 90 - a, -270 + b, 60), p = [[x0, L], ...loop, [x1, R]], X = p.map(q => q[0]), Y = p.map(q => q[1]), mx = Math.min(...X), my = Math.min(...Y), W = Math.max(...X) - mx, H = Math.max(...Y) - my, z = Math.max(W, H);
+    return {p: p.map(([x, y]) => [(x - mx) / W, (y - my) / H]), w: W / z, h: H / z, mir: 0.5, soft: 0.6};
+  },
   line(r) { const b = r.g() * 0.06, a = r.yes(0.5) ? 90 + r.g() * 10 : r.u(24, 156); return {p: curve([[0, 0.5], [0.5, 0.5 + b], [1, 0.5 + r.g() * 0.02]]), w: 1, h: 1, rev: 0.5, tilt: Math.abs(a) < 24 || Math.abs(a) > 156 ? 60 : a}; },
   junk(r) {
     const s = 0.2 + 0.8 * r();   // (below 0.2 was the S: the slime's now)
@@ -93,7 +98,7 @@ export const MAKE = {
       return {ps: [one(l, a * D, 0, 0), one(m, t, up && foot ? -x : x, up && foot ? -Math.abs(y) * 0.6 : y)], w: 1, h: 1, raw: true, rev: 0.3};
     }
     // two strokes that have nothing to do with each other: half of something, then something else somewhere near
-    const other = MAKE[r.pick(['spear', 'wall', 'ball', 'bear', 'mirror', 'laser', 'frog', 'tree', 'hand', 'well', 'puffs', 'fungus', 'slime', 'crayon'])], a = r.yes(0.75) ? MAKE.line(r) : other(r), q = other(r); const one = (o, k) => { const p = bend(r, o.p || o.ps[0], o, r.u(0, 1)); return p.map(([x, y]) => [x * k, y * k]); };
+    const other = MAKE[r.pick(['spear', 'wall', 'ball', 'bear', 'mirror', 'laser', 'frog', 'tree', 'hand', 'well', 'puffs', 'fungus', 'slime', 'crayon', 'springtail'])], a = r.yes(0.75) ? MAKE.line(r) : other(r), q = other(r); const one = (o, k) => { const p = bend(r, o.p || o.ps[0], o, r.u(0, 1)); return p.map(([x, y]) => [x * k, y * k]); };
     const p1 = one(a, r.u(0.4, 1.3)), p2 = one(q, r.u(0.5, 1.2)), g = r.u(0, 6.28), far = r.u(0.6, 1.7); return {ps: [p1, p2.map(([x, y]) => [x + Math.cos(g) * far, y + Math.sin(g) * far])], w: 1, h: 1, raw: true};
   }
 };
@@ -123,7 +128,7 @@ export function hand(r) {
         if (r.yes(0.3 * m)) { const e = q[q.length - 1], d = q[q.length - 5] || q[0], g = Math.atan2(e[1] - d[1], e[0] - d[0]) + r.g() * 0.9, l = r.u(0.01, 0.09) * Math.min(L, 1.6); q.push([e[0] + Math.cos(g) * l, e[1] + Math.sin(g) * l]); }   // ...or a flick as it lifts, or lands
         if (r.yes(0.15 * m)) { const e = q[0], g = r.u(0, 6.28), l = r.u(0.01, 0.06); q.unshift([e[0] + Math.cos(g) * l, e[1] + Math.sin(g) * l]); }
         // felt by the phone: a few touches for a quick stroke, many for a slow one, bunched where the finger slows
-        const n = Math.round(Math.exp(r.u(Math.log(o.ps ? 6 : /fungus|well|tree|crayon|junk/.test(kind) ? 17 : 9), Math.log(75)))), w = r.u(0, 0.6), ph = r.u(0, 6.28), E = even(q, 160), out = []; for (let i = 0; i < n; i++) { const u = i / (n - 1), t = Math.min(1, Math.max(0, u + w * (Math.sin(6.2832 * u + ph) - Math.sin(ph)) / 6.2832)), z = E[Math.round(t * 159)]; out.push({x: 200 + z[0] * size + r.g() * 0.4, y: 600 + z[1] * size + r.g() * 0.4}); }
+        const n = Math.round(Math.exp(r.u(Math.log(o.ps ? 6 : /fungus|well|tree|crayon|springtail|junk/.test(kind) ? 17 : 9), Math.log(75)))), w = r.u(0, 0.6), ph = r.u(0, 6.28), E = even(q, 160), out = []; for (let i = 0; i < n; i++) { const u = i / (n - 1), t = Math.min(1, Math.max(0, u + w * (Math.sin(6.2832 * u + ph) - Math.sin(ph)) / 6.2832)), z = E[Math.round(t * 159)]; out.push({x: 200 + z[0] * size + r.g() * 0.4, y: 600 + z[1] * size + r.g() * 0.4}); }
         S.push(out);
       }
       return S;

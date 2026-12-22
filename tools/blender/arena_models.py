@@ -1,6 +1,6 @@
 # The 3D arena's models: each card's own Meshy model, made small enough to draw live (js/arena-models.js, by tools/arena3d/embed.mjs).
 #
-#   Blender -b --factory-startup --python tools/blender/arena_models.py -- <source_assets dir> <out dir> [bomb star ridge crawler egg cannon battery mirror hand bear frog crayon]
+#   Blender -b --factory-startup --python tools/blender/arena_models.py -- <source_assets dir> <out dir> [bomb star ridge crawler egg cannon battery mirror hand bear frog crayon springtail]
 #
 # Runs in the background (no window). Writes <out dir>/<name>.glb for each model asked for (all of them when none is named).
 # Every model follows the same rules, so the arena can stand any of them on its floor the same way (glTF axes, as three.js reads them):
@@ -37,7 +37,7 @@ from mathutils import Vector, Matrix
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT = argv[0], argv[1]
-WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'egg', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'crayon', 'dummy']
+WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'egg', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'crayon', 'springtail', 'dummy']
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -695,6 +695,41 @@ def frog():
     json.dump({"mouth": [round(m[0], 3), round(m[2], 3), round(-m[1], 3)], "height": info["height"], "lip": lz, "unit": UNIT}, open(os.path.join(OUT, 'frog.json'), 'w'))
     print("FROG verts", n, "jaw", int((wj > 0.5).sum()), "lip band", int((lip > 0.5).sum()), "throat", int((wg > 0.5).sum()), "info", info)
     export(os.path.join(OUT, 'frog.glb'), ob, morph=True)
+
+
+def springtail():
+    """The Springtail (the 'springtail' card): the owner's Meshy springtail (2026-12-21) in its own paint, made light. One unit is the radius of the ball
+    it curls into; it stands level, facing glTF +X, the middle of its round body at the origin. _part: 0 its body, 1 its forked tail, 2 and 3 its feelers
+    (left, right), which tools/arena3d/springtail.mjs takes apart so each can move, and it curls the body itself. json: where each of them joins it."""
+    K, MID, NOSE = 1 / 0.28, Vector((0.003, 0.03, 0.036)), math.radians(14)
+    M = Matrix.Scale(K, 4) @ Matrix.Rotation(math.pi / 2, 4, 'Z') @ Matrix.Rotation(NOSE, 4, 'X') @ Matrix.Translation(-MID)   # (its face is toward -Y in the file, looking up a little)
+    ob, info = meshy(os.path.join(SRC, 'springtail', 'springtail.blend'), lambda co: (M, {}), 9000, 512)
+    bm = bmesh.new(); bm.from_mesh(ob.data); seen = set()      # the tips of its tail's claws come loose where the model is thinnest: such crumbs are left out
+    for v in list(bm.verts):
+        if v in seen: continue
+        isle, todo = {v}, [v]
+        while todo:
+            for e in todo.pop().link_edges:
+                for w in e.verts:
+                    if w not in isle: isle.add(w); todo.append(w)
+        seen |= isle
+        if len(isle) < 40 and sum(w.co.z for w in isle) / len(isle) < -1.5: bmesh.ops.delete(bm, geom=list(isle), context='VERTS')
+    bm.to_mesh(ob.data); bm.free()
+    me = ob.data; inv = np.array(M.inverted()); co = coords(ob).astype(np.float64); co = co @ inv[:3, :3].T + inv[:3, 3]   # back where they are in the file
+    part = np.zeros(len(co))
+    TB, TD = np.array([0.003, 0.25, -0.285]), np.array([0, 0.27, -0.45]); TD = TD / np.linalg.norm(TD)
+    a = (co - TB) @ TD; part[(a > 0.0) & (np.linalg.norm(co - TB - a[:, None] * TD, axis=1) < 0.16)] = 1
+    FEEL = {2: [(-0.18, -0.45, 0.27), (-0.34, -0.40, 0.40), (-0.51, -0.34, 0.43), (-0.68, -0.28, 0.36), (-0.95, -0.22, 0.24)], 3: [(0.13, -0.47, 0.29), (0.27, -0.50, 0.53), (0.55, -0.51, 0.69), (0.95, -0.44, 0.77)]}
+    for k, P in FEEL.items():
+        P = np.array(P); d = np.full(len(co), 9.0)
+        for p, q in zip(P[:-1], P[1:]):
+            u = np.clip((co - p) @ (q - p) / ((q - p) @ (q - p)), 0, 1); d = np.minimum(d, np.linalg.norm(co - p - u[:, None] * (q - p), axis=1))
+        out = P[1] - P[0]; part[(d < 0.12) & ((co - P[0]) @ out / np.linalg.norm(out) > 0.0)] = k
+    at = me.attributes.new("_part", 'FLOAT', 'POINT'); at.data.foreach_set("value", part.astype(np.float32))
+    def gl(p): q = M @ Vector(p); return [round(q.x, 3), round(q.z, 3), round(-q.y, 3)]
+    print("parts", [int((part == k).sum()) for k in range(4)])
+    json.dump({"tail": gl(TB), "feel": [gl(FEEL[2][0]), gl(FEEL[3][0])]}, open(os.path.join(OUT, 'springtail.json'), 'w'))
+    export(os.path.join(OUT, 'springtail.glb'), ob)
 
 
 def crayon():
