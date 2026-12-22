@@ -211,8 +211,9 @@ When a chat adds one of these, it ticks it off here.
 | ~~Bad Pass Fills~~ ✓ | the bar fills with Chemical X. 0.6 to 1.9 s by how much you won, so make it 2 s long and even, and it will be cut to length | ElevenLabs, 2026-12-18 |
 | ~~Bad Pass Tier~~ ✓ | it reaches the next tier: the number goes up and the hand shakes the gold pass at you | ElevenLabs, 2026-12-18 |
 | ~~Level Up~~ ✓ | your level goes up, or you're promoted in ranked | ElevenLabs, 2026-12-18 |
+| Vial Key | the full vial on Home goes down into the mystery crate's lid with a clunk, and all of it gurgles down into the lock (about 1.7 s: the clunk at 0.45 s, then 1.2 s of running liquid) | silent |
 | Crate Unlock | the mystery crate on Home: its lock is full of Chemical X, the chains burst off, the clasps drop and the lid lifts, light pouring out (0.6 s of rattling first, then the bang; about 1.2 s) | silent |
-| Crate Open | COLLECT: its lid flies open with a burst of light, then its case takes over (0.6 s) | silent |
+| ~~Crate Open~~ | COLLECT: its lid flies open with a burst of light and what was in it comes up out of it. Plays your `Loot Crate Opening.mp3`, the advanced crate's own (2026-12-21) | yours |
 | Tube Comes Down | FIGHT pressed: the big glass tube lowers into sight and jolts to a stop on its hoses (0.3 s) | silent (your FIGHT punch covers it) |
 | ~~Tube Falling~~ ✓ | it slams down round your robot and locks: yours (2026-12-15). Its boom is the slam, and its two clanks, 0.44 and 0.60 s in, are the two locks | yours |
 | ~~Tube Transporting~~ ✓ | the floor opens, the light charges up and your robot is shot down through it: yours (2026-12-15). The charge is timed so its blast, 1.83 s in, is the shot | yours |

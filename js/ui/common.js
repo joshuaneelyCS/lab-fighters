@@ -216,17 +216,17 @@ window.LFUI = (() => {
     key.addEventListener('click', () => flip(!host.classList.contains('odds'))); el.addEventListener('click', () => flip(false));
   };
   // Cases open the moment you have them: nothing is kept to open later, and nothing asks. One after another: each saved, then its film
-  // (H.reveal, the one opening there is); done() once the last is collected
+  // (H.reveal, the one opening there is); done() once the last is collected. o: for every film (title; from: no case of its own, what is in it comes up out of this point: js/ui/crate.js)
   const film = (got, tier, o, next) => U.H.reveal(got, Object.assign({title: LF_CONFIG.cases[tier].name, tier}, o), next);
   let row = 0;                     // cases being opened one after another, right now
-  U.openCases = (ids, done) => {
+  U.openCases = (ids, done, o = {}) => {
     row++; const end = () => { row--; U.refresh(); if (done) done(); }, next = i => {
       const got = i < ids.length ? LFProgress.openCase(ids[i]) : null; if (!got) return i < ids.length ? next(i + 1) : end();
-      film(got, got.case.tier, {sub: ids.length > 1 ? `${i + 1}/${ids.length}` : '', more: i + 1 < ids.length}, () => next(i + 1));
+      film(got, got.case.tier, Object.assign({sub: ids.length > 1 ? `${i + 1}/${ids.length}` : '', more: i + 1 < ids.length}, o), () => next(i + 1));
     };
     next(0);
   };
-  U.openCase = (id, done) => U.openCases([id], done);
+  U.openCase = (id, done, o) => U.openCases([id], done, o);
   // Cases nobody has opened for you: a purchase a parent approved, the app closed between two of a bundle, ones from before cases opened by
   // themselves. They open as soon as a menu is in front of you with nothing over it; however many there are, one film for each kind
   const free = () => !row && agreed() && ['home', 'shop', 'pass'].includes(U.H.scr) && LFProgress.tutorialDone() && !document.hidden && !U.$('shell').hidden && !U.busy() && !U.H.busy() && !(window.LFIntro && LFIntro.on) && !document.querySelector('#boot,#mm,#giftBox')

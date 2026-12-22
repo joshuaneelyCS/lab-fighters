@@ -10,6 +10,9 @@
 /* COLLECT: a button's own look and letters, as it is one (the whole crate is) */
 #homeCrate .cr-c{position:absolute;transform:translate(-50%,-50%);padding:5px 9px 6px;border-radius:11px;background:linear-gradient(#ffb36e,#ff7f2a 46%,#f2600c 54%,#de4c04);box-shadow:0 0 0 2.5px var(--sp-ink),inset 0 -3px 0 #b33b02,0 4px 0 2px #04141bcc;font:900 calc(var(--k)*27px)/1 var(--spray);color:#fff;white-space:nowrap}
 #homeCrate .cr-c[hidden]{display:none}
+/* FILL THE VIAL: what a tap says while it is locked, for a moment, over its lock. Words, not a button: Exo */
+#homeCrate .cr-h{position:absolute;transform:translate(-50%,-50%);width:max-content;max-width:max(116px,calc(var(--k)*176px));padding:6px 10px 7px;border-radius:10px;background:#0b0718eb;box-shadow:0 0 0 1.5px var(--lq,#b02bff),0 0 16px -3px var(--lq,#b02bff),0 4px 10px #000a;font:800 max(12px,calc(var(--k)*19px))/1.15 var(--text);color:#fff;text-align:center;text-wrap:balance;pointer-events:none}
+#homeCrate .cr-h[hidden]{display:none}
 /* where it can't be drawn: its plain picture, and its number */
 #homeCrate .cr-p{position:absolute;inset:0}
 #homeCrate .cr-p img{position:absolute;inset:0;width:100%;height:100%}

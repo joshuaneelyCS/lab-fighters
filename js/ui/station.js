@@ -615,5 +615,6 @@ LFUI.add('station', (() => {
     hold(on) { held = !!on; if (cur) { cur.hand = held; if (!held) cur.run(); } else if (!held) wake(); },
     step(dt) { if (cur) cur.step(dt); else { for (let k = dt; k > 1e-6; k -= 1 / 60) armStep(Math.min(k, 1 / 60)); if (GL().mounted) armDraw(); } },
     tap: (k, id) => cur ? cur.pick(k, id) : false, tab: id => cur && cur.show(id),
+    hand: () => GL().where({}, [AT.x, AT.y, AT.z - 3]),        // where the hand that holds the can is, in Home's px [x, y, how big a unit is]: drawn or not (js/ui/ranktube.js: the flask's clamp hangs level with it)
     state: () => Object.assign({here: GL().mounted && !cur, out: M.out, want: M.want, open: !!cur, works}, cur ? cur.state() : {})};
 })());
