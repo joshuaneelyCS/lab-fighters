@@ -29,11 +29,11 @@ LFUI.add('station', (() => {
   const skins = () => LF_CONFIG.skins || [], skinOf = id => skins().find(s => s.id === id) || skins()[0], songOf = id => (LF_CONFIG.songs || []).find(s => s.id === id) || null;
   const TABS = [
     {id: 'colour', name: 'Colour', has: () => skins().length > 0},
-    {id: 'dance', name: 'Dance', has: () => !!(window.LFAvatar && LFAvatar.CELEBRATIONS.length)},
     {id: 'music', name: 'Music', has: () => LFProgress.songs().length > 0},
     {id: 'card', name: 'Card', has: () => !!window.LFCards},
     {id: 'entrance', name: 'Entrance', has: () => !!(window.LFPresent && LFPresent.ENTRANCES)},
-    {id: 'victory', name: 'Victory', has: () => !!(window.LFCine && LFCine.can() && LFCine.list().length)}
+    {id: 'victory', name: 'Victory', has: () => !!(window.LFCine && LFCine.can() && LFCine.list().length)},
+    {id: 'dance', name: 'Dance', has: () => !!(window.LFAvatar && LFAvatar.CELEBRATIONS.length)}
   ];
 
   // ---------- your robot, in the panel's pictures ----------

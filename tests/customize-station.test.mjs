@@ -95,7 +95,7 @@ const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math
   check('...with none of the old code-made ones', !snd.some(n => /^st[A-Z]/.test(n)), snd);
   const ui = await E(p, () => ({ tabs: [...document.querySelectorAll('.st-tab')].map(e => e.dataset.tab), items: document.querySelectorAll('.st-it').length, small: [...document.querySelectorAll('#station button')].filter(e => !e.hidden).map(e => e.getBoundingClientRect()).filter(r => r.width < 43 || r.height < 43).length,
     low: document.querySelector('.st-dr').getBoundingClientRect().bottom, nav: +getComputedStyle(document.querySelector('#nav')).opacity, held: HOMEBOT.state().held, robot: !!document.querySelector('#labAst.on') }));
-  check('the panel has the profile\'s choices and a song', ui.tabs.join() === 'colour,dance,music,card,entrance,victory' && ui.items >= 6, ui);
+  check('the panel has the profile\'s choices and a song', ui.tabs.join() === 'colour,music,card,entrance,victory,dance' && ui.items >= 6, ui);
   check('every button in it is a thumb wide and it stands on the screen\'s foot', ui.small === 0 && Math.abs(ui.low - 844) < 2);
   check('Home\'s bars have slid away', ui.nav < 0.02);
   check('the Bad Pass\'s hand and the Lab Assistant are out of the way', await E(p, () => { const h = document.getElementById('passHand'); return (!h || h.hidden) && !document.querySelector('#labAst.on'); }));
