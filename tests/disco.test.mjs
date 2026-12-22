@@ -49,7 +49,7 @@ await E(() => {
   use({ 'ball.dmg': 40 });
   window.logs = t => LF.G.log.filter(e => e.type === t);
   window.gun = (s, x, y, ux = 0, uy = s === 'p' ? -1 : 1, lv = 1) => { const G = LF.G; free(); G[s].lv.laser = lv; LF.battery(s, x + (x < 195 ? 30 : -30), LF.H * y + 6); free(); LF.laser(s, x, LF.H * y); free(); const c = G.lasers[G.lasers.length - 1]; LF.step(1.2); LF.aim(s, ux, uy); return c; };
-  window.ball = (s, x, y, lv = 7) => put(s, 'disco', x, LF.H * y, lv);
+  window.ball = (s, x, y, lv = 1) => put(s, 'disco', x, LF.H * y, lv);
   window.fire = c => { let n = 0; while (c.st !== 'fire' && n++ < 1200) LF.step(1 / 60); LF.step(0.1); return c.trace; };
   window.out = c => { let n = 0; while (LF.G.lasers.includes(c) && c.st !== 'idle' && n++ < 1200) LF.step(1 / 60); };
 });
@@ -62,7 +62,7 @@ if (want(1)) {
   });
   check('a beam that meets the ball stops there and comes out as a fan of 14 rays, 60 degrees wide', r.n === 14 && near(r.a[0], -27.9, 0.3) && near(r.a[1], 27.9, 0.3) && !r.end, r);
   check('...that reaches just over half the arena', near(r.F, 0.55, 0.001) && r.far <= r.F + 0.001, [r.far, r.F]);
-  const lv = await E(() => [7, 8, 12, 17, 30].map(n => { again(); const m = ball('p', 200, 0.6, n); return +(LF.fanTrace(gun('p', 200, 0.86), m, 0, -1, 0).F.far / LF.H).toFixed(3); }));
+  const lv = await E(() => [1, 2, 6, 11, 30].map(n => { again(); const m = ball('p', 200, 0.6, n); return +(LF.fanTrace(gun('p', 200, 0.86), m, 0, -1, 0).F.far / LF.H).toFixed(3); }));
   check('...a little further with each level, and never past three quarters of it', lv.every((v, i) => !i || v >= lv[i - 1]) && lv[1] > lv[0] && lv[4] === 0.75, lv);
   const s = await E(() => { again(); const c = gun('p', 200, 0.86); const T = fire(c); return [!!T.fan, T.end]; });
   check('without a ball the beam is the beam it was', !s[0] && s[1] === 'b', s);

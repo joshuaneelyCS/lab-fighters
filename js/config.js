@@ -31,11 +31,11 @@ window.LF_CONFIG = (() => {
     {n: 6, name: 'Volatile', min: 2500, tint: '#9fc21a', glow: '#dcff7a', liquid: '#c4f51a', art: 'home', arena: null,
       cards: ['fungus', 'puffs'], elements: []},   // (the Foxfire Fungus, 2026-12-18: oxalic acid, what fungi dissolve rock with: carbon, hydrogen and oxygen, all opened already; Hazard Puffs, 2026-12-19, a Hyper: corn starch, C6H10O5)
     {n: 7, name: 'Critical Mass', min: 3200, tint: '#12b8a6', glow: '#84fff0', liquid: '#17f2d2', art: 'home', arena: null,
-      cards: ['tree', 'springtail', 'octo'], elements: []},   // (the Tree Wall, 2026-12-19, a Hyper: wood is cellulose, C6H10O5, its atoms all opened already; the Springtail, 2026-12-21, a Variant, the clearance after the fungus it needs: glycerol, C3H8O3, which real springtails make to live through frost; the Mimic Octopus, 2026-12-22, a Hyper: pyruvic acid, C3H4O3, what its muscles burn)
+      cards: ['tree', 'springtail', 'octo'], elements: []},   // (the Tree Wall, 2026-12-19, a Hyper: wood is cellulose, C6H10O5, its atoms all opened already; the Springtail, 2026-12-21, a Variant, the clearance after the fungus it needs: glycerol, C3H8O3, which real springtails make to live through frost; the Mimic Octopus, 2026-12-22, a Prime: pyruvic acid, C3H4O3, what its muscles burn)
     {n: 8, name: 'Meltdown', min: 4000, tint: '#e2452a', glow: '#ffb09c', liquid: '#ff3d1a', art: 'home', arena: null,
-      cards: ['crayon', 'elytra', 'bunny'], elements: []},   // (the Molten Bunny, 2026-12-22, a Prime: sodium silicate, Na2SiO3, glass that flows, its atoms all opened already; the Elytra Shield, 2026-12-22, a Prime: silicon carbide, SiC, what body armour is made of; the Flaming Crayon, 2026-12-21, a Prime: wax is CH2 over and over, both opened already)
+      cards: ['crayon', 'elytra', 'bunny'], elements: []},   // (the Molten Bunny, 2026-12-22, a Standard: sodium silicate, Na2SiO3, glass that flows, its atoms all opened already; the Elytra Shield, 2026-12-22, a Variant: silicon carbide, SiC, what body armour is made of; the Flaming Crayon, 2026-12-21, a Prime: wax is CH2 over and over, both opened already)
     {n: 9, name: 'Singularity', min: 5000, tint: '#5560ff', glow: '#b9c0ff', liquid: '#4a52ff', art: 'home', arena: null,
-      cards: ['duplicator', 'disco', 'rift'], elements: []},   // (the Dimension Rift, 2026-12-22, a Hyper: lithium silicate, Li2SiO3, the glass that breaks into it, its atoms all opened already)   // (the Duplicator, 2026-12-21, a Hyper: silver chloride, AgCl, what photographic paper makes its copies with; both opened already)   // (the Disco Ball Refractor, 2026-12-21, a Prime: lithium fluoride, what real prisms are cut from, both opened already)
+      cards: ['duplicator', 'disco', 'rift'], elements: []},   // (the Dimension Rift, 2026-12-22, a Prime: lithium silicate, Li2SiO3, the glass that breaks into it, its atoms all opened already)   // (the Duplicator, 2026-12-21, a Variant: silver chloride, AgCl, what photographic paper makes its copies with; both opened already)   // (the Disco Ball Refractor, 2026-12-21, a Standard: lithium fluoride, what real prisms are cut from, both opened already)
     {n: 10, name: 'Construct X', min: 6000, tint: '#8f96b8', glow: '#ffffff', liquid: '#eef1ff', art: 'home', arena: null, cards: [], elements: [], mystery: true}
   ];
 
@@ -90,8 +90,8 @@ window.LF_CONFIG = (() => {
   // what opens new ones, so no case holds or promises one, and a rarity you have nothing of yet is left out, in the odds too.
   // bucks: the rare chance (p) of some Platinum Credits, and how many [min, max].
   // The rarities rise together when, over all the cases, each construct gets 1 / worth of a Standard one's cards (its worth in RARITIES).
-  // Today that is 7 Standards to 3 Variants (worth 6), a Prime (worth 25) and three Hypers (worth 100): 100 Standard cards to about 5 Variants, 0.6 Primes
-  // and 0.4 Hypers. They hold more than that of the rarer ones (10, 4 and 1): those are what makes a case worth opening, and a construct that joins
+  // Today that is 9 Standards to 7 Variants (worth 6), 4 Primes (worth 25) and 3 Hypers (worth 100): 100 Standard cards to about 13 Variants, 1.8 Primes
+  // and 0.3 Hypers. They hold more than that of the Primes and Hypers (10, 4 and 1): those are what makes a case worth opening, and a construct that joins
   // late catches up sooner. (The Hyper's chances went up from 3, 10 and 35% as it got its first card, the Gravity 8 Ball, 2026-12-18: at those it
   // stayed at the level it starts at until Clearance 9. Now its first upgrade comes around Clearance 8, when the rest are at 20 too.
   // Up twice more, from 5, 20 and 60%, as the Tree Wall and then Hazard Puffs came to share them, 2026-12-19: each would have fallen behind.)

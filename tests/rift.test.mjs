@@ -87,7 +87,7 @@ if (want(2)) {
     // a flying star, stopped in the air, carries on
     G = again(); free(); LF.makeOne(G.b, 'spear', 200, H * 0.2); const d = G.shots[0]; R = rift('p', 200, H * 0.32); LF.launch('b', 0, 1); o.flew = !d.staged; takes(R); const at = [d.x, d.y, d.vx, d.vy]; o.star = !G.shots.includes(d) && R.items.some(i => i.q === d); till(() => R.st === 'shut', 20); o.starBack = G.shots.includes(d) && Math.abs(d.x - at[0]) < 1 && Math.abs(d.y - at[1]) < 4 && d.vy === at[3];
     // a hand and what it holds; a shield and what wears it; a tree still counts; an empty hole
-    G = again(); const tree = put('b', 'tree', 200, H * 0.36); LF.step(1); R = rift('p', 200, H * 0.36); takes(R); const n = G.b.walls.length; free(); LF.cast('b', 'tree', 200, H * 0.2); o.oneTree = R.items.some(i => i.q === tree) && G.b.walls.length === n; till(() => R.st === 'shut', 20); o.treeBack = G.b.walls.includes(tree);
+    G = again(); const tree = put('b', 'tree', 200, H * 0.36); LF.step(1); R = rift('p', 200, H * 0.36); takes(R); const n = G.b.walls.length; free(); LF.CARDS.tree.many = false; LF.cast('b', 'tree', 200, H * 0.2); LF.CARDS.tree.many = true; o.oneTree = R.items.some(i => i.q === tree) && G.b.walls.length === n; till(() => R.st === 'shut', 20); o.treeBack = G.b.walls.includes(tree);
     G = again(); const bear = put('b', 'bear', 200, H * 0.3); put('b', 'elytra', 200, H * 0.36); LF.step(1); LF.send('b', 0, 1); till(() => G.elys[0].on, 4); const s = G.elys[0]; o.worn = s && s.on === bear; R = rift('p', 200, bear.y); takes(R); o.shield = !G.elys.length && !G.bears.length; till(() => R.st === 'shut', 20); o.shieldBack = G.elys.includes(s) && s.on === bear && G.bears.includes(bear);
     G = again(); R = rift('p', 200, H * 0.3); takes(R); o.empty = R.st; LF.step(1); o.emptyGone = !G.rifts.length;
     return o;
@@ -97,7 +97,7 @@ if (want(2)) {
   check('the places of what is away are kept free', r.free > 20, r.free);
   check('it all comes back, and the hole closes', r.back.every(Boolean) && r.rifts === 0, [r.back, r.rifts]);
   check('a star in the air goes too, and flies on when it is back', r.flew && r.star && r.starBack, r);
-  check('a Tree Wall that is away is still that side\'s one tree', r.oneTree && r.treeBack, r);
+  check('a Tree Wall that is away is still that side\'s one tree, when it may have only one', r.oneTree && r.treeBack, r);
   check('a shield goes and comes back with what wears it', r.worn && r.shield && r.shieldBack, r);
   check('a hole with nothing in it just closes', r.empty === 'shut' && r.emptyGone, r.empty);
 }

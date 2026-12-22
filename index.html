@@ -1616,8 +1616,8 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=94"></script>
-<script src="js/balance.js?v=40"></script>
+<script src="js/config.js?v=95"></script>
+<script src="js/balance.js?v=41"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=3"></script>
@@ -2473,7 +2473,7 @@ const setVel = d => { const v = shotV(d) * (d.gk || 1); d.vx = d.ux * v; d.vy = 
 const r3 = v => Math.round(v * 1000) / 1000;
 function cast(f, card, x, y, by = f) {   // by: whose slots pay for it (in the Sandbox, yours for what you draw on their half)
   if (card === 'laser' && G.phase === 'play' && T.mode && !powerOf(f, x, y)) { noPower(f, x, y, by); return false; }   // a Laser Cannon goes down anywhere and charges only by a battery (laserStep); training still turns an L away from one, as its lesson teaches
-  if (card === 'tree' && G.phase === 'play' && (treeOf(f) || treeAway(f))) return oneTree(f, x, y, by);   // one Tree Wall a side at a time: no slot spent
+  if (card === 'tree' && G.phase === 'play' && treeFull(f)) return oneTree(f, x, y, by);   // one Tree Wall a side at a time, with its setting `many` off: no slot spent
   if (PLANTS[card] && G.phase === 'play') { const a = sourFor(f, card, x, y); if (a) return notInAcid(f, card, x, y, by, a); }   // nothing is planted in acid: no slot spent
   if (card === 'springtail' && G.phase === 'play' && cardOn(card)) { const q = tailSpot(f, x, y); if (!q) return noMyc(f, x, y, by); x = q.x; y = q.y; }   // only on mycelium: no slot spent
   if (net.role === 'guest') return f === G.p && netCast(card, f, x, y);   // in a duel the host's phone decides
@@ -3127,7 +3127,7 @@ function octoCan(o, k, q) {        // can it take this now?
   if (k === 'frog' && q.st !== 'idle') return false;
   if (k === 'elytra' && q.on) return false;         // (a shield something wears stays on it)
   if (q.own !== o.own && k !== 'elytra' && coverOf(q)) return false;   // the other side's shield keeps its arm out of the bubble too
-  if (k === 'tree' && (treeOf(G[o.own]) || treeAway(G[o.own]))) return false;   // one Tree Wall a side: it has nowhere to put a second
+  if (k === 'tree' && treeFull(G[o.own])) return false;   // (one Tree Wall a side, with its setting `many` off: it has nowhere to put a second)
   if (G.gate > 0 && (q.y < H / 2) !== (o.y < H / 2)) return false;   // not over the striped wall, while it stands
   return true;
 }
@@ -3446,7 +3446,7 @@ function riftStep(o, dt, live) {   // the host says what goes in and when it is 
   else if (o.t >= RIFT.shut) o.st = 'gone';
 }
 const riftHas = fn => G.rifts.some(o => o.items.some(i => i.q && fn(i.q, i.k)));   // is a thing like that away in one
-const treeAway = f => riftHas(q => isTree(q) && q.own === f.side);   // its one Tree Wall is only away: no second meanwhile
+const treeAway = f => riftHas(q => isTree(q) && q.own === f.side);   // a Tree Wall of its is only away: it still counts (treeFull)
 const riftList = k => THROWN[k] ? 'shots' : {crawler: 'crawlers', hand: 'hands', laser: 'lasers', mirror: 'mirrors', bear: 'bears', battery: 'cells', frog: 'frogs', octo: 'octos', well: 'wells', fungus: 'fungi', puffs: 'bags', duplicator: 'dups', elytra: 'elys', disco: 'discos', puff: 'puffs'}[k];
 function riftCan(o, k, q) {        // can it be taken now? (What a hand holds goes with the hand, a shield with what wears it)
   if (q.dead || q.gone || q.done || q.st === 'gone' || q.ghost != null || q.held != null || k === 'elytra' && q.on) return false;
@@ -5432,6 +5432,8 @@ function drawFungus(m) {           // the 2D arena's mushroom
 const isTree = w => !!w && w.el === 'tree';
 const TREEY = -7;                  // how far behind its line the middle of what you see of it lies
 const treeOf = f => f.walls.find(isTree);
+const treeFull = f => !CARDS.tree.many && !!(treeOf(f) || treeAway(f));   // it may not have another: several stand at once since 2026-12-22 (the owner), `many` in js/balance.js off is one a side again
+const treeNear = (f, x, y) => f.walls.filter(isTree).sort((a, b) => Math.hypot((a.x1 + a.x2) / 2 - x, a.y - y) - Math.hypot((b.x1 + b.x2) / 2 - x, b.y - y))[0];   // which of its trees a word from a duel's other phone is about
 const treeMax = w => Math.max(1, hpAt('tree', w.lv) * lerp(CARDS.tree.young, 1, w.grow));
 const treeBar = w => clamp(w.hp / hpAt('tree', w.lv), 0, 1);   // its health bar is against all it will have when it is grown: a sapling's is low, and fills as it grows (the owner, 2026-12-19: no bar of its own for growing)
 const treeWide = g => C.W * lerp(CARDS.tree.w0, Math.max(CARDS.tree.w0, CARDS.tree.w1), g);
@@ -7725,7 +7727,7 @@ function botCan(k, set) {         // could it play this card now, slots aside?
     case 'fungus': return none(G.fungi, m => m.st !== 'gone');
     case 'duplicator': return none(G.dups);
     case 'elytra': return none(G.elys);
-    case 'tree': return !treeOf(b) && !treeAway(b) && G.clock !== 0;
+    case 'tree': return !treeFull(b) && G.clock !== 0;
     case 'rift': return none(G.rifts, o => o.st !== 'shut') && !!riftWants(null);
     case 'puffs': return none(G.bags);
     case 'springtail': return tailGround(b).some(([, y]) => y > H * 0.08);
@@ -7921,7 +7923,7 @@ function bot(dt) {
     log('botcast', {kind: 'elytra', x: +x.toFixed(1)});
     return;
   }
-  if (B.deck.tree && free >= 2 && !cooling(b, 'tree') && !treeOf(b) && !treeAway(b) && G.clock !== 0 && want('tree', K.guard * C.botTree)) {   // a Tree Wall, planted early and well back, in front of its robot or where your stars come through: it needs time to grow (and the striped wall is the best time there is)
+  if (B.deck.tree && free >= 2 && !cooling(b, 'tree') && !treeFull(b) && G.clock !== 0 && want('tree', K.guard * C.botTree)) {   // a Tree Wall, planted early and well back, in front of its robot or where your stars come through: it needs time to grow (and the striped wall is the best time there is)
     const s = rr(0.26, 0.34) * C.W, x = clamp((B.lastX == null || rnd() < 0.5 ? C.W / 2 : B.lastX) + gauss() * 30, 70, C.W - 70), y = rr(H * 0.17, H * 0.27), strokes = place(botTrees(s), x, y);
     if (sourFor(b, 'tree', x, y)) return;   // acid there: another time
     botPen(strokes); B.next = G.t + penTime(strokes) + rr(0.4, 0.8);
@@ -9302,9 +9304,9 @@ function playEv1(e, Hs) {
     fxDischarge(c, W, pts, []);
   }
   else if (e[1] === 'Ts' && s === 'b') fxTree(X(3), Y(4), 'b');   // their Tree Wall: planted (yours showed when you drew it); alight, all grown up, gone
-  else if (e[1] === 'Ti') { const w = treeOf(G[s]); if (w) { w.fire = CARDS.tree.fire; fxIgnite(w); } }
-  else if (e[1] === 'Tm') { const w = treeOf(G[s]); if (w) { w.grow = 1; fxTreeGrown(w); } }
-  else if (e[1] === 'Tg') { const w = treeOf(G[s]), how = clamp(num(e[5], 0) | 0, 0, 4); if (w) { G[s].walls = G[s].walls.filter(o => o !== w); treeFell(w, how); } }
+  else if (e[1] === 'Ti') { const w = treeNear(G[s], X(3), Y(4)); if (w) { w.fire = CARDS.tree.fire; fxIgnite(w); } }
+  else if (e[1] === 'Tm') { const w = treeNear(G[s], X(3), Y(4)); if (w) { w.grow = 1; fxTreeGrown(w); } }
+  else if (e[1] === 'Tg') { const w = treeNear(G[s], X(3), Y(4)), how = clamp(num(e[5], 0) | 0, 0, 4); if (w) { G[s].walls = G[s].walls.filter(o => o !== w); treeFell(w, how); } }
   else if (e[1] === 'Os' && s === 'b') fxOcto(X(3), Y(4), 'b');   // a Mimic Octopus: set down (yours showed when you drew it), its arm out, what it got hold of, its copy, hit, gone
   else if (e[1] === 'Oa' && s === 'b') { sfx('octo-reach'); const x = X(3), y = Y(4), L = Math.hypot(X(5) - x, Y(6) - y) || 1; throwAct('b', 'send', (X(5) - x) / L, (Y(6) - y) / L, 'octo'); }
   else if (e[1] === 'Og') fxOctoGrab(X(3), Y(4));
@@ -9371,7 +9373,7 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     settle(w, x1, y, ww); Object.assign(w, {max, hp: clamp(num(a[4], max), 0, max)}); tlIn(w, a[6]);
     G[s].walls.push(w);
   }
-  for (const a of arr(g.tw).slice(0, 8)) {   // Tree Walls (treeStep eases into what the host says)
+  for (const a of arr(g.tw).slice(0, 24)) {   // Tree Walls (treeStep eases into what the host says)
     if (!Array.isArray(a)) continue;
     const id = 'h' + num(a[0], 0), s = a[1] ? 'p' : 'b', x1 = clamp(num(a[2], 0), 0, C.W - 8), x2 = clamp(num(a[3], C.W), x1 + 8, C.W), y = mapY(num(a[4], Hs / 2), Hs, H), max = clamp(num(a[6], 100), 1, 1e6), grow = clamp(num(a[7], 0) / 1000, 0, 1), fire = clamp(num(a[8], 0), 0, 99);
     let w = old.get(id);

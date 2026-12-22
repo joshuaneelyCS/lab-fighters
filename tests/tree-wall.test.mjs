@@ -125,8 +125,11 @@ if (want(2)) {
   check('something of yours beside it: it grows the other way, never over it', !!wa && (tr.x1 > wa.x2 || tr.x2 < wa.x1) && tr.x2 - tr.x1 > 100, r);
   r = await E(t.page, () => { T.fresh(); T.plant('p', 36, 0.72); LF.step(T.K.grow + 1); return T.sum(LF.treeOf('p')); });
   check('planted at the edge, it stays in the arena and still gets its width', r.x1 >= 1.9 && near(r.w, 144, 2), r);
-  r = await E(t.page, () => { const G = T.fresh(); T.plant(); T.free(); const n = G.p.walls.length; LF.cast('p', 'tree', 120, LF.H * 0.85); const m = G.p.walls.length; T.plant('b'); return { n, m, b: G.b.walls.length, why: T.ev('reject').map(e => e.msg) }; });
-  check('one tree a side at a time', r.n === 1 && r.m === 1 && r.b === 1 && r.why.includes('one tree'), r);
+  r = await E(t.page, () => { let G = T.fresh(); for (const x of [120, 280, 200]) { T.free(); LF.cast('p', 'tree', x, LF.H * (x === 200 ? 0.85 : 0.72)); } LF.step(T.K.grow + 1);
+    const W = G.p.walls, many = { n: W.length, apart: W.every((a, i) => W.every((b, j) => i === j || a.x2 <= b.x1 || b.x2 <= a.x1 || Math.abs(a.y - b.y) > 10)), grown: W.every(w => w.grow === 1), at: W.map(T.sum) };
+    T.K.many = false; G = T.fresh(); T.plant(); T.free(); const n = G.p.walls.length; LF.cast('p', 'tree', 120, LF.H * 0.85); const m = G.p.walls.length; T.plant('b'); T.K.many = true; return { many, n, m, b: G.b.walls.length, why: T.ev('reject').map(e => e.msg) }; });
+  check('several trees a side at once, each in its own place and growing', r.many.n === 3 && r.many.apart && r.many.grown, r.many);
+  check('one tree a side at a time, with that switch off', r.n === 1 && r.m === 1 && r.b === 1 && r.why.includes('one tree'), r);
   r = await E(t.page, () => { const G = T.fresh(), out = {}; const w = T.plant('p', 200, 0.72, true); w.hp = 100; LF.step(2); out.grown = w.hp - 100; T.fresh(); const s = T.plant(); LF.step(1); s.hp -= 20; const m0 = s.max, h0 = s.hp; LF.step(2); out.young = (s.hp - h0) - (s.max - m0); return out; });
   check('only a mature one heals by itself, and it goes on healing', near(r.grown, 4, 0.5) && near(r.young, 0, 0.1), r);
   r = await E(t.page, () => { const K = T.K; return [0, 5, 9].map(i => [K.hp[i], K.regen[i]]); });
@@ -270,6 +273,15 @@ if (want(9)) {
     check('the guest\'s tree stands in the same place on both phones, and grows on both', h && g && (mirror || plain) && near(h.y, g.y, 0.02) && near(h.grow, g.grow, 0.05) && g.grow > 0.05, { h, g });
     await E(host.page, () => { const w = LF.treeOf('b'); w.grow = 0.97; w.max = LF.treeMax(w); w.hp = w.max; }); await sleep(2500); [h, g] = await both();
     check('it is mature on both, as wide and as healthy', h && g && h.grow === 1 && g.grow > 0.99 && near(h.x2 - h.x1, g.x2 - g.x1, 8) && near(h.hp, g.hp, 8), { h, g });
+    // a second one: what happens to it happens to that one on the other phone, not to the first
+    await E(host.page, () => T.free()); await sleep(300);
+    await E(guest.page, () => { T.free(); LF.cast('p', 'tree', 200, LF.H * 0.9); }); await sleep(1200);
+    const trees = [await E(host.page, () => LF.G.b.walls.length), await E(guest.page, () => LF.G.p.walls.length)];
+    await E(guest.page, () => { window.__first = LF.treeOf('p').id; }); await E(host.page, () => { LF.G.b.walls[1].hp = 0.01; LF.G.b.walls[1].max = 0.01; LF.G.acids.push({ id: LF.G.nid++, own: 'p', x: 200, y: LF.G.b.walls[1].y, sx: 200, sy: LF.G.b.walls[1].y, t: 0, fly: 0, zone: 0.5, r: 12, landed: true }); });
+    await sleep(900);
+    const left = [await E(host.page, () => LF.G.b.walls.length), await E(guest.page, () => [LF.G.p.walls.length, LF.treeOf('p').id === window.__first, LF.felled()])];
+    check('the guest can have two, and when the second goes the first stays, on both phones', trees.join() === '2,2' && left[0] === 1 && left[1][0] === 1 && left[1][1], { trees, left });
+    await guest.page.waitForFunction(() => !LF.G.acids.length, null, { timeout: 6000 });
     await E(host.page, () => LF.treeFire('b', 'p')); await sleep(900); [h, g] = await both();
     check('it burns on both', h.fire > 0 && g.fire > 0 && near(h.hp, g.hp, 14), { h, g });
     await E(host.page, () => { LF.treeOf('b').hp = 1; }); await sleep(900);

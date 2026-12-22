@@ -230,7 +230,7 @@
       st('feel', 'size', 'Hit radius', 13, 4, 40, 0.5, 'units')]},
 
     // The Mimic Octopus (the owner, 2026-12-22): it puts something in its reach in its mouth, gives it back at half strength and makes one like it. The half health, the half damage, and a cooldown that waits for the copy and is half of that card's are the owner's; the rest are Claude's first numbers
-    {id: 'octo', name: 'Mimic Octopus', short: 'Octopus', also: 'Octopus, Squiggles', formula: 'C₃H₄O₃', need: {C: 3, H: 4, O: 3}, stat: 'Reach', rarity: 'Hyper', type: 'Specimen', stats: [
+    {id: 'octo', name: 'Mimic Octopus', short: 'Octopus', also: 'Octopus, Squiggles', formula: 'C₃H₄O₃', need: {C: 3, H: 4, O: 3}, stat: 'Reach', rarity: 'Prime', type: 'Specimen', stats: [
       ...health(55),
       ...grows('ability', 'reach', 'Reach', 200, 20, 1200, 5, 'units', 'the arena is 400 wide', [5, 10, 16], {to: 'lv'}),
       cool(24), ...lives(12, -20),
@@ -250,7 +250,7 @@
       st('feel', 'spit', 'Spits both out', 0.6, 0.1, 5, 0.05, 's'),
       st('feel', 'size', 'Hit radius', 17, 4, 60, 0.5, 'units')]},
     // The rift: a decent sized piece of their side, and everything on it, gone for 15 s, then back exactly as it left (the owner, 2026-12-22). It hurts nothing. (Never call it a void: another game has that card)
-    {id: 'rift', name: 'Dimension Rift', short: 'Rift', also: 'Dimension, portal, black hole', formula: 'Li\u2082SiO\u2083', need: {Li: 2, Si: 1, O: 3}, stat: 'Radius', rarity: 'Hyper', type: 'Object', stats: [
+    {id: 'rift', name: 'Dimension Rift', short: 'Rift', also: 'Dimension, portal, black hole', formula: 'Li\u2082SiO\u2083', need: {Li: 2, Si: 1, O: 3}, stat: 'Radius', rarity: 'Prime', type: 'Object', stats: [
       ...grows('ability', 'radius', 'Radius', 72, 10, 300, 1, 'units', 'the arena is 400 wide: whatever of theirs the ring touches goes', [4, 8, 12], {to: 'lv'}),
       st('ability', 'hold', 'Away for', 15, 0.5, 120, 0.5, 's', 'nothing happens to anything while it is away: it comes back as it was'),
       cool(34), ...lives(12, -1).slice(0, 2),
@@ -355,6 +355,7 @@
       ...grows('basics', 'hp', 'Health, mature', 240, 1, 9000, 1, '', 'once it is fully grown', [15, 30, 50], {also: 'lv'}),
       st('basics', 'young', 'Health as a sapling', 25, 1, 100, 1, '%', 'of that: it gets the rest as it grows', {pct: true}),
       cool(40), ...lives(null, 75, 'then it withers'),
+      onoff('basics', 'many', 'Several at once', true, 'off: one a side at a time'),
       st('ability', 'grow', 'Grows up in', 18, 0.5, 120, 0.5, 's', 'left alone, with no water'),
       ...grows('ability', 'regen', 'Regeneration, mature', 2, 0, 500, 0.1, 'health/s', 'it never stops', [15, 30, 50]),
       st('ability', 'w0', 'Width as a sapling', 0.14, 0.05, 1, 0.01, 'arena', 'a Silica Wall is 0.2'),
@@ -448,7 +449,7 @@
       burns(false),
       st('feel', 'r', 'Hit radius', 8, 2, 40, 0.5, 'units')]},
     // The Duplicator: whatever passes through its hologram, from either side and whoever's it is, comes out as two (the owner, 2026-12-21). Each copy is made out of its own health
-    {id: 'duplicator', name: 'Duplicator', short: 'Duplicator', also: 'Duplicator, hologram', formula: 'AgCl', need: {Ag: 1, Cl: 1}, stat: 'Health', rarity: 'Hyper', type: 'Object', stats: [
+    {id: 'duplicator', name: 'Duplicator', short: 'Duplicator', also: 'Duplicator, hologram', formula: 'AgCl', need: {Ag: 1, Cl: 1}, stat: 'Health', rarity: 'Variant', type: 'Object', stats: [
       ...grows('basics', 'hp', 'Health', 100, 1, 5000, 1, '', 'each copy it makes is taken out of it', STEADY, {also: 'lv'}),
       cool(24), ...lives(null, 12),
       burns(false),
@@ -468,7 +469,7 @@
       st('ability', 'arm', 'Ready after', 0.45, 0, 10, 0.05, 's', 'its hologram comes up'),
       st('move', 'gap', 'The two come out this far apart', 34, 4, 160, 1, 'units', 'the big ones, a little further'),
       st('move', 'splitT', 'They part over', 0.45, 0.02, 3, 0.05, 's')]},
-    {id: 'elytra', name: 'Elytra Shield', short: 'Shield', also: 'Elytra Shield, scarab', formula: 'SiC', need: {Si: 1, C: 1}, stat: 'Shield', rarity: 'Prime', type: 'Object', stats: [
+    {id: 'elytra', name: 'Elytra Shield', short: 'Shield', also: 'Elytra Shield, scarab', formula: 'SiC', need: {Si: 1, C: 1}, stat: 'Shield', rarity: 'Variant', type: 'Object', stats: [
       ...grows('basics', 'hp', 'Shield', 100, 1, 5000, 1, '', 'the damage it takes for everything inside its bubble before it breaks', STEADY, {also: 'lv'}),
       cool(22), ...lives(null, 14),
       burns(false),
@@ -482,7 +483,7 @@
       st('react', 'gnaw', 'A crawler\u2019s acid eats', 12, 0, 500, 1, 'a second', 'of the shield, when it tries to eat something inside')]},
     // The bunny: hops over everything and lands in fire (the owner, 2026-12-22: a hopping pattern, every hop the same distance, causing fire; how far you slide moves where the hops land).
     // What it does over its three landings is about a star and a half's damage, round each of them
-    {id: 'bunny', name: 'Molten Bunny', short: 'Bunny', also: 'Bunny', formula: 'Na₂SiO₃', need: {Na: 2, Si: 1, O: 3}, stat: 'Damage', rarity: 'Prime', type: 'Projectile', stats: [
+    {id: 'bunny', name: 'Molten Bunny', short: 'Bunny', also: 'Bunny', formula: 'Na₂SiO₃', need: {Na: 2, Si: 1, O: 3}, stat: 'Damage', rarity: 'Standard', type: 'Projectile', stats: [
       ...health(40, 'only on the floor: nothing reaches it in the air'),
       ...grows('basics', 'dmg', 'Damage', 32, 0, 5000, 1, '', 'each landing, to everything of theirs round it, and to the player at the far end', STEADY, {to: 'lv'}),
       cool(20), ...lives(10, -20),
@@ -504,7 +505,7 @@
       st('feel', 'r', 'Hit radius', 9, 2, 40, 0.5, 'units', 'on the floor'),
       st('feel', 'big', 'Size', 12, 5, 30, 0.5, 'units', 'how big it looks')]},
     // The disco ball: a beam goes in, a fan of every colour comes out (the owner, 2026-12-21: "it takes in light shots and turns it into a spread shot... doesn't reach as far, but it has like a radius on it"). The numbers are first guesses
-    {id: 'disco', name: 'Disco Ball Refractor', short: 'Disco Ball', also: 'Disco Ball', formula: 'LiF', need: {Li: 1, F: 1}, stat: 'Reach', rarity: 'Prime', type: 'Object', stats: [
+    {id: 'disco', name: 'Disco Ball Refractor', short: 'Disco Ball', also: 'Disco Ball', formula: 'LiF', need: {Li: 1, F: 1}, stat: 'Reach', rarity: 'Standard', type: 'Object', stats: [
       ...health(60),
       cool(18), ...lives(null, 14),
       ...grows('ability', 'reach', 'The spread reaches', 0.55, 0.05, 2, 0.01, 'arena', 'share of the arena’s length, from the ball', [6, 12, 18], {to: 'lv'}),

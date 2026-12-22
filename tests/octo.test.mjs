@@ -73,7 +73,6 @@ if (want(1)) {
   const off = Object.entries(r).filter(([k, v]) => v.n === 1 && Math.hypot(v.c.x - v.ox, v.c.y - v.oy) > 2).map(([k, v]) => [k, v.c.x - v.ox, v.c.y - v.oy]);
   check('the copy stands where the octopus stood, whatever it is (the owner, 2026-12-22)', !off.length, off);
   for (const [k, v] of Object.entries(r)) { const card = k.slice(0, -1), thrown = ['spear', 'ball', 'puffs', 'slime', 'crayon', 'springtail', 'bunny'].includes(card) && v.dmg0 != null, e = grows[card] ? 0.25 : 0.06;
-    if (card === 'tree' && k.endsWith('p')) { check('your own tree: a side has one Tree Wall, so it leaves yours be', v.ok === false && v.n === 0, v); continue; }
     check(`${card} (${k.endsWith('p') ? 'yours' : 'theirs'}): in its mouth, back at half, and one like it on your side`, v.ok && v.inMouth && v.back && v.n === 1 && v.c.k === card && v.c.own === 'p' && v.own === k.slice(-1) && near(v.hp, v.hp0 / 2, e) && near(v.c.hp, v.hp, e) && (!thrown || near(v.dmg, v.dmg0 / 2) && near(v.c.dmg, v.dmg)) && v.left === 0, v); }
 }
 

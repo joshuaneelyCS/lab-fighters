@@ -109,7 +109,7 @@ if (want(4)) {
   const b = await E(() => { let casts = 0, copies = 0, own = 0; for (let k = 0; k < 14; k++) { LF.reset(3); LF.manual(true); LF.bot(true); const G = LF.G; G.bot.sk = null; G.wait = 0; G.phase = 'play'; G.gate = 0; for (const f of [G.p, G.b]) f.hp = f.max = 50000; G.bot.deck = { duplicator: 1, ball: 1 }; G.b.lv.duplicator = 10; steps(60 * 25); casts += logs('duplicator').filter(e => e.own === 'b').length; copies += logs('duplicate').length; own += logs('duplicate').filter(e => e.of === 'b').length; } LF.bot(false); return { casts, copies, own }; });
   check('the bot draws one, and throws through it', b.casts >= 4 && b.own >= 4, b);
   const s = await E(() => ({ rarity: LFRarity.of('duplicator'), lab: LF_CONFIG.labs.findIndex(l => l.cards.includes('duplicator')) + 1 }));
-  check('it is a Hyper, opened at Clearance 9', JSON.stringify(s.rarity).includes('Hyper') && s.lab === 9, s);
+  check('it is a Variant, opened at Clearance 9', JSON.stringify(s.rarity).includes('Variant') && s.lab === 9, s);
 }
 
 // ---------- 5. how it looks in 3D ----------
