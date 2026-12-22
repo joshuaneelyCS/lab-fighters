@@ -390,7 +390,8 @@
       onoff('react', 'home', 'At home in mycelium', true, 'the other side’s neither wears it down nor slows it. Off: it does'),
       burns(false),
       st('move', 'speed', 'Speed', 1.9, 0.1, 5, 0.05, '×', 'of a star’s'),
-      st('feel', 'r', 'Hit radius', 9, 2, 40, 0.5, 'units')]},
+      st('feel', 'r', 'Hit radius', 7.5, 2, 40, 0.5, 'units'),
+      st('feel', 'big', 'Size', 9.5, 5, 24, 0.5, 'units', 'how big it looks: the ball it curls into, from its middle to its edge')]},
     // The crayon: a line of fire (the owner, 2026-12-21: it scribbles its way there, draws fire behind it, hits up to three things for less each time, and hits the player for all of it if it met nothing on the way)
     {id: 'crayon', name: 'Flaming Crayon', short: 'Crayon', also: 'Crayon', formula: 'CH₂', need: {C: 1, H: 2}, stat: 'Damage', rarity: 'Prime', type: 'Projectile', stats: [
       ...health(40, 'only while it waits, or against a beam: what it runs into never stops it, its last hit does'),
