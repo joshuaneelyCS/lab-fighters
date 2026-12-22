@@ -28,7 +28,7 @@ import {
 export const QN = 16, LN = 8;
 export const Q = { ember: 1, crystal: 2, droplet: 3, acid: 4, steam: 5, bubble: 6, flare: 7, orb: 8, frost: 9, fire: 10, smoke: 11, dust: 12, pebble: 13, mist: 14, flake: 15, leaf: 16, flame: 17,
   ring: 20, field: 21, pool: 22, arc: 23, caustic: 24, ripple: 25, scorch: 26, rift: 27, vortex: 28, implode: 29 };
-export const RIB = { beam: 0, bolt: 1, spill: 2, trail: 3 };
+export const RIB = { beam: 0, bolt: 1, spill: 2, trail: 3, fan: 4, fanUp: 5 };   // (a fan, on the floor and in the air: a slice of a disco ball's spread, quad: its corners [x, y, z] x 4 (near left, near right, far left, far right), s: [how far out its near and its far edge are], u: [where across the whole fan its left and right sides are, 0-1], far: how far the fan reaches)
 
 const NOISE = /* glsl */`
 float lfH(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -338,6 +338,18 @@ uniform float uTime;
 varying vec4 vL; varying vec4 vK; varying vec4 vP;
 ${NOISE}
 void main() {
+  if (vK.x > 3.5) {                   // a disco ball's fan: every colour side by side, violet to red, brightest by the ball, dying away softly where it can't reach further
+    float s = vL.x, u = clamp(vL.y, 0.0, 1.0), f = s / max(vL.z, 1.0), a4 = vP.x, h4 = vP.y;
+    float hz = 0.80 * u - 0.01;                                                      // red on its left, through yellow, green and blue, to violet on its right (as in the picture)
+    vec3 c4 = clamp(abs(fract(hz + vec3(0.0, 0.6667, 0.3333)) * 6.0 - 3.0) - 1.0, 0.0, 1.0); c4 = mix(c4, c4 * c4 * (3.0 - 2.0 * c4), 0.5); c4 += vec3(0.03, 0.02, 0.05);
+    float side = smoothstep(0.0, 0.07, u) * smoothstep(1.0, 0.93, u), end = 1.0 - smoothstep(0.72, 1.0, f);
+    float ray = 0.72 + 0.38 * lfN(vec2(u * 46.0, vP.z)) + 0.22 * (lfN(vec2(u * 150.0, vP.z + 3.0)) - 0.5);                 // finer rays in it
+    float go = 0.86 + 0.34 * lfN(vec2(s * 0.045 - uTime * 11.0, u * 9.0));                                          // light running out along it
+    float I4 = side * end * ray * go * (0.55 + 0.45 * h4) * mix(1.25, 0.62, smoothstep(0.0, 0.9, f));
+    float hot = exp(-s / 15.0);
+    gl_FragColor = vK.x < 4.5 ? vec4((c4 * I4 * 0.92 + vec3(1.0) * hot * side * 0.5) * a4, I4 * 0.62 * a4) : vec4((c4 * I4 * 0.42 + vec3(1.0) * hot * side * 0.6) * a4, I4 * 0.10 * a4);
+    return;
+  }
   float al = vL.x, ac = vL.y, L = vL.z, hw = vL.w;
   float d = length(vec2(max(max(-al, al - L), 0.0), ac)) / hw;
   if (d > 1.0) discard;
@@ -635,7 +647,13 @@ export function makeFx(R, scene, eye, lamp, TIME) {
     quads.visible = nu > 0; flats.visible = nf > 0;
 
     // ribbons
-    for (const r of (fx && fx.rb) || []) {   // (points on top of the last one left out: a strip can't turn on the spot)
+    for (const r of (fx && fx.rb) || []) if (r.quad) {   // a slice of a fan: four corners as they are
+      const flat = r.k === RIB.fan, i = flat ? ns : nr; if (i >= (flat ? 600 : RCAP)) continue;
+      const pos = flat ? spos : rpos, L4 = flat ? sL : rL, K4 = flat ? sK : rK, P4 = flat ? sP : rP;
+      for (let j = 0; j < 4; j++) { const v = i * 4 + j, q = r.quad[j]; pos[v * 3] = q[0]; pos[v * 3 + 1] = q[2] + (flat ? 0.17 : 0); pos[v * 3 + 2] = q[1]; L4.set([r.s[j >> 1], r.u[j & 1], r.far, 0], v * 4); K4.set([r.k, 0, 0, 0], v * 4); P4.set([r.a, r.heat || 0, r.seed || 0, 0], v * 4); }
+      if (flat) ns++; else nr++;
+    }
+    for (const r of (fx && fx.rb) || []) if (!r.quad) {   // (points on top of the last one left out: a strip can't turn on the spot)
       const m = r.pts.length / 3 | 0; let n = 0;
       for (let i = 0; i < m && n < 64; i++) {
         const x = r.pts[i * 3], y = r.pts[i * 3 + 2] + (r.k === RIB.spill ? 0.14 : 0), z = r.pts[i * 3 + 1];

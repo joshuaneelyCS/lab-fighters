@@ -15,5 +15,6 @@
   "puffs": {"const": "PUFFPIC", "art": "puffs_card.webp", "hex": [656, 621, 537]},
   "slime": {"const": "SLIMEPIC", "art": "slime_card.webp", "hex": [640, 722, 612]},
   "crayon": {"const": "CRAYONPIC", "art": "crayon_card.webp", "hex": [800, 700, 585]},
-  "springtail": {"const": "SPRINGTAILPIC", "art": "springtail_card.webp", "hex": [600, 627, 540]}
+  "springtail": {"const": "SPRINGTAILPIC", "art": "springtail_card.webp", "hex": [600, 627, 540]},
+  "disco": {"const": "DISCOPIC", "art": "disco_card_owner.webp", "hex": [690, 610, 500]}
 }

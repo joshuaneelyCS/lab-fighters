@@ -531,6 +531,7 @@
   //   slime    heaves it up out of the floor with both hands, against its own weight
   //   crayon   scribbles it in the air, a hand going round and round as if colouring, then a stab to set it alight
   //   springtail  coaxes it up with two fingers low over the floor, then snaps its hand up like a tail
+  //   disco    turns a ball between its hands before its face, then a hip out and a finger up at the lights
   //   throw    whips a star, a crayon or a springtail away, sidearm (a flick); lob: bowls a bomb or a slime, underarm; send: points a crawler, a bear or a cannon's
   //            aim the way it goes (its arm on that side)
   const seq = (t, ks) => { if (t <= ks[0][0]) return ks[0][1]; for (let i = 1; i < ks.length; i++) if (t <= ks[i][0]) return mix(ks[i - 1][1], ks[i][1], A.ease(ks[i][2] || 'io', (t - ks[i - 1][0]) / (ks[i][0] - ks[i - 1][0]))); return ks[ks.length - 1][1]; };
@@ -612,6 +613,12 @@
     const coil = C(plusP(b, {hips: {drop: 4.4, bend: 15, lean: -3}, torso: {bend: 18, lean: -6, turn: -10}, right: {at: [10.6, 8.6, 14.0], elbow: [1, -0.4, -0.1], palm: 'up', hand: 'fist'}})), snap = C({hips: {drop: 0.8, bend: -2, fwd: 0.4}, torso: {bend: -6, turn: 4, puff: 0.4}, head: {nod: -13}, right: {at: [12.8, 5.6, 28.6], elbow: [0.9, -0.3, -0.9], palm: 'up', hand: 'open'}, left: REST, visor: 0.75});
     cast('springtail', {len: 1.25, fade: [0.12, 0.34], follow: {head: 0.05, wrists: 0.05}, keys: [[0, low], [0.12, tap, 'in'], [0.22, low, 'out'], [0.32, tap, 'in'], [0.44, low, 'out'], [0.62, coil, 'io'], [0.76, snap, 'out'], [1.25, snap]], fx: t => Math.max(pulse(t, [0.74], 0.28), 0.35 * pulse(t, [0.12, 0.32], 0.1))});
   }
+  {                                                      // the disco ball: turned between both hands before its face, then the pose: a hip out, one finger up at the lights
+    const over = {hips: {drop: 0.8, bend: -1}, torso: {bend: -6, puff: 0.4}, head: {nod: -20}, visor: 0.5};
+    const T1 = C({...over, right: {at: [6.6, 6.4, 33.4], elbow: [1, -0.2, -0.4], palm: 'in', hand: 'cup'}, left: {at: [6.6, 9.4, 31.4], elbow: [1, -0.2, -0.4], palm: 'in', hand: 'cup'}}), T2 = C({...over, right: {at: [6.6, 9.4, 31.4], elbow: [1, -0.2, -0.4], palm: 'in', hand: 'cup'}, left: {at: [6.6, 6.4, 33.4], elbow: [1, -0.2, -0.4], palm: 'in', hand: 'cup'}});
+    const fever = C({hips: {drop: 1.6, shift: 1.5, lean: 7, turn: 6}, torso: {bend: -5, lean: -9, turn: 6, puff: 0.5}, head: {turn: -18, nod: -12, tilt: 6}, right: {at: [15.4, 2.4, 31.6], elbow: [1, -0.2, -0.8], hand: 'point'}, left: {on: 'hip', at: [10.0, 1.2, 18.6]}, visor: 0.9});
+    cast('disco', {len: 1.4, fade: [0.12, 0.36], follow: {head: 0.06, wrists: 0.04}, keys: [[0, T1], [0.16, T1], [0.34, T2], [0.52, T1], [0.78, fever, 'back'], [1.4, fever]], fx: t => Math.max(pulse(t, [0.74], 0.3), 0.35 * pulse(t, [0.16, 0.34, 0.52], 0.1))});
+  }
   {                                                      // calls the slime up out of the floor: hands low and wide, heaving it up against its own weight as it stretches, then a shove to set it wobbling
     const dip = C({hips: {drop: 4.6, bend: 17}, torso: {bend: 20}, head: {nod: -22}, both: {at: [11.0, 9.8, 13.4], with: 'floor', elbow: [1, -0.3, 0.1], palm: 'up', knuckles: [0, 1, -0.1], hand: 'cup'}, visor: 0.3});
     const heave = C({hips: {drop: 2.6, bend: 6}, torso: {bend: 6}, head: {nod: -12}, both: {at: [9.6, 10.2, 21.6], elbow: [1, -0.2, -0.6], palm: 'up', hand: 'cup'}, visor: 0.45}), up = C({hips: {drop: 0.8, bend: -2, fwd: 0.4}, torso: {bend: -8, puff: 0.6}, head: {nod: -14}, both: {at: [13.4, 5.6, 29.0], elbow: [1, -0.2, -0.7], palm: 'up', hand: 'open'}, visor: 0.75});
@@ -665,7 +672,7 @@
     return seq(t, [[0, wind], [0.04, wind], [0.13, plus(aim, {cb: 0.05, ct: 0.08}), 'in'], [0.3, aim, 'settle']]);
   }, fx: [[0.13, 0.6, 0.15]]});
 
-  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'throw', 'lob', 'send'];
+  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'disco', 'throw', 'lob', 'send'];
   const actLen = k => A.len('cast-' + k);
   function act(base, kind, t, o = {}) {
     const id = 'cast-' + kind, d = A.get(id); if (!d || !(t >= 0) || t >= d.len) return base;

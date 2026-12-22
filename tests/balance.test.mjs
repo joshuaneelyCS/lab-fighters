@@ -29,7 +29,8 @@ const ALMANAC = {
   puffs: { hp: 60, dmg: 15, burst: 30, ammo: 3, reach: 0.55, cd: 28, p: 8, life: 14 },   // (not the almanac's: Claude's first numbers, 2026-12-19; its reach is the owner's)
   slime: { hp: 42, dmg: 38, grow: 2, meals: 0, heal: true, cd: 16, p: 10, life: null },   // (nor these: Claude's first numbers, 2026-12-21; twice as strong with each meal, under a star till then, is the owner's)
   crayon: { hp: 40, dmg: 46, hits: 3, fall: 0.6, cd: 20, p: 10, life: null },   // (nor these: Claude's first numbers, 2026-12-21; three hits, each less than the last, is the owner's)
-  springtail: { hp: 20, dmg: 24, myc: true, own: false, cd: 5, p: 10, life: null }   // (nor these: Claude's first numbers, 2026-12-21; fast and soon back, and only on mycelium, are the owner's)
+  springtail: { hp: 20, dmg: 24, myc: true, own: false, cd: 5, p: 10, life: null },   // (nor these: Claude's first numbers, 2026-12-21; fast and soon back, and only on mycelium, are the owner's)
+  disco: { hp: 60, reach: 0.55, most: 0.75, fan: 60, power: 1.4, rays: 14, laserK: 0.3, cd: 18, p: null, life: 14 }   // (nor these: Claude's first numbers, 2026-12-21; a wide spread that reaches less far is the owner's)
 };
 
 // ---------- 1. the numbers, as they are written down ----------

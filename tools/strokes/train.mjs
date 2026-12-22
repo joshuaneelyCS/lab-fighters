@@ -9,7 +9,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(H
 vm.runInThisContext(fs.readFileSync(path.join(ROOT, 'js/core/strokes.js'), 'utf8'));
 const { KINDS, FEATS, features } = LFStrokes, K = KINDS.length;
 // how many of each a round draws, against the others. The ones most easily taken for each other are drawn more
-const SHARE = { spear: 1.1, wall: 0.7, ball: 1.5, crawler: 1.2, bear: 1.2, laser: 1.2, mirror: 1.2, battery: 1, frog: 1.2, tree: 1.1, hand: 1.5, fungus: 1, well: 1.1, puffs: 2, slime: 1.3, crayon: 1.6, springtail: 1.4, junk: 1.5, line: 0.5 };
+const SHARE = { spear: 1.1, wall: 0.7, ball: 1.7, crawler: 1.2, bear: 1.2, laser: 1.2, mirror: 1.2, battery: 1, frog: 1.2, tree: 1.1, hand: 1.5, fungus: 1, well: 1.1, puffs: 2, slime: 1.3, crayon: 1.6, springtail: 1.4, disco: 1.4, junk: 1.5, line: 0.5 };
 
 if (!isMainThread) {
   parentPort.on('message', ({ seed, n }) => {

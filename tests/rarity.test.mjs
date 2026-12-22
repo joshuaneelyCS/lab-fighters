@@ -87,11 +87,11 @@ check('no atom kit sells a card for less than the daily deals do: those are the 
 
 // ---------- 4. the whole climb: the rarities rise together, and the bots are about where the players are ----------
 const runs = Array.from({ length: 48 }, () => play(w)), avg = (lab, f) => { const a = runs.map(r => r.find(s => s.lab === lab)).filter(Boolean).map(f).filter(x => x != null); return sum(a) / a.length; };
-const far = []; for (const lab of [9, 10]) { const a = ['Standard', 'Variant', 'Prime'].map(r => avg(lab, s => s.lv[r])); if (Math.max(...a) - Math.min(...a) > 4) far.push([lab, a.map(x => +x.toFixed(1))]); }
-check('played through, the rarities stay within four levels of each other at Clearance 9 and 10 (at 5 to 8 new ones have just joined, at the level they start at)', !far.length, far);
-// (three share its cards since 2026-12-19: over 300 runs they average 11.7, 14.7 and 18.3; with the crayon and the springtail to feed as well, since 2026-12-21, about 11.4, 13.7 and 17.5)
+const far = []; for (const lab of [10]) { const a = ['Standard', 'Variant', 'Prime'].map(r => avg(lab, s => s.lv[r])); if (Math.max(...a) - Math.min(...a) > 4) far.push([lab, a.map(x => +x.toFixed(1))]); }
+check('played through, the rarities stay within four levels of each other at Clearance 10 (at 5 to 9 new ones have just joined, at the level they start at)', !far.length, far);
+// (three share its cards since 2026-12-19: over 300 runs they average 11.7, 14.7 and 18.3; with the crayon and the springtail to feed as well, since 2026-12-21, about 11.4, 13.7 and 17.5; and with the disco ball, 11.3, 13.4 and 17.0)
 const hy = [5, 8, 9, 10].map(lab => avg(lab, s => s.lv.Hyper));
-check('the Hyper goes up ten at a time: its first upgrade comes about as the others reach 20, and by Clearance 10 it is not far behind', hy[0] === 10 && hy[1] > 11 && hy[2] > 12.8 && hy[3] > 17, hy.map(x => +x.toFixed(1)));
+check('the Hyper goes up ten at a time: its first upgrade comes about as the others reach 20, and by Clearance 10 it is not far behind', hy[0] === 10 && hy[1] > 11 && hy[2] > 12.6 && hy[3] > 16.4, hy.map(x => +x.toFixed(1)));
 const good = Array.from({ length: 24 }, () => play(w, { win: 0.62 })), lvAt = (rs, lab) => { const a = rs.map(r => r.find(s => s.lab === lab)).filter(Boolean).map(s => s.level); return sum(a) / a.length; };
 const bots = []; for (let lab = 2; lab <= 10; lab++) { const l = (lvAt(runs, lab) + lvAt(good, lab)) / 2, [lo, hi] = C.matchmaking.botLevels[lab]; if (l < lo - 1.5 || l > hi + 1.5) bots.push([lab, +l.toFixed(1), lo, hi]); }
 check('a clearance\'s bots are about the level players who win 55% to 62% reach it at', !bots.length, bots);

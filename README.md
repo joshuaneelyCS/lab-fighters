@@ -115,7 +115,7 @@ The Shop's, Social's, the Sandbox's, Edit Lab's and Customize's buttons are pict
 `js/core/strokes.js` reads what was drawn. It weighs all the constructs against each other at once (until 2026-12-20 each had its own rule and the first that fitted won, so a P that just missed the P's rule came out as a bomb), and answers with the likeliest, or with nothing when nobody could tell: then nothing is used up. It knows which constructs you have and which are cooling down, and lets that settle only a drawing that is in doubt. `gesture`, `readMark` and `spotOf` in `index.html` ask it, and decide where on the floor the construct goes.
 
 - **Two strokes:** an X, or a P as a stem and then its bowl, may be drawn with a pause between them (`C.xWait`, 2 s). An L and a ^ may be two strokes too.
-- **What it knows it was taught:** `js/core/strokes-net.js` is made by `node tools/strokes/train.mjs` (about 5 minutes; the game's was made with 60 rounds) from millions of made-up scribbles (`tools/strokes/hands.mjs`). Don't edit it by hand.
+- **What it knows it was taught:** `js/core/strokes-net.js` is made by `node tools/strokes/train.mjs` (about 5 minutes; the game's was made with 72 rounds) from millions of made-up scribbles (`tools/strokes/hands.mjs`). Don't edit it by hand.
 - **A new construct, or a new shape for one:** add the shape to `MAKE` in `tools/strokes/hands.mjs`, its card to `KINDS` in `js/core/strokes.js`, and the way people would really scribble it to `tests/scribbles.mjs` (and to `CARDS` there), then train again and raise both files' `?v=`. Pick a shape that is far from the others: the test shows what it gets mixed up with.
 - **Test:** `node tests/read-strokes.test.mjs` (`TABLE=1` prints what everything was read as). A crowd of 300 people it was never taught on draw every construct, from tidy to hardly looking. The `gravity-well`, `croaker`, `fungus`, `tree-wall` and `hazard-puffs` tests draw others (`tests/strokes.mjs`).
 
@@ -243,7 +243,7 @@ What you win from other players is **Chemical X** (a win is 30, `LF_CONFIG.ratin
 | 6 Volatile | 2500 | Foxfire Fungus, Hazard Puffs |
 | 7 Critical Mass | 3200 | Tree Wall, Springtail |
 | 8 Meltdown | 4000 | Flaming Crayon |
-| 9 Singularity | 5000 | none yet |
+| 9 Singularity | 5000 | Disco Ball Refractor |
 | 10 Construct X | 6000 | a secret: there is no card for it yet |
 
 The names, amounts, colours and rewards from 6 up are first guesses, made 2026-12-17.
@@ -356,6 +356,16 @@ A **ribbon loop** (one stroke: up from one foot, round, and down across itself: 
 - **Sounds:** none yet; the hooks are in [SOUNDS_TO_MAKE.md](SOUNDS_TO_MAKE.md).
 - **Test:** `node tests/springtail.test.mjs` (`ONLY=1` to `ONLY=6` for one part of it).
 
+## The Disco Ball Refractor
+
+A **triangle** sets down a ball of glass tiles (`CARDS.disco`, 2026-12-21). A laser beam that meets it comes out the other side as a rainbow, the way the beam was going: it reaches less far (`reach`, a share of the arena's length, up to `most`), but it is wide (`fan`, in degrees). Either side's ball spreads either side's beam. It works from being set down.
+
+- **The rules** are in `index.html`: `beamPath` ends at a ball, `fanTrace` works out its fan and `fanBurn` its damage. The fan is a handful of rays (`rays`) that share the beam's damage, `power` times over, so up close all of it lands and further off only what reaches. The first thing in a ray's way stops it, so a wall leaves a gap behind it. Rays turn off mirrors, bend round an 8 Ball and go through any other disco ball without splitting again.
+- **It wears** with the light that goes through it, as a mirror does (`laserK`), and anything thrown can break the other side's.
+- **How it looks:** the owner's own Meshy ball, `source_assets/disco/disco.stl` (not in git), made light by `tools/blender/arena_models.py disco`; `tools/disco/tiles.py` reads off which of it is bar and which is tile (both into `source_assets/arena`, then `node tools/arena3d/embed.mjs`). An .stl has no paint, so its glass is made in `tools/arena3d/disco.mjs`, after the owner's picture, which is its card; the rainbow is the `fan` ribbon of `tools/arena3d/fx.mjs`. Build with `node tools/arena3d/build.mjs`, then `node tools/disco/sprite.mjs` for the 2D picture. The aim line shows the fan faintly.
+- **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
+- **Test:** `node tests/disco.test.mjs`
+
 ## The Flaming Crayon
 
 A **curly scribble** (two loops or more in a row, like joined-up e's) brings a crayon (`CARDS.crayon`, 2026-12-21). Hold it, slide, let go, and it scribbles its way to where you aimed, quick strokes from side to side, drawing a line of fire. The first thing it hits takes all of its damage, the next six tenths, the third six tenths of that, and then it is gone (`hits`, `fall`). If it hits nothing, the other player takes all of it.
@@ -375,7 +385,7 @@ Every construct has a rarity (the owner, 2026-12-18), and it decides the level t
 |---|---|---|---|---|---|
 | Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery |
 | Variant | 3 | 3 levels | blue: polished sapphire | 6 | Rubber Hand, Croaker, Foxfire Fungus, Sentient Slime, Springtail |
-| Prime | 7 | 5 levels | yellow: bright gold | 25 | Laser Cannon, Flaming Crayon |
+| Prime | 7 | 5 levels | yellow: bright gold | 25 | Laser Cannon, Flaming Crayon, Disco Ball Refractor |
 | Hyper | 10 | 10 levels | pink: cut crystal, lit from inside | 100 | Gravity 8 Ball, Tree Wall, Hazard Puffs |
 | Secret | 10 | 10 levels | purple | 100 | Construct X, not out yet: its numbers are Hyper's until the owner decides |
 

@@ -92,6 +92,13 @@ When a chat adds one of these, it ticks it off here.
 | Springtail Whip | it is let go: its tail snaps down like a mousetrap and it springs off, about 0.4 s | silent |
 | Springtail Hit | the ball lands on something: a small, hard, shelly knock | silent |
 
+### Disco Ball Refractor (none of yours yet, new 2026-12-21)
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Disco Ball Deploy | the triangle brings it: glass tiles chiming as it rises and settles on its foot, about 0.8 s | silent |
+| Disco Ball Shatter | it breaks: a ball of glass tiles bursting on concrete | silent |
+
 ### Flaming Crayon (none of yours yet, new 2026-12-21)
 
 | Export as | Plays when | Now |
