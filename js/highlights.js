@@ -1,10 +1,10 @@
 // The highlights the Lab Assistant's hologram plays on Home: real plays, filmed from the game by tools/highlights/film.mjs (which writes
 // this file). Each: its name, the video and a still of it, its length and where its replay starts, in seconds.
 window.LF_HIGHLIGHTS = [
- { "id": "knockout", "name": "KNOCKOUT", "src": "media/highlights/knockout.mp4?v=3f9f270f", "still": "media/highlights/knockout.webp?v=4730fe87", "s": 4.13, "replay": 1.17 },
- { "id": "croaker", "name": "CROAKER", "src": "media/highlights/croaker.mp4?v=17fede9e", "still": "media/highlights/croaker.webp?v=08125dfc", "s": 3.67, "replay": 1.1 },
- { "id": "bomb", "name": "BOUNCY BOMB", "src": "media/highlights/bomb.mp4?v=7c13547f", "still": "media/highlights/bomb.webp?v=385e37e2", "s": 4.4, "replay": 1.47 },
- { "id": "hand", "name": "RUBBER HAND", "src": "media/highlights/hand.mp4?v=2b7c506c", "still": "media/highlights/hand.webp?v=d2f2c434", "s": 4.4, "replay": 1.3 },
- { "id": "well", "name": "GRAVITY 8 BALL", "src": "media/highlights/well.mp4?v=f566692a", "still": "media/highlights/well.webp?v=4181a6e3", "s": 4.4, "replay": 1.7 },
- { "id": "mirror", "name": "MIRROR", "src": "media/highlights/mirror.mp4?v=6d36fa24", "still": "media/highlights/mirror.webp?v=0c29f48a", "s": 3.77, "replay": 1.4 }
+ { "id": "knockout", "name": "KNOCKOUT", "src": "media/highlights/knockout.mp4?v=63fa251c", "still": "media/highlights/knockout.webp?v=bc53d106", "s": 6.37, "replay": 5.17 },
+ { "id": "croaker", "name": "CROAKER", "src": "media/highlights/croaker.mp4?v=c57f7e8b", "still": "media/highlights/croaker.webp?v=7a385535", "s": 4.87, "replay": 3.7 },
+ { "id": "bomb", "name": "BOUNCY BOMB", "src": "media/highlights/bomb.mp4?v=52eefada", "still": "media/highlights/bomb.webp?v=43727051", "s": 6.83, "replay": 5.63 },
+ { "id": "hand", "name": "RUBBER HAND", "src": "media/highlights/hand.mp4?v=6e6be858", "still": "media/highlights/hand.webp?v=70f5f531", "s": 6.8, "replay": 5.5 },
+ { "id": "well", "name": "GRAVITY 8 BALL", "src": "media/highlights/well.mp4?v=ee1a9122", "still": "media/highlights/well.webp?v=3b63fe31", "s": 6.53, "replay": 5 },
+ { "id": "mirror", "name": "MIRROR", "src": "media/highlights/mirror.mp4?v=5637d872", "still": "media/highlights/mirror.webp?v=2a2cafaa", "s": 5.53, "replay": 4.37 }
 ];

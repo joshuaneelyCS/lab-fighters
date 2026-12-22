@@ -48,8 +48,8 @@ parts.push(async () => {   // ---------- what it is, and Chemical X, its key ---
   await sleep(600); s = await state(page); let k = await lock(page); check('the flask half full, its lock is empty', s.level === 0 && Math.abs(await page.evaluate(() => LFUI.ranktube.state().level) - 0.5) < 0.01 && !k.up.some(wet), k); check('round it its canvas is clear', k.corner[3] < 4, k.corner);
   await setRp(page, 270); await up(page); await sleep(400); s = await state(page); k = await lock(page); check('you win: the flask fills, its lock stays empty', s.level === 0 && !k.up.some(wet), [s.level, k.up]);
   await setRp(page, 30); await up(page); s = await state(page); check('...and you lose: still empty', s.level === 0, s.level);
-  const hand = await page.evaluate(() => { const h = LFUI.station.hand(), r = document.querySelector('#rankTube .rt-x').getBoundingClientRect(), pg = document.getElementById('pgHome').getBoundingClientRect(); return { hand: h[1], clamp: (r.top + r.bottom) / 2 - pg.top }; });
-  check('the flask\'s clamp hangs level with the hand that holds the spray can', Math.abs(hand.hand - hand.clamp) < 3, hand);
+  const mid = await page.evaluate(() => { const [top, bottom] = LFUI.ranktube.state().span, pass = LFUI.pass.foot(), crate = LFUI.crate.roof(); return { over: top - pass, under: crate - bottom }; });
+  check('the flask hangs halfway between the Bad Pass and the crate', mid.over > 10 && Math.abs(mid.over - mid.under) < 2, mid);
   const f0 = (await state(page)).frames; await sleep(500); check('and it is alive', (await state(page)).frames > f0 + 5);
   // locked, a tap
   await tap(page); await sleep(150); const said = await page.evaluate(() => { const e = document.querySelector('#homeCrate .cr-h'), r = e.getBoundingClientRect(), f = document.querySelector('.hbattle').getBoundingClientRect(), c = getComputedStyle(e); return { on: LFUI.crate.state().hint, text: e.textContent, font: c.fontFamily.split(',')[0], b: r.bottom, l: r.left, fight: f.top, open: LFUI.exhibits.on, paid: LFProgress.pro.claimed['l1:250'] != null || LF.kit.K.on, flask: Math.abs(LFUI.ranktube.state().turn) + Math.abs(LFUI.ranktube.state().tilt) }; });

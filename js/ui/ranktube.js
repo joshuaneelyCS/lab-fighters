@@ -2,7 +2,7 @@
 // clamp that holds it (amount(v) while a barrel still pours it in, js/ui/pour.js). How full it is, is how far you are toward your next lab clearance
 // (LFLabs.progress: LF_CONFIG.labs, each with its `liquid` colour). Win and it
 // rises; reach the next clearance and it fills to the top, flashes, goes down into the lid of the mystery crate under it and empties into its lock (key()), and starts
-// again in the new colour. Its clamp hangs level with the Customize arm's hand across the room (spot()). A tap opens your
+// again in the new colour. It hangs halfway between the Bad Pass and the crate (spot()). A tap opens your
 // clearances and their rewards (js/ui/exhibits.js). Under it stands the mystery crate of the clearance you are on (js/ui/crate.js), whose lock fills with it: shows().
 //   Round the glass, a ring of light at the mark the next reward takes, and beside it the reward (LFMilestones.next; a clearance
 //   shows the card it opens). The liquid reaches it, it pops, and the next one takes its place. On the cap, how many wait to be
@@ -188,7 +188,7 @@ void main() {
 }`;
 
   let el = null, cv, btn, mk, num, kn, held = null, G = null, loading = null, raf = 0, last = 0, t = 3, frames = 0, odd = false;
-  let here = false, gone = true, going = false, r = 22, L = 7, X0 = -3, cw = 0, ch = 0, map = null, far = -200, bot = 0; const timers = new Set();      // (bot: the lowest point of the glass, in Home's px)
+  let here = false, gone = true, going = false, r = 22, L = 7, X0 = -3, cw = 0, ch = 0, map = null, far = -200, bot = 0, span = null; const timers = new Set();      // (bot: the lowest point of the glass, in Home's px)
   const spring = (k, c, x = 0) => ({x, v: 0, to: x, k, c}), go = (s, dt) => { s.v += (s.k * (s.to - s.x) - s.c * s.v) * dt; s.x += s.v * dt; };
   const M = {x: spring(80, 17), y: spring(95, 15), turn: spring(120, 3.4), size: spring(230, 15, 1), tilt: spring(150, 4.2), lid: spring(210, 15)};   // how far out the arm is and how far down it has let the flask (CSS px), how the flask hangs in the clamp, the size of it all; the liquid's slant; how open the cap is
   const S = {level: 0, stir: 0, flash: 0, col: null, down: false, pour: 0, jet: null, run: [0, 0, 0], hit: [0, 0, 0], wet: false, cut: null};   // what it shows: how full (0..1), how choppy, a flash, its colour; is it being poured into, the stream (J) and what of it is in the glass (its half width, from where down to where), and where it lands, how hard, and how it foams there
@@ -355,21 +355,17 @@ void main() {
   // Down Home's left side: under the Bad Pass the flask, its cap with room to flip open; at the bottom, on the floor, the mystery crate (js/ui/crate.js), as big as the present across the
   // room. The flask is as long as it likes over it; on a short screen it is shorter, then smaller.
   // The flask stands where the middle of the neon rank frame once was. WIDE: that frame's size, at most and at least
-  // Its clamp hangs level with the hand across the room that holds the spray can (the owner, 2026-12-21: "so everything's even"), as far as the crate under it leaves room: on a
-  // short screen the flask is shorter for it, down to LONG[0], and never hangs higher than it would without it
+  // It hangs halfway between the two, as much room over it as under it (the owner, 2026-12-21: "center it between the clearance thing and the bad pass")
   const RIGHT = 346, WIDE = [136, 240], MARGIN = 10, LONG = [6, 8], GLASS = 35, THIN = [13.5, 33];   // (the painting's px, but for 136, MARGIN and THIN, the screen's; LONG: the flask's height in radii, at least and at most; GLASS: its radius, THIN: at least and at most)
-  const HOLD = (LID + SCREEN[1] + SCREEN[3] / 2) / R;               // the middle of the clamp's screen, under the top of the glass (radii)
   function spot(g) {                  // g: HOMEBOT.geo(). In Home's px: the flask's middle, its top and bottom, its radius
     const pg = U.$('pgHome'), f = pg.querySelector('.hbattle'), foot = U.pass && U.pass.foot(); if (!f || foot == null) return null;
     const right = g.ox + RIGHT * g.s, w = Math.min(Math.max(WIDE[0], WIDE[1] * g.s), right - MARGIN), x = right - w / 2, roof = U.crate && U.crate.roof();
-    const room = (roof == null ? f.getBoundingClientRect().top - pg.getBoundingClientRect().top - 120 : roof) - foot - 14, r = Math.min(clamp(GLASS * g.s, ...THIN), room / LONG[0]); let long = clamp(room / r - 0.6, ...LONG);
-    const over = clamp((room + 14 - long * r) * 0.34, 5, 1.2 * r), hand = U.station && U.station.hand && U.station.hand(), low = foot + room;      // (low: as far down as its bottom goes)
-    const top = hand ? Math.max(foot + over, Math.min(hand[1] - HOLD * r, low - LONG[0] * r)) : foot + over; long = Math.min(long, Math.max((low - top) / r, LONG[0]));
-    return {x, top, bottom: top + long * r, r};
+    const room = (roof == null ? f.getBoundingClientRect().top - pg.getBoundingClientRect().top - 120 : roof) - foot - 14, r = Math.min(clamp(GLASS * g.s, ...THIN), room / LONG[0]), long = clamp(room / r - 0.6, ...LONG);
+    const top = foot + Math.max((room + 14 - long * r) / 2, 5); return {x, top, bottom: top + long * r, r};
   }
   function place() {
     const g = typeof HOMEBOT !== 'undefined' && HOMEBOT.geo ? HOMEBOT.geo() : null, c = g && spot(g); if (!c) return false;
-    r = c.r; bot = c.bottom; X0 = -c.x / r - PAST; const top = c.top + LID / R * r, end = c.bottom - ROUND * r; L = Math.max((end - top) / r, 2.2);   // (the cap's top, and the round bottom's lowest point)
+    r = c.r; bot = c.bottom; span = [c.top, c.bottom]; X0 = -c.x / r - PAST; const top = c.top + LID / R * r, end = c.bottom - ROUND * r; L = Math.max((end - top) / r, 2.2);   // (the cap's top, and the round bottom's lowest point)
     cw = (SIDE - X0) * r; ch = (L + OVER + UNDER) * r; far = -cw;
     const k = Math.min(devicePixelRatio || 1, 3), w = Math.round(cw * k), h = Math.round(ch * k); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     Object.assign(el.style, {left: (-PAST * r).toFixed(2) + 'px', top: (top - OVER * r).toFixed(2) + 'px', width: cw.toFixed(2) + 'px', height: ch.toFixed(2) + 'px', transformOrigin: `${(PAST * r).toFixed(1)}px ${((OVER + PIN) * r).toFixed(1)}px`});
@@ -438,6 +434,6 @@ void main() {
     }, jet: J, liquid: LIQUID, drips: DRIPS, depth: () => deep(S.level),
     moved() { if (here && place()) draw(); },
     // for the tests: what it is doing, and time stepped by hand
-    state: () => ({here, gone, ready: !!G, plain: !!(G && G.plain), shown: !!el && !el.hidden, running: !!raf, frames, level: S.level, color: S.col && S.col.slice(), legs: legs.length, key: legs.some(g => g.key), dy: M.y.x, cut: S.cut, lab: shown && shown.n, x: M.x.x, tilt: M.tilt.x, turn: M.turn.x, r, long: L, axis: -X0 * r, over: OVER, lid: M.lid.x, run: S.run.slice(), hit: S.hit.slice(), next: next && next.id, waiting, mark: next && cw ? (OVER + deep(high(next))) * r : null}),
+    state: () => ({span, here, gone, ready: !!G, plain: !!(G && G.plain), shown: !!el && !el.hidden, running: !!raf, frames, level: S.level, color: S.col && S.col.slice(), legs: legs.length, key: legs.some(g => g.key), dy: M.y.x, cut: S.cut, lab: shown && shown.n, x: M.x.x, tilt: M.tilt.x, turn: M.turn.x, r, long: L, axis: -X0 * r, over: OVER, lid: M.lid.x, run: S.run.slice(), hit: S.hit.slice(), next: next && next.id, waiting, mark: next && cw ? (OVER + deep(high(next))) * r : null}),
     step(dt) { step(dt); draw(); }, place, spot, set(o) { Object.assign(S, o); draw(); }, pause() { cancelAnimationFrame(raf); raf = -1; }, resume() { raf = 0; wake(); }};
 })());
