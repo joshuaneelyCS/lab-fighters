@@ -12,7 +12,7 @@
 // Units ("u"): the model's own. x right, y away from you, z up, from the middle of the plaque, which is 1.53 u wide.
 LFUI.add('pass', (() => {
   const U = LFUI;
-  const AT = [269, 437], SIZE = 180;                                // the plaque's middle in Home's painting, and one u there, in the painting's px
+  const AT = [269, 437], SIZE = 180, LOWER = 0.1;                                // the plaque's middle in Home's painting, and one u there, in the painting's px
   const TOP = 1.62, LOW = 0.74, RIGHT = 1.02, D = 7;                 // how far the picture runs round the middle; the camera's distance
   const UNDER = 0.54;                                               // how far under your badge its middle hangs
   const HUMP = 1.27, LEFT = 1.0;                                    // how high the arm's hump stands, and how far left the hand reaches
@@ -235,7 +235,7 @@ void main() {
     const right = Math.min(x + 0.8 * k, wall || 1e4); k = Math.min(k, right / (0.8 + LEFT)); x = right - 0.8 * k;
     const bar = U.$('resbar'), r = bar && bar.getBoundingClientRect(); if (r && r.height) y = Math.max(y, r.bottom - pg.getBoundingClientRect().top + 2 + HUMP * k);
     const tag = document.querySelector('#homeName .nm-n'); if (tag && tag.offsetHeight) y = Math.max(y, tag.parentElement.offsetTop + tag.offsetTop + tag.offsetHeight + UNDER * k);      // (and under your researcher badge)
-    return {k, x, y};
+    return {k, x, y: y + LOWER * k};      // (and a smudge lower than all that: the owner, 2026-12-21)
   }
   let stood = null; const stands = () => here && at === 'home' && stood || spot();      // (where it was put, or would be)
   const foot = () => { const s = stands(); return s ? s.y + 0.51 * s.k : null; };   // how far down Home it reaches: the rank flask hangs from there down (js/ui/ranktube.js)
