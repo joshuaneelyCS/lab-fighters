@@ -1,6 +1,8 @@
 // The iPhone and Android apps' side of the game (loaded only in the apps: tools/app/build-web.mjs puts it in their bundle).
 // - haptics: the game's buzz() calls navigator.vibrate, which iOS doesn't have; here it taps the Taptic Engine. Its rumble()
 //   (the FIGHT button) calls LF_RUMBLE instead: a short continuous hum of the Taptic Engine, lasting as long as it asks
+// - the menu music: the iPhone app plays it itself (ios/App/App/MusicPlugin.swift), so that a busy page can't break it up. An app built
+//   before that, and Android, play it in the page as the website does
 // - updates: the app carries a copy of the game, and on launch and on coming back to it asks the app's own updater
 //   (ios/App/App/WebUpdatePlugin.swift; on Android WebUpdatePlugin.java) for a newer one published from main. The updater fetches it only from the one
 //   address built into the app, only if it is signed with the owner's key and made for this build's native code, and
@@ -34,6 +36,12 @@
   // the moment you start to leave (the swipe up, with the game still on the screen), and back again: the game's sound goes quiet in
   // time (audioQuiet, index.html). The page itself only hears of it (visibilitychange) once the app is off the screen.
   if (App) App.addListener('appStateChange', s => window.dispatchEvent(new CustomEvent('lf-active', {detail: !!s.isActive})));
+
+  // ---------- the menu music (index.html, "music") ----------
+  if (native0('Music')) {
+    const Music = plug('Music');
+    if (Music) { window.LF_MUSICBOX = Music; Music.addListener('stopped', () => window.dispatchEvent(new CustomEvent('lf-music-stopped'))); }
+  }
 
   // ---------- links that open the app (a friend's add-me link: server/src/index.js, "Add-me links") ----------
   // handed to the game (js/ui/social.js) as they come; one that opened the app waits in LF_LINKS until the game is up to take it
