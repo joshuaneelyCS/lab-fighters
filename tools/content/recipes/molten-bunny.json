@@ -1,7 +1,7 @@
 {
   "name": "molten-bunny",
   "song": "tumbao",
-  "arena": {"lights": "disco", "markings": "disco-lines", "lighting": {"preset": "night-shift"}, "setting": "lava", "floor": "concrete-pad"},
+  "arena": {"lights": "disco", "markings": "disco-lines", "lighting": {"preset": "night-shift"}, "setting": "night-lab", "floor": "concrete-pad"},
   "suit": "red",
   "opening": "both",
   "opener": {"part": "opening-defend", "say": {"intro": "[laughs] Okay, somebody is about to throw a ninja star at my face.", "guard": ["What do I do?", {"text": "Draw a line,", "on": "wall", "own": "p", "lead": 0.35}, {"text": "[excited] BLOCKED!", "on": "block", "lead": 0.05}], "back": ["My turn. I draw an arrow, and", {"text": "[excited] BOOM!", "on": "hit", "lead": 0.05}, "[excited] That's Bad Chemistry!"]}},

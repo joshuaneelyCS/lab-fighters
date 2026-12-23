@@ -201,8 +201,8 @@ function reselect() {
     gizmo.attach(o);
     gizmo.setTranslationSnap(S.snapGrid ? 5 : null); gizmo.setRotationSnap(S.snapGrid ? 15 * D2R : null);
     if (S.sel.kind !== 'prop' && gizmo.mode === 'rotate') gizmo.setMode('translate');
-    // along the floor for props and floor decals; along the wall (across and up) for banners and wall decals; turning: round the up axis only
-    const wallish = S.sel.kind === 'banner' || (S.sel.kind === 'decal' && itemOf(S.sel).on === 'wall');
+    // along the floor for props and decals; across and up for banners; turning: round the up axis only
+    const wallish = S.sel.kind === 'banner';
     if (gizmo.mode === 'rotate') { gizmo.showX = false; gizmo.showY = true; gizmo.showZ = false; }
     else { gizmo.showX = true; gizmo.showY = wallish; gizmo.showZ = !wallish; }
   } else gizmo.detach();
@@ -241,8 +241,8 @@ function placeAt(x, y, z) {           // the selected item to there (board units
   return change(() => {
     if (snap) { it.slot = snap; delete it.at; delete it.from; if (it.slot !== S.sel.slotWas) delete it.yaw; }
     else {
-      const from = kind === 'banner' || it.on === 'wall' ? 'far' : y > H / 2 ? 'near' : 'far';
-      const zz = kind === 'decal' && it.on !== 'wall' ? 0 : z;
+      const from = kind === 'banner' ? 'far' : y > H / 2 ? 'near' : 'far';
+      const zz = kind === 'decal' ? 0 : z;
       const g = S.snapGrid ? 1 : 0.1, a = K.fromBoard(x, y, Math.max(0, zz), H, from); it.at = [round(a[0], g), round(a[1], g), round(a[2], 0.5)]; it.from = from; delete it.slot;
     }
   });
@@ -377,7 +377,7 @@ function addItem(kind, what) {
   let it;
   if (kind === 'prop') { const s = freeSlot('prop'); it = s ? { asset: what, slot: s } : { asset: what, at: [-60, 120, 0], from: 'far' }; }
   else if (kind === 'decal') it = { decal: what, on: 'deck', at: [-60, 60, 0], from: 'far', size: 60, rot: 0 };
-  else { const s = freeSlot('banner'); it = s ? { banner: what, slot: s } : { banner: what, at: [W / 2, K.WORLD.wallY + 1, 60], from: 'far' }; }
+  else { const s = freeSlot('banner'); it = s ? { banner: what, slot: s } : { banner: what, at: [W / 2, -K.WORLD.curb.far + 1.5, 21], from: 'far' }; }
   const L = S.cfg[kind + 's'] = S.cfg[kind + 's'] || [];
   L.push(it); ensureIds(S.cfg);
   S.sel = { kind, id: it.id };
@@ -405,7 +405,6 @@ function ui() {
   options($('deck'), entries(K.CATALOG.decks), c.deck);
   options($('curb'), entries(K.CATALOG.curbs), c.curb);
   options($('railing'), entries(K.CATALOG.railings), c.railing.style); options($('lights'), entries(K.CATALOG.lights), c.lights);
-  options($('walls'), entries(K.CATALOG.walls), c.walls);
   options($('lighting'), entries(K.CATALOG.lighting), c.lighting.preset);
   options($('ambience'), entries(K.CATALOG.ambience), c.audio.ambience);
   $('lightK').value = c.lighting.k || 1; $('lightKv').textContent = (+(c.lighting.k || 1)).toFixed(2);
@@ -473,8 +472,8 @@ function inspector() {
     if (A[it.asset] && A[it.asset].anim) kids.push(field('animated', el('input', { type: 'checkbox', checked: it.anim !== false, on: { change: e => change(() => { if (e.target.checked) delete it.anim; else it.anim = false; }) } })));
   } else if (kind === 'decal') {
     const ds = el('select', { on: { change: e => change(() => { it.decal = e.target.value; }) } }); options(ds, [...entries(K.CATALOG.decals), ...Object.values(A).filter(a => a.kind === 'decal').map(a => [a.id, a.name || a.id])], it.decal); kids.push(field('picture', ds));
-    const os = el('select', { on: { change: e => change(() => { it.on = e.target.value; if (it.on === 'wall' && it.at) { it.at[1] = K.WORLD.wallY + 0.5; it.at[2] = it.at[2] || 60; it.from = 'far'; } else if (it.at) it.at[2] = 0; }) } });
-    options(os, [['floor', 'playfield floor'], ['deck', 'deck'], ['wall', 'back wall']], it.on || 'floor'); kids.push(field('on', os));
+    const os = el('select', { on: { change: e => change(() => { it.on = e.target.value; if (it.at) it.at[2] = 0; }) } });
+    options(os, [['floor', 'playfield floor'], ['deck', 'deck']], it.on || 'floor'); kids.push(field('on', os));
     kids.push(field('size', num(it.size || 60, 5, v => change(() => { it.size = v; }))), field('turn °', num(it.rot || 0, 15, v => change(() => { it.rot = v; }))), field('opacity', num(it.opacity == null ? 0.85 : it.opacity, 0.05, v => change(() => { it.opacity = v; }))));
   } else {
     const bs = el('select', { on: { change: e => change(() => { it.banner = e.target.value; }) } }); options(bs, [...entries(K.CATALOG.banners), ...Object.values(A).filter(a => a.kind === 'banner').map(a => [a.id, a.name || a.id])], it.banner); kids.push(field('sign', bs));
@@ -541,7 +540,7 @@ function wire() {
   set('theme', (c, v) => { c.theme = v; });
   $('resetTheme').onclick = () => setCfg(Object.assign(K.preset(S.cfg.theme), { name: S.cfg.name, id: S.cfg.id }));
   set('name', (c, v) => { c.name = v; });
-  for (const k of ['floor', 'markings', 'deck', 'curb', 'walls', 'lights']) set(k, (c, v) => { c[k] = v; });
+  for (const k of ['floor', 'markings', 'deck', 'curb', 'lights']) set(k, (c, v) => { c[k] = v; });
   set('railing', (c, v) => { c.railing.style = v; });
   set('lighting', (c, v) => { c.lighting.preset = v; });
   set('ambience', (c, v) => { c.audio.ambience = v; });

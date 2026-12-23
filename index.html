@@ -1626,7 +1626,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/level.js?v=8"></script>
 <script src="js/core/rarity.js?v=2"></script>
 <script src="js/core/rating.js?v=4"></script>
-<script src="js/core/cosmetics.js?v=10"></script>
+<script src="js/core/cosmetics.js?v=11"></script>
 <script src="js/core/looks.js?v=3"></script>
 <script src="js/core/pass.js?v=8"></script>
 <script src="js/core/daily.js?v=3"></script>
@@ -1702,12 +1702,12 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/tide.js?v=1"></script>
 <script src="js/music.js?v=1" async onload="window.dispatchEvent(new Event('lf-music'))"></script>
 <script src="js/camera.js?v=1"></script>
-<script src="js/arena-kit.js?v=14"></script>
+<script src="js/arena-kit.js?v=15"></script>
 <script src="js/song-shows.js?v=9"></script>
 <script src="js/show.js?v=5"></script>
 <script src="js/arena-floors.js?v=dc28d421fc"></script>
-<script src="js/core/mylab.js?v=6"></script>
-<script src="js/ui/customize.js?v=10"></script>
+<script src="js/core/mylab.js?v=7"></script>
+<script src="js/ui/customize.js?v=11"></script>
 <script src="js/ui/station-rig.js?v=2"></script>
 <script src="js/ui/station-gl.js?v=7"></script>
 <script src="js/ui/looks.js?v=7"></script>
@@ -12675,7 +12675,7 @@ function placeHp() {               // each side's health bar beside its robot, o
 // drawn chamber (js/ui/chamber.js) in its place.
 const roomFar = () => LFChamber.FAR;   // what the camera keeps in view past the far end
 function botArena(opp) {           // a ranked bot's own arena ({k, cfg}): one of the kit's themes (LF_CONFIG.matchmaking.botArenas), picked by its name, so a bot always has the same one
-  const L = ((LF_CONFIG.matchmaking || {}).botArenas || ['night-shift', 'toxic', 'lab']).filter(t => LFArenaKit.THEMES[t]), s = String(opp && opp.name || '');
+  const L = ((LF_CONFIG.matchmaking || {}).botArenas || ['night-shift', 'lab']).filter(t => LFArenaKit.THEMES[t]), s = String(opp && opp.name || '');
   let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0;
   const t = L.length ? L[h % L.length] : 'lab';
   return {k: 'bot-' + t, cfg: LFArenaKit.preset(t)};
@@ -12933,7 +12933,7 @@ function modFloor() {              // the playfield's floor as the modular arena
 const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'graze', 'climb', 'feed', 'chew', 'gnaw', 'held', 'fly']);   // the crawler states it is seen in (a model in each)
 let engine = null;
 function engine3d() {              // the 3D engine and its models (window.LFArena3D, LFArenaModels): fetched once, for whoever asks first (the arena, the progression cases); asked again if it couldn't be
-  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=78'), loadJs('js/arena-models.js?v=18')]).catch(e => { engine = null; throw e; }));
+  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=79'), loadJs('js/arena-models.js?v=18')]).catch(e => { engine = null; throw e; }));
 }
 const MODELS3 = {bunny: ['bunny'], octo: ['octo'], spear: ['star'], wall: ['ridge'], crawler: ['egg', 'crawler'], hand: ['hand', 'arm', 'socket', 'cap'], ball: ['bomb'], laser: ['cannon'], mirror: ['mirror'], bear: ['bear'], battery: ['battery'], frog: ['frog', 'tongue'], well: ['well'],
   fungus: ['fungus'], tree: ['tree'], puffs: ['puff', 'pufftop', 'puffs'], slime: ['slime'], crayon: ['crayon'], springtail: ['springtail'], duplicator: ['duplicator', 'duppane'], elytra: ['elytra', 'elydome'], disco: ['disco'], rift: ['riftshard', 'riftglass']};   // each construct's 3D models: those you own are got ready first (the rest of them right after)
@@ -13723,9 +13723,9 @@ function dj3d(T, fin) {                 // he plays whatever is on (auxBeat): th
   const top = fin || (modOn() && MOD.spec ? MOD.spec.top : null);   // the finishes of your lab's booth and speakers (Customize Lab)
   T.push({key: DJKEY.desk, m: 'djdesk', x: D.x, y: dy, yaw: D.yaw, s, sec: B.sec, b: B.since, k: B.k, e: B.e, sc, col: B.col, wing: D.wing, fin: top ? top.dj : null});
   if (LFArena3D.has('speaker')) {
-    const back = -133 / 1368 * H;   // back: past the far end, where the lab's far wall stands (a share of the board's length)
-    T.push({key: DJKEY.spL, m: 'speaker', x: 42, y: back - 2 - 8 * 1.2, yaw: Math.PI + 0.25, s: 1.2, k: B.k, col: B.col, fin: top ? top.speakers : null});
-    T.push({key: DJKEY.spR, m: 'speaker', x: 92, y: back - 2 - 8 * 0.85, yaw: Math.PI + 0.1, s: 0.85, k: B.k, col: B.col, fin: top ? top.speakers : null});
+    const back = -133 / 1368 * H;   // back: past the far end (a share of the board's length). Both turned in toward you (the owner, 2026-12-23)
+    T.push({key: DJKEY.spL, m: 'speaker', x: 42, y: back - 2 - 8 * 1.2, yaw: Math.PI - 0.38, s: 1.2, k: B.k, col: B.col, fin: top ? top.speakers : null});
+    T.push({key: DJKEY.spR, m: 'speaker', x: 92, y: back - 2 - 8 * 0.85, yaw: Math.PI - 0.3, s: 0.85, k: B.k, col: B.col, fin: top ? top.speakers : null});
   }
 }
 function robot3d() {               // the robot's mesh into the 3D arena, once (js/avatar.js unpacks it). Without it, the platforms stand there empty

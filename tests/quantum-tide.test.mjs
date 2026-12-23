@@ -23,8 +23,8 @@ const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${
 require(path.join(ROOT, 'js/arena-kit.js'));
 const K = globalThis.LFArenaKit, D = K.CATALOG.decks;
 check('one deck has the ocean, and the Quantum Graffiti arena stands over it', Object.keys(D).filter(k => D[k].tide).join() === 'quantum-void' && Object.keys(K.THEMES).filter(t => K.resolve(K.preset(t)).deck.tide).join() === 'graffiti');
-const whole = K.validate(K.preset('graffiti')).config, old = o => K.validate(Object.assign({}, whole, { v: 2, deck: 'yard-concrete', walls: 'dark-panels' }, o)).config;
-check('a lab saved with that arena before the ocean came is over it now', old().deck === 'quantum-void' && old().walls === 'none' && old().v === K.VERSION, old());
+const whole = K.validate(K.preset('graffiti')).config, old = o => K.validate(Object.assign({}, whole, { v: 2, deck: 'yard-concrete' }, o)).config;
+check('a lab saved with that arena before the ocean came is over it now', old().deck === 'quantum-void' && old().v === K.VERSION, old());
 check('...but only that one: another floor in the yard, or the yard picked since, stays', old({ floor: 'lab-tile' }).deck === 'yard-concrete' && old({ v: 3 }).deck === 'yard-concrete');
 check('its floor, its tape, its pipes and its lights are what they were', (g => [g.floor, g.markings, g.railing.style, g.lights, g.curb].join() === 'quantum-graffiti,spray-tape,pipe-rail,spray,black-steel')(whole));
 

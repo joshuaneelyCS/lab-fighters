@@ -1,6 +1,6 @@
 // The lab's cosmetic inventory: every customization item a player can put in their laboratory, what it is, and whether they
 // own it. Only what a match shows: the floor and its lines, the walls round it and the lights on them, the DJ booth and speakers at the top,
-// the mood (day or night), and the setting (where the arena is: underground, on a rooftop, in a cave...). An item is a part from the modular
+// the mood (day or night), and the setting (where the arena is: underground, a disco...). An item is a part from the modular
 // arena's catalogue (js/arena-kit.js), dressed for players: a name, a description, a category, a rarity, a picture and how it is
 // unlocked. Nothing here draws or builds (js/core/mylab.js and js/arena-kit.js do); it runs in Node too, for the tests and later a server.
 //
@@ -67,14 +67,9 @@
     'lighting:lab-day': ['Bright daytime.', 'common'],
     'lighting:night-shift': ['Dark, lights glowing.', 'common'],
     'setting:underground': ['A lab deep underground.', 'common'],
-    'setting:night-lab': ['A dark dance club.', 'rare'],
-    'setting:toxic-lab': ['The containment wing.', 'epic'],
+    'setting:night-lab': ['A glowing dance floor.', 'rare'],
     'setting:yard': ['A concrete paint yard.', 'legendary'],
-    'setting:quantum-tide': ['Afloat on living paint.', 'legendary'],
-    'setting:rooftop': ['A sunny rooftop.', 'rare'],
-    'setting:cave': ['A cave lit by crystals.', 'epic'],
-    'setting:mansion': ['A mansion\'s ballroom.', 'epic'],
-    'setting:lava': ['An island in a lava lake.', 'legendary']
+    'setting:quantum-tide': ['Afloat on living paint.', 'legendary']
   };
   // what comes with a robot suit (its id in LF_CONFIG.skins) and no other way: the Bad Pass's Quantum Graffiti brings its own arena. The
   // game's maker (the phone with the 'dev' suit: LFProgress.maker) has them too, to look at them
@@ -105,7 +100,7 @@
     };
     for (const part of ['floor', 'markings', 'railing', 'lights', 'dj', 'speakers', 'lighting', 'setting']) {
       for (const [ref, e] of Object.entries(C[TABLE[part]])) add(part, ref, {name: e.name, theme: e.theme, desc: e.desc, rarity: e.rarity,   // (a painted floor brings its own description and rarity)
-        extra: part === 'setting' ? {parts: {deck: e.deck, walls: e.walls, platform: e.platform}} : {}});
+        extra: part === 'setting' ? {parts: {deck: e.deck, platform: e.platform}} : {}});
     }
     // the order within a tab: by row, then the starter first, then by rarity, then by name
     const PORD = {floor: 0, markings: 1, dj: 0, speakers: 1};

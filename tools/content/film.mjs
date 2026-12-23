@@ -17,8 +17,8 @@
 // --every N: a picture only every N frames (a quick look at a scene while writing it; the clips need every frame).
 // The match is a ranked one against a bot you outrank, so it is fought in your own arena (the classic lab), with the game's own sound.
 // --song ID: the song on Aux (LF_CONFIG.songs; the arena's light show plays to it), instead of one the game picks.
-// --arena JSON: your arena, as Edit Lab makes one: parts of js/arena-kit.js's catalogue ({"theme": "toxic"}, {"floor": "concrete-pad",
-//   "setting": "rooftop", ...}); a part the game doesn't have stops the film. --suit ID: your robot's look (LF_CONFIG.skins).
+// --arena JSON: your arena, as Edit Lab makes one: parts of js/arena-kit.js's catalogue ({"theme": "night-shift"}, {"floor": "concrete-pad",
+//   "setting": "night-lab", ...}); a part the game doesn't have stops the film. --suit ID: your robot's look (LF_CONFIG.skins).
 // --scene FILE: a staged match instead (the bot off, one thing at a time): a list of steps, done in order, places as fractions of
 //   the board (x across, y from their end to yours):
 //   {"mark": name}                      a shot starts here (the editor cuts on marks; a name starting with _ is never shown)
@@ -111,7 +111,7 @@ const wrong = await page.evaluate(([song, arena, suit]) => {   // the song, the 
   if (song && !C.songs.some(s => s.id === song)) bad.push(`no song "${song}" in the game now (one of: ${C.songs.map(s => s.id).join(', ')})`);
   if (suit && LFProgress.pro.skin !== suit) bad.push(`your robot doesn't wear "${suit}" (LF_CONFIG.skins: ${C.skins.map(s => s.id).join(', ')})`);
   if (arena) {
-    const K = LFArenaKit, S = arena.setting && K.CATALOG.settings[arena.setting], cfg = Object.assign({format: K.FORMAT, v: K.VERSION, id: 'film', name: 'Film', theme: 'lab'}, S ? {deck: S.deck, walls: S.walls, platform: S.platform} : {}, arena);
+    const K = LFArenaKit, S = arena.setting && K.CATALOG.settings[arena.setting], cfg = Object.assign({format: K.FORMAT, v: K.VERSION, id: 'film', name: 'Film', theme: 'lab'}, S ? {deck: S.deck, platform: S.platform} : {}, arena);
     if (arena.setting && !S) bad.push(`no setting "${arena.setting}" (one of: ${Object.keys(K.CATALOG.settings).join(', ')})`);
     delete cfg.setting; const v = K.setHome(cfg); bad.push(...v.errors);
   }
