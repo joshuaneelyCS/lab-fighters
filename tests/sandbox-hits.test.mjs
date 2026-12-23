@@ -61,18 +61,18 @@ const l0 = await lvUI();
 check('the bot\'s level: yours to start with (level 1: 250 health)', l0.shown && l0.lv === 'Lv 1' && l0.max === 250 && l0.lo && !l0.hi, l0);
 await tapLv(1, 4);
 const l1 = await lvUI();
-check('+ raises it, and its health with it, full at once (Lv 5: 310)', l1.lv === 'Lv 5' && l1.max === 310 && l1.hp === 310 && l1.num === '310' && !l1.lo, l1);
+check('+ raises it, and its health with it, full at once (Lv 5: 370)', l1.lv === 'Lv 5' && l1.max === 370 && l1.hp === 370 && l1.num === '370' && !l1.lo, l1);
 await E(() => LF.prog.hurt('b', 40));
 await tapLv(-1);
 const l2 = await lvUI();
-check('− lowers it: full again at the new level (Lv 4: 295)', l2.lv === 'Lv 4' && l2.max === 295 && l2.hp === 295, l2);
-await tapLv(1, 40);
+check('− lowers it: full again at the new level (Lv 4: 340)', l2.lv === 'Lv 4' && l2.max === 340 && l2.hp === 340, l2);
+await tapLv(1, 98);
 const l3 = await lvUI();
-check('it stops at the top level (30: 685), + greyed out', l3.lv === 'Lv 30' && l3.max === 685 && l3.hi, l3);
-await tapLv(-1, 22);
+check('it stops at the top level (99: 3190), + greyed out', l3.lv === 'Lv 99' && l3.max === 3190 && l3.hi, l3);
+await tapLv(-1, 91);
 check('it is kept for next time', await E(() => JSON.parse(localStorage.getItem('lf.sandbox')).lv) === 8, await E(() => localStorage.getItem('lf.sandbox')));
 await E(() => document.getElementById('sbClear').click()); await sleep(200);
-check('clearing the board keeps the level', (await lvUI()).max === 355, await lvUI());
+check('clearing the board keeps the level', (await lvUI()).max === 460, await lvUI());
 
 // ---------- 2b. the level of its cards ----------
 const crd = () => E(() => { const L = document.getElementById('sbCrd'), [lo, hi] = L.querySelectorAll('button'); return { lv: L.querySelector('b').textContent, lo: lo.disabled, hi: hi.disabled, b: { ...LF.G.b.lv }, p: { ...LF.G.p.lv }, max: LF.G.b.max }; });
@@ -97,7 +97,7 @@ await E(() => LF.prog.sandbox()); await E(() => { LF.manual(true); LF.bot(false)
 { await openMenu(); const see = () => E(() => ({ me: document.querySelector('#sbMe b').textContent, p: [LF.G.p.hp, LF.G.p.max], b: [LF.G.b.hp, LF.G.b.max], own: LFProgress.level().level, scroll: (M => [M.getBoundingClientRect().bottom <= innerHeight, M.scrollHeight - M.clientHeight])(document.getElementById('sbMenu')) }));
   const press = (q, n = 1) => E(([q, n]) => { for (let i = 0; i < n; i++) document.querySelector(q).click(); }, [q, n]);
   const a = await see(); await press('#sbMe [data-mlv="1"]', 4); const b = await see(); await press('#sbClear'); await openMenu(); const d = await see(); await press('#sbMe [data-mlv="-1"]', 4); const e = await see();
-  const lv = +a.me.slice(3), hp = n => 250 + 15 * (n - 1);
+  const lv = +a.me.slice(3), hp = n => 250 + 30 * (n - 1);
   check('your level there goes up and your health with it, full at once; the level you own stays', a.p.every(v => v === hp(lv)) && b.me === 'Lv ' + (lv + 4) && b.p.every(v => v === hp(lv + 4)) && b.own === a.own, [a, b]);
   check('Clear keeps both healths at what the levels give', d.p.every(v => v === hp(lv + 4)) && JSON.stringify(d.b) === JSON.stringify(b.b), [b, d]);
   check('a level chosen again has its own health', e.p.every(v => v === hp(lv)), e); check('the menu stays on the screen', a.scroll[0], a.scroll);
@@ -124,7 +124,7 @@ await E(() => { const c = JSON.parse(localStorage.getItem('lf.sandbox')); c.hpP 
 await page.reload(); await page.waitForFunction(() => window.LF && LF.G && LF.scr === 'home', null, { timeout: 15000 });
 await sandbox();
 const l4 = await lvUI();
-check('...and so does opening the app again, whatever health was once kept (Lv 8: 355)', l4.lv === 'Lv 8' && l4.max === 355 && l4.hp === 355, l4);
+check('...and so does opening the app again, whatever health was once kept (Lv 8: 460)', l4.lv === 'Lv 8' && l4.max === 460 && l4.hp === 460, l4);
 
 // ---------- 3. every hit shows what it did ----------
 const free = `const free = s => { LF.G[s].slots = LF.G[s].slots.map(() => null); }, fly = () => { for (let i = 0; i < 80 && LF.G.shots.some(d => !d.staged); i++) LF.step(0.1, 60); LF.step(0.1, 60); };`;   // fly: until what was thrown has landed

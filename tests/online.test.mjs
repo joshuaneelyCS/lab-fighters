@@ -72,7 +72,7 @@ try {
   const A = await phone('Alice'), B = await phone('Bob');
   await A.page.waitForFunction(() => LFOnline.up && LFOnline.stat.online >= 2, null, { timeout: 5000 });
   check('both phones are online, each sees the other', await A.page.evaluate(() => LFOnline.stat.online) >= 2);
-  await A.page.evaluate(() => { LFLooks.all(LFProgress.pro); LFProgress.pro.xp = 60; LFProgress.setCele('wiggle'); LFProgress.setLook('card', 'comic'); LFProgress.setLook('entrance', 'beckon'); if (window.LFCine) LFCine.wear(['punk']); LFProgress.save(); });   // Alice level 3 (280 health), Bob level 2 (265); her wins play the Punk
+  await A.page.evaluate(() => { LFLooks.all(LFProgress.pro); LFProgress.pro.xp = 100; LFProgress.setCele('wiggle'); LFProgress.setLook('card', 'comic'); LFProgress.setLook('entrance', 'beckon'); if (window.LFCine) LFCine.wear(['punk']); LFProgress.save(); });   // Alice level 3 (310 health), Bob level 2 (280); her wins play the Punk
   await B.page.evaluate(() => { LFLooks.all(LFProgress.pro); LFProgress.pro.xp = 20; LFProgress.setCele('dance'); LFProgress.setLook('card', 'manga'); LFProgress.save(); });
   await battle(A);
   await shot(A.page, 'o01-search');
@@ -100,14 +100,14 @@ try {
   check('the arena names them, with their clearance and no label', sa.foeN === 'Bob' && sb.foeN === 'Alice' && /^Bob ?Clearance \d$/.test(sa.bar), JSON.stringify([sa.bar, sb.bar]));
   await shot(A.page, 'o02-arena-host'); await shot(B.page, 'o03-arena-guest');
   // each phone brings its own level's health, and both phones agree on both
-  await A.page.waitForFunction(() => LF.G.b.max === 265, null, { timeout: 4000 }).catch(() => {});
-  await B.page.waitForFunction(() => LF.G.b.max === 280 && LF.G.p.max === 265, null, { timeout: 4000 }).catch(() => {});
+  await A.page.waitForFunction(() => LF.G.b.max === 280, null, { timeout: 4000 }).catch(() => {});
+  await B.page.waitForFunction(() => LF.G.b.max === 310 && LF.G.p.max === 280, null, { timeout: 4000 }).catch(() => {});
   const hpOf = P => P.page.evaluate(() => [LF.G.p.max, LF.G.b.max, LF.G.p.hp, LF.G.b.hp, document.getElementById('hpYouN').textContent, document.getElementById('hpBotN').textContent].join());
   const [ha, hb] = [await hpOf(A), await hpOf(B)];
-  check('each player brings their own level\'s health (Alice 280, Bob 265), on both phones', ha === '280,265,280,265,280,265' && hb === '265,280,265,280,265,280', JSON.stringify([ha, hb]));
+  check('each player brings their own level\'s health (Alice 310, Bob 280), on both phones', ha === '310,280,310,280,310,280' && hb === '280,310,280,310,280,310', JSON.stringify([ha, hb]));
   await A.page.evaluate(() => LF.prog.hurt('b', 30));
-  await B.page.waitForFunction(() => LF.G.p.hp === 235 && document.querySelector('#hpYou i').style.width.startsWith('88.6'), null, { timeout: 4000 })
-    .then(() => check('a hit on the guest shows on its phone against its own health (235 of 265)', true), async () => check('a hit on the guest shows on its phone against its own health (235 of 265)', false, await hpOf(B)));
+  await B.page.waitForFunction(() => LF.G.p.hp === 250 && document.querySelector('#hpYou i').style.width.startsWith('89.2'), null, { timeout: 4000 })
+    .then(() => check('a hit on the guest shows on its phone against its own health (250 of 280)', true), async () => check('a hit on the guest shows on its phone against its own health (250 of 280)', false, await hpOf(B)));
 
   // the guest casts a wall: it shows on the host's board
   const before = await A.page.evaluate(() => LF.G.b.walls.length);
