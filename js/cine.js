@@ -699,7 +699,7 @@ window.LFCine = (() => {
         <canvas class="cn-3d" aria-hidden="true"></canvas>
         <div class="cn-wash" aria-hidden="true"></div>
         <div class="cn-tone" aria-hidden="true"></div>
-        <div class="cn-who" style="--c-base:${pal.base};--c-hi:${pal.hi};--c-deep:${pal.deep}"><b class="cn-nm"><span>${o.word ? '' : esc(name)}</span></b>${word ? `<span class="cn-word" aria-hidden="true">${window.LFPresent ? LFPresent.word(word, {dust: true}) : esc(word)}</span>` : ''}</div>
+        <div class="cn-who" style="--c-base:${pal.base};--c-hi:${pal.hi};--c-deep:${pal.deep}"><b class="cn-nm"><span>${o.word ? '' : esc(name) + (window.LFTester ? LFTester.tag(who.tester) : '')}</span></b>${word ? `<span class="cn-word" aria-hidden="true">${window.LFPresent ? LFPresent.word(word, {dust: true}) : esc(word)}</span>` : ''}</div>
       </div>
       <div class="cn-frame" aria-hidden="true"></div><div class="cn-flash" aria-hidden="true"></div>
       <div class="cn-card on" aria-hidden="true"><i class="cn-splat"></i>${LOGO.chem ? `<span class="cn-logo"><img alt="" src="${LOGO.bad}"><img alt="" src="${LOGO.chem}"></span>` : '<b class="cn-logo sp">BAD CHEMISTRY</b>'}</div>

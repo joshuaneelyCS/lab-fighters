@@ -1,0 +1,9 @@
+/* The Founding Tester badge (js/core/tester.js): sized by the name it follows, dark and green like the Test Subject suit's patch */
+.tst{display:inline-flex;align-items:center;gap:.22em;margin-left:.5em;padding:.2em .38em;border:.1em solid #54ff1f;border-radius:.3em;background:#0b120d;color:#a6ff86;font:900 .56em/1 var(--num);font-style:normal;letter-spacing:.04em;font-variant-numeric:tabular-nums;text-shadow:none;white-space:nowrap;vertical-align:.2em}
+.tst svg{display:block;width:.8em;height:.93em}
+#foeTs{display:flex;flex:none}
+#foeTs[hidden]{display:none}
+#foeTs .tst{font-size:11.5px;margin-left:5px}
+.gf-t .gf-ts{display:grid;place-items:center;width:100%;height:100%;font-size:32px}
+.gf-t .gf-ts .tst{margin:0}
+.gf-out .gf-ts{font-size:23px}

@@ -105,7 +105,7 @@ LFUI.add('results', (() => {
     const id = Cn.forWinner(win ? {you: true} : {name: W.name, vic: (rec.opp || {}).vic});
     let went = false;
     const on = () => { if (went) return; went = true; film = null; show(rec, o); };
-    film = Cn.play({id, who: {name: W.name, skin: W.skin, tint: W.tint, card: L.card}, onDone: on});
+    film = Cn.play({id, who: {name: W.name, tester: W.tester, skin: W.skin, tint: W.tint, card: L.card}, onDone: on});
     if (!film) on();
     return film ? film.el : (cur && cur.el);
   }

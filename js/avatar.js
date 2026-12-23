@@ -208,8 +208,15 @@ void main() {
       return {pics, gear: await points(G.gear, GEAR), spray: await points(G.spray, DROPS)};
     })().catch(e => { sewn = null; throw e; }));
   }
+  let marked = null;
+  function subject() {                 // the Test Subject suit's two pictures, fetched once: {sub: its seams, how rough, how worn (laid out as the robot's own sheets); det: the cracks in its visor, its patch}
+    return marked || (marked = (async () => {
+      if (!window.LFSubject) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = HERE + 'bot-subject.js?v=1'; s.onload = res; s.onerror = () => rej(new Error('avatar: no subject')); document.head.appendChild(s); });
+      const pics = {}; await Promise.all(Object.keys(LFSubject.pics).map(async k => { pics[k] = await picture(LFSubject.pics[k]); })); return pics;
+    })().catch(e => { marked = null; throw e; }));
+  }
   const smaller = (im, want) => { if (want >= im.width) return im; const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = want; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, want, want); return c; };      // a sheet no bigger than it will be seen
-  const wear = id => { const s = suit(id); return s && s.fin === FIN.graffiti && has ? graffiti().then(() => true) : Promise.resolve(true); };
+  const wear = id => { const s = suit(id); return s && has && s.fin === FIN.graffiti ? graffiti().then(() => true) : s && has && s.fin === FIN.subject ? subject().then(() => true) : Promise.resolve(true); };
   const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
   // what a figure's suit is doing: f.wear (seconds since it was put on) if it says, or since its painter first drew it (theirs, the one with
   // a colour on its goggles, out of step with yours); f.still, or reduced motion: at rest
@@ -247,6 +254,34 @@ void main() {
       own += (vec3(1.0, 0.06, 0.30) * max(-g.x, 0.0) + vec3(0.08, 0.50, 1.0) * max(g.x, 0.0)) * pow(fz, 1.4) * uGl.z * 2.2;      // its colours split at its edges, red one way and blue the other
       hF = (0.93 + 0.07 * fract(sin(floor(uClock * 22.0) * 91.17) * 437.58)) * mix(1.0, 0.38, far); hA *= mix(1.0, 0.34, far); hB = far;      // (its flicker; its far side fainter)`;
   DEV.eye = v3c(DEV.eye);
+  // The Test Subject suit (finish 'subject', the testers' own: LF_CONFIG.skins): a black hazmat suit that came through the early experiments.
+  // The robot's own sheets with one more over them (js/bot-subject.js, made by tools/test_subject/suit.py, fetched when one is worn): its
+  // seams glow green and light the cloth beside them, and a surge climbs them from its boots to its crown every few seconds, never quite
+  // evenly; it is scuffed and scorched; its visor has been hit once, and each shard mirrors the room its own way; and on its chest is its
+  // patch. The visor and the patch are laid on from where each point is at rest. VISOR, PATCH, REACH: as the tool has them
+  const SUBJECT = {col: '#54ff1f', reach: 1.2, line: 0.115, every: 3.4, speed: 30, visor: {c: [0.0867, -7.2594, 39.9432], x: [0.9886, 0.0209, 0.1493], y: [-0.1507, 0.1099, 0.9825], half: 8.6}, patch: {c: [3.75, -3.6, 24.2], x: [0.955, 0.296, 0.02], y: [-0.07, 0.17, 0.983], half: 1.75}};
+  SUBJECT.look = `
+      vec3 sb = texture2D(uFab, vT).rgb, neon = lin(${v3c(SUBJECT.col)}); float cloth = suit * (1.0 - glass), d = (1.0 - sb.r) * ${SUBJECT.reach.toFixed(2)};
+      float scuff = max(sb.b * 2.0 - 1.0, 0.0), burnt = max(1.0 - sb.b * 2.0, 0.0);
+      col = mix(col, w * s * (1.0 - 0.45 * burnt) + 0.05 * scuff, cloth); r = mix(r, clamp(sb.g + 0.22 * burnt + 0.12 * scuff, 0.05, 1.0), cloth); coat = mix(coat, smoothstep(0.42, 0.34, sb.g) * (1.0 - burnt) * 0.8, cloth);
+      col = mix(col, vec3(0.055, 0.060, 0.062), (1.0 - suit) * (1.0 - glass));      // (its visor's frame: gunmetal)
+      // its patch, sewn on: a thread's height of its own
+      vec3 at = vR - ${v3(SUBJECT.patch.c)}; vec2 pq = vec2(dot(at, ${v3(SUBJECT.patch.x)}), dot(at, ${v3(SUBJECT.patch.y)})) / ${SUBJECT.patch.half.toFixed(3)};
+      vec2 ed = abs(pq) - vec2(0.812, 0.437); float out_ = length(max(ed, 0.0)) + min(max(ed.x, ed.y), 0.0) - 0.1875, soft = uPx > 0.0 ? uPx * 0.6 : clamp(lfWide(out_), 0.004, 0.2), on = smoothstep(soft, -soft, out_) * step(vRN.y, -0.2) * cloth;
+      vec3 px = texture2D(uDet, vec2(0.5 + 0.4 * clamp(pq.x, -1.0, 1.0), 0.75 - 0.4 * clamp(pq.y, -0.62, 0.62))).rgb;
+      ao *= 1.0 - 0.55 * (1.0 - on) * smoothstep(0.11, 0.0, out_) * step(vRN.y, -0.2);
+      col = mix(col, lin(px), on); r = mix(r, 0.82, on); coat *= 1.0 - on;
+      // its seams: a line of light let into the cloth, a dark lip either side, and its light on what is next to it
+      float px_ = uPx > 0.0 ? uPx : clamp(0.5 * (lfWide(vR.x) + lfWide(vR.y) + lfWide(vR.z)), 0.001, 0.3), hw = max(${SUBJECT.line.toFixed(3)}, px_ * 1.1), core = smoothstep(hw + px_, hw - px_, d) * min(1.0, ${SUBJECT.line.toFixed(3)} / hw + 0.45) * cloth * (1.0 - on), lip = smoothstep(0.34, 0.16, d) * cloth * (1.0 - on);
+      float k0 = floor((uClock - vR.z / ${SUBJECT.speed.toFixed(1)}) / ${SUBJECT.every.toFixed(1)}), sg = (uClock - vR.z / ${SUBJECT.speed.toFixed(1)}) - k0 * ${SUBJECT.every.toFixed(1)}, surge = step(0.0, k0) * smoothstep(0.0, 0.10, sg) * exp(-2.6 * sg) * (0.7 + 0.5 * lfHash(k0 + 3.0));
+      float beat = 0.80 + 0.07 * sin(uClock * 2.3) + 2.6 * surge;
+      col = mix(col, vec3(0.004), lip * 0.85); coat *= 1.0 - lip;
+      own = (neon * core * 1.7 + mix(neon, vec3(1.0), 0.75) * core * smoothstep(hw * 0.8, 0.0, d) * 0.9) * beat + neon * cloth * (0.35 + 0.65 * ao) * beat * (0.30 * exp(-d * 5.5) + 0.05 * exp(-d * 1.8)) * smoothstep(0.0, 0.35, sb.r) * (1.0 - core) * (1.0 - 0.6 * on);`;
+  // its visor (glass): what its own light, the room and the shards make of it. in_: what is behind the glass; c: all of it
+  SUBJECT.glass = `
+    vec3 va = vR - ${v3(SUBJECT.visor.c)}; vec2 vq = vec2(dot(va, ${v3(SUBJECT.visor.x)}), dot(va, ${v3(SUBJECT.visor.y)})) / ${SUBJECT.visor.half.toFixed(2)};
+    vec3 cr = texture2D(uDet, vec2(0.5 + 0.499 * clamp(vq.x, -1.0, 1.0), 0.25 - 0.5 * clamp(vq.y, -0.49, 0.49))).rgb; float line = smoothstep(0.02, 0.45, cr.b) * (1.0 - smoothstep(0.55, 0.9, cr.b)), gone = smoothstep(0.55, 0.9, cr.b); vec2 tip = (cr.rg * 2.0 - 1.0);`;
+  const subT = t => ({t: -1, clock: t});
   // where its scan is t seconds after it was put on: {t: how far into one (-1: none), clock}
   // its glitches, t seconds after it was put on: [how hard (0: none), which slices, how far its colours split, how far the whole of it jolts
   // (its own units)]. Time runs in slots of DEV.slot seconds; in some (DEV.often) it glitches once, at a random moment, for a blink or
@@ -265,6 +300,7 @@ void main() {
   };
   const scan = t => { const u = t < DEV.first ? -1 : (t - DEV.first) % DEV.every; return {t: u < DEV.cross + 0.3 ? u : -1, clock: t, g: glitch(t)}; };
   const scanning = (f, since) => scan(f.still || calm && calm.matches ? 0 : f.wear != null ? f.wear : performance.now() / 1000 - since - (f.tint ? 1.3 : 0));
+  const beating = (f, since) => subT(f.still || calm && calm.matches ? 0 : f.wear != null ? f.wear : performance.now() / 1000 - since + (f.tint ? 1.3 : 0));      // the Test Subject's: {t: -1, clock}
   const wearing = (f, since) => burst(f.still || calm && calm.matches ? 0 : f.wear != null ? f.wear : performance.now() / 1000 - since - (f.tint ? 1.7 : 0));
 
   // The robot's look, on every screen and in the 3D arena. Its skin's sheets say what each bit of it is (see tools/robot_skin.py); the
@@ -274,6 +310,8 @@ void main() {
   //                     cloth in that colour), 1 metal, 2 glow (lit from inside at its edges, breathing with uGlow), 3 shimmer
   //                     (metal whose colour turns with the surface), 4 graffiti (above: its sheets stand in for the robot's own, uFab is
   //                     its cloth's weave, vK how brightly the wave is passing). The goggles' frame stays silver
+  //                     5 the developer's, 6 the Test Subject's (above: SUBJECT; uFab is its seams, uDet its cracks and its patch; uPx how big
+  //                     a pixel is on it, for the arena, whose robots are too small to measure that on: their triangles are finer than its pixels. 0: measured)
   //   uTint, uTa        a player's colour for the goggles; uGlow how brightly the goggles breathe
   //   uRim, uKey, uKeyD coloured light round its edge; a coloured light from uKeyD (the winner's gold); uLit how brightly it is
   //                     lit (the loser's is under 1); uFlash white as it is hit; uSoft blurs its shine when it is small
@@ -296,7 +334,7 @@ precision highp float;
 uniform sampler2D uCol; uniform sampler2D uNrm; uniform sampler2D uOrm; uniform sampler2D uEnv;
 uniform float uGlow; uniform vec3 uTint; uniform float uTa; uniform vec3 uRim; uniform float uFlash;
 uniform vec3 uSuit; uniform float uSa; uniform float uFin; uniform float uLit; uniform vec3 uKey; uniform vec3 uKeyD; uniform float uSoft;
-uniform sampler2D uFab; uniform float uT; uniform float uClock; uniform vec4 uGl;
+uniform sampler2D uFab; uniform sampler2D uDet; uniform float uPx; uniform float uT; uniform float uClock; uniform vec4 uGl;
 varying vec3 vN; varying vec3 vG; varying vec2 vT; varying vec2 vU; varying vec3 vP; varying vec4 vH; varying float vK; varying vec3 vR; varying vec3 vRN;
 ${SHINE}const vec3 SUN = vec3(-0.5846, 0.6600, 0.4714);
 // the developer's suit: a line every unit of x, w of a unit wide; how much of this pixel it covers, the same however small it is drawn (far off, a faint haze of it)
@@ -307,6 +345,13 @@ float lfLine(float x, float w) {
   return mix((1.0 - smoothstep(dw - aa, dw + aa, g)) * clamp(w / dw, 0.0, 1.0), w, clamp(dx * 2.0 - 1.0, 0.0, 1.0));
 #else
   return 1.0 - smoothstep(w * 0.5, w * 1.5, g);
+#endif
+}
+float lfWide(float x) {               // how much x changes from one pixel to the next
+#if defined(GL_OES_standard_derivatives) || __VERSION__ >= 300
+  return fwidth(x);
+#else
+  return 0.03;
 #endif
 }
 float lfHash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
@@ -325,7 +370,10 @@ void main() {
     vec3 s = lin(uSuit), w = col * 1.28;
     if (uFin > 2.5 && uFin < 3.5) { vec3 hue = 0.5 + 0.5 * cos(6.2832 * (g.x * 0.32 - g.y * 0.22 + edge * 0.5 + vec3(0.0, 0.33, 0.67))); s = mix(s, hue * hue, 0.45) * 1.25; }
     if (uFin < 3.5) col = mix(col, w * s, suit);
-    if (uFin > 4.5) {                  // the developer's: DEV_LOOK below
+    if (uFin > 5.5) {                  // the Test Subject's: SUBJECT.look
+      ${SUBJECT.look}
+    }
+    else if (uFin > 4.5) {                  // the developer's: DEV_LOOK below
       ${DEV.look}
     }
     else if (uFin > 3.5) {                  // graffiti: every part of it as its own sheets have it. Where they say cloth, its weave; where they say paint, colour that all but glows, and does as the wave goes by
@@ -357,12 +405,18 @@ void main() {
   // the goggles: a dome of tinted glass over a dark visor that glows low down (it breathes: uGlow), the lab lying on it
   if (glass > 0.0) {
     vec2 w = vU - g.xy * vec2(0.16, 0.20); float kk = length(w), lift = smoothstep(0.35, -0.85, w.y), rim = smoothstep(0.80, 0.93, length(vU)) * smoothstep(1.0, 0.95, length(vU));
-    float ta = uTa; vec3 tl = lin(uTint); if (uFin > 4.5 && uTa < 0.5) { tl = lin(${DEV.eye}); ta = 1.0; }
+    bool sub = uFin > 5.5; float ta = uTa; vec3 tl = lin(uTint); if (uFin > 4.5 && uTa < 0.5) { tl = sub ? lin(${v3c(SUBJECT.col)}) * 0.55 : lin(${DEV.eye}); ta = 1.0; }
     vec3 deep = mix(vec3(0.0012, 0.0065, 0.030), tl * 0.035, ta), lo = mix(vec3(0.004, 0.075, 0.27), tl * 0.30, ta), hi = mix(vec3(0.018, 0.30, 0.92), tl * 1.05, ta);
     vec3 in_ = mix(lo * 0.55, hi * (1.0 + uGlow * 1.6), lift * lift); in_ = mix(in_, deep, smoothstep(0.35, 1.05, kk) * 0.92 + smoothstep(0.0, 0.95, w.y) * 0.30);
     in_ += hi * rim * (0.12 + 0.35 * lift);
-    if (uFin > 4.5) in_ *= 0.78 + 0.32 * smoothstep(-0.4, 0.9, sin(vU.y * 70.0 + uClock * 5.0));      // (the developer's: a screen, its lines rolling)
-    vec3 GR = reflect(-V, g); float f = 0.055 + 0.945 * pow(1.0 - gv, 5.0);
+    if (uFin > 4.5 && !sub) in_ *= 0.78 + 0.32 * smoothstep(-0.4, 0.9, sin(vU.y * 70.0 + uClock * 5.0));      // (the developer's: a screen, its lines rolling)
+    vec3 gg = g;
+    if (sub) {                         // cracked: each shard leaning its own way, light caught in the cracks, and the dark behind the piece that is gone
+      ${SUBJECT.glass}
+      gg = normalize(g + (t * tip.x + cross(g, t) * tip.y) * 0.55); in_ *= 0.42 * (1.0 + 0.7 * (tip.x + tip.y)); in_ = mix(in_, hi * 0.10 * lift, gone);
+      in_ = mix(in_, hi * 0.75 + vec3(0.42), line * (0.55 + 0.45 * lift));
+    }
+    vec3 GR = reflect(-V, gg); float f = 0.055 + 0.945 * pow(1.0 - gv, 5.0);
     c = mix(c, in_ * mix(0.12, 1.0, ao) + shine(GR, max(r, 0.05)) * (f + 0.035) * ao * ao, glass);
   }
   if (uFin > 3.5 && uFin < 4.5) c = mix(c, vec3(0.75 * dot(c, vec3(0.30, 0.59, 0.11))), step(orm.g, 0.13));      // (the graffiti suit's goggles are the only thing on it that smooth: black glass, and what lies on it without its colour)
@@ -377,10 +431,10 @@ void main() {
   float al = 1.0;
   /*LAST*/
   vec3 o_ = mix(c, vec3(1.0), uFlash);
-  if (uFin > 4.5 && uSa > 0.5) al = clamp(max(mix(hA, 0.96 * mix(1.0, 0.34, hB), glass) + uFlash * 0.5, max(o_.r, max(o_.g, o_.b))), 0.0, 1.0);      // the hologram: as much of what is behind it hidden as there is of it (premultiplied: drawn over it)
+  if (uFin > 4.5 && uFin < 5.5 && uSa > 0.5) al = clamp(max(mix(hA, 0.96 * mix(1.0, 0.34, hB), glass) + uFlash * 0.5, max(o_.r, max(o_.g, o_.b))), 0.0, 1.0);      // the hologram: as much of what is behind it hidden as there is of it (premultiplied: drawn over it)
   gl_FragColor = vec4(o_, al);
 }`;
-  const KEYDIR = nrm([-0.55, 0.62, 0.56]), UNI = ['uB', 'uV', 'uPr', 'uQc', 'uQh', 'uCol', 'uNrm', 'uOrm', 'uEnv', 'uGlow', 'uTint', 'uTa', 'uRim', 'uFlash', 'uSuit', 'uSa', 'uFin', 'uLit', 'uKey', 'uKeyD', 'uSoft', 'uMo', 'uUp', 'uFab', 'uT', 'uClock', 'uGl'], STILL = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], UNIT = 8;   // UNIT: where the graffiti suit's weave is bound, clear of a room's own pictures
+  const KEYDIR = nrm([-0.55, 0.62, 0.56]), UNI = ['uB', 'uV', 'uPr', 'uQc', 'uQh', 'uCol', 'uNrm', 'uOrm', 'uEnv', 'uGlow', 'uTint', 'uTa', 'uRim', 'uFlash', 'uSuit', 'uSa', 'uFin', 'uLit', 'uKey', 'uKeyD', 'uSoft', 'uMo', 'uUp', 'uFab', 'uDet', 'uT', 'uClock', 'uGl'], STILL = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], UNIT = 8;   // UNIT: where the graffiti suit's weave is bound, clear of a room's own pictures
   const program = (gl, vs, fs) => {
     const p = gl.createProgram();
     for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
@@ -447,6 +501,18 @@ void main() {
       }
       since = performance.now() / 1000; Y = {G, D, i, dp, u, t, n: w.gear.idx.length};
     }
+    // the Test Subject's two, made when a figure first wears it
+    let Q = null, called = null;
+    const mark = () => called || (called = subject().then(p => {
+      if (freed || !alive() || gl.isContextLost()) return; const t = {};
+      for (const [k, im] of Object.entries(p)) {
+        t[k] = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t[k]); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.BROWSER_DEFAULT_WEBGL);
+        if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(4, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      }
+      Q = t;
+    }).catch(e => { called = null; throw e; }));
     const bind = l => { l.forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); }); gl.activeTexture(gl.TEXTURE0); };
     const laid = (g, on) => { gl.bindBuffer(gl.ARRAY_BUFFER, g.b); for (const [l, n, o] of g.at) if (on) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, g.stride, o); } else gl.disableVertexAttribArray(l); };
     function gear(f, B) {              // over the figure just drawn, in the same light and pose, and the spray in the air round it. Everything is left as it was
@@ -476,6 +542,10 @@ void main() {
           if (!Y && !asked) dress().catch(e => { asked = Promise.resolve(); console.warn(e.message || e); });
           if (Y) { B = wearing(f, since); gl.uniform1f(U.uT, B.t); gl.activeTexture(gl.TEXTURE0 + UNIT); gl.bindTexture(gl.TEXTURE_2D, Y.t.fab); gl.uniform1i(U.uFab, UNIT); bind([Y.t.col, Y.t.nrm, Y.t.orm]); } else { own = false; gl.uniform1f(U.uFin, 0); }      // (until its things are here: a plain one in its colour)
         }
+        if (f.suit && f.suit.fin === FIN.subject) {
+          if (!Q && !called) mark().catch(e => { called = Promise.resolve(); console.warn(e.message || e); });
+          if (Q) { const S = beating(f, born); gl.uniform1f(U.uT, S.t); gl.uniform1f(U.uClock, S.clock); [['uFab', Q.sub], ['uDet', Q.det]].forEach(([k, t], i) => { gl.activeTexture(gl.TEXTURE0 + UNIT + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(U[k], UNIT + i); }); gl.activeTexture(gl.TEXTURE0); } else gl.uniform1f(U.uFin, 0);      // (until they are here: plain black)
+        }
         if (f.up < 0) gl.frontFace(gl.CW);
         if (holo) {                    // the hologram, over what is behind it: its far side, then the near side's depth, then the near side (only its nearest).
           // Where alpha is how much a room blooms (more.solid), over that room (up 1) it leaves it as it was; on its own (a mirror image, a portrait) alpha is how much of it there is
@@ -489,8 +559,8 @@ void main() {
         if (f.up < 0) gl.frontFace(gl.CCW);
       },
       end() { for (const [l] of ATT) if (l >= 0) gl.disableVertexAttribArray(l); },
-      dressed: s => s && s.fin === FIN.graffiti ? dress() : Promise.resolve(),   // (what that suit needs, ready to draw: ahead of its first picture, or one taken once)
-      free() { freed = true; if (Y) { Object.values(Y.t).forEach(t => gl.deleteTexture(t)); for (const b of [Y.G.b, Y.D.b, Y.i]) gl.deleteBuffer(b); gl.deleteProgram(Y.dp); Y = null; } tex.forEach(t => gl.deleteTexture(t)); gl.deleteBuffer(vb); gl.deleteBuffer(ib); gl.deleteProgram(pr); }
+      dressed: s => s && s.fin === FIN.graffiti ? dress() : s && s.fin === FIN.subject ? mark() : Promise.resolve(),   // (what that suit needs, ready to draw: ahead of its first picture, or one taken once)
+      free() { freed = true; if (Q) { Object.values(Q).forEach(t => gl.deleteTexture(t)); Q = null; } if (Y) { Object.values(Y.t).forEach(t => gl.deleteTexture(t)); for (const b of [Y.G.b, Y.D.b, Y.i]) gl.deleteBuffer(b); gl.deleteProgram(Y.dp); Y = null; } tex.forEach(t => gl.deleteTexture(t)); gl.deleteBuffer(vb); gl.deleteBuffer(ib); gl.deleteProgram(pr); }
     };
   }
   // the floor: a pool of light (or a soft shadow) on z = 0, centre uC, radii uR
@@ -629,7 +699,7 @@ void main() {
   // a colour as "#rrggbb" to [r, g, b] 0..1
   const rgb = hex => { const h = String(hex || '').replace('#', ''); const v = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16); return isNaN(v) ? null : [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255]; };
   // a skin's suit for a figure: {col, fin}, or null for the first skin (the robot as it was made) and any it doesn't know
-  const FIN = {plastic: 0, metal: 1, glow: 2, shimmer: 3, graffiti: 4, dev: 5};
+  const FIN = {plastic: 0, metal: 1, glow: 2, shimmer: 3, graffiti: 4, dev: 5, subject: 6};
   function suit(id) {
     const S = (window.LF_CONFIG && LF_CONFIG.skins) || [], i = S.findIndex(s => s.id === id);
     return i > 0 ? {col: rgb(S[i].col) || [1, 1, 1], fin: FIN[S[i].finish] || 0} : null;
@@ -648,6 +718,6 @@ void main() {
   function addMove(id, f) { try { AN.clip(id, typeof f === 'function' ? {move: f, base: 'rest', len: 60} : f); } catch (e) { console.warn(e.message); } return AN.has(id); }
   const CELEBRATIONS = ((window.LF_CONFIG && LF_CONFIG.celebrations) || [{id: 'flex', name: 'Flex'}, {id: 'wiggle', name: 'Wiggle'}, {id: 'dance', name: 'Dance'}]).filter(c => AN.has(c.id));
   return {ok, has, load, mesh, lite, sheets, painter, context, stage, pose: AN.sample, bones, joints, project, addMove, KIT: AN.KIT, has: id => CELEBRATIONS.some(c => c.id === id), hasMove: AN.has, dj: MV.dj, cheer: MV.cheer, act: MV.act, actLen: MV.actLen, blend: AN.mix, ACTS: MV.ACTS || [],
-    headBone: RG.IX.head, rgb, orbit, look, persp, play, place, suit, FS, SHINE, program: both, wear, graffiti, burst, smaller, wearing, scan, scanning, glitch, DEV, FIN, BURST, WAVELEN, GEAR, DROPS, WAVE, SPRAY, WEAVE, CELEBRATIONS, get MOVES() { return AN.list().map(c => c.id); }, DEF: RG.DEF, EASE: AN.EASE,
+    headBone: RG.IX.head, rgb, orbit, look, persp, play, place, suit, FS, SHINE, program: both, wear, graffiti, subject, beating, SUBJECT, burst, smaller, wearing, scan, scanning, glitch, DEV, FIN, BURST, WAVELEN, GEAR, DROPS, WAVE, SPRAY, WEAVE, CELEBRATIONS, get MOVES() { return AN.list().map(c => c.id); }, DEF: RG.DEF, EASE: AN.EASE,
     pick: () => CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)].id};
 })();

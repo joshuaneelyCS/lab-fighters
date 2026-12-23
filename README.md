@@ -829,3 +829,20 @@ A robot suit nobody else can get: `{id: 'dev', dev: true}` in `LF_CONFIG.skins`.
 - **See-through:** it is drawn over what is behind it, with premultiplied alpha (`hA` is how much of the background it hides). The painter draws it in three passes (far side, near side's depth, near side) with blending on, then puts the screen's own blending back; where alpha means bloom (`more.solid`, the FIGHT tube and Customize) it leaves the room's alpha alone. In the 3D arena it has its own material (`holoLook`: two-sided, see-through, warmed up with the robot's) and casts no shadow; on the versus and results stage its shadow is a faint pool of its own light.
 - The 3D arena has its own copy of the robot's vertex shader (`BOT_VS` in `tools/arena3d/arena3d.mjs`): both hand the fragment shader the robot's rest position (`vR`, `vRN`) and make the glitch's slices jump. Rebuild `js/arena3d.js` after changing it.
 - Its Social pictures (`media/social/bot-dev.webp`, `stand-dev.webp`) come from `tools/shop/bots.mjs` with the floor shade borrowed from Black, as the header there says. Tests: `node tests/dev-suit.test.mjs`, and the Developer checks in `tests/skins.test.mjs` and `tests/gift.test.mjs`.
+
+### The Test Subject suit (the testers' own)
+
+A thank-you for testing: `{id: 'subject', tester: true}` in `LF_CONFIG.skins`. A black hazmat suit that came through the early experiments (the idea is Sterling's): glowing green seams, a visor that has been hit once, scuffs and scorch marks, and a small TEST SUBJECT patch on its chest.
+
+- **Who gets it:** whoever the owner sends it to: Social tab, the tester's friend card, Send (`js/core/gifts.js`). It is never sold, never in a case, on a clearance or the Bad Pass, and no bot wears it. Whoever hasn't got it never sees it in their own lists, only on the testers who wear it. The owner's phone has it too, to look at (`LFProgress.maker`), without being put into it. No server change was needed.
+- **The look** (`finish: 'subject'`, `SUBJECT` in `js/avatar.js`): the robot's own sheets with two pictures over them. Every 3.4 seconds a surge of light climbs the seams from its boots to its crown. The visor is green on your own robot and a player's colour where the screen gives them one, cracks and all. Reduced motion holds it still.
+- **What it is made of:** `js/bot-subject.js`, fetched only when somebody wears it: `node tools/quantum_graffiti/mesh.mjs <dir>`, then `python tools/test_subject/suit.py <dir>` (numpy, scipy, pillow, fonttools, brotli). Raise its `?v=` in `js/avatar.js`. Then `node tools/test_subject/stills.mjs` for its Social pictures.
+- The 3D arena gets the two pictures through `LFArena3D.mark`. Test: `node tests/test-subject.test.mjs [folder for pictures]`.
+
+### The Founding Tester badge
+
+A small tag with the tester's own number (001, 002...), after their name on the versus and results screens, on the winner's film and over the arena. It is the one thing beside a name there (the owner asked for it, 2026-12-23).
+
+- **Giving one:** Social tab, the tester's friend card, Send: the green tag among the pictures. The number is picked by itself: the next one never given, or the same one again for somebody who has theirs. The owner's phone keeps the list (`pro.testers`, by friend code), which goes to their account with the rest of the save.
+- **How it travels, with nothing new on the server:** in a gift as `tester-4` among the skins; between players on the profile's icon, `Na-t4` (`LFUI.icon` reads past it). An older copy of the game leaves the gift on the server until it has updated.
+- `js/core/tester.js`, `css/tester.css`; `pro.tester` is your own number (0: none). Bots never have one. Test: `node tests/tester-badge.test.mjs` against `npm run server:dev`.
