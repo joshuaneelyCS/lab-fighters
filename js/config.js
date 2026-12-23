@@ -466,6 +466,8 @@ window.LF_CONFIG = (() => {
     // short: its name where there is little room (a tier of the Bad Pass, a tile in Customize). dev: the game's maker's alone (the Developer
     // suit, finish 'dev': a glowing grid and a scan of light, js/avatar.js DEV): only the phone the server knows as theirs gets it (LFProgress.maker),
     // nobody else sees it in their lists, and it is never won, sold, given or worn by a bot (README, "The Developer suit").
+    // tester: the testers' own (the Test Subject suit, finish 'subject': black, its seams glowing, its visor cracked: js/avatar.js SUBJECT): only a gift
+    // from the owner's phone gives it (js/core/gifts.js), and whoever hasn't got it never sees it in their lists. Never sold, won or worn by a bot.
     // The first is the robot as it was made: white.
     skins: [
       {id: 'classic', name: 'Classic', col: '#f2f6f7'},
@@ -482,7 +484,8 @@ window.LF_CONFIG = (() => {
       {id: 'splat', name: 'Splat', col: '#ff2a96', finish: 'glow', shop: true},
       {id: 'chrome', name: 'Chrome', col: '#dfe9f2', finish: 'metal', shop: true},
       {id: 'graffiti', name: 'Quantum Graffiti', short: 'Graffiti', col: '#2c2e33', finish: 'graffiti', spray: '#ff0087', pass: true},
-      {id: 'dev', name: 'Developer', short: 'Dev', col: '#0d0f16', finish: 'dev', spray: '#19e3ff', dev: true}
+      {id: 'dev', name: 'Developer', short: 'Dev', col: '#0d0f16', finish: 'dev', spray: '#19e3ff', dev: true},
+      {id: 'subject', name: 'Test Subject', short: 'Subject', col: '#14181a', finish: 'subject', spray: '#54ff1f', tester: true}
     ],
     // the match music: in every match one player is picked at random to be "on Aux", and a song from their records plays
     // through it (js/songs/<id>.js holds each, made by tools/song_embed.py). starter: everyone has it; any other is won

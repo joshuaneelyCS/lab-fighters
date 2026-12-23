@@ -17,7 +17,7 @@ window.LFUI = (() => {
     return f;
   };
   U.reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  U.icon = id => LF_CONFIG.icons.find(i => i.id === id) || LF_CONFIG.icons[0];
+  U.icon = id => LF_CONFIG.icons.find(i => i.id === LFTester.plain(id)) || LF_CONFIG.icons[0];
   U.picon = (id, cls = '') => { const i = U.icon(id); return `<span class="picon ${cls}" style="--c:${i.c}" aria-hidden="true">${U.esc(i.id)}</span>`; };
   U.coinChip = (cls = '') => `<span class="cchip coin ${cls}" data-coin aria-label="Credits">${U.ic('coin')}<b>${U.fmt(LFProgress.coins())}</b></span>`;
   U.crGlint = '<i class="crg" aria-hidden="true"><i></i></i>';   // the light that sweeps over the credit in the resource bar (css/progression.css .crg)

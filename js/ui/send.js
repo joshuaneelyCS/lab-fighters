@@ -20,7 +20,7 @@ LFUI.add('send', (() => {
     });
     s.onGave(m => {
       const w = sending; if (!w || w.code !== m.to) return;
-      clearTimeout(w.timer); sending = null;
+      clearTimeout(w.timer); sending = null; if (m.t === 'gave' && w.tester) LFTester.given(w.code, w.tester);
       if (m.t === 'gave') { U.H.sfx('claim'); U.H.toast(`Sent to ${w.name}`); } else { U.H.sfx('deny'); U.H.toast('Not sent'); }
     });
   }
@@ -56,6 +56,7 @@ LFUI.add('send', (() => {
     if (g.coins) o.push(tile(img(PIC.coins), U.fmt(g.coins), `${U.fmt(g.coins)} Credits`));
     if (g.bucks) o.push(tile(img(PIC.bucks), U.fmt(g.bucks), `${U.fmt(g.bucks)} ${LF_CONFIG.premium}`));
     if (g.pass) o.push(tile(U.ic('pass'), '', 'Bad Pass', 'pass'));
+    if (g.tester) o.push(tile(`<span class="gf-ts">${LFTester.tag(g.tester)}</span>`, '', `Founding Tester ${g.tester}`, 'ts'));
     for (const id of g.skins || []) o.push(tile(img(PIC.skin(id), 'hd'), '', nameOf.skin(id), 'sk'));
     for (const id of g.songs || []) o.push(tile(img(PIC.song), '', nameOf.song(id), 'song'));
     for (const [t, n] of Object.entries(g.cases || {})) o.push(tile(img(PIC.kase(t)), '×' + n, `${n} ${nameOf.kase(t)}`));
@@ -99,10 +100,10 @@ LFUI.add('send', (() => {
   const can = () => { const s = S(); return !!(s && s.giver); };
   function open(code, name) {
     if (!can()) return U.H.toast('Offline');
-    const pick = {coins: 0, bucks: 0, pass: false, skins: [], cards: {}, cases: {}};
+    const no = LFTester.numberFor(code), pick = {coins: 0, bucks: 0, pass: false, skins: [], cards: {}, cases: {}};
     const next = (list, n) => { const i = list.indexOf(n); return i < 0 ? list[0] : i + 1 < list.length ? list[i + 1] : 0; };
     const btn = (k, v, pic, label, cls = '') => `<button class="gf-t ${cls}" type="button" data-k="${k}" data-v="${v}" aria-label="${U.esc(label)}">${pic}<b></b></button>`;
-    const all = [btn('coins', '', img(PIC.coins), 'Credits'), btn('bucks', '', img(PIC.bucks), LF_CONFIG.premium), btn('pass', '', U.ic('pass'), 'Bad Pass', 'pass')]
+    const all = [btn('coins', '', img(PIC.coins), 'Credits'), btn('bucks', '', img(PIC.bucks), LF_CONFIG.premium), btn('pass', '', U.ic('pass'), 'Bad Pass', 'pass')].concat(LFTester.ok(no) ? btn('tester', no, `<span class="gf-ts">${LFTester.tag(no)}</span>`, 'Founding Tester ' + no, 'ts') : [])
       .concat(G().cases().map(t => btn('cases', t, img(PIC.kase(t)), nameOf.kase(t))))
       .concat(G().skins().map(s => btn('skins', s.id, img(PIC.skin(s.id), 'hd'), s.name, 'sk')))
       .concat(G().songs().map(s => btn('songs', s.id, img(PIC.song), s.name, 'song')))
@@ -113,9 +114,9 @@ LFUI.add('send', (() => {
     const draw = () => {
       for (const b of sh.el.querySelectorAll('.gf-t')) {
         const k = b.dataset.k, v = b.dataset.v;
-        const n = k === 'coins' || k === 'bucks' ? pick[k] : k === 'pass' ? +pick.pass : k === 'skins' || k === 'songs' ? +(pick[k] || []).includes(v) : pick[k][v] || 0;
+        const n = k === 'coins' || k === 'bucks' ? pick[k] : k === 'pass' ? +pick.pass : k === 'tester' ? +!!pick.tester : k === 'skins' || k === 'songs' ? +(pick[k] || []).includes(v) : pick[k][v] || 0;
         b.classList.toggle('on', !!n);
-        U.setText(b.querySelector('b'), !n || k === 'pass' || k === 'skins' || k === 'songs' ? '' : k === 'coins' || k === 'bucks' ? U.fmt(n) : '×' + n);
+        U.setText(b.querySelector('b'), !n || k === 'pass' || k === 'tester' || k === 'skins' || k === 'songs' ? '' : k === 'coins' || k === 'bucks' ? U.fmt(n) : '×' + n);
       }
       go.disabled = G().empty(pick);
     };
@@ -125,6 +126,7 @@ LFUI.add('send', (() => {
       const k = b.dataset.k, v = b.dataset.v;
       if (k === 'coins' || k === 'bucks') pick[k] = next(STEP[k], pick[k]);
       else if (k === 'pass') pick.pass = !pick.pass;
+      else if (k === 'tester') pick.tester = pick.tester ? 0 : +v;
       else if (k === 'skins' || k === 'songs') { const l = pick[k] || (pick[k] = []); const i = l.indexOf(v); if (i < 0) l.push(v); else l.splice(i, 1); }
       else { const n = next(STEP[k], pick[k][v] || 0); if (n) pick[k][v] = n; else delete pick[k][v]; }
       draw();
@@ -132,9 +134,9 @@ LFUI.add('send', (() => {
     go.addEventListener('click', () => {
       U.H.unlock(); U.H.buzz(10);
       const g = G().clean(pick); if (G().empty(g)) return;
-      const s = S(); if (!can() || !s.give(code, g)) return U.H.toast('Offline');
+      const s = S(); if (!can() || !s.give(code, G().wire(g))) return U.H.toast('Offline');
       if (sending) clearTimeout(sending.timer);
-      sending = {code, name, timer: setTimeout(() => { if (sending && sending.code === code) { sending = null; U.H.toast('Not sent'); } }, 8000)};
+      sending = {code, name, tester: g.tester || 0, timer: setTimeout(() => { if (sending && sending.code === code) { sending = null; U.H.toast('Not sent'); } }, 8000)};
       sh.close();
     });
     draw();

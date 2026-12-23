@@ -71,10 +71,10 @@ LFUI.add('match', (() => {
   const KINDS = ['crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift'];
   function players(opp) {
     const H = U.H, p = LFProgress.pro, A = window.LFAvatar, look = p.look || {};
-    const foe = {side: 'foe', name: opp.name, icon: opp.icon, rp: opp.rp, level: opp.level || 0,
+    const foe = {side: 'foe', name: opp.name, icon: opp.icon, tester: LFTester.of(opp.icon), rp: opp.rp, level: opp.level || 0,
       deck: ['spear', 'wall'].concat(KINDS.filter(k => opp.deck && opp.deck[k])),
       card: opp.card, entrance: opp.entrance, victory: opp.cele, skin: opp.skin, tint: A && A.rgb ? A.rgb(U.icon(opp.icon).c) : null};
-    const you = {side: 'you', name: H.name || 'Researcher', icon: p.icon, rp: p.rp, level: LFProgress.level().level, title: look.title || '',
+    const you = {side: 'you', name: H.name || 'Researcher', icon: p.icon, tester: p.tester, rp: p.rp, level: LFProgress.level().level, title: look.title || '',
       deck: ['spear', 'wall'].concat(KINDS.filter(k => H.ob && H.ob.own && H.ob.own[k])),
       card: look.card, entrance: look.entrance, victory: p.cele, skin: p.skin, tint: null};
     return {foe, you};
