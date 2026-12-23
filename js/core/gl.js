@@ -14,7 +14,7 @@
 //                             mustn't touch it again: it may be someone else's a moment later)
 //   LFGL.spare(f)             (Android) f lets go of a canvas nobody sees just now and gives back its gl, or null if it has none to spare
 //   LFGL.anew(cv)             a fresh canvas in the place of one whose graphics are gone for good: its id, class and style, nothing that listened
-//   LFGL.crowded(), makeRoom()  (Android) a lost canvas was one too many, no more than that; room made for it to come back
+//   LFGL.crowded(), revive(cv, must)  (Android) a lost canvas was one too many, no more than that; and it asked back
 //   LFGL.all()                [{kind, used, lost}] (the tests)
 //
 // Android's browser keeps 8, not 16, and Home, the arena and the results are more than that. At the 9th it takes away the one drawn longest ago,
@@ -23,18 +23,18 @@
 window.LFGL = (() => {
   const all = [], MADE = ['Buffer', 'Texture', 'Framebuffer', 'Renderbuffer', 'Program', 'Shader', 'VertexArray', 'Sampler', 'Query', 'TransformFeedback'];
 
-  const MOST = /Android/.test(navigator.userAgent) ? 8 : 0, spares = [], live = [];
+  const MOST = /Android/.test(navigator.userAgent) ? 8 : 0, spares = [], live = [], back = new WeakMap();   // back: how each is asked for again (revive)
   const alive = () => { for (let i = live.length; i--;) { const g = live[i].deref(); if (!g || g.isContextLost()) live.splice(i, 1); } return live.length; };
   const end = gl => { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); };
-  function room(most = MOST) {
+  function room() {
     const idle = () => { const e = all.find(e => !e.used && !e.lost && !e.gl.isContextLost()); if (e) { clearInterval(e.bye); forget(e); e.cv.remove(); } return e && e.gl; };
-    for (let n = 0; n < 12 && alive() >= most; n++) { let g = idle(); for (const f of spares) { if (g) break; try { g = f() || idle(); } catch (err) { console.warn(err); } } if (!g) return; end(g); }
+    for (let n = 0; n < 12 && alive() >= MOST; n++) { let g = idle(); for (const f of spares) { if (g) break; try { g = f() || idle(); } catch (err) { console.warn(err); } } if (!g) return; end(g); }
   }
   if (MOST && window.WeakRef) {
     const P = HTMLCanvasElement.prototype, get = P.getContext, had = new WeakSet();
     P.getContext = function (t, ...a) {
       if (!/webgl/.test(t) || had.has(this)) return get.call(this, t, ...a);
-      room(); const g = get.call(this, t, ...a); if (g) { had.add(this); live.push(new WeakRef(g)); } return g;
+      room(); const g = get.call(this, t, ...a); if (g) { had.add(this); live.push(new WeakRef(g)); this.addEventListener('webglcontextrestored', () => { if (!live.some(r => r.deref() === g)) live.push(new WeakRef(g)); }); back.set(this, {gl: g, ext: g.getExtension('WEBGL_lose_context')}); } return g;
     };
   }
   const anew = cv => { const c = cv.cloneNode(false); cv.replaceWith(c); return c; };
@@ -90,8 +90,14 @@ window.LFGL = (() => {
     let n = 0; clearInterval(me.bye); me.bye = setInterval(() => { show(); if (document.hidden || ++n < 5) return; clearInterval(me.bye); me.bye = 0; cv.remove(); }, 40);
     return true;
   }
-  // Android took a canvas because there were too many, not because its graphics are gone: others are still alive. Nothing is wrong with the page then, and it
-  // needn't start again. crowded(): so it is now. makeRoom(): one nobody sees gives way, and the browser hands a taken one back
-  const crowded = () => MOST > 0 && alive() > 0, makeRoom = () => { if (MOST) room(MOST - 1); };
-  return {take, give, crowded, makeRoom, spare: f => { spares.push(f); }, anew, all: () => all.map(e => ({kind: e.kind, used: e.used, lost: e.lost}))};
+  // Android took a canvas because there were too many, not because its graphics are gone: others are still alive, and the page needn't start again.
+  // crowded(): so it is now. revive(cv): asks for it back, which the browser never does by itself; room is made first, and without any it stays away
+  // unless it must (then another goes). Whoever drew on it hears webglcontextrestored, if they said preventDefault as it was lost
+  const crowded = () => MOST > 0 && alive() > 0;
+  function revive(cv, must) {
+    const x = back.get(cv); if (!x || !x.gl.isContextLost()) return !!x;
+    room(); if (alive() >= MOST && !must) return false;
+    try { x.ext.restoreContext(); return true; } catch (err) { console.warn(err); return false; }
+  }
+  return {take, give, crowded, revive, spare: f => { spares.push(f); }, anew, all: () => all.map(e => ({kind: e.kind, used: e.used, lost: e.lost}))};
 })();

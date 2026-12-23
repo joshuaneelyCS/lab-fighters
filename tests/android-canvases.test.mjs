@@ -71,9 +71,24 @@ async function taken() {
   }
   check('no errors', !said.errors.length, said.errors.slice(0, 3)); await page.close();
 }
+// one canvas too many, while Home is up: the browser takes the sleeping arena and the robot (they were drawn longest ago). The game used to start over for it
+// (testers, 2026-12-23); now it asks for them back, and the next battle has its arena
+async function many() {
+  const { page, said } = await open(); await up(page); await sleep(3000);
+  const got = await page.evaluate(async () => {   // canvases of a frame of its own: the game can't make room for those
+    const ids = []; addEventListener('webglcontextlost', e => ids.push(e.target.id), true); const f = document.createElement('iframe'); f.srcdoc = '<body></body>'; document.body.append(f); await new Promise(k => { f.onload = k; });
+    f.contentWindow.L = []; for (let i = 0; i < 8 && !LFArena3D.lost; i++) { f.contentWindow.L.push(f.contentWindow.document.createElement('canvas').getContext('webgl')); await new Promise(k => setTimeout(k, 150)); } return { lost: LFArena3D.lost, ids };
+  });
+  check('one too many: the browser takes the arena', got.lost && got.ids.includes('cv3'), got.ids); await sleep(8000);
+  check('...the game doesn\'t start over, and the robot is on Home', said.loads === 1 && await page.evaluate(() => { const c = document.getElementById('hmBot'); return !c.hidden && HOMEBOT.state().ready && !(c.getContext('webgl2') || c.getContext('webgl')).isContextLost(); }), said.loads);
+  await page.evaluate(() => document.querySelector('.hbattle').click()); const on = await page.waitForFunction(() => LF.scr === 'arena' && LF.G.t > 1, null, { timeout: 40000 }).then(() => true, () => false); await sleep(1500);
+  check('...and the next battle has its arena', on && said.loads === 1 && await page.evaluate(() => !LFArena3D.lost), { on, loads: said.loads });
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'arena-back.png') });
+  check('no errors', !said.errors.length, said.errors.slice(0, 3)); await page.close();
+}
 function videos() {
   const own = ['index.html', 'js/ui/assistant.js'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')), all = own.join('\n'), made = (all.match(/createElement\('video'\)|<video /g) || []).length, dressed = (all.match(/\.poster = 'data:|<video [^>]*poster="data:/g) || []).length;
   check('every video has a picture of its own till it plays (Android puts a play button there)', made === 3 && dressed === made, { made, dressed });
 }
-videos(); await Promise.all([match(), taken()]);
+videos(); await Promise.all([match(), taken(), many()]);
 await browser.close(); console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

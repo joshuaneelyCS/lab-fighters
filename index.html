@@ -10865,20 +10865,8 @@ function smpLoad(S) {
     AC.decodeAudioData(u.buffer, buf => { S.buf = smpLean(buf); S.loading = false; smpLate(); }, () => { S.loading = false; });
   } catch (err) { S.loading = false; }
 }
-// A battle's sounds, unpacked, are 64 MB: they go once you have been back in the menus a while, and are unpacked again as the next battle nears. What the
-// menus themselves have played stays (S.menu)
-const REST = {t: 0, ms: 9000, n: 0};
-function smpRest() {
-  if (REST.t) return;
-  REST.t = setTimeout(() => { REST.t = 0; if (scr === 'arena') return; REST.n++; for (const S of Object.values(SMP)) if (S.buf && !S.last && !S.menu && !S.want && !S.ask) { S.buf = null; S.loading = false; } }, REST.ms);
-}
-function smpBack() {
-  clearTimeout(REST.t); REST.t = 0; if (!AC || muted) return;
-  const L = Object.values(SMP).filter(S => !S.lazy && !S.buf).sort((a, b) => a.d.src.length - b.d.src.length);
-  (function next() { const S = L.shift(); if (!S || scr !== 'arena' || document.hidden) return; smpLoad(S); setTimeout(next, 8); })();
-}
 function smpPlay(S, rate = 1, at = 0, out = master) {   // at: seconds from now it starts (under 0: started that long ago, so it plays on from there); out: where it plays into. Returns what is playing
-  if (!AC) return null; if (scr !== 'arena') S.menu = true;
+  if (!AC) return null;
   if (AC.state !== 'running' || !S.buf) { Object.assign(S, {want: performance.now(), wantRate: rate, wantAt: performance.now() + at * 1000}); smpLoad(S); return null; }   // as soon as it can
   const t = AC.currentTime, p = S.poly ? null : S.last;
   if (p) { p.g.gain.cancelScheduledValues(t); p.g.gain.setTargetAtTime(0, t, 0.02); try { p.s.stop(t + 0.12); } catch (err) {} }
@@ -13245,6 +13233,7 @@ async function gpuArena() {       // the 3D arena made again, its WebGL back
 // (nothing is painted while it is gone: it wouldn't stay, and each try holds the page up for a second)
 addEventListener('webglcontextlost', e => {
   if (!GPU.gone && gpuGone()) { GPU.gone = true; setTimeout(gpuHere, 1500); }
+  if (e.target === A3.cv || e.target.id === 'hmBot') { const c = e.target; setTimeout(() => { if (LFGL.crowded()) LFGL.revive(c); }, 600); }   // (Android: one too many. It comes back if there is room)
   if (e.target !== A3.cv) return;
   GPU.tried = false; clearTimeout(GPU.late); GPU.late = setTimeout(gpuLate, 5000);
 }, true);
@@ -13263,17 +13252,17 @@ function gpuPage() {              // and the page itself, all of it: Safari leav
 addEventListener('webglcontextrestored', e => { const mine = e.target === A3.cv; setTimeout(() => { gpuHere(); if (mine) gpuArena(); }, 0); }, true);   // (after three.js's own listener, which comes later than this one)
 function gpuLate() {              // WebGL never came back: the page starts again, into the match it was in (RESUME), but not over and over
   if (!window.LFArena3D || LFArena3D.whole && !LFArena3D.lost || navigator.webdriver) return;
-  if (LFGL.crowded()) {           // (Android: one canvas too many. In the menus nobody sees the arena: it is given back as a battle nears, gpuNeed)
-    LFGL.makeRoom(); if (scr !== 'arena') { GPU.owed = true; return; }
-    if (!GPU.tried) { GPU.tried = true; GPU.late = setTimeout(gpuLate, 5000); return; }
+  if (LFGL.crowded() && (scr !== 'arena' || !GPU.tried)) {   // (Android: one canvas too many. Asked back again; in the menus nobody sees the arena, so it can wait for the next battle: gpuNeed)
+    const got = LFGL.revive(A3.cv, scr === 'arena'); if (scr !== 'arena') { GPU.owed = !got; return; }
+    GPU.tried = true; GPU.late = setTimeout(gpuLate, 4000); return;
   }
   if (document.hidden) return void document.addEventListener('visibilitychange', () => { clearTimeout(GPU.late); GPU.late = setTimeout(gpuLate, 5000); }, {once: true});   // (looked at again once the app is back)
   let was = 0; try { was = +sessionStorage.getItem('lf.gpu') || 0; sessionStorage.setItem('lf.gpu', Date.now()); } catch (e) {}
   if (Date.now() - was > 120000) { if (window.LFBox) LFBox.why('no graphics: ' + (window.LFArena3D && LFArena3D.lost ? 'taken' : 'not ready')); location.reload(); }
 }
-function gpuNeed() {              // into a battle: an arena the browser took away in the menus has to be there
-  if (!GPU.owed) return; GPU.owed = false; GPU.tried = false;
-  if (LFArena3D.lost) { LFGL.makeRoom(); clearTimeout(GPU.late); GPU.late = setTimeout(gpuLate, 4000); }
+function gpuNeed() {              // into a battle: an arena the browser took away in the menus is asked back now, whatever else has to give way
+  GPU.owed = false; if (!window.LFArena3D || !LFArena3D.lost || !LFGL.crowded()) return;
+  GPU.tried = true; LFGL.revive(A3.cv, true); clearTimeout(GPU.late); GPU.late = setTimeout(gpuLate, 4000);
 }
 const ar3 = () => A3.on && !!cam && cam.mode === 'tilt';
 // The 3D scene is drawn at 2 pixels a point at most, on a 3x iPhone too (the flat floor under it and the canvas over it keep the
@@ -15150,7 +15139,7 @@ const LOCKNAME = {shop: 'the Shop', sandbox: 'the Sandbox', pass: 'the Bad Pass'
 let pgNow = null, pgA = [];
 function showScr(n, o = {}) {       // 'arena' (a battle), or a page: it slides in from the side its button is on
   if (n === 'sandbox') return sandbox(o);   // the Sandbox is a ready arena: its tab (or a swipe to it) goes straight in
-  const prev = scr, sh = $('shell'), fromSb = prev === 'arena' && sh.classList.contains('sbm'); scr = n; drawing = null; if (n === 'arena') { gpuNeed(); smpBack(); } else smpRest();
+  const prev = scr, sh = $('shell'), fromSb = prev === 'arena' && sh.classList.contains('sbm'); scr = n; drawing = null; if (n === 'arena') gpuNeed();
   if (n !== 'arena') { sbMenu(false); awayDone(); }   // (the Sandbox's options close as you leave; and back in your own arena)
   musicSync();
   if (n !== 'arena' && PT.on) ptOff();

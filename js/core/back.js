@@ -41,7 +41,7 @@ window.LFBack = (() => {
     (function frame() { requestAnimationFrame(() => { n++; if (n < 3 && on()) frame(); }); })();
     if (window.LF && LF.gpuLook) LF.gpuLook();
     setTimeout(() => { if (!on() || n) return; setTimeout(() => { if (on() && !n) bad('no frames'); }, 1000); }, FRAMES);   // (a second look: a busy phone runs its timers late too)
-    setTimeout(() => { if (!on() || last.ok === false || !n) return; const c = dark(); if (c && window.LFGL && LFGL.crowded()) LFGL.makeRoom(); else if (c) return bad('no graphics: ' + (c.id || c.className || '?')); last.ok = true; tell(); }, PICS);
+    setTimeout(() => { if (!on() || last.ok === false || !n) return; const c = dark(); if (c && window.LFGL && LFGL.crowded()) LFGL.revive(c); else if (c) return bad('no graphics: ' + (c.id || c.className || '?')); last.ok = true; tell(); }, PICS);
   }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { left = Date.now(); turn++; letGo(); return; }

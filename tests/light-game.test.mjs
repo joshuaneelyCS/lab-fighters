@@ -1,6 +1,5 @@
 // Headless checks for the lighter game (js/core/blackbox.js, LFLight): a phone that keeps ending the page (testers, 2026-12-23) gets the flat arena and nothing
-// made ready ahead, for a day, instead of the same heavy game again and again. Also: a battle's sounds go once you are back in the menus and are there again
-// for the next one, and five taps in the corner turn on the developer tools for the game's maker only. Chrome's headless shell, no windows.
+// made ready ahead, for a day, instead of the same heavy game again and again. Chrome's headless shell, no windows.
 // Usage: node tests/light-game.test.mjs [folder for pictures]     PLAYWRIGHT_CORE, CHROME_SHELL: as in the other tests.
 import { createRequire } from 'module';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -70,14 +69,6 @@ async function light() {
   check('no errors', !errors.length, errors.slice(0, 3)); await page.close();
 }
 
-// ---------- 3. a battle's sounds ----------
-async function sounds() {
-  const { page, errors } = await open(); const mb = () => page.evaluate(() => { const { SMP } = LF.moments(); let n = 0, m = 0; for (const S of Object.values(SMP)) if (S.buf) { n++; m += S.buf.length * S.buf.numberOfChannels * 4 / 1048576; } return [n, Math.round(m)]; });
-  await page.touchscreen.tap(200, 300); const ok = await fight(page); await sleep(2000); const a = await mb(); check('in a battle its sounds are ready', ok && a[1] > 40, a);
-  await home(page); await sleep(11000); const b = await mb(); check('back in the menus a while: they are gone', b[1] < 15, b);
-  await fight(page); await sleep(500); const c = await mb(); check('and are all there again for the next battle', c[1] >= a[1] - 6, c);
-  check('no errors', !errors.length, errors.slice(0, 3)); await page.close();
-}
-await Promise.all([light(), sounds()]);
+await light();
 await browser.close();
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

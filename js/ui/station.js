@@ -101,7 +101,7 @@ LFUI.add('station', (() => {
     if (!home()) {
       M.want = 0;
       if (GL().mounted && (U.$('shell').hidden || U.$('hub').hidden)) { GL().unmount(); M.out = M.v = 0; btn.hidden = true; }
-      if (document.getElementById('mm') || U.$('shell').hidden) GL().letGo();                 // (a match is coming: its memory goes to that; it's made again in an idle moment)
+      if (document.getElementById('mm') || U.$('shell').hidden) { if (GL().ready) fought = true; GL().letGo(); }                 // (a match is coming: its memory goes to that, and it isn't made again until the can is pressed)
       btn.disabled = true; return wake();
     }
     if (!GL().possible) return;
@@ -116,7 +116,10 @@ LFUI.add('station', (() => {
     if (jobs || navigator.webdriver && !/[?&]station=1/.test(location.search)) return; jobs = true;                                       // (the tests that aren't about it: no arm)
     setTimeout(() => idle(() => { if (window.LFIntro && LFIntro.on) { jobs = false; return setTimeout(sync, 1500); } GL().prepareArm().then(ok => { works = ok; jobs = false; if (ok) sync(); }); }), 900);
   }
-  function prime() { if (wait || GL().ready || window.LFLight && LFLight.on) return; wait = setTimeout(() => idle(() => { wait = 0; if (home() && !cur && !covered()) GL().prepare().then(ok => { if (ok && !cur && GL().mounted) { try { GL().warm(Object.assign({}, GL().STATE, first())); } catch (e) {} if (!cur) armDraw(); } }); }), 3500); }
+  // Only until the first match: 58 MB of graphics for a room few open after every fight, and after matches is where an iPhone ends the page (testers, 2026-12-23).
+  // From then on it is made as the can is pressed
+  let fought = false;
+  function prime() { if (wait || fought || window.LFBox && LFBox.now().n > 0 || GL().ready || window.LFLight && LFLight.on) return; wait = setTimeout(() => idle(() => { wait = 0; if (home() && !cur && !covered()) GL().prepare().then(ok => { if (ok && !cur && GL().mounted) { try { GL().warm(Object.assign({}, GL().STATE, first())); } catch (e) {} if (!cur) armDraw(); } }); }), 3500); }
   const first = () => { const a = RG().arm(), R = {}; arms0(a, R); return {bot: {pose: HOMEBOT.rig(), turn: 0.49, suit: null, old: null, front: 20}, arms: {m: [a.bones(0), a.bones(0)], clip: 0}, can: {m: new Float32Array(RG().can(a).m), col: [1, 1, 1], metal: 0}, pod: {up: 1, open: 1, gear: 0, hole: 1, amber: 1}, puffs: new Float32Array(12), n: 1}; };
   const arms0 = a => { a.aim(restR()); a.snap(); a.bones(0); };
   // An iPhone short of memory takes the arm's graphics away under a 3D screen (the clearances, a case opening) and can say no once to new

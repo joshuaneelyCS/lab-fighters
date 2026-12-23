@@ -182,6 +182,9 @@ const back = (min, battle) => `(() => { if (${!!battle}) document.getElementById
   check('an update found while the app is open never switches in front of you', at.includes('check') && !at.includes('apply'), at);
   check('...nor as you leave the app: closed or frozen mid-switch, a good copy would be blocked', !names.includes('apply'), names);
   check('no page errors', !errors.length, errors); }
+{ const five = maker => `(() => { ${maker ? "LFProgress.pro.skins.push('dev');" : ''} for (let i = 0; i < 6; i++) document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 30, clientY: 40 })); window.__calls.push(['dev', localStorage.getItem((LF_CONFIG.dev && LF_CONFIG.dev.key) || 'labfighters.dev')]); })()`;
+  const dev = r => (r.calls.find(c => c[0] === 'dev') || [])[1], [a, b] = await Promise.all([run({ status: 'none' }, five(false)), run({ status: 'none' }, five(true))]);
+  check('taps in the top left corner: developer tools for the game\'s maker, nothing for a player', dev(a) === null && dev(b) === '1', [dev(a), dev(b)]); }
 { const { calls } = await run({ status: 'ready', version: 'cccccccccccc' }, back(2));
   check('back after 2 minutes: nothing switches', calls.some(c => c[0] === 'check') && !calls.some(c => c[0] === 'apply'), calls.map(c => c[0])); }
 { const { calls } = await run({ status: 'ready', version: 'cccccccccccc' }, back(11));
