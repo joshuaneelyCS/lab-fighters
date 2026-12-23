@@ -1613,7 +1613,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=104"></script>
+<script src="js/config.js?v=105"></script>
 <script src="js/balance.js?v=46"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
@@ -1640,7 +1640,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/botskill.js?v=5"></script>
 <script src="js/core/matchmaking.js?v=19"></script>
 <script src="js/core/store.js?v=4"></script>
-<script src="js/net/online.js?v=30"></script>
+<script src="js/net/online.js?v=31"></script>
 <script src="js/core/friends.js?v=2"></script>
 <script src="js/core/tester.js?v=1"></script>
 <script src="js/core/gifts.js?v=7"></script>
@@ -9236,8 +9236,9 @@ function fedIn(g) {               // guest: what an octopus is about to have in 
     const id = k === 'wall' || k === 'tree' ? 'h' + p[1] : p[1], e = things().find(o => o[0] === k && o[1].id === id); if (e) (net.fed ||= new Map()).set(q[0], {k, q: e[1]});
   }
 }
-function goneOn(why) {            // the server has given up on the other phone: the match goes on here to its own end. (Not if they chose to leave; nor if it was this phone that was away too long)
-  if (!net.tk || HOLD.on || !net.role || !onNow()) return false;
+const ENDED = {left: 'win', loss: 'win', win: 'loss', draw: 'draw'};   // how it ended for them (the server's word, to a phone back too late to see it): what that is for you
+function goneOn(why, end) {            // the server has given up on the other phone: the match goes on here to its own end. (Not if they chose to leave; nor if it was this phone that was away too long)
+  if (end || !net.tk || HOLD.on || !net.role || !onNow()) return false;   // (end: they played it out, or gave up)
   const gap = net.downAt ? Date.now() - net.downAt : 0;
   if (G.phase !== 'ko' && (why === 'left' || why === 'ended' && gap > ((LF_CONFIG.resume || {}).grace || 45) * 1000 - 3000)) return false;
   net.solo = true; net.up = true; net.back = 0; net.downAt = 0;
@@ -10088,6 +10089,7 @@ function endDuel(msg) {
   if (DU.over && pals() && msg !== 'You left the duel') { DU.gone = msg || net.foe + ' left'; msg = null; }   // they left while your film or results are up: those stay, and say so (duelSay)
   if (!net.role) { if (net.mode === 'friend') return friendEnd(msg); return onlineDrop(); }   // (a friendly duel that never started)
   if (net.mode === 'online' && RK && RK.opp.live && G.phase !== 'over') return onlineSettle(msg === 'You left the duel' || net.tk ? 'loss' : 'draw', msg);   // a ranked match cut short
+  if (net.room) net.room.end = (G.phase === 'over' || G.phase === 'ko') && G.winner ? G.winner === 'p' ? 'win' : G.winner === 'b' ? 'loss' : 'draw' : 'left';
   if (net.tk && G.phase === 'over' && net.room && !net.room.over && (net.room.away || performance.now() - net.foeAt > 1200)) { net.room.linger(60000); net.room = null; }   // over, and the other phone is away: this phone's last word is kept for it, so it sees how it ended
   Object.assign(net, {tk: false, solo: false, lastG: null, back: 0, fresh: false, rd: 0, go: 0, fed: null, role: null, vs: null, asked: null, again: -1, foeInk: [], out: [], goneAt: 0, sure: 0, foeLv: null, foeHp: 0, foeAu: null, arOut: null, arIn: null, home: true, foeWait: false, waitAt: 0, baOut: null, baIn: null, baGot: null});
   BALS.duel = null;
@@ -15088,10 +15090,10 @@ function resumeLive(r, s) {        // a live match: its room asked for again, th
     else if (RESUME.wait === room) net.up = c; else netUp(c);
   });
   room.onPeers(onRoom);
-  room.onGone(why => {
+  room.onGone((why, end) => {
     if (net.room !== room) return;
-    if (RESUME.wait === room) { const w = RESUME.wait; RESUME.wait = null; if (goneOn(why)) { clearTimeout(RESUME.waitT); return; } RESUME.wait = w; return resumeLost(); }   // (the other phone is gone as well, and this one was away only a moment: it plays on)
-    if (net.mode === 'online') onlineGone(why); else friendGone(why);
+    if (RESUME.wait === room) { const w = RESUME.wait; RESUME.wait = null; if (goneOn(why, end)) { clearTimeout(RESUME.waitT); return; } RESUME.wait = w; return resumeLost(end); }   // (the other phone is gone as well, and this one was away only a moment: it plays on)
+    if (net.mode === 'online') onlineGone(why, end); else friendGone(why, end);
   });
   const patience = Math.max(5000, ((LF_CONFIG.resume || {}).grace || 45) * 1000 - (Date.now() - r.t));   // what's left of the server's GRACE
   RESUME.waitT = setTimeout(() => { if (RESUME.wait === room) resumeLost(); }, patience);   // no answer: the server can't be reached
@@ -15120,11 +15122,12 @@ function resumeOver() {            // nothing to go back to after all: a ranked 
   resumeDrop(); RESUME.hold = null;
   if (r && r.rk && p.live && p.live.id === r.rk) LFProgress.endMatch(r.rk, 'loss', {abandoned: true});
 }
-function resumeLost() {            // a live match that went on without you (or the server can't be reached): over, settled as before
+function resumeLost(end) {         // a live match that went on without you (or the server can't be reached): over. end: how, for them
   RESUME.wait = null; clearTimeout(RESUME.waitT);
-  let rec = null; if (RK) { const m = RK; RK = null; rec = LFProgress.endMatch(m.id, 'loss', {abandoned: true}); }
+  const res = ENDED[end] || 'loss';
+  let rec = null; if (RK) { const m = RK; RK = null; rec = LFProgress.endMatch(m.id, res, {abandoned: res === 'loss'}); }
   resumeOver();
-  endDuel(null); G.winner = 'b';
+  endDuel(null); G.winner = res === 'win' ? 'p' : res === 'draw' ? 'draw' : 'b';
   if (rec) (window.LOAD ? LOAD.over : Promise.resolve()).then(() => { if (scr === 'arena' && !net.role && !RK) LFUI.results.show(rec); }); else goHome();   // (you are shown how it ended)
 }
 
@@ -15352,7 +15355,7 @@ function startOnline(opp) {
   Object.assign(net, {room, mode: 'online', state0: net.state, state: 'on', up: true, others: [], me: null, asked: null, oppName: opp.name});
   room.onConnection(c => { if (net.room === room) netUp(c); });
   room.onPeers(onRoom);
-  room.onGone(why => { if (net.room === room) onlineGone(why); });
+  room.onGone((why, end) => { if (net.room === room) onlineGone(why, end); });
   setFoe(opp.name); $('foeRp').hidden = false; $('foeRp').textContent = LFUI.clearance(opp.rp);
   G.phase = 'wait';   // the board waits for the other phone (no bot meanwhile)
   lobbyPres();
@@ -15367,11 +15370,11 @@ function onlineSettle(result, note) {
   sfx(result === 'win' ? 'win' : 'lose');
   if (rec) LFUI.results.show(rec); else goHome();
 }
-function onlineGone(why) {          // the server says the other phone left, or dropped and didn't come back (then the match goes on without it: goneOn); or, this phone back after a drop, that it is over (why 'ended')
+function onlineGone(why, end) {          // the server says the other phone left, or dropped and didn't come back (then the match goes on without it: goneOn); or, this phone back after a drop, that it is over (why 'ended')
   if (HOLD.on) return holdDrop(net.oppName + (why === 'left' ? ' left' : ' lost their connection'));
   if (net.role) onRoom();          // (their last word may have come with it: how it ended)
-  if (net.room && goneOn(why)) return;
-  if (why === 'ended' && net.tk && RK && RK.opp.live && G.phase !== 'over') return onlineSettle('loss');
+  if (net.room && goneOn(why, end)) return;
+  if (why === 'ended' && net.tk && RK && RK.opp.live && G.phase !== 'over') return onlineSettle(ENDED[end] || 'loss');
   if (RK && RK.opp.live && G.phase !== 'over') {
     const started = !!net.role && G.phase !== 'wait';
     return onlineSettle(started ? 'win' : 'draw', net.oppName + (why === 'lost' ? ' lost their connection' : ' left the match') + (started ? ': you win' : ''));
@@ -15468,12 +15471,12 @@ function startFriendly(room, foe) {
   Object.assign(net, {room, mode: 'friend', state0: net.state, state: 'on', up: true, others: [], me: null, asked: null, oppName: foe.name, foeSk: foe.skin || null});
   room.onConnection(c => { if (net.room === room) netUp(c); });
   room.onPeers(onRoom);
-  room.onGone(why => { if (net.room === room) friendGone(why); });
+  room.onGone((why, end) => { if (net.room === room) friendGone(why, end); });
   lobbyPres();
   setTimeout(() => { if (net.room === room && !net.role) endDuel(net.oppName + ' didn\u2019t come'); }, 30000);   // they never turned up (the versus comes first)
   return true;
 }
-function friendGone(why) { if (net.role) onRoom(); if (net.room && !goneOn(why)) endDuel(net.oppName + (why === 'lost' ? ' lost their connection' : ' left the duel')); }
+function friendGone(why, end) { if (net.role) onRoom(); if (net.room && !goneOn(why, end)) endDuel(net.oppName + (why === 'lost' ? ' lost their connection' : ' left the duel')); }
 function friendEnd(msg) {           // a friendly duel is over: out of its room and back to the Social tab
   onlineDrop();
   if (DU.over) return;             // (your film or results are still up: duelLeave goes back when you're done)

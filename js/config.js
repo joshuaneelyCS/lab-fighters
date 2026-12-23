@@ -358,7 +358,7 @@ window.LF_CONFIG = (() => {
   // Back in the app after it was put away or the phone locked (js/app/native.js, js/core/back.js). fresh: seconds away after which it starts afresh
   // if you were on a menu (a match is always gone on with)
   const back = {fresh: 300};
-  const resume = {within: 600, tries: 2, every: 0.5, wait: 60, grace: 45};
+  const resume = {within: 600, tries: 2, every: 0.5, wait: 60, grace: 180};
 
   // ---------- bot difficulty ----------
   // Bots obey the same rules as you: same cards, cooldowns, damage and health. Only how well they play changes:

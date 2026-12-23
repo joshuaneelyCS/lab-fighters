@@ -108,6 +108,13 @@ try {
   await G1.wait('away');
   const lost = await G1.wait('gone', 60000); ok(lost.why === 'lost', 'gone: lost after the grace period');
 
+  // 9b. gone as the other one's match ends: told how, when it asks
+  const K1 = phone(), K2 = phone(); await Promise.all([K1.ready, K2.ready]); K1.hi({tk: 1}); K2.hi({tk: 1}); await K1.wait('stat'); await K2.wait('stat');
+  K1.send({t: 'find', prof: prof('Kit', 0)}); await K1.wait('queued'); K2.send({t: 'find', prof: prof('Kai', 0)}); const km = await K1.wait('match'), kn = await K2.wait('match');
+  K2.close(); await K1.wait('away'); K1.send({t: 'bye', end: 'loss'});
+  const K3 = phone(); await K3.ready; K3.send({t: 'hi', cid: K2.cid, proto: 3, tk: 1, mid: kn.mid, side: kn.me, prof: prof('Kai', 0)});
+  const ke = await K3.wait('gone'); ok(ke.why === 'ended' && ke.end === 'loss' && ke.mid === km.mid, 'back after it ended: told how it ended for the other one'); K1.close(); K3.close();
+
   // 10. a phone that went quiet while searching (no signal, its connection never closed) is nobody's opponent; one that still
   //     pings is. (Only a local server takes ?quiet=; the real wait is a minute. Skipped against the deployed one.)
   if (/127\.0\.0\.1|localhost/.test(URL)) {

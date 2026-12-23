@@ -18,7 +18,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_CORE || path.join(os.homedir
 const EXE = process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell');
 const URL_ = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'index.html')).href;
 const WS = process.argv[2] || 'ws://127.0.0.1:8799/ws';
-const PARTS = (process.argv[3] || '1,2,3,4,5,6').split(',').map(Number);
+const PARTS = (process.argv[3] || '1,2,3,4,5,6,7,8').split(',').map(Number);
 await needServer(WS);
 const run = Math.random().toString(36).slice(2, 8);   // this run's own network: phones from other runs never count as near
 
@@ -149,8 +149,8 @@ async function part1() {
 // ---- 2. gone longer than the server keeps the place: the one who stayed plays it out; the one who left sees a defeat ----
 async function part2() {
   let [A, B] = await matched();
-  const idA = (await st(A)).rk, idB = (await st(B)).rk, s = await crash(A);   // (the host: Bob's phone takes it over, then has it to itself)
-  await wait(B, () => LF.net.solo, null, 70000);
+  const idA = (await st(A)).rk, idB = (await st(B)).rk; await B.page.evaluate(() => { setInterval(() => { if (!LF.net.solo) LF.G.clock = 120; }, 1000); }); const s = await crash(A);   // (the host: Bob's phone takes it over, then has it to itself)
+  await wait(B, () => LF.net.solo, null, 200000);   // (3 minutes: GRACE in server/src/index.js. The match's own clock is held meanwhile)
   check('Alice gone for good: Bob plays on, no win handed to him', await B.page.evaluate(() => LF.net.solo) && await goesOn(B) && !(await B.page.$('#res')), await st(B));
   await B.page.evaluate(() => LF.prog.hurt('b', 99999));
   await B.page.waitForSelector('#res', { timeout: 20000 });
@@ -258,7 +258,32 @@ async function part6() {
   await close(A, B);
 }
 
-for (const [i, f] of [part1, part2, part3, part4, part5, part6].entries()) if (PARTS.includes(i + 1)) try { await f(); } catch (err) { fail++; console.log(`FAIL part ${i + 1}`, err.stack || err.message); }
+// ---- 7. back after more than a minute: still in ----
+async function part7() {
+  let [A, B] = await matched(); const id = (await st(A)).rk, s = await crash(A);
+  await wait(B, () => LF.net.role === 'host', null, 6000); await sleep(65000);
+  check('Alice gone for over a minute: Bob is still playing', !(await B.page.evaluate(() => LF.net.solo)) && await goesOn(B), await st(B));
+  A = await phone('Alice', s);
+  await wait(A, () => LF.net.role === 'guest' && !LF.resume.wait && !LF.resume.hold && !LF.net.fresh, null, 20000); await sleep(400);
+  const [x, y] = [await st(A), await st(B)];
+  check('...and she is let back into it', x.rk === id && x.role === 'guest' && same(x, y) && await goesOn(A), [x, y]);
+  await close(A, B);
+}
+// ---- 8. it ended while one was gone, and the other has moved on: the one who comes back is told how it really ended ----
+async function part8() {
+  for (const [how, res] of [['gives up', 'win'], ['wins, and starts another search', 'loss'], ['loses, and starts another search', 'win']]) {
+    let [A, B] = await matched(); const id = (await st(A)).rk, s = await crash(A);
+    await wait(B, () => LF.net.role === 'host', null, 6000);
+    if (res === 'win' && how === 'gives up') await B.page.evaluate(() => LF.endDuel('You left the duel'));
+    else { await B.page.evaluate(w => LF.prog.hurt(w ? 'b' : 'p', 99999), res === 'loss'); await B.page.waitForSelector('#res', { timeout: 25000 }); await home(B); await battle(B); await sleep(500); await B.page.evaluate(() => LFUI.match.cancel()); }
+    await sleep(400);
+    A = await phone('Alice', s); await wait(A, () => !!document.getElementById('res'), null, 25000);
+    check(`the other ${how}: back, it is a ${res === 'win' ? 'win' : 'defeat'}`, await won(A, id, res) && !(await st(A)).live, await last(A));
+    await close(A, B);
+  }
+}
+
+for (const [i, f] of [part1, part2, part3, part4, part5, part6, part7, part8].entries()) if (PARTS.includes(i + 1)) try { await f(); } catch (err) { fail++; console.log(`FAIL part ${i + 1}`, err.stack || err.message); }
 
 check('no page errors', !allErrors.length, allErrors.slice(0, 5).join(' | '));
 await browser.close();
