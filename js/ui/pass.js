@@ -103,10 +103,15 @@ void main() {
     }
     return {V: new Float32Array(V), I: new Uint16Array(I)};
   }
+  let got = null;                                                   // the canvas's WebGL, once it had any
+  function ears(c) {
+    c.addEventListener('webglcontextlost', e => { if (c !== cv) return; e.preventDefault(); R = null; loading = null; if (here) hide(); setTimeout(sync, 2500); });   // (given back by then as a rule; if not, load() takes a fresh canvas)
+    c.addEventListener('webglcontextrestored', () => { if (c === cv) sync(); });
+  }
   async function renderer(M) {
     const [buf, ...pics] = await Promise.all([unpack(M.mesh), pic(M.paint), pic(M.form), pic(M.balls), pic(M.words)]);
     const gl = cv.getContext('webgl2', {alpha: true, antialias: true, depth: true}) || cv.getContext('webgl', {alpha: true, antialias: true, depth: true});
-    if (!gl) throw new Error('no WebGL');
+    if (!gl) throw new Error('no WebGL'); got = gl;
     const p = gl.createProgram();
     for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
     ['aP', 'aN', 'aK'].forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); gl.useProgram(p);
@@ -250,7 +255,7 @@ void main() {
   function rest() { for (const k in H) { H[k].x = H[k].to = k === 'size' ? 1 : 0; H[k].v = 0; } arm = R.path.map(() => ({x: 0, z: 0, vx: 0, vz: 0})); S.from = S.to = 0; S.wipe = 9; S.bright = 0; S.down = false; }
   function load() {                                                 // the model is fetched the first time Home is yours
     return loading || (loading = (window.PASSMODEL ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/pass-model.js?v=3'; s.async = true; s.onload = ok; s.onerror = no; document.head.appendChild(s); }))
-      .then(() => renderer(window.PASSMODEL)).then(r => { R = r; }).catch(e => { loading = null; asked++; here = false; if (el) el.hidden = true; console.warn('Bad Pass: ' + (e && e.message || 'its model did not load')); }));
+      .then(() => { if (got && got.isContextLost()) { cv = LFGL.anew(cv); got = null; ears(cv); } return renderer(window.PASSMODEL); }).then(r => { if (got.isContextLost()) throw new Error('its graphics were taken'); R = r; asked = 0; }).catch(e => { loading = null; asked++; here = false; if (el) el.hidden = true; console.warn('Bad Pass: ' + (e && e.message || 'its model did not load')); }));
   }
   function arrive() {
     if (at === 'pass') { const z = oy / u + 0.75; H.z.x = z; H.z.v = -4; H.roll.x = 0.2; for (const [i, a] of arm.entries()) a.z = HOLD[i] * z; return; }   // dropped in from above
@@ -309,8 +314,7 @@ void main() {
     cv = el.querySelector('canvas'); btn = el.querySelector('button'); num = el.querySelector('.ph-n');
     btn.addEventListener('click', open);
     const down = v => () => { S.down = v; }; btn.addEventListener('pointerdown', down(true)); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(e, down(false));
-    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); R = null; loading = null; if (here) hide(); });
-    cv.addEventListener('webglcontextrestored', sync);
+    ears(cv); LFGL.spare(() => { if (here || !R) return null; R = null; loading = null; return got; });   // (as the flask's: js/ui/ranktube.js)
     new ResizeObserver(() => { if (here && place()) draw(); }).observe(pg);
     const eyes = new MutationObserver(sync);
     for (const k in HOST) if (page(k)) eyes.observe(page(k), {attributes: true, attributeFilter: ['class']}); eyes.observe(U.$('shell'), {attributes: true, attributeFilter: ['hidden']}); eyes.observe(U.$('hub'), {attributes: true, attributeFilter: ['hidden'], childList: true});

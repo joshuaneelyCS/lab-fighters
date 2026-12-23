@@ -902,6 +902,7 @@ window.LFIntro = (() => {
     if (quiet) return still();
     v = document.createElement('video');
     Object.assign(v, {muted: true, defaultMuted: true, playsInline: true, preload: 'auto', disableRemotePlayback: true, disablePictureInPicture: true});
+    v.poster = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';   // (nothing: Android draws a faint play button over a clip that hasn't a picture to show yet; the owner, 2026-12-23)
     v.setAttribute('webkit-playsinline', ''); v.src = 'media/intro/anyth.mp4?v=6634e803';
     el.prepend(v); mode = 'video';
     await Promise.race([heard, wait(500)]);
@@ -1628,7 +1629,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/strokes-net.js?v=9"></script>
 <script src="js/core/strokes.js?v=10"></script>
 <script src="js/core/drawn.js?v=1"></script>
-<script src="js/core/gl.js?v=2"></script>
+<script src="js/core/gl.js?v=3"></script>
 <script src="js/core/back.js?v=1"></script>
 <script src="js/core/save.js?v=22"></script>
 <script src="js/core/inventory.js?v=5"></script>
@@ -1665,22 +1666,22 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/cine-wins.js?v=17"></script>
 <script src="js/ui/atoms.js?v=1"></script>
 <script src="js/ui/common.js?v=28"></script>
-<script src="js/ui/credits-gl.js?v=3"></script>
+<script src="js/ui/credits-gl.js?v=4"></script>
 <script src="js/ui/credits.js?v=7"></script>
 <script src="js/ui/haul.js?v=3"></script>
 <script src="js/ui/level.js?v=4"></script>
 <script src="js/ui/hub.js?v=29"></script>
 <script src="js/ui/news.js?v=3"></script>
-<script src="js/ui/assistant.js?v=8"></script>
+<script src="js/ui/assistant.js?v=9"></script>
 <script src="js/ui/badpass.js?v=18"></script>
-<script src="js/ui/pass.js?v=18"></script>
-<script src="js/ui/ranktube.js?v=17"></script>
+<script src="js/ui/pass.js?v=19"></script>
+<script src="js/ui/ranktube.js?v=18"></script>
 <script src="js/ui/crate.js?v=4"></script>
 <script src="js/ui/pour.js?v=11"></script>
 <script src="js/ui/passfill.js?v=1"></script>
 <script src="js/ui/exhibits.js?v=12"></script>
 <script src="js/ui/gift.js?v=6"></script>
-<script src="js/ui/tube.js?v=9"></script>
+<script src="js/ui/tube.js?v=10"></script>
 <script src="js/ui/launch.js?v=13"></script>
 <script src="js/ui/match.js?v=32"></script>
 <script src="js/ui/results.js?v=27"></script>
@@ -17674,7 +17675,7 @@ function actPlay() {
 function clipPlay(box, list, k) {
   clipStop();
   box.parentElement.classList.add('clips');
-  box.innerHTML = `<video class="clip" muted playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback aria-hidden="true"></video>` +
+  box.innerHTML = `<video class="clip" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" muted playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback aria-hidden="true"></video>` +
     `<div class="clipbar">${list.map(() => '<i><b></b></i>').join('')}</div><p class="clipcap" aria-live="polite"></p>` +
     (reduce ? '<button class="clipgo" type="button" aria-label="Play">&#9654;</button>' : '');
   const v = box.querySelector('video');

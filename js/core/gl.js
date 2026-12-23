@@ -12,9 +12,31 @@
 //                             same for a kind; old: a canvas on the page whose place, id, class and style it takes
 //   LFGL.give(cv)             done with: everything made on it goes, and what listened to it. false: not one of these. (Whoever had it
 //                             mustn't touch it again: it may be someone else's a moment later)
+//   LFGL.spare(f)             (Android) f lets go of a canvas nobody sees just now and gives back its gl, or null if it has none to spare
+//   LFGL.anew(cv)             a fresh canvas in the place of one whose graphics are gone for good: its id, class and style, nothing that listened
 //   LFGL.all()                [{kind, used, lost}] (the tests)
+//
+// Android's browser keeps 8, not 16, and Home, the arena and the results are more than that. At the 9th it takes away the one drawn longest ago,
+// and shows a white square with a sad face where that was: the owner's flask of Chemical X, back on Home from a match (2026-12-23). So there, before
+// a 9th is made, one nobody sees goes first: a canvas waiting here, then what spare() was told of, in that order.
 window.LFGL = (() => {
   const all = [], MADE = ['Buffer', 'Texture', 'Framebuffer', 'Renderbuffer', 'Program', 'Shader', 'VertexArray', 'Sampler', 'Query', 'TransformFeedback'];
+
+  const MOST = /Android/.test(navigator.userAgent) ? 8 : 0, spares = [], live = [];
+  const alive = () => { for (let i = live.length; i--;) { const g = live[i].deref(); if (!g || g.isContextLost()) live.splice(i, 1); } return live.length; };
+  const end = gl => { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); };
+  function room() {
+    const idle = () => { const e = all.find(e => !e.used && !e.lost && !e.gl.isContextLost()); if (e) { clearInterval(e.bye); forget(e); e.cv.remove(); } return e && e.gl; };
+    for (let n = 0; n < 12 && alive() >= MOST; n++) { let g = idle(); for (const f of spares) { if (g) break; try { g = f() || idle(); } catch (err) { console.warn(err); } } if (!g) return; end(g); }
+  }
+  if (MOST && window.WeakRef) {
+    const P = HTMLCanvasElement.prototype, get = P.getContext, had = new WeakSet();
+    P.getContext = function (t, ...a) {
+      if (!/webgl/.test(t) || had.has(this)) return get.call(this, t, ...a);
+      room(); const g = get.call(this, t, ...a); if (g) { had.add(this); live.push(new WeakRef(g)); } return g;
+    };
+  }
+  const anew = cv => { const c = cv.cloneNode(false); cv.replaceWith(c); return c; };
 
   function make(kind, q) {
     const {one, ...o} = q, cv = document.createElement('canvas'), gl = (one ? null : cv.getContext('webgl2', o)) || cv.getContext('webgl', o); if (!gl) return null;
@@ -67,5 +89,5 @@ window.LFGL = (() => {
     let n = 0; clearInterval(me.bye); me.bye = setInterval(() => { show(); if (document.hidden || ++n < 5) return; clearInterval(me.bye); me.bye = 0; cv.remove(); }, 40);
     return true;
   }
-  return {take, give, all: () => all.map(e => ({kind: e.kind, used: e.used, lost: e.lost}))};
+  return {take, give, spare: f => { spares.push(f); }, anew, all: () => all.map(e => ({kind: e.kind, used: e.used, lost: e.lost}))};
 })();
