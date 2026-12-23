@@ -116,7 +116,7 @@ LFUI.add('station', (() => {
     if (jobs || navigator.webdriver && !/[?&]station=1/.test(location.search)) return; jobs = true;                                       // (the tests that aren't about it: no arm)
     setTimeout(() => idle(() => { if (window.LFIntro && LFIntro.on) { jobs = false; return setTimeout(sync, 1500); } GL().prepareArm().then(ok => { works = ok; jobs = false; if (ok) sync(); }); }), 900);
   }
-  function prime() { if (wait || GL().ready) return; wait = setTimeout(() => idle(() => { wait = 0; if (home() && !cur && !covered()) GL().prepare().then(ok => { if (ok && !cur && GL().mounted) { try { GL().warm(Object.assign({}, GL().STATE, first())); } catch (e) {} if (!cur) armDraw(); } }); }), 3500); }
+  function prime() { if (wait || GL().ready || window.LFLight && LFLight.on) return; wait = setTimeout(() => idle(() => { wait = 0; if (home() && !cur && !covered()) GL().prepare().then(ok => { if (ok && !cur && GL().mounted) { try { GL().warm(Object.assign({}, GL().STATE, first())); } catch (e) {} if (!cur) armDraw(); } }); }), 3500); }
   const first = () => { const a = RG().arm(), R = {}; arms0(a, R); return {bot: {pose: HOMEBOT.rig(), turn: 0.49, suit: null, old: null, front: 20}, arms: {m: [a.bones(0), a.bones(0)], clip: 0}, can: {m: new Float32Array(RG().can(a).m), col: [1, 1, 1], metal: 0}, pod: {up: 1, open: 1, gear: 0, hole: 1, amber: 1}, puffs: new Float32Array(12), n: 1}; };
   const arms0 = a => { a.aim(restR()); a.snap(); a.bones(0); };
   // An iPhone short of memory takes the arm's graphics away under a 3D screen (the clearances, a case opening) and can say no once to new

@@ -1,7 +1,7 @@
 // The two keys at the top right of Home (#homeKeys, css/homekeys.css), level with your researcher badge:
 //   News       everything new in the game, its events and its offers, in one list (LF_CONFIG.news): a picture, what kind it is and its name;
 //              a tap goes to the thing itself (a look: its tab in Customize, or your profile on a phone that can't draw that). A light on the key till you have looked (remembered on this phone).
-//   Settings   the sound, and your account.
+//   Settings   the sound, and your account. A tester's also sends the crash record (js/core/notes.js).
 LFUI.add('news', (() => {
   const U = LFUI, KEY = 'lf_news', TAG = {new: 'New', event: 'Event', offer: 'Offer'};
   let box = null, was = '', open_ = null;
@@ -45,7 +45,8 @@ LFUI.add('settings', (() => {
     });
   }
   function open() {
-    const s = U.sheet(`<h2>Settings</h2><div class="nw">${sound()}${U.account ? U.account.row() : ''}</div>`, {mid: true, cls: 'stsh'});
+    const s = U.sheet(`<h2>Settings</h2><div class="nw">${sound()}${U.account ? U.account.row() : ''}${window.LFNotes && LFNotes.on() ? '<button type="button" class="pf-snd" data-act="crash"><span>Send crash record</span></button>' : ''}</div>`, {mid: true, cls: 'stsh'});   // (testers only)
+    const cr = s.el.querySelector('[data-act="crash"]'); if (cr) cr.addEventListener('click', () => { if (cr.disabled || !LFNotes.crash()) return; cr.disabled = true; cr.querySelector('span').textContent = 'Thank you'; U.H.sfx('tick'); });
     wire(s.el); if (U.account) U.account.wire(s.el);
     return s;
   }

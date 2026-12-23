@@ -96,7 +96,13 @@ try {
   await T.page.evaluate(() => { LFNotes.saw('upgrade', { k: 'wall' }); LFNotes.saw('case', {}); }); await sleep(2500);
   check('one question each time the game is opened, and none twice', !(await card(T)) && await T.page.evaluate(() => LFNotes.list.length < 2 && Object.keys(JSON.parse(localStorage.getItem('lf.notes')).asked).join() === 'case'));
   await until(T, () => LFNotes.list.length === 0, 30000);
+  // ---------- the crash record ----------
+  check('nothing of the phone\'s crashes is sent unasked', sql("SELECT COUNT(*) AS n FROM notes WHERE q = 'crash' AND tester = 4")[0].n === 0);
+  await T.page.evaluate(() => { LFBox.list().unshift({ id: 'x', t0: Date.now() - 90000, t: Date.now() - 30000, how: 'killed', front: true, at: 'pgHome', n: 2, web: 'test', gone: 1, lost: 'hmBot', err: 1, said: ['Oops <b>'] }); LFUI.settings.open(); });
+  await sleep(500); await shot(T, 'n4-settings'); await tap(T, '.stsh [data-act="crash"]');
+  check('Send crash record, in Settings', await T.page.evaluate(() => document.querySelector('.stsh [data-act="crash"]').textContent) === 'Thank you' && await until(T, () => LFNotes.list.length === 0, 30000));
   // ---------- npm run notes ----------
+  { const o = read('--tester', '4'); check('...and it tells the crash record', /CRASH RECORD/.test(o) && /the phone ended the page at pgHome, after 60 s and 2 matches; graphics lost 1x, last hmBot; Oops <b>/.test(o), o.slice(0, 600)); }
   const out = read('--tester', '4'); check('npm run notes tells it', /Tester 004 \(Tess\)/.test(out) && /FLAG {2}confusing: "My drawing <b>vanished<\/b>"/.test(out) && /drew [\d.]+ s before: Not a shape/.test(out) && /practice/.test(out) && /not explained/.test(out) && /worth it\? {2}okay/.test(out), out.slice(0, 700));
   const pg = path.join(SHOTS || os.tmpdir(), `notes-${run}.html`); read('--tester', '4', '--page', pg); const html = fs.readFileSync(pg, 'utf8');
   check('and as a page, with their words as words', html.includes('&#60;b&#62;vanished') && !html.includes('<b>vanished') && html.includes('<polyline')); if (!SHOTS) fs.unlinkSync(pg);

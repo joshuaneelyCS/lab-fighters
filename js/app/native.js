@@ -82,6 +82,7 @@
     taps = [];
     try {
       const k = (window.LF_CONFIG && LF_CONFIG.dev && LF_CONFIG.dev.key) || 'labfighters.dev', on = localStorage.getItem(k) === '1';
+      if (!on && !(window.LFProgress && LFProgress.hasSkin('dev'))) return;   // (only on the phone of the game's maker: a tester tapping their badge got them, and a restart; 2026-12-23)
       if (on) localStorage.removeItem(k); else localStorage.setItem(k, '1');
       toast(on ? 'Developer tools off' : 'Developer tools on');
       setTimeout(() => location.reload(), 700);

@@ -1,6 +1,7 @@
 // What testers say, kept and sent (js/ui/notes.js draws it; server/src/notes.js keeps it; npm run notes reads it). Only on the phone of a
 // Founding Tester (js/core/tester.js) or of the game's maker, and only with LF_CONFIG.notes.on: on everyone else's nothing is ever written down.
 //   a flag    one tap in a match: the moment as it was (the time, both healths, what stood where, the last things drawn), explained afterwards
+//   a crash record   how the last runs ended, sent from Settings by the tester's own tap (crash)
 //   a question  about what was just played (LF_CONFIG.notes.ask), each asked once, and at most one each time the game is opened
 // localStorage 'lf.notes': {asked: {id: 1}, list: [note]}. A note: {id, k: 'flag' | 'ask', q, t, a, w, d, done, said}: a the answer picked, w their
 // own words, d the moment, done: nothing more is coming, said: what the server has of it. It goes once it is whole there. A flag is sent even if it
@@ -38,6 +39,15 @@ window.LFNotes = (() => {
     const n = add('ask', due.q, due.d); st.asked[due.q] = 1; asked = true; due = null; write(); return n;
   }
   const shown = () => { asked = true; due = null; };   // flags were gone through: no question on top of them, this time
+  // Settings, 'Send crash record': how this phone's last runs ended (js/core/blackbox.js), only when the tester asks for it to be sent. false: nothing to say
+  function crash() {
+    if (!on() || !window.LFBox) return false;
+    const now = LFBox.now(), all = LFBox.list().filter(r => r.how !== 'closed' || r.front || r.err || r.gone).slice(0, 12), s = (v, n) => String(v || '').slice(0, n);
+    const runs = all.map(r => ({how: r.how, front: !!r.front, at: s(r.at, 40), t: r.t, s: Math.round((r.t - r.t0) / 1000), n: r.n | 0, web: s(r.web, 24), why: s(r.why, 60), gone: r.gone | 0, lost: s(r.lost, 30), light: r.light ? 1 : 0, err: r.err | 0, said: (r.said || []).slice(0, 2).map(x => s(x, 110))}));
+    const os = (/\(([^)]*)\)/.exec(navigator.userAgent) || [])[1], d = {runs, phone: s(os, 80), screen: `${screen.width}x${screen.height}@${devicePixelRatio}`, light: !!(window.LFLight && LFLight.on), mine: now.gone | 0};
+    while (runs.length > 1 && JSON.stringify(d).length > 5000) runs.pop();
+    const n = add('ask', 'crash', d); n.a = 'sent'; n.done = true; write(); plan(100); return true;
+  }
   function answer(n, a, w) { n.a = a || ''; n.w = String(w || '').replace(/\s+/g, ' ').trim().slice(0, CF().words); n.done = true; write(); plan(300); }
 
   // ---------- to the server ----------
@@ -63,5 +73,5 @@ window.LFNotes = (() => {
   }
   function start() { if (on()) plan(4000); document.addEventListener('visibilitychange', () => { if (document.hidden && on()) send(); }); }
   function forget() { clearTimeout(timer); st = {asked: {}, list: []}; due = null; try { localStorage.removeItem(KEY); } catch (err) {} }   // the account is signed out of or deleted
-  return {on, board, stroke, flag, flags, open, saw, ask, shown, answer, start, send, forget, get due() { return due && due.q; }, get list() { return load().list; }};
+  return {on, board, stroke, flag, flags, open, saw, ask, shown, answer, crash, start, send, forget, get due() { return due && due.q; }, get list() { return load().list; }};
 })();

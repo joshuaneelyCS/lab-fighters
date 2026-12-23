@@ -24,13 +24,15 @@ const sums = sql(`SELECT kind, q, a, COUNT(*) AS n, COUNT(DISTINCT account) AS p
 
 const plain = s => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ');
 const obj = s => { try { return JSON.parse(s) || {}; } catch (err) { return {}; } }, arr = v => Array.isArray(v) ? v : [];
+const num0 = v => Number.isFinite(+v) ? +v : 0;
 const clock = s => typeof s === 'number' ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} left` : '';
-const WITH = {player: 'against a person', bot: 'against a bot', friend: 'a friend’s duel', practice: 'practice'}, ASKED = {match: 'Did you know why you won or lost?', case: 'Did that case feel worth it?', upgrade: 'Getting that upgrade felt…'};
+const WITH = {player: 'against a person', bot: 'against a bot', friend: 'a friend’s duel', practice: 'practice'}, ASKED = {match: 'Did you know why you won or lost?', case: 'Did that case feel worth it?', upgrade: 'Getting that upgrade felt…', crash: 'CRASH RECORD'};
 const mine = (d, own) => { const n = {}; for (const [k, o] of arr(d.b)) if ((o === 'p') === own) n[k] = (n[k] || 0) + 1; return Object.entries(n).map(([k, c]) => c > 1 ? `${k} x${c}` : k).join(', ') || 'nothing'; };
 function tell(r) {
   const d = obj(r.d), head = `${r.tester ? 'Tester ' + String(r.tester).padStart(3, '0') : 'You'}${r.name ? ' (' + plain(r.name) + ')' : ''}  ${new Date(r.t).toLocaleString('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}`, L = [];
   const says = `${plain(r.a) || (r.w ? '' : 'not explained')}${r.w ? `${r.a ? ': ' : ''}"${plain(r.w)}"` : ''}`;
-  if (r.kind === 'ask') L.push(`${ASKED[r.q] || r.q}  ${says}`, plain(Object.entries(d).filter(([k]) => k !== 'v').map(([k, v]) => `${k} ${typeof v === 'object' ? JSON.stringify(v) : v}`).join(', ')));
+  if (r.kind === 'ask' && r.q === 'crash') { L.push('CRASH RECORD', plain(`${d.phone}, ${d.screen}${d.light ? ', on the lighter game' : ''}`)); for (const q of arr(d.runs)) L.push(plain(`${new Date(num0(q.t)).toLocaleString('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}  ${{again: 'started again by itself', killed: 'the phone ended the page', closed: 'the app closed'}[q.how] || q.how}${q.front ? '' : ', put away'} at ${q.at}, after ${q.s} s and ${q.n} matches${q.why ? ` (${q.why})` : ''}${q.gone ? `; graphics lost ${q.gone}x, last ${q.lost}` : ''}${q.light ? '; lighter game' : ''}${arr(q.said).length ? `; ${q.said.join(' | ')}` : ''}  [${q.web}]`)); }
+  else if (r.kind === 'ask') L.push(`${ASKED[r.q] || r.q}  ${says}`, plain(Object.entries(d).filter(([k]) => k !== 'v').map(([k, v]) => `${k} ${typeof v === 'object' ? JSON.stringify(v) : v}`).join(', ')));
   else {
     L.push(`FLAG  ${says}`, plain(`${[WITH[d.m] || d.m, clock(d.clock)].filter(Boolean).join(', ')}; health ${arr(d.hp)[0]}/${arr(d.mx)[0]} against ${arr(d.hp)[1]}/${arr(d.mx)[1]}; level ${arr(d.lv).join(' against ')}`), plain(`the tester had: ${mine(d, true)}; the other side had: ${mine(d, false)}`));
     for (const s of arr(d.drew)) L.push(plain(`drew ${s.ago} s before: ${s.r}`));

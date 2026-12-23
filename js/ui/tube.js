@@ -367,7 +367,7 @@ void main() { vec3 c = texture(uS, vT).rgb, b = texture(uB, vT).rgb * uBl; c = 1
 
   // ---------- the machinery ----------
   let cv = null, gl = null, G = null, R = null, hoses = null, zAt = 0, mounted = false, job = null, dead = false, err = null, scale = 2, slow = 0, frames = 0, tint = [0, 0, 0, 0], shade = 0;
-  const possible = () => typeof WebGL2RenderingContext !== 'undefined' && typeof DecompressionStream !== 'undefined' && !!window.LFRig && !!window.LFAvatar && LFAvatar.has && !dead;
+  const possible = () => !(window.LFLight && LFLight.on) && typeof WebGL2RenderingContext !== 'undefined' && typeof DecompressionStream !== 'undefined' && !!window.LFRig && !!window.LFAvatar && LFAvatar.has && !dead;
   const script = src => window.LFTubeModel ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('tube: ' + src)); document.head.appendChild(s); });
   // a picture, ready to draw. (A phone short of memory may refuse to decode one ahead of time; once it has loaded it can be drawn all the same)
   const picture = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('tube: a picture')); im.src = src; }).then(im => im.decode().then(() => im, () => im));

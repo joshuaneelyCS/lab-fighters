@@ -11,6 +11,8 @@
 //   LFBox.why(text)   said just before the game loads itself again
 //   LFBox.ret(r)      the last time you came back to it (js/core/back.js): {away (s), ok, why}. ok null: it hadn't been found well by the time the run ended
 //   LFBox.list()      the runs kept, newest first (this one is now())
+//   LFLight.on        the lighter game (below): on for LF_LIGHT_FOR after the phone ended the page twice in a row, on the screen both times
+window.LFLight = {on: false, fresh: false};
 window.LFBox = (() => {
   const KEY = 'lf.box', NOW = KEY + '.now', RUN = 'lf.box.run', KEEP = 40, BEAT = 10000;
   const get = (s, k) => { try { return JSON.parse(s.getItem(k)); } catch (e) { return null; } }, put = (s, k, v) => { try { s.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -20,7 +22,16 @@ window.LFBox = (() => {
     was.how = was.end ? 'again' : ss && get(ss, RUN) === was.id ? 'killed' : 'closed'; delete was.end;
     runs = [was, ...runs].slice(0, KEEP); if (ls) put(ls, KEY, runs);
   }
-  const me = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t0: Date.now(), t: Date.now(), web: '', at: 'start', front: !document.hidden, n: 0, gone: 0, err: 0, said: []};
+  // A phone short of memory ends the page, the game starts again as heavy as it was, and is ended again: over and over (testers, 2026-12-23). So after
+  // the second time in a row (within SOON of now, and on the screen) the game is a lighter one for a day: the flat arena, no FIGHT tube, nothing got ready
+  // ahead. fresh: this start is the one that turned it on (it is said once). An Android phone keeps no word of its page (killed reads as closed): there it is a
+  // start within QUICK of the last sign of life, which nobody who closed the game themself manages twice
+  const LIGHT = 'lf.light', DAY = 86400000, SOON = 1200000, QUICK = 14000;
+  const ended = (r, next) => !!r && !!r.front && (r.how === 'killed' || r.how === 'closed' && /Android/.test(navigator.userAgent) && next - r.t < QUICK);
+  { const now = Date.now(), until = ls ? +get(ls, LIGHT) || 0 : 0, [a, b] = runs;
+    if (now < until && until - now <= DAY) LFLight.on = true;
+    else if (ended(a, now) && ended(b, a.t0) && now - b.t < SOON) { LFLight.on = LFLight.fresh = true; if (ls) put(ls, LIGHT, now + DAY); } }
+  const me = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t0: Date.now(), t: Date.now(), web: '', at: 'start', front: !document.hidden, n: 0, gone: 0, err: 0, said: []}; if (LFLight.on) me.light = 1;
   if (ss) put(ss, RUN, me.id);
   function where() {                   // the screen, in a word or three: the match or the page, then what is open over it
     const L = window.LF, b = document.body; if (!L || !b) return 'start';
