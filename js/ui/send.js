@@ -141,5 +141,5 @@ LFUI.add('send', (() => {
     });
     draw();
   }
-  return {init, open, can, get queue() { return queue.slice(); }, get showing() { return showing; }, look};
+  return {init, open, can, calm, get queue() { return queue.slice(); }, get showing() { return showing; }, look};
 })());

@@ -52,7 +52,7 @@ window.LFProgress = (() => {
       personality: o.personality || d.personality || null, skillRp: o.skillRp != null ? o.skillRp : d.skillRp != null ? d.skillRp : null};
   }
   function startMatch(opp) { const id = LFRanked.begin(pro(), opp); save(); return id; }
-  function endMatch(id, result, o = {}) { const rec = LFRanked.settle(pro(), id, result, o), opened = openCards(); if (rec && opened.length) rec.cards = opened; save(); return rec; }   // cards: what a clearance it reached opened
+  function endMatch(id, result, o = {}) { const rec = LFRanked.settle(pro(), id, result, o), opened = openCards(); if (rec && opened.length) rec.cards = opened; save(); if (rec && !rec.abandoned && window.LFNotes) LFNotes.saw('match', {r: result, bot: !!(rec.opp && rec.opp.ai), matches: pro().stats.matches}); return rec; }   // cards: what a clearance it reached opened
   // ---------- coins ----------
   const upgradeCoins = (k, lv) => !pro().tutorial && !CF().upgradeCoinsInTraining ? 0 : LFRarity.coins(k, lv);   // credits for card k's next upgrade from level lv (free while training only if upgradeCoinsInTraining is off)
   const pays = n => LFLevel.credits(n, pro().xp);   // what a reward of n credits comes to for you: they grow with your level
@@ -76,7 +76,7 @@ window.LFProgress = (() => {
   const labN = () => LFLabs.of(pro().rp).n;
   const labMaxN = () => pro().labMax;
   function claim(id) { const out = LFRewards.claim(pro(), inv(), id, labMaxN()); if (out) save(); return out; }
-  function openCase(caseId) { const got = LFRewards.openCase(pro(), inv(), caseId, labMaxN()); if (got) save(); return got; }
+  function openCase(caseId) { const got = LFRewards.openCase(pro(), inv(), caseId, labMaxN()); if (got) { save(); if (window.LFNotes) LFNotes.saw('case', {tier: got.case.tier, coins: got.coins, cards: got.cards, matches: pro().stats.matches}); } return got; }
   function grantCase(tier, src) { const c = LFRewards.addCase(pro(), tier, src); save(); return c; }
   function buy(itemId) {                // the shop's kits for credits and its cases for Platinum Credits (bundles for real money: grantPack)
     const it = CF().shop.find(s => s.id === itemId);

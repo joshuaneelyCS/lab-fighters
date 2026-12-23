@@ -14,6 +14,7 @@
     "server:deploy": "wrangler d1 migrations apply bad-chemistry --remote --config server/wrangler.jsonc && wrangler deploy --config server/wrangler.jsonc",
     "server:players": "wrangler d1 execute bad-chemistry --remote --config server/wrangler.jsonc --command \"SELECT name, level, rp, coins, bucks, matches, wins, apple IS NOT NULL AS apple, date(seen/1000,'unixepoch') AS seen FROM accounts ORDER BY accounts.seen DESC LIMIT 50\"",
     "numbers": "node tools/numbers.mjs",
+    "notes": "node tools/notes.mjs",
     "test:online": "node tests/online.test.mjs && node tests/duel-smooth.test.mjs && node tests/social-server.test.mjs && node tests/social.test.mjs",
     "plays": "node tools/plays/record.mjs"
   },

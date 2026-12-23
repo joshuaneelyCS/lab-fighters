@@ -332,6 +332,20 @@ window.LF_CONFIG = (() => {
   // The privacy policy (privacy.html) says so: change that first if this ever says more.
   const count = {on: true};
 
+  // Founding Testers' flag and questions (js/core/notes.js, js/ui/notes.js; npm run notes reads what they say). Off: no flag, no question,
+  // nothing kept or sent. It needs the server's part (server/src/notes.js) and the privacy policy's words, so those come first.
+  //   perMatch: flags in one match; words: characters they may write; flag: what a flag can be; ask: a question each time one of these has
+  //   just happened for the first time as a tester (match: a ranked match; case: a case opened; upgrade: a construct upgraded)
+  const notes = {
+    on: false, perMatch: 3, words: 240,
+    flag: [{id: 'confusing', text: 'Confusing'}, {id: 'unfair', text: 'Unfair'}, {id: 'broken', text: 'Broken'}, {id: 'loved', text: 'Loved it'}],
+    ask: [
+      {id: 'match', text: 'Did you know why you won or lost?', a: [{id: 'yes', text: 'Yes'}, {id: 'sort', text: 'Sort of'}, {id: 'no', text: 'No'}]},
+      {id: 'case', text: 'Did that case feel worth it?', a: [{id: 'yes', text: 'Yes'}, {id: 'okay', text: 'It was okay'}, {id: 'no', text: 'No'}]},
+      {id: 'upgrade', text: 'Getting that upgrade felt…', a: [{id: 'slow', text: 'Too slow'}, {id: 'right', text: 'About right'}, {id: 'fast', text: 'Too fast'}]}
+    ]
+  };
+
   // ---------- back into a match after a crash ----------
   // The game lost in the middle of a match (iOS closed the page, the app crashed or was closed) puts you straight back into it
   // on the next start (index.html, "back into a match"). within: seconds after which a match left that way is over instead (it
@@ -442,7 +456,7 @@ window.LF_CONFIG = (() => {
   return {
     premium,
     save: {key: 'labfighters', version: 2, history: 20, settled: 60},
-    labs, home, back, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, looks, bundles, milestones, crates, shop, deals, keepers, packs, exchange, chemical, pass, daily, exhibits, matchmaking, online, count, resume,
+    labs, home, back, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, looks, bundles, milestones, crates, shop, deals, keepers, packs, exchange, chemical, pass, daily, exhibits, matchmaking, online, count, notes, resume,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityAgain, training},
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random
