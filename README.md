@@ -131,7 +131,7 @@ A card's **In action** page in the Lab plays two or three short clips of the car
 
 Every arena is a room built in 3D from parts, for everyone: the painted lab and the painted night club are gone (the owner, 2026-12-21: "remove the 2D arenas entirely... I want everything to be modular"), and with them the club's crowd, its DJ corner and its light show. DEV → **Arena** picks an arena and a quality. Only a phone that can't draw 3D at all (and the tests, which leave 3D off unless they ask with `?a3`) has the drawn chamber (`js/ui/chamber.js`) in its place; while an arena is being built the board shows on its plain colours.
 
-- **How it works.** An arena is a small JSON config: floor, markings, curb, railing, its lights, deck, walls, lighting, props, decals, banners, ambience. Themes are ready-made configs.
+- **How it works.** An arena is a small JSON config: floor, markings, curb, railing, its lights, deck, lighting, props, decals, banners, ambience. Themes are ready-made configs.
   - The rules and the catalogue are in `js/arena-kit.js`. Every config is checked there before it is built: nothing on the playfield, nothing tall behind your end, nothing hiding the board, lighting kept bright enough.
   - `tools/arena3d/room.mjs` builds the room into the battle's 3D scene (`tools/arena3d/arena3d.mjs`, built into `js/arena3d.js` by `node tools/arena3d/build.mjs`).
   - The playfield's floor is drawn once into the floor's picture, so nothing is uploaded to the GPU each frame.
@@ -163,20 +163,20 @@ Every arena is a room built in 3D from parts, for everyone: the painted lab and 
     - **Lights:** the colour of those lights and of the lamps overhead: Yellow or Blue & Pink (and Spray Neon, with the suit). They never make the room brighter or darker. They shine in the floor, as strongly as its `gloss` says; nothing is painted into a floor's picture.
     - **Top:** the DJ booth's and the speakers' finishes. The camera goes to the DJ, or to the speakers as you put a finish on them.
     - **Mood:** Day or Night. Only this says how bright it is (`LIGHTING` in `js/arena-kit.js`). At night the floor is darker than what stands on it, so the lights shine and the cards still read.
-    - **Setting:** where the arena is: Underground Lab, Disco, Toxic Lab, Rooftop, Crystal Cave, Mansion, Lava Lake (and Quantum Tide or the Paint Yard, with the suit). It puts on the room round the arena (its ground, walls and sky) and the platforms.
+    - **Setting:** where the arena is: Underground Lab or Disco (and Quantum Tide or the Paint Yard, with the suit). It puts on the floor round the arena, its sky and the platforms. The floor goes on and fades into the sky (`WORLD.fade`; `fadeOut` in `tools/arena3d/room.mjs`): no back wall, bench or props in any of them (the owner, 2026-12-23).
   - A tap puts an item on. The Quantum Graffiti floor is the one exception to one thing at a time: it brings its whole arena.
-  - A lab saved before 2026-12-18 (`"v": 1`), when the Disco lights also darkened the room and drew the middle line, comes back as it looked: Night, with the Disco Lines (`upgrade` in `js/arena-kit.js`). One saved before 2026-12-21 with the Quantum Graffiti floor in the Paint Yard is over Quantum Tide now.
+  - A lab saved before 2026-12-18 (`"v": 1`), when the Disco lights also darkened the room and drew the middle line, comes back as it looked: Night, with the Disco Lines (`upgrade` in `js/arena-kit.js`). One saved before 2026-12-21 with the Quantum Graffiti floor in the Paint Yard is over Quantum Tide now. One saved before 2026-12-23 (`"v": 3`) loses its props and the sign on the wall; in a setting that is gone (Toxic Lab, Rooftop, Crystal Cave, Mansion, Lava Lake: `DECKWAS`) it is in the Underground Lab, and so is one an older phone sends.
   - Undo and redo. Nothing is kept until DONE. The X goes back to the Sandbox without the changes, and asks first if there are any.
-  - Props, decals and signs aren't on this screen (a match hardly shows them). The theme's stay as they are.
-- **The 3D view:** `tools/arena3d/showroom.mjs` (`LFArena3D.lab`) has the orbit camera and the floor and wall pictures.
+  - Decals and signs aren't on this screen (a match hardly shows them). The theme's stay as they are.
+- **The 3D view:** `tools/arena3d/showroom.mjs` (`LFArena3D.lab`) has the orbit camera and the floor pictures.
 - **What it builds:** settings and the booth finishes are data in `js/arena-kit.js`:
-  - `CATALOG.settings`: each is `{deck, walls, platform}` and its sky; `thumb` is a picture of its own for the list.
+  - `CATALOG.settings`: each is `{deck, platform}` and its sky; `thumb` is a picture of its own for the list.
   - `CATALOG.booths`: each finish is body, plate and trim colours plus metal and rough.
   - The config's `top: {dj, speakers}` holds the finishes. A config without it gets its theme's, so older saved labs still read.
-  - The ground and wall textures (rock, lava, concrete, marble, parquet, wainscot) are drawn once in `tools/arena3d/room.mjs` `paintFloor`. The lava glows and breathes through its emissive map, with no per-frame texture upload. In a battle its deck is drawn live, outside the room's still picture.
+  - The ground textures (panels, concrete, the Disco's dance floor) are drawn once in `tools/arena3d/room.mjs` `paintFloor`. The dance floor's lit tiles glow and breathe through its emissive map, with no per-frame texture upload. In a battle its deck is drawn live, outside the room's still picture.
   - The DJ booth and speakers take their finish in `tools/arena3d/arena3d.mjs` (`finish()`).
 - **Inventory:** `js/core/cosmetics.js` (`LFCosmetics`) is made from the arena kit's catalogue.
-  - Each item has an id (`part:ref`, e.g. `setting:lava`, `dj:gold`), name, short description, tab, rarity, picture, asset and unlock rule.
+  - Each item has an id (`part:ref`, e.g. `setting:night-lab`, `dj:gold`), name, short description, tab, rarity, picture, asset and unlock rule.
   - Price is null for now.
   - Ownership is kept in the save (`pro.cosmetics`): the Classic Lab's items are everyone's. `LFCosmetics.grant(id, source)` is for shop, case, achievement, season and level rewards later.
   - **What you own:** the Classic Lab's items; Brick sells the rest in the Shop. Whoever had finished training before 2026-12-21 keeps them all. `LF_CONFIG.lab.devUnlockAll: true` unlocks everything, for testing.

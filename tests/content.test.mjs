@@ -61,14 +61,14 @@ const KIT = [{wait: 'go'}, {p: 'draw', card: 'battery', at: [0.1, 0.83]}, {wait:
 KIT.unshift({js: "window.__filmProbe = () => { const h = LFArenaKit.home(); return {song: LF.G.aux && LF.G.aux.id, arena: LF.arenaKit().id, deck: h.deck, lights: h.lights, floor: h.floor, suit: LFProgress.pro.skin}; }"});
 fs.writeFileSync(path.join(dir, 'kit.json'), JSON.stringify(KIT));
 spawnSync('node', [path.join(T, 'film.mjs'), '--out', path.join(dir, 'kit'), '--seconds', '25', '--seed', '3', '--dsf', '1', '--fps', '30', '--scene', path.join(dir, 'kit.json'),
-  '--song', 'daybreak', '--arena', '{"setting":"lava","floor":"concrete-pad","lights":"disco"}', '--suit', 'gold', '--here', '--quiet'], {encoding: 'utf8'});
+  '--song', 'daybreak', '--arena', '{"setting":"night-lab","floor":"concrete-pad","lights":"disco"}', '--suit', 'gold', '--here', '--quiet'], {encoding: 'utf8'});
 const kt = fs.existsSync(path.join(dir, 'kit/track.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'kit/track.json'), 'utf8')) : null;
 const did = kt ? kt.events.filter(e => e.own === 'p').map(e => e.type) : [];
 check('a finger draws a lightning bolt, an L, an M, a C and an 8, and each is read as its card', ['battery', 'cannon', 'mirror', 'frog', 'well'].every(k => did.includes(k)), did);
 check('and swipes aim the cannon, turn the mirror, send the Croaker\'s tongue and roll the 8 Ball', ['aim', 'turn', 'lick', 'roll'].every(k => did.includes(k)), did);
 
 const as = kt && kt.probe || {};   // (read at the end: after the scene's {"clear"}, which would pick another song)
-check('a recipe\'s song, arena and robot are the ones filmed, and the song stays through a cleared board', kt && kt.song === 'daybreak' && as.song === 'daybreak' && as.arena === 'film' && as.deck === 'lava-crust' && as.lights === 'disco' && as.floor === 'concrete-pad' && as.suit === 'gold', as);
+check('a recipe\'s song, arena and robot are the ones filmed, and the song stays through a cleared board', kt && kt.song === 'daybreak' && as.song === 'daybreak' && as.arena === 'film' && as.deck === 'dark-deck' && as.lights === 'disco' && as.floor === 'concrete-pad' && as.suit === 'gold', as);
 const no = spawnSync('node', [path.join(T, 'film.mjs'), '--out', path.join(dir, 'no'), '--seconds', '2', '--song', 'raw-contour', '--here', '--quiet'], {encoding: 'utf8'});
 check('and a song that is not in the game stops the film, saying which there are', no.status === 1 && /no song "raw-contour"/.test(no.stdout) && /daybreak/.test(no.stdout), (no.stdout || '').slice(-300));
 

@@ -15,7 +15,7 @@
 //   lab.view(mode, cam)  'orbit' (the free camera) or 'battle' (cam: js/camera.js's camera for a battle on this screen)
 //   lab.home(ms)         the free camera back to its first view; lab.fly(to, ms); lab.inset(top, bottom): the edges the menus cover
 //   lab.floorAt(x, y)    the board point under a point of the screen; lab.project(x, y, z): the other way
-//   lab.thumb(kind, id)  a picture for the inventory: a floor, an outer floor, a wall or spray-painted lines or pipes, as its own picture paints it
+//   lab.thumb(kind, id)  a picture for the inventory: a floor, an outer floor or spray-painted lines or pipes, as its own picture paints it
 import { PerspectiveCamera, Vector3 } from 'three';
 import { paintFloor, hash } from './room.mjs';
 import { aimCamera } from './look.mjs';
@@ -196,16 +196,15 @@ export function makeShowroom(X) {
     }
     return c.toDataURL('image/png');
   }
-  function thumb(kind, id, px = 160) {  // a floor, outer floor or wall as its own picture paints it
+  function thumb(kind, id, px = 160) {  // a floor or outer floor as its own picture paints it
     const k = kind + '|' + id + '|' + px; if (THUMB.has(k)) return THUMB.get(k);
     const K = window.LFArenaKit; if (!K) return null;
     const paint = sprayed(kind, K.CATALOG, id, px); if (paint !== undefined) { if (paint) THUMB.set(k, paint); return paint; }
-    const part = kind === 'floor' ? K.CATALOG.floors[id] : kind === 'deck' ? K.CATALOG.decks[id] : kind === 'walls' ? K.CATALOG.walls[id] : null;
-    if (!part || kind === 'walls' && !part.col) return null;
+    const part = kind === 'floor' ? K.CATALOG.floors[id] : kind === 'deck' ? K.CATALOG.decks[id] : null;
+    if (!part) return null;
     if (part.thumb) { THUMB.set(k, part.thumb); return part.thumb; }   // (a painted floor brings a small picture of itself)
     const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d');
-    if (kind === 'walls') paintFloor(g, px, { gen: part.gen || 'wall', rep: 160, base: part.col, tint: part.tint || part.col, joint: part.seam, seam: part.seam, grain: 0.03 }, 'col', 3);
-    else paintFloor(g, px, Object.assign({}, part.tex, { rep: part.tex.rep * 0.75 }), 'col', hash(id));   // a little closer than it lies, so its pattern reads in a small square
+    paintFloor(g, px, Object.assign({}, part.tex, { rep: part.tex.rep * 0.75 }), 'col', hash(id));   // a little closer than it lies, so its pattern reads in a small square
     const v = c.toDataURL('image/png'); THUMB.set(k, v); return v;
   }
 

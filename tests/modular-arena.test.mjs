@@ -27,6 +27,8 @@ const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${
 globalThis.window = globalThis;
 for (const f of ['js/camera.js', 'js/arena-kit.js', 'js/arena-assets.js']) vm.runInThisContext(fs.readFileSync(path.join(BASE, f), 'utf8'), { filename: f });
 const K = globalThis.LFArenaKit, A = globalThis.LFArenaAssets.assets;
+// no arena of the game has props since 2026-12-23; the kit and its editor still take them
+const PROPS = [{ asset: 'chem-drum', slot: 'corner-fl' }, { asset: 'beacon-pole', slot: 'corner-fr' }, { asset: 'gas-cylinders', slot: 'side-r1' }, { asset: 'beacon-pole', slot: 'side-r2' }, { asset: 'meshy-lab-kit', slot: 'side-l1' }];
 {
   const v = Object.keys(K.THEMES).map(t => [t, K.validate(K.preset(t))]);
   check('every theme passes the checks with the packed assets', v.every(([, r]) => r.ok && !r.warnings.length), v.map(([t, r]) => [t, r.errors, r.warnings]));
@@ -41,14 +43,14 @@ const K = globalThis.LFArenaKit, A = globalThis.LFArenaAssets.assets;
   const tall = K.occludes(H => ({ x0: 150, x1: 250, y0: H + 4, y1: H + 12, z0: 0, z1: 1200 })), low = K.occludes(H => ({ x0: 150, x1: 250, y0: H + 4, y1: H + 12, z0: 0, z1: 40 }));
   const side = K.occludes(H => ({ x0: -120, x1: -20, y0: 100, y1: 300, z0: 0, z1: 400 }));
   check('the camera check sees what would hide part of the board (tall, just past your end), and passes what wouldn\'t', !!tall && !low && !side, { tall, low, side });
-  check('the Paint Yard is bare: a lab that puts it on keeps its props, but they don\'t stand there', (() => { const c = K.validate(Object.assign(K.preset('lab'), { deck: 'yard-concrete' })).config; return c.props.length === 5 && K.resolve(c).props.length === 0 && K.resolve(K.preset('lab')).props.length === 5; })());
+  check('the Paint Yard is bare: props put round an arena in the editor don\'t stand there', (() => { const L = Object.assign(K.preset('lab'), { props: PROPS }), c = K.validate(Object.assign({}, L, { deck: 'yard-concrete' })).config; return c.props.length === 5 && K.resolve(c).props.length === 0 && K.resolve(L).props.length === 5; })());
   const ok = K.validate({ theme: 'lab', props: [{ asset: 'beacon-pole', at: [-60, 300], from: 'far' }, { asset: 'chem-drum', slot: 'corner-fr' }] });
   check('props beside the playfield and on slots are fine', ok.ok, ok.errors);
   check('a prop where the DJ booth goes is allowed with a warning', K.validate({ theme: 'lab', props: [{ asset: 'chem-drum', at: [300, -60], from: 'far' }] }).warnings.some(w => /dj-booth/.test(w)));
-  check('an unknown part or asset is reported, the rest kept', (() => { const r = K.validate({ theme: 'lab', floor: 'lava', props: [{ asset: 'nope', slot: 'bench-l' }] }); return !r.ok && r.config.floor === 'lab-tile' && r.errors.length === 2; })());
+  check('an unknown part or asset is reported, the rest kept', (() => { const r = K.validate({ theme: 'lab', floor: 'lava', props: [{ asset: 'nope', slot: 'corner-fl' }] }); return !r.ok && r.config.floor === 'lab-tile' && r.errors.length === 2; })());
   check('lighting can\'t be turned down past where the cards read', K.validate({ theme: 'lab', lighting: { preset: 'night-shift', k: 0.2 } }).config.lighting.k === 0.85 && K.resolve({ theme: 'night-shift', lighting: { k: 0.2 } }).lighting.key.k >= 1.4);
   check('floor decals stay faint enough to read the board through', K.validate({ theme: 'lab', decals: [{ decal: 'radiation', at: [100, 100], opacity: 1 }] }).config.decals[0].opacity === 0.85);
-  const cfg = K.validate({ name: 'My lab', theme: 'night-shift', floor: 'lab-tile', lighting: { preset: 'lab-day', accent: '#ff00aa' }, props: [{ asset: 'meshy-lab-kit', slot: 'bench-r', id: 'kit' }] }).config;
+  const cfg = K.validate({ name: 'My lab', theme: 'night-shift', floor: 'lab-tile', lighting: { preset: 'lab-day', accent: '#ff00aa' }, props: [{ asset: 'meshy-lab-kit', slot: 'side-l1', id: 'kit' }] }).config;
   const back = K.validate(JSON.parse(JSON.stringify(cfg))).config;
   check('a config survives being saved as JSON and read back unchanged', JSON.stringify(back) === JSON.stringify(cfg), back);
   const m1 = K.forMatch({ role: 'guest', mine: K.preset('lab'), theirs: cfg }), m2 = K.forMatch({ role: 'host', mine: cfg, theirs: K.preset('lab') }), m3 = K.forMatch({ role: 'guest', mine: cfg, theirs: { floor: 'lava', props: 'x' } });
@@ -58,7 +60,7 @@ const K = globalThis.LFArenaKit, A = globalThis.LFArenaAssets.assets;
   const w0 = K.wire(K.preset('lab')), w1 = K.wire(cfg);
   check('a theme as it is travels as its name alone (and its id)', JSON.stringify(w0) === '{"id":"lab","name":"Classic Lab","theme":"lab"}' && strip(K.forMatch({ role: 'guest', theirs: w0 })) === strip(K.validate(K.preset('lab')).config), w0);
   check('a changed arena travels as its changes, and arrives the same', JSON.stringify(w1).length < 400 && !('decals' in w1) && strip(K.forMatch({ role: 'guest', theirs: w1 })) === strip(cfg), JSON.stringify(w1).length);
-  const big = { theme: 'lab', decals: Array.from({ length: 18 }, (_, i) => ({ decal: 'splat-green', on: 'deck', at: [20 * i, -40], size: 61, rot: i + 1, opacity: 0.7 })), banners: [{ banner: 'neon-lab', slot: 'wall-l' }, { banner: 'no-acid', slot: 'rail-fc' }] };
+  const big = { theme: 'lab', decals: Array.from({ length: 18 }, (_, i) => ({ decal: 'splat-green', on: 'deck', at: [20 * i, -40], size: 61, rot: i + 1, opacity: 0.7 })), banners: [{ banner: 'neon-lab', slot: 'rail-fl' }, { banner: 'no-acid', slot: 'rail-fc' }] };
   const wb = K.wire(big, { max: 900 });
   check('an arena too big for a presence loses its last decals first (never its parts or banners)', JSON.stringify(wb).length <= 900 && wb.decals.length > 0 && wb.decals.length < 18 && wb.banners.length === 2, JSON.stringify(wb).length);
   check('the same arena always has the same key on the wire', K.wireKey(K.wire(cfg)) === K.wireKey(w1) && K.wireKey(w0) !== K.wireKey(w1) && /^[a-z0-9]{1,16}$/.test(K.wireKey(w1)));
@@ -204,11 +206,11 @@ async function shaken(page, E, room) {
   await practice(page, E, true);
   const r = await E(() => ({ kit: LF.arenaKit(), on: LF.arena3d().on }));
   check('?arena=painted no longer turns the arena off: the modular lab all the same', r.on && r.kit.built && r.kit.on && r.kit.id === 'lab', r.kit);
-  const t = await E(() => LF.arenaSet(LFArenaKit.preset('toxic')).then(k => ({ built: k.built, on: k.on, id: k.id })));
-  check('(another arena, the Toxic Lab, built for the test battle)', t.built && t.on && t.id === 'toxic', t);
+  const t = await E(() => LF.arenaSet(LFArenaKit.preset('night-shift')).then(k => ({ built: k.built, on: k.on, id: k.id })));
+  check('(another arena, the Disco, built for the test battle)', t.built && t.on && t.id === 'night-shift', t);
   other = await E(BATTLE);
-  check('(the Toxic Lab runs the test battle)', other.state.length > 1000 && !errors.length, errors);
-  await shaken(page, E, 'toxic lab');
+  check('(the Disco runs the test battle)', other.state.length > 1000 && !errors.length, errors);
+  await shaken(page, E, 'disco');
   await context.close();
 }
 {
@@ -216,7 +218,12 @@ async function shaken(page, E, room) {
   await practice(page, E, true);
   const r = await E(() => { LF.step(0.3); const k = LF.arenaKit(), i = LFArena3D.room.info(); return { k: { built: k.built, on: k.on, err: k.err, id: k.id, floor: k.floor }, info: i, budget: LFArenaKit.BUDGET.calls, H: LF.H }; });
   check('with the modular arena on, a practice battle is in the lab built from the home arena', r.k.built && r.k.on && !r.k.err && r.k.id === 'lab', r.k);
-  check('...with its props (the Meshy model among them), and banner, no decals on the painted floor, and nothing failed', r.info.stats.props === 5 && r.info.made.includes('prop:prop:meshy-lab-kit') && r.info.stats.decals === 0 && r.info.stats.banners === 1 && !r.info.errors.length, r.info);
+  check('...with nothing standing or hanging round it, no decals on the painted floor, and nothing failed', !r.info.made.length && r.info.stats.props === 0 && r.info.stats.decals === 0 && r.info.stats.banners === 0 && !r.info.errors.length, r.info);
+  const end = await E(async () => {   // the floor round it goes on, and over into the sky's own colour: in My Lab's view, along a line away from the far end
+    const R = LFArena3D.room.dbg.ROOM, d = R.live.children.filter(c => c.geometry), b = [1e9, -1e9]; for (const m of d) { m.geometry.computeBoundingBox(); b[0] = Math.min(b[0], m.geometry.boundingBox.min.z); b[1] = Math.max(b[1], m.geometry.boundingBox.max.z); }
+    return { n: d.length, over: [-b[0], b[1] - R.H], fade: LFArenaKit.WORLD.fade, reach: LFArenaKit.WORLD.reach };
+  });
+  check('...the floor round it going on past where it has faded out, at both ends', end.n >= 1 && end.over.every(v => v >= end.fade[1]) && end.reach >= end.fade[1], end);
   check('...within its draw budget on a phone', r.info.stats.calls <= r.budget, r.info.stats);
   check('...its playfield floor drawn once into the floor\'s picture (no per-frame upload)', Array.isArray(r.k.floor) && r.k.floor[0] > 400, r.k.floor);
   // what a frame costs: the lamps' pools and the room's own shadows are drawn once, not every frame
@@ -230,7 +237,7 @@ async function shaken(page, E, room) {
     return { pool: !!pool, field, looked: !!(u && u.uL && u.uL.value && !u.uP), covers, shadows: LFArena3D.room.info().shadows };
   });
   check('...the lamps\' pools worked out once into a picture: on the playfield in the floor\'s picture, round it a frame that leaves the playfield out', cost.pool && cost.field && cost.looked && !cost.covers, cost);
-  check('...the room\'s parts cast their shadows once into a map of their own, none into the light\'s shadow map each frame', cost.shadows.baked >= 10 && cost.shadows.live === 0 && cost.shadows.map, cost.shadows);
+  check('...the room\'s parts cast their shadows once into a map of their own, none into the light\'s shadow map each frame', cost.shadows.baked >= 4 && cost.shadows.live === 0 && cost.shadows.map, cost.shadows);
   const still = await E(() => {    // the battle's camera stands still: the room's still parts drawn once into a picture, that picture each frame after
     const f = document.getElementById('cv0'), W = f.width, Hp = f.height, shot = () => LF.pixels(0, 0, W, Hp);
     const off = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 48) n++; return n / (a.length / 4); };
@@ -252,19 +259,19 @@ async function shaken(page, E, room) {
   });
   check('...and the room\'s shadow is in the floor\'s picture: the playfield\'s edge under the window darker with shadows on, its middle the same', shade.on.edge < shade.off.edge * 0.975 && Math.abs(shade.on.mid - shade.off.mid) < 3, shade);
   const mine = await E(BATTLE);
-  check('the board and the camera are exactly as in the Toxic Lab', mine.H === other.H && JSON.stringify(mine.cam) === JSON.stringify(other.cam), [mine.H, other.H, mine.cam, other.cam]);
+  check('the board and the camera are exactly as in the Disco', mine.H === other.H && JSON.stringify(mine.cam) === JSON.stringify(other.cam), [mine.H, other.H, mine.cam, other.cam]);
   check('a battle played the same way ends exactly the same way in either arena', mine.state === other.state, mine.state === other.state ? '' : 'state differs');
   await shaken(page, E, 'modular lab');
   const before = await E(() => LF.arenaKit().floorKey);
-  const s = await E(() => LF.arenaSet(Object.assign(LFArenaKit.preset('night-shift'), { floor: 'concrete-pad' })).then(k => { LF.step(0.2); return { k: { built: k.built, id: k.id, err: k.err, floorKey: k.floorKey }, light: LFArena3D.room.info().light, H: LF.H, stats: LFArena3D.room.info().stats }; }));
+  const s = await E(P => LF.arenaSet(Object.assign(LFArenaKit.preset('night-shift'), { floor: 'concrete-pad', props: P })).then(k => { LF.step(0.2); return { k: { built: k.built, id: k.id, err: k.err, floorKey: k.floorKey }, light: LFArena3D.room.info().light, H: LF.H, stats: LFArena3D.room.info().stats }; }), PROPS);
   check('another floor and lighting swap in, the floor\'s picture made again, the board unchanged', s.k.built && !s.k.err && s.k.id === 'night-shift' && s.k.floorKey !== before && /concrete-pad/.test(s.k.floorKey) && s.H === other.H, s);
   check('...the night lighting set (dimmer key light, no window patches)', s.light.sun < 2 && s.light.sunK === 0, s.light);
-  check('...and its animated beacons turning', s.stats.animated === 2, s.stats);
+  check('...and its animated beacons turning, the dance floor glowing with them', s.stats.animated === 3, s.stats);
   const mv = await E(() => { LF.step(0.1); const sh = LFArena3D.room.info().shadows; let moving = 0; LFArena3D.room.dbg.ROOM.live.traverse(o => { if (o.userData.moves) moving++; }); return { sh, moving }; });
-  check('...props that move keep casting their shadows live, the rest of the room once', mv.moving === 2 && mv.sh.live > 0 && mv.sh.baked > 0, mv);
+  check('...props that move keep casting their shadows live, the rest of the room once', mv.moving === 3 && mv.sh.live > 0 && mv.sh.baked > 0, mv);
   // the ground round the arena as pictures: the yard's concrete, laid over and over, and one big picture on top, lined up with the arena
   const gr = await E(async () => {
-    const D = LFArenaKit.CATALOG.decks['yard-concrete'], A = LFArenaKit.AROUND, cfg = Object.assign(LFArenaKit.preset('graffiti'), { deck: 'yard-concrete', walls: 'dark-panels' }), seen = (x, y) => { const q = LF.cam.project(x, y), f = document.getElementById('cv0'), k = f.width / f.clientWidth; return [...LF.pixels(Math.round(q.x * k) - 1, Math.round(q.y * k) - 1, 3, 3)].slice(0, 3); };
+    const D = LFArenaKit.CATALOG.decks['yard-concrete'], A = LFArenaKit.AROUND, cfg = Object.assign(LFArenaKit.preset('graffiti'), { deck: 'yard-concrete' }), seen = (x, y) => { const q = LF.cam.project(x, y), f = document.getElementById('cv0'), k = f.width / f.clientWidth; return [...LF.pixels(Math.round(q.x * k) - 1, Math.round(q.y * k) - 1, 3, 3)].slice(0, 3); };
     const own = D.around; await LF.arenaSet(cfg); LF.step(0.1); const mine = LFArena3D.room.info().around;   // the yard's own picture round the arena, then without it
     delete D.around; await LF.arenaSet(Object.assign({}, cfg, { name: 'bare' })); LF.step(0.1); const a = LFArena3D.room.info(), plain = seen(200, -40);
     const c = document.createElement('canvas'); c.width = A.w / 2; c.height = A.h / 2; const g = c.getContext('2d'), u = c.width / (400 + 2 * A.side);   // see-through, but for a green box in the middle past the far end and a blue one past yours
@@ -298,7 +305,7 @@ async function shaken(page, E, room) {
   // your own arena: tests/arena-online.test.mjs)
   await E(() => LF.goHome()); await page.waitForTimeout(300);
   const foe = await E(() => { const o = Object.assign(LFMatchmaking.makeOpponent(LFProgress.findRequest()), { rp: LFProgress.pro.rp + 50 }); window.__foe = o; LF.arenaFor(o); return { name: o.name, k: LF.botArena(o).k, again: LF.botArena(o).k === LF.botArena(Object.assign({}, o)).k }; });
-  check('a bot\'s arena is one of the kit\'s themes, the same every time for the same bot', /^bot-(night-shift|toxic|lab)$/.test(foe.k) && foe.again, foe);
+  check('a bot\'s arena is one of the kit\'s themes, the same every time for the same bot', /^bot-(night-shift|lab)$/.test(foe.k) && foe.again, foe);
   await page.waitForFunction(k => LF.arenaKit().away === k && LF.arenaKit().built && !LF.arenaKit().busy, foe.k, { timeout: 15000 }).catch(() => null);
   const pre = await E(() => ({ away: LF.arenaKit().away, at: LF.arenaKit().at, id: LF.arenaKit().id, scr: LF.scr }));
   check('...built as the opponent is found, before the match starts', pre.away === foe.k && pre.at === 'away' && pre.id === foe.k.slice(4), pre);

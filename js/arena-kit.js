@@ -1,5 +1,5 @@
 // The modular arena kit: what an arena is made of, as data. An arena is no longer one painted picture but a config that names
-// its parts (floor, the playfield's edge, the walls round it and the lights on them, the room's walls, the floor outside, lighting, the robots' platforms, props, decals, banners, sounds), each
+// its parts (floor, the playfield's edge, the walls round it and the lights on them, the floor outside, lighting, the robots' platforms, props, decals, banners, sounds), each
 // one picked from the catalogue below or from the imported assets (js/arena-assets.js). A theme is only a preset config: any
 // part can be swapped for one from another theme, and every part follows the same rules (units, palette, lighting), so they
 // mix without clashing.
@@ -29,7 +29,7 @@
 //   LFArenaKit.layoutFit(H)              which part of such a picture a board H long shows
 (function () {
   const G = typeof globalThis !== 'undefined' ? globalThis : window;
-  const FORMAT = 'lf-arena', VERSION = 3,   // (2, 2026-12-18: the lights, the mood and the setting each on their own; 3, 2026-12-21: the Quantum Graffiti arena over its ocean: upgrade, below)
+  const FORMAT = 'lf-arena', VERSION = 4,   // (2, 2026-12-18: the lights, the mood and the setting each on their own; 3, 2026-12-21: the Quantum Graffiti arena over its ocean; 4, 2026-12-23: no back wall, bench or props in any setting: upgrade, below)
     ASSET_FORMAT = 'lf-arena-asset';
   const W = 400, H_MIN = W / 0.75, H_MAX = W / 0.4;
 
@@ -39,8 +39,7 @@
     curb: {side: 12, far: 12, near: 12, h: 5, hNear: 1.5},   // the playfield's edge: a steel lip round the board, low at your end (your robot's platform reaches over it)
     keepOut: 2,                // board units round the playfield nothing may stand in
     nearCap: 40,               // the tallest anything may stand within 60 units beyond your end (the camera looks almost straight down there)
-    benchY: -175, benchZ: 34,  // the lab bench along the back wall (the far zone's props sit on it), and the back wall itself
-    wallY: -205,
+    reach: 760, fade: [120, 700],   // the floor round the arena: how far out it goes, and from where to where it fades into the setting's sky
     // the battle camera (js/camera.js): what the checks here look through; a phone the size of the reference one (iPhone 17 Pro Max).
     // top/pad: the room index.html's fit leaves above the far end and below your end on it (under the foe's bar; above your cards),
     // so the board comes out as long as in a battle there (827 units); hud: the bars over the view at the top and bottom, in its pixels
@@ -120,12 +119,13 @@
       if (m.around) DECKS[m.id].around = src(m.id + '-around', m.around);
     }
   }
-  // the floor outside the playfield (the deck the railings, the bench and the props stand on)
+  // the arena's neon and lamps
+  const BLUE = '#1f8bff', PINK = '#d42bff', ROSE = '#ea2be0', SKY = '#2498ff', AMBER = '#ffac1f', GOLD = '#ffcb2e';
+  // the floor outside the playfield (the deck the railings and the props stand on). It fades into the setting's sky (WORLD.fade)
   const DECKS = {
     'lab-deck': {name: 'Lab Deck', theme: 'lab', rough: 0.7, metal: 0.02, tex: {gen: 'panels', rep: 160, base: '#a6afbc', tint: '#9ea7b5', joint: '#8a93a1', seam: '#77808d', grain: 0.04}},
-    'dark-deck': {name: 'Dark Deck', theme: 'night-shift', rough: 0.55, metal: 0.3, tex: {gen: 'panels', rep: 160, base: '#443a63', tint: '#3b3257', joint: '#292240', seam: '#1f1932', grain: 0.05}},
-    'toxic-deck': {name: 'Toxic Deck', theme: 'toxic', rough: 0.6, metal: 0.2, tex: {gen: 'panels', rep: 160, base: '#34402f', tint: '#2e3a2a', joint: '#20291d', seam: '#171e15', grain: 0.05}},
-    'roof-concrete': {name: 'Rooftop', theme: 'rooftop', rough: 0.88, metal: 0.02, tex: {gen: 'concrete', rep: 160, base: '#a9a69f', tint: '#9e9b94', joint: '#85827b', seam: '#76736d', grain: 0.08}},
+    // a dance floor: glass tiles, some of them lit. glow: its picture's bright parts shine by themselves, in their own colours (cols; k: how strongly; they breathe slowly)
+    'dark-deck': {name: 'Dance Floor', theme: 'night-shift', rough: 0.68, metal: 0.05, tex: {gen: 'dance', rep: 480, base: '#2b2447', tint: '#362b5c', joint: '#17122a', seam: '#17122a', cols: [BLUE, PINK, '#7a3aff'], grain: 0.03}, glow: {col: '#ffffff', k: 0.5}},
     'yard-concrete': {name: 'Yard Concrete', theme: 'graffiti', bare: true,   // (bare: the lab's props don't stand here)
       rough: 0.86, metal: 0.02, tex: {gen: 'concrete', rep: 200, base: '#5d5e6a', tint: '#555661', joint: '#3c3d47', seam: '#2c2d35', grain: 0.08}},
     // no ground at all: a black void with an ocean of spray paint in it, Quantum Tide, and the arena floating over it (room.mjs: buildVoid; the
@@ -133,10 +133,6 @@
     // it comes)
     'quantum-void': {name: 'Quantum Void', theme: 'graffiti', bare: true, rough: 0.8, metal: 0.02, tex: {gen: 'panels', rep: 160, base: '#000000', tint: '#000000', joint: '#000000', seam: '#000000', grain: 0},
       tide: {}},
-    'cave-rock': {name: 'Cave Floor', theme: 'cave', rough: 0.92, metal: 0.02, tex: {gen: 'rock', rep: 160, base: '#5b4f46', tint: '#6f6155', joint: '#231c18', seam: '#231c18', grain: 0.08}},
-    'parquet': {name: 'Parquet', theme: 'mansion', rough: 0.42, metal: 0.02, env: 0.5, tex: {gen: 'parquet', rep: 120, base: '#80522d', tint: '#9c6638', joint: '#3f2513', seam: '#3f2513', grain: 0.04}},
-    // glow: its picture's bright parts shine by themselves (col, k: how strongly; they breathe slowly)
-    'lava-crust': {name: 'Lava', theme: 'lava', rough: 0.86, metal: 0.04, tex: {gen: 'lava', rep: 160, base: '#2a1f1d', tint: '#382824', joint: '#ff6a1a', seam: '#ffc04d', grain: 0.06}, glow: {col: '#ff7424', k: 2.4}}
   };
   // the playfield's edge: a steel lip all round it (WORLD.curb: its size). lamps: the lights let into its top
   const CURBS = {
@@ -169,7 +165,6 @@
   //            len: how far down the board its shine runs, w: how wide (board units), halo: how far it spreads (board units),
   //            k: how bright, soft: how much of it is spread, lit: how much it lights the floor itself as well
   //   day      how much of the lamps overhead shows by day (a share; 1 if left out)
-  const BLUE = '#1f8bff', PINK = '#d42bff', ROSE = '#ea2be0', SKY = '#2498ff', AMBER = '#ffac1f', GOLD = '#ffcb2e';
   const LIGHTS = {
     yellow: {name: 'Yellow', theme: 'lab', tubes: [GOLD], fill: 0.8, corner: GOLD, glow: 0.95, pools: 0.36, wash: ['#e2b878', 0.2],
       over: [[0.25, 0.04], [0.75, 0.04], [0.25, 0.56], [0.75, 0.56]].map(at => ({at, len: 0.18, w: 14, halo: 52, col: '#ffd977', k: 0.42, soft: 0.35, lit: 0.35}))},
@@ -180,19 +175,6 @@
         {at: [0.93, 0.84], len: 0.1, w: 26, halo: 56, col: PINK, k: 0.2, soft: 0.7, lit: 1.1}, {at: [0.22, 0.95], len: 0.04, w: 24, halo: 46, col: BLUE, k: 0.12, soft: 0.7, lit: 0.9},
         {at: [0.42, 0.28], len: 0.12, w: 40, halo: 90, col: BLUE, k: 0.05, soft: 1, lit: 0.6}, {at: [0.72, 0.74], len: 0.1, w: 40, halo: 90, col: BLUE, k: 0.05, soft: 1, lit: 0.6}]},
     spray: {name: 'Spray Neon', theme: 'graffiti', tubes: ['#19dcf5', '#ff2fc4'], fill: 0.8, corner: '#ff2fc4', glow: 1.15, pools: 0.5, wash: ['#9fb0c8', 0.5], over: []}
-  };
-  // the room round it all: the back wall beyond the far end (with the lab bench in front of it) and the walls at the sides.
-  // gen: how its picture is drawn ('wall' panels by default, 'rock', 'wainscot', 'concrete'), tint: its second colour; trim: the
-  // strips along it (null: none; glow: lit; trimTop: false, the one at its foot only); lit: the cracks between its stones shine
-  const WALLS = {
-    'lab-panels': {name: 'Lab Panels', theme: 'lab', col: '#e4e8ec', seam: '#c3cad2', trim: '#8d98a4', bench: '#f2f4f6', benchTop: '#59636e', h: 150},
-    'dark-panels': {name: 'Dark Panels', theme: 'night-shift', col: '#332a4d', seam: '#201933', trim: '#d42bff', glow: true, bench: '#3d3358', benchTop: '#1d172d', h: 150},
-    'toxic-panels': {name: 'Toxic Panels', theme: 'toxic', col: '#26342b', seam: '#18221b', trim: '#7dff3a', glow: true, bench: '#2f3d33', benchTop: '#172019', h: 150},
-    'parapet': {name: 'Rooftop Ledge', theme: 'rooftop', gen: 'concrete', col: '#c4c1b9', tint: '#b8b5ad', seam: '#8f8c85', trim: null, bench: '#a8a59d', benchTop: '#77746d', h: 36},
-    'cave-wall': {name: 'Cave Wall', theme: 'cave', gen: 'rock', col: '#4b4038', tint: '#5c4f45', seam: '#1d1714', trim: '#5ff0ff', glow: true, trimTop: false, bench: '#4a3f37', benchTop: '#2e2621', h: 175},
-    'mansion-wall': {name: 'Mansion Wall', theme: 'mansion', gen: 'wainscot', col: '#6e2433', tint: '#5b3a22', seam: '#3a2414', trim: '#d4ac5c', bench: '#5b3a22', benchTop: '#2c1b0f', h: 165},
-    'basalt-wall': {name: 'Basalt Cliffs', theme: 'lava', gen: 'rock', col: '#221a19', tint: '#2e2321', seam: '#ff5a14', lit: true, trim: '#ff7424', glow: true, trimTop: false, bench: '#2a201e', benchTop: '#151010', h: 175},
-    'none': {name: 'Open Room', theme: null, col: null, h: 0}
   };
   // the mood: day or night, and nothing else says how bright the room is. key: the one light that casts shadows (pos: [x across, a share of the
   // board's length down, z up]), hemi: the sky and ground fill, env: how much the room's reflections show,
@@ -221,7 +203,7 @@
     'spray-tape': {name: 'Spray Tape', theme: 'graffiti', ends: 'spray', endCol: SPRAY[1], sprays: SPRAY, center: 'spray', centerCol: SPRAY[2], dots: SPRAY[3], drains: []},
     'toxic-lines': {name: 'Toxic Lines', theme: 'toxic', ends: 'hazard', endCol: '#7dff3a', center: 'dashed', centerCol: '#dcffc8', drains: []}
   };
-  // decals: flat pictures on the floor (the playfield's or the deck's) or a wall. art: how room.mjs draws it (or an imported
+  // decals: flat pictures on the floor (the playfield's or the deck's). art: how room.mjs draws it (or an imported
   // picture: kind 'decal' in js/arena-assets.js)
   const DECALS = {
     'splat-green': {name: 'Acid Splat', art: 'splat', col: '#7ddc1f'},
@@ -249,12 +231,7 @@
   const PLATFORMS = {
     'lab-steel': {name: 'Lab Steel', theme: 'lab', skirt: '#454d57', deck: '#808a94', metal: 0.6, rough: 0.34},
     'night-chrome': {name: 'Night Chrome', theme: 'night-shift', skirt: '#1d222b', deck: '#4a5566', metal: 0.85, rough: 0.2},
-    'toxic-dais': {name: 'Toxic Dais', theme: 'toxic', skirt: '#24362a', deck: '#6f8f78', metal: 0.5, rough: 0.3},
-    'hazard-dais': {name: 'Hazard Dais', theme: null, skirt: '#e0a91f', deck: '#3b414a', metal: 0.3, rough: 0.45},
-    'brass-dais': {name: 'Brass Dais', theme: 'mansion', skirt: '#8a6524', deck: '#d4ac5c', metal: 0.9, rough: 0.26},
-    'concrete-dais': {name: 'Concrete Dais', theme: 'rooftop', skirt: '#8f8c85', deck: '#c9c6be', metal: 0.05, rough: 0.8},
-    'stone-dais': {name: 'Stone Dais', theme: 'cave', skirt: '#4e433b', deck: '#8a7a6a', metal: 0.05, rough: 0.85},
-    'basalt-dais': {name: 'Basalt Dais', theme: 'lava', skirt: '#1e1715', deck: '#3a2b27', metal: 0.25, rough: 0.55}
+    'hazard-dais': {name: 'Hazard Dais', theme: null, skirt: '#e0a91f', deck: '#3b414a', metal: 0.3, rough: 0.45}
   };
   // what stands at the top of the screen: the DJ's booth and the speakers, in a finish (body, plate: its top and panels, trim: its
   // steel parts)
@@ -266,29 +243,24 @@
     walnut: {name: 'Walnut', body: '#4a2c1a', plate: '#7a4b2c', trim: '#d4ac5c', metal: 0.05, rough: 0.5},
     obsidian: {name: 'Obsidian', body: '#0e0b0d', plate: '#2a1d1d', trim: '#ff7a24', metal: 0.6, rough: 0.2}
   };
-  // settings: where the arena is, and only that: the room round it (the outer floor, the walls) and the platforms, put on together. How bright it
+  // settings: where the arena is, and only that: the floor round it, which fades out into the distance, and the platforms, put on together. How bright it
   // is there is the mood's. sky: the colour past the end of the room, by day and at night; window: the room has one, which lets sunny patches
   // onto the floor by day; room: how much of the light reaches past the walls there (a share of the mood's)
   const SETTINGS = {
-    underground: {name: 'Underground Lab', deck: 'lab-deck', walls: 'lab-panels', platform: 'lab-steel', sky: ['#cfd6de', '#0b0f1a'], window: true},
-    'night-lab': {name: 'Disco', deck: 'dark-deck', walls: 'dark-panels', platform: 'night-chrome', sky: ['#2c2246', '#0a0714']},
-    'toxic-lab': {name: 'Toxic Lab', deck: 'toxic-deck', walls: 'toxic-panels', platform: 'toxic-dais', sky: ['#33452f', '#0a120a']},
-    yard: {name: 'Paint Yard', deck: 'yard-concrete', walls: 'dark-panels', platform: 'night-chrome', sky: ['#cfd6de', '#0b0f1a'], room: 0.62},   // (the Quantum Graffiti arena's until 2026-12-21: plain concrete, nothing on it)
-    'quantum-tide': {name: 'Quantum Tide', deck: 'quantum-void', walls: 'none', platform: 'night-chrome', sky: ['#030206', '#000000'], room: 0.62, thumb: 'media/arena/quantum-tide.webp?v=1'},   // (the Quantum Graffiti arena's: it floats over an ocean of spray paint)
-    rooftop: {name: 'Rooftop', deck: 'roof-concrete', walls: 'parapet', platform: 'concrete-dais', sky: ['#8fcfff', '#0b1330']},
-    cave: {name: 'Crystal Cave', deck: 'cave-rock', walls: 'cave-wall', platform: 'stone-dais', sky: ['#1b2530', '#070b12']},
-    mansion: {name: 'Mansion', deck: 'parquet', walls: 'mansion-wall', platform: 'brass-dais', sky: ['#3a281c', '#120b07']},
-    lava: {name: 'Lava Lake', deck: 'lava-crust', walls: 'basalt-wall', platform: 'basalt-dais', sky: ['#3a1208', '#140402']}
+    underground: {name: 'Underground Lab', deck: 'lab-deck', platform: 'lab-steel', sky: ['#cfd6de', '#0b0f1a'], window: true},
+    'night-lab': {name: 'Disco', deck: 'dark-deck', platform: 'night-chrome', sky: ['#2c2246', '#0a0714']},
+    yard: {name: 'Paint Yard', deck: 'yard-concrete', platform: 'night-chrome', sky: ['#23262f', '#0b0d13'], room: 0.62},   // (the Quantum Graffiti arena's until 2026-12-21: plain concrete, nothing on it)
+    'quantum-tide': {name: 'Quantum Tide', deck: 'quantum-void', platform: 'night-chrome', sky: ['#030206', '#000000'], room: 0.62, thumb: 'media/arena/quantum-tide.webp?v=1'}   // (the Quantum Graffiti arena's: it floats over an ocean of spray paint)
   };
+  // settings there used to be (until 2026-12-23: the rooftop, the cave, the mansion, the lava lake, the Toxic Lab), by their outer floors: a lab saved
+  // in one, or sent by a phone that still has them, is in the Underground Lab, which is everyone's
+  const DECKWAS = ['roof-concrete', 'cave-rock', 'parquet', 'lava-crust', 'toxic-deck'];
   // the setting a config is in, by its outer floor (each setting has its own)
   const settingOf = c => Object.keys(SETTINGS).find(id => SETTINGS[id].deck === c.deck) || null;
 
   // attachment points: named spots a prop or banner snaps to (the editor shows them). surface: what it stands on; face: the way
   // it faces (degrees, clockwise seen from above; 0 faces your end, toward the camera; -90 faces right, across the playfield from its left side)
   const SLOTS = {
-    'bench-l': {at: [45, WORLD.benchY, WORLD.benchZ], from: 'far', surface: 'bench', face: 0},
-    'bench-c': {at: [200, WORLD.benchY, WORLD.benchZ], from: 'far', surface: 'bench', face: 0},
-    'bench-r': {at: [355, WORLD.benchY, WORLD.benchZ], from: 'far', surface: 'bench', face: 0},
     'deck-fc': {at: [180, -62, 0], from: 'far', surface: 'deck', face: 0},
     'corner-fl': {at: [-26, -26, 0], from: 'far', surface: 'deck', face: -45},
     'corner-fr': {at: [426, -26, 0], from: 'far', surface: 'deck', face: 45},
@@ -298,10 +270,7 @@
     'side-r2': {at: [428, 220, 0], from: 'far', surface: 'deck', face: 90},
     'corner-nl': {at: [-26, 30, 0], from: 'near', surface: 'deck', face: -135},
     'corner-nr': {at: [426, 30, 0], from: 'near', surface: 'deck', face: 135},
-    // banners: on the back wall over the bench, and on the glass of the far railing (just over the far end: the most seen spot)
-    'wall-l': {at: [70, WORLD.wallY + 1, 92], from: 'far', surface: 'wall', face: 0, banner: true},
-    'wall-c': {at: [200, WORLD.wallY + 1, 92], from: 'far', surface: 'wall', face: 0, banner: true},
-    'wall-r': {at: [330, WORLD.wallY + 1, 92], from: 'far', surface: 'wall', face: 0, banner: true},
+    // banners: on the glass of the far railing (just over the far end: the most seen spot)
     'rail-fl': {at: [100, -WORLD.curb.far + 1.5, 21], from: 'far', surface: 'rail', face: 0, banner: true},
     'rail-fc': {at: [200, -WORLD.curb.far + 1.5, 21], from: 'far', surface: 'rail', face: 0, banner: true},
     'rail-fr': {at: [300, -WORLD.curb.far + 1.5, 21], from: 'far', surface: 'rail', face: 0, banner: true}
@@ -310,28 +279,22 @@
   // themes: preset configs. Leaving a part out of a config takes its theme's.
   const THEMES = {
     lab: {name: 'Classic Lab', floor: 'lab-tile', markings: 'lab-hazard', deck: 'lab-deck', curb: 'black-steel', railing: {style: 'glass-rail'}, lights: 'yellow',
-      walls: 'lab-panels', lighting: {preset: 'lab-day'}, platform: 'lab-steel', top: {dj: 'black', speakers: 'black'}, audio: {music: null, ambience: 'lab-hum'},
-      props: [{asset: 'bottle-rack', slot: 'bench-l'}, {asset: 'lab-console', slot: 'bench-c'}, {asset: 'chem-drum', slot: 'corner-fl'}, {asset: 'gas-cylinders', slot: 'side-r1'}, {asset: 'meshy-lab-kit', slot: 'bench-r'}],
+      lighting: {preset: 'lab-day'}, platform: 'lab-steel', top: {dj: 'black', speakers: 'black'}, audio: {music: null, ambience: 'lab-hum'},
+      props: [],
       decals: [{decal: 'splat-green', on: 'floor', at: [26, 40], from: 'far', size: 70, rot: 20}, {decal: 'crown-purple', on: 'floor', at: [372, 46], from: 'far', size: 64, rot: -8},
         {decal: 'slashes-purple', on: 'floor', at: [34, -58], from: 'near', size: 66, rot: 0}, {decal: 'splat-green', on: 'floor', at: [372, -52], from: 'near', size: 76, rot: 140}],
-      banners: [{banner: 'bad-chem-logo', slot: 'wall-c'}]},
+      banners: []},
     'night-shift': {name: 'Disco', floor: 'concrete-pad', markings: 'disco-lines', deck: 'dark-deck', curb: 'black-steel', railing: {style: 'bar-rail'}, lights: 'disco',
-      walls: 'dark-panels', lighting: {preset: 'night-shift'}, platform: 'night-chrome', top: {dj: 'black', speakers: 'black'}, audio: {music: null, ambience: 'night-vent'},
-      props: [{asset: 'lab-console', slot: 'bench-c'}, {asset: 'meshy-lab-kit', slot: 'bench-l'}, {asset: 'chem-drum', slot: 'corner-fr'}, {asset: 'beacon-pole', slot: 'corner-fl'},
-        {asset: 'gas-cylinders', slot: 'side-l1'}, {asset: 'beacon-pole', slot: 'side-r2'}],
+      lighting: {preset: 'night-shift'}, platform: 'night-chrome', top: {dj: 'black', speakers: 'black'}, audio: {music: null, ambience: 'night-vent'},
+      props: [],
       decals: [{decal: 'arrow-orange', on: 'floor', at: [40, 60], from: 'far', size: 56, rot: 180}, {decal: 'splat-cyan', on: 'floor', at: [360, -60], from: 'near', size: 70, rot: 40}],
-      banners: [{banner: 'neon-lab', slot: 'wall-c'}, {banner: 'no-acid', slot: 'rail-fc'}]},
-    toxic: {name: 'Toxic Lab', floor: 'concrete-pad', markings: 'toxic-lines', deck: 'toxic-deck', curb: 'hazard-curb', railing: {style: 'glass-rail'}, lights: 'yellow',
-      walls: 'toxic-panels', lighting: {preset: 'night-shift'}, platform: 'toxic-dais', top: {dj: 'black', speakers: 'black'}, audio: {music: null, ambience: 'night-vent'},
-      props: [{asset: 'chem-drum', slot: 'corner-fl'}, {asset: 'chem-drum', slot: 'corner-fr'}, {asset: 'bottle-rack', slot: 'bench-c'}, {asset: 'gas-cylinders', slot: 'side-l1'}, {asset: 'beacon-pole', slot: 'side-r2'}],
-      decals: [{decal: 'radiation', on: 'floor', at: [42, 52], from: 'far', size: 58, rot: 0}, {decal: 'splat-green', on: 'floor', at: [360, -58], from: 'near', size: 72, rot: 60}],
-      banners: [{banner: 'neon-toxic', slot: 'wall-c'}, {banner: 'high-voltage', slot: 'rail-fc'}]},
+      banners: [{banner: 'no-acid', slot: 'rail-fc'}]},
     // the Bad Pass's arena, won with the Quantum Graffiti suit (js/core/cosmetics.js: WITH). It floats over Quantum Tide, an ocean of spray paint in a black void (the owner, 2026-12-21)
     graffiti: {name: 'Quantum Graffiti', floor: 'quantum-graffiti', markings: 'spray-tape', deck: 'quantum-void', curb: 'black-steel', railing: {style: 'pipe-rail'}, lights: 'spray',
-      walls: 'none', lighting: {preset: 'lab-day'}, platform: 'night-chrome', top: {dj: 'black', speakers: 'black'}, audio: {music: null, ambience: 'night-vent'}, props: [], decals: [], banners: []}
+      lighting: {preset: 'lab-day'}, platform: 'night-chrome', top: {dj: 'black', speakers: 'black'}, audio: {music: null, ambience: 'night-vent'}, props: [], decals: [], banners: []}
   };
 
-  const CATALOG = {floors: FLOORS, decks: DECKS, curbs: CURBS, railings: RAILINGS, lights: LIGHTS, walls: WALLS, lighting: LIGHTING, markings: MARKINGS, decals: DECALS, banners: BANNERS, ambience: AMBIENCE,
+  const CATALOG = {floors: FLOORS, decks: DECKS, curbs: CURBS, railings: RAILINGS, lights: LIGHTS, lighting: LIGHTING, markings: MARKINGS, decals: DECALS, banners: BANNERS, ambience: AMBIENCE,
     platforms: PLATFORMS, booths: BOOTHS, settings: SETTINGS, slots: SLOTS, themes: THEMES};
 
   // ---------------------------------------------------------------- helpers
@@ -387,13 +350,16 @@
   // A lab saved before 2026-12-18 (v 1) looks as it did: the blue and pink lights used to darken the room, whatever its mood, and ran a line of
   // light across a floor without lines. Both are parts of their own now. (An arena on the wire has no v: it is taken as it is.)
   // One saved before 2026-12-21 (v 2) with the Quantum Graffiti floor in its concrete yard, as they came together then, is over the ocean that replaced it
+  // One saved before 2026-12-23 (v 3) had a back wall, a bench and the lab's props round it: all gone (the owner: "they never even see that")
   function upgrade(cfg) {
     const c = Object.assign({}, cfg);
-    if (c.floor === 'quantum-graffiti' && c.deck === 'yard-concrete') { c.deck = SETTINGS['quantum-tide'].deck; c.walls = SETTINGS['quantum-tide'].walls; }
+    if (!(c.v >= 3) && c.floor === 'quantum-graffiti' && c.deck === 'yard-concrete') c.deck = SETTINGS['quantum-tide'].deck;
     if (c.v < 2 && c.lights === 'disco') {
       c.lighting = Object.assign({}, typeof c.lighting === 'object' ? c.lighting : null, {preset: 'night-shift'});
       if (c.markings === 'none') c.markings = 'disco-lines';
     }
+    // (nobody placed these: they came with the lab, and what stood on the bench or hung on the wall would be in mid-air)
+    c.props = []; if (Array.isArray(c.banners)) c.banners = c.banners.filter(b => b && /^rail-/.test(b.slot)); if (Array.isArray(c.decals)) c.decals = c.decals.filter(d => d && d.on !== 'wall');
     return c;
   }
 
@@ -408,6 +374,7 @@
     if (cfg.format && cfg.format !== FORMAT) errors.push(`format: "${cfg.format}" is not "${FORMAT}"`);
     if (cfg.v < VERSION) cfg = upgrade(cfg);
     if (cfg.v && cfg.v > VERSION) warnings.push(`v: made by a newer version (${cfg.v}); parts this one doesn't know are dropped`);
+    if (DECKWAS.includes(cfg.deck)) cfg = Object.assign({}, cfg, {deck: SETTINGS.underground.deck, platform: SETTINGS.underground.platform});
     out.id = slug(cfg.id || cfg.name || 'arena') || 'arena';
     out.name = String(cfg.name || 'Untitled arena').slice(0, 40);
     out.theme = THEMES[cfg.theme] ? cfg.theme : 'lab';
@@ -423,7 +390,6 @@
     out.markings = pick('markings', MARKINGS);
     out.deck = pick('deck', DECKS);
     out.curb = pick('curb', CURBS);
-    out.walls = pick('walls', WALLS);
     out.platform = pick('platform', PLATFORMS);
     { // the DJ's booth and the speakers at the top: a finish each
       const t = Object.assign({}, T.top, cfg.top && typeof cfg.top === 'object' ? cfg.top : {});
@@ -496,7 +462,7 @@
       out.props.push(q);
     });
     if (out.props.filter(p => p.anim !== false && A && A[p.asset] && A[p.asset].anim).length > BUDGET.animated) warnings.push(`props: more than ${BUDGET.animated} animated; the rest stand still`);
-    // decals: on the floor (the playfield's or the deck's) or the back wall
+    // decals: on the floor (the playfield's or the deck's)
     const decals = Array.isArray(cfg.decals) ? cfg.decals : (cfg.decals == null ? T.decals : []);
     out.decals = [];
     decals.forEach((d, i) => {
@@ -507,7 +473,7 @@
       if (!DECALS[d.decal] && !img) { errors.push(`${L}.decal: no decal "${d.decal}"`); return; }
       const q = place(d, L); if (!q) return;
       q.decal = d.decal;
-      q.on = ['floor', 'deck', 'wall'].includes(d.on) ? d.on : 'floor';
+      q.on = ['floor', 'deck'].includes(d.on) ? d.on : 'floor';
       q.size = clamp(num(d.size, 60), 10, 220);
       q.rot = +num(d.rot, 0).toFixed(1);
       // on the playfield they stay faint enough that nothing drawn over them gets lost
@@ -515,7 +481,7 @@
       if (q.on === 'floor' && d.opacity > 0.85) warnings.push(`${L}.opacity: kept to 0.85 on the playfield`);
       out.decals.push(q);
     });
-    // banners: on a banner slot or anywhere on the walls
+    // banners: on a banner slot, or anywhere
     const banners = Array.isArray(cfg.banners) ? cfg.banners : (cfg.banners == null ? T.banners : []);
     out.banners = [];
     banners.forEach((b, i) => {
@@ -556,7 +522,7 @@
       id: c.id, name: c.name, theme: c.theme, key: JSON.stringify(c),
       floor: Object.assign({id: c.floor}, FLOORS[c.floor]), markings: Object.assign({id: c.markings}, MARKINGS[c.markings]),
       deck: Object.assign({id: c.deck}, DECKS[c.deck]), curb: Object.assign({id: c.curb}, CURBS[c.curb]), railing: rail, lights: Lt,
-      walls: Object.assign({id: c.walls}, WALLS[c.walls]), lighting: light, audio: c.audio, platform: Object.assign({id: c.platform}, PLATFORMS[c.platform]),
+      lighting: light, audio: c.audio, platform: Object.assign({id: c.platform}, PLATFORMS[c.platform]),
       top: {dj: Object.assign({id: c.top.dj}, BOOTHS[c.top.dj]), speakers: Object.assign({id: c.top.speakers}, BOOTHS[c.top.speakers])},
       props: (DECKS[c.deck].bare ? [] : c.props).filter(p => A[p.asset]).map(slotted).map(p => Object.assign({meta: A[p.asset]}, p)),
       decals: c.decals.filter(d => !(FLOORS[c.floor].layout && d.on === 'floor')).map(slotted).map(d => Object.assign({art: DECALS[d.decal] || {name: d.decal, art: 'image', img: A[d.decal] && A[d.decal].img}}, d)),
@@ -651,7 +617,7 @@
   function wire(cfg, o = {}) {
     const c = validate(cfg, o).config; if (!c) return null;
     const T = validate(preset(c.theme), o).config, w = {id: c.id, name: c.name, theme: c.theme}, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-    for (const k of ['floor', 'markings', 'deck', 'curb', 'walls', 'railing', 'lights', 'lighting', 'platform', 'top', 'audio']) if (!same(c[k], T[k])) w[k] = c[k];
+    for (const k of ['floor', 'markings', 'deck', 'curb', 'railing', 'lights', 'lighting', 'platform', 'top', 'audio']) if (!same(c[k], T[k])) w[k] = c[k];
     const bare = p => { const q = Object.assign({}, p); delete q.id; return q; };
     const lean = d => {               // a decal without what validate would put back anyway
       const q = bare(d);
