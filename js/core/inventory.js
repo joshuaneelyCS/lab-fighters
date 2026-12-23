@@ -11,7 +11,7 @@ window.LFInventory = (() => {
     return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }
   const between = (r, [a, b]) => a + Math.floor(r() * (b - a + 1));
-  const labCards = labN => new Set(CF().labs.filter(l => l.n <= labN).flatMap(l => l.cards));
+  const labCards = (labN, best = 0) => new Set(CF().labs.filter(l => l.n <= labN).flatMap(l => LFLabs.opens(l).filter(o => l.n < labN || o.at <= Math.max(best, l.min)).map(o => o.k)));   // best: the most Chemical X you have had
   const labElements = labN => [...new Set(CF().labs.filter(l => l.n <= labN).flatMap(l => l.elements))];
   function rollElements(n, inv, labN, r) {   // n elements, weighted toward the recipes of cards you have (or have blueprints for)
     const mine = inv.craft.filter(k => inv.own[k] || inv.bp[k]).flatMap(k => Object.keys(inv.cards[k].need));   // (a card from before clearances opened them still gets its atoms)
@@ -44,8 +44,8 @@ window.LFInventory = (() => {
     for (let i = pick.length; i < n; i++) out[pick[Math.floor(r() * pick.length)]]++;
     return out;
   }
-  function open(inv, labN) {           // the cards your clearances open: each one's blueprint, once, and the atoms to make the first of it. Returns the new ones
-    const open = labCards(labN), out = inv.craft.filter(k => open.has(k) && !inv.own[k] && !inv.bp[k]);
+  function open(inv, labN, best = 0) { // the cards your clearances open, and those won on the way: each one's blueprint, once, and the atoms to make the first of it. Returns the new ones
+    const open = labCards(labN, best), out = inv.craft.filter(k => open.has(k) && !inv.own[k] && !inv.bp[k]);
     for (const k of out) { inv.bp[k] = 1; for (const m in inv.cards[k].need) inv.mats[m] = (inv.mats[m] || 0) + inv.cards[k].need[m]; }
     return out;
   }

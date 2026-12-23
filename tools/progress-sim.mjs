@@ -17,13 +17,13 @@ export function rules() {              // the game's rules alone, in a world of 
 export function play(w, {win = 0.55, perDay = 8, rnd = Math.random, maxMatches = 6000, at = null} = {}) {   // at(clearance, pro, inv): as each one opens (tools/case-worth.mjs)
   const {LF_CONFIG: C, LFBalance: B, LFLabs, LFLevel, LFRarity: R, LFInventory: I, LFMilestones: M, LFRewards, LFDeals, LFDaily, LFPass, LFRanked} = w;
   const cards = {}; B.build(B.defaults(), cards, {});
-  const craft = B.ids(), pro = {id: 'p' + rnd(), rp: 0, best: 0, labMax: 1, xp: 0, coins: C.coins.tutorial + 300, bucks: 0, cases: [], nextCase: 1, opened: [], claimed: {}, promoted: {}, promo: [], settled: [], history: [], recent: [], live: null, last: null, skins: [], songs: [], looks: {v: 1, own: [], fresh: [], first: 0, tip: ''},
+  const craft = B.ids(), pro = {id: 'p' + rnd(), rp: 0, best: 0, labMax: 1, xp: 0, coins: C.coins.tutorial + 300, bucks: 0, cases: [], nextCase: 1, opened: [], claimed: {}, promoted: {}, promo: [], won: [], settled: [], history: [], recent: [], live: null, last: null, skins: [], songs: [], looks: {v: 1, own: [], fresh: [], first: 0, tip: ''},
     stats: {matches: 0, wins: 0, losses: 0, draws: 0, streak: 0, bestStreak: 0}, daily: null, pass: null, deals: null};
   const inv = {mats: Object.fromEntries(['Na', 'Cl', 'Si', 'O', 'H', 'F', 'C', 'Ag', 'Li'].map(m => [m, 0])), spare: Object.fromEntries(craft.map(k => [k, 0])), lvl: R.starts(craft), bp: {}, own: {spear: 1, wall: 1, crawler: 1}, cards, craft};
   const log = [], got = {small: 0, large: 0, advanced: 0}, cardsOf = {Standard: 0, Variant: 0, Prime: 0, Hyper: 0}; let spent = 0, earned0 = 0;
   const have = k => { const n = R.atoms(k), need = cards[k].need; return inv.spare[k] + Math.min(...Object.keys(need).map(m => Math.floor(inv.mats[m] / (need[m] * n)))); };
   const open = () => { while (pro.cases.length) { const g = LFRewards.openCase(pro, inv, pro.cases[0].id, pro.labMax); got[g.case.tier]++; for (const k in g.cards) cardsOf[B.of(k).rarity] += g.cards[k]; } };
-  const make = () => { for (const k of I.open(inv, pro.labMax)) { inv.own[k] = 1; for (const m in cards[k].need) inv.mats[m] -= cards[k].need[m]; } };   // (a blueprint and its atoms: made at once)
+  const make = () => { for (const k of I.open(inv, pro.labMax, pro.best)) { inv.own[k] = 1; for (const m in cards[k].need) inv.mats[m] -= cards[k].need[m]; } };   // (a blueprint and its atoms: made at once)
   const buys = () => {                  // upgrades, the one that leads to the lowest level first; a player saves up for it if they can't pay it yet (a Hyper's ten levels cost a lot at once)
     for (;;) {
       const ok = craft.filter(k => inv.own[k] && have(k) >= R.need(k, inv.lvl[k])).sort((a, b) => R.next(a, inv.lvl[a]) - R.next(b, inv.lvl[b]));

@@ -73,8 +73,8 @@ c = await page.evaluate(() => { const H = LFUI.H || LF.prog.HOST, d = document.b
 check('the small ones (clearances, the flask)', good(c, ['spear', 'frog', 'laser']), c);
 c = await page.evaluate(() => { const d = document.body.appendChild(document.createElement('div')); d.innerHTML = LFUI.cdi('frog', 'own') + LFUI.cdi('well', 'own'); const l = cardsIn(d); d.remove(); return l; });
 check('the ones in gifts, even of a construct you have yet to make', good(c, ['frog', 'well']), c);
-await page.evaluate(() => { LF.goHome(); LFUI.results.promo(5, () => {}, { preview: true }); }); await sleep(600);
-check('a new clearance: the cards it opens', good(await look('#promo'), ['frog', 'well']), await look('#promo'));
+await page.evaluate(() => { LF.goHome(); LFUI.results.promo(2, () => {}, { preview: true }); }); await sleep(600);
+check('a new clearance: the cards it opens', good(await look('#promo'), ['slime', 'elytra', 'disco', 'fungus']), await look('#promo'));
 await page.evaluate(() => document.getElementById('promo').remove());
 
 // crafted: a blueprint takes on its rarity's colour as it is made

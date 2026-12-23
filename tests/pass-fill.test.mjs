@@ -21,7 +21,7 @@ const until = (page, f, ms = 15000) => page.waitForFunction(f, null, { timeout: 
 async function open(width, height, rp, xp, o = {}) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: o.still ? 'reduce' : 'no-preference' }), page = await context.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message)); await page.goto(URL_); await page.waitForFunction(() => window.LF && window.LF.G && typeof HOMEBOT !== 'undefined');
-  await page.evaluate(([rp, xp]) => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); const p = LFProgress.pro; p.rp = p.best = rp; p.labMax = LFLabs.of(rp).n; p.pass = LFPass.fresh(); p.pass.xp = xp; LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove()); }, [rp, xp]);
+  await page.evaluate(([rp, xp]) => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); const p = LFProgress.pro; p.rp = p.best = rp; p.labMax = LFLabs.of(rp).n; LFProgress.dev.addRp(0); p.pass = LFPass.fresh(); p.pass.xp = xp; LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove()); }, [rp, xp]);
   await until(page, () => { const s = LFUI.ranktube.state(), h = LFUI.pass.state(); return s.ready && s.shown && !s.gone && !s.legs && h.ready && h.here && !h.away; }, 30000); return { context, page, errors };
 }
 // matches settled for real, as the results screen does it, and back on Home

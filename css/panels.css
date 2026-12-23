@@ -205,7 +205,7 @@
 #promo .plab .no{text-shadow:0 5px 0 var(--ol),0 0 44px color-mix(in srgb,var(--lg,#c98bff) 75%,transparent)}
 #promo .cds{width:min(100vw,520px);margin:2px -18px;padding:28px 12px 44px;background:url(../media/shop/row1.webp?v=2) 50% 0/100% 100%}
 #promo.open .scanl{animation-fill-mode:backwards}   /* (its light goes out at the bottom, not stays there) */
-#promo .cd b{font-size:17px;text-shadow:0 2px 0 var(--ol)}
+#promo .cd b{font-size:17px;text-shadow:0 2px 0 var(--ol)}#promo.won .cd b{font-size:28px}
 #promo .art{box-shadow:0 0 0 1.5px #d9b8ff66,0 0 0 4px #07030f,0 0 70px -6px #a63bff8c}
 #promo .gets span{padding:9px 16px 10px 12px;border-radius:99px;background:linear-gradient(#2a1a47,#170e2b);box-shadow:inset 0 0 0 1.5px #d9b8ff59,0 0 0 2.5px #07030f;color:#fff;font-size:18px;text-shadow:0 1.5px 0 var(--ol)}
 #promo .gets svg{width:34px;height:20px}

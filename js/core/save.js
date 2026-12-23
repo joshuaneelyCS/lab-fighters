@@ -22,6 +22,7 @@ window.LFSave = (() => {
       claimed: {},                               // milestone id -> {t, ...what it gave}
       promoted: {},                              // lab n -> when its promotion reward was paid
       promo: [],                                 // labs reached whose celebration hasn't been shown yet
+      won: [],                                   // constructs won on the way through a clearance and not shown yet
       cases: [], nextCase: 1, opened: [],        // unopened specimen cases; the last few opened (what they held)
       stats: {matches: 0, wins: 0, losses: 0, draws: 0, streak: 0, bestStreak: 0},
       history: [],                               // recent ranked matches, newest first
@@ -65,6 +66,7 @@ window.LFSave = (() => {
     if (o.claimed && typeof o.claimed === 'object') for (const k in o.claimed) if (/^[a-z0-9:]{2,24}$/.test(k)) n.claimed[k] = o.claimed[k] && typeof o.claimed[k] === 'object' ? o.claimed[k] : {t: 0};
     if (o.promoted && typeof o.promoted === 'object') for (const k in o.promoted) if (/^\d{1,2}$/.test(k)) n.promoted[k] = int(o.promoted[k]) || 1;
     n.promo = Array.isArray(o.promo) ? o.promo.map(x => int(x, 2, LF_CONFIG.labs.length)).filter((x, i, a) => a.indexOf(x) === i && x <= n.labMax).slice(0, 5) : [];
+    n.won = Array.isArray(o.won) ? o.won.filter((k, i, a) => typeof k === 'string' && LFLabs.withCard(k) && a.indexOf(k) === i).slice(0, 5) : [];
     n.cases = Array.isArray(o.cases) ? o.cases.filter(c => c && LF_CONFIG.cases[c.tier] && /^c\d{1,7}$/.test(c.id)).map(c => ({id: c.id, tier: c.tier, src: str(c.src, 24), t: int(c.t)})).slice(0, 300) : [];
     n.nextCase = Math.max(int(o.nextCase, 1), 1 + Math.max(0, ...n.cases.map(c => +c.id.slice(1))));
     n.opened = Array.isArray(o.opened) ? o.opened.filter(x => x && typeof x === 'object').slice(0, 20) : [];

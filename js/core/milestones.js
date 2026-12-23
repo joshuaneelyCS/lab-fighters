@@ -17,6 +17,7 @@ window.LFMilestones = (() => {
   const byId = id => all().find(m => m.id === id) || null;
   function stateOf(m, pro) {           // 'claimed' | 'ready' (reached, not claimed yet) | 'locked' (not reached)
     if (m.kind === 'lab') return pro.labMax >= m.lab ? 'claimed' : 'locked';   // a clearance's reward comes with its promotion
+    if (m.reward.construct) return pro.labMax > m.lab || pro.best >= m.rp ? 'claimed' : 'locked';   // and a construct is yours as you reach it (LFInventory.open)
     if (pro.claimed[m.id]) return 'claimed';
     return pro.best >= m.rp ? 'ready' : 'locked';
   }
@@ -33,6 +34,7 @@ window.LFMilestones = (() => {
       const L = LFLabs.byN(reward.lab);
       return {title: `Clearance ${reward.lab}: ${L.name}`, kind: 'lab', lines: reward.coins ? [`${pays(reward.coins)} credits`] : []};
     }
+    if (reward.construct) return {title: LFBalance.of(reward.construct).name, kind: 'construct', lines: []};
     if (reward.coins) return {title: `${pays(reward.coins)} credits`, kind: 'coins', lines: [`${pays(reward.coins)} credits for upgrades and the shop`]};
     if (reward.bundle) { const n = LFRewards.atomsIn(reward.bundle, xp); return {title: `${n} atoms`, kind: 'bundle', lines: [`${n} atoms, mostly for the constructs you have`]}; }
     if (reward.case) {

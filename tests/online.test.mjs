@@ -65,7 +65,12 @@ const state = P => P.page.evaluate(() => ({ role: LF.net.role, mode: LF.net.mode
   icon: document.getElementById('foeG').getAttribute('href'), bar: document.querySelector('#foeH .name').textContent.replace(/\s+/g, ' ').trim(), foeN: document.getElementById('foeN').textContent }));
 const PLAIN = t => /Clearance \d/.test(t) && !/\b(AI|LIVE|bot|real player|computer)\b/i.test(t);   // nothing says who is a person and who isn't
 const last = P => P.page.evaluate(() => { const h = LFProgress.pro.history[0]; return h && { res: h.res, opp: h.opp, ai: h.ai, ab: !!h.ab }; });
-async function home(P) { await P.page.evaluate(() => LFUI.results.skip()); await P.page.click('#res [data-act="home"]'); await P.page.waitForFunction(() => !document.getElementById('res') && LF.scr === 'home'); }
+async function home(P) {   // (the first win brings a new construct, shown before Home where nothing is poured: tests/unlocks.test.mjs)
+  await P.page.evaluate(() => LFUI.results.skip()); await P.page.click('#res [data-act="home"]');
+  await P.page.waitForFunction(() => !document.getElementById('res') && (LF.scr === 'home' || document.querySelector('#promo.won')));
+  if (await P.page.$('#promo.won')) { await P.page.click('#promo [data-act="go"]'); await P.page.waitForFunction(() => !document.getElementById('promo') && LF.scr === 'build'); await P.page.evaluate(() => LF.goHome()); }
+  await P.page.waitForFunction(() => LF.scr === 'home');
+}
 
 try {
   // ---- 1. two phones tap Battle together: matched, live, the first searcher hosts ----

@@ -11,7 +11,9 @@ window.LF_CONFIG = (() => {
   // ---------- lab clearances ----------
   // min: the Chemical X it opens at (and, once open, the floor you can't drop below). cards: what it opens: their blueprints and the
   // atoms for a first one of each, the moment you reach it (LFInventory.open); anything you already have stays yours. Training hands
-  // over the first clearance's, all nine starter cards (the owner, 2026-12-20; until then 2 to 4 opened six of them). elements: the atoms that turn up in rewards from then on (those of cards you have always do).
+  // over the first clearance's, all nine starter cards (the owner, 2026-12-20; until then 2 to 4 opened six of them). The first new ones are won on the way through
+  // the first clearance (milestones, below: {construct}), and the second opens a bunch at once (the owner, 2026-12-23: until then nothing new came before the fifth,
+  // about 440 matches in). Every card's place: LFLabs.constructs, LFLabs.opensAt. elements: the atoms that turn up in rewards from then on (those of cards you have always do).
   // art: the home picture ('home' is the current lab painting; later ones reuse it until they have their own, in the clearance's
   // colour if home.tint is on). arena: the battle floor (null: the standard white lab bench).
   // liquid: the colour of your Chemical X in it: the flask on Home (js/ui/ranktube.js), the clearances screen and what is poured.
@@ -21,21 +23,21 @@ window.LF_CONFIG = (() => {
     {n: 1, name: 'Foundation', min: 0, tint: '#0fb2d8', glow: '#56e4f6', liquid: '#b02bff', art: 'home', arena: null,
       cards: ['spear', 'wall', 'crawler', 'hand', 'ball', 'battery', 'laser', 'mirror', 'bear'], elements: ['Na', 'Cl', 'Si', 'O', 'H', 'F', 'C', 'Li', 'Ag']},
     {n: 2, name: 'Chain Reaction', min: 300, tint: '#1fbf8f', glow: '#7af5c9', liquid: '#2fe36b', art: 'home', arena: null,
-      cards: [], elements: []},
+      cards: ['slime', 'elytra', 'disco', 'fungus'], elements: []},   // the Sentient Slime: sodium polyacrylate, the gel that swells with what it takes in, C3H3NaO2; the Elytra Shield: silicon carbide, SiC, what body armour is made of; the Disco Ball Refractor: lithium fluoride, what real prisms are cut from; the Foxfire Fungus: oxalic acid, what fungi dissolve rock with
     {n: 3, name: 'Ricochet', min: 700, tint: '#5aa9ff', glow: '#a9d6ff', liquid: '#1fb6ff', art: 'home', arena: null,
-      cards: [], elements: []},
+      cards: ['springtail', 'octo', 'crayon'], elements: []},   // the Springtail, never before the fungus it needs: glycerol, C3H8O3, which real springtails make to live through frost; the Mimic Octopus: pyruvic acid, C3H4O3, what its muscles burn; the Flaming Crayon: wax is CH2 over and over
     {n: 4, name: 'High Voltage', min: 1200, tint: '#f0b429', glow: '#ffe08a', liquid: '#ff9a1f', art: 'home', arena: null,
-      cards: [], elements: []},
+      cards: ['rift'], elements: []},   // the Dimension Rift: lithium silicate, Li2SiO3, the glass that breaks into it
     {n: 5, name: 'Quantum', min: 1800, tint: '#a66bff', glow: '#d6b8ff', liquid: '#ff2f6d', art: 'home', arena: null,
-      cards: ['frog', 'well', 'slime'], elements: []},   // (the Sentient Slime, 2026-12-21: sodium polyacrylate, the gel that swells with what it takes in, C3H3NaO2; the Croaker, 2026-12-18: its PVA is carbon, hydrogen and oxygen, all opened already; the Gravity 8 Ball: a singularity in a ball of polystyrene, C8H8)
+      cards: ['well'], elements: []},   // the Gravity 8 Ball, a Hyper: a singularity in a ball of polystyrene, C8H8
     {n: 6, name: 'Volatile', min: 2500, tint: '#9fc21a', glow: '#dcff7a', liquid: '#c4f51a', art: 'home', arena: null,
-      cards: ['fungus', 'puffs'], elements: []},   // (the Foxfire Fungus, 2026-12-18: oxalic acid, what fungi dissolve rock with: carbon, hydrogen and oxygen, all opened already; Hazard Puffs, 2026-12-19, a Hyper: corn starch, C6H10O5)
+      cards: ['puffs'], elements: []},   // Hazard Puffs, a Hyper: corn starch, C6H10O5
     {n: 7, name: 'Critical Mass', min: 3200, tint: '#12b8a6', glow: '#84fff0', liquid: '#17f2d2', art: 'home', arena: null,
-      cards: ['tree', 'springtail', 'octo'], elements: []},   // (the Tree Wall, 2026-12-19, a Hyper: wood is cellulose, C6H10O5, its atoms all opened already; the Springtail, 2026-12-21, a Variant, the clearance after the fungus it needs: glycerol, C3H8O3, which real springtails make to live through frost; the Mimic Octopus, 2026-12-22, a Prime: pyruvic acid, C3H4O3, what its muscles burn)
+      cards: ['tree'], elements: []},   // the Tree Wall, a Hyper: wood is cellulose, C6H10O5
     {n: 8, name: 'Meltdown', min: 4000, tint: '#e2452a', glow: '#ffb09c', liquid: '#ff3d1a', art: 'home', arena: null,
-      cards: ['crayon', 'elytra', 'bunny'], elements: []},   // (the Molten Bunny, 2026-12-22, a Standard: sodium silicate, Na2SiO3, glass that flows, its atoms all opened already; the Elytra Shield, 2026-12-22, a Variant: silicon carbide, SiC, what body armour is made of; the Flaming Crayon, 2026-12-21, a Prime: wax is CH2 over and over, both opened already)
+      cards: [], elements: []},   // room for the next ones
     {n: 9, name: 'Singularity', min: 5000, tint: '#5560ff', glow: '#b9c0ff', liquid: '#4a52ff', art: 'home', arena: null,
-      cards: ['duplicator', 'disco', 'rift'], elements: []},   // (the Dimension Rift, 2026-12-22, a Prime: lithium silicate, Li2SiO3, the glass that breaks into it, its atoms all opened already)   // (the Duplicator, 2026-12-21, a Variant: silver chloride, AgCl, what photographic paper makes its copies with; both opened already)   // (the Disco Ball Refractor, 2026-12-21, a Standard: lithium fluoride, what real prisms are cut from, both opened already)
+      cards: [], elements: []},   // room for the next ones
     {n: 10, name: 'Construct X', min: 6000, tint: '#8f96b8', glow: '#ffffff', liquid: '#eef1ff', art: 'home', arena: null, cards: [], elements: [], mystery: true}
   ];
 
@@ -115,10 +117,11 @@ window.LF_CONFIG = (() => {
   const bundles = {elements: 20, big: 32, small: 10};         // element bundles: how many elements each holds (small: the daily gift's)
 
   // ---------- the research road: milestones in each clearance ----------
-  // [Chemical X, reward]. Rewards: {coins: n}, {case: tier}, {bundle: 'elements' | 'big'}. Each one's last step (reaching the next clearance)
+  // [Chemical X, reward]. Rewards: {coins: n}, {case: tier}, {bundle: 'elements' | 'big'}, {construct: id}: a new construct, yours the moment you
+  // reach it, with nothing to claim (its blueprint and atoms, as a clearance gives its cards). Each one's last step (reaching the next clearance)
   // is added for you: the promotion itself, with coins.promotion. A milestone, once reached, stays claimable even if you drop below it.
   const milestones = {
-    1: [[50, {coins: 50}], [100, {case: 'small'}], [150, {bundle: 'elements'}], [200, {coins: 100}]],
+    1: [[30, {construct: 'bunny'}], [50, {coins: 50}], [75, {construct: 'frog'}], [100, {case: 'small'}], [150, {bundle: 'elements'}], [175, {construct: 'duplicator'}], [200, {coins: 100}]],   // (a win is 30: the first one brings the first new construct)
     2: [[350, {coins: 60}], [400, {case: 'small'}], [450, {bundle: 'elements'}], [500, {coins: 100}], [550, {case: 'large'}], [600, {bundle: 'big'}]],
     3: [[775, {coins: 80}], [850, {case: 'small'}], [925, {bundle: 'big'}], [1000, {coins: 120}], [1075, {case: 'large'}]],
     4: [[1275, {coins: 100}], [1350, {case: 'large'}], [1450, {bundle: 'big'}], [1550, {coins: 150}], [1650, {case: 'large'}]],
@@ -305,7 +308,7 @@ window.LF_CONFIG = (() => {
     // two. In the last clearance it gets to the second number at botTop of Chemical X. They are between what players who win 55% and 62% of the
     // time, claim every reward and spend every credit have by then (tools/progress-sim.mjs): run it again when the rewards or the prices
     // change. A bot's cards have the upgrades that level takes (LFLevel.botCards).
-    botLevels: {1: [1, 5], 2: [5, 7], 3: [7, 9], 4: [9, 10], 5: [10, 12], 6: [12, 13], 7: [13, 14], 8: [14, 15], 9: [15, 16], 10: [16, 17]}, botTop: 7200, botLevelVary: [-1, 0, 0, 1],
+    botLevels: {1: [1, 5], 2: [5, 8], 3: [8, 10], 4: [10, 12], 5: [12, 13], 6: [13, 14], 7: [14, 15], 8: [15, 16], 9: [16, 17], 10: [17, 18]}, botTop: 7200, botLevelVary: [-1, 0, 0, 1],
     // a bot's cards: the ones a player who climbed to its clearance would have, never because you have them (the owner, 2026-12-20: "a bot shouldn't have every
     // card in the game... hyper cards are hard to get, so not all of them will have them"). js/core/matchmaking.js: cardsFor
     cards: {

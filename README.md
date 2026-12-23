@@ -252,24 +252,25 @@ What you win from other players is **Chemical X** (a win is 30, `LF_CONFIG.ratin
 
 | Clearance | Chemical X | Cards |
 | --- | --- | --- |
-| 1 Foundation | 0 | training's nine: Salt Ninja Star, Silica Wall, Acid Crawler, Rubber Hand, Bouncy Bomb, Lithium Battery, Laser Cannon, Mirror, Water Bear |
-| 2 Chain Reaction | 300 | none since 2026-12-20 |
-| 3 Ricochet | 700 | none since 2026-12-20 |
-| 4 High Voltage | 1200 | none since 2026-12-20 |
-| 5 Quantum | 1800 | Croaker, Gravity 8 Ball, Sentient Slime |
-| 6 Volatile | 2500 | Foxfire Fungus, Hazard Puffs |
-| 7 Critical Mass | 3200 | Tree Wall, Springtail, Mimic Octopus |
-| 8 Meltdown | 4000 | Flaming Crayon, Elytra Shield, Molten Bunny |
-| 9 Singularity | 5000 | Duplicator, Disco Ball Refractor, Dimension Rift |
+| 1 Foundation | 0 | training's nine: Salt Ninja Star, Silica Wall, Acid Crawler, Rubber Hand, Bouncy Bomb, Lithium Battery, Laser Cannon, Mirror, Water Bear. On the way through it: **Molten Bunny** (30, the first win), **Croaker** (75), **Duplicator** (175) |
+| 2 Chain Reaction | 300 | Sentient Slime, Elytra Shield, Disco Ball Refractor, Foxfire Fungus |
+| 3 Ricochet | 700 | Springtail, Mimic Octopus, Flaming Crayon |
+| 4 High Voltage | 1200 | Dimension Rift |
+| 5 Quantum | 1800 | Gravity 8 Ball (a Hyper) |
+| 6 Volatile | 2500 | Hazard Puffs (a Hyper) |
+| 7 Critical Mass | 3200 | Tree Wall (a Hyper) |
+| 8 Meltdown | 4000 | none yet: room for the next ones |
+| 9 Singularity | 5000 | none yet: room for the next ones |
 | 10 Construct X | 6000 | a secret: there is no card for it yet |
 
-The names, amounts, colours and rewards from 6 up are first guesses, made 2026-12-17.
+The names, amounts, colours and rewards from 6 up are first guesses, made 2026-12-17. Which construct comes when is from 2026-12-23, when the owner asked for new ones on the first clearance, a bunch on the second and so on: until then nothing new came before Clearance 5, about 440 matches in. Which went where is a first guess too. Keep the Springtail after the Foxfire Fungus, which it can't do without.
 
 - **Construct X** has `mystery: true`: a ? stands wherever its card would be shown (the flask, the clearances screen, "Clearance granted") until you are there, and for as long as there is no card for it (`LFUI.secret`, `js/ui/common.js`). Once the construct exists, put its card in that clearance's `cards`: whoever has reached it by then gets it the next time they play. The Lab shows every card there is with the clearance that opens it, so it needs a ? of its own then.
 
 - **To change it**: `labs` in `js/config.js`: each clearance's name, what it takes (`min`), its cards, the elements it brings and its colour. A new card goes on one of them, and the Lab, the cases, the bots and the screens follow.
+- **On the way through a clearance**: a `{construct: 'bunny'}` among its `milestones` is won at that much Chemical X, with nothing to claim. It has a screen of its own after the match (**New construct**, `won` in `js/ui/results.js`), kept until it has been shown, and it stands over the pipe on the clearances screen like the other rewards. `LFLabs.opens`, `.constructs` and `.opensAt` say what comes when, both ways counted: ask them, not `labs[n].cards`.
 - **Reaching one** gives each of its cards' blueprints, and the atoms to make the first of it (`LFInventory.open`, through `openCards` in `js/progress.js`). A loss takes as much Chemical X as a win gives (30, `LF_CONFIG.rating.win`), from the first match on, but a clearance is never lost: it stops at that clearance's start. A card you already have stays yours whatever your clearance: players from before 2026-12-16 keep theirs.
-- **Before that**, a card in the Lab says which clearance opens it. Cases hold no blueprints, and a shop kit goes on sale with the first of its cards (`for`).
+- **Before that**, a card in the Lab says which clearance, or how much Chemical X, opens it. A clearance with nothing to open yet shows the Lab's MORE SOON in its tank. Test: `node tests/unlocks.test.mjs`. Cases hold no blueprints, and a shop kit goes on sale with the first of its cards (`for`).
 - **Lessons**: training teaches all nine starter cards (above). Whoever trained before 2026-12-20 is given the blueprints and atoms of the ones they were missing, and once they are made, their panel in the Lab has a Learn button: the hand, the bomb, the battery, laser and mirror together, and the bear (`LESSONS` in `index.html`). The cards of later clearances have no lesson yet.
 - **In the save**, Chemical X is still `pro.rp` and the clearance reached `pro.labMax` (and RP is `pro.xp`), so older saves and the matchmaking server carry on as they were.
 - **Tests**: `node tests/core.test.mjs` (the rules), `tests/tutorial.test.mjs` (training, the lessons, older saves), `tests/progression.test.mjs` (winning your way to one).
@@ -774,7 +775,7 @@ A Hyper Object, opened at Clearance 5. An 8 sets it down, a swipe rolls it, and 
 
 ## The Foxfire Fungus
 
-A Variant Specimen (2026-12-18, the owner's design), opened at Clearance 6. A spiral sets a small mushroom down, and left alone its mycelium creeps out over the floor, a fuzzy mould in the pink and cream of the mushroom itself (2026-12-19: no green, no purple, and it must read as fungus spreading, not as roots). Its numbers are in `js/balance.js`, like every construct's.
+A Variant Specimen (2026-12-18, the owner's design), opened at Clearance 2. A spiral sets a small mushroom down, and left alone its mycelium creeps out over the floor, a fuzzy mould in the pink and cream of the mushroom itself (2026-12-19: no green, no purple, and it must read as fungus spreading, not as roots). Its numbers are in `js/balance.js`, like every construct's.
 
 - **It never hides the fight** (the owner, 2026-12-20: "people to know it's there, but not completely take over"). It is a thin web the floor shows through, plainest at its creeping edge and faintest where it has filled the floor. How solid it looks is a setting of its own (`solid`, *How solid its mycelium looks*, 35%; 100% is the thick felt it was until then). While there is any on the board, what is being drawn and every aim line are laid over the 3D scene instead of under it (`movesOver` in `index.html`).
 - **In it:** the other side's constructs lose a little health a second, their walkers and shots go slower, and once it is round their platform their cooldowns do too. Anything destroyed in it feeds it for a while.
@@ -802,7 +803,7 @@ A Variant Specimen (2026-12-18, the owner's design), opened at Clearance 6. A sp
 
 **The bots are like the players you would meet there** (the owner, 2026-12-20). Everything about one comes from its own Chemical X, within 75 of yours, and nothing from what you have (`js/core/matchmaking.js`):
 
-- **Cards** (`matchmaking.cards` in `js/config.js`): only ones its clearance has opened, and never one yours hasn't. It plays with 3 or 4 at Clearance 1 and one or two more with each clearance, up to 12; nobody has them all. A Standard card it always has; a Variant, a Prime and above all a Hyper it may not (`has`): one in five has a Hyper as its clearance opens, and each clearance since makes it a little likelier. Which of them it brings goes by its personality's taste. A new construct joins by itself, by its clearance and rarity.
+- **Cards** (`matchmaking.cards` in `js/config.js`): only ones its Chemical X has opened, and never one yours hasn't. It plays with 3 or 4 at Clearance 1 and one or two more with each clearance, up to 12; nobody has them all. A Standard card it always has; a Variant, a Prime and above all a Hyper it may not (`has`): one in five has a Hyper as its clearance opens, and each clearance since makes it a little likelier. Which of them it brings goes by its personality's taste. A new construct joins by itself, by its clearance and rarity.
 - **Level** (`matchmaking.botLevels`) and its cards' levels: what a player there usually has, its upgrades shared out over every card its clearance has opened.
 - **The way it plays** (`difficulty.personalities`; the owner, 2026-12-22): each bot is one of thirteen kinds, so that playing them shows you the ways there are to play: a Dart Thrower, a Cannoneer, a Bear Tamer, a Crawler Breeder, a Bomber, a Fortress, a Frog Keeper, a Slime Rancher, a Mycologist, a Pyromaniac, a Theorist (rifts, 8 Balls, copies), an All-rounder that changes plan mid-match and a Wild Card. It is built round a few cards (`key`, `any`), always brings them, and goes for them most of the time (`play`, `focus`; `botPlan` in `index.html`), waiting a moment for the slots they take. It is only a kind whose cards it could have, and never the same as the last few you met. Nothing on screen says which it is; DEV's *Bot personality* picks one. Practice bots have one too, out of the cards you own; training's and the Sandbox's don't. In the Balance Lab, under the match: *Bots have play styles* and *How much they stick to it*. A new construct is played by the All-rounder and the Wild Card by itself; put it in the `play` and `deck` of the kinds it suits, and in `botCan` if it needs something to be there. Test: `node tests/bot-styles.test.mjs`.
 - **Skill** (`difficulty.anchors`): how fast it sees, how well it aims and what it knows to do get better from the first clearance to the last, so that cards, level and skill climb together. Never its damage, health or cooldowns.

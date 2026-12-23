@@ -24,7 +24,7 @@ LFUI.add('exhibits', (() => {
 
   // ---------- the page ----------
   const steps = () => LFMilestones.all().filter(m => m.rp > 0 && m.kind !== 'crate');   // every mark on the pipe, lowest first: the rewards, and the clearances' own (kind 'lab')
-  const given = L => U.secret(L) ? 0 : L.cards.length + LFProgress.skinsAt(L.n).length, gives = L => (U.secret(L) ? U.secretCard : L.cards.map(k => U.H.cardIcon(k)).join('')) + LFProgress.skinsAt(L.n).map(k => `<i class="bot"><img src="media/social/bot-${k.id}.webp?v=2" alt="" decoding="async"></i>`).join('');   // what a clearance opens: its cards, and a colour for your robot
+  const given = L => U.secret(L) ? 0 : L.cards.length + LFProgress.skinsAt(L.n).length, gives = L => (U.secret(L) ? U.secretCard : given(L) ? L.cards.map(k => U.H.cardIcon(k)).join('') : `<span class="card-ic">${U.H.soonCard()}</span>`) + LFProgress.skinsAt(L.n).map(k => `<i class="bot"><img src="media/social/bot-${k.id}.webp?v=2" alt="" decoding="async"></i>`).join('');   // what a clearance opens: its cards, and a colour for your robot (nothing yet: the Lab's MORE SOON)
   function pod(m) {                     // a reward: just the item, and Claim on it once you have reached its mark
     const p = LFProgress.pro, st = LFMilestones.stateOf(m, p), nx = LFMilestones.next(p), q = U.rwQty(m.reward), name = LFMilestones.describe(m.reward).title;
     const cls = `xb-rw ${st}${nx && nx.id === m.id ? ' next' : ''}${m.reward.case ? ' case' : ''}`, say = `${U.esc(name)} at ${m.rp} Chemical X`, in_ = `<span class="it">${U.rwIcon(m.reward)}${q ? `<b>${q}</b>` : ''}</span>`;

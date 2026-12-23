@@ -67,6 +67,11 @@ async function finish(page, how) {
   }, how);
   await page.waitForSelector('#res', { timeout: 8000 });
 }
+// a construct won on the way through a clearance is shown on Home first (tests/unlocks.test.mjs)
+async function takeNew(page) {
+  await page.waitForSelector('#promo.won', { timeout: 8000 }); await page.click('#promo [data-act="go"]');
+  await page.waitForFunction(() => !document.getElementById('promo') && LF.scr === 'build'); await page.evaluate(() => LF.goHome()); await page.waitForTimeout(200);
+}
 async function resultsHome(page) {
   await page.evaluate(() => LFUI.results.skip());
   await page.click('#res [data-act="home"]');
@@ -161,6 +166,7 @@ async function resultsHome(page) {
   await reload(page);
   p = await pro(page);
   check('a reload never settles a match twice', p.rp === 30 && p.coins === 130 && p.stats.matches === 1);
+  await takeNew(page); check('the construct the first win brought was still to be shown, and is, once', (await pro(page)).won.length === 0 && await page.evaluate(() => LF.ob.bp.bunny === 1));
   // a loss takes what a win gives, from the first match on
   await page.evaluate(() => { LFProgress.pro.rp = 70; LFProgress.save(); });
   await intoRanked(page); await finish(page, 'loss');
@@ -225,7 +231,7 @@ async function resultsHome(page) {
 {
   const { page, context, errors } = await open(PHONE, '', { motion: true });
   await graduate(page);
-  await page.evaluate(() => { const p = LFProgress.pro; p.rp = 290; p.best = 290; p.stats.matches = 9; LFProgress.save(); LF.goHome(); });
+  await page.evaluate(() => { const p = LFProgress.pro; p.rp = 290; p.best = 290; p.stats.matches = 9; LFProgress.dev.addRp(0); LF.goHome(); });
   await intoRanked(page); await finish(page, 'win');
   let p = await pro(page);
   check('crossing 300 Chemical X: Clearance 2, +150 credits on top of the win', p.rp === 320 && p.labMax === 2 && p.coins === 100 + 30 + 150, `rp ${p.rp} lab ${p.labMax} coins ${p.coins}`);
@@ -238,12 +244,12 @@ async function resultsHome(page) {
   await page.waitForTimeout(1600);
   await shot(page, 'p09-clearance');
   const pm = await page.evaluate(() => { const e = document.getElementById('promo'); return { t: e.textContent.replace(/\s+/g, ' '), no: e.querySelector('#prNo').textContent, cards: [...e.querySelectorAll('.cd b')].map(b => b.textContent).join() }; });
-  check('the celebration: Lab Clearance 2, Chain Reaction, (it opens no card: training gives all nine)', /LAB CLEARANCE/.test(pm.t) && pm.no === '2' && /Chain Reaction/i.test(pm.t) && pm.cards === '', pm);
+  check('the celebration: Lab Clearance 2, Chain Reaction, and the constructs it opens', /LAB CLEARANCE/.test(pm.t) && pm.no === '2' && /Chain Reaction/i.test(pm.t) && pm.cards === await page.evaluate(() => LFLabs.byN(2).cards.map(k => LF.CARDS[k].name).join()) && pm.cards.split(',').length >= 4, pm);
   await page.click('#promo [data-act="go"]');
   await page.waitForFunction(() => !document.getElementById('promo'), null, { timeout: 5000 }).catch(() => {});
   await page.evaluate(() => LF.goHome()); await page.tap('.nv[data-go="build"]'); await page.waitForTimeout(500);
-  const lab = await page.evaluate(() => ({ scr: LF.scr, hand: document.querySelector('.hcell[data-k="hand"]').className, bear: document.querySelector('.hcell[data-k="bear"]').className, frog: document.querySelector('.hcell[data-k="frog"]').textContent.trim(), fungus: document.querySelector('.hcell[data-k="fungus"]').textContent.trim() }));
-  check('...and the Laboratory: the starter cards are yours, the later ones say which clearance opens them', lab.scr === 'build' && /s-own/.test(lab.hand) && /s-own/.test(lab.bear) && /Clearance 5/.test(lab.frog) && /Clearance 6/.test(lab.fungus), lab);
+  const lab = await page.evaluate(() => ({ scr: LF.scr, hand: document.querySelector('.hcell[data-k="hand"]').className, bear: document.querySelector('.hcell[data-k="bear"]').className, springtail: document.querySelector('.hcell[data-k="springtail"]').textContent.trim(), tree: document.querySelector('.hcell[data-k="tree"]').textContent.trim() }));
+  check('...and the Laboratory: the starter cards are yours, the later ones say which clearance opens them', lab.scr === 'build' && /s-own/.test(lab.hand) && /s-own/.test(lab.bear) && /Clearance 3/.test(lab.springtail) && /Clearance 7/.test(lab.tree), lab);
   await page.evaluate(() => LF.goHome()); await page.waitForTimeout(300);
   check('Home keeps its plain picture at Clearance 2: no tint (tests/home-plain)', await page.evaluate(() => { const c = document.getElementById('pgHome').classList; return LFLabs.progress(LFProgress.pro.rp).lab.n === 2 && !c.contains('tint') && !c.contains('shade'); }));
   await reload(page);
@@ -265,7 +271,7 @@ async function resultsHome(page) {
 {
   const { page, context, errors } = await open();
   await graduate(page);
-  await page.evaluate(() => { const p = LFProgress.pro; p.rp = 260; p.best = 260; LFProgress.save(); LF.goHome(); });
+  await page.evaluate(() => { const p = LFProgress.pro; p.rp = 260; p.best = 260; LFProgress.dev.addRp(0); LF.goHome(); });
   await page.waitForTimeout(200); await page.waitForFunction(() => LFUI.crate.state().shown, null, { timeout: 15000 });
   await page.waitForFunction(() => LFUI.gift.state().shown && !LFUI.gift.state().moving && LFUI.ranktube.state().shown);
   const gift = await page.evaluate(() => ({ present: document.querySelector('#homeGift .hg-n').textContent, flask: +document.querySelector('.rt-n').textContent, ready: LFMilestones.ready(LFProgress.pro).length, daily: LFProgress.dailyReady() }));
@@ -298,7 +304,7 @@ async function resultsHome(page) {
   await page.click('#kitGo'); await page.waitForTimeout(500);
   // a crate: Chemical X is its key. At the next clearance it opens, and it is a case (js/ui/crate.js)
   await page.click('.xb-back'); await page.waitForFunction(() => !LFUI.exhibits.on && LFUI.crate.state().shown); check('the mystery crate is locked until the next clearance', !(await page.evaluate(() => LFUI.crate.state())).ready);
-  await page.evaluate(() => { const p = LFProgress.pro; p.rp = p.best = 300; p.labMax = 2; LFProgress.save(); LF.goHome(); }); await page.waitForFunction(() => { const s = LFUI.crate.state(); return s.ready && s.n === 1 && s.collect; }, null, { timeout: 8000 });
+  await page.evaluate(() => { const p = LFProgress.pro; p.rp = p.best = 300; p.labMax = 2; LFProgress.dev.addRp(0); LF.goHome(); }); await page.waitForFunction(() => { const s = LFUI.crate.state(); return s.ready && s.n === 1 && s.collect; }, null, { timeout: 8000 });
   const owned = () => page.evaluate(() => Object.values(LF.ob.cards).reduce((a, b) => a + b, 0) + Object.values(LF.ob.own).filter(Boolean).length);   // (a new construct's first card is the construct itself)
   const s0 = await owned();
   const c0 = (await pro(page)).coins, m0 = await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0));

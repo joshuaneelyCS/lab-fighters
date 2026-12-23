@@ -24,7 +24,7 @@ async function open(width, height, inset, rp, o = {}) {
   await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: inset, topMax: inset, bottom, bottomMax: bottom } });
   page.on('pageerror', e => errors.push(e.message)); if (o.noArt) await context.route(/media\/chemx\//, r => r.abort());
   await page.goto(URL_); await page.waitForFunction(() => window.LF && window.LF.G && typeof HOMEBOT !== 'undefined');
-  await page.evaluate(rp => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); const p = LFProgress.pro; p.rp = p.best = rp; p.labMax = LFLabs.of(rp).n; LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove()); }, rp);
+  await page.evaluate(rp => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); const p = LFProgress.pro; p.rp = p.best = rp; p.labMax = LFLabs.of(rp).n; LFProgress.dev.addRp(0); LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove()); }, rp);
   await until(page, () => { const s = LFUI.ranktube.state(); return s.ready && s.shown && !s.gone && !s.legs && Math.abs(s.x) < 0.2; }, 25000); return { context, page, errors };
 }
 const until = (page, f, ms = 12000) => page.waitForFunction(f, null, { timeout: ms }).then(() => true, () => false);
@@ -92,6 +92,14 @@ const ink = (page, x, y, r = 3) => page.evaluate(([x, y, r]) => { const cv = doc
   await play(page, 'win'); await home(page); await until(page, () => LFUI.pour.on); check('the new clearance is not announced before it is poured', await page.evaluate(() => !document.getElementById('promo') && LFProgress.pro.promo.length === 1));
   check('the flask fills, and starts again in the next one\'s colour', await until(page, () => { const s = LFUI.ranktube.state(); return s.color && s.color[1] > .8 && s.level < .2; }, 9000));
   check('then it is granted', await until(page, () => !!document.getElementById('promo') && !LFUI.pour.on, 6000)); const f = await flask(page); check('the flask is where you are in it', f.lab === 2 && Math.abs(f.level - 20 / 400) < .01, f); check('no errors', !errors.length, errors); await context.close();
+}
+
+// ---- 3a. the first win: poured, and then the construct it brings ----
+{
+  const { context, page, errors } = await open(390, 844, 47, 0);
+  await play(page, 'win'); await home(page); await until(page, () => LFUI.pour.on); check('the first win\'s construct is not shown before it is poured', await page.evaluate(() => !document.getElementById('promo') && LFProgress.pro.won.join() === 'bunny'));
+  check('then it is', await until(page, () => !!document.querySelector('#promo.won') && !LFUI.pour.on, 12000)); await until(page, () => +getComputedStyle(document.querySelector('#promo .foot')).opacity === 1, 6000);
+  await page.click('#promo [data-act="go"]'); check('and the Lab is next, with nothing left to show', await until(page, () => LF.scr === 'build' && !document.getElementById('promo') && !LFProgress.pro.won.length)); check('no errors', !errors.length, errors); await context.close();
 }
 
 // ---- 3b. from the results screen itself: FIGHT AGAIN and OKAY ----

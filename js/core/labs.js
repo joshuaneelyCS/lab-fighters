@@ -19,6 +19,10 @@ window.LFLabs = (() => {
   }
   const floor = labMax => LF_CONFIG.rating.floorAtLab ? byN(labMax).min : 0;   // a clearance once open is never lost
   const top = () => list()[list().length - 1];
-  const withCard = k => list().find(l => l.cards.includes(k)) || null;   // the clearance that opens a card
-  return {list, byN, of, next, progress, climb, floor, top, withCard};
+  // what a clearance opens, [{k: a card, at: the Chemical X it takes}]: its own cards as you reach it, and those among its milestones ({construct}) on the way through it
+  const opens = lab => lab.cards.map(k => ({k, at: lab.min})).concat((LF_CONFIG.milestones[lab.n] || []).filter(m => m[1].construct).map(([at, r]) => ({k: r.construct, at})));
+  const constructs = (rp = Infinity) => list().flatMap(opens).filter(o => o.at <= rp).map(o => o.k);   // every card this much Chemical X has opened, in the order they come
+  const withCard = k => list().find(l => opens(l).some(o => o.k === k)) || null;   // the clearance that opens a card
+  const opensAt = k => { for (const l of list()) for (const o of opens(l)) if (o.k === k) return o.at; return null; };   // the Chemical X that opens it (null: nothing does)
+  return {list, byN, of, next, progress, climb, floor, top, opens, constructs, withCard, opensAt};
 })();

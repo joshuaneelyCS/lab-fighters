@@ -177,7 +177,7 @@ window.LFUI = (() => {
     return `<img src="${U.H ? U.H.caseIcon(tier) : ''}" alt="" style="filter:drop-shadow(0 3px 6px #0007)">`;
   };
   U.rwIcon = (reward, got) => {
-    if (reward.cards) return `<span class="rwic cd">${U.cdi(reward.card, 'own')}</span>`;
+    if (reward.cards || reward.construct) return `<span class="rwic cd">${U.cdi(reward.construct || reward.card, 'own')}</span>`;
     if (reward.case) return `<span class="rwic">${U.caseImg(reward.case)}</span>`;
     if (reward.coins && !reward.lab) return `<span class="rwic cr">${U.ic('coin')}</span>`;
     if (reward.bundle) {
@@ -251,11 +251,12 @@ window.LFUI = (() => {
   const looks = g => g.looks || (g.look ? [g.look] : []);
   // anything full-screen already up (an overlay, a case opening): celebrations wait their turn
   U.busy = () => !!document.querySelector('.ov,.sh') || !!(U.H && U.H.kitOn());
-  // labs reached whose celebration hasn't been shown: each in turn (saved as shown first), then next()
+  // labs reached whose celebration hasn't been shown, then constructs won on the way: each in turn (saved as shown first), then next()
   U.afterMatch = next => {
     if (U.busy()) return next();
     const n = LFProgress.popPromo();
-    if (n) LFUI.results.promo(n, () => U.afterMatch(next)); else next();
+    if (n) return LFUI.results.promo(n, () => U.afterMatch(next));
+    const won = LFProgress.popWon(); if (won.length) LFUI.results.won(won, next); else next();
   };
   // ---------- memory: iOS closes the game's page (it reloads to the loading screen) once its pictures pass 2 GB ----------
   // a screen that's done with: its canvases let go at once. Taken off the page, Safari would keep their pixels until it next

@@ -119,7 +119,7 @@ const errs = [];
   check('something to wear goes to Customize, an arena to the Sandbox, with no number over them', ['own', 'stArm'].includes(l[0].style) && l[0].arena === 'sandbox' && l[1] && l[2] === 0, l);
   await E(page, () => { till(() => false); });
 
-  await E(page, () => { LF.ob.own.frog = 0; LFUI.results.promo(5, () => {}); }); await page.waitForSelector('#promo [data-act="go"]'); await sleep(500); await E(page, () => document.querySelector('#promo [data-act="go"]').click()); await up(page);
+  await E(page, () => { for (const k of ['slime', 'disco']) { LF.ob.own[k] = 0; LF.ob.bp[k] = 1; } LFUI.results.promo(2, () => {}); }); await page.waitForSelector('#promo [data-act="go"]'); await sleep(500); await E(page, () => document.querySelector('#promo [data-act="go"]').click()); await up(page);
   const p = await E(page, () => HL()); check('a new clearance: "Get your cards" puts them into the Laboratory', p.kinds.length >= 2 && p.kinds.every(k => k[0] === 'card' && k[2] === 1) && p.to.lab === 'build', p); await E(page, () => { till(() => false); });
   check('it holds up nothing: the page under it has changed already', await page.waitForFunction(() => LF.scr === 'build', null, { timeout: 3000 }).then(() => true, () => false)); errs.push(...errors); await context.close();
 

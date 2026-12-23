@@ -191,7 +191,7 @@ ok(true, 'matchmaking loop');
 }
 // a bot's cards: the ones a player who climbed to its clearance would have, a few at first and more with each clearance, the rare ones not for everyone (the owner, 2026-12-20)
 {
-  const Q = LF_CONFIG.matchmaking.cards, R = k => LFBalance.of(k).rarity, opened = n => LFLabs.list().filter(l => l.n <= n).flatMap(l => l.cards), avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const Q = LF_CONFIG.matchmaking.cards, R = k => LFBalance.of(k).rarity, opened = n => LFLabs.constructs((LFLabs.next(LFLabs.byN(n)) || {min: Infinity}).min - 1), avg = a => a.reduce((x, y) => x + y, 0) / a.length;
   const has = o => ['spear', 'wall'].concat(Object.keys(o.deck).filter(k => o.deck[k])), all = LFBalance.ids(), mid = l => l.min + ((LFLabs.next(l) || {min: LF_CONFIG.matchmaking.botTop}).min - l.min) / 2;
   const bots = (rp, you = {}) => Array.from({length: 600}, () => LFMatchmaking.makeOpponent(Object.assign({rp, recent: [], matches: 30}, you))), hypers = o => has(o).filter(k => R(k) === 'Hyper').length;
   ok(LF_CONFIG.labs.every(l => Q.count[l.n] && Q.count[l.n][0] <= Q.count[l.n][1] && (l.n === 1 || Q.count[l.n][0] >= Q.count[l.n - 1][0] && Q.count[l.n][1] >= Q.count[l.n - 1][1])) && Q.count[1][1] <= 4, 'every clearance says how many cards a bot plays with, never fewer than the one before, a few at first');
@@ -200,6 +200,7 @@ ok(true, 'matchmaking loop');
   for (const l of LF_CONFIG.labs) {
     const a = bots(mid(l)), open = opened(l.n), m = avg(a.map(o => has(o).length));
     ok(a.every(o => has(o).every(k => opened(o.lab).includes(k) && open.includes(k))), `Clearance ${l.n}: no card its clearance hasn't opened, nor yours`);
+    ok(a.every(o => has(o).concat(Object.keys(o.levels)).every(k => LFLabs.opensAt(k) <= Math.min(o.rp, mid(l)))), `Clearance ${l.n}: nor any that takes more Chemical X than it has, or you`);
     ok(a.every(o => has(o).length <= Q.count[o.lab][1] && has(o).length >= Math.min(Q.count[o.lab][0] - 4, opened(o.lab).length)), `Clearance ${l.n}: as many cards as it says`);
     ok(a.every(o => has(o).every(k => o.levels[k] >= LFRarity.of(k).start) && Object.keys(o.levels).every(k => opened(o.lab).includes(k))), `Clearance ${l.n}: every card it plays has a level, and none it could not have`);
     ok(m >= last, `more cards at Clearance ${l.n}: ${m.toFixed(1)} after ${last.toFixed(1)}`); last = m;
@@ -217,19 +218,22 @@ ok(job.cancel(), 'cancel works'); job.promise.catch(e => ok(e.cancelled, 'cancel
 
 // lab clearances open the cards: each card belongs to one, its blueprint and the atoms to make it come once, and an older player keeps what they had
 {
-  const all = LF_CONFIG.labs.flatMap(l => l.cards), need = {octo: {C: 3, H: 4, O: 3}, spear: {Na: 1}, wall: {Si: 1}, crawler: {H: 3, F: 3}, hand: {C: 5, H: 8}, ball: {C: 4, H: 6}, battery: {Li: 1, C: 6}, laser: {C: 1, O: 2}, mirror: {Ag: 1}, bear: {H: 2, O: 1}, frog: {C: 2, H: 4, O: 1}, well: {C: 8, H: 8}, fungus: {C: 2, H: 2, O: 4}, tree: {C: 6, H: 10, O: 5}, puffs: {C: 6, H: 10, O: 5}, crayon: {C: 1, H: 2}, springtail: {C: 3, H: 8, O: 3}, duplicator: {Ag: 1, Cl: 1}, elytra: {Si: 1, C: 1}, bunny: {Na: 2, Si: 1, O: 3}, disco: {Li: 1, F: 1}, rift: {Li: 2, Si: 1, O: 3}, slime: {C: 3, H: 3, Na: 1, O: 2}};
+  const all = LFLabs.constructs(), need = {octo: {C: 3, H: 4, O: 3}, spear: {Na: 1}, wall: {Si: 1}, crawler: {H: 3, F: 3}, hand: {C: 5, H: 8}, ball: {C: 4, H: 6}, battery: {Li: 1, C: 6}, laser: {C: 1, O: 2}, mirror: {Ag: 1}, bear: {H: 2, O: 1}, frog: {C: 2, H: 4, O: 1}, well: {C: 8, H: 8}, fungus: {C: 2, H: 2, O: 4}, tree: {C: 6, H: 10, O: 5}, puffs: {C: 6, H: 10, O: 5}, crayon: {C: 1, H: 2}, springtail: {C: 3, H: 8, O: 3}, duplicator: {Ag: 1, Cl: 1}, elytra: {Si: 1, C: 1}, bunny: {Na: 2, Si: 1, O: 3}, disco: {Li: 1, F: 1}, rift: {Li: 2, Si: 1, O: 3}, slime: {C: 3, H: 3, Na: 1, O: 2}};
   eq(all.slice().sort().join(), Object.keys(need).sort().join(), 'every card is opened by exactly one clearance');
-  ok(all.every(k => LFLabs.withCard(k).cards.includes(k)) && LFLabs.withCard('nothing') === null, 'withCard finds it');
+  ok(all.every(k => LFLabs.opens(LFLabs.withCard(k)).some(o => o.k === k)) && LFLabs.withCard('nothing') === null && LFLabs.opensAt('nothing') === null, 'withCard finds it');
+  ok(LFLabs.opensAt('fungus') < LFLabs.opensAt('springtail'), 'the fungus comes before the springtail, which is nothing without it');
+  const fresh = n => LFLabs.opens(LFLabs.byN(n)).filter(o => !LFLabs.byN(1).cards.includes(o.k)); ok(fresh(1).length >= 3 && fresh(1)[0].at === LF_CONFIG.rating.win && fresh(2).length >= 4, 'new constructs from the first win on, and a bunch at Clearance 2 (the owner, 2026-12-23)');
   const bag = (own = {}) => ({mats: {Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0, Li: 0}, bp: {}, own: Object.assign({spear: 1, wall: 1, crawler: 1}, own), craft: all, cards: Object.fromEntries(all.map(k => [k, {need: need[k]}]))});
   const nine = {hand: 1, ball: 1, battery: 1, laser: 1, mirror: 1, bear: 1}, sort = a => [...a].sort();
-  const a = bag(nine); eq(LFInventory.open(a, 4), [], 'the first four clearances: nothing beyond training\'s nine cards');
+  const a = bag(nine), road = fresh(1).map(o => o.k); eq(LFInventory.open(a, 1, 29), [], 'before the first win: nothing beyond training\'s nine cards');
+  { const w = bag(nine); eq([LFInventory.open(w, 1, 30), LFInventory.open(w, 1, 30), LFInventory.open(w, 1, 200)], [road.slice(0, 1), [], road.slice(1)], 'the first win brings one, once, and the rest come on the way through Clearance 1'); eq(sort(LFInventory.open(bag(nine), 2)), sort(road.concat(LFLabs.byN(2).cards)), 'whoever is past Clearance 1 has all of it'); }
   const c = bag(); eq(sort(LFInventory.open(c, 1)), ['ball', 'battery', 'bear', 'hand', 'laser', 'mirror'], 'someone who trained when it gave three is given the other six'); eq([c.bp.hand, c.bp.bear, c.mats.C, c.mats.H, c.mats.Li, c.mats.Ag, !!c.own.hand], [1, 1, 16, 16, 1, 1, false], '...their blueprints and atoms, for them to make');
   eq([LFInventory.open(c, 1), c.mats.C], [[], 16], '...once');
-  eq(sort(LFInventory.open(a, 6)), sort(LFLabs.byN(5).cards.concat(LFLabs.byN(6).cards).filter(k => all.includes(k))), 'two clearances at a time open all of theirs');
+  LFInventory.open(a, 4); eq(sort(LFInventory.open(a, 6)), sort(LFLabs.byN(5).cards.concat(LFLabs.byN(6).cards)), 'two clearances at a time open all of theirs');
   const b = bag({hand: 1, laser: 1}); eq([sort(LFInventory.open(b, 1)), b.mats.C], [['ball', 'battery', 'bear', 'mirror'], 10], 'a card you already had is not given again');
   const roll = LFInventory.rollElements(600, bag({laser: 1, mirror: 1}), 1, LFInventory.rng('x')); ok(roll.Ag > 0 && roll.C > 0 && roll.Li > 0, 'elements: the atoms of training\'s nine cards, from the start');
   const foe = rp => { const s = new Set(); for (let i = 0; i < 600; i++) { const d = LFMatchmaking.makeOpponent({rp, recent: [], matches: 30}).deck; for (const k in d) if (d[k]) s.add(k); } return [...s].sort().join(); };
-  eq(foe(0), 'ball,battery,bear,crawler,hand,laser,mirror', 'opponents at Clearance 1 bring training\'s cards and no others, a few each');
+  eq(foe(0), 'ball,battery,bear,crawler,hand,laser,mirror', 'before your first win opponents bring training\'s cards and no others, a few each'); ok(foe(60).includes('bunny') && !foe(60).includes('frog') && foe(299).includes('duplicator') && !foe(299).includes('slime'), '...then those your Chemical X has opened too, and never one it hasn\'t');
   ok(Array.from({length: 400}, () => LFMatchmaking.makeOpponent({rp: 800, own: [], recent: [], matches: 30}).deck).every(d => d.battery === d.laser), 'a laser never comes without a battery, nor a battery without a laser');
 }
 
@@ -246,7 +250,7 @@ ok(LFBotSkill.forPlayer(0, 'balanced', 0).block < lo.block, 'first ranked matche
   const P = LF_CONFIG.difficulty.personalities, ids = LFBalance.ids(), foes = (rp, n = 500) => Array.from({length: n}, () => LFMatchmaking.makeOpponent({rp, recent: [], matches: 30})), styles = a => new Set(a.map(o => o.personality));
   ok(Object.values(P).every(p => p.label && p.odds > 0 && p.focus > 0 && p.focus <= 1 && [].concat(p.key || [], p.any || [], Object.keys(p.play), Object.keys(p.deck)).every(k => ids.includes(k))), 'every way to play names cards there are');
   const s = LFBotSkill.forPlayer(400, 'cannon', 99); ok(s.style === 'cannon' && s.play.laser > s.play.spear && !LFBotSkill.training(3).play, 'its way to play goes with its skill; training\'s bots have none');
-  const low = foes(100), top = foes(7000); ok(styles(low).size >= 7 && !['frogs', 'slimes', 'fungi', 'fire', 'theorist'].some(k => styles(low).has(k)), 'Clearance 1: many ways to play, none with cards from later on'); ok(styles(top).size === Object.keys(P).length, 'at the top, all of them');
+  const low = foes(100), top = foes(7000); ok(styles(low).size >= 7 && !['slimes', 'fungi', 'fire', 'theorist'].some(k => styles(low).has(k)) && !styles(foes(0)).has('frogs'), 'Clearance 1: many ways to play, none with cards from later on'); ok(styles(top).size === Object.keys(P).length, 'at the top, all of them');
   ok(low.concat(top).every(o => { const p = P[o.personality]; return (p.key || []).every(k => o.deck[k]) && (!p.any || p.any.some(k => o.deck[k])); }), 'it always brings the cards it is built round');
   ok(low.filter(o => o.personality === 'cannon').length < low.length * 0.15, 'cannoneers are rarer at first: a cannon is a Prime');
   ok(top.every((o, i) => !i || o.personality !== top[i - 1].personality), 'never the same twice in a row');

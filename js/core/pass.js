@@ -38,7 +38,7 @@ window.LFPass = (() => {
   // which construct a tier's cards are of: yours of that rarity in turn, so it can be shown before you claim it (nothing here is drawn at random). None yet: the first
   // one your clearances open, and its cards wait for it
   function construct(rar, i, pro, inv) {
-    const mine = inv.craft.filter(k => inv.own[k] && LFBalance.of(k).rarity === rar), next = LF_CONFIG.labs.flatMap(l => l.cards).filter(k => inv.craft.includes(k) && LFBalance.of(k).rarity === rar);
+    const mine = inv.craft.filter(k => inv.own[k] && LFBalance.of(k).rarity === rar), next = LFLabs.constructs().filter(k => inv.craft.includes(k) && LFBalance.of(k).rarity === rar);
     const list = mine.length ? mine : next.slice(0, 1); let h = 0; for (const c of String(pro.id)) h = h * 31 + c.charCodeAt(0) >>> 0;
     return list[(h + i) % (list.length || 1)] || null;
   }

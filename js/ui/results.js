@@ -139,18 +139,20 @@ LFUI.add('results', (() => {
   }
 
   // ---------- Clearance granted: a new lab clearance, and the cards it opened for you (none: you had them already, or it has none yet) ----------
+  // o.won: not a clearance, but constructs won on the way through yours, on the same screen: them alone, large
+  const won = (cards, done) => promo(LFProgress.pro.labMax, done, {won: cards});
   function promo(n, done, o = {}) {
-    const H = U.H, L = LFLabs.byN(n), cards = U.secret(L) ? [] : L.cards.filter(k => o.preview || H.stOf(k) === 'bp');
-    const el = U.el(`<div class="ov in${LF_CONFIG.home.tint ? ' tint' : ''}" id="promo" role="dialog" aria-modal="true" aria-labelledby="prNo" style="${U.labVars(L)}">
+    const H = U.H, L = LFLabs.byN(n), cards = o.won ? o.won : U.secret(L) ? [] : L.cards.filter(k => o.preview || H.stOf(k) === 'bp');
+    const el = U.el(`<div class="ov in${LF_CONFIG.home.tint ? ' tint' : ''}${o.won ? ' won' : ''}" id="promo" role="dialog" aria-modal="true" aria-labelledby="prNo" style="${U.labVars(L)}">
       <div class="grid"></div>
-      <div class="door l"></div><div class="door r"></div><div class="stamp" aria-hidden="true">CLEARANCE GRANTED</div><div class="scanl"></div>
+      <div class="door l"></div><div class="door r"></div><div class="stamp" aria-hidden="true">${o.won ? 'NEW CONSTRUCT' : 'CLEARANCE GRANTED'}</div><div class="scanl"></div>
       <div class="wrap">
         <div class="plab">
-          <span class="cl">LAB CLEARANCE</span>
+          ${o.won ? '<span class="cl" id="prNo">NEW CONSTRUCT</span>' : `<span class="cl">LAB CLEARANCE</span>
           <span class="no" id="prNo" aria-label="Lab clearance ${n}">${n}</span>
-          <span class="nm">${U.esc(L.name)}</span>
+          <span class="nm">${U.esc(L.name)}</span>`}
           ${U.secret(L) ? `<div class="cds"><span class="cd">${U.secretCard}</span></div>` : cards.length ? `<div class="cds">${cards.map(k => `<span class="cd">${H.cardIcon(k)}<b>${U.esc(H.CARDS[k].name)}</b></span>`).join('')}</div>` : `<span class="art"><img src="${H.homePic()}" alt=""></span>`}
-          <span class="gets"><span>${U.ic('coin')}+${U.fmt((LFProgress.pro.claimed['lab' + n] || {}).coins || LFProgress.pays(LF_CONFIG.coins.promotion))} credits</span>${o.preview ? '<span>Preview only: nothing was changed</span>' : ''}</span>
+          ${o.won ? '' : `<span class="gets"><span>${U.ic('coin')}+${U.fmt((LFProgress.pro.claimed['lab' + n] || {}).coins || LFProgress.pays(LF_CONFIG.coins.promotion))} credits</span>${o.preview ? '<span>Preview only: nothing was changed</span>' : ''}</span>`}
         </div>
         <div class="foot"><button class="pbtn orange" type="button" data-act="go" style="width:100%;min-height:58px;font-size:25px">${cards.length > 1 ? 'GET YOUR CARDS' : cards.length ? 'GET YOUR CARD' : 'CONTINUE'}</button></div>
       </div></div>`);
@@ -209,5 +211,5 @@ LFUI.add('results', (() => {
       if (done) done();
     });
   }
-  return {show, after, cheer, skip, close, duelUI, promo, welcome, get open() { return !!cur; }, get scene() { return cur && cur.sc; }, get film() { return film; }};
+  return {show, after, cheer, skip, close, duelUI, promo, won, welcome, get open() { return !!cur; }, get scene() { return cur && cur.sc; }, get film() { return film; }};
 })());
