@@ -24,7 +24,7 @@
 //   lobby -> phone  {t:'stat', online, searching, playing}
 //                   {t:'queued'} {t:'cancelled'} {t:'err', e}
 //                   {t:'match', mid, me, peer, foe, resumed?, duel?}   me/peer: 'a' or 'b' ('a', who waited longer or asked, hosts); duel: a friendly one
-//                   {t:'p', p} {t:'away'} {t:'back'} {t:'gone', why: 'left' | 'lost' | 'ended'}
+//                   {t:'p', p} {t:'away'} {t:'back'} {t:'gone', why: 'left' | 'lost' | 'ended', end}
 //                   {t:'you', code, gift?}              your friend code, after 'hi'; gift: this phone may send gifts
 //                   {t:'soc', near, friends, fans}      people: {code, name, icon, lab, skin, busy}; near you, friends online (who have you too), and those who have you but you don't
 //                   {t:'asked', from} {t:'unasked', from}   a challenge for you (from: their card), or taken back (from: their code)
@@ -45,7 +45,9 @@ import {notes} from './notes.js';
 const PROTO = 3;             // only phones speaking the same version of the game's duel are paired (3: the host's arena rides in its presence)
 const MAX_MSG = 8192;        // bytes; the game keeps a presence under 4 KiB
 const RATE = 90;             // messages a second a phone may send (the game sends 20 to 30)
-const GRACE = 45000;         // ms a dropped phone has to reconnect to its match before the other one wins (a reloaded iPhone takes a while: the game's LF_CONFIG.resume.grace)
+const GRACE = 180000;        // ms a dropped phone has to reconnect to its match: longer than a whole match lasts, as the other one plays on meanwhile (the owner, 2026-12-23; the game's LF_CONFIG.resume.grace)
+const GRACE0 = 45000;        // ...when either phone has an older game (no tk in its hello): there the other one can only wait
+const ENDS = ['win', 'loss', 'draw', 'left'];   // how a match ended for the phone that says bye ('left': it gave up)
 const QUIET = 65000;         // ms without a word (phones ping every 25 s) after which a phone is taken to be gone, though its connection never closed
 const NEAR_KM = 25;          // two phones this close by Cloudflare's IP location count as near each other (the same network always does)
 const AREA_KM = 150;         // ...and, after them, phones this close: a phone on mobile data is often placed tens of km from where it is
@@ -178,6 +180,7 @@ export class Lobby extends DurableObject {
     this.rate = new WeakMap();      // ws -> {t, n}: messages in the current second
     this.peer = new WeakMap();      // ws -> the other phone's ws in its match (rebuilt from the attachments when missing)
     this.drops = new Map();         // mid + side -> timer: a dropped phone's time to come back
+    this.ends = new Map();          // mid -> {end, t}: how a match ended while one of its phones was away, for when it asks
     this.sent = new WeakMap();      // ws -> the Social lists it was last sent (only changes go out)
     this.statT = 0; this.socT = 0; this.alarmT = 0;
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
@@ -259,7 +262,7 @@ export class Lobby extends DurableObject {
       if (a.st === 'search') { this.put(ws, Object.assign(a, {st: 'idle'})); this.send(ws, {t: 'cancelled'}); this.bump(); }
       return;
     }
-    if (m.t === 'bye') return this.leave(ws, a, 'left');
+    if (m.t === 'bye') return this.leave(ws, a, 'left', m.end);
     if (m.t === 'me') return this.me(ws, a, m);
     if (m.t === 'ask') return this.ask(ws, a, m);
     if (m.t === 'unask') return this.unask(ws, a);
@@ -271,7 +274,7 @@ export class Lobby extends DurableObject {
   hello(ws, a, m) {
     const cid = String(m.cid || ''), proto = int(m.proto, 0, 999, 0);
     if (!/^[a-z0-9]{8,40}$/i.test(cid)) return this.send(ws, {t: 'err', e: 'bad id'});
-    Object.assign(a, {cid, proto, st: a.st === 'new' ? 'idle' : a.st});
+    Object.assign(a, {cid, proto, st: a.st === 'new' ? 'idle' : a.st, tk: m.tk ? 1 : 0});
     friendCode(cid).then(async code => {   // its friend code, for the Social tab (an older game simply never asks for it); then any gifts waiting for it
       const may = await this.gifter(Object.assign({}, this.att(ws), {code}));
       const b = this.att(ws); if (b.cid !== cid || ws.readyState !== 1) return;
@@ -294,7 +297,7 @@ export class Lobby extends DurableObject {
         this.send(other, {t: 'back'});
         return;
       }
-      this.send(ws, {t: 'gone', why: 'ended', mid: m.mid});
+      const e = this.ends.get(m.mid); this.send(ws, Object.assign({t: 'gone', why: 'ended', mid: m.mid}, e ? {end: e.end} : {}));
     }
     this.put(ws, a);
     this.send(ws, Object.assign({t: 'stat'}, this.counts()));
@@ -327,10 +330,14 @@ export class Lobby extends DurableObject {
     this.bump();
   }
 
-  leave(ws, a, why) {               // this phone's match is over: the other one is told (and wins, if it's still going)
+  leave(ws, a, why, end) {               // this phone's match is over: the other one is told (and wins, if it's still going)
     if (a.st !== 'match') return;
     const p = this.partner(ws, a), mid = a.mid;
     this.put(ws, idle(a));
+    if (!p) {                       // the other one is away: kept for it as long as it may come back
+      const now = Date.now(); for (const [k, v] of this.ends) if (now - v.t > GRACE) this.ends.delete(k);
+      this.ends.set(mid, {end: ENDS.includes(end) ? end : 'over', t: now});
+    }
     if (p) { const pa = this.att(p); if (pa.mid === mid) { this.put(p, idle(pa)); this.send(p, {t: 'gone', why, mid}); } }
     this.bump();
   }
@@ -348,7 +355,7 @@ export class Lobby extends DurableObject {
           this.drops.delete(key);
           const back = this.open().some(o => (o => o.st === 'match' && o.mid === a.mid && o.side === a.side)(this.att(o)));
           if (!back && p.readyState === 1) { const pa = this.att(p); if (pa.mid === a.mid) { this.put(p, idle(pa)); this.send(p, {t: 'gone', why: 'lost', mid: a.mid}); this.bump(); } }
-        }, GRACE));
+        }, a.tk && this.att(p).tk ? GRACE : GRACE0));
       }
     }
     this.bump();

@@ -46,7 +46,7 @@ window.LFOnline = (() => {
     s.onopen = () => {
       if (ws !== s) return;
       up = true; tries = 0; meSent = ''; heard = performance.now();
-      const hi = {t: 'hi', cid: clientId(), proto: PROTO};
+      const hi = {t: 'hi', cid: clientId(), proto: PROTO, tk: 1};
       if (room && !room.over) Object.assign(hi, {mid: room.mid, side: room.me, prof: room.prof});   // back into the match
       send(hi);
       clearInterval(pingT); pingT = setInterval(beat, 25000);
@@ -89,7 +89,7 @@ window.LFOnline = (() => {
     if (m.t === 'you' || m.t === 'soc' || m.t === 'asked' || m.t === 'unasked' || m.t === 'reply' || (m.t === 'err' && m.to)) return social(m);
     if (m.t === 'stat') { stat = {online: m.online | 0, searching: m.searching | 0, playing: m.playing | 0}; for (const f of statL) { try { f(stat); } catch (err) {} } return; }
     if (m.t === 'p' || m.t === 'away' || m.t === 'back') { if (room) room.hear(m); return; }
-    if (m.t === 'gone') { if (room && (!m.mid || m.mid === room.mid)) room.gone(m.why); return; }
+    if (m.t === 'gone') { if (room && (!m.mid || m.mid === room.mid)) room.gone(m.why, m.end); return; }
     if (m.t === 'match') {
       if (m.resumed) { if (room && room.mid === m.mid) room.resumed(); return; }
       if (m.duel) {                   // a challenge from the Social tab was accepted: a friendly duel (never mistaken for a ranked match)
@@ -136,9 +136,9 @@ window.LFOnline = (() => {
     };
     // what it says now, sent at once (put away, the page may not run another moment)
     R.now = () => { clearTimeout(timer); timer = 0; if (R.over) return; last = performance.now(); send({t: 'p', p: mine}); };
-    R.drop = () => conn(false);       // our own connection dropped: reconnecting (the server keeps the match 45 s)
+    R.drop = () => conn(false);       // our own connection dropped: reconnecting (the server keeps the match for LF_CONFIG.resume.grace)
     R.resumed = () => { R.back = true; R.away = false; conn(true); flush(); };   // (back: the server has it again, after a drop or a lost page)
-    R.gone = why => { if (R.over) return; R.over = true; clearTimeout(timer); if (room === R) room = null; for (const f of GN) { try { f(why || 'left'); } catch (err) { console.error(err); } } };
+    R.gone = (why, end) => { if (R.over) return; R.over = true; clearTimeout(timer); if (room === R) room = null; for (const f of GN) { try { f(why || 'left', end); } catch (err) { console.error(err); } } };
     Object.assign(R, {
       presence(patch) {
         for (const [k, v] of Object.entries(patch)) { if (v === null) delete mine[k]; else mine[k] = v; }
@@ -155,7 +155,7 @@ window.LFOnline = (() => {
       linger(ms) { if (R.over) return; L.length = CN.length = GN.length = 0; R.idle = true; clearTimeout(linger); linger = setTimeout(R.close, ms); },
       close() {                       // the match is over for this phone: the server tells the other one
         if (R.over) return;
-        R.over = true; clearTimeout(timer); clearTimeout(linger); send({t: 'bye'});
+        R.over = true; clearTimeout(timer); clearTimeout(linger); send({t: 'bye', end: R.end || 'left'});   // (end: how it ended here, set by index.html's endDuel; the server keeps it for a player who is away)
         if (room === R) room = null;
       }
     });
@@ -317,7 +317,7 @@ window.LFOnline = (() => {
   function rejoin(o) {
     if (!CF().url || room || !o || typeof o.mid !== 'string' || !/^[ab]$/.test(o.me) || !/^[ab]$/.test(o.peer)) return null;
     room = matchRoom({mid: o.mid, me: o.me, peer: o.peer}, o.prof || null);
-    if (ws && up) { send({t: 'hi', cid: clientId(), proto: PROTO, mid: room.mid, side: room.me, prof: room.prof}); }   // (already connected: asked now)
+    if (ws && up) { send({t: 'hi', cid: clientId(), proto: PROTO, tk: 1, mid: room.mid, side: room.me, prof: room.prof}); }   // (already connected: asked now)
     else connect();
     return room;
   }
