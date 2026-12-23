@@ -1619,7 +1619,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=99"></script>
-<script src="js/balance.js?v=43"></script>
+<script src="js/balance.js?v=44"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=3"></script>
@@ -2136,7 +2136,7 @@ let tunedT = 0;
 function tuneSay(d) {              // "Salt Ninja Star: damage 70", or how many numbers changed
   const x = d[0], id = x.path.split('.')[0], c = LFBalance.of(id), name = c ? c.name : 'Match', s = LFBalance.statOf(x.path);
   if (d.length > 1) return `${d.every(y => y.path.startsWith(id + '.')) ? name + ': ' : ''}${d.length} numbers changed`;
-  return /\.on$/.test(x.path) ? `${name}: ${x.to ? 'on' : 'off'}` : typeof x.to === 'boolean' ? `${name}: ${s.label.toLowerCase().replace(/ on$/, '')} ${x.to ? 'on' : 'off'}` : `${name}: ${s.label.toLowerCase()} ${Math.round(x.to * 100) / 100}${s.unit && !/^[×%°]/.test(s.unit) ? ' ' : ''}${s.unit || ''}`;
+  return /\.on$/.test(x.path) ? `${name}: ${x.to ? 'on' : 'off'}` : typeof x.to === 'boolean' ? `${name}: ${s.label.toLowerCase().replace(/ on$/, '')} ${x.to ? 'on' : 'off'}` : `${name}: ${s.label.toLowerCase()} ${Math.round(x.to * (s.show || 1) * 1e4) / 1e4}${s.unit && !/^[×%°]/.test(s.unit) ? ' ' : ''}${s.unit || ''}`;
 }
 // In a duel the host's balance rules. It goes to the guest in pieces ('ba': {h: its hash, n: how many, i: which, s}), each until the guest says it has it (lf.ba); only what is
 // different from the numbers both phones were built with, so usually a few characters. The guest plays with it from the moment it has it all
@@ -2372,6 +2372,13 @@ function hopLand(d, live) {        // it comes down: a hand there catches it; el
   if (d.hits >= K.hits) { crack(d, 'spent'); return 'spent'; }
   d.rest = K.rest; d.last = null; return null;
 }
+function hopRing(d) {              // it appears in a circle of fire (the owner, 2026-12-23): real fire, small ones side by side round it, none in water or past the arena's edge
+  const K = CARDS.bunny, r = 10, n = clamp(Math.ceil(6.283 * K.ringR / (r * 2.1)), 6, 16), f = hopFire(d, 'r'); if (!K.ring || !(K.ringT > 0)) return;
+  for (let i = 0; i < n; i++) {
+    const a = 6.283 * i / n, x = d.x + Math.cos(a) * K.ringR, y = d.y + Math.sin(a) * K.ringR; if (x < 2 || x > C.W - 2 || y < 2 || y > H - 2 || pudHit(x, y) || wetAt(x, y, r * 0.5)) continue;
+    G.blazes.push({id: G.nid++, fire: f.id, own: f.own, lv: f.lv, dps: f.dps, x, y, r, t: K.ringT, max: K.ringT, age: 0, tick: 0, look: 0, seed: fr(0, 9), bun: 1, ring: 1});
+  }
+}
 function hopGuest(d, dt) {         // the same way on a duel's other phone, which decides nothing: where it goes, and when it is up
   if (d.caught) { hopFrom(d, 0); d.x += d.vx * dt; d.y += d.vy * dt; return; }
   for (let n = 0, t = dt; n < 12 && t > 1e-6; n++) {
@@ -2520,7 +2527,7 @@ function spear(f, x, y, el = 'spear') {   // the ^ makes a star (the O a ball) t
   ({x, y} = room([0, 0, 0, 0, C.starR - 1], x, y, [C.grab * 0.6, C.W - C.grab * 0.6, lo + 10, hi - 6], el === 'springtail' ? (px, py) => tailHome(f, px, py) : undefined));   // (making room, a springtail stays on the mycelium)
   const dmg = stat(el, f.lv[el] || 1), d = {id: G.nid++, own: f.side, el, x, y, vx: 0, vy: 0, staged: true, born: G.t, emit: 0, seen: Infinity, noticed: false, dmg, base: dmg, lv: f.lv[el] || 1, hp: hpAt(el, f.lv[el]), max: hpAt(el, f.lv[el])};   // its health: what breaking through things takes out of a star, and every hit out of a bomb
   if (el === 'ball') d.bnc = bncOf(d); else if (el === 'slime') d.ate = 0; else if (el === 'crayon') { d.hits = 0; d.full = dmg; } else if (el === 'bunny') hopFrom(d, 0); else if (el !== 'springtail') d.form = G.t;
-  G.shots.push(d);
+  G.shots.push(d); if (el === 'bunny') hopRing(d);
   fxStage(x, y, f.side, el);
   log('stage', {own: f.side, id: d.id, el, x: +x.toFixed(1), y: +y.toFixed(1), dmg: d.dmg}); netEv('s', f.side, r1(x), r1(y), ELN.indexOf(el));
   if (T.mode && f.side === 'p') tutStage(d);
@@ -9159,7 +9166,7 @@ function puffsFrom(g, Hs) {       // the guest: the puffs in the air, which fly 
   }
   G.puffs = nextP;
   const oldB = new Map(G.blazes.filter(b => !b.line).map(b => [b.id, b])), nextB = G.blazes.filter(b => b.line);   // (a crayon's line of fire each phone draws itself)
-  for (const q of arr(g.bz).slice(0, 24)) {
+  for (const q of arr(g.bz).slice(0, 64)) {
     if (!Array.isArray(q)) continue;
     const id = num(q[0], 0), t = clamp(num(q[4], 0), 0, 30), b = oldB.get(id) || {id, own: q[1] ? 'p' : 'b', x: clamp(num(q[2], 0), 0, C.W), y: mapY(num(q[3], 0), Hs, H), t, age: Math.max(0, num(q[5], t) - t), seed: fr(0, 9)};
     b.max = clamp(num(q[5], 3), 0, 30); b.r = clamp(num(q[6], 26), 1, 100); if (Math.abs(b.t - t) > 0.3) b.t = t;
@@ -17073,7 +17080,7 @@ const BLURB = {                                          // a line or two each, 
   slime: () => `It rolls the way you throw it and eats every construct of theirs it breaks, even one that was nearly gone. Each meal makes it ${CARDS.slime.grow === 2 ? 'twice' : times(CARDS.slime.grow)} as strong${CARDS.slime.heal ? ' and fills its health' : ''}.`,
   springtail: () => `${CARDS.springtail.myc ? `It only comes up on mycelium${CARDS.springtail.own ? ' of your own' : ', yours or theirs'}, so grow a Foxfire Fungus first. ` : ''}It whips itself away with its tail, curls into a ball and gets there fast, and the next one is ready in ${secs(CARDS.springtail.cd)}.`,
   elytra: () => `A bubble that takes the hits for everything inside it. The first thing of yours to move into it, thrown or walking, puts it on and takes it along${CARDS.elytra.drop ? '. If that is destroyed, it drops for the next one' : ''}.`,
-  bunny: () => `It hops over whatever is in its way and lands in fire. Every hop is as long: how far you slide decides where they land. It is spent after ${CARDS.bunny.hits === 1 ? 'one landing that hits' : CARDS.bunny.hits + ' landings that hit'}.${CARDS.bunny.douse ? ' Water puts it out.' : ''}`,
+  bunny: () => `${CARDS.bunny.ring ? 'It appears in a circle of fire. ' : ''}It hops over whatever is in its way and lands in fire. Every hop is as long: how far you slide decides where they land. It is spent after ${CARDS.bunny.hits === 1 ? 'one landing that hits' : CARDS.bunny.hits + ' landings that hit'}.${CARDS.bunny.douse ? ' Water puts it out.' : ''}`,
   duplicator: () => `Whatever passes through its hologram, from either side${CARDS.duplicator.both ? ', yours or theirs' : ''}, comes out as two${CARDS.duplicator.beams ? ', laser beams too' : ''}.${CARDS.duplicator.ownLv ? ' A copy has the Duplicator’s level.' : ''} Each copy costs it health, a lot more for things of a higher level, and ${CARDS.duplicator.both ? 'it works for them too, so mind where you stand it' : 'the last one uses it up'}.`,
   disco: () => `Put it in a laser’s way and the beam comes out as a rainbow ${CARDS.disco.fan}° wide. It doesn’t reach as far, but it burns everything in the spread. Any beam works, theirs too.`,
   crayon: () => `It scribbles its way there and draws a line of fire. It goes on through what it hits, for less each time, and burns out on hit ${CARDS.crayon.hits}. If it hits nothing on the way, their robot takes all of it.`

@@ -32,7 +32,7 @@ const E = (fn, arg) => page.evaluate(fn, arg);
 await E(() => {
   // the numbers the owner has published (bombs do 25 at level 1, so 33 at level 4), and nothing running out of time
   window.use = more => { const cfg = LFBalance.defaults(); for (const id of LFBalance.ids()) for (const k of ['pOn', 'lifeOn']) if (LFBalance.statOf(`${id}.${k}`) && `${id}.${k}` !== 'bear.lifeOn') LFBalance.set(cfg, `${id}.${k}`, false);
-    for (const [k, v] of Object.entries({ 'ball.dmg': 25, ...more })) if (LFBalance.statOf(k)) LFBalance.set(cfg, k, v); LF.balanceSet('live', { cfg, src: 'a test' }); };
+    for (const [k, v] of Object.entries({ 'ball.dmg': 25, 'bunny.ring': false, ...more })) if (LFBalance.statOf(k)) LFBalance.set(cfg, k, v); LF.balanceSet('live', { cfg, src: 'a test' }); };
   use({});
   window.free = () => { for (const s of ['p', 'b']) LF.G[s].slots = LF.G[s].slots.map(() => null); };
   window.again = () => { LF.reset(3); LF.manual(true); LF.bot(false); const G = LF.G; G.bot.sk = null; G.wait = 0; G.phase = 'play'; G.gate = 0; for (const f of [G.p, G.b]) f.hp = f.max = 5000; return G; };
@@ -97,6 +97,17 @@ if (want(2)) {
   check('your own things are safe from it, unless the setting says otherwise', both[0] === 0 && both[1] >= 32, both);
 }
 
+// ---------- 2b. the circle of fire it appears in (the owner, 2026-12-23) ----------
+if (want(2)) {
+  const r = await E(() => { const o = {}, R = () => LF.CARDS.bunny.ringR, cast = (s, y) => { free(); LF.cast(s, 'bunny', 200, LF.H * y); free(); return LF.G.shots[LF.G.shots.length - 1]; };
+    use({ 'bunny.ring': true }); let G = again(), d = cast('p', 0.75); const z = G.blazes; o.n = z.length; o.round = z.every(b => Math.abs(Math.hypot(b.x - d.x, b.y - d.y) - R()) < 0.5 && b.own === 'p'); const hp = d.hp; steps(60); o.on = G.blazes.length; o.safe = d.hp === hp && G.shots.includes(d) && d.staged; steps(90); o.out = G.blazes.length;
+    G = again(); const c = put('b', 'battery', 200, LF.H * 0.3), m = put('p', 'battery', 100, LF.H * 0.75); d = cast('p', 0.75); c.x = d.x + R(); c.y = d.y; m.x = d.x - R(); m.y = d.y; const mh = m.hp; steps(30); o.lit = logs('ignite').map(q => q.own).join(); o.mine = m.hp === mh;
+    G = again(); G.puds.push({ id: G.nid++, x: 200, y: LF.H * 0.75, r: 60, t: 0, own: 'b', life: 99, seed: 1, born: G.t }); cast('p', 0.75); o.wet = G.blazes.length;
+    use({}); again(); cast('p', 0.75); o.off = LF.G.blazes.length; return o; });
+  check('it appears in a circle of fire, which burns out by itself and leaves it alone', r.n >= 6 && r.round && r.on === r.n && r.safe && r.out === 0, r);
+  check('...that lights their things, not yours; none in water, none with it switched off', /^b/.test(r.lit) && !/p/.test(r.lit) && r.mine && r.wet === 0 && r.off === 0, r);
+}
+
 // ---------- 3. with the others ----------
 if (want(3)) {
   const r = await E(() => { const o = {}; const L = () => LF.hopLen(); let G = again();
@@ -135,7 +146,7 @@ if (want(5)) {
   await page.waitForFunction(() => LF.arena3d().on || LF.arena3d().err, null, { timeout: 60000 }); await page.waitForFunction(() => LFArena3D.has('bunny') && LFArena3D.info().warmed, null, { timeout: 60000 });
   await E(() => { LF.showScr('arena'); again(); });
   const shot = async n => { await page.waitForTimeout(120); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `bunny-${n}.png`) }); };
-  await E(() => { free(); LF.cast('b', 'bunny', 130, LF.H * 0.25); free(); LF.step(1); LF.cast('p', 'bunny', 200, LF.H * 0.72); free(); LF.G.shots[1].x = 200; LF.step(1); }); await shot('waiting');
+  await E(() => { free(); use({ 'bunny.ring': true }); LF.cast('b', 'bunny', 130, LF.H * 0.25); free(); LF.step(1); LF.cast('p', 'bunny', 200, LF.H * 0.72); free(); LF.G.shots[1].x = 200; LF.step(0.6); }); await shot('waiting');
   // a finger really held on it, slid up
   const box = await E(() => { const r = document.getElementById('cv').getBoundingClientRect(); return [r.left, r.top, LF.S]; }), d0 = await E(() => { const d = LF.G.shots.find(q => q.own === 'p'); return [d.x, d.y]; });
   const cdp = await context.newCDPSession(page), P = (x, y) => [{ x: box[0] + x * box[2], y: box[1] + y * box[2], id: 1 }];

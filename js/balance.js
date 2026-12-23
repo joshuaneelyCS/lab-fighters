@@ -23,6 +23,7 @@
  * @property {number|boolean} def
  * @property {number} [min]    the least and the most it may be (a Config from anywhere is held to them)
  * @property {number} [max]
+ * @property {number} [show]   the Balance Lab shows and takes it this many times as big (a tiny number is hard to read and to type); what is kept, sent and fought with is the number itself
  * @property {number} [step]   what one notch of its slider is (typed values may be finer)
  * @property {string} [unit]
  * @property {StatGroup} group
@@ -311,7 +312,7 @@
       cool(30), ...lives(null, 75, 'then it withers'),
       ...grows('ability', 'spread', 'Spread', 100, 5, 400, 1, '%', 'how fast its mycelium creeps out', [7, 14, 22], {to: 'lv'}),
       st('level', 'most', 'Spread stops growing at', 150, 5, 400, 1, '%'),
-      st('ability', 'grow', 'At 100%, it creeps out at', 0.014, 0, 0.2, 0.0005, 'arena/s'),
+      st('ability', 'grow', 'At 100%, it creeps out at', 0.014, 0, 0.2, 0.0001, '', 'thousandths of the arena\u2019s length a second. 14 fills the floor in about 40 s, 5 covers a quarter of it by then, and at 1 it hardly gets off its mushroom', {show: 1000}),
       st('ability', 'reach', 'How far it can get', 150, 5, 400, 1, '% of the arena', 'from its mushroom: over 100, all the way to the other end, round whatever is in its way', {pct: true}),
       ...grows('ability', 'rot', 'Infestation', 1.7, 0, 100, 0.1, 'health/s', 'what it takes off their constructs standing in it', STEADY),
       st('ability', 'slow', 'Walkers in it move at', 0.7, 0.05, 1, 0.01, '×', 'theirs: crawlers, bears, a rolling 8 Ball'),
@@ -505,6 +506,9 @@
       onoff('ability', 'light', 'Its landings start fires', true, 'on what they hit, on mycelium and on the floor'),
       st('ability', 'floor', 'The floor burns for', 2.5, 0, 30, 0.1, 's', 'where it came down. 0: not at all'),
       st('ability', 'floorR', 'How wide the floor burns', 20, 1, 80, 1, 'units', 'round where it came down'),
+      onoff('ability', 'ring', 'Appears in a circle of fire', true, 'real fire on the floor round where it was drawn: it lights their things and their mycelium. Off: it just appears'),
+      st('ability', 'ringR', 'That circle is this wide', 30, 10, 100, 1, 'units', 'from the bunny out to the flames'),
+      st('ability', 'ringT', 'The circle burns for', 2, 0.1, 30, 0.1, 's'),
       ...grows('ability', 'burn', 'Fire damage a second', 5, 0, 1000, 0.5, '', 'to constructs, never the player', STEADY),
       onoff('react', 'both', 'Hurts either side’s things', false, 'its landings and its fire. Off: only the other side’s'),
       onoff('react', 'douse', 'Water puts it out', true, 'a landing in a puddle or on a water bear is its last. Off: that landing only lights nothing'),

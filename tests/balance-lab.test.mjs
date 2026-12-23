@@ -64,6 +64,12 @@ try {
   await p.click('[data-sel="hand"]'); await p.click('.row[data-p="hand.on"] .sw'); check('a card is switched off', /Switched off/.test(await txt('[data-sel="hand"]')));
   await p.click('[data-sel="ball"]'); await p.fill('#lvS', '10'); r = await txt('#lvT'); check('what it comes to at a level, and against things of other levels', /Level 10/.test(await txt('#lvls')) && /40%/.test(r) && /Damage/.test(r), r);
 
+  // a tiny number is shown a thousand times as big (show, js/balance.js), and kept as it is
+  await p.click('[data-sel="fungus"]'); r = [await p.inputValue(box('fungus.grow')), await txt('.row[data-p="fungus.grow"] .was')]; await p.fill(box('fungus.grow'), '1.25'); await p.press(box('fungus.grow'), 'Tab');
+  r.push(await p.inputValue(box('fungus.grow')), await E(() => document.querySelector('.row[data-p="fungus.grow"] [type=range]').value), await p.waitForFunction(() => { const w = document.getElementById('game').contentWindow; return Math.abs(w.LF.CARDS.fungus.grow - 0.00125) < 1e-9; }, null, { timeout: 9000 }).then(() => 'in the game', () => 'not in the game'));
+  const g0 = String((l0.pack['fungus.grow'] ?? 0.014) * 1000); check('the mycelium\u2019s pace reads 14, not 0.014, and 1.25 reaches the game as 0.00125', r[0] === g0 && r[1] === g0 && r[2] === '1.25' && Math.abs(r[3] - 1.25) < 0.06 && r[4] === 'in the game', r);
+  await p.click('.row[data-p="fungus.grow"] .rs'); check('...and the arrow puts it back', await p.inputValue(box('fungus.grow')) === g0); await p.click('[data-sel="ball"]');
+
   const at = k => txt(`.row[data-p="${k}"] .at`);
   r = [await at('ball.dmg')]; await p.click('[data-sel="tree"]'); r.push(await at('tree.hp'), await txt('.head p')); const treeAt = v => E(v => { const c = LFBalance.defaults(); if (v) c.cards.tree.hp = v; return LFBalance.at(c, 'tree', 10).find(s => s.k === 'hp').value; }, v);
   check('each growing number says which level it is for, and what a rarer card has at the level it comes at', r[0] === 'At level 1' && r[1] === `At level 1. It comes at level 10, with ${await treeAt()}` && / · comes at level 10$/.test(r[2]), r);
