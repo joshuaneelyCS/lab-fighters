@@ -1118,7 +1118,7 @@ function figure(F) {                 // F: {buf, off, verts, tris, lite: LFAvata
 const BOT = {
   make() {
     const U = { uB: { value: new Float32Array(FIG.rest) }, uCol: { value: FIG.tex.col }, uNrm: { value: FIG.tex.nrm }, uOrm: { value: FIG.tex.orm }, uEnv: { value: FIG.tex.env }, uSoft: { value: 0.2 }, uLit: { value: 1 }, uKey: { value: new Vector3() }, uKeyD: { value: new Vector3(0, 0, 1) }, uGlow: { value: 0.1 }, uTint: { value: new Vector3() }, uTa: { value: 0 },
-      uRim: { value: new Vector3() }, uFlash: { value: 0 }, uSuit: { value: new Vector3(1, 1, 1) }, uSa: { value: 0 }, uFin: { value: 0 }, uFab: WEAR.fab, uT: { value: -1 }, uClock: { value: 0 }, uGl: { value: new Vector4() }, uOut: { value: 5.5 }, uTall: { value: 1 }, uBl: { value: new Vector2(1, 0) } };      // (uOut: seen from above, the spray goes out sideways too)
+      uRim: { value: new Vector3() }, uFlash: { value: 0 }, uSuit: { value: new Vector3(1, 1, 1) }, uSa: { value: 0 }, uFin: { value: 0 }, uFab: { value: null }, uDet: { value: null }, uPx: { value: 0 }, uT: { value: -1 }, uClock: { value: 0 }, uGl: { value: new Vector4() }, uOut: { value: 5.5 }, uTall: { value: 1 }, uBl: { value: new Vector2(1, 0) } };      // (uOut: seen from above, the spray goes out sideways too)
     const mesh = new Mesh(FIG.lite || FIG.g, botLook(U));
     mesh.matrixAutoUpdate = false; mesh.matrix.copy(BOT_AXES);
     mesh.castShadow = true; mesh.receiveShadow = false; mesh.frustumCulled = false;
@@ -1138,7 +1138,8 @@ const BOT = {
   },
   pose(I, t) {
     I.hold.position.set(t.x, t.z || 0, t.y); I.hold.rotation.set(0, -(t.yaw || 0), 0); I.hold.scale.setScalar(t.s || 1);
-    if (FIG.lite) I.root.userData.mesh.geometry = !liteOn || R.domElement.height / 2 * eye.projectionMatrix.elements[5] * (t.s || 1) / _te.setFromMatrixPosition(eye.matrixWorld).distanceTo(I.hold.position) > LITE_PX ? FIG.g : FIG.lite;   // canvas pixels to one of its units
+    const big = R.domElement.height / 2 * eye.projectionMatrix.elements[5] * (t.s || 1) / _te.setFromMatrixPosition(eye.matrixWorld).distanceTo(I.hold.position); I.root.userData.U.uPx.value = 1 / Math.max(big, 0.1);
+    if (FIG.lite) I.root.userData.mesh.geometry = !liteOn || big > LITE_PX ? FIG.g : FIG.lite;   // canvas pixels to one of its units
     const U = I.root.userData.U, v3 = (u, a, d) => { const c = a || d; u.value.set(c[0], c[1], c[2]); };
     if (t.bones) U.uB.value.set(t.bones);
     U.uGlow.value = t.glow == null ? 0.1 : t.glow; U.uFlash.value = t.flash || 0;
@@ -1146,7 +1147,8 @@ const BOT = {
     v3(U.uRim, t.rim, [0, 0, 0]);
     const W = I.root.userData, own = t.suit && t.suit.fin === 4, B = own && WEAR.on && t.burst || null, tx = B ? WEAR.tex : FIG.tex;
     v3(U.uSuit, t.suit && t.suit.col, [1, 1, 1]); U.uSa.value = t.suit ? 1 : 0; U.uFin.value = !t.suit || own && !B ? 0 : t.suit.fin;      // (until its things are here, plain, in its colour)
-    const D = t.suit && t.suit.fin === 5 && t.burst || null;      // the developer's suit: where its scan is and how it glitches (LFAvatar.scanning)
+    const sub = t.suit && t.suit.fin === 6; if (sub && !MARK.sub) U.uFin.value = 0; else if (sub) { U.uFab.value = MARK.sub; U.uDet.value = MARK.det; } else U.uFab.value = WEAR.fab.value;      // (the Test Subject's: its seams, its visor and its patch)
+    const D = t.suit && t.suit.fin >= 5 && t.burst || null;      // the developer's suit: where its scan is and how it glitches (LFAvatar.scanning)
     const body = W.mesh, m = t.suit && t.suit.fin === 5 ? W.holo : W.solid; if (body.material !== m) { body.material = m; body.castShadow = m === W.solid; }      // (a hologram, see-through, casts no shadow)
     if (D && D.g) U.uGl.value.fromArray(D.g); else U.uGl.value.set(0, 0, 0, 0);
     U.uCol.value = tx.col; U.uNrm.value = tx.nrm; U.uOrm.value = tx.orm; U.uT.value = B ? B.t : D ? D.t : -1; U.uClock.value = B ? B.clock : D ? D.clock : 0; U.uTall.value = R.domElement.height; U.uBl.value.set(1, t.flash || 0);
@@ -1170,6 +1172,12 @@ const WEAR = {
     return [m, p];
   }
 };
+// The Test Subject suit (js/avatar.js, SUBJECT): the robot's own sheets, and two more: {sub: its seams, det: the cracks in its visor and its patch}
+const MARK = {};
+function mark(pics) {
+  if (MARK.sub || !FIG) return;
+  for (const [k, im] of Object.entries(pics)) { const t = MARK[k] = new Texture(im); t.flipY = false; t.colorSpace = NoColorSpace; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; if (R) R.initTexture(t); }
+}
 async function wear(W) {               // W: LFAvatar.graffiti()'s {pics, gear, spray}, with how their points lie (gearAt, sprayAt: LFAvatar.GEAR, DROPS) and the spray's shaders (wave, vs, fs: LFAvatar.WAVE, SPRAY)
   if (WEAR.on || !FIG) return;
   for (const [k, im] of Object.entries(W.pics)) {
@@ -2088,7 +2096,7 @@ const RUBBER = () => rubber(new MeshStandardMaterial({ vertexColors: true, rough
 
 const TIDE = tideSettings(() => ROOM);   // Quantum Tide's settings on this device (js/ui/tide.js, the developer's panel)
 window.LFArena3D = { cases: CASES, tide: TIDE, kit: kitStage({ b64 }),   // (kit: a case opening, kit.mjs)
-  labPicture: backdrop, start, add, get warming() { return warming; }, roomReady, draw, nap, restore, get lostN() { return lostN; }, get whole() { return back; }, get lost() { return !!R && R.getContext().isContextLost(); }, project, info, size, tip, has, lightMask, parts, legs, seen, ground: (x, y) => GROUND.at(x, y), bits, portrait, treeInfo, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, wear, fx: true, lab: LAB,
+  labPicture: backdrop, start, add, get warming() { return warming; }, roomReady, draw, nap, restore, get lostN() { return lostN; }, get whole() { return back; }, get lost() { return !!R && R.getContext().isContextLost(); }, project, info, size, tip, has, lightMask, parts, legs, seen, ground: (x, y) => GROUND.at(x, y), bits, portrait, treeInfo, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, wear, mark, fx: true, lab: LAB,
   room: { set: roomSet, show: roomShow, clear: roomClear, bake: roomBake, info: roomInfo, get on() { return roomOn; }, get built() { return !!(ROOM && ROOM.spec); }, get dbg() { return { ROOM, scene, hemi, sun, R, LIT }; } }, get ready() { return ready; }, get error() { return err; },
   get sunK() { return LIT.k.value; }, set sunK(k) { LIT.k.value = k; },   // how much the sunny patches brighten what's in them (0: not at all; the tests turn it off)
   set lite(on) { liteOn = !!on; }, get lite() { return !!(FIG && FIG.lite) && liteOn; },   // the matches' lighter robot (js/bot-lod.js): off only to test it

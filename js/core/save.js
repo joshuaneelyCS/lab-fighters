@@ -94,7 +94,7 @@ window.LFSave = (() => {
     n.look = {card: id('card', L.card), entrance: id('entrance', L.entrance), title: typeof L.title === 'string' ? L.title.slice(0, 24) : '',
       wins: Array.isArray(L.wins) ? [...new Set(L.wins.filter(v => typeof v === 'string' && /^[a-z][a-z0-9-]{1,23}$/.test(v) && yours('victory', v)))].slice(0, 12) : []};
     const sk = SK.find(s => s.id === o.skin);
-    if (sk && (n.skins.includes(sk.id) || sk.lab && n.labMax >= sk.lab || !sk.lab && !sk.pass && !sk.shop && !sk.dev && yours('skin', sk.id))) n.skin = sk.id;
+    if (sk && (n.skins.includes(sk.id) || sk.lab && n.labMax >= sk.lab || !sk.lab && !sk.pass && !sk.shop && !sk.dev && !sk.tester && yours('skin', sk.id))) n.skin = sk.id;
     if (SG.some(g => g.id === o.song && (g.starter || n.songs.includes(g.id)))) n.song = o.song;
     if (window.LFPass) n.pass = LFPass.clean(o.pass);
     if (window.LFDaily) n.daily = LFDaily.clean(o.daily);
