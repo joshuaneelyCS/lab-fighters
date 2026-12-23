@@ -848,3 +848,13 @@ A small tag with the tester's own number (001, 002...), after their name on the 
 - **Giving one:** Social tab, the tester's friend card, Send: the green tag among the pictures. The number is picked by itself: the next one never given, or the same one again for somebody who has theirs. The owner's phone keeps the list (`pro.testers`, by friend code), which goes to their account with the rest of the save.
 - **How it travels, with nothing new on the server:** in a gift as `tester-4` among the skins; between players on the profile's icon, `Na-t4` (`LFUI.icon` reads past it). An older copy of the game leaves the gift on the server until it has updated.
 - `js/core/tester.js`, `css/tester.css`; `pro.tester` is your own number (0: none). Bots never have one. Test: `node tests/tester-badge.test.mjs` against `npm run server:dev`.
+
+### The testers' flag and questions
+
+What Founding Testers think, tied to the moment they thought it (the owner, 2026-12-23). Only on a phone with the badge, or the owner's own, and only with `LF_CONFIG.notes.on`; on everyone else's phone nothing is ever kept.
+
+- **The flag:** bottom right in ranked matches, duels and practice. One tap keeps the moment and play goes on; three a match. Back on Home, one card for each: a little map of where everything stood, Confusing, Unfair, Broken or Loved it, and words if they like. Closing it counts as an answer. A flag nobody explains is still sent.
+- **The questions** (`LF_CONFIG.notes.ask`): after a ranked match, a case and an upgrade. Each is asked once ever, at most one each time the game is opened, and never on top of flags. Nothing is paid for an answer: people must not come back for a reward.
+- **What a moment holds** (`moment()` in `index.html`): the clock, both healths and levels, the constructs on the board, what was cooling down, and the last three things drawn. Never the opponent's name, and no picture.
+- **Reading them:** `npm run notes`, or `npm run notes -- --page notes.html` for a page with each moment drawn (`--tester 4`, `--since 2027-01-18`).
+- `js/core/notes.js` (kept in `lf.notes`, sent later if there is no connection), `js/ui/notes.js`, `css/notes.css`, `server/src/notes.js`, `server/migrations/0005_notes.sql`, `tools/notes.mjs`. Deleting an account deletes its notes; the rest go after 400 days. If a moment ever holds more, `privacy.html` says so first. Test: `node tests/notes.test.mjs` against `npm run server:dev`.

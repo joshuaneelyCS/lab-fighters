@@ -40,6 +40,7 @@ import {DurableObject} from 'cloudflare:workers';
 import {accounts} from './accounts.js';
 import {balance} from './balance.js';
 import {count} from './count.js';
+import {notes} from './notes.js';
 
 const PROTO = 3;             // only phones speaking the same version of the game's duel are paired (3: the host's arena rides in its presence)
 const MAX_MSG = 8192;        // bytes; the game keeps a presence under 4 KiB
@@ -108,6 +109,10 @@ export default {
     if (url.pathname.startsWith('/count/')) {     // who comes back (count.js)
       try { return await count(req, env, url, (await whereFrom(req, env, url)).net); }
       catch (err) { console.error('count', err && err.stack || err); return Response.json({ok: false, e: 'server'}, {status: 500, headers: CORS}); }
+    }
+    if (url.pathname.startsWith('/notes/')) {     // what Founding Testers say (notes.js)
+      try { return await notes(req, env, url); }
+      catch (err) { console.error('notes', err && err.stack || err); return Response.json({ok: false, e: 'server'}, {status: 500, headers: CORS}); }
     }
     if (url.pathname === '/stat') return lobby().fetch(new Request(url.origin + '/stat'));
     if (url.pathname === '/.well-known/apple-app-site-association') return Response.json(LINKS, {headers: {'Cache-Control': 'max-age=3600'}});
