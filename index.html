@@ -709,6 +709,7 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 <link rel="stylesheet" href="css/account.css?v=3">
 <link rel="stylesheet" href="css/talk.css?v=2">
 <link rel="stylesheet" href="css/type.css?v=6">
+<link rel="stylesheet" href="css/tester.css?v=1">
 <link rel="stylesheet" href="css/present.css?v=15">
 <link rel="stylesheet" href="css/cine.css?v=11">
 <link rel="stylesheet" href="css/guide.css?v=8">
@@ -1138,7 +1139,7 @@ window.LOAD = (() => {
     <div class="fplate">
       <span class="glyph"><svg><use id="foeG" href="#g-bot"/></svg></span>
       <div class="who">
-        <div class="name"><span id="foeN">Lab Bot</span><span id="foeRp" hidden></span></div>
+        <div class="name"><span id="foeN">Lab Bot</span><span id="foeTs" hidden></span><span id="foeRp" hidden></span></div>
       </div>
     </div>
     <div class="slots" id="slotsBot" role="group" aria-label="Lab Bot cooldown slots"></div>
@@ -1637,7 +1638,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/drawn.js?v=1"></script>
 <script src="js/core/gl.js?v=2"></script>
 <script src="js/core/back.js?v=1"></script>
-<script src="js/core/save.js?v=21"></script>
+<script src="js/core/save.js?v=22"></script>
 <script src="js/core/inventory.js?v=5"></script>
 <script src="js/core/milestones.js?v=8"></script>
 <script src="js/core/rewards.js?v=7"></script>
@@ -1646,9 +1647,10 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/botskill.js?v=5"></script>
 <script src="js/core/matchmaking.js?v=19"></script>
 <script src="js/core/store.js?v=4"></script>
-<script src="js/net/online.js?v=28"></script>
+<script src="js/net/online.js?v=29"></script>
 <script src="js/core/friends.js?v=2"></script>
-<script src="js/core/gifts.js?v=6"></script>
+<script src="js/core/tester.js?v=1"></script>
+<script src="js/core/gifts.js?v=7"></script>
 <script src="js/net/account.js?v=6"></script>
 <script src="js/net/count.js?v=1"></script>
 <script src="js/net/balance.js?v=4"></script>
@@ -1663,13 +1665,13 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/bot-skin.js?v=1"></script>
 <script src="js/avatar.js?v=26"></script>
 <script src="js/present-cards.js?v=6"></script>
-<script src="js/present.js?v=22"></script>
+<script src="js/present.js?v=23"></script>
 <script src="js/cine-room.js?v=4"></script>
-<script src="js/cine.js?v=20"></script>
+<script src="js/cine.js?v=21"></script>
 <script src="js/cine-props.js?v=1"></script>
 <script src="js/cine-wins.js?v=17"></script>
 <script src="js/ui/atoms.js?v=1"></script>
-<script src="js/ui/common.js?v=27"></script>
+<script src="js/ui/common.js?v=28"></script>
 <script src="js/ui/credits-gl.js?v=3"></script>
 <script src="js/ui/credits.js?v=7"></script>
 <script src="js/ui/haul.js?v=3"></script>
@@ -1687,13 +1689,13 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/gift.js?v=6"></script>
 <script src="js/ui/tube.js?v=9"></script>
 <script src="js/ui/launch.js?v=12"></script>
-<script src="js/ui/match.js?v=29"></script>
-<script src="js/ui/results.js?v=26"></script>
+<script src="js/ui/match.js?v=30"></script>
+<script src="js/ui/results.js?v=27"></script>
 <script src="js/ui/daily.js?v=9"></script>
 <script src="js/ui/shop.js?v=22"></script>
 <script src="js/ui/sandbox.js?v=9"></script>
 <script src="js/ui/social.js?v=9"></script>
-<script src="js/ui/send.js?v=5"></script>
+<script src="js/ui/send.js?v=6"></script>
 <script src="js/ui/talk.js?v=1"></script>
 <script src="js/ui/profile.js?v=23"></script>
 <script src="js/ui/account.js?v=4"></script>
@@ -9798,7 +9800,11 @@ function setFoe(name) {
   $('foeN').textContent = net.foe;
   $('foeG').setAttribute('href', name ? '#g-you' : '#g-bot');
   $('foeH').setAttribute('aria-label', net.foe); $('hpBot').setAttribute('aria-label', net.foe + ' health');
-  $('slotsBot').setAttribute('aria-label', net.foe + ' cooldown slots');
+  $('slotsBot').setAttribute('aria-label', net.foe + ' cooldown slots'); foeTag(!!name);
+}
+function foeTag(person) {            // their Founding Tester badge, after their name (js/core/tester.js)
+  const l = net.role && net.foeLf && net.foeLf.lk, n = person ? LFTester.of(RK && RK.opp ? RK.opp.icon : l && l.ic) : 0, e = $('foeTs');
+  if (e.dataset.n !== String(n)) { e.dataset.n = n; e.innerHTML = LFTester.tag(n); } e.hidden = !n;
 }
 const banner0 = $('banner').innerHTML;
 function duelBanner(on) {
@@ -9813,7 +9819,7 @@ function duelBtn() {
   b.querySelector('span').textContent = net.role ? (sure ? 'Sure?' : 'Leave') : 'Duel';
   b.setAttribute('aria-label', net.role ? (sure ? 'Tap again to leave the duel' : 'Leave the duel') : 'Duel a friend');
 }
-const foeWears = l => { if (!l) return; net.foeLf = l; if (typeof l.sk === 'string') net.foeSk = l.sk; };   // their robot's colour, as their phone says (an older app says none: what the server knew, in a Social tab duel)
+const foeWears = l => { if (!l) return; net.foeLf = l; if (typeof l.sk === 'string') net.foeSk = l.sk; foeTag(true); };   // their robot's colour, as their phone says (an older app says none: what the server knew, in a Social tab duel)
 function startDuel(p) {
   const now = performance.now();
   Object.assign(net, {role: net.me < p.peer ? 'host' : 'guest', vs: p.peer, asked: null, no: null, r: 1, foeLv: null, foeHp: 0, foeAu: null, ack: 0, cseq: 0, out: [], was: [], nos: [], noAt: 0, evs: [], eseq: 0, seen: 0, foeInk: [],
@@ -15010,7 +15016,7 @@ addEventListener('pointerup', swEnd); addEventListener('pointercancel', swEnd);
 $('pages').addEventListener('click', e => { if (performance.now() - SW.ate < 350 || e.target.closest('.pg.peek:not(.on)')) { e.stopPropagation(); e.preventDefault(); } }, true);   // a swipe that ends on a card doesn't open it
 function foeName(n, person = !!net.role) {   // person: with the icon a player has, not the robot's (setFoe's, for a live duel)
   $('foeN').textContent = n; $('foeG').setAttribute('href', person ? '#g-you' : '#g-bot');
-  $('foeH').setAttribute('aria-label', n); $('hpBot').setAttribute('aria-label', n + ' health'); $('slotsBot').setAttribute('aria-label', n + ' cooldown slots');
+  $('foeH').setAttribute('aria-label', n); $('hpBot').setAttribute('aria-label', n + ' health'); $('slotsBot').setAttribute('aria-label', n + ' cooldown slots'); foeTag(person);
 }
 // The cheat sheet: the shape that makes each construct you have learnt, down the right side of the arena from your first match on. Training only (the owner,
 // 2026-12-21: "you won't have this cheat sheet forever, but it'll help you get started"). It is over the arena and takes no touches
@@ -15105,7 +15111,7 @@ function duelOld(l) {
   toast(v < GAMEV ? `${net.foe} has an older game. Ask them to reopen it` : 'Your game is out of date. Close it and open it again', 5000);
   return true;
 }
-function duelLook() { const p = LFSave.pro && LFProgress.pro, l = p && p.look || {}; return p ? {ic: p.icon, cd: l.card || '', en: l.entrance || '', ce: p.cele || '', vc: DU.vic || ''} : null; }
+function duelLook() { const p = LFSave.pro && LFProgress.pro, l = p && p.look || {}; return p ? {ic: LFTester.mark(p.icon), cd: l.card || '', en: l.entrance || '', ce: p.cele || '', vc: DU.vic || ''} : null; }
 function duelFoe() {               // your friend, as the versus, the film and the results show an opponent (js/ui/match.js: players)
   const l = net.foeLf || {}, k = l.lk && typeof l.lk === 'object' ? l.lk : {}, id = v => typeof v === 'string' && /^[A-Za-z0-9-]{1,24}$/.test(v) ? v : '';
   return {name: net.foe, icon: id(k.ic), rp: Math.max(0, num(l.rk, 0) | 0), level: clamp(num(l.lv, 1) | 0, 1, LFLevel.top), skin: net.foeSk || 'classic', cele: id(k.ce), card: id(k.cd), entrance: id(k.en), vic: id(k.vc), deck: {}};

@@ -162,7 +162,7 @@ window.LFOnline = (() => {
   function profileOf(req) {
     const H = window.LFUI && LFUI.H, p = window.LFProgress && LFProgress.pro, ob = H && H.ob;
     const deck = {}; for (const k of DECK) deck[k] = !!(ob && ob.own && ob.own[k]);
-    return {name: (H && H.name) || 'Researcher', icon: p ? p.icon : '', rp: req.rp | 0, lab: window.LFLabs ? LFLabs.of(req.rp).n : 1, levels: Object.assign({}, req.levels || {}), deck,
+    return {name: (H && H.name) || 'Researcher', icon: p ? LFTester.mark(p.icon) : '', rp: req.rp | 0, lab: window.LFLabs ? LFLabs.of(req.rp).n : 1, levels: Object.assign({}, req.levels || {}), deck,
       cele: p ? p.cele : '',        // what your robot does if you win
       skin: p ? p.skin : '',        // and its colour
       card: p && p.look ? p.look.card : '', entrance: p && p.look ? p.look.entrance : '',   // its Title Card and entrance (js/present.js; '': the default)

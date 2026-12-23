@@ -838,3 +838,11 @@ A thank-you for testing: `{id: 'subject', tester: true}` in `LF_CONFIG.skins`. A
 - **The look** (`finish: 'subject'`, `SUBJECT` in `js/avatar.js`): the robot's own sheets with two pictures over them. Every 3.4 seconds a surge of light climbs the seams from its boots to its crown. The visor is green on your own robot and a player's colour where the screen gives them one, cracks and all. Reduced motion holds it still.
 - **What it is made of:** `js/bot-subject.js`, fetched only when somebody wears it: `node tools/quantum_graffiti/mesh.mjs <dir>`, then `python tools/test_subject/suit.py <dir>` (numpy, scipy, pillow, fonttools, brotli). Raise its `?v=` in `js/avatar.js`. Then `node tools/test_subject/stills.mjs` for its Social pictures.
 - The 3D arena gets the two pictures through `LFArena3D.mark`. Test: `node tests/test-subject.test.mjs [folder for pictures]`.
+
+### The Founding Tester badge
+
+A small tag with the tester's own number (001, 002...), after their name on the versus and results screens, on the winner's film and over the arena. It is the one thing beside a name there (the owner asked for it, 2026-12-23).
+
+- **Giving one:** Social tab, the tester's friend card, Send: the green tag among the pictures. The number is picked by itself: the next one never given, or the same one again for somebody who has theirs. The owner's phone keeps the list (`pro.testers`, by friend code), which goes to their account with the rest of the save.
+- **How it travels, with nothing new on the server:** in a gift as `tester-4` among the skins; between players on the profile's icon, `Na-t4` (`LFUI.icon` reads past it). An older copy of the game leaves the gift on the server until it has updated.
+- `js/core/tester.js`, `css/tester.css`; `pro.tester` is your own number (0: none). Bots never have one. Test: `node tests/tester-badge.test.mjs` against `npm run server:dev`.

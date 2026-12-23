@@ -3,6 +3,8 @@
 // (js/ui/send.js); the matchmaking server keeps it until the player's phone has it in its save (server/src/index.js, "Gifts"), so a
 // phone that was put away gets it the next time the game is opened. pro.gifts remembers the ids already in, so none comes twice.
 // g, as it travels: {coins, bucks, skins: [id], songs: [id], cards: {construct: n}, cases: {tier: n}, pass: true}
+// and tester: n, the Founding Tester badge with that number (js/core/tester.js), which travels among the skins as 'tester-n' (wire), as the
+// server passes on only what it knows; an older copy of the game leaves such a gift on the server until it has updated (newer)
 window.LFGifts = (() => {
   const C = () => LF_CONFIG;
   const KEEP = 200;                    // ids of gifts already in, kept
@@ -13,6 +15,8 @@ window.LFGifts = (() => {
   const songs = () => (C().songs || []).filter(s => !s.starter);
   const cards = () => LFProgress.inv().craft.slice();
   const cases = () => Object.keys(C().cases || {});
+  const badge = x => { const m = /^tester-([1-9]\d{0,2})$/.exec(x); return m ? +m[1] : 0; };
+  const wire = g => { const o = Object.assign({}, g); if (o.tester) { o.skins = (o.skins || []).concat('tester-' + o.tester); delete o.tester; } return o; };
   // only what this game knows (an older copy of the game takes what it can of a newer one's gift)
   function clean(g) {
     g = g && typeof g === 'object' ? g : {};
@@ -26,11 +30,12 @@ window.LFGifts = (() => {
     const cd = counts(g.cards, k => cards().includes(k), 999); if (Object.keys(cd).length) o.cards = cd;
     const cs = counts(g.cases, k => cases().includes(k), 20); if (Object.keys(cs).length) o.cases = cs;
     if (g.pass === true) o.pass = true;
+    const ts = LFTester.ok(g.tester) ? g.tester : (Array.isArray(g.skins) ? g.skins : []).map(badge).find(Boolean); if (ts) o.tester = ts;
     return o;
   }
   const empty = g => !Object.keys(clean(g)).length;
   // does it hold something this copy of the game hasn't heard of? (a construct made since: taken now, it would be thrown away)
-  const newer = g => { const c = clean(g), n = v => Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : 0; return ['skins', 'songs', 'cards', 'cases'].some(k => n((g || {})[k]) > n(c[k])); };
+  const newer = g => { const c = clean(g), n = v => Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : 0; return ['skins', 'songs', 'cards', 'cases'].some(k => n((g || {})[k]) > n(c[k]) + (k === 'skins' && c.tester && !g.tester ? 1 : 0)); };
   const had = id => LFProgress.pro.gifts.includes(id);
   // into your save, once, and saved: what it gave you that you didn't have ({new constructs, cases to open, ...}). null: it was in already
   function apply(id, g) {
@@ -41,6 +46,7 @@ window.LFGifts = (() => {
     if (g.coins) { p.coins = Math.min(9999999, p.coins + g.coins); out.coins = g.coins; }
     if (g.bucks) { p.bucks = Math.min(9999999, p.bucks + g.bucks); out.bucks = g.bucks; }
     for (const s of g.skins || []) if (!P.hasSkin(s)) { p.skins.push(s); out.skins.push(s); }
+    if (g.tester) { p.tester = g.tester; out.tester = g.tester; }
     for (const s of g.songs || []) if (!p.songs.includes(s)) { p.songs.push(s); out.songs.push(s); }
     if (g.cards) {                     // the first card of a construct you don't have is the construct itself
       const inv = P.inv();
@@ -57,5 +63,5 @@ window.LFGifts = (() => {
     P.save();
     return out;
   }
-  return {clean, empty, newer, apply, had, isId, skins, songs, cards, cases};
+  return {clean, wire, empty, newer, apply, had, isId, skins, songs, cards, cases};
 })();
