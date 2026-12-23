@@ -1676,7 +1676,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/badpass.js?v=18"></script>
 <script src="js/ui/pass.js?v=19"></script>
 <script src="js/ui/ranktube.js?v=18"></script>
-<script src="js/ui/crate.js?v=4"></script>
+<script src="js/ui/crate.js?v=5"></script>
 <script src="js/ui/pour.js?v=11"></script>
 <script src="js/ui/passfill.js?v=1"></script>
 <script src="js/ui/exhibits.js?v=12"></script>
@@ -18166,7 +18166,7 @@ window.LF = {
   toScreen,
   get cam() { return cam; }, get camMode() { return camMode; }, get pt() { return PT; }, get room() { return MOD.away ? 'away' : 'home'; },   // whose arena the board is in (yours, or theirs: a bot's or a live player's)
   arena3d: () => ({want: A3.want, on: A3.on, drawn: ar3(), err: A3.err, info: window.LFArena3D ? LFArena3D.info() : null}),   // the 3D arena, for the tests
-  arenaKit: () => ({built: MOD.built, on: modOn(), err: MOD.err, id: MOD.cfg && MOD.cfg.id, cfg: MOD.cfg, floorKey: MOD.floorKey, floor: MOD.floor ? [MOD.floor.width, MOD.floor.height] : null,
+  botArena, arenaKit: () => ({built: MOD.built, on: modOn(), err: MOD.err, id: MOD.cfg && MOD.cfg.id, cfg: MOD.cfg, floorKey: MOD.floorKey, floor: MOD.floor ? [MOD.floor.width, MOD.floor.height] : null,
     room: window.LFArena3D && LFArena3D.room ? LFArena3D.room.info() : null, lamp: LAMP.lamp.slice(), at: MOD.at, away: MOD.away && MOD.away.k, busy: !!MOD.busy, duel: duelHere(),
     arIn: net.arIn, arOut: net.arOut && {k: net.arOut.k, on: net.arOut.on}, sent: !!(net.room && net.room.peers().some(p => p.sameTab && p.presence.ar))}),   // the modular arena, for the tests
   arenaSet: cfg => { return (window.LFArenaAssets ? Promise.resolve() : loadJs('js/arena-assets.js?v=1')).then(() => modSet(cfg, 'home')).then(() => LF.arenaKit()); }, arenaFor, botArena,

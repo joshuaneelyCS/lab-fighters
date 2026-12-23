@@ -111,8 +111,9 @@ void main() {
   // unlocked and open: loaded only once there is something to open. resolves once they can be drawn
   function rest() { if (!G || G.plain || G.tex.c) return Promise.resolve(); const g = G; return g.more || (g.more = Promise.all(['b', 'b-l', 'c', 'c-l'].map(pic)).then(l => { if (G !== g) return; ['b', 'b-l', 'c', 'c-l'].forEach((n, i) => g.put(n, l[i], n.length > 1)); }).catch(e => { g.more = null; console.warn('The crate: ' + (e && e.message)); })); }
   function plain() { const i = U.el(`<div class="cr-p" aria-hidden="true"><img src="${DIR}a.webp${V}" alt=""><b></b></div>`); cv.hidden = true; el.querySelector('.cr-p')?.remove(); cv.after(i); return {plain: i}; }      // (it can't be drawn here: its plain picture, as what is in it has no other way to you)
+  function back() { if (!LFGL.give(cv)) return; cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); el.prepend(cv); }      // its canvas given back (js/core/gl.js), a plain one in its place: also when it couldn't be made, or every try would keep one more
   function load() {
-    return loading || (loading = make().then(g => { G = g; cv.hidden = false; el.querySelector('.cr-p')?.remove(); tries = 0; }).catch(e => { tries++; console.warn('The mystery crate: ' + (e && e.message || e)); G = plain(); }).finally(() => { loading = null; }));
+    return loading || (loading = make().then(g => { G = g; cv.hidden = false; el.querySelector('.cr-p')?.remove(); tries = 0; }).catch(e => { tries++; console.warn('The mystery crate: ' + (e && e.message || e)); back(); G = plain(); }).finally(() => { loading = null; }));
   }
   function write() {                                               // what its plate says: its letters (red), and their light (blue)
     if (!cur) return; const say = `Clearance ${cur.n}`; if (G.plain) { G.plain.querySelector('b').textContent = say; return; } if (G.say === say) return; G.say = say;
@@ -206,7 +207,7 @@ void main() {
   }
   function hide() { stop(); here = false; gone = true; busy = false; if (el) { el.hidden = true; tag.hidden = true; tip.hidden = true; el.style.transform = ''; } cancelAnimationFrame(raf); raf = 0; }
   function free() {                                                // all its memory back
-    hide(); if (!G) return; const g = G; G = null; if (g.plain) return; const old = cv, c = document.createElement('canvas'); c.setAttribute('aria-hidden', 'true'); LFGL.give(old); el.prepend(c); cv = c;
+    hide(); if (!G) return; const g = G; G = null; if (!g.plain) back();
   }
 
   // ---------- Home ----------

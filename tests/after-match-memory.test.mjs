@@ -19,7 +19,7 @@ let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--use-angle=metal', '--enable-gpu', '--js-flags=--expose-gc'] });
+const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--use-angle=metal', '--enable-gpu', '--allow-file-access-from-files', '--js-flags=--expose-gc'] });
 const context = await browser.newContext({ viewport: { width: 440, height: 956 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
 const page = await context.newPage(), errors = [];
@@ -39,11 +39,19 @@ await page.evaluate(() => {
 });
 const E = (f, a) => page.evaluate(f, a);
 
-const loose = [];
-for (let i = 0; i < 3; i++) {
-  await E(i => { LFCine.wear([['punk', 'showoff', 'eureka'][i]]); LFCine.roll(); LF.prog.startRanked(LFMatchmaking.makeOpponent(LFProgress.findRequest())); }, i);
+// Three opponents, played three times over, each always with the same film: a bot in its own arena (one of each), and one in yours. What a match
+// leaves on Home differs from one to the next without anything leaking (up to 15 MB): after a bot's arena, that arena's floor markings are held until
+// the arena is next drawn, and an arena's, a card's and a film's pictures are painted once and kept. So the first time round is to get those made,
+// and then each match is held against the same match, a round later.
+await E(() => {
+  const of = arena => { for (let n = 0; n < 500; n++) { const o = LFMatchmaking.makeOpponent(LFProgress.findRequest()); if (!arena || LF.botArena(o).k === arena) return o; } throw new Error('no bot for ' + arena); };
+  window.__opps = [of('bot-night-shift'), of('bot-lab'), of()];
+});
+const loose = [], arenas = [], KINDS = 3;
+for (let i = 0; i < KINDS * 3; i++) {
+  await E(i => { LFCine.wear([['punk', 'showoff', 'eureka'][i]]); LFCine.roll(); LF.prog.startRanked({...JSON.parse(JSON.stringify(__opps[i])), rp: i < 2 ? LFProgress.pro.rp + 50 : -1}); }, i % KINDS);
   await page.waitForFunction(() => LF.scr === 'arena' && LF.arena3d().drawn, null, { timeout: 30000 });
-  await E(() => { LF.manual(true); LF.bot(false); LF.step(6.5); });
+  await E(() => { LF.manual(true); LF.bot(false); LF.step(6.5); }); arenas.push(await E(() => LF.arenaKit().away || 'yours'));
   if (!i) check('in a match the arena is on screen', await E(() => seen('#cv') && !document.body.classList.contains('scov')));
   // what there is the moment the results appear
   await E(() => { window.__at = null; new MutationObserver((L, o) => { const r = document.getElementById('res'); if (!r) return; o.disconnect(); const c = document.getElementById('cine'); window.__at = { film: c ? big(c) : 0, stage: !!document.querySelector('.cn-stage'), cover: document.body.classList.contains('scov') }; }).observe(document.body, { childList: true }); });
@@ -73,7 +81,16 @@ for (let i = 0; i < 3; i++) {
   if (!i) check('back Home: nothing covers the arena any more, and the results\' canvases have let their pixels go', h.scr === 'home' && !h.scov && !h.res && h.kept === 0, h);
   loose.push(h.loose);
 }
-check('match after match, nothing more is left over in canvases off the page', loose[2] - loose[0] < 2, { MB: loose });
+const more = loose.slice(-KINDS).map((v, k) => +(v - loose[KINDS + k]).toFixed(2));
+check('three kinds of match, each in the arena it should be', arenas.every((a, i) => a === ['bot-night-shift', 'bot-lab', 'yours'][i % KINDS]), arenas);
+check('match after match, nothing more is left over in canvases off the page', more.every(v => v < 0.3), { MB: loose, more });
+// a crate that can't be drawn (the phone won't give it its graphics) shows its plain picture, and keeps no canvas for it, however often it is tried
+const crates = await E(async () => {
+  const P = WebGLRenderingContext.prototype, tex = P.texImage2D, held = () => LFGL.all().filter(e => e.kind === 'crate').length, o = []; P.texImage2D = () => { throw new Error('(the test: no pictures)'); };
+  try { for (let k = 0; k < 3; k++) { LFUI.crate.free(); await LFUI.crate.prepare(); o.push([LFUI.crate.state().plain, held()]); } } finally { P.texImage2D = tex; }
+  LFUI.crate.free(); await LFUI.crate.prepare(); o.push([LFUI.crate.state().plain, held()]); return o;
+});
+check('a crate that could not be drawn leaves nothing behind, and is drawn again once it can be', crates.every(([plain, n], k) => plain === k < 3 && n === 1), crates);
 await E(() => LF.prog.startRanked(LFMatchmaking.makeOpponent(LFProgress.findRequest())));
 await page.waitForFunction(() => LF.scr === 'arena', null, { timeout: 30000 }); await sleep(500);
 check('and the next match has its arena back', await E(() => seen('#cv') && !document.body.classList.contains('scov') && LF.arena3d().drawn));
