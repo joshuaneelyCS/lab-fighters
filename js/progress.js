@@ -154,7 +154,7 @@ window.LFProgress = (() => {
   function setCele(id) { if ((CF().celebrations || []).some(c => c.id === id) && LFLooks.has('dance', id)) { pro().cele = id; save(); } }
   // your robot's colours (LF_CONFIG.skins): everyone's, those whose clearance you've reached, and any won (pro.skins: a case, the Bad Pass)
   const skin = id => (CF().skins || []).find(s => s.id === id) || null;
-  const free = s => !s.lab && !s.pass && !s.shop && !s.dev && !LFLooks.inPool('skin', s.id);
+  const free = s => !s.lab && !s.pass && !s.shop && !s.dev && !s.tester && !LFLooks.inPool('skin', s.id);
   function hasSkin(id) { const s = skin(id), p = pro(); return !!s && (free(s) || s.lab && p.labMax >= s.lab || p.skins.includes(id)); }
   function setLook(k, v) {             // (js/present.js and js/cine.js check the ids)
     if (k === 'wins' && Array.isArray(v)) { pro().look = Object.assign({}, pro().look, {wins: v.filter(x => typeof x === 'string' && LFLooks.has('victory', x)).slice(0, 12)}); save(); return; }
@@ -163,7 +163,7 @@ window.LFProgress = (() => {
   // something in Customize you haven't got, for Platinum Credits (LF_CONFIG.looks.prices). null: yours, or not for sale. {n: what it costs}; a colour
   // on a tier of the Bad Pass you have reached: {n, pass: true}, the pass itself, which hands it over at once, or {claim: true}, yours to claim there
   function lookOffer(kind, id) {
-    const s = kind === 'skin' && skin(id), n = LFLooks.price(kind, id); if (kind === 'skin' ? !s || s.dev || hasSkin(id) : LFLooks.has(kind, id)) return null;
+    const s = kind === 'skin' && skin(id), n = LFLooks.price(kind, id); if (kind === 'skin' ? !s || s.dev || s.tester || hasSkin(id) : LFLooks.has(kind, id)) return null;
     if (s && s.pass) {
       const i = CF().pass.tiers.findIndex(t => t.some(r => r.skin === id)), lane = i < 0 ? '' : CF().pass.tiers[i][0].skin === id ? 'f' : 'b', at = lane && LFPass.stateOf(pro(), lane, i + 1);
       if (at === 'ready') return {n: 0, pass: true, claim: true};
@@ -180,9 +180,9 @@ window.LFProgress = (() => {
   // the game's maker's own suits (dev in LF_CONFIG.skins): only ever for the phone the matchmaking server knows as theirs (js/net/online.js,
   // when it says this phone may send gifts: the GIFTERS check). The first time, it goes on at once. What it gave, [ids]
   function maker() {
-    const p = pro(), got = (CF().skins || []).filter(s => s.dev && !p.skins.includes(s.id)).map(s => s.id);
-    if (!got.length) return got;
-    p.skins.push(...got); p.skin = got[0]; save(); return got;
+    const p = pro(), got = (CF().skins || []).filter(s => (s.dev || s.tester) && !p.skins.includes(s.id));      // (the testers' suit too, to look at and to show: not put on)
+    if (!got.length) return [];
+    const own = got.find(s => s.dev); p.skins.push(...got.map(s => s.id)); if (own) p.skin = own.id; save(); return got.map(s => s.id);
   }
   const skinsAt = n => (CF().skins || []).filter(s => s.lab === n);   // what reaching clearance n unlocks
   // your records (LF_CONFIG.songs): everyone's, and any won (pro.songs). When you're on Aux in a match, one of these plays

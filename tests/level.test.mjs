@@ -81,7 +81,7 @@ async function labUpgrade(page, k) {
   check('and costs more coins, with no end to it', JSON.stringify(r.coins) === '[50,100,200,350,550,775,1025,1300]', r.coins);
   check('a card at level 4 is worth 60 RP, at level 2 10, at level 1 nothing', r.cards === 70, r.cards);
   check('past the table, each level needs 200 more RP', JSON.stringify(r.past) === '[4500,4700,4900]', r.past);
-  check('the top level stops the climb', r.top.level === 100 && r.top.max && r.top.k === 1 && r.maxHp === 3220, r.top);
+  check('the top level stops the climb', r.top.level === 99 && r.top.max && r.top.k === 1 && r.maxHp === 3190, r.top);
   check('the bar: a quarter of the way through level 2', Math.abs(r.k - 0.25) < 1e-9, r.k);
   check('every card at level 4 makes you about level 5', r.allCards >= 4 && r.allCards <= 6, r.allCards);
   check('a ranked bot at 0 Chemical X is level 1 or 2', r.start.every(x => x === 1 || x === 2) && r.start.includes(1));

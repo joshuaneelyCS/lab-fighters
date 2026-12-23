@@ -209,7 +209,7 @@ window.LFPresent = (() => {
     g.restore();
   }
   // a player's name on a poster: clean upright letters, as big as fits its column (arrange)
-  const fighter = name => `<b class="px-nm"><span>${esc(name)}</span></b>`;
+  const fighter = (name, tester) => `<b class="px-nm"><span>${esc(name)}${LFTester.tag(tester)}</span></b>`;
   const lit = c => `--c-base:${c.pal.base};--c-deep:${c.pal.deep};--c-hi:${c.pal.hi};--c-ink:${c.pal.ink};--c-glow:${c.pal.glow}`;
   // a drawn card's light is its own; on a real floor it is the screen's
   const lightOf = (card, l) => card.stage ? LIGHT[l] : {css: card.pal.glow, rim: card.pal.rim, key: LIGHT[l].key, pool: null};
@@ -357,7 +357,7 @@ window.LFPresent = (() => {
     const len = Math.max(3.2, o.length || 4.4);
     // each player's details: their name and their lab clearance, nothing else (a bot looks like anyone)
     const info = (where, w, card) => `<div class="who ${where}${card.stage ? '' : ' drawn'}" style="${lit(card)}">${U.picon(w.icon, 'lg px-big')}
-      ${fighter(w.name)}
+      ${fighter(w.name, w.tester)}
       <small class="px-rp">${U.clearance(w.rp)}</small></div>`;
     const cf = LFCards.get(lf.card), cy = LFCards.get(ly.card);
     const el = U.el(`<div class="ov in px px-vsx" id="vs" role="dialog" aria-modal="true" aria-label="${esc(foe.name)} versus you">
@@ -456,7 +456,7 @@ window.LFPresent = (() => {
         yaw: won && vic.yaw != null ? vic.yaw - (k === 'top' ? 0 : 2 * CAMS[vic.cam || 'hero'].az) : (k === 'top' ? 1 : -1) * (won ? 0.06 : -0.12), from: won ? 0.4 : !draw && (DEFEATS[lo.defeat] || {}).from || 0.15, word: draw ? 'DRAW' : won ? 'VICTORY' : 'DEFEAT', out: draw || won ? 0 : (DEFEATS[lo.defeat] || {}).out || 0, peak: won ? vic.freeze + 0.4 : 0};
     }
     const big = k => { const f = F[k], cls = `px-word ${k}${f.won ? ' won' : ''}${f.card.stage ? '' : ' drawn'}`, tx = `<span class="px-say">${f.word}</span>${word(f.word, {dust: f.won})}`; return k === 'top' ? `<h1 id="resH" class="${cls}" style="${lit(f.card)}">${tx}</h1>` : `<div class="${cls}" style="${lit(f.card)}" aria-hidden="true">${tx}</div>`; };
-    const who = k => `<div class="who ${k}${F[k].card.stage ? '' : ' drawn'}" style="${lit(F[k].card)}">${fighter(P2[k].name)}${P2[k].body || ''}</div>`;
+    const who = k => `<div class="who ${k}${F[k].card.stage ? '' : ' drawn'}" style="${lit(F[k].card)}">${fighter(P2[k].name, P2[k].tester)}${P2[k].body || ''}</div>`;
     const el = U.el(`<div class="ov in px px-res ${res}" id="res" role="dialog" aria-modal="true" aria-labelledby="resH">
       <div class="px-stage">
         ${panel('top', P2.top, F.top.card, F.top.light)}${panel('bot', P2.bot, F.bot.card, F.bot.light)}
