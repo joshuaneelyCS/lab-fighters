@@ -151,6 +151,7 @@ else {
   for (const P of [A, B]) { await P.until(() => LFOnline.up, SLOW); await P.E(() => { Object.assign(LF_CONFIG.online, { wait: 120, alone: 120 }); }); }
   await A.E(() => LFUI.match.start({})); await A.page.waitForTimeout(600); await B.E(() => LFUI.match.start({}));
   for (const P of [A, B]) if (!await P.until(() => LF.prog.RK && LF.prog.RK.opp.live && LF.net.role && LF.G.phase === 'play', SLOW)) throw new Error(P.name + ': no live match');
+  for (const P of [A, B]) await P.until(() => !document.getElementById('vs'), SLOW);   // (the fight screen fades over the countdown: a finger would land on it)
   const role = [await A.E(() => LF.net.role), await B.E(() => LF.net.role)];
   check('a live match, one hosting, one the guest', role.slice().sort().join() === 'guest,host', role);
   check('both have the key', await key(A) && await key(B));
