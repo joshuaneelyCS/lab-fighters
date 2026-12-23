@@ -47,6 +47,9 @@ const both = f => Promise.all([A, B].map(f)), E = (P, f, a) => P.page.evaluate(f
 const tap = async (P, sel) => { const r = await E(P, s => { const e = document.querySelector(s); if (!e) return null; e.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel); if (!r) throw new Error(P.name + ': no ' + sel); await P.page.touchscreen.tap(...r); };
 const up = P => E(P, () => ({ scr: LF.scr, vs: !!document.querySelector('#vs:not(.out)'), cine: !!document.getElementById('cine'), res: !!document.getElementById('res'), role: LF.net.role, r: LF.net.r, ph: LF.G.phase, old: !document.getElementById('over').hidden }));
 const seen = P => E(P, () => { const q = s => { const e = document.querySelector(s); return e ? e.textContent.trim() : null; }, vs = document.getElementById('vs'); return vs && { top: q('#vs .who.top .px-nm'), bot: q('#vs .who.bot .px-nm'), cards: [...vs.querySelectorAll('.half')].map(h => h.dataset.card) }; });
+const said = P => E(P, () => { const v = document.querySelector('#vs:not(.out)'), q = s => v && v.querySelector(s), t = q('.px-song'); return { home: !!q('.who.top .px-home'), aux: q('.who.top .px-aux') ? 'p' : q('.who.bot .px-aux') ? 'b' : null, song: t && t.textContent }; });   // what the versus says of the round: whose arena, who is on Aux, with what
+const plays = P => E(P, () => ({ home: LF.net.home, aux: LF.G.aux && LF.G.aux.who, song: LF.G.aux && LF_CONFIG.songs.find(s => s.id === LF.G.aux.id).name }));
+const kept = (s, p) => !!s[0].song && s[0].song === s[1].song && s[0].home !== s[1].home && JSON.stringify(s) === JSON.stringify(p);
 const res = P => E(P, () => { const r = document.getElementById('res'), n = r.querySelector('.low .note'); return { cls: r.className.match(/\b(win|loss|draw)\b/)[0], names: [...r.querySelectorAll('.who .px-nm')].map(e => e.textContent), tally: [...r.querySelectorAll('.px-tally')].map(e => e.textContent), gain: !!r.querySelector('.px-gain'), btns: [...r.querySelectorAll('.px-btn')].map(b => [b.getAttribute('aria-label'), b.disabled]), note: n.hidden ? '' : n.textContent }; });
 // the winner's film plays to its end (nothing skips it), then the results come by themselves
 const past = async P => { return until(P, () => document.querySelector('#res.px-info-on') && !document.getElementById('cine'), null, 60000); };
@@ -58,6 +61,7 @@ try {
   await until(B, () => document.querySelector('#askIn:not([hidden])')); await sleep(600); await tap(B, '#askIn [data-v="1"]');
   const v = await both(P => until(P, () => !!document.getElementById('vs')));
   await both(P => until(P, () => document.querySelector('#vs .who.bot.in'))); const s1 = await both(seen), u1 = await both(up);
+  await both(P => until(P, () => document.querySelector('#vs .px-song'), null, 3000)); const m1 = await both(said);
   await both(P => shot(P, 'f1-versus-' + P.name));
   check('a challenge accepted: the versus comes up on both phones, you on top on each', v.every(Boolean) && s1[0].top === 'Alice' && s1[0].bot === 'Bob' && s1[1].top === 'Bob' && s1[1].bot === 'Alice', s1);
   check('...each player in their own Title Card, as they chose it', s1[0].cards.join() === 'comic,manga' && s1[1].cards.join() === 'manga,comic', s1.map(s => s.cards));
@@ -67,7 +71,8 @@ try {
   check('one taps through it: theirs stays up till the other has watched too', u2[0].vs && u2[0].scr !== 'arena' && u2[1].vs && !u2[1].role, u2);
   const go = await both(P => until(P, () => LF.scr === 'arena' && LF.net.role && !document.querySelector('#vs:not(.out)'))), st = await both(up);
   check('then both go into the arena together, before the round has begun', go.every(Boolean) && st.every(u => u.ph === 'wait' || u.ph === 'play') && st[0].r === 1 && st[1].r === 1, st);
-  await both(P => until(P, () => LF.G.phase === 'play')); const lv = await both(P => E(P, () => [document.getElementById('lvYou').textContent, document.getElementById('lvBot').hidden ? '' : document.getElementById('lvBot').textContent]));
+  await both(P => until(P, () => LF.G.phase === 'play' && LF.G.aux && LF.G.aux.match)); const p1 = await both(plays); check('the versus said whose arena it is and which record plays, the same on both, and the round does just that', kept(m1, p1), [m1, p1]);
+  const lv = await both(P => E(P, () => [document.getElementById('lvYou').textContent, document.getElementById('lvBot').hidden ? '' : document.getElementById('lvBot').textContent]));
   check('both levels stand on the health bars', lv.every(l => /^LV \d+$/.test(l[0]) && /^LV \d+$/.test(l[1])) && lv[0][0] === lv[1][1], lv);
 
   // ---------- 2. Alice wins: her film on both phones, then the results ----------
@@ -88,7 +93,9 @@ try {
   check('Bob asks to fight again: he waits, and Alice is told', r2[1].note === 'Waiting for Alice…' && r2[1].btns[0][1] && r2[0].note === 'Bob wants to fight again' && !r2[0].btns[0][1], r2);
   await tap(A, '#res [data-act="again"]'); const v2 = await both(P => until(P, () => !!document.querySelector('#vs') && !document.getElementById('res')));
   check('she asks too: the versus again, on both, the results gone', v2.every(Boolean), await both(up));
+  await both(P => until(P, () => document.querySelector('#vs .px-song'), null, 3000)); const m2 = await both(said);
   const g2 = await both(P => until(P, () => LF.net.r === 2 && LF.G.phase === 'play' && !document.querySelector('#vs:not(.out)'), null, 20000)), h2 = await both(P => E(P, () => [LF.G.p.hp === LF.G.p.max, LF.G.b.hp === LF.G.b.max]));
+  await until(B, () => LF.G.aux && LF.G.aux.match); await until(A, () => LF.G.aux && LF.G.aux.match); const p2 = await both(plays); check('...and round two plays what its own versus said', kept(m2, p2), [m2, p2]);
   check('round two, with full health', g2.every(Boolean) && h2.flat().every(Boolean), [await both(up), h2]);
 
   // ---------- 4. Bob wins that one and leaves at once: Alice's film and results go on ----------

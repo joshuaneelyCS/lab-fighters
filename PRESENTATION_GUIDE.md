@@ -37,8 +37,11 @@ it never loses anything.
 
 - **0-1.18 s:** both stages race in at once, each from its side, under one swoosh. They are dark: two fighters backlit, a gap between them.
 - **1.18 s:** the stages slam shut, the line cuts across, the lights strike (a flash, a dropout, then full) and each robot is there in its entrance pose. At 1.24 s VS comes at the screen huge, hangs there, and slams down across the line at 1.58 s.
-- **1.68 s on:** each player's name comes up beside their robot, with their lab clearance under it. Nothing else.
-- **Into the arena:** it holds until 0.42 s before the end (`LF_CONFIG.matchmaking.versus`, 4.4 s), then the ink wipe and logo cut to the arena, where the countdown starts.
+- **1.68 s on:** each player's name comes up beside their robot, with their lab clearance under it.
+- **2.12 s:** under that, whose arena it is and who has the music (the owner, 2026-12-23). The player at home gets the **Home arena** mark; the other one's record rolls in from their edge and turns, with **On Aux** and the song's name in the song's colour. `meet({home, song})` on the scene fills it in, and may be called again when more is known.
+  - It is settled before the match, which then keeps to it: `meetNew` in index.html picks both records and works out whose arena it is, and `auxNew` plays what the poster showed.
+  - Against someone real, both phones say their Rank, level and record while the poster is up (presence `pv`). A phone with an older game doesn't: its record shows blank, with no title.
+- **Into the arena:** it holds until 0.42 s before the end (`LF_CONFIG.matchmaking.versus`, 5.4 s), then the ink wipe and logo cut to the arena, where the countdown starts.
 
 **The victory / defeat screen.**
 

@@ -236,6 +236,15 @@ const chips = page => page.evaluate(() => ({ on: [...document.querySelectorAll('
       }
       await page.evaluate(name => { window.__vs = LFPresent.versus({ you: { side: 'you', name, icon: 'Na', rp: 0 }, foe: { side: 'foe', name, icon: 'Cl', rp: 0 }, length: 60 }); document.body.appendChild(__vs.el); __vs.start(); }, name);
       for (const q of await look()) bad.push(`${w}x${h} versus ${name}: ${q}`);
+      // whose arena, and the other one's record with the longest title: on the screen, off the VS, either way round
+      for (const home of [true, false]) {
+        const q = await page.evaluate(home => { const song = LF_CONFIG.songs.slice().sort((a, b) => b.name.length - a.name.length)[0]; __vs.meet({ home, song });
+          const R = s => __vs.el.querySelector(s).getBoundingClientRect(), v = R('.px-vs svg'), out = [], my = __vs.el.querySelector(`.who.${home ? 'top' : 'bot'} .px-home`), a = __vs.el.querySelector(`.who.${home ? 'bot' : 'top'} .px-song`);
+          if (!my || !a || a.textContent !== song.name) return 'home or record missing';
+          for (const s of ['.who.top .px-nm', '.who.bot .px-nm', '.px-home', '.px-rec', '.px-on', '.px-song']) { const r = R(s); if (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight) out.push(s + ' off the screen'); if (r.left < v.right && r.right > v.left && r.top < v.bottom && r.bottom > v.top) out.push(s + ' on the VS'); }
+          if (a.scrollWidth > a.clientWidth + 1) out.push('title cut'); return out.join(); }, home);
+        if (q) bad.push(`${w}x${h} versus ${name}, ${home ? 'home' : 'away'}: ${q}`);
+      }
       await page.evaluate(() => { __vs.stop(); __vs.el.remove(); });
     }
   }
