@@ -262,7 +262,8 @@ window.LFPresent = (() => {
           const nw = t ? t.offsetWidth : 0, ls = t ? parseFloat(getComputedStyle(t).letterSpacing) || 0 : 0, wide = Math.max(nw - ls, ww - pad * 2), x = W - at.from - wide;
           who.style.right = 'auto'; who.style.left = x + 'px'; who.style.width = Math.ceil(wide + ls) + 2 + 'px'; w.style.left = x - pad + 'px';
         } }
-      const all = wh + (w ? gap : 0) + who.offsetHeight, y = Math.max(where === 'top' ? o.inset || 0 : seamAt(0.75) * H + gap * 2, at.mid - all / 2);
+      const all = wh + (w ? gap : 0) + who.offsetHeight, half = o.vs ? Math.min(W * 0.36, H * 0.2, 260) * 0.53 : 0;   // half: the VS's (its place and size: css/present.css .px-vs), which the words stay clear of
+      const y = where === 'top' ? Math.max(o.inset || 0, half ? Math.min(at.mid - all / 2, H * 0.497 - half - all) : at.mid - all / 2) : Math.max(seamAt(0.75) * H + gap * 2, half ? H * 0.497 + half + gap : 0, at.mid - all / 2);
       if (w) w.style.top = y + 'px'; who.style.top = y + wh + (w ? gap : 0) + 'px';
     }
   }
@@ -351,14 +352,15 @@ window.LFPresent = (() => {
   // huge, hangs there a moment, and slams down across the line (land), a name lights up beside each fighter, the poster holds,
   // and an ink wipe with the logo cuts to the arena, where the countdown starts.
   // (land - vs: keep in step with pxVsIn in css/present.css, which slams it down 0.34 s in)
-  const VS = {slide: 0.42, gap: 0.03, collide: 1.18, vs: 1.24, land: 1.58, infoTop: 1.68, infoBot: 1.82, peel: {top: 1.85, bot: 2.15}, out: 0.42};   // (peel: when a suit that does something of its own does it, once all has landed)
+  const VS = {slide: 0.42, gap: 0.03, collide: 1.18, vs: 1.24, land: 1.58, infoTop: 1.68, infoBot: 1.82, place: 2.12, peel: {top: 1.85, bot: 2.15}, out: 0.42};   // (peel: when a suit that does something of its own does it, once all has landed)
   function versus(o) {
     const U = UI(), foe = o.foe, you = o.you, lf = loadout(foe), ly = loadout(you);
     const len = Math.max(3.2, o.length || 4.4);
-    // each player's details: their name and their lab clearance, nothing else (a bot looks like anyone)
+    // each player's details: their name and their lab clearance (a bot looks like anyone), and under them (.px-at, filled in by meet) the one
+    // whose arena it is has the home mark, the other the record they brought, turning: they are on Aux (the owner, 2026-12-23)
     const info = (where, w, card) => `<div class="who ${where}${card.stage ? '' : ' drawn'}" style="${lit(card)}">${U.picon(w.icon, 'lg px-big')}
       ${fighter(w.name, w.tester)}
-      <small class="px-rp">${U.clearance(w.rp)}</small></div>`;
+      <small class="px-rp">${U.clearance(w.rp)}</small><div class="px-at"></div></div>`;
     const cf = LFCards.get(lf.card), cy = LFCards.get(ly.card);
     const el = U.el(`<div class="ov in px px-vsx" id="vs" role="dialog" aria-modal="true" aria-label="${esc(foe.name)} versus you">
       <div class="px-stage">
@@ -405,15 +407,21 @@ window.LFPresent = (() => {
       {at: VS.vs, f: () => el.classList.add('px-vs-on')},
       {at: VS.land, f: q => { el.classList.add('px-vs-land'); cue('vs', {quiet: q}); }},
       {at: VS.infoTop, f: () => el.querySelector('.who.top').classList.add('in')},
-      {at: VS.infoBot, f: () => el.querySelector('.who.bot').classList.add('in')}
+      {at: VS.infoBot, f: () => el.querySelector('.who.bot').classList.add('in')},
+      {at: VS.place, f: () => el.classList.add('px-at-on')}
     ];
     const S = {el, len, still: len - VS.out - 0.05, skipTo: len - VS.out - 0.05, cues, frame, scene, stage: null};
-    let R = null, outT = 0, ended = false;
+    let R = null, outT = 0, ended = false, met = '';
+    const words = () => {
+      const W = el.clientWidth || innerWidth, H = el.clientHeight || innerHeight;
+      el.style.setProperty('--vk', (Math.min(W * 0.31, H * 0.145, 190) / 96).toFixed(3));   // the record (js/ui/looks.js) is drawn 96 px wide
+      arrange(el, plan(W, H, 'versus'), {vs: true, name: Math.min(W * 0.078, H * 0.04, 46), inset: inset(el)});
+    };
     function setup() {
       const W = el.clientWidth || innerWidth, H = el.clientHeight || innerHeight, L = plan(W, H, 'versus');
       divider(el.querySelector('.px-div'));
       paintPanels(el, [{where: 'top', card: ly.card, at: L.top, light: 'lime'}, {where: 'bot', card: lf.card, at: L.bot, light: 'blue'}]);
-      arrange(el, L, {name: Math.min(W * 0.078, H * 0.04, 46), inset: inset(el)});
+      words();
     }
     return {
       el, length: len, loadouts: {foe: lf, you: ly},
@@ -431,6 +439,17 @@ window.LFPresent = (() => {
         if (now || reduced()) { finish(); return; }
         el.classList.add('px-out');
         setTimeout(finish, VS.out * 1000);
+      },
+      // whose arena it is (home: yours; null: not known yet) and the song the other one will play (LF_CONFIG.songs' line; null: not known)
+      meet({home, song} = {}) {
+        const key = home == null ? '' : home + '|' + (song ? song.id : ''); if (key === met || ended) return; met = key;
+        const at = k => el.querySelector('.who.' + k + ' .px-at'), h = at(home ? 'top' : 'bot'), a = at(home ? 'bot' : 'top');
+        h.innerHTML = a.innerHTML = ''; if (home != null) {
+          h.innerHTML = `<span class="px-home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6 1.8 11.4l2 2.3L5 12.7V21h5.2v-5.6h3.6V21H19v-8.3l1.2 1 2-2.3z"/></svg>Home arena</span>`;
+          a.innerHTML = `<div class="px-aux" style="--sc:${esc(song && song.col || '#fbffd6')}"><span class="px-rec" aria-hidden="true"><span>${U.looks.record(song && song.cover)}</span></span>
+            <span class="px-on"><i aria-hidden="true"><u></u><u></u><u></u></i>On Aux</span>${song ? `<b class="px-song">${esc(song.name)}</b>` : ''}</div>`;
+        }
+        if (R) words();
       },
       skip() { if (R) R.skip(); },
       stop() { el.classList.add('px-gone'); clearTimeout(outT); ended = true; if (R) R.stop(); setTimeout(() => U.drop(el), 320); (removeEventListener('resize', onResize), removeEventListener('lf-gpu', onResize)); },   // (its pictures go once it has faded away)

@@ -710,7 +710,7 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 <link rel="stylesheet" href="css/talk.css?v=2">
 <link rel="stylesheet" href="css/type.css?v=6">
 <link rel="stylesheet" href="css/tester.css?v=1">
-<link rel="stylesheet" href="css/present.css?v=15">
+<link rel="stylesheet" href="css/present.css?v=16">
 <link rel="stylesheet" href="css/cine.css?v=11">
 <link rel="stylesheet" href="css/guide.css?v=8">
 </head>
@@ -1618,7 +1618,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=100"></script>
+<script src="js/config.js?v=101"></script>
 <script src="js/balance.js?v=44"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
@@ -1663,7 +1663,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/bot-skin.js?v=1"></script>
 <script src="js/avatar.js?v=26"></script>
 <script src="js/present-cards.js?v=6"></script>
-<script src="js/present.js?v=23"></script>
+<script src="js/present.js?v=24"></script>
 <script src="js/cine-room.js?v=4"></script>
 <script src="js/cine.js?v=21"></script>
 <script src="js/cine-props.js?v=1"></script>
@@ -1687,7 +1687,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/gift.js?v=6"></script>
 <script src="js/ui/tube.js?v=9"></script>
 <script src="js/ui/launch.js?v=12"></script>
-<script src="js/ui/match.js?v=30"></script>
+<script src="js/ui/match.js?v=31"></script>
 <script src="js/ui/results.js?v=27"></script>
 <script src="js/ui/daily.js?v=9"></script>
 <script src="js/ui/shop.js?v=22"></script>
@@ -9844,7 +9844,7 @@ function endDuel(msg) {
   if (net.mode === 'online' && RK && RK.opp.live && G.phase !== 'over') return onlineSettle(msg === 'You left the duel' ? 'loss' : 'draw', msg);   // a ranked match cut short
   Object.assign(net, {role: null, vs: null, asked: null, again: -1, foeInk: [], out: [], goneAt: 0, sure: 0, foeLv: null, foeHp: 0, foeAu: null, arOut: null, arIn: null, home: true, foeWait: false, waitAt: 0, baOut: null, baIn: null, baGot: null});
   BALS.duel = null;
-  pres({g: null, ar: null, say: null, ba: null}); lobbyPres();
+  pres({g: null, ar: null, say: null, ba: null, pv: null}); lobbyPres();
   setFoe(null); duelBanner(false); duelBtn();
   reset();
   if (msg) G.texts.push({x: C.W / 2, y: H * 0.68, s: msg, color: '#334155', size: 20, t: 0, life: 2.8, keep: 1});
@@ -10380,15 +10380,36 @@ const everySong = () => SONGS().map(g => g.id);   // (a bot has them all)
 const mySongs = () => window.LFProgress && LFProgress.pro ? LFProgress.songs() : everySong();
 const myPick = () => { const L = mySongs(), id = window.LFProgress && LFProgress.pro ? LFProgress.pro.song : ''; return id && L.includes(id) && songCfg(id) ? id : pickOf(L); };   // the song you chose for your matches (Customize, Music), or any of yours
 const pickOf = list => { const ok = list.filter(songCfg); return ok.length ? ok[Math.random() * ok.length | 0] : null; };
+// The versus poster says whose arena it is and what the other one plays (the owner, 2026-12-23), so both are settled before the match and the
+// match then does as it said (auxNew). MEET: that plan. mine, foe: the record each would play; home: the arena is yours (null: not known yet).
+// Against someone real both phones say theirs while the poster is up (presence pv: {r: the round, rk, lv, au: your record}); a phone with an older
+// game says nothing: then the Rank decides, and a record of theirs is only known once the match is on.
+let MEET = null;
+function meetNew(opp, say, r = 1) {   // say({home, song}): now, and again when more is known
+  const room = opp.live ? opp.live.room : net.room && pals() ? net.room : null, me = {rk: LFProgress.pro.rp, lv: myLevel()};
+  const M = MEET = {opp, room, r, mine: myPick(), foe: room ? null : pickOf(everySong()), home: room ? null : outranks(opp)};
+  const tell = () => say({home: M.home, song: M.home == null ? null : songCfg(M.home ? M.foe : M.mine)});
+  if (!room) return tell();
+  const look = () => {
+    if (MEET !== M) return;
+    const L = room.peers(), my = L.find(p => p.sameTab), p = L.find(q => q.kind === 'viewer' && (net.vs ? q.peer === net.vs : !q.sameTab)), v = p && p.presence.pv, ok = !!v && typeof v === 'object' && v.r === r;
+    if (ok && SONGS().some(g => g.id === v.au)) M.foe = v.au;
+    if (ok) M.home = atHome(me, v, !!my && my.peer < p.peer); else if (M.home == null && opp.rp !== me.rk) M.home = me.rk > opp.rp;
+    tell();
+  };
+  try { room.presence({pv: Object.assign({r, au: M.mine}, me)}).catch(() => {}); } catch (err) {}
+  room.onPeers(look); look();
+}
+const meetOn = () => MEET && (net.role ? MEET.room === net.room && MEET.r === net.r : RK && MEET.opp === RK.opp) ? MEET : null;   // the plan, if it is this match's
 function auxNew() {               // a new board: who's on Aux, and what they play (a guest plays its own until the host says)
   const match = G.gate > 0, b = $('auxB');
   clearTimeout(AUX.ban); b.hidden = true; b.classList.remove('in', 'out');   // (the last board's banner, gone)
-  G.myAu = myPick();
+  const M = meetOn(); G.myAu = M && M.mine || myPick();
   if (SB || T.mode === 'tut') { G.aux = {who: 'p', id: SBMUS.id, match: false, sb: true, tut: !SB}; return; }   // the Sandbox's own music, and the training's (the owner, 2026-12-22): it plays on from lesson to lesson
   SBMUS.pos = 0;                   // (another board: the next Sandbox is a fresh one, its music from the top)
   if (net.role === 'guest') { G.aux = G.myAu && !net.home ? {who: 'p', id: G.myAu, match: false, guess: true} : null; return; }
   const who = !match ? 'p' : net.role ? (net.home ? 'b' : 'p') : RK ? (RK.home ? 'b' : 'p') : Math.random() < 0.5 ? 'b' : 'p';
-  G.aux = {who, id: who === 'p' ? G.myAu : net.role && songCfg(net.foeAu) ? net.foeAu : pickOf(everySong()), match};
+  G.aux = {who, id: who === 'p' ? G.myAu : M && M.foe || (net.role && songCfg(net.foeAu) ? net.foeAu : pickOf(everySong())), match};
   if (!G.aux.id) G.aux = null;
 }
 function auxBanner() {            // "Practice Bot's on Aux": who picked the music, and what's playing
@@ -15124,7 +15145,7 @@ function duelShow(r) {             // the versus for round r
   duelHide();
   Object.assign(DU, {r, t: performance.now(), seen: false, over: false, gone: null, mode: net.mode, vic: window.LFCine ? LFCine.roll() : null});   // (vic: the film you'd win with, rolled now so they see the same one)
   lobbyPres();
-  DU.vs = LFUI.match.duel(duelFoe(), () => { if (DU.r !== r || DU.seen) return; DU.seen = true; if (net.role) { net.up2 = r; lobbyPres(); } if (r === 1 && DU.mode === 'friend') duelOld(net.foeLf); onRoom(); });
+  DU.vs = LFUI.match.duel(duelFoe(), () => { if (DU.r !== r || DU.seen) return; DU.seen = true; if (net.role) { net.up2 = r; lobbyPres(); } if (r === 1 && DU.mode === 'friend') duelOld(net.foeLf); onRoom(); }, r);
   setTimeout(() => LFUI.results.close(true), 320);   // the results it came from, once it covers them
 }
 function duelSeen(p) {             // your friend is here: has the first versus been watched? (a ranked match had its own before this)
@@ -17887,7 +17908,7 @@ window.LF = {
   get drawing() { return drawing; }, get net() { return net; }, get ob() { return ob; }, get T() { return T; }, get scr() { return scr; }, get link() { return LK; }, onRoom: () => onRoom(), endDuel: m => endDuel(m),
   music: MUSIC, get ac() { return AC; }, get master() { return master; },
   show: SHOW3,                     // the light show (tests: force a moment of a song)
-  aux: AUX, auxBeat: () => auxBeat(), barT: (id, n) => barT(LF_SONGS[id], n), auxTick: () => auxTick(),   // the match music (tests)
+  aux: AUX, get meet() { return meetOn(); }, auxBeat: () => auxBeat(), barT: (id, n) => barT(LF_SONGS[id], n), auxTick: () => auxTick(),   // the match music (tests)
   sbmus: SBMUS,                                // the Sandbox's own music (tests)
   resume: {keep: () => resumeKeep(), get kept() { return RESUME.kept; }, get hold() { return !!RESUME.hold; }, get wait() { return !!RESUME.wait; }, get tries() { return RESUME.tries; }, get id() { return RESUME.id; }, pack, unpack},   // back into a match after a crash (tests)
 };
@@ -17901,7 +17922,8 @@ const HOST = {
   smp: (k, rate = 1) => !muted && SMP[k] ? !!smpPlay(SMP[k], rate) : false,   // a recorded sound by its name in SMP (js/present.js: the VS impact)
   play: (k, o) => smpNamed(k, o), hush: (me, k) => smpFade(me, k), armSnd, noTap: () => { TAP.id = null; },     // ...with its start, level and fade, and what stops it; one of the robot arms moving; the finger that is down is no tap (a long press that has done its work)
   buf: k => { const S = SMP[k]; if (S && !S.buf) smpLoad(S); return S && S.buf || null; },   // ...or just the recording, for one who plays it their own way (js/ui/credits.js); null, and on its way, the first time
-  song: {demo: songDemo, load: songLoad, beat: () => auxBeat(), mine: () => myPick()},                                                                            // a song tried out (js/ui/station.js), and where its beat is
+  song: {demo: songDemo, load: songLoad, beat: () => auxBeat(), mine: () => myPick()},   // a song tried out (js/ui/station.js), and where its beat is
+  meet: meetNew,                    // what the versus poster says of the match to come (js/ui/match.js)
   audio: () => !muted && AC && AC.state === 'running' && master && nbuf ? {ac: AC, out: master, noise: nbuf} : null,   // the sound graph for the victory cinematics' own sounds (js/cine.js)
   atile, cardIcon, hexCard: (k, st = stOf(k)) => hexCard(k, st), rarKey, stOf, deckHTML, DECKMANY, canUp, prog, upHave, upCost, upCoins, stat,
   caseIcon: tier => CASEICON[tier] || KITPIC, homePic: () => HOMEPIC, kitOn: () => KIT.on,

@@ -295,8 +295,8 @@ window.LF_CONFIG = (() => {
     wait: [1, 3],             // seconds of "Finding Opponent..." before one turns up
     spread: 75,               // opponents within this much Chemical X of you
     recent: 12,               // names not to meet again for this many matches
-    versus: 4.4,              // seconds on the versus screen (js/present.js: the entrances, the panels slamming together, the
-                              // details, a hold, the cut into the arena); a tap goes straight in
+    versus: 5.4,              // seconds on the versus screen (js/present.js: the entrances, the panels slamming together, the
+                              // details, whose arena it is and the record that will play, a hold, the cut into the arena); a tap goes straight in
     // a ranked bot that outranks you brings its own arena: one of these themes from the arena kit (js/arena-kit.js THEMES), the
     // same one for the same bot (picked by its name; index.html botArena). It is built while the versus screen is up
     botArenas: ['night-shift', 'lab'],

@@ -54,7 +54,9 @@ async function intoArena(P, ms = 15000) {
   await P.page.waitForSelector('#vs', { timeout: ms });
   const vs = await P.page.evaluate(() => document.getElementById('vs').textContent.replace(/\s+/g, ' '));
   P.foeCard = await P.page.evaluate(() => (document.querySelector('#vs .half.foe') || {dataset: {}}).dataset.card);   // the opponent's Title Card
+  await P.page.waitForSelector('#vs .px-aux', { state: 'attached', timeout: 5000 }).catch(() => {});
   await P.page.waitForTimeout(500);
+  P.said = await P.page.evaluate(() => { const v = document.getElementById('vs'), q = s => v.querySelector(s), t = q('.px-song'); return { home: !!q('.who.top .px-home'), aux: q('.who.top .px-aux') ? 'p' : q('.who.bot .px-aux') ? 'b' : null, song: t && t.textContent }; });   // whose arena, who is on Aux, with what
   await P.page.click('#vs').catch(() => {});
   await P.page.waitForFunction(() => LF.scr === 'arena' && LF.prog.RK, null, { timeout: 6000 });
   return vs;
@@ -83,6 +85,9 @@ try {
   check('the versus screens name the real player, and nothing more than the name and clearance', /Bob/.test(vsA) && /Alice/.test(vsB) && PLAIN(vsA) && PLAIN(vsB), vsA.slice(0, 120));
   await A.page.waitForFunction(() => LF.net.role && LF.G.phase === 'play', null, { timeout: 8000 });
   await B.page.waitForFunction(() => LF.net.role && LF.G.phase === 'play', null, { timeout: 8000 });
+  await B.page.waitForFunction(() => LF.G.aux && LF.G.aux.match, null, { timeout: 4000 }).catch(() => {});
+  const plays = await Promise.all([A, B].map(P => P.page.evaluate(() => ({ home: LF.net.home, aux: LF.G.aux && LF.G.aux.who, song: LF.G.aux && LF_CONFIG.songs.find(s => s.id === LF.G.aux.id).name }))));
+  check('the versus said whose arena it is and which record plays, the same on both phones, and the match does just that', A.said.home !== B.said.home && A.said.song && A.said.song === B.said.song && [A, B].every((P, i) => JSON.stringify(P.said) === JSON.stringify(plays[i])), JSON.stringify([A.said, B.said, plays]));
   const sa = await state(A), sb = await state(B);
   check('Alice (searched first) hosts, Bob is the guest', sa.role === 'host' && sb.role === 'guest', JSON.stringify([sa.role, sb.role]));
   check('a ranked match against a live opponent', sa.rk.live && !sa.rk.ai && sb.rk.live && sa.mode === 'online', JSON.stringify(sa.rk));

@@ -98,6 +98,7 @@ LFUI.add('match', (() => {
     const sc = LFPresent.versus({foe: pl.foe, you: pl.you, length: LF_CONFIG.matchmaking.versus, onDone: go});
     if (o.over) sc.el.style.zIndex = 80;   // (sheets sit at 70)
     document.body.appendChild(sc.el);
+    if (H.meet) H.meet(opp, m => sc.meet(m));   // whose arena, who is on Aux and with what: settled now, and the match keeps to it
     sc.start(); U.cover(sc.el, 300);   // (it fills the screen: what's under it, the Home robot and the Bad Pass's hand, lets its pixels go meanwhile)
     const shown = performance.now();
     sc.el.addEventListener('pointerdown', () => { if (performance.now() - shown > 400) sc.out(true); });   // a tap: straight in
@@ -105,12 +106,12 @@ LFUI.add('match', (() => {
     return sc;
   }
   let cur = null;
-  // a duel with a friend (index.html: DU): the same versus, kept up at its end till the round begins, as the other phone may still be in its own. done: it has been watched
-  function duel(opp, done) {
+  // a duel with a friend (index.html: DU): the same versus, kept up at its end till the round begins, as the other phone may still be in its own. done: it has been watched. r: the round
+  function duel(opp, done, r = 1) {
     const pl = players(opp), was = busy; busy = true; LFBalanceNet.fresh();   // (the round's numbers: the host's count, and either may be it)
     const sc = LFPresent.versus({foe: pl.foe, you: pl.you, length: LF_CONFIG.matchmaking.versus, onDone: done}), shown = performance.now();
     sc.el.style.zIndex = 80;           // (over the results it may follow)
-    document.body.appendChild(sc.el); sc.start(); U.cover(sc.el, 300); cur = sc;
+    document.body.appendChild(sc.el); if (U.H.meet) U.H.meet(opp, m => sc.meet(m), r); sc.start(); U.cover(sc.el, 300); cur = sc;
     sc.el.addEventListener('pointerdown', () => { if (performance.now() - shown > 400) sc.out(true); });
     return {el: sc.el, close() { busy = was; U.uncover(sc.el); sc.stop(); off(sc.el); }};
   }
