@@ -72,6 +72,10 @@ try {
   t1 = await till(() => LF.CARDS.spear.lv[0] === 120); check('a slider pulled along: the phone has where it was let go, in a few saves', t1 && saves.length <= 3, saves.length);
   await lab.click('#undo'); check('Undo takes the whole pull back, on the phone too', await till(() => LF.CARDS.spear.lv[0] === 90) > 0, await P(() => LF.CARDS.spear.lv[0]));
 
+  // a tiny number: the note on the phone never rounds it to 0 (the owner, 2026-12-23: the mycelium's 0.001 read as 0)
+  await change('fungus.grow', 1.25); check('the mycelium at 1.25 thousandths: that is what the phone plays with, and what it says', await till(() => Math.abs(LF.CARDS.fungus.grow - 0.00125) < 1e-9) && await P(() => document.getElementById('tuned').textContent) === 'Foxfire Fungus: at 100%, it creeps out at 1.25', await P(() => document.getElementById('tuned').textContent));
+  await lab.click('#undo'); await till(() => LF.CARDS.fungus.grow === 0.014);
+
   // switched off
   await change('wall.on'); check('a card switched off is off in the match', await till(() => !LF.cardOn('wall')) && await P(() => !LF.castWall || !LF.cast('p', 'wall', 200, LF.H * 0.7) && /Silica Wall: off/.test(document.getElementById('tuned').textContent)));
   await lab.click('#undo'); await till(() => LF.cardOn('wall'));

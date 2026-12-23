@@ -127,6 +127,22 @@ const A = E => E(() => { const a = LF.aux, ac = LF.ac; return { on: !!a.bus, id:
   await context.close();
 }
 
+// ---- the page standing still past the moment the loop comes round (a long freeze): the music carries on, with no error ----
+{
+  const { context, page, E, errors } = await open();
+  await page.touchscreen.tap(60, 300); await until(page, () => LF.music.bus, 8000);
+  await E(() => showScr('sandbox')); await until(page, () => window.LF_SONGS && LF_SONGS['lab-loop'], 8000);
+  await E(() => { LF_SONGS['lab-loop'].loop = [3, 5]; });   // (a loop of 4.7 s, not 37: a short freeze is enough)
+  await until(page, () => LF.aux.bus && LF.aux.pass, 8000);
+  const fr = await E(() => { const ac = LF.ac, t0 = ac.currentTime, e = performance.now() + 16000; while (performance.now() < e); return { t0, t: ac.currentTime }; });
+  await sleep(1500); const a = await A(E), late = await E(() => { const { pass } = LF.aux, S = LF_SONGS['lab-loop'], b = LF.barT('lab-loop', 5); return pass.off + LF.ac.currentTime - pass.at < b + 0.6; });
+  check('after a freeze longer than the loop it is still playing, at a place inside it', a.on && a.srcs >= 1 && late, { fr, a });
+  await sleep(6000); const b = await A(E);
+  check('…and it goes on coming round', b.on && b.srcs >= 1 && b.next && b.next.at > b.t - 1 && b.next.at > a.t, { a, b });   // (the pass lined up last: no frames are drawn here to call it the present one)
+  check('…with no errors', !errors.length, errors);
+  await context.close();
+}
+
 await browser.close();
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

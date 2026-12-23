@@ -15,7 +15,8 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const mem = (st, k, v) => { try { if (v === undefined) return JSON.parse(st.getItem(k) || 'null'); if (v === null) st.removeItem(k); else st.setItem(k, JSON.stringify(v)); } catch (err) {} return null; };
   const copy = c => JSON.parse(JSON.stringify(c));
-  const num = v => typeof v === 'boolean' ? (v ? 'On' : 'Off') : String(Math.round(v * 1e4) / 1e4);
+  const num = v => typeof v === 'boolean' ? (v ? 'On' : 'Off') : String(Math.round(v * 1e6) / 1e6);
+  const upBy = path => (B.statOf(path) || {}).show || 1, shown = (path, v) => num(typeof v === 'number' ? v * upBy(path) : v);   // a number as it is read and typed here: a tiny one is shown bigger (show, js/balance.js)
   const when = t => new Date(t).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'});
 
   const S = {token: mem(sessionStorage, TOKEN), live: null, test: null, presets: [], versions: [], cfg: B.defaults(), sel: 'spear', tab: 'edit', q: '', lv: 10, a: 'live', b: 'editor', busy: false};
@@ -112,7 +113,7 @@
   function diffTable(list) {           // [{path, from, to}], under each construct's name
     let last = '';
     return `<table><thead><tr><th></th><th>From</th><th>To</th><th></th></tr></thead><tbody>${list.map(d => { const [c, l] = nameOf(d.path), g = c === last ? '' : `<tr class="g"><td colspan="4">${esc(c)}</td></tr>`; last = c;
-      return `${g}<tr><td>${esc(l)}</td><td class="a">${num(d.from)}${unitOf(d.path)}</td><td class="z">${num(d.to)}${unitOf(d.path)}</td><td>${pct(d.from, d.to)}</td></tr>`; }).join('')}</tbody></table>`;
+      return `${g}<tr><td>${esc(l)}</td><td class="a">${shown(d.path, d.from)}${unitOf(d.path)}</td><td class="z">${shown(d.path, d.to)}${unitOf(d.path)}</td><td>${pct(d.from, d.to)}</td></tr>`; }).join('')}</tbody></table>`;
   }
   const changes = (a, b) => B.diff(a, b).map(d => [d.path, d.from, d.to]);
   const changed = id => B.diff(LIVE, S.cfg).filter(d => d.path.startsWith(id + '.')).length;
@@ -156,8 +157,8 @@
     const path = id + '.' + s.k, v = B.get(S.cfg, path), w = B.get(LIVE, path), f = 'f-' + path.replace('.', '-');
     const name = `<div><label for="${f}">${esc(s.label)}</label>${s.note ? `<small>${esc(s.note)}</small>` : ''}${s.grows ? `<small class="at">${atOf(id, s.k)}</small>` : ''}</div>`;
     if (s.type === 'bool') return `<div class="row" data-p="${path}">${name}<button type="button" class="sw" id="${f}" role="switch" aria-checked="${v}"></button><span></span><span class="was">${num(w)}</span><button type="button" class="rs" title="What players have" aria-label="${esc(s.label)}: what players have">↺</button></div>`;
-    const [lo, hi] = span(s, v, w, s.def);
-    return `<div class="row" data-p="${path}">${name}<input type="range" min="${lo}" max="${hi}" step="${s.step}" value="${v}" aria-label="${esc(s.label)}" tabindex="-1"><span class="num"><input id="${f}" type="number" min="${s.min}" max="${s.max}" step="any" value="${num(v)}" title="${s.min} to ${s.max}">${esc(s.unit)}</span><span class="was">${num(w)}</span><button type="button" class="rs" title="What players have" aria-label="${esc(s.label)}: what players have">↺</button></div>`;
+    const [lo, hi] = span(s, v, w, s.def), up = x => num(x * upBy(path));
+    return `<div class="row" data-p="${path}">${name}<input type="range" min="${up(lo)}" max="${up(hi)}" step="${up(s.step)}" value="${up(v)}" aria-label="${esc(s.label)}" tabindex="-1"><span class="num"><input id="${f}" type="number" min="${up(s.min)}" max="${up(s.max)}" step="any" value="${up(v)}" title="${up(s.min)} to ${up(s.max)}">${esc(s.unit)}</span><span class="was">${up(w)}</span><button type="button" class="rs" title="What players have" aria-label="${esc(s.label)}: what players have">↺</button></div>`;
   }
   function mark(r) { const p = r.dataset.p; r.classList.toggle('ch', B.get(S.cfg, p) !== B.get(LIVE, p)); }   // a row: changed from what players have
   function edit() {
@@ -192,7 +193,7 @@
     const x = B.get(S.cfg, path); if (x !== was) note(path, was);
     if (r) {
       const s = r.querySelector('.sw'), a = r.querySelector('[type=range]'), n = r.querySelector('[type=number]');
-      if (s) s.setAttribute('aria-checked', x); if (a && a !== from) { if (x > +a.max) a.max = Math.min(B.statOf(path).max, x * 2); a.value = x; } if (n && n !== from) n.value = num(x);
+      if (s) s.setAttribute('aria-checked', x); if (a && a !== from) { const u = x * upBy(path); if (u > +a.max) a.max = Math.min(B.statOf(path).max * upBy(path), u * 2); a.value = u; } if (n && n !== from) n.value = shown(path, x);
       mark(r);
     }
     touched(); levels(); list(); heads();
@@ -200,11 +201,11 @@
   page.addEventListener('input', e => {
     const t = e.target, r = t.closest('.row');
     if (t.id === 'lvS') { S.lv = +t.value; return levels(); }
-    if (r && (t.type === 'range' || t.type === 'number' && t.value !== '' && Number.isFinite(+t.value))) put(r.dataset.p, +t.value, t);
+    if (r && (t.type === 'range' || t.type === 'number' && t.value !== '' && Number.isFinite(+t.value))) put(r.dataset.p, +t.value / upBy(r.dataset.p), t);
   });
   page.addEventListener('change', e => {
     const t = e.target, r = t.closest('.row');
-    if (r && t.type === 'number') t.value = num(B.get(S.cfg, r.dataset.p));   // (what it came to: inside its limits)
+    if (r && t.type === 'number') t.value = shown(r.dataset.p, B.get(S.cfg, r.dataset.p));   // (what it came to: inside its limits)
     if (t.id === 'cmpA' || t.id === 'cmpB') { S[t.id === 'cmpA' ? 'a' : 'b'] = t.value; compare(); }
     if (t.id === 'file' && t.files[0]) { const f = t.files[0]; t.value = ''; f.text().then(s => bring(s, f.name)); }
   });
@@ -258,7 +259,7 @@
 
   // ---------- history ----------
   function history() {
-    const line = ([p, a, b]) => { const [c, l] = nameOf(p); return `<li>${esc(c)}, ${esc(l.toLowerCase())}: ${num(a)} → ${num(b)}</li>`; };
+    const line = ([p, a, b]) => { const [c, l] = nameOf(p); return `<li>${esc(c)}, ${esc(l.toLowerCase())}: ${shown(p, a)} → ${shown(p, b)}</li>`; };
     page.innerHTML = `<h2>History</h2>${S.versions.length ? `<div class="cards">${S.versions.map((v, i) => `<div class="c${i ? '' : ' now'}"><div><b>${v.v}. ${esc(v.name)}</b><p>${when(v.t)}${v.note ? ' · ' + esc(v.note) : ''}</p>${v.changes.length ? `<details><summary>${v.changes.length} change${v.changes.length === 1 ? '' : 's'}</summary><ul>${v.changes.map(line).join('')}</ul></details>` : ''}</div>
       <button class="b s" type="button" data-do="cmp" data-k="v${v.v}">Compare</button><button class="b s" type="button" data-do="load" data-v="${v.v}">Load</button>${i ? `<button class="b s" type="button" data-do="revert" data-v="${v.v}">Revert to this</button>` : ''}</div>`).join('')}</div>` : '<p class="say" style="margin-top:10px">Nothing has been published yet. Players have the built-in values.</p>'}`;
   }
