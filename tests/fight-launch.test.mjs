@@ -117,16 +117,14 @@ const seek = async (page, t) => { await E(page, t => LFUI.launch.playing.seek(t)
   await t.context.close();
 }
 
-// ---------- 2. an opponent found at once: the robot is shot away first, then gold light, then the versus ----------
+// ---------- 2. an opponent found at once: the ride is cut short (the owner, 2026-12-23): found, gold light, then the versus ----------
 {
   const t = await open();
   await tapFight(t.page); await sleep(60);
-  await E(t.page, () => __mm.answer()); await sleep(900);
-  const a = await scene(t.page);
-  check('found at once: no versus while the tube is still at work, and Cancel goes', !a.vs && a.playing && a.cancel.off && a.cancel.op < 0.05 && !/found/.test(a.mm), { vs: a.vs, mm: a.mm, cancel: a.cancel });
-  await t.page.waitForFunction(() => document.querySelector('#mm.found'), null, { timeout: 5000 }); await sleep(330);
-  const b = await scene(t.page), g = await look(t.page, 195, 440, 120, 60);
-  check('once the robot is away: "Opponent found!", the light in the glass gold', b.t >= 3.4 && b.head === 'Opponent found!' && g.rgb[0] > g.rgb[2] + 25, { t: b.t, head: b.head, glass: g.rgb });
+  const t0 = Date.now(); await E(t.page, () => __mm.answer());
+  await t.page.waitForFunction(() => document.querySelector('#mm.found'), null, { timeout: 5000, polling: 20 }); const tf = Date.now() - t0; await sleep(330);
+  const b = await scene(t.page);
+  check('found while the robot is still on its way: said at once, Cancel gone', tf < 1000 && b.t < 3 && b.cancel.off && b.cancel.op < 0.05 && /found/.test(b.mm), { after: tf, t: b.t, mm: b.mm, cancel: b.cancel });
   if (SHOTS) await t.page.screenshot({ path: path.join(SHOTS, 'found.png') });
   await t.page.waitForFunction(() => !!document.getElementById('vs'), null, { timeout: 4000 }).catch(() => {});
   const c = await scene(t.page);

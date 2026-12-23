@@ -10,7 +10,7 @@ Play the bot, or open the **Social** tab: duel the players near you or your frie
 
 Pressing FIGHT on Home drops the owner's glass tube out of the ceiling onto the platform the robot stands on. It seals the robot in, floats it up and shoots it down through the platform's hatch, then stands there with "Searching for opponent" in its glass till one is found.
 
-- **What happens when:** `js/ui/launch.js`, worked out from one clock, so Cancel runs it backwards. FIGHT and the bars start to go on the press itself, and Cancel fades in only once they have: the two are never on top of each other. **Fight again** on the results skips the ride and opens on the tube already searching (`play({again: true})`). The robot's moves are the `tube-` clips in `js/moves.js`.
+- **What happens when:** `js/ui/launch.js`, worked out from one clock, so Cancel runs it backwards. FIGHT and the bars start to go on the press itself, and Cancel fades in only once they have: the two are never on top of each other. **Fight again** on the results skips the ride and opens on the tube already searching (`play({again: true})`). An opponent found while the robot is still on its way cuts the ride short (the owner, 2026-12-23): OPPONENT FOUND comes at once. The robot's moves are the `tube-` clips in `js/moves.js`.
 - **Its sounds:** two of the owner's recordings. The clock (`T` in `launch.js`) is set so the slam, the two locks and the shot land on them. `node tests/sound-beats.test.mjs` measures that, and the versus screen's too.
 - **How it looks:** `js/ui/tube.js`, one WebGL2 canvas over the home painting. The glass, its light and the hoses are the game's own; the hoses are ropes with weight.
 - **The model:** `js/tube-model.js` holds only the machine head. The base stands in the home painting already (`tools/home_platform.py`). To rebuild it from the Meshy file (not in git):
@@ -780,7 +780,16 @@ A Variant Specimen (2026-12-18, the owner's design), opened at Clearance 6. A sp
 
 ## Playing people online
 
-**FIGHT** looks for another player who is searching right now. If nobody turns up, a bot steps in by itself: after 4 to 6 seconds with nobody else online or no connection, 7 to 10 with someone (`LF_CONFIG.online`). The search, the versus screen, the match and the history never say which it was. A dropped connection reconnects and searches again; with the app put away, the search stands aside until it's back. Anyone on a menu when someone starts searching is told so. A match against a real player is a ranked match like any other, played live: the phone that searched first runs it, as in an invite-link duel, and both phones settle it. If they leave or drop for good, you win; if you leave, it's a defeat; if they're gone before it starts, nothing counts.
+**FIGHT** looks for another player who is searching right now. If nobody turns up, a bot steps in by itself: after 4 to 6 seconds with nobody else online or no connection, 7 to 10 with someone (`LF_CONFIG.online`). The search, the versus screen, the match and the history never say which it was. A dropped connection reconnects and searches again; with the app put away, the search stands aside until it's back. Anyone on a menu when someone starts searching is told so. A match against a real player is a ranked match like any other, played live: the phone that searched first runs it, as in an invite-link duel, and both phones settle it. A tap on LEAVE is a defeat, and the other player's win; if they're gone before it starts, nothing counts.
+
+**A live match never stops because someone left it** (the owner, 2026-12-23): put away, dropped or crashed, the other player plays on and is told nothing. "The match never stops for someone who leaves" in `index.html`:
+
+- **If the phone that runs the match is the one gone**, the other takes it over from the board on its own screen (`promote`) and runs it from there. It does so at once when the phone says it is being put away or the server says its connection is lost, and after 2.5 seconds without a word otherwise (`TAKE`). Each takeover raises the match's turn number (`net.ho`), and the higher one is the match. **A new construct needs its takeover too:** whatever a guest's copy of it lacks is put back in `realOne`, and `node tests/duel-takeover.test.mjs` needs a scene of it.
+- **Back again**, a player is put into the match as it is by then (`demote`, `freshIn`), or shown how it ended. Only their own board stands still, with "Reconnecting…", while their own connection is down. Nobody is ever given a draw for a lost connection.
+- **The server keeps a lost player's place** for 45 seconds (`GRACE` in `server/src/index.js`, `LF_CONFIG.resume.grace`). Longer than that with the connection closed, and they can't get back in: the other plays the match out alone, and they find a defeat.
+- An invite link's duel (no server), or an older game on the other phone, waits as it used to (`net.tk`).
+
+**The fight screen waits for both phones.** The match starts under it: the two phones meet, their arena is built, and it lifts on both at once when both are ready (`HOLD`, `holdTick`; 8 seconds at most), straight into the countdown.
 
 **The bots are like the players you would meet there** (the owner, 2026-12-20). Everything about one comes from its own Chemical X, within 75 of yours, and nothing from what you have (`js/core/matchmaking.js`):
 
@@ -793,7 +802,7 @@ A Variant Specimen (2026-12-18, the owner's design), opened at Clearance 6. A sp
 
 - The matchmaking server is a Cloudflare Worker with one Durable Object (`server/`). It pairs searchers and relays the match between the two phones over a WebSocket. Deploy with `npm run server:deploy` (after `npx wrangler login`); run it locally with `npm run server:dev`.
 - The game finds it through `LF_CONFIG.online.url` in `js/config.js` (`null`: bots only). For testing against another server, set `localStorage['lf.online.url']`.
-- Tests: `node tests/server.test.mjs` (the server's protocol) and `node tests/online.test.mjs` (two headless phones matched, playing, dropping out and back, leaving; searching alone and offline) and `node tests/arena-online.test.mjs` (whose arena, who is on Aux), both against `npm run server:dev`.
+- Tests: `node tests/server.test.mjs` (the server's protocol) and `node tests/online.test.mjs` (two headless phones matched, playing, dropping out and back, leaving; searching alone and offline), `node tests/resume-online.test.mjs` (leaving and coming back, the fight screen on both), `node tests/duel-takeover.test.mjs` (every construct through a takeover; no server) and `node tests/arena-online.test.mjs` (whose arena, who is on Aux), against `npm run server:dev`.
 
 ### Phrases
 

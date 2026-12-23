@@ -1,14 +1,14 @@
 // Finding an opponent, without leaving Home: FIGHT drops a glass tube over your robot and shoots it down through the floor
 // (js/ui/launch.js), and the tube stands there with "Searching for opponent" in its glass till one is found. This file is the
 // search: a clear layer over Home that takes the taps, with the red CANCEL on it right where FIGHT was (cancel any time: nothing is
-// lost, and it all runs backwards). The search starts on the press; an opponent found before the robot is away waits for it.
+// lost, and it all runs backwards). The search starts on the press; an opponent found before the robot is away cuts the tube short (the owner, 2026-12-23): two people who press at the same time are put together at once.
 // A real player if there is one; if not, a bot after a few seconds (js/net/online.js), and the screen says the same either way.
 // When someone else starts searching, a phone on a menu says so (init).
 // Where the tube can't be drawn (no WebGL2) or Home isn't up, the layer is a plain one that says the same words itself.
 // Then the versus screen (js/present.js): the two stages race in, you on the top one, slam together, and VS punches in.
 LFUI.add('match', (() => {
   const U = LFUI, H = () => U.H;
-  let busy = false, job = null, ov = null, scene = null, away = false, early = null, calm = 0;   // calm: see init
+  let busy = false, job = null, ov = null, scene = null, away = false, calm = 0;   // calm: see init
   // while it waits, the owner's chime, again every CHIME s until it's over; then their Opponent Found, and the versus GAP s after it,
   // its cards' swoosh already on the way (it takes most of that to build up: js/present.js)
   const CHIME = 5, GAP = 0.76;
@@ -18,7 +18,7 @@ LFUI.add('match', (() => {
   const off = (el, ms = 300) => { if (el) { el.classList.add('out'); setTimeout(() => el.remove(), ms); } };
   function start(o = {}) {
     if (busy || U.busy()) return false;   // one search at a time: presses while the tube falls or the search runs do nothing
-    busy = true; early = null; away = false;
+    busy = true; away = false;
     LFBalanceNet.fresh();               // what was published since this phone last asked: here before the match is
     ov = U.el(`<div class="ov" id="mm" role="dialog" aria-modal="true" aria-labelledby="mmT">
       <h2 class="mm-h sp sp-flat" id="mmT"><span class="mm-w">Searching for opponent</span></h2>
@@ -31,10 +31,10 @@ LFUI.add('match', (() => {
     me.querySelector('[data-act="cancel"]').addEventListener('click', () => { if (performance.now() - born > 400) cancel(); });   // (a double tap on FIGHT isn't a Cancel)
     scene = null;
     if (o.cine && U.launch) try { scene = U.launch.play({still: U.reduce(), again: !!o.again, lost: () => bare()}); } catch (err) { console.error(err); }
-    const sc = scene, sent = () => { if (ov !== me || away) return; away = true; artwork(); const opp = early; early = null; if (opp && job === mine) found(opp); else if (job === mine) wait(); };
+    const sc = scene, sent = () => { if (ov !== me || away) return; away = true; if (job === mine) { artwork(); wait(); } };
     const bare = () => { if (ov !== me || me.classList.contains('back')) return; scene = null; me.classList.add('plain', 'in'); sent(); };   // no tube: the layer says it itself
     if (sc) { sc.up.then(ok => { if (!ok) bare(); }); sc.done.then(ok => { if (ok) sent(); }); } else bare();
-    mine.promise.then(opp => { if (job !== mine) return; if (away) return found(opp); early = opp; me.querySelector('[data-act="cancel"]').disabled = true; },
+    mine.promise.then(opp => { if (job === mine) found(opp); },
       err => { if (job === mine && !err.cancelled) { console.error(err); cancel({quick: true}); H().toast('No opponent found. Try again.'); } });
     return true;
   }
@@ -49,7 +49,7 @@ LFUI.add('match', (() => {
     if (job) job.cancel(); hush();
     calm = performance.now() + 3000;
     const me = ov, sc = scene;
-    job = null; early = null; scene = null;
+    job = null; scene = null;
     me.classList.add('back'); me.querySelector('[data-act="cancel"]').disabled = true;
     const end = () => { if (ov === me) { ov = null; busy = false; } me.remove(); };
     if (sc) sc.rewind().then(end);     // it all runs back: your robot shoots up out of the floor, the tube lifts off it
@@ -82,26 +82,32 @@ LFUI.add('match', (() => {
   function versus(opp, o = {}) {      // o.preview: just the screen (developer tools), no match after it; o.foe / o.you: change what it shows
     const H = U.H, old = ov, tube = scene; ov = null; scene = null;
     if (old) setTimeout(() => old.remove(), 300);
-    if (tube) tube.rest(900);          // (the tube stays, still, under the versus till its panels have closed over it)
+    if (tube) { tube.cut(); tube.rest(900); }          // (the tube stays, still, under the versus till its panels have closed over it)
     const pl = players(opp);
     Object.assign(pl.foe, o.foe || {}); Object.assign(pl.you, o.you || {});
-    let gone = false;
-    const go = () => {                 // into the arena (a preview: just away)
+    let gone = false, seen = false;
+    const live = !o.preview && !!opp.live;
+    const go = () => {                 // into the arena (a preview: just away; a live match is there already, under it)
       if (gone) return; gone = true;
       busy = false;
-      const left = !o.preview && opp.live && opp.live.room.over;   // they left before it began: no match, nothing lost
-      if (left) { H.goHome(); H.toast(opp.name + ' left'); }
-      else if (!o.preview) H.startRanked(opp);
+      if (!o.preview && !live) H.startRanked(opp);
       if (tube) tube.close();
       U.uncover(sc.el); sc.stop(); off(sc.el);
     };
-    const sc = LFPresent.versus({foe: pl.foe, you: pl.you, length: LF_CONFIG.matchmaking.versus, onDone: go});
+    const sc = LFPresent.versus({foe: pl.foe, you: pl.you, length: LF_CONFIG.matchmaking.versus, onDone: go, hold: live, onSeen: () => { seen = true; H.watched(); }});
     if (o.over) sc.el.style.zIndex = 80;   // (sheets sit at 70)
     document.body.appendChild(sc.el);
     if (H.meet) H.meet(opp, m => sc.meet(m));   // whose arena, who is on Aux and with what: settled now, and the match keeps to it
     sc.start(); U.cover(sc.el, 300);   // (it fills the screen: what's under it, the Home robot and the Bad Pass's hand, lets its pixels go meanwhile)
     const shown = performance.now();
-    sc.el.addEventListener('pointerdown', () => { if (performance.now() - shown > 400) sc.out(true); });   // a tap: straight in
+    sc.el.addEventListener('pointerdown', () => { if (performance.now() - shown <= 400) return; if (live) sc.watched(true); else sc.out(true); });   // a tap: straight in (a live match: as soon as the other phone is ready too)
+    // against someone real the match starts under the poster, once its panels have shut: the two phones meet and their arena is built
+    // there, and it lifts on both at once (index.html: holdTick)
+    if (live) setTimeout(() => {
+      if (gone) return;
+      if (opp.live.room.over) { H.goHome(); H.toast(opp.name + ' left'); return go(); }   // they left before it began: no match, nothing lost
+      H.startRanked(opp, {lift: () => { U.uncover(sc.el); sc.out(); }, drop: go}); if (seen) H.watched();
+    }, H.under);
     cur = sc;
     return sc;
   }
@@ -109,11 +115,12 @@ LFUI.add('match', (() => {
   // a duel with a friend (index.html: DU): the same versus, kept up at its end till the round begins, as the other phone may still be in its own. done: it has been watched. r: the round
   function duel(opp, done, r = 1) {
     const pl = players(opp), was = busy; busy = true; LFBalanceNet.fresh();   // (the round's numbers: the host's count, and either may be it)
-    const sc = LFPresent.versus({foe: pl.foe, you: pl.you, length: LF_CONFIG.matchmaking.versus, onDone: done}), shown = performance.now();
+    const sc = LFPresent.versus({foe: pl.foe, you: pl.you, length: LF_CONFIG.matchmaking.versus, hold: true, onSeen: done, onDone: () => bye()}), shown = performance.now();
+    let left = false; const bye = () => { if (left) return; left = true; busy = was; U.uncover(sc.el); sc.stop(); off(sc.el); };
     sc.el.style.zIndex = 80;           // (over the results it may follow)
     document.body.appendChild(sc.el); if (U.H.meet) U.H.meet(opp, m => sc.meet(m), r); sc.start(); U.cover(sc.el, 300); cur = sc;
-    sc.el.addEventListener('pointerdown', () => { if (performance.now() - shown > 400) sc.out(true); });
-    return {el: sc.el, close() { busy = was; U.uncover(sc.el); sc.stop(); off(sc.el); }};
+    sc.el.addEventListener('pointerdown', () => { if (performance.now() - shown > 400) sc.watched(true); });
+    return {el: sc.el, close(now) { if (now) return bye(); U.uncover(sc.el); sc.out(); }};   // (the arena is drawn again under its wipe)
   }
   function preview(o = {}) {           // the versus screen against a made-up opponent, nothing started (developer tools, the
     if (busy || (!o.over && U.busy())) return false;   // profile's VS; o: as versus's, and o.over: over a sheet that is open)

@@ -411,7 +411,7 @@ window.LFPresent = (() => {
       {at: VS.place, f: () => el.classList.add('px-at-on')}
     ];
     const S = {el, len, still: len - VS.out - 0.05, skipTo: len - VS.out - 0.05, cues, frame, scene, stage: null};
-    let R = null, outT = 0, ended = false, met = '';
+    let R = null, outT = 0, ended = false, seen = false, met = '';
     const words = () => {
       const W = el.clientWidth || innerWidth, H = el.clientHeight || innerHeight;
       el.style.setProperty('--vk', (Math.min(W * 0.31, H * 0.145, 190) / 96).toFixed(3));   // the record (js/ui/looks.js) is drawn 96 px wide
@@ -430,9 +430,11 @@ window.LFPresent = (() => {
         if (A) { st = A.stage(el.querySelector('.px-3d')); if (st) { el.classList.add('three'); S.stage = st; } }
         R = run(S); R.start();
         // the cut into the arena: VS.out s before the end (a preview just fades)
-        outT = setTimeout(() => this.out(), (len - VS.out) * 1000 / P.speed);
+        outT = setTimeout(() => { if (o.hold) this.watched(); else this.out(); }, (len - VS.out) * 1000 / P.speed);
         addEventListener('resize', onResize); addEventListener('lf-gpu', onResize);
       },
+      // o.hold: it stays up, alive, till out() is called: a live match lifts it once both phones are ready. o.onSeen: it has been watched, or tapped (once)
+      watched(skip) { if (ended || seen) return; seen = true; clearTimeout(outT); if (skip && R) R.skip(); if (o.onSeen) o.onSeen(); },
       out(now) {                       // the ink wipe and the logo, then onDone (once)
         if (ended) return; ended = true; clearTimeout(outT);
         cue('toBattle');

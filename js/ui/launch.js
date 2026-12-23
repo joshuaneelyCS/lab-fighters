@@ -129,7 +129,7 @@ LFUI.add('launch', (() => {
     if (!can()) return null;
     if (cur) cur.close();
     const still = !!(o.still || o.again), pg = U.$('pgHome'), H = U.H, anims = [], timers = [];
-    let P0 = null, turn = 0.49, up = null, done = null, over = false, on = false, held = null, back = null, t0 = 0, last = 0, raf = 0, paced = 0, resting = false, hit = -1, stopped = false, was = -1;
+    let cut = false, P0 = null, turn = 0.49, up = null, done = null, over = false, on = false, held = null, back = null, t0 = 0, last = 0, raf = 0, paced = 0, resting = false, hit = -1, stopped = false, was = -1;
     const P = {up: new Promise(r => { up = r; }), done: new Promise(r => { done = r; })};
     const now = () => performance.now() / 1000;
     const clock = () => held != null ? held : back ? Math.max(0, back.t - (now() - back.at) * BACK) : on ? (now() - t0) + (still ? T.end : 0) : 0;
@@ -150,7 +150,7 @@ LFUI.add('launch', (() => {
     function frame() {
       raf = 0; if (over || !on) return;
       const t = clock(), n = now(), dt = Math.min(0.1, Math.max(0, n - last)); last = n;
-      if (held == null && !back) for (const c of cues) if (was < c[0] && t >= c[0]) { if (t - c[0] < 0.3) try { c[1](); } catch (e) {} }
+      if (held == null && !back && !cut) for (const c of cues) if (was < c[0] && t >= c[0]) { if (t - c[0] < 0.3) try { c[1](); } catch (e) {} }
       if (!TB().mounted) { const f = back && back.fin; close(); if (f) f(true); else if (o.lost) o.lost(); return; }
       was = t; show(t, dt);
       if (paced++ > 4) TB().pace(dt * 1000);
@@ -201,6 +201,7 @@ LFUI.add('launch', (() => {
     const me = cur = {
       up: P.up, done: P.done, rewind, close, still,
       found() { if (over || !on || hit >= 0) return; hit = now(); if (!raf && !resting) raf = requestAnimationFrame(frame); },
+      cut() { if (cut || over) return; cut = true; for (const q of heard) H.hush(q, 0.12); },   // the versus comes up before the robot is away: the rest of it isn't heard
       rest(ms) { resting = true; cancelAnimationFrame(raf); raf = 0; timers.push(setTimeout(() => { if (!over && on) TB().unmount(); }, ms)); },   // (under the versus: the last picture stays till its panels have closed over it, then its memory goes back)
       seek(t) { if (!on) return; held = t; cancelAnimationFrame(raf); raf = 0; TB().reset(tubeZ(0)); for (let k = 0; k < t; k += 1 / 60) TB().step(1 / 60, still ? 0 : tubeZ(k)); show(t, 0); },   // (tests and stills: held at t, the hoses as they would be)
       get t() { return clock(); }, get on() { return on; }, get backing() { return !!back; }

@@ -135,7 +135,7 @@ try {
   for (const [P, O] of [[B, A], [A, B]]) {
     await P.page.evaluate(() => window.__ws[window.__ws.length - 1].close());
     await P.page.waitForFunction(() => !LFOnline.up, null, { timeout: 3000, polling: 20 }).catch(() => {});
-    await P.page.waitForFunction(() => LFOnline.up && LFOnline.room && !LFOnline.room.over, null, { timeout: 6000 }).catch(() => {});
+    await P.page.waitForFunction(() => LFOnline.up && LFOnline.room && !LFOnline.room.over && document.getElementById('netWait').hidden && !LF.net.back && !LF.net.fresh, null, { timeout: 8000 }).catch(() => {});   // (nothing can be drawn till it is back in it)
     const w = await O.page.evaluate(() => LF.G.b.walls.length);
     await P.page.evaluate(() => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.cast('p', 'wall', 120 + Math.random() * 150, 600); });
     check(`${P.name}'s connection drops mid-match and comes back: the match goes on`, await O.page.waitForFunction(n => LF.net.role && LF.G.phase === 'play' && LF.G.b.walls.length > n, w, { timeout: 6000 }).then(() => true, () => false), JSON.stringify(await state(O)));
@@ -217,8 +217,11 @@ try {
   const [j1, j2] = await Promise.all([hunted(A), hunted(B)]);
   check('someone joins in time: the real player, never a bot', j1 && j2 && !j1.ai && !j2.ai && j1.name === 'Bob' && j2.name === 'Alice', JSON.stringify([j1, j2]));
   await Promise.all([intoArena(A), intoArena(B)]);
-  await B.context.close();
-  await A.page.waitForSelector('#res', { timeout: 30000 }); await home(A);
+  await A.page.waitForFunction(() => LF.net.role && LF.G.phase === 'play', null, { timeout: 20000 });
+  await B.context.close();                       // (gone: the match goes on without him, to its own end)
+  await A.page.waitForFunction(() => LF.net.role === 'host' && LFOnline.room && (LFOnline.room.away || LFOnline.room.over), null, { timeout: 8000 });
+  await A.page.evaluate(() => LF.prog.hurt('b', 99999));
+  await A.page.waitForSelector('#res', { timeout: 30000 }); check('he is gone in the middle of it: the match plays on, and is won by winning it', (await last(A)).res === 'win'); await home(A);
 
   await A.page.waitForFunction(() => LFOnline.stat.online === 1, null, { timeout: 8000 }).catch(() => {});
   await hunt(A); await A.page.waitForTimeout(600); await A.page.click('#mm .mm-x');
