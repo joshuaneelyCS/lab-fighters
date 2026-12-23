@@ -93,6 +93,7 @@ window.LFOnline = (() => {
     if (m.t === 'match') {
       if (m.resumed) { if (room && room.mid === m.mid) room.resumed(); return; }
       if (m.duel) {                   // a challenge from the Social tab was accepted: a friendly duel (never mistaken for a ranked match)
+        if (room && room.idle) { const r = room; room = null; r.over = true; }   // (a finished match, kept for someone who never came back)
         if (search || room || !duelF) { send({t: 'bye'}); return; }
         room = matchRoom(m, profileOf({rp: window.LFProgress ? LFProgress.pro.rp : 0}));
         if (duelF(room, {name: (m.foe && m.foe.name) || 'Researcher', icon: m.foe && m.foe.icon, skin: m.foe && m.foe.skin}) === false) room.close();
@@ -112,7 +113,7 @@ window.LFOnline = (() => {
   // ---------- a live match: the same calls as the link duel's room (presence, peers, onPeers, onConnection, close) ----------
   function matchRoom(m, prof) {
     const mine = {}, L = [], CN = [], GN = [];
-    let other = null, snap = [], pend = false, timer = 0, last = 0;
+    let other = null, snap = [], pend = false, timer = 0, last = 0, linger = 0;
     const R = {mid: m.mid, me: m.me, peer: m.peer, prof, over: false, away: false};
     const build = () => { snap = Object.freeze([Object.freeze({peer: R.me, by: null, isMe: true, sameTab: true, kind: 'viewer', guest: false, presence: Object.freeze(Object.assign({}, mine)), updatedAt: Date.now()})].concat(other ? [other] : [])); };
     const tell = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; for (const f of L) { try { f({peers: snap}); } catch (err) { console.error(err); } } }); };
@@ -129,12 +130,14 @@ window.LFOnline = (() => {
       if (x.t === 'p') {
         if (!x.p || typeof x.p !== 'object' || Array.isArray(x.p)) return;
         other = Object.freeze({peer: R.peer, by: null, isMe: false, sameTab: false, kind: 'viewer', guest: false, presence: Object.freeze(x.p), updatedAt: Date.now()});
-        build(); tell();
-      } else if (x.t === 'away') R.away = true;
-      else if (x.t === 'back') { R.away = false; flush(); }
+        R.away = false; build(); tell();
+      } else if (x.t === 'away') { R.away = true; tell(); }
+      else if (x.t === 'back') { R.away = false; flush(); if (linger) clearTimeout(linger), linger = setTimeout(R.close, 2500); }   // (a match that is over here: they have seen how it ended by then)
     };
+    // what it says now, sent at once (put away, the page may not run another moment)
+    R.now = () => { clearTimeout(timer); timer = 0; if (R.over) return; last = performance.now(); send({t: 'p', p: mine}); };
     R.drop = () => conn(false);       // our own connection dropped: reconnecting (the server keeps the match 45 s)
-    R.resumed = () => { R.back = true; conn(true); flush(); };   // (back: the server has it again, after a drop or a lost page)
+    R.resumed = () => { R.back = true; R.away = false; conn(true); flush(); };   // (back: the server has it again, after a drop or a lost page)
     R.gone = why => { if (R.over) return; R.over = true; clearTimeout(timer); if (room === R) room = null; for (const f of GN) { try { f(why || 'left'); } catch (err) { console.error(err); } } };
     Object.assign(R, {
       presence(patch) {
@@ -147,9 +150,12 @@ window.LFOnline = (() => {
       onPeers(f) { L.push(f); tell(); return () => {}; },
       onConnection(f) { CN.push(f); setTimeout(() => f(up), 0); return () => {}; },
       onGone(f) { GN.push(f); },
+      // the match is over here, but the other phone is away: the room is kept for ms, nobody listening to it any more, so a player who
+      // comes back finds how it ended in this phone's last word. The next search, or a duel, closes it
+      linger(ms) { if (R.over) return; L.length = CN.length = GN.length = 0; R.idle = true; clearTimeout(linger); linger = setTimeout(R.close, ms); },
       close() {                       // the match is over for this phone: the server tells the other one
         if (R.over) return;
-        R.over = true; clearTimeout(timer); send({t: 'bye'});
+        R.over = true; clearTimeout(timer); clearTimeout(linger); send({t: 'bye'});
         if (room === R) room = null;
       }
     });
@@ -260,6 +266,7 @@ window.LFOnline = (() => {
       keepCode(); tellSoc();
     }, () => {});
   }
+  const free = () => { if (room && room.idle) room.close(); };   // out of a finished match's room, which was only kept for someone still away
   const keepCode = () => { try { localStorage.setItem('lf.friend.code', code + clientId().slice(0, 6)); } catch (err) {} };
   const tellSoc = () => { for (const f of socL) { try { f(lists); } catch (err) { console.error(err); } } };
   const tellAsk = m => { for (const f of askL) { try { f(m); } catch (err) { console.error(err); } } };
@@ -284,9 +291,9 @@ window.LFOnline = (() => {
     get code() { return code; },
     get lists() { return lists; },    // null: not connected (or the server is older than the Social tab)
     setMe(o) { me = o; sendMe(); },
-    ask: to => send({t: 'ask', to}),
+    ask: to => { free(); return send({t: 'ask', to}); },
     unask: () => send({t: 'unask'}),
-    reply: (to, yes) => send({t: 'reply', to, yes: !!yes}),
+    reply: (to, yes) => { free(); return send({t: 'reply', to, yes: !!yes}); },
     onLists(f) { socL.push(f); },
     onAsk(f) { askL.push(f); },
     onDuel(f) { duelF = f; },         // f(room, foe): start the duel (false: can't now)
@@ -317,6 +324,8 @@ window.LFOnline = (() => {
   return {
     start, connect, rejoin, PROTO, OnlineService, profileOf, social: Social,
     get url() { return CF().url || null; },   // the server's address (js/net/account.js asks the same one)
+    // is the server there? probe() asks it, and heard is when it last said anything at all (performance.now())
+    probe: () => send('ping'), get heard() { return heard; },
     get stat() { return stat; }, get up() { return up; }, get room() { return room; }, get id() { return clientId(); },
     onStat(f) { statL.push(f); return () => { const i = statL.indexOf(f); if (i >= 0) statL.splice(i, 1); }; }
   };

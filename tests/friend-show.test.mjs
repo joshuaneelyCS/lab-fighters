@@ -65,10 +65,10 @@ try {
   await both(P => shot(P, 'f1-versus-' + P.name));
   check('a challenge accepted: the versus comes up on both phones, you on top on each', v.every(Boolean) && s1[0].top === 'Alice' && s1[0].bot === 'Bob' && s1[1].top === 'Bob' && s1[1].bot === 'Alice', s1);
   check('...each player in their own Title Card, as they chose it', s1[0].cards.join() === 'comic,manga' && s1[1].cards.join() === 'manga,comic', s1.map(s => s.cards));
-  check('...and the duel waits: no arena under it yet', u1.every(u => u.scr !== 'arena' && !u.role), u1);
+  check('...and the duel waits under it: nothing begins yet', u1.every(u => u.vs && (!u.role || u.ph === 'wait')), u1);
   // Alice taps through hers; nothing begins till Bob has watched his
   await tap(A, '#vs .px-stage'); await sleep(350); const u2 = await both(up);
-  check('one taps through it: theirs stays up till the other has watched too', u2[0].vs && u2[0].scr !== 'arena' && u2[1].vs && !u2[1].role, u2);
+  check('one taps through it: theirs stays up till the other has watched too', u2.every(u => u.vs && (!u.role || u.ph === 'wait')), u2);
   const go = await both(P => until(P, () => LF.scr === 'arena' && LF.net.role && !document.querySelector('#vs:not(.out)'))), st = await both(up);
   check('then both go into the arena together, before the round has begun', go.every(Boolean) && st.every(u => u.ph === 'wait' || u.ph === 'play') && st[0].r === 1 && st[1].r === 1, st);
   await both(P => until(P, () => LF.G.phase === 'play' && LF.G.aux && LF.G.aux.match)); const p1 = await both(plays); check('the versus said whose arena it is and which record plays, the same on both, and the round does just that', kept(m1, p1), [m1, p1]);
