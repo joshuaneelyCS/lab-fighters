@@ -1,11 +1,11 @@
 // The Sandbox: a ready arena. Its tab goes straight into it (index.html: sandbox()), with every card, on either half: what you
 // draw on the far half is made for the other side. One options menu in its top right sets the bot (off, easy or hard), the
 // cooldowns (normal, fast or none), whether things run out of time (Lifetime: off, what you set down stays, so you can set
-// things up), the bot's level and yours (so the health of each), or either's health itself, its cards' level (or yours), your own cards' level (or as you have them: nothing you own
+// things up), the bot's level and yours (and so the health of each), its cards' level (or yours), your own cards' level (or as you have them: nothing you own
 // changes), and the damage numbers and the list of hits on or off; those choices are kept for next time (localStorage 'lf.sandbox'). Nobody gets knocked out and nothing is
 // won or lost. Its page only shows for a moment, as a swipe carries you into the arena.
 LFUI.add('sandbox', (() => {
-  const U = LFUI, KEY = 'lf.sandbox', BOTS = ['off', 'easy', 'hard'], CDS = ['normal', 'fast', 'none'], TOGS = ['nums', 'list', 'life'], CARDS = ['cards', 'mine'], CARDTOP = 99, OWN = {me: 99, hpP: 5000, hpB: 5000};   // (OWN: your level, and each side's health itself, with the most each can be; none: your own level, and what the level gives)
+  const U = LFUI, KEY = 'lf.sandbox', BOTS = ['off', 'easy', 'hard'], CDS = ['normal', 'fast', 'none'], TOGS = ['nums', 'list', 'life'], CARDS = ['cards', 'mine'], CARDTOP = 99, OWN = {me: 99};   // (OWN: your level there, with the most it can be; none: your own)
   // (CARDS: the bot's and yours; CARDTOP: as high as they go here)
   let cfg = null;
   function load() {                    // an easy bot and fast cooldowns, unless you chose otherwise

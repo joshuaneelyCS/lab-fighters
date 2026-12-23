@@ -1152,9 +1152,7 @@ window.LOAD = (() => {
       <div class="sbrow"><b>Cooldown</b><div class="sbseg" role="group" aria-label="Cooldowns"><button type="button" data-sbcd="normal" aria-pressed="false">Normal</button><button type="button" data-sbcd="fast" aria-pressed="true">Fast</button><button type="button" data-sbcd="none" aria-pressed="false">None</button></div></div>
       <div class="sbrow"><b>Lifetime</b><button type="button" class="sbsw" data-sbtog="life" role="switch" aria-checked="true" aria-label="Lifetime"></button></div>
       <div class="sbrow"><b>Bot level</b><span class="sblv" id="sbLvl" role="group" aria-label="Bot level"><button type="button" data-lv="-1" aria-label="Lower level">−</button><b>Lv 1</b><button type="button" data-lv="1" aria-label="Higher level">+</button></span></div>
-      <div class="sbrow"><b>Bot health</b><span class="sblv" id="sbHpB" role="group" aria-label="Bot health"><button type="button" data-hpv="-1" aria-label="Less health">−</button><b>250</b><button type="button" data-hpv="1" aria-label="More health">+</button></span></div>
       <div class="sbrow"><b>Your level</b><span class="sblv" id="sbMe" role="group" aria-label="Your level"><button type="button" data-mlv="-1" aria-label="Lower level">−</button><b>Lv 1</b><button type="button" data-mlv="1" aria-label="Higher level">+</button></span></div>
-      <div class="sbrow"><b>Your health</b><span class="sblv" id="sbHpP" role="group" aria-label="Your health"><button type="button" data-hpv="-1" aria-label="Less health">−</button><b>250</b><button type="button" data-hpv="1" aria-label="More health">+</button></span></div>
       <div class="sbrow"><b>Bot cards</b><span class="sblv" id="sbCrd" role="group" aria-label="Bot card levels"><button type="button" data-clv="-1" aria-label="Lower card level">−</button><b>Yours</b><button type="button" data-clv="1" aria-label="Higher card level">+</button></span></div>
       <div class="sbrow"><b>Your cards</b><span class="sblv" id="sbMine" role="group" aria-label="Your card levels"><button type="button" data-clv="-1" aria-label="Lower card level">−</button><b>Normal</b><button type="button" data-clv="1" aria-label="Higher card level">+</button></span></div>
       <div class="sbrow"><b>Damage</b><button type="button" class="sbsw" data-sbtog="nums" role="switch" aria-checked="true" aria-label="Damage numbers"></button></div>
@@ -1693,7 +1691,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/results.js?v=27"></script>
 <script src="js/ui/daily.js?v=9"></script>
 <script src="js/ui/shop.js?v=22"></script>
-<script src="js/ui/sandbox.js?v=9"></script>
+<script src="js/ui/sandbox.js?v=10"></script>
 <script src="js/ui/social.js?v=9"></script>
 <script src="js/ui/send.js?v=6"></script>
 <script src="js/ui/talk.js?v=1"></script>
@@ -2054,7 +2052,7 @@ function side(s) { return {side: s, hp: C.hp, max: C.hp, slots: slots0(), lv: LF
 // health comes from levels (js/core/level.js): yours from your RP; the other side's from theirs
 const myHp = () => LFSave.pro ? LFProgress.maxHp() : C.hp;
 const myLevel = () => LFSave.pro ? LFProgress.level().level : 1;
-const sbHp = s => SB[s === 'p' ? 'hpP' : 'hpB'] || LFLevel.hp(s === 'p' ? sbMe() : sbLv());   // a side's health in the Sandbox: as chosen, or what its level gives it
+const sbHp = s => LFLevel.hp(s === 'p' ? sbMe() : sbLv());   // a side's health in the Sandbox: always what its level gives it (the owner, 2026-12-23)
 const sbMe = () => SB && SB.me ? SB.me : myLevel();   // your level there: as chosen, or your own
 const sbLv = () => SB && SB.lv ? SB.lv : myLevel();   // the Sandbox bot's level: as chosen by its health bar, or yours
 // The levels of the cards there, yours and the bot's: every one at exactly the level chosen, also one its rarity never has (a level 1 Tree Wall), so that they can be compared (the owner, 2026-12-20:
@@ -15223,7 +15221,7 @@ function sandbox(o = {}) {          // into the Sandbox: the board you left in i
   dummy3d();                        // their robot is a test dummy here (once the 3D arena is on)
   if (SB && !o.bot && !o.cd) { showScr('arena', o); sbUI(); tuneNow(); return; }
   const c = LFUI.sandbox.cfg, bot = o.bot || c.bot, cd = o.cd || c.cd, lv = o.lv || c.lv || 0;
-  arenaMode(null, {bot, cd, lv, nums: c.nums !== false, list: c.list !== false, life: c.life !== false, cards: o.cards || c.cards || 0, mine: o.mine || c.mine || 0, me: o.me || c.me || 0, hpP: o.hpP || c.hpP || 0, hpB: o.hpB || c.hpB || 0, sk: sandboxSkill(bot)}, o);
+  arenaMode(null, {bot, cd, lv, nums: c.nums !== false, list: c.list !== false, life: c.life !== false, cards: o.cards || c.cards || 0, mine: o.mine || c.mine || 0, me: o.me || c.me || 0, sk: sandboxSkill(bot)}, o);
   G.bot.next = Math.max(G.bot.next, 1.2 + SB.sk.gap0 * 0.4);
   foeName('Bot' + labTag()); sbUI();
 }
@@ -15236,7 +15234,6 @@ function sbUI() {                   // the options menu shows the Sandbox's choi
   const L = $('sbLvl'), lv = sbLv(), [lo, hi] = L.querySelectorAll('button');
   L.querySelector('b').textContent = 'Lv ' + lv; lo.disabled = lv <= 1; hi.disabled = lv >= LFLevel.top;
   { const Q = $('sbMe'), n = sbMe(), [a, b] = Q.querySelectorAll('button'); Q.querySelector('b').textContent = 'Lv ' + n; a.disabled = n <= 1; b.disabled = n >= LFLevel.top; }
-  for (const s of ['p', 'b']) { const Q = $(s === 'p' ? 'sbHpP' : 'sbHpB'), n = sbHp(s), [a, b] = Q.querySelectorAll('button'); Q.querySelector('b').textContent = n; a.disabled = n <= SBHP.step; b.disabled = n >= SBHP.top; }
   for (const [id, n, none] of [['sbCrd', SB.cards || 0, 'Yours'], ['sbMine', SB.mine || 0, 'Normal']]) {
     const Q = $(id), [cl, ch] = Q.querySelectorAll('button');
     Q.querySelector('b').textContent = n ? 'Lv ' + n : none; cl.disabled = n <= 0; ch.disabled = n >= LFUI.sandbox.CARDTOP;
@@ -15265,13 +15262,8 @@ function sbBot(v) {                 // the bot switched off, on, or between easy
   G.bot.next = G.t + 0.8 + SB.sk.gap0 * 0.4;   // a moment before it starts
   LFUI.sandbox.set('bot', v);
 }
-const SBHP = {step: 50, top: 5000};   // the health buttons: how much a tap changes it, and the most
 function sbLevel(v, s = 'b') {      // a side's level (1 to the top), and so its health: what that level gives, full at once. Kept for next time
   const k = s === 'p' ? 'me' : 'lv'; SB[k] = clamp(v | 0, 1, LFLevel.top); LFUI.sandbox.set(k, SB[k]);
-  sbHealth(s, 0);
-}
-function sbHealth(s, v) {           // a side's health itself, whatever its level (0: what its level gives): full at once. Kept for next time
-  const k = s === 'p' ? 'hpP' : 'hpB'; SB[k] = v ? clamp(v | 0, SBHP.step, SBHP.top) : 0; LFUI.sandbox.set(k, SB[k]);
   G[s].max = G[s].hp = sbHp(s); hud(); sbUI();
 }
 function sbCardLv(who, v) {         // the level of the bot's cards (who 'cards'; 0: as high as yours) or of yours (who 'mine'; 0: as you have them), for what is drawn on that half and what stands there already (with the share of its health it had). Kept for next time
@@ -16911,7 +16903,6 @@ $('sbMenu').addEventListener('click', e => {   // a choice in them: it takes eff
   else if (b.dataset.sbcd) { if (b.dataset.sbcd !== SB.cd) sbCd(b.dataset.sbcd); }
   else if (b.dataset.lv) sbLevel(sbLv() + +b.dataset.lv);   // the bot's level: its health follows at once (full)
   else if (b.dataset.mlv) sbLevel(sbMe() + +b.dataset.mlv, 'p');   // yours, the same way
-  else if (b.dataset.hpv) { const s = b.closest('#sbHpP') ? 'p' : 'b', d = +b.dataset.hpv, n = sbHp(s) / SBHP.step; sbHealth(s, (d > 0 ? Math.floor(n) + 1 : Math.ceil(n) - 1) * SBHP.step); }   // to the next round number
   else if (b.dataset.clv) { const who = b.closest('#sbMine') ? 'mine' : 'cards'; sbCardLv(who, (SB[who] || 0) + +b.dataset.clv); }   // the level of your cards, or of its
   else if (b.dataset.sbtog) sbTog(b.dataset.sbtog, SB[b.dataset.sbtog] === false);
   else if (b.id === 'sbClear') { reset(); sbMenu(false); }   // a clean board, full health
