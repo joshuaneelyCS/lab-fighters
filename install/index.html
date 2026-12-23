@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Get Bad Chemistry</title>
+<meta name="description" content="How to put Bad Chemistry on an iPhone or an Android phone.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Get Bad Chemistry">
+<meta property="og:description" content="iPhone and Android, step by step">
+<meta property="og:image" content="https://joshuaneelycs.github.io/lab-fighters/install/card.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#170a2c">
+<link rel="icon" href="icon.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo:wght@500;700;800;900&display=swap">
+<!-- The one link for testers (README, "The install page"). The buttons' words are what the phones say: if a phone says something else, change them here. -->
+<style>
+:root{color-scheme:dark;--bg:#170a2c;--up:#241042;--line:#4a2a78;--ink:#f8f2ff;--soft:#cdb9ea;--lime:#c6ff1a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.5 Exo,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:480px;margin:auto;padding:28px 20px 56px}
+.logo{display:block;width:min(300px,78%);height:auto;margin:0 auto 24px}
+a{color:var(--lime)}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;border-radius:16px;background:var(--up)}
+.pick button{min-height:48px;border:0;border-radius:11px;background:none;color:var(--soft);font:800 18px/1 Exo,system-ui,sans-serif;cursor:pointer}
+.pick button[aria-selected=true]{background:var(--ink);color:#1c0b36}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #35d9ff;outline-offset:3px}
+ol{list-style:none;margin:26px 0 0;padding:0;counter-reset:n}
+li{position:relative;counter-increment:n;padding:0 0 26px 50px}
+li::before{content:counter(n);position:absolute;left:0;top:-2px;width:34px;height:34px;border-radius:50%;background:#3c1d6b;font:900 18px/34px Exo,system-ui,sans-serif;text-align:center}
+li:not(:last-child)::after{content:"";position:absolute;left:16px;top:40px;bottom:8px;width:2px;background:var(--line)}
+h2{margin:0;font:800 20px/1.35 Exo,system-ui,sans-serif}
+p{margin:6px 0 0;color:var(--soft)}
+.go{display:grid;place-items:center;min-height:56px;margin-top:12px;padding:8px 18px;border-radius:15px;background:var(--lime);color:#16210a;font:900 20px/1.2 Exo,system-ui,sans-serif;text-align:center;text-decoration:none}
+.go.two{background:var(--ink);color:#1c0b36}
+.k{display:inline-block;padding:0 9px;border:1px solid #7f5bb8;border-radius:8px;background:#2f1657;color:var(--ink);font-weight:700;white-space:nowrap}
+.note{margin:18px 0 0;padding:14px 16px;border-radius:14px;background:#4a1330;color:var(--ink)}
+.stuck{margin-top:4px;padding-top:22px;border-top:1px solid var(--line)}
+.stuck h2{margin-bottom:8px}
+details{border-radius:12px;background:var(--up);margin-top:8px}
+summary{padding:13px 16px;font-weight:700;cursor:pointer}
+details p{padding:0 16px 14px;margin:0}
+[hidden]{display:none!important}
+</style>
+</head><body><main>
+<h1 style="margin:0"><img class="logo" src="logo.webp" width="720" height="377" alt="Bad Chemistry"></h1>
+<div class="pick" role="tablist" aria-label="Your phone" hidden>
+<button type="button" role="tab" id="t-ios" aria-controls="ios">iPhone</button>
+<button type="button" role="tab" id="t-android" aria-controls="android">Android</button>
+</div>
+<p class="note" id="pc" hidden>Open this page on your phone.</p>
+
+<section id="ios" role="tabpanel" aria-label="iPhone">
+<ol>
+<li><h2>Get TestFlight</h2><p>Apple’s free app for trying games early.</p><a class="go two" href="https://apps.apple.com/app/testflight/id899247664">Get TestFlight</a></li>
+<li><h2>Come back here and join</h2><a class="go" href="https://testflight.apple.com/join/3xUA7VeW">Get Bad Chemistry</a></li>
+<li><h2>Tap <span class="k">Accept</span>, then <span class="k">Install</span></h2></li>
+<li><h2>Open the game</h2><p>The first time takes a little longer. After that, it updates itself.</p></li>
+</ol>
+<div class="stuck"><h2>Stuck?</h2>
+<details><summary>There’s no Install button</summary><p>The game needs iOS 16 or newer. Look in Settings, General, Software Update.</p></details>
+<details><summary>Something else</summary><p>Send a screenshot to <a href="mailto:anythstudios@gmail.com">anythstudios@gmail.com</a>.</p></details>
+</div>
+</section>
+
+<section id="android" role="tabpanel" aria-label="Android">
+<div class="note" id="inapp" hidden><b>Open this page in Chrome first.</b> Downloads don’t work inside other apps.<a class="go two" id="chrome" href="#">Open in Chrome</a></div>
+<p style="margin-top:20px">Your phone will warn you a few times. It does that for any app that isn’t from Google Play.</p>
+<ol>
+<li><h2>Download the game</h2><p>If it says the file might be harmful, tap <span class="k">Download anyway</span>.</p><a class="go" href="https://github.com/joshuaneelyCS/lab-fighters/releases/download/android-app/bad-chemistry.apk">Download</a></li>
+<li><h2>Tap <span class="k">Open</span> when it’s done</h2><p>Missed it? Swipe down from the top of the screen and tap the download.</p></li>
+<li><h2>Allow the install</h2><p>If it asks, tap <span class="k">Settings</span>, switch on <span class="k">Allow from this source</span>, and go back.</p></li>
+<li><h2>Tap <span class="k">Install</span></h2></li>
+<li><h2>If Google stops you, tap <span class="k">Scan app</span></h2><p>Then install it. No scan button? Tap <span class="k">More details</span>, then <span class="k">Install without scanning</span>.</p><p>Don’t tap <span class="k">Don’t install app</span>. That cancels it.</p></li>
+<li><h2>Open the game</h2><p>The first time takes a little longer. After that, it updates itself.</p></li>
+</ol>
+<div class="stuck"><h2>Stuck?</h2>
+<details><summary>Samsung’s Auto Blocker stopped it</summary><p>Open Settings, Security and privacy, Auto Blocker, and switch it off. Install the game, then switch it back on.</p></details>
+<details><summary>I can’t find the download</summary><p>Open the Files app (My Files on a Samsung), then Downloads, and tap bad-chemistry.apk.</p></details>
+<details><summary>Google says the app is harmful</summary><p>Don’t install it. Send us a screenshot: <a href="mailto:anythstudios@gmail.com">anythstudios@gmail.com</a>.</p></details>
+<details><summary>Something else</summary><p>The game needs Android 8 or newer. If yours is, send a screenshot to <a href="mailto:anythstudios@gmail.com">anythstudios@gmail.com</a>.</p></details>
+</div>
+</section>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), ua = navigator.userAgent, both = ['ios', 'android'];
+  const droid = /Android/i.test(ua), apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  function show(k, focus) {
+    for (const x of both) { const t = $('t-' + x), on = x === k; $(x).hidden = !on; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); }
+  }
+  for (const x of both) $('t-' + x).onclick = () => show(x);
+  const pick = document.querySelector('.pick'); pick.hidden = false;
+  pick.onkeydown = e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') show($('ios').hidden ? 'ios' : 'android', true); };
+  show(location.hash === '#android' || (droid && location.hash !== '#iphone') ? 'android' : 'ios');
+  $('pc').hidden = droid || apple;
+  // a link opened inside Instagram, TikTok or Messenger lands in their own browser, which can't download an app
+  if (droid && /; wv\)|FBAN|FBAV|Instagram|musical_ly|BytedanceWebview|Snapchat|Line\//i.test(ua)) {
+    $('inapp').hidden = false;
+    $('chrome').href = 'intent://' + location.host + location.pathname + '#Intent;scheme=https;package=com.android.chrome;end';
+  }
+})();
+</script>
+</body></html>

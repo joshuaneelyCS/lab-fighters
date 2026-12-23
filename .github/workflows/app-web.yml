@@ -1,16 +1,20 @@
-# Every push to main becomes the iPhone app's game: this builds the app's copy of the game (tools/app/build-web.mjs),
-# packs it and signs it with the owner's key (tools/app/pack.mjs, the LF_UPDATE_KEY secret), and publishes the pack and
-# update.json on the "app-web" release. The app checks update.json when it opens and when you come back to it, and
-# takes the newer game only if the signature, the runtime and every byte check out (ios/App/App/WebUpdatePlugin.swift).
+# Once a day, what is on main becomes the apps' game (while people are testing: the owner, 2026-12-23. Every push did before, 43 on
+# one day, 71 MB each). When the testing is over, put the push part below back.
+# This builds the app's copy of the game (tools/app/build-web.mjs), packs it and signs it with the owner's key
+# (tools/app/pack.mjs, the LF_UPDATE_KEY secret), and publishes the pack and update.json on the "app-web" release. The app
+# checks update.json when it opens and when you come back to it, and takes the newer game only if the signature, the runtime
+# and every byte check out (ios/App/App/WebUpdatePlugin.swift).
 # The site itself still deploys from main as before. Native changes (ios/, plugins) still need `npm run ios:ship`.
 # (manifest.json and web-*.zip here are for the first test builds, which updated a different way; nothing makes them now.)
 name: App web bundle
 
 on:
-  push:
-    branches: [main]
-    paths: ['index.html', 'js/**', 'css/**', 'media/**', 'tools/app/**', '.github/workflows/app-web.yml']
-  workflow_dispatch:
+  schedule:
+    - cron: '0 11 * * *'      # 4 in the morning, Mountain time (5 in summer)
+  workflow_dispatch:          # at once: gh workflow run app-web.yml (only when the owner says so: testers get it too)
+  # push:
+  #   branches: [main]
+  #   paths: ['index.html', 'js/**', 'css/**', 'media/**', 'tools/app/**', '.github/workflows/app-web.yml']
 
 permissions:
   contents: write
@@ -28,13 +32,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          fetch-depth: 0
+          filter: blob:none
 
       - uses: actions/setup-node@v4
         with:
           node-version: 24
 
+      # an update is named after its commit, so without this a day with nothing but a new README would cost everybody the whole download
+      - name: Is there anything new for the apps?
+        id: new
+        run: |
+          last=$(gh release download "$TAG" --pattern update.json --output - | node -p 'JSON.parse(Buffer.from(JSON.parse(require("fs").readFileSync(0, "utf8")).manifest, "base64")).version' || true)
+          if [ -n "$last" ] && git cat-file -e "$last^{commit}" && git diff --quiet "$last" HEAD -- index.html js css media tools/app; then
+            echo "The apps have it already ($last)."
+          else
+            echo "go=yes" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build the update and sign it
+        if: steps.new.outputs.go
         env:
           LF_UPDATE_KEY: ${{ secrets.LF_UPDATE_KEY }}
         run: |
@@ -42,9 +59,10 @@ jobs:
           ls -l dist/release
 
       - name: Publish on the app-web release
+        if: steps.new.outputs.go
         run: |
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --target "$GITHUB_SHA" \
-            --title "App web bundle" --notes "The iPhone app's copy of the game, rebuilt and signed from every push to main. The app reads update.json here; nothing to download by hand."
+            --title "App web bundle" --notes "The iPhone app's copy of the game, rebuilt and signed from main. The app reads update.json here; nothing to download by hand."
           # the pack first, so update.json never points at a pack that isn't there yet
           gh release upload "$TAG" dist/release/web-*.lfpack --clobber
           gh release upload "$TAG" dist/release/update.json --clobber
