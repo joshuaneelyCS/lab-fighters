@@ -10444,14 +10444,19 @@ function auxStart(id, S, buf) {   // from where the match is: its drop on "Go!"
   auxPass(t + Math.max(0, -off), Math.max(0, off), S, true);
 }
 function auxPass(at, off, S, first) {   // one pass from off s in, starting at at; the next is lined up to take over, a beat across bar B, from bar A
-  const s = AC.createBufferSource(), g = AC.createGain(), xf = 60 / S.bpm * AUX.xf, A = barT(S, S.loop[0]), B = barT(S, S.loop[1]), seam = at + (B - off);
+  const xf = 60 / S.bpm * AUX.xf, A = barT(S, S.loop[0]), B = barT(S, S.loop[1]), late = first ? 0 : AC.currentTime + 0.05 - at;
+  if (late > 0) {                  // the page stood still past the moment it was to take over: straight in where the song would be by now. (Its fades would both fall on this moment, which is an error, and the song would be over)
+    at += late; off += late; while (off > B - xf) off -= B - A;
+  }
+  const s = AC.createBufferSource(), g = AC.createGain(), seam = at + (B - off);
   s.buffer = AUX.buf; s.connect(g); g.connect(AUX.bus);
   g.gain.value = first ? 1 : 0;
-  if (!first) g.gain.setValueCurveAtTime(XFIN, at, xf);
+  if (late > 0) { g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(1, at + 0.03); }
+  else if (!first) g.gain.setValueCurveAtTime(XFIN, at, xf);
   g.gain.setValueCurveAtTime(XFOUT, seam - xf / 2, xf);
   s.start(at, off); s.stop(seam + xf / 2 + 0.05);
   AUX.srcs.push(s); s.onended = () => { const i = AUX.srcs.indexOf(s); if (i >= 0) AUX.srcs.splice(i, 1); };
-  if (first) AUX.pass = {at, off}; else AUX.next = {at: at + xf / 2, off: off + xf / 2};   // (the new one counts from the seam)
+  if (first || late > 0) { AUX.pass = {at, off}; AUX.next = null; } else AUX.next = {at: at + xf / 2, off: off + xf / 2};   // (the new one counts from the seam)
   const bus = AUX.bus;
   AUX.timer = setTimeout(() => { if (AUX.bus === bus) auxPass(seam - xf / 2, A - xf / 2, S, false); }, Math.max(0, (seam - xf / 2 - AC.currentTime - 3) * 1000));
 }
