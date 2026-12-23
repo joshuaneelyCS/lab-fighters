@@ -68,6 +68,13 @@ const banner = E => E(() => { const b = document.getElementById('auxB'); return 
   const sb = await E(() => { LF.prog.sandbox(); return { aux: LF.G.aux, gate: LF.G.gate }; });
   await sleep(300);
   check('the Sandbox plays its own music (the Lab Game Loop), with no banner', sb.aux && sb.aux.id === 'lab-loop' && sb.aux.sb && !sb.aux.match && !(await banner(E)).shown, sb);
+  // the versus poster says whose arena it is and the record that will play, and the match keeps to it (the owner, 2026-12-23)
+  for (const home of [true, false]) {
+    const ok = [];
+    for (let i = 0; i < 6; i++) ok.push(await E(home => { LF.goHome(); const opp = LFMatchmaking.makeOpponent(LFProgress.findRequest()); opp.rp = LFProgress.pro.rp + (home ? -5 : 5); let said = null;
+      LF.prog.HOST.meet(opp, m => { said = m; }); LF.prog.startRanked(opp); const a = LF.G.aux, r = { home: said.home, song: said.song && said.song.id, who: a.who, id: a.id, at: LF.prog.RK.home }; return r; }, home));
+    check(`the versus says ${home ? 'home, and their' : 'away, and your'} record: the match is there, and plays it`, ok.every(r => r.home === home && r.at === home && r.who === (home ? 'b' : 'p') && r.song && r.song === r.id), ok);
+  }
   check('muted: no match music', await E(() => !LF.aux.bus));
   check('no errors', errors.length === 0, errors.slice(0, 3));
   await context.close();
