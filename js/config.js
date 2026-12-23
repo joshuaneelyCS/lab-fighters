@@ -538,7 +538,8 @@ window.LF_CONFIG = (() => {
     show: {on: true, around: 0.9, heat: 1, drawing: 0.45, sandbox: 0.6, rise: 1.2, fall: 1.6, hits: true, momentum: 0.35, hold: 7},
     // what you can say in a match against someone else (js/ui/talk.js): the speech bubble at the bottom left. say: in the order shown.
     // id: what travels to the other phone, so never change one in use. back: what a bot may answer. gap: seconds before you can speak
-    // again; stay: seconds a bubble stays. bot: how often one wishes you luck (hello), hi seconds in; how often it answers (back), after wait
+    // again; stay: seconds a bubble stays. bot: how often one wishes you luck (hello), hi seconds in; how often it answers (back), after wait;
+    // how often it says 'Good game!' once the match is over (gg), ggAt seconds after; and how long after that it goes, and answers no more (gone)
     talk: {gap: 2, stay: 2.8,
       say: [
         {id: 'luck', text: 'Good luck!', back: ['luck']},
@@ -548,7 +549,7 @@ window.LF_CONFIG = (() => {
         {id: 'uhoh', text: 'Uh oh!', back: ['boom', 'yeah']},
         {id: 'gg', text: 'Good game!', back: ['gg']}
       ],
-      bot: {hello: 0.35, hi: [1.5, 4], back: 0.6, wait: [1.1, 2.6]}},
+      bot: {hello: 0.35, hi: [1.5, 4], back: 0.6, wait: [1.1, 2.6], gg: 0.45, ggAt: [2, 7], gone: [12, 26]}},
     // the Lab Assistant's hologram on Home (js/ui/assistant.js): the leaderboard is up for board seconds (its best rows players, you among
     // them or last), then so many plays (the filmed highlights: js/highlights.js), then the leaderboard again. It is asked for afresh
     // every fresh seconds.

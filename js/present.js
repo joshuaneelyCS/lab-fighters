@@ -543,6 +543,7 @@ window.LFPresent = (() => {
         addEventListener('resize', onResize); addEventListener('lf-gpu', onResize);
         return R;
       },
+      head(k) { const {W, H} = rect(el), L = spots(W, H, lowH)[k]; return {x: L.x, y: L.y - L.size}; },   // the top of a robot's head ('top': yours), on the screen (js/ui/talk.js)
       skip() { if (R) R.skip(); },
       redraw() { if (R) R.redraw(); },
       stop() { el.classList.add('px-gone'); if (R) R.stop(); (removeEventListener('resize', onResize), removeEventListener('lf-gpu', onResize)); },

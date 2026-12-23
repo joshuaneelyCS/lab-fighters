@@ -120,8 +120,10 @@ try {
   const la = await last(A), lb = await last(B);
   check('settled on both phones: Alice won, Bob lost', la.res === 'win' && lb.res === 'loss' && la.opp === 'Bob' && lb.opp === 'Alice' && la.ai === false && lb.ai === false, JSON.stringify([la, lb]));
   await shot(B.page, 'o04-results-guest');
-  await A.page.waitForFunction(() => !LF.net.role && LF.net.mode !== 'online', null, { timeout: 5000 }).then(() => check('both leave the match room afterwards', true), () => check('both leave the match room afterwards', false));
+  await A.page.waitForTimeout(2500);
+  check('still in the match room while the results are up (they can talk to each other)', (await state(A)).mode === 'online' && (await state(B)).mode === 'online');
   await home(A); await home(B);
+  for (const P of [A, B]) await P.page.waitForFunction(() => !LF.net.role && LF.net.mode !== 'online' && !LFOnline.room, null, { timeout: 5000 }).then(() => check(`${P.name} leaves it with the results`, true), () => check(`${P.name} leaves it with the results`, false));
 
   // ---- 2. a rematch where Bob leaves part way: Bob loses, Alice wins ----
   await battle(B); await B.page.waitForTimeout(300); await battle(A);

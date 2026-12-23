@@ -799,9 +799,10 @@ A Variant Specimen (2026-12-18, the owner's design), opened at Clearance 6. A sp
 
 In a match against someone else (ranked, and every duel) the speech bubble at the bottom left opens six things to say. The one you tap pops up in a bubble by your robot, on both phones: orange is you, violet is them. Practice, training and the Sandbox have none.
 
+- It goes on after the knockout, for winner and loser: over the winner's film the key is at the bottom, under the name; on the results it is at the top left, over your words, and each bubble is over its robot's head (`#talkL` in `css/talk.css`). Nothing you say skips the film. An online ranked match keeps its room open for it until you leave the results (three minutes at most; `afterTick` in `index.html`), sending only a sign of life. If the other player has left, a ranked match doesn't say so and the key stays; after a friend's duel it goes, as the results say they left.
 - The phrases, how long they stay and the rest between two are `LF_CONFIG.talk`; `js/ui/talk.js` and `css/talk.css` are the rest. A new phrase is one line there. Its id is what travels, so don't change one in use.
 - Only the id goes to the other phone, in the match's own messages (`say`), so nobody can send words of their own. The server passes it on like the rest of the match: no deploy, no `PROTO` bump. An older app just doesn't show it.
-- A ranked bot has the same manners: now and then it wishes you luck, and it often answers (`LF_CONFIG.talk.bot`; `hello` and `back` at 0 keep it quiet).
+- A ranked bot has the same manners: now and then it wishes you luck, and it often answers (`LF_CONFIG.talk.bot`; `hello`, `back` and `gg` at 0 keep it quiet). After a match it may say "Good game!", and some seconds later it answers no more, as a player who has gone.
 - Tests: `node tests/talk.test.mjs`, and with the server's address after it (`npm run server:dev`) two phones talking to each other.
 
 ### The Social tab

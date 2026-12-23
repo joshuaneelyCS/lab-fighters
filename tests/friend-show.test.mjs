@@ -81,6 +81,7 @@ try {
   await hit(B); const c = await both(P => until(P, () => document.querySelector('#cine .cn-nm'), null, 20000));
   const f1 = await both(P => E(P, () => ({ who: (document.querySelector('#cine .cn-nm') || {}).textContent, at: [LF.G.phase, LF.G.winner, !!document.getElementById('res'), LFCine.can(), LF.net.role], id: window.__film })));
   check('the winner\'s film plays on both, hers, with her name', c.every(Boolean) && f1.every(f => f.who === 'Alice' && f.id === 'eureka'), f1);
+  await sleep(1500); await E(B, () => LFUI.talk.say('gg')); check('Bob says "Good game!" in her film, and she sees it', await until(A, () => LFUI.talk.shown.b === 'gg' && LFUI.talk.on, null, 5000));
   const r0 = await both(past); await sleep(900); const r1 = await both(res); await both(P => shot(P, 'f2-results-' + P.name));
   check('then the results, you on top: a win for her, a defeat for him, not the old box', r0.every(Boolean) && r1[0].cls === 'win' && r1[1].cls === 'loss' && r1[0].names.join() === 'Alice,Bob' && r1[1].names.join() === 'Bob,Alice' && !(await up(A)).old, r1);
   check('nothing won is shown, nor the rounds after only one, and nothing is said over the buttons', r1.every(r => !r.gain && !r.tally.length && !r.note && r.btns.map(b => b[0]).join() === 'Fight again,Okay' && r.btns.every(b => !b[1])), r1);
@@ -91,8 +92,10 @@ try {
   // ---------- 3. a rematch: both must ask; the versus again; full health ----------
   await tap(B, '#res [data-act="again"]'); await until(A, () => !document.querySelector('#res .note').hidden, null, 5000); const r2 = await both(res); await both(P => shot(P, 'f3-again-' + P.name));
   check('Bob asks to fight again: he waits, and Alice is told', r2[1].note === 'Waiting for Alice…' && r2[1].btns[0][1] && r2[0].note === 'Bob wants to fight again' && !r2[0].btns[0][1], r2);
+  await E(A, () => LFUI.talk.say('yeah')); check('on the results they still hear each other', await until(B, () => LFUI.talk.shown.b === 'yeah' && document.getElementById('talkL').className === 'res', null, 5000));
   await tap(A, '#res [data-act="again"]'); const v2 = await both(P => until(P, () => !!document.querySelector('#vs') && !document.getElementById('res')));
   check('she asks too: the versus again, on both, the results gone', v2.every(Boolean), await both(up));
+  check('no phrases\' key over the versus', (await both(P => E(P, () => document.getElementById('talkB').hidden))).every(Boolean));
   await both(P => until(P, () => document.querySelector('#vs .px-song'), null, 3000)); const m2 = await both(said);
   const g2 = await both(P => until(P, () => LF.net.r === 2 && LF.G.phase === 'play' && !document.querySelector('#vs:not(.out)'), null, 20000)), h2 = await both(P => E(P, () => [LF.G.p.hp === LF.G.p.max, LF.G.b.hp === LF.G.b.max]));
   await until(B, () => LF.G.aux && LF.G.aux.match); await until(A, () => LF.G.aux && LF.G.aux.match); const p2 = await both(plays); check('...and round two plays what its own versus said', kept(m2, p2), [m2, p2]);
@@ -107,6 +110,7 @@ try {
   await sleep(600); const a1 = await up(A);
   check('Alice isn\'t thrown out of what she is watching', a1.cine || a1.res, a1);
   await past(A); await sleep(400); const r4 = await res(A); await shot(A, 'f5-left-Alice');
+  check('...so there is nobody to talk to: the phrases\' key is gone', await E(A, () => document.getElementById('talkB').hidden));
   check('her results say he left, and there is no one to fight again', r4.cls === 'loss' && r4.note === 'Bob left the duel' && r4.btns[0][1] && !r4.btns[1][1], r4);
   await tap(A, '#res [data-act="home"]'); check('OKAY takes her back to Social', await until(A, () => LF.scr === 'social' && !document.querySelector('#res:not(.out)') && !LF.net.role && !LF.net.mode), await up(A));
 

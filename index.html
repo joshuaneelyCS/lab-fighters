@@ -707,11 +707,11 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 <link rel="stylesheet" href="css/credits.css?v=3">
 <link rel="stylesheet" href="css/haul.css?v=1">
 <link rel="stylesheet" href="css/account.css?v=3">
-<link rel="stylesheet" href="css/talk.css?v=2">
+<link rel="stylesheet" href="css/talk.css?v=3">
 <link rel="stylesheet" href="css/type.css?v=6">
 <link rel="stylesheet" href="css/tester.css?v=1">
 <link rel="stylesheet" href="css/notes.css?v=1">
-<link rel="stylesheet" href="css/present.css?v=16">
+<link rel="stylesheet" href="css/present.css?v=17">
 <link rel="stylesheet" href="css/cine.css?v=11">
 <link rel="stylesheet" href="css/guide.css?v=8">
 </head>
@@ -1620,7 +1620,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=103"></script>
+<script src="js/config.js?v=104"></script>
 <script src="js/balance.js?v=46"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
@@ -1666,7 +1666,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/bot-skin.js?v=1"></script>
 <script src="js/avatar.js?v=26"></script>
 <script src="js/present-cards.js?v=6"></script>
-<script src="js/present.js?v=24"></script>
+<script src="js/present.js?v=25"></script>
 <script src="js/cine-room.js?v=4"></script>
 <script src="js/cine.js?v=21"></script>
 <script src="js/cine-props.js?v=1"></script>
@@ -1698,7 +1698,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/social.js?v=9"></script>
 <script src="js/ui/send.js?v=7"></script>
 <script src="js/ui/notes.js?v=1"></script>
-<script src="js/ui/talk.js?v=1"></script>
+<script src="js/ui/talk.js?v=2"></script>
 <script src="js/ui/profile.js?v=23"></script>
 <script src="js/ui/account.js?v=4"></script>
 <script src="js/ui/guide.js?v=10"></script>
@@ -8847,8 +8847,8 @@ function showOver() {
   if (RK) {                         // a ranked match: settled once (saved), then the results
     const m = RK, w = G.winner; RK = null;
     const rec = LFProgress.endMatch(m.id, w === 'p' ? 'win' : w === 'b' ? 'loss' : 'draw');
-    if (m.opp.live) onlineLeave(1500);   // online: a moment more, so the other phone sees the knockout too
-    if (rec) LFUI.results.after(rec); else goHome();   // the winner's victory cinematic (js/cine.js), then the results
+    if (rec) { TALKON = {id: m.id, bot: !m.opp.live, live: !!m.opp.live, t: performance.now()}; LFUI.results.after(rec); }   // the winner's victory cinematic (js/cine.js), then the results
+    else { if (m.opp.live) onlineLeave(1500); goHome(); }
     return;
   }
   const w = G.winner, o = $('over');
@@ -9217,7 +9217,8 @@ function netTick(now) {
   if (net.goneAt && now - net.goneAt > 4000) return endDuel(net.foe + ' left the duel');
   if (net.role === 'guest' && now - net.lastHost > 20000) return endDuel('Lost the connection to ' + net.foe);
   if (net.waitAt && now - net.waitAt > ((LF_CONFIG.resume || {}).wait || 60) * 1000) return endDuel('Lost the connection to ' + net.foe);   // waited for them too long (this phone cut off too: the server's word can't come)
-  if (now - net.lastSend < 50) return;
+  if (G.phase !== 'over') net.overAt = 0; else if (!net.overAt) net.overAt = now;
+  if (now - net.lastSend < (net.overAt && now - net.overAt > 1000 ? 500 : 50)) return;   // (decided, and the other phone told: the film and the results need no more than a sign of life)
   if (net.role === 'host') { net.lastSend = now; sendSnap(); }
   else if (net.dirty || drawing || net.out.length || now - net.lastSend > 1000) { net.lastSend = now; sendGuest(); }
 }
@@ -14680,7 +14681,7 @@ function frame(now) {
   waitUI(foeWait || !!(net.role && RESUME.wait && !RESUME.hold));   // (back in, the board shown, the server not answering yet)
   part(laserSnd); part(deploySnd); part(rollSnd); part(wellSnd); part(crawlSnd); part(auxTick);
   if (scr === 'arena' && !document.body.classList.contains('scov')) { part(render); part(slotUI); } else shakeScreen(0, scr === 'arena' ? STILL : '');   // (not under a scene that fills the screen, a victory film or the results: LFUI.cover)
-  part(clockUI); part(LFUI.talk.tick, now); part(LFUI.notes.tick, now);
+  part(clockUI); part(afterTick, now); part(LFUI.talk.tick, now); part(LFUI.notes.tick, now);
   part(resumeTick, now);
 }
 
@@ -15128,6 +15129,17 @@ function onlineGone(why) {          // the server says the other phone left, or 
 function onlineLeave(ms) {          // after a finished online match: out of its room
   const room = net.room;
   setTimeout(() => { if (net.mode === 'online' && net.room === room) endDuel(null); }, ms);
+}
+// After a ranked match, while the winner's film and the results are up, you can still talk to each other (js/ui/talk.js). So an online
+// one stays in its room until you leave the results, or for TALKMAX at the most (a phone left lying on them). Nothing on the
+// screen says when the other one has gone, as nothing says who is a bot.
+let TALKON = null;                   // {id, bot, live, t (since)}
+const TALKMAX = 180000;
+function afterTick(now) {
+  const A = TALKON; if (!A) return;
+  const up = LFUI.results.film || LFUI.results.open;
+  if (A.live && (!up || now - A.t > TALKMAX)) { A.live = false; onlineLeave(0); }
+  if (!up) TALKON = null;
 }
 function onlineDrop() {             // out of the matchmaking server's room (a ranked match, or a friendly duel)
   if (net.mode !== 'online' && net.mode !== 'friend') return;
@@ -17987,9 +17999,14 @@ const HOST = {
       hp: [Math.ceil(G.p.hp), Math.ceil(G.b.hp)], mx: [G.p.max, G.b.max], lv: [myLevel(), foeLevel() || 0], cool: KINDS.filter(k => locks() && cooling(G.p, k)), W: C.W, H: Math.round(H), b};
   },
   talk: {                          // phrases (js/ui/talk.js): a match against someone else, and where its robots are on the screen
-    get on() { return scr === 'arena' && !SB && !T.mode && !PT.on && (RK ? G.phase !== 'over' : !!net.role && net.mode !== 'online'); },   // (after a friend's duel too, while you're both still there)
-    get match() { return RK ? RK.id : net.role ? net.vs + net.since : null; },
-    get bot() { return !!RK && !RK.opp.live; },
+    get on() { return scr === 'arena' && !SB && !T.mode && !PT.on && (RK ? G.phase !== 'over' : !!TALKON || !!net.role && net.mode !== 'online' && !DU.gone) && !!this.place; },   // (on through the winner's film and the results; after a friend's duel, while you're both still there)
+    get place() {                  // where you are talking: 'arena', the winner's 'film', the results ('res'), or nowhere (the versus of the next round)
+      const R = LFUI.results;
+      return DU.vs ? null : R.film ? 'film' : R.open ? 'res' : document.body.classList.contains('scov') ? null : 'arena';
+    },
+    get match() { return RK ? RK.id : TALKON ? TALKON.id : net.role ? net.vs + net.since : null; },
+    get bot() { return RK ? !RK.opp.live : !!TALKON && TALKON.bot; },
+    get over() { return !RK && !!TALKON; },
     out: sayOut,
     at(s, h) {                     // where a side's bubble goes, h high (in the arena's own pixels). Yours: the middle of its left end, right of your robot, and the room it has (w)
       if (!cam) return null;

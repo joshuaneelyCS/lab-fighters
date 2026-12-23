@@ -1,6 +1,6 @@
 // Headless checks for the phrases in a match (js/ui/talk.js, css/talk.css, LF_CONFIG.talk): the speech bubble at the bottom left is
 // there against someone else only, opens six phrases, and what you say pops up by your robot, stays on the screen and goes again; a
-// short rest between two; a stroke on the arena puts the phrases away and still counts; a ranked bot answers. Then two phones in a live
+// short rest between two; it goes on through the winner's film and the results, clear of the words and the buttons; a stroke on the arena puts the phrases away and still counts; a ranked bot answers. Then two phones in a live
 // ranked match: each one's phrase shows on the other's screen, at the far end, host and guest alike.
 // The second part needs the matchmaking server: npm run server:dev, then node tests/talk.test.mjs ws://127.0.0.1:8799/ws
 // Usage: node tests/talk.test.mjs [ws url]   (PLAYWRIGHT_CORE / CHROME_SHELL as in the other tests)
@@ -12,7 +12,7 @@ import os from 'os';
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core'));
 const EXE = process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell');
-const URL_ = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'index.html')).href + '?frame=0';
+const URL_ = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'index.html')).href + '?frame=0&av';
 const WS = process.argv[2] || null, SLOW = 60000;
 let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
@@ -41,6 +41,12 @@ async function phone(name, o = {}) {
 }
 const key = P => P.E(() => { const b = document.getElementById('talkB'); return !b.hidden && b.offsetWidth > 0; });
 const shown = P => P.E(() => LFUI.talk.shown);
+
+const film = P => P.until(() => LFUI.results.film && LFUI.results.film.phase === 'play' && LFUI.results.film.t > 0.5, 30000);
+// over the film or the results: on the screen, and what a finger there touches
+const over = (P, at) => P.E(at => { const b = document.getElementById('talkB'), r = b.getBoundingClientRect(); return document.getElementById('talkL').className === at && r.width >= 44 && r.height >= 44 && r.left >= 0 && r.top >= 0 && r.bottom <= innerHeight && b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }, at);
+const box1 = (P, L) => P.E(L => L.map(q => [q, ...[...document.querySelectorAll(q)].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); })]), L);
+const clear = async (P, A, B) => { const get = async L => (await box1(P, L)).flatMap(x => x.slice(1)), a = await get(A), b = await get(B), vw = P.page.viewportSize(); return a.length >= A.length && b.length > 0 && a.every(p => p[0] >= 0 && p[1] >= 0 && p[2] <= vw.width && p[3] <= vw.height && b.every(q => p[2] <= q[0] || p[0] >= q[2] || p[3] <= q[1] || p[1] >= q[3])); };
 
 // ---- 1. where it is, and what it does ----
 {
@@ -97,9 +103,26 @@ const shown = P => P.E(() => LFUI.talk.shown);
   await E(() => { Object.assign(LF_CONFIG.talk.bot, { back: 1, wait: [0.3, 0.4] }); });
   await P.say('boom');
   check('a ranked bot answers', await P.until(() => !!LFUI.talk.shown.b, 4000) && await E(() => LF_CONFIG.talk.say.find(s => s.id === 'boom').back.includes(LFUI.talk.shown.b)), await shown(P));
-  // the match is over: all of it goes
-  await E(() => LF.prog.hurt('b', 9999));
-  check('once the match is over the key and the bubbles are gone', await P.until(() => document.getElementById('talkB').hidden && !document.querySelector('.talk'), 20000));
+  // the match is over: the key goes on through the winner's film and the results
+  await E(() => { Object.assign(LF_CONFIG.talk.bot, { gg: 1, ggAt: [0.2, 0.3], gone: [60, 60], back: 0 }); LF.prog.hurt('b', 9999); });
+  await film(P);
+  check('the winner\'s film: the key is there, under the name, in the frame', await over(P, 'film') && await clear(P, ['#talkB'], ['.cn-who']), await box1(P, ['#talkB', '.cn-who']));
+  check('a bot says "Good game!" too', await P.until(() => LFUI.talk.shown.b === 'gg', 5000));
+  const f0 = await E(() => LFUI.results.film.t);
+  await P.say('yeah');
+  check('a phrase said in the film: up by the key, and the film goes on, nothing skipped', (await shown(P)).p === 'yeah' && await E(t => LFUI.results.film && LFUI.results.film.phase === 'play' && LFUI.results.film.t > t, f0));
+  check('then the results, and what was just said comes along', await P.until(() => LFUI.results.open, 30000) && await P.until(() => document.getElementById('talkL').className === 'res'));
+  await page.waitForTimeout(900);
+  check('the results: the key is over your words, clear of both buttons, and takes a finger', await over(P, 'res') && await clear(P, ['#talkB'], ['.px-word.top', '.who.top', '.px-btn']), await box1(P, ['#talkB', '.px-word.top', '.px-btn']));
+  await P.say('gg'); await E(() => LFUI.talk.hear('nice')); await page.waitForTimeout(400);
+  check('a phrase said there skips nothing and leaves nothing', (await shown(P)).p === 'gg' && await E(() => LFUI.results.open));
+  check('both bubbles are whole on the screen, clear of the words, what you won and the buttons', await clear(P, ['.talk.you', '.talk.bot'], ['.px-word', '.px-nm', '.px-gain', '.px-btn']), await box1(P, ['.talk.you', '.talk.bot', '.px-word', '.px-gain']));
+  // the bot is gone after a while, as a player would be: the key stays, nobody answers
+  await E(() => { Object.assign(LF_CONFIG.talk.bot, { back: 1, wait: [0.2, 0.3] }); });
+  await P.say('boom'); check('the bot still answers for a while', await P.until(() => ['uhoh', 'nice'].includes(LFUI.talk.shown.b), 4000));
+  await P.tap('#res [data-act="home"]');
+  check('OKAY goes Home, and the key and the bubbles are gone', await P.until(() => LF.scr === 'home' && document.getElementById('talkB').hidden && document.getElementById('talkL').hidden && !document.querySelector('.talk'), 8000));
+  check('...and the key is back where matches have it', await E(() => document.getElementById('talkB').parentNode.matches('.hud.you')));
   await E(() => { Object.assign(LF_CONFIG.talk.bot, { hello: 1, hi: [0.2, 0.3] }); LF.goHome(); LF.prog.startRanked(LFMatchmaking.makeOpponent(LFProgress.findRequest())); LF.bot(false); });
   check('now and then a bot wishes you luck as the match starts', await P.until(() => LFUI.talk.shown.b === 'luck', 8000));
   check('no errors', P.errors.length === 0, P.errors.slice(0, 3));
@@ -111,6 +134,13 @@ const shown = P => P.E(() => LFUI.talk.shown);
   await S.say('gg'); await S.E(() => LFUI.talk.hear('gg')); await S.page.waitForTimeout(450);
   const sm = await S.E(() => ['#talkB', '#talkP', '.talk.you', '.talk.bot', '#slotsYou'].map(q => { const r = document.querySelector(q).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }));
   check('on the narrowest phone it all still fits', sm.every(([l, r]) => l >= 0 && r <= 320) && sm[0][1] <= sm[4][0], sm);
+  await S.E(() => LF.prog.hurt('p', 9999)); await film(S);
+  check('the narrowest phone, a defeat: the key in the winner\'s film too', await over(S, 'film') && await clear(S, ['#talkB'], ['.cn-who']), await box1(S, ['#talkB', '.cn-who']));
+  await S.tap('#talkB'); await S.page.waitForTimeout(350);
+  check('...its six phrases on the screen', (await box1(S, ['#talkP button']))[0].slice(1).every(r => r[0] >= 0 && r[2] <= 320 && r[1] >= 0));
+  await S.until(() => LFUI.results.open, 30000); await S.page.waitForTimeout(900); await S.say('gg'); await S.E(() => LFUI.talk.hear('gg')); await S.page.waitForTimeout(400);
+  check('...and on the results, clear of the words and the buttons', await over(S, 'res') && await clear(S, ['#talkB', '.talk.you', '.talk.bot'], ['.px-word', '.px-nm', '.px-gain', '.px-btn']), await box1(S, ['#talkB', '.talk.you', '.talk.bot', '.px-word', '.px-gain']));
+  check('no errors there', !S.errors.length, S.errors.slice(0, 3));
   await S.context.close();
 }
 
@@ -146,7 +176,20 @@ else {
   const ko = await guest.until(() => LF.G.phase === 'ko', 10000);
   if (ko) await guest.E(() => { LFUI.talk.say('gg'); });
   check('"Good game!" as the match ends still gets across', ko && await host.until(() => LFUI.talk.shown.b === 'gg', 4000));
-  check('then it is gone on both phones', await A.until(() => document.getElementById('talkB').hidden && !document.querySelector('.talk'), 20000) && await B.until(() => document.getElementById('talkB').hidden && !document.querySelector('.talk'), 20000));
+  // the winner's film, then the results: still there for each other
+  await Promise.all([film(A), film(B)]);
+  await A.say('nice'); check('in the winner\'s film, what Alice says shows on Bob\'s phone', await B.until(() => LFUI.talk.shown.b === 'nice', 5000), await shown(B));
+  await Promise.all([A, B].map(P => P.until(() => LFUI.results.open, 40000))); await A.page.waitForTimeout(2500);
+  await B.say('gg'); check('on the results, what Bob says shows on hers', await A.until(() => LFUI.talk.shown.b === 'gg', 5000), await shown(A));
+  await A.say('yeah'); check('...and her answer on his', await B.until(() => LFUI.talk.shown.b === 'yeah', 5000), await shown(B));
+  // one leaves: the other keeps the results, and the key (nothing says they have gone, as nothing says who is a bot)
+  await A.tap('#res [data-act="home"]');
+  check('Alice goes Home: out of the match, the key gone', await A.until(() => LF.scr === 'home' && document.getElementById('talkB').hidden && !LFOnline.room, 8000));
+  check('Bob keeps his results and his key', await B.until(() => !LFOnline.room, 8000) && await B.E(() => LFUI.results.open && !document.getElementById('talkB').hidden));
+  await B.say('luck'); check('...and it still works there', (await shown(B)).p === 'luck');
+  // and straight into another match with each other: nothing is left over from the last
+  await B.tap('#res [data-act="again"]'); await A.until(() => !document.querySelector('.ov'), 8000); await A.page.waitForTimeout(600); await A.E(() => LFUI.match.start({}));
+  check('FIGHT AGAIN finds the next match, with a key of its own', (await Promise.all([A, B].map(P => P.until(() => LF.prog.RK && LF.prog.RK.opp.live && LF.G.phase === 'play' && !document.getElementById('talkB').hidden && document.getElementById('talkL').hidden && !LFUI.talk.shown.b, SLOW)))).every(Boolean));
   check('no errors on either phone', !A.errors.length && !B.errors.length, A.errors.concat(B.errors).slice(0, 3));
 }
 await browser.close();

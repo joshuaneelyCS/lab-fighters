@@ -31,6 +31,34 @@
 .talk.under::before{top:-16px}
 .talk.under::after{top:-10px;background:#c9a8ff}
 .talk.out{opacity:0;transition:opacity .2s}
+
+/* once the match is over: over the winner's film and over the results (js/ui/talk.js, place) */
+#talkL{position:fixed;inset:0;z-index:57;overflow:hidden;pointer-events:none;-webkit-user-select:none;user-select:none}   /* (over the film, .cine: 56) */
+#talkL[hidden]{display:none}
+#talkL #talkB{animation:talkkey .25s ease-out}
+/* the film: inside the comic panel's frame, under the winner's name (.cn-who); theirs at the top */
+#talkL.film{--b:max(28px,calc(env(safe-area-inset-bottom) + 14px))}
+#talkL.film #talkB{left:max(28px,env(safe-area-inset-left));bottom:var(--b)}
+#talkL.film #talkP{left:max(28px,env(safe-area-inset-left));bottom:calc(var(--b) + 60px)}
+@media (max-width:360px){#talkL.film #talkP{left:14px}}
+.talk.by.you{left:calc(max(28px,env(safe-area-inset-left)) + 70px);bottom:calc(var(--b) + 27px);transform:translateY(50%);animation-name:talkinf}
+.talk.by.bot{right:max(30px,env(safe-area-inset-right));top:max(32px,calc(env(safe-area-inset-top) + 12px));transform:none;animation-name:talkinr}
+/* the results: at the top, over your half's words, a bubble over each robot's head */
+#talkL.res #talkB{bottom:auto;top:max(10px,calc(env(safe-area-inset-top) + 4px))}
+#talkL.res #talkP{bottom:auto;top:calc(max(10px,calc(env(safe-area-inset-top) + 4px)) + 60px);transform-origin:27px -20px}
+.talk.head.you{transform:translate(-100%,-100%);transform-origin:calc(100% - 10px) calc(100% + 14px);animation-name:talkinb}
+.talk.head.bot{transform:translateY(-100%);transform-origin:10px calc(100% + 14px);animation-name:talkinh}
+.talk.head::before,.talk.head::after{top:auto;margin:0;clip-path:polygon(0 0,100% 0,82% 100%)}
+.talk.head::before{right:13px;bottom:-16px;width:25px;height:17px}
+.talk.head::after{right:17px;bottom:-10px;width:17px;height:13px;background:#b33b02}
+.talk.head.bot::before,.talk.head.bot::after{right:auto;clip-path:polygon(0 0,100% 0,18% 100%)}
+.talk.head.bot::before{left:13px}
+.talk.head.bot::after{left:17px;background:#40228f}
+.talk.still{animation:none}
+@keyframes talkkey{from{opacity:0}}
+@keyframes talkinf{0%{opacity:0;transform:translateY(50%) scale(.3)}40%{opacity:1}100%{transform:translateY(50%)}}
+@keyframes talkinr{0%{opacity:0;transform:scale(.3)}40%{opacity:1}100%{transform:none}}
+@keyframes talkinh{0%{opacity:0;transform:translateY(-100%) scale(.3)}40%{opacity:1}100%{transform:translateY(-100%)}}
 @keyframes talkin{0%{opacity:0;transform:translateY(-50%) scale(.3)}40%{opacity:1}100%{transform:translateY(-50%)}}
 @keyframes talkinb{0%{opacity:0;transform:translate(-100%,-100%) scale(.3)}40%{opacity:1}100%{transform:translate(-100%,-100%)}}
-@media (prefers-reduced-motion:reduce){.talk{animation:none}#talkP,#talkP.on{transform:none;transition:opacity .15s}}
+@media (prefers-reduced-motion:reduce){.talk,#talkL #talkB{animation:none}#talkP,#talkP.on{transform:none;transition:opacity .15s}}

@@ -176,6 +176,7 @@ body:has(>.px) #devBtn{visibility:hidden}
 /* the foot: a note if there is one, and the two buttons, the owner's pictures */
 .px-res .low{position:absolute;left:0;right:0;bottom:0;display:grid;gap:min(1.3vh,12px);justify-items:center;width:min(560px,100%);margin:0 auto;padding:0 max(14px,4vw) calc(max(16px,env(safe-area-inset-bottom) + 6px) + min(5vh,42px));pointer-events:none}
 .px-res .low .btns{display:flex;gap:min(3vw,16px);width:100%;pointer-events:auto;opacity:0}
+.px-res:not(.px-info-on) .low .btns{pointer-events:none}   /* (not before they show: a finger on the phrases' key as the film ends would press one) */
 .px-res.px-info-on .low .btns{opacity:1;animation:pxUp .4s cubic-bezier(.2,.9,.25,1) both}
 @keyframes pxUp{from{opacity:0;transform:translateY(50px)}}
 .px-res .px-btn{flex:1;min-width:0;padding:0;border:0;border-radius:14px;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .09s}
