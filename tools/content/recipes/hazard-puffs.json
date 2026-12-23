@@ -1,7 +1,7 @@
 {
   "name": "hazard-puffs",
   "song": "flashpoint",
-  "arena": {"lights": "spray", "markings": "neon-lines", "lighting": {"preset": "night-shift"}, "setting": "cave", "floor": "concrete-pad"},
+  "arena": {"lights": "spray", "markings": "neon-lines", "lighting": {"preset": "night-shift"}, "setting": "underground", "floor": "concrete-pad"},
   "suit": "gold",
   "opening": "both",
   "opener": {"part": "opening-defend", "say": {"intro": "[excited] Two players, two minutes, and you DRAW your weapons. Bad Chemistry!", "guard": ["Star incoming!", {"text": "Draw a line,", "on": "wall", "own": "p", "lead": 0.35}, {"text": "[laughs] and BLOCKED!", "on": "block", "lead": 0.05}], "back": ["Now hit them back.", {"text": "[excited] BOOM!", "on": "hit", "lead": 0.05}]}},

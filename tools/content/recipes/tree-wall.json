@@ -1,7 +1,7 @@
 {
   "name": "tree-wall",
   "song": "crash-course",
-  "arena": {"setting": "mansion", "floor": "lab-tile"},
+  "arena": {"setting": "underground", "floor": "lab-tile"},
   "suit": "green",
   "opening": "both",
   "opener": {"part": "opening-cold", "say": {"star": ["Draw an arrow, throw it, and", {"text": "[excited] BOOM!", "on": "hit", "lead": 0.05}], "intro": "[excited] That's Bad Chemistry! It's one-on-one, and your finger does ALL the work.", "wall": ["And when they throw one at you?", {"text": "Draw a line,", "on": "wall", "own": "p", "lead": 0.35}, {"text": "[laughs] and it's a WALL!", "on": "block", "lead": 0.05}]}},

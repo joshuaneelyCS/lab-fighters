@@ -35,9 +35,9 @@ const allErrors = [];
 const shot = async (P, name) => { if (SHOTS) await P.page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 
 // Alice's home arena: another theme, another floor and lighting, a prop moved and one added, a decal
-const ALICE = { format: 'lf-arena', v: 2, id: 'alice-lab', name: 'Alice lab', theme: 'night-shift', floor: 'concrete-pad', lighting: { preset: 'lab-day' },
-  props: [{ asset: 'lab-console', slot: 'bench-c', id: 'console' }, { asset: 'chem-drum', slot: 'corner-fl', id: 'drum' }, { asset: 'beacon-pole', slot: 'corner-fr' }, { asset: 'meshy-lab-kit', slot: 'bench-r' }],
-  decals: [{ decal: 'radiation', at: [60, 80], size: 70 }], banners: [{ banner: 'neon-lab', slot: 'wall-c' }] };
+const ALICE = { format: 'lf-arena', v: 4, id: 'alice-lab', name: 'Alice lab', theme: 'night-shift', floor: 'concrete-pad', lighting: { preset: 'lab-day' },
+  props: [{ asset: 'lab-console', slot: 'side-l1', id: 'console' }, { asset: 'chem-drum', slot: 'corner-fl', id: 'drum' }, { asset: 'beacon-pole', slot: 'corner-fr' }, { asset: 'meshy-lab-kit', slot: 'side-r1' }],
+  decals: [{ decal: 'radiation', at: [60, 80], size: 70 }], banners: [{ banner: 'neon-lab', slot: 'rail-fl' }] };
 
 async function phone(name, arena) {
   const context = await browser.newContext({ viewport: { width: 440, height: 956 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });

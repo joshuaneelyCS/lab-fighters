@@ -26,7 +26,7 @@
       case 'railing': return cfg.railing && cfg.railing.style;
       case 'lighting': return cfg.lighting && cfg.lighting.preset;
       case 'dj': case 'speakers': return cfg.top && cfg.top[part];
-      case 'setting': { const S = K().CATALOG.settings; return Object.keys(S).find(id => S[id].deck === cfg.deck && S[id].walls === cfg.walls) || null; }
+      case 'setting': { const S = K().CATALOG.settings; return Object.keys(S).find(id => S[id].deck === cfg.deck) || null; }
       default: return cfg[part];
     }
   }
@@ -35,9 +35,9 @@
       case 'railing': cfg.railing = Object.assign({}, cfg.railing, {style: ref}); break;
       case 'lighting': cfg.lighting = Object.assign({}, cfg.lighting, {preset: ref}); break;
       case 'dj': case 'speakers': cfg.top = Object.assign({}, cfg.top, {[part]: ref}); break;
-      case 'setting': {                // the room round the arena and the platforms (the walls, their lights and the mood stay as they are)
+      case 'setting': {                // the room round the arena and the platforms (the walls round the board, their lights and the mood stay as they are)
         const S = K().CATALOG.settings[ref]; if (!S) break;
-        cfg.deck = S.deck; cfg.walls = S.walls; cfg.platform = S.platform;
+        cfg.deck = S.deck; cfg.platform = S.platform;
         break;
       }
       case 'floor': {                  // (the lines stay as they are)

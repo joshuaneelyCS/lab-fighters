@@ -164,9 +164,9 @@ LFUI.add('customize', (() => {
     })().catch(e => { S.err = String(e && e.message || e); console.warn('[lab] rebuild:', S.err); }).then(() => { if (S.building === p) S.building = null; });
     return p;
   }
-  function sky() {                    // past the room: the lighting mood's own colour (as a battle has it), darker at the top
+  function sky() {                    // past the floor: the setting's own sky, one plain colour, as a battle has it (the floor fades into it)
     const v = S.spec && S.spec.lighting && S.spec.lighting.void || '#0b1020';
-    $('.ml-view').style.background = `linear-gradient(color-mix(in srgb,${v} 55%,#000) 0,${v} 45%)`;
+    $('.ml-view').style.background = v;
   }
   function refresh() {
     if (!el || !E) return;
@@ -208,7 +208,7 @@ LFUI.add('customize', (() => {
       const ok = b.querySelector('.ml-on'); if (on && !ok) b.insertAdjacentHTML('beforeend', `<i class="ml-on">${ic('check')}</i>`); else if (!on && ok) ok.remove();
     }
   }
-  // pictures: a floor from its own picture, a setting from its ground, walls and sky, the rest drawn here
+  // pictures: a floor from its own picture, a setting from its ground and sky, the rest drawn here
   function want(it) { if (!S.thumbQ.some(x => x.id === it.id)) S.thumbQ.push(it); pump(); }
   async function pump() {
     if (S.thumbBusy) return; S.thumbBusy = true;
@@ -223,22 +223,16 @@ LFUI.add('customize', (() => {
     } finally { S.thumbBusy = false; }
   }
   const img = src => new Promise(res => { if (!src) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
-  async function settingPic(it, px = 160) {   // the setting's ground with a light arena on it, its wall (or sky) behind, by day
+  async function settingPic(it, px = 160) {   // the setting's floor with a light arena on it, going off into its own sky, by day
     const C = K().CATALOG, st = C.settings[it.ref]; if (st.thumb) return st.thumb;   // (one that brings a picture of itself)
-    const sky = st.sky[0], Wl = C.walls[st.walls], lit = Wl.glow ? Wl.trim : null;
-    const [deck, wall] = await Promise.all([img(lab.thumb('deck', st.deck, px)), img(Wl && Wl.col ? lab.thumb('walls', st.walls, px) : null)]);
+    const sky = st.sky[0], D = C.decks[st.deck], deck = await img(lab.thumb('deck', st.deck, px));
     const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d'), k = px / 128; g.scale(k, k);
-    const q = g.createLinearGradient(0, 0, 0, 64); q.addColorStop(0, mixc(sky, '#000000', 0.3)); q.addColorStop(1, sky); g.fillStyle = q; g.fillRect(0, 0, 128, 64);
-    const wallTop = Wl && Wl.h < 60 ? 44 : 6;
-    if (wall) g.drawImage(wall, 0, 0, px, px * (58 - wallTop) / 128, 0, wallTop, 128, 58 - wallTop);
-    if (deck) g.drawImage(deck, 0, 0, px, px * 0.55, 0, 58, 128, 70);
-    g.fillStyle = '#0005'; g.fillRect(0, 58, 128, 3);
-    g.fillStyle = '#e8ebf0'; g.beginPath(); g.moveTo(26, 128); g.lineTo(102, 128); g.lineTo(86, 74); g.lineTo(42, 74); g.closePath(); g.fill();   // the arena
-    g.strokeStyle = '#7a8592'; g.lineWidth = 2.5; g.stroke();
+    if (deck) for (let y = 0; y < 128; y++) { const w = 128 * (0.55 + y / 128); g.drawImage(deck, 0, (y * y / 128) * px / 128, px, 1, 64 - w / 2, y, w, 1.5); }   // (row by row, narrower the further off)
+    const f = g.createLinearGradient(0, 14, 0, 92); f.addColorStop(0, sky); f.addColorStop(1, sky + '00'); g.fillStyle = f; g.fillRect(0, 0, 128, 92);
     const glow = (x, y, r, col, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, col + '00'); g.globalAlpha = a; g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; };
-    glow(96, 20, 52, '#fff6ea', 0.4);
-    if (lit) { glow(30, 92, 30, lit, 0.45); glow(104, 100, 26, lit, 0.4); }
-    if (C.decks[st.deck].glow) glow(64, 116, 70, C.decks[st.deck].glow.col, 0.35);
+    if (D.glow) for (const [x, y, i] of [[18, 104, 0], [110, 112, 1], [104, 60, 2]]) glow(x, y, 34, D.tex.cols[i % D.tex.cols.length], 0.6);
+    g.fillStyle = '#e8ebf0'; g.beginPath(); g.moveTo(26, 118); g.lineTo(102, 118); g.lineTo(84, 52); g.lineTo(44, 52); g.closePath(); g.fill();   // the arena
+    g.strokeStyle = '#7a8592'; g.lineWidth = 2.5; g.stroke();
     return c.toDataURL('image/png');
   }
   function swatch(it, px = 128) {

@@ -1,7 +1,7 @@
 {
   "name": "sentient-slime",
   "song": "acid-loop",
-  "arena": {"theme": "toxic", "lights": "spray"},
+  "arena": {"theme": "night-shift", "lights": "spray", "markings": "toxic-lines"},
   "suit": "toxic",
   "opening": "both",
   "opener": {"part": "opening-letters", "say": {"intro": "[excited] In this game, everything you draw comes to LIFE. Watch!", "first": "An arrow? Ninja star.", "second": "An X? Acid crawler.", "third": "A circle? Bouncy bomb!", "fire": "Now throw it all at the other player! [laughs] That's Bad Chemistry."}},
