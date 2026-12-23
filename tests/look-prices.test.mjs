@@ -37,7 +37,7 @@ async function rules() {
   const { ctx, E } = await open(0, { station: false });
   const all = await E(() => { const o = {}; for (const [kind, ids] of Object.entries({ skin: LF_CONFIG.skins.map(s => s.id), dance: LFAvatar.CELEBRATIONS.map(c => c.id), song: LF_CONFIG.songs.map(s => s.id), card: LFCards.list().map(c => c.id), entrance: Object.keys(LFPresent.ENTRANCES), victory: LFCine.list().map(c => c.id) })) o[kind] = ids.map(id => [id, LFProgress.lookOffer(kind, id)]); return o; });
   const free = Object.entries(all).flatMap(([k, L]) => L.filter(([, d]) => !d).map(([id]) => k + ':' + id)), paid = Object.values(all).flat().filter(([, d]) => d).map(([, d]) => d.n);
-  check('everything in Customize is for sale but what everyone has, and the maker\'s own suit', free.sort().join() === 'card:concrete,dance:flex,entrance:guard,skin:classic,skin:dev,song:bass-house,victory:showoff', free);
+  check('everything in Customize is for sale but what everyone has, the maker\'s own suit and the testers\'', free.sort().join() === 'card:concrete,dance:flex,entrance:guard,skin:classic,skin:dev,skin:subject,song:bass-house,victory:showoff', free);
   check('at a price of its own: from 100 to 800, not all the same', paid.every(n => n >= 100 && n <= 800 && n % 50 === 0) && new Set(paid).size >= 8, paid);
   check('a name nobody knows has no price to pay', await E(() => !LFProgress.lookOffer('dance', 'nope') && !LFProgress.lookOffer('skin', 'nope') && !LFProgress.buyLook('skin', 'dev') && !LFProgress.buyLook('dance', 'flex')));
   const no = await E(() => { LFProgress.dev.addBucks(149); const r = LFProgress.buyLook('dance', 'wiggle'); return { r, n: LFProgress.pro.bucks, has: LFLooks.has('dance', 'wiggle') }; });
