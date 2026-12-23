@@ -38,9 +38,9 @@ check('a Prime arrives with the strength of level 7, and a size at the almanac\'
 
 // ---------- 2. credits ----------
 const xpAt = lv => { let x = 0; for (let l = 1; l < lv; l++) x += L.need(l); return x; }, pay = (n, lv) => L.credits(n, xpAt(lv));
-check('credits grow with your level: as written at level 1, twice as much again for every level (39 times at level 20)', pay(100, 1) === 100 && pay(100, 11) === 2100 && pay(100, 20) === 3900 && pay(0, 30) === 0, [1, 11, 20].map(l => pay(100, l)));
+check('credits grow with your level: as written at level 1, 1.8 times as much again for every level (35 times at level 20)', pay(100, 1) === 100 && pay(100, 11) === 1900 && pay(100, 20) === 3520 && pay(0, 30) === 0, [1, 11, 20].map(l => pay(100, l)));
 check('a briefcase holds well over a thousand at level 30, a crate over ten', pay(C.cases.small.coins[0], 30) >= 1200 && pay(C.cases.advanced.coins[1], 30) >= 10000, [pay(C.cases.small.coins[0], 30), pay(C.cases.advanced.coins[1], 30)]);
-check('the shop\'s prices in credits grow too, but more slowly', L.price(40, 0) === 40 && L.price(100, xpAt(11)) === 400 && [2, 5, 10, 20, 30].every(l => L.price(1000, xpAt(l)) < pay(1000, l) && L.price(1000, xpAt(l)) > L.price(1000, xpAt(l - 1))));
+check('the shop\'s prices in credits grow too, but more slowly', L.price(40, 0) === 40 && L.price(100, xpAt(11)) === 700 && [2, 5, 10, 20, 30].every(l => L.price(1000, xpAt(l)) < pay(1000, l) && L.price(1000, xpAt(l)) > L.price(1000, xpAt(l - 1))));
 
 // ---------- 3. cases ----------
 const own = ks => ({ mats: Object.fromEntries(['Na', 'Cl', 'Si', 'O', 'H', 'F', 'C', 'Ag', 'Li'].map(m => [m, 0])), spare: {}, lvl: R.starts(B.ids()), bp: {}, own: Object.fromEntries(ks.map(k => [k, 1])), cards, craft: B.ids() });
@@ -60,7 +60,7 @@ check('a rarity you have nothing of is left out, and its odds aren\'t shown', JS
 
 // ---------- 3b. cards and atoms grow with your level, and what is shown is what is given ----------
 const many = (n, lv) => L.cards(n, xpAt(lv));
-check('cards and atoms grow with your level: as written at level 1, about three times as many at level 20, and never none', many(100, 1) === 100 && many(100, 11) === 200 && many(100, 20) === 290 && many(0, 30) === 0 && many(0.2, 1) === 1 && many(1, 11) === 2, [1, 11, 20].map(l => many(100, l)));
+check('cards and atoms grow with your level: as written at level 1, about three times as many at level 20, and never none', many(100, 1) === 100 && many(100, 11) === 190 && many(100, 20) === 271 && many(0, 30) === 0 && many(0.2, 1) === 1 && many(1, 11) === 2, [1, 11, 20].map(l => many(100, l)));
 for (const lv of [1, 15, 30]) { const xp = xpAt(lv), bad = [], n = (g, r) => sum(Object.entries(g.cards).filter(([k]) => B.of(k).rarity === r).map(c => c[1]));
   for (const t of ['small', 'large', 'advanced']) { const O = Object.fromEntries(W.caseOdds(t, all, xp).map(o => [o.id, o.n])); for (let i = 0; i < 400; i++) { const g = W.rollCase(t, all, 9, t + lv + i, xp); for (const [id, v] of [...Object.keys(RR).filter(r => O[r]).map(r => [r, n(g, r)]), ['elements', sum(Object.values(g.mats))], ['coins', g.coins]]) if (v && (v < O[id][0] || v > O[id][1])) bad.push([t, id, v, O[id]]); if (!n(g, 'Standard') || !n(g, 'Variant') || (t !== 'small' && !n(g, 'Prime'))) bad.push([t, 'its promise', g.cards]); } }
   check(`level ${lv}: every case holds what its odds say at your level; a briefcase always a Variant, a toolbox and a crate always a Prime too`, !bad.length, bad.slice(0, 3)); }

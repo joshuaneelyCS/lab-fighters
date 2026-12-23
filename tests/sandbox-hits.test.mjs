@@ -97,7 +97,7 @@ await E(() => LF.prog.sandbox()); await E(() => { LF.manual(true); LF.bot(false)
 { await openMenu(); const see = () => E(() => ({ me: document.querySelector('#sbMe b').textContent, p: [LF.G.p.hp, LF.G.p.max, +document.querySelector('#sbHpP b').textContent], b: [LF.G.b.hp, LF.G.b.max, +document.querySelector('#sbHpB b').textContent], own: LFProgress.level().level, scroll: (M => [M.getBoundingClientRect().bottom <= innerHeight, M.scrollHeight - M.clientHeight])(document.getElementById('sbMenu')) }));
   const press = (q, n = 1) => E(([q, n]) => { for (let i = 0; i < n; i++) document.querySelector(q).click(); }, [q, n]);
   const a = await see(); await press('#sbMe [data-mlv="1"]', 4); const b = await see(); await press('#sbHpP [data-hpv="1"]', 2); await press('#sbHpB [data-hpv="-1"]'); const c = await see(); await press('#sbClear'); await openMenu(); const d = await see(); await press('#sbMe [data-mlv="-1"]', 4); const e = await see();
-  const lv = +a.me.slice(3), hp = n => 250 + 15 * (n - 1);
+  const lv = +a.me.slice(3), hp = n => 250 + 30 * (n - 1);
   check('your level there goes up and your health with it, full at once; the level you own stays', a.p.every(v => v === hp(lv)) && b.me === 'Lv ' + (lv + 4) && b.p.every(v => v === hp(lv + 4)) && b.own === a.own, [a, b]);
   check('either side\'s health can be set itself, in steps of 50, and Clear keeps it', c.p.every(v => v === Math.floor(hp(lv + 4) / 50) * 50 + 100) && c.b[0] < b.b[0] && c.b[0] % 50 === 0 && JSON.stringify([d.p, d.b]) === JSON.stringify([c.p, c.b]), [c, d]);
   check('a level chosen again gives its own health back', e.p.every(v => v === hp(lv)), e); check('the menu stays on the screen', a.scroll[0], a.scroll);
@@ -123,7 +123,7 @@ check('− goes back down to your own', o6.lv === 'Normal' && o6.lo && JSON.stri
 await page.reload(); await page.waitForFunction(() => window.LF && LF.G && LF.scr === 'home', null, { timeout: 15000 });
 await sandbox();
 const l4 = await lvUI();
-check('...and so does opening the app again (Lv 8: 355)', l4.lv === 'Lv 8' && l4.max === 355 && l4.hp === 355, l4);
+check('...and so does opening the app again (Lv 8: 460)', l4.lv === 'Lv 8' && l4.max === 460 && l4.hp === 460, l4);
 
 // ---------- 3. every hit shows what it did ----------
 const free = `const free = s => { LF.G[s].slots = LF.G[s].slots.map(() => null); }, fly = () => { for (let i = 0; i < 80 && LF.G.shots.some(d => !d.staged); i++) LF.step(0.1, 60); LF.step(0.1, 60); };`;   // fly: until what was thrown has landed

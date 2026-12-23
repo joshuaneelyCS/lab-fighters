@@ -31,7 +31,7 @@ async function open(w = 393, h = 852, top = 59, o = {}) {
   await (await context.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top, bottom: top > 24 ? 34 : 0 } });
   await page.goto(URL_ + '?av=1'); await page.waitForFunction(() => window.LF && window.LF.G && typeof HOMEBOT !== 'undefined' && window.LFUI && LFUI.hub);
   if (o.training) return { context, page, errors };
-  await E(page, () => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); LFProgress.pro.xp = 80; LFProgress.pro.rp = 140; LFUI.H.setName('SynthZed'); LF.goHome(); LFUI.refresh(); document.querySelectorAll('.ov').forEach(e => e.remove()); });
+  await E(page, () => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); LFProgress.pro.xp = 120; LFProgress.pro.rp = 140; LFUI.H.setName('SynthZed'); LF.goHome(); LFUI.refresh(); document.querySelectorAll('.ov').forEach(e => e.remove()); });
   await up(page); return { context, page, errors };
 }
 // Home as it stands once everything has come in: the Bad Pass's hand and the Lab Assistant's hologram too
@@ -61,7 +61,7 @@ const shut = page => E(page, () => document.querySelectorAll('.ov,.sh').forEach(
   await E(page, () => { LFUI.H.setName('SynthZed'); LFProgress.pro.rp = 140; LFUI.refresh(); });
 
   // ---------- 2. the bar along the top is the Lab's and the Shop's ----------
-  const home = await tubes(page); check('your level is at the top left, with the credits and the Platinum Credits', home.every(t => t.seen) && home[0].x < home[1].x && home[1].x < home[2].x && await E(page, () => document.querySelector('#resbar [data-lv]').textContent === '3' && document.querySelector('#resbar .tube-in b').textContent === '20/60'), home);
+  const home = await tubes(page); check('your level is at the top left, with the credits and the Platinum Credits', home.every(t => t.seen) && home[0].x < home[1].x && home[1].x < home[2].x && await E(page, () => document.querySelector('#resbar [data-lv]').textContent === '3' && document.querySelector('#resbar .tube-in b').textContent === '20/160'), home);
   for (const [go, what] of [['build', 'Lab'], ['shop', 'Shop']]) { await page.click(`.nv[data-go="${go}"]`); await sleep(700); const t = await tubes(page); check(`over the ${what} it is the same, to the pixel`, JSON.stringify(t) === JSON.stringify(home), t); }
   await page.click('.nv[data-go="home"]'); await sleep(700); check('and your name is there again on Home', await up(page));
 

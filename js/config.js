@@ -75,10 +75,10 @@ window.LF_CONFIG = (() => {
     // node tests/rarity.test.mjs, which checks it. The step is about 10 for each construct
     levelXp: [20, 80, 160, 300, 500, 750, 1000, 1200, 1400, 1700, 2100, 2600, 3000, 3400, 3700, 3900, 4300, 4500], levelXpStep: 200,
     maxLevel: 99,                                            // (cards have no top level, so this is only far away)
-    payPerLevel: 2,                                          // every reward's credits grow by this many times themselves a level, so that they keep up with the upgrades
-                                                             // (tools/progress-sim.mjs shows how long they hold you back). This and the three below doubled on 2026-12-23, when levels came to take twice as long
+    payPerLevel: 1.8,                                        // every reward's credits grow by this many times themselves a level, so that they keep up with the upgrades
+                                                             // (tools/progress-sim.mjs shows how long they hold you back). This and the three below about doubled on 2026-12-23, when levels came to take twice as long
     kitLevels: 5,                                            // an atom kit in the shop holds one more set of its atoms every so many levels (at that many times its price)
-    cardsPerLevel: 0.1,                                      // and how many cards and atoms a case, a deal, a gift or a bundle holds grows by this much: an upgrade takes more of them by then
+    cardsPerLevel: 0.09,                                     // and how many cards and atoms a case, a deal, a gift or a bundle holds grows by this much: an upgrade takes more of them by then
     costPerLevel: 0.6,                                       // and what the shop asks in credits for atoms and cards grows by this much: slower than you earn, so they get
                                                              // easier to afford, but never next to free
     hp: 250, hpPerLevel: 30,                                 // health at level 1, and how much each level adds (twice what it was, with levels half as many: the same health as before).
