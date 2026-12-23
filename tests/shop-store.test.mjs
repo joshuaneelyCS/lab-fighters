@@ -132,7 +132,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   await t.page.click('.sh [data-v="1"]');
   await sleep(300);
   const kit = await E(t.page, () => ({ lv: LFProgress.level().level, n: LFLevel.price(80, LFProgress.pro.xp) })), left = (await pro(t.page)).coins;
-  check('website: a Salt Kit costs 80 credits, and 30% more for each level past the first', left === 260 - kit.n && Math.abs(kit.n - 80 * (1 + 0.3 * (kit.lv - 1))) <= 2.5, { left, kit });
+  check('website: a Salt Kit costs 80 credits, and 60% more for each level past the first', left === 260 - kit.n && Math.abs(kit.n - 80 * (1 + 0.6 * (kit.lv - 1))) <= 2.5, { left, kit });
   await t.page.click('[data-item="case-small"]');
   await t.page.waitForSelector('.sh [data-v="1"]');
   const cs = await sheetOf(t.page); check('a case\'s sheet is the same, with a small i: no odds until it is tapped', plain(cs, true) && cs.says === 'Small Specimen Case' && cs.buy === '50', cs);

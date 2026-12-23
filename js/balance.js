@@ -543,7 +543,7 @@
   // cdAll is the one to turn for every card at once (the owner, 2026-12-19: a quarter off them all). The start's and the late one work on what it leaves
   const MATCH = [
     st('basics', 'hp', 'Player health at level 1', 250, 10, 10000, 5, '', 'both players', {c: 'hp'}),
-    st('basics', 'hpLv', 'Health each player level adds', 15, 0, 1000, 1, '', 'on top of that: 0, and a level makes no one tougher'),
+    st('basics', 'hpLv', 'Health each player level adds', 30, 0, 1000, 1, '', 'on top of that: 0, and a level makes no one tougher'),
     st('basics', 'cdAll', 'All cooldowns', 0.75, 0.05, 10, 0.05, '×', 'every card, all match. 0.75: a quarter shorter'),
     st('basics', 'clock', 'A match lasts', 120, 20, 900, 5, 's', 'then both health bars drain', {c: 'clock'}),
     st('basics', 'cdEarly', 'Cooldowns at the start', 1, 0.05, 10, 0.05, '×', 'on top of All cooldowns'),

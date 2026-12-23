@@ -69,16 +69,19 @@ window.LF_CONFIG = (() => {
   const player = {
     upgradeXp: [10, 20],                                     // RP for each level a card goes up, by the level it reaches (index 0: level 2); past the
     upgradeXpStep: 0,                                        // end it goes on climbing, each rise this much bigger than the one before (30, 40, 50...)
-    levelXp: [20, 40, 60, 80, 100, 130, 160, 200, 250, 300], // RP from level n to n+1 (index 0: 1→2); past the end, each level needs
-    levelXpStep: 50,                                         // this much more than the one before
-    maxLevel: 30,
-    payPerLevel: 1,                                          // every reward's credits grow by this much of themselves a level: at 1, they are as many times the number
-                                                             // written here as your level is, so that they keep up with the upgrades (tools/progress-sim.mjs shows how long they hold you back)
-    kitLevels: 10,                                           // an atom kit in the shop holds one more set of its atoms every so many levels (at that many times its price)
-    cardsPerLevel: 0.05,                                     // and how many cards and atoms a case, a deal, a gift or a bundle holds grows by this much: an upgrade takes more of them by then
-    costPerLevel: 0.3,                                       // and what the shop asks in credits for atoms and cards grows by this much: slower than you earn, so they get
+    // RP from level n to n+1 (index 0: 1→2); past the end, each level needs levelXpStep more than the one before. Set so that your level is about the average
+    // level of your cards (the owner, 2026-12-23: "if I'm a level 30, it'd be nice to be around having level 30 cards"; until then level 30 came with cards at 12).
+    // It depends on how many constructs there are, as each one's upgrades earn RP: when some join, run node tools/progress-sim.mjs (level next to cards) and
+    // node tests/rarity.test.mjs, which checks it. The step is about 10 for each construct
+    levelXp: [20, 80, 160, 300, 500, 750, 1000, 1200, 1400, 1700, 2100, 2600, 3000, 3400, 3700, 3900, 4300, 4500], levelXpStep: 200,
+    maxLevel: 99,                                            // (cards have no top level, so this is only far away)
+    payPerLevel: 1.8,                                        // every reward's credits grow by this many times themselves a level, so that they keep up with the upgrades
+                                                             // (tools/progress-sim.mjs shows how long they hold you back). This and the three below about doubled on 2026-12-23, when levels came to take twice as long
+    kitLevels: 5,                                            // an atom kit in the shop holds one more set of its atoms every so many levels (at that many times its price)
+    cardsPerLevel: 0.09,                                     // and how many cards and atoms a case, a deal, a gift or a bundle holds grows by this much: an upgrade takes more of them by then
+    costPerLevel: 0.6,                                       // and what the shop asks in credits for atoms and cards grows by this much: slower than you earn, so they get
                                                              // easier to afford, but never next to free
-    hp: 250, hpPerLevel: 15,                                 // health at level 1, and how much each level adds (the owner, 2026-12-16: a little more than 10, matches were over too quickly).
+    hp: 250, hpPerLevel: 30,                                 // health at level 1, and how much each level adds (twice what it was, with levels half as many: the same health as before).
                                                              // The balance's numbers replace these: match.hp and match.hpLv in js/balance.js
   };
 
@@ -302,7 +305,7 @@ window.LF_CONFIG = (() => {
     // two. In the last clearance it gets to the second number at botTop of Chemical X. They are between what players who win 55% and 62% of the
     // time, claim every reward and spend every credit have by then (tools/progress-sim.mjs): run it again when the rewards or the prices
     // change. A bot's cards have the upgrades that level takes (LFLevel.botCards).
-    botLevels: {1: [1, 7], 2: [7, 12], 3: [12, 16], 4: [16, 19], 5: [19, 22], 6: [22, 26], 7: [26, 28], 8: [28, 29], 9: [29, 30], 10: [30, 30]}, botTop: 7200, botLevelVary: [-1, 0, 0, 1],
+    botLevels: {1: [1, 5], 2: [5, 7], 3: [7, 9], 4: [9, 10], 5: [10, 12], 6: [12, 13], 7: [13, 14], 8: [14, 15], 9: [15, 16], 10: [16, 17]}, botTop: 7200, botLevelVary: [-1, 0, 0, 1],
     // a bot's cards: the ones a player who climbed to its clearance would have, never because you have them (the owner, 2026-12-20: "a bot shouldn't have every
     // card in the game... hyper cards are hard to get, so not all of them will have them"). js/core/matchmaking.js: cardsFor
     cards: {

@@ -186,7 +186,7 @@ ok(true, 'matchmaking loop');
     ok(a.every(o => LFLevel.of(upg(o)).level <= o.level && Object.values(o.levels).every(l => l >= 1)), `card upgrades never worth more than its level at ${rp}`);
   }
   const strong = {level: 20, levels: {spear: 12, wall: 12, crawler: 12}, maxLv: 999}, a = bots(400), b = bots(400, strong);
-  ok(b.every(o => o.level <= R[2][1] && o.levels.spear <= R[2][1]) && Math.abs(avg(a.map(o => o.level)) - avg(b.map(o => o.level))) < 0.4, 'your own level changes nothing');
+  ok(b.every(o => o.level <= R[2][1] && o.levels.spear < 12) && Math.abs(avg(a.map(o => o.level)) - avg(b.map(o => o.level))) < 0.4, 'your own level changes nothing');
   if (process.argv.includes('--levels')) for (const l of LF_CONFIG.labs) for (const rp of [l.min, l.min + 150]) { const s = bots(rp), c = s.flatMap(o => Object.values(o.levels)); console.log(`clearance ${l.n}, ${rp} X: bot levels ${Math.min(...s.map(o => o.level))}-${Math.max(...s.map(o => o.level))} (avg ${avg(s.map(o => o.level)).toFixed(1)}), health avg ${avg(s.map(o => LFLevel.hp(o.level))).toFixed(0)}, cards ${Math.min(...c)}-${Math.max(...c)} (avg ${avg(c).toFixed(1)})`); }
 }
 // a bot's cards: the ones a player who climbed to its clearance would have, a few at first and more with each clearance, the rare ones not for everyone (the owner, 2026-12-20)
