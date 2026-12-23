@@ -11,7 +11,7 @@
 //   LFBox.why(text)   said just before the game loads itself again
 //   LFBox.ret(r)      the last time you came back to it (js/core/back.js): {away (s), ok, why}. ok null: it hadn't been found well by the time the run ended
 //   LFBox.list()      the runs kept, newest first (this one is now())
-//   LFLight.on        the lighter game (below): on for LF_LIGHT_FOR after the phone ended the page twice in a row, on the screen both times
+//   LFLight.on        the lighter game (below): on for a day after the phone ended the page twice in a row, on the screen both times
 window.LFLight = {on: false, fresh: false};
 window.LFBox = (() => {
   const KEY = 'lf.box', NOW = KEY + '.now', RUN = 'lf.box.run', KEEP = 40, BEAT = 10000;
