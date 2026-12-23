@@ -26,7 +26,7 @@ await page.waitForFunction(() => window.LFEditor && LFEditor.ready, null, { time
 const E = (fn, arg) => page.evaluate(fn, arg);
 
 const r0 = await E(() => ({ v: LFEditor.validation, st: LFEditor.stats, id: LFEditor.cfg.id, props: LFEditor.cfg.props.length, H: LFEditor.S.H }));
-check('the editor opens on the home arena (the classic lab), built with no problems', r0.id === 'lab' && r0.props === 5 && !r0.v.errors.length && r0.st.props === 5, r0);
+check('the editor opens on the home arena (the classic lab), built with no problems', r0.id === 'lab' && r0.props === 0 && !r0.v.errors.length && r0.st.props === 0, r0);
 check('...its board as long as a battle\'s on the reference phone', Math.abs(r0.H - 827.35) < 0.2, r0.H);
 check('...within the draw budget', r0.st.calls <= 48, r0.st);
 
@@ -34,7 +34,7 @@ const sw = await E(() => LFEditor.change(c => { c.floor = 'concrete-pad'; c.ligh
 check('floor, lighting and railing swap', sw.id === 'concrete-pad' && sw.light === 'night-shift' && sw.rail === 'bar-rail' && !sw.e.length, sw);
 
 const add = await E(() => LFEditor.addItem('prop', 'beacon-pole').then(it => ({ it, sel: LFEditor.S.sel, made: LFEditor.room.made.filter(m => m.kind === 'prop').length })));
-check('a prop is added on a free slot and selected', add.it.slot && add.sel && add.sel.id === add.it.id && add.made === 6, add);
+check('a prop is added on a free slot and selected', add.it.slot && add.sel && add.sel.id === add.it.id && add.made === 1, add);
 const onField = await E(() => LFEditor.moveSel(200, 300, 0).then(() => ({ e: LFEditor.validation.errors, it: LFEditor.cfg.props.find(p => p.id === LFEditor.S.sel.id) })));
 check('dragged onto the playfield it is refused (and kept, so it can be moved back out)', onField.e.some(e => /stands on the playfield/.test(e)) && onField.it && onField.it.at, onField);
 const snapped = await E(() => { const s = LFArenaKit.SLOTS['side-l2'], H = LFEditor.S.H; return LFEditor.moveSel(s.at[0] + 8, s.at[1] + 6, 0).then(() => ({ e: LFEditor.validation.errors, it: LFEditor.cfg.props.find(p => p.id === LFEditor.S.sel.id) })); });

@@ -4,7 +4,7 @@ How to make models, pictures and whole arenas for Bad Chemistry's modular 3D are
 Written so a person or an AI tool can follow it without reading the game's code.
 Every number here is the one the game uses. The source of truth is `js/arena-kit.js` (`WORLD`, `BUDGET`, the catalogue and the checks).
 
-**What this is.** A battle is fought on a fixed playfield inside a room. The room is built from parts: floor, markings, curb, railing, the railing's lights, deck, walls, lighting, props, decals and banners.
+**What this is.** A battle is fought on a fixed playfield inside a room. The room is built from parts: floor, markings, curb, railing, the railing's lights, deck, lighting, props, decals and banners.
 An arena is a small JSON file that names those parts. A theme is a ready-made arena. Every part is cosmetic: the board, the rules and what an online duel sends are identical in every arena.
 
 ---
@@ -47,8 +47,7 @@ The game works in **board units**. **1 unit = 1 cm** of the imagined lab.
 | Railing | 30 tall on the curb, posts every ~110 |
 | Keep-out round the playfield | 2: nothing may stand on the playfield or within 2 of it |
 | Height cap behind your end | nothing taller than **40** within 60 behind your end |
-| Lab bench (along the back wall) | top at z = **34**, centred at y = −175 (from the far end), 46 deep, x −90 … 490 |
-| Back wall | at y = −205 (from the far end), 120 tall in the lab |
+| Floor round it | goes 760 out on every side, and fades into the setting's sky between 120 and 700 (`WORLD.reach`, `WORLD.fade`). No back wall, bench or props in any of the game's arenas since 2026-12-23 (the owner). The kit and the editor still take props. |
 | Reserved for the game's own things | DJ booth x 250…345, y −95…−20; speakers x 20…115, y −105…−55 (both from the far end). Props there get a warning. |
 | Robot platforms | at the middle of each end, radius 25 (part of the game, not the room) |
 
@@ -56,13 +55,11 @@ Slots are named places where props and banners snap. "face" is the way the front
 
 | Slot | At [x, y, z] | From | Face | For |
 |---|---|---|---|---|
-| bench-l / bench-c / bench-r | [45 / 200 / 355, −175, 34] | far | 0 | props on the bench |
 | deck-fc | [180, −62, 0] | far | 0 | prop on the far deck |
 | corner-fl / corner-fr | [−26 / 426, −26, 0] | far | −45 / 45 | far corners |
 | side-l1 / side-l2 | [−28, 70 / 220, 0] | far | −90 | left side, facing the board |
 | side-r1 / side-r2 | [428, 70 / 220, 0] | far | 90 | right side |
 | corner-nl / corner-nr | [−26 / 426, 30, 0] | near | −135 / 135 | near corners (keep under 40 tall) |
-| wall-l / wall-c / wall-r | [70 / 200 / 330, −204, 92] | far | 0 | banners on the back wall |
 | rail-fl / rail-fc / rail-fr | [100 / 200 / 300, −10.5, 21] | far | 0 | banners on the far railing's glass |
 
 ## 4. The battle camera
@@ -83,7 +80,6 @@ What the camera shows outside the playfield, on the reference phone:
 | Far end: deck from y = 0 back to about y = −145 | Yes (measured 2026-12-18 with the phone's safe areas). The foe's name, cards and the clock cover its corners; the middle is free. |
 | Sides | About 32 units past each side at the far end, 18 at the middle, 4 at your end. The railing takes 12 of them. Side and far-corner props are half in view. |
 | Your end | The near curb, then 80 to 105 units of deck. Your cards cover the middle. |
-| Bench, back wall, wall banners | **Not visible** on this phone. They show on wider screens (iPad-shaped: H = 533 shows the bench and wall), in the editor, and later in home-arena views. |
 
 How far back the far end shows on other phones: y = −157 (Air), −154 (16 and 17 Pro), −153 (15, 16), −145 (13 mini), −137 (14), −133 (11), −103 (SE).
 
@@ -103,7 +99,7 @@ The editor draws the visible floor as a dashed outline and shades the HUD bands 
 - **Leave the origin wherever it is.** The importer measures the model's bounding box after `rotate` and puts the pivot at the **middle of its foot** (`"pivot": "bottom-center"`, the default), with its lowest point on the floor (`"ground": true`).
 - Other pivots: `"center"` (the middle of its box, for hanging things) or `"origin"` (as made).
 - `"offset": [x, y, z]` (board units: across, up, front-to-back) nudges it after all that.
-- A prop placed at a slot or `at` point stands with its pivot exactly there, so a bench prop at z = 34 sits on the bench top.
+- A prop placed at a slot or `at` point stands with its pivot exactly there, so one at z = 0 stands on the floor.
 
 ## 7. Recommended dimensions
 
@@ -111,7 +107,7 @@ The importer scales each model so that one measurement equals `fit.size`: `"fit"
 
 | Kind of prop | Width × height × depth (cm) | Fit with |
 |---|---|---|
-| Bench top things (racks, consoles, kits) | 25–60 × 20–50 × 12–30 | height or width |
+| Small things (racks, consoles, kits) | 25–60 × 20–50 × 12–30 | height or width |
 | Far-deck things (drums, crates, carts) | 25–60 × 30–70 × 25–50 | height |
 | Side and corner things | ≤ 50 deep across x (they face the board), up to ~90 tall | height |
 | Near corners | ≤ 40 tall | height |
@@ -119,7 +115,7 @@ The importer scales each model so that one measurement equals `fit.size`: `"fit"
 | Banners (pictures) | 60–140 × 20–50 (set by `w`/`h` in metadata; default 100 wide) | n/a |
 | Decals | 10–220 across (`size` in the arena config) | n/a |
 
-For scale: the playfield is 400 wide, the bench top is 34 up, a robot stands about 54 tall, and cards on the board are about 30–50 across.
+For scale: the playfield is 400 wide, a robot stands about 54 tall, and cards on the board are about 30–50 across.
 
 ### The night club (to be rebuilt from parts)
 
@@ -132,7 +128,6 @@ The painted night club is gone (2026-12-21: every arena is built from parts now;
 | Speaker stack | 60 × 110 × 45 | one; used at both ends of the stage |
 | DJ booth | 95 × 45 × 40 | without a DJ: the lab bot stands behind it |
 | Screen (the heartbeat monitor) | 110 × 45 × 10 | a plain dark screen: the game draws what it shows |
-| Stage back wall | 460 × 120 × 15 | or a flat picture of it |
 | Side rail with neon tubes | 110 × 30 × 12 | one section; repeated down both sides and across the ends |
 | Corner lamp block | 35 × 25 × 35 | one; used at all four corners |
 | Dance floor | a flat picture, straight from above | tileable square, or the whole floor (portrait, 400 wide to 700 long). No lights, shadows or props painted in |
@@ -205,7 +200,7 @@ arena-assets/                 the catalogue (source files, checked in)
   decals/<id>.png|webp|jpg + <id>.json
   banners/<id>.png|webp|jpg + <id>.json
 js/arena-assets.js            generated by pack.mjs: every asset with its file inside (base64); the game and editor load this
-js/arena-kit.js               world, budgets, catalogue (floors, decks, curbs, railings, lights, walls, lighting, markings, decals, banners, slots, themes), checks
+js/arena-kit.js               world, budgets, catalogue (floors, decks, curbs, railings, lights, lighting, markings, decals, banners, slots, themes), checks
 arena-editor/index.html       the developer editor (open in a browser; not part of the app)
 tools/arena-kit/glb.mjs       reads a GLB's size, triangles, textures, animations, extensions (no 3D engine needed)
 tools/arena-kit/import.mjs    checks + measures one asset, writes it into arena-assets/
@@ -253,28 +248,27 @@ Anything that would get in the way of the game is refused: a prop on the playfie
 
 ```json
 {
-  "format": "lf-arena", "v": 3,
+  "format": "lf-arena", "v": 4,
   "id": "josh-lab", "name": "Josh's Lab", "theme": "lab",
   "floor": "concrete-pad",              // lab-tile | concrete-pad, or any painted floor (section 20)
   "markings": "lab-hazard",             // lab-hazard | clean | neon-lines | disco-lines | toxic-lines (a floor always has lines)
-  "deck": "lab-deck",                   // lab-deck | dark-deck | quantum-void (no ground: the ocean of paint, section 21) | ...
+  "deck": "lab-deck",                   // lab-deck | dark-deck (the Disco's dance floor) | yard-concrete | quantum-void (no ground: the ocean of paint, section 21)
   "curb": "black-steel",                // steel-curb | black-steel
   "railing": {"style": "glass-rail"},   // glass-rail | bar-rail
   "lights": "yellow",                   // yellow | disco (blue and pink): the colour of the lights on the railing's foot and over the board
-  "walls": "lab-panels",                // lab-panels | dark-panels | none
   "lighting": {"preset": "lab-day", "k": 1.05, "tint": "#ffe0c0"},   // the mood: lab-day (Day) | night-shift (Night); k 0.85-1.15
   "audio": {"music": null, "ambience": "lab-hum"},          // lab-hum | night-vent | none (stored; not played yet)
   "props": [
-    {"asset": "bottle-rack", "slot": "bench-l"},
-    {"asset": "meshy-lab-kit", "slot": "bench-r"},
+    {"asset": "bottle-rack", "slot": "side-l1"},
+    {"asset": "meshy-lab-kit", "slot": "side-r1"},
     {"asset": "chem-drum", "at": [-40, 300, 0], "from": "far", "yaw": -90, "scale": 1.1},
     {"asset": "beacon-pole", "slot": "corner-fr", "anim": true}
   ],
   "decals": [
     {"decal": "splat-green", "on": "floor", "at": [26, 40], "from": "far", "size": 70, "rot": 20, "opacity": 0.85},
-    {"decal": "radiation", "on": "wall", "at": [330, -204.5, 70], "from": "far", "size": 50}
+    {"decal": "radiation", "on": "deck", "at": [330, -60], "from": "far", "size": 50}
   ],
-  "banners": [{"banner": "bad-chem-logo", "slot": "wall-c"}, {"banner": "no-acid", "slot": "rail-fc", "scale": 0.9}]
+  "banners": [{"banner": "bad-chem-logo", "slot": "rail-fl"}, {"banner": "no-acid", "slot": "rail-fc", "scale": 0.9}]
 }
 ```
 
@@ -361,7 +355,7 @@ node tools/arena-kit/pack.mjs
 ## 18. Making a whole arena
 
 1. In the editor:
-   - Pick a theme, then swap any part: floor, markings, deck, curb, railing, its lights (yellow or blue and pink), walls, mood (day or night), brightness and tint.
+   - Pick a theme, then swap any part: floor, markings, deck, curb, railing, its lights (yellow or blue and pink), mood (day or night), brightness and tint.
    - Add props, decals and banners.
    - Drag them: they snap to slots and to a 5-unit grid. **W** move, **E** turn, **D** duplicate, **Delete** remove.
    - Watch the problems list and the budget line, and check **Battle camera**. Props the checks refuse turn red, where you can drag them back out.
@@ -385,9 +379,8 @@ The playfield floor itself must stay calm and readable: [FLOOR MATERIAL, e.g. "p
 grout lines" / "dark tread-plate steel" / "glossy hex epoxy"], with hazard stripes across each end and a dashed
 center line. No objects, characters or strong patterns on the playfield.
 
-Around the floor, outside the curb only: [THEME, e.g. "a bright chemistry lab: a long lab bench along the back
-wall with bottle racks and a console, chemical drums in the corners, gas cylinders on the sides" / "a neon night
-shift lab"]. Lighting: [e.g. "warm daylight from a window on the left, soft shadows" / "cool blue night light
+Around the floor, outside the curb only: [THEME, e.g. "an open floor of pale lab panels fading into the distance" / "a dark
+dance floor with some of its tiles lit, fading into the dark"]. Lighting: [e.g. "warm daylight from a window on the left, soft shadows" / "cool blue night light
 with glowing accent lamps"]. Accent colour: [COLOUR]. Decorations: [graffiti tags, banners, signs].
 
 Style: vibrant, saturated, slightly bright, clean stylised 3D render (like a polished mobile game), soft

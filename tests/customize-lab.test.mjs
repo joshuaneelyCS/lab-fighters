@@ -8,7 +8,7 @@
 //      every wall with lights at its foot; a setting, a floor, the top's finishes, lights and a mood go on and the room is rebuilt with them; the battle view is the battle's own
 //      camera; leaving without Done asks first and changes nothing; DONE makes it the lab you fight in and goes straight back to the
 //      Sandbox, its floor drawn anew and its board as it was; after a restart it is all still there, and a practice
-//      battle is built from it (platforms, DJ booth and speakers in its finishes, the lava still breathing in the room's still
+//      battle is built from it (platforms, DJ booth and speakers in its finishes, the dance floor still glowing in the room's still
 //      picture) with the board and camera as before
 // Chrome headless shell, no windows. Usage: node tests/customize-lab.test.mjs [path/to/index.html]
 import { createRequire } from 'module';
@@ -42,12 +42,16 @@ const SETS = Object.keys(K.CATALOG.settings);
   check('every theme\'s parts are in the inventory', Object.keys(K.THEMES).every(t => { const c = K.validate(K.preset(t)).config; return ML.PARTS.every(p => p === 'setting' || CO.byPart(p, ML.partRef(c, p))); }));
   check('the mood is day or night, nothing else, and everyone has both', JSON.stringify(CO.inCat('mood').map(i => [i.name, !!i.unlock.starter])) === '[["Day",true],["Night",true]]', CO.inCat('mood').map(i => i.name));
   check('every floor has lines: there is no "no lines" to pick', !CO.byPart('markings', 'none') && Object.values(K.CATALOG.markings).every(m => m.ends && m.center) && Object.values(K.THEMES).every(t => K.CATALOG.markings[t.markings]), Object.keys(K.CATALOG.markings));
-  check('seven settings: underground, rooftop, cave, mansion, lava lake and the two lab themes', ['underground', 'night-lab', 'toxic-lab', 'rooftop', 'cave', 'mansion', 'lava'].every(id => SETS.includes(id) && CO.item('setting:' + id)), SETS);
+  check('four settings: Underground Lab, Disco, Paint Yard and Quantum Tide (the owner, 2026-12-23)', CO.inCat('setting').map(i => i.name).sort().join() === 'Disco,Paint Yard,Quantum Tide,Underground Lab', CO.inCat('setting').map(i => i.name));
+  check('no setting has a back wall, a bench or anything standing round it', !K.CATALOG.walls && !Object.keys(K.SLOTS).some(s => /^(bench|wall)-/.test(s)) && Object.keys(K.THEMES).every(t => !K.resolve(K.preset(t)).props.length));
+  const gone = ['roof-concrete', 'cave-rock', 'parquet', 'lava-crust', 'toxic-deck'], under = c => c.deck === 'lab-deck' && c.platform === 'lab-steel' && c.floor === 'concrete-pad' && c.top.dj === 'gold' && !c.props.length && !c.banners.length;
+  const was = d => ({ theme: 'lab', deck: d, walls: 'basalt-wall', platform: 'night-chrome', floor: 'concrete-pad', top: { dj: 'gold' }, props: [{ asset: 'chem-drum', slot: 'corner-fl' }], banners: [{ banner: 'bad-chem-logo', slot: 'wall-c' }] });
+  check('a lab saved in a setting that is gone is in the Underground Lab, the rest of it kept, with nothing wrong said', gone.every(d => { const v = K.validate(Object.assign({ v: 3 }, was(d))); return v.ok && !v.warnings.length && under(v.config); }));
+  check('...and so is one an older phone sends in a duel', gone.every(d => { const w = was(d); delete w.props; delete w.banners; return under(K.forMatch({ role: 'guest', theirs: w })); }) && K.forMatch({ role: 'guest', theirs: { id: 'toxic', name: 'Toxic Lab', theme: 'toxic' } }).deck === 'lab-deck');
   const C = K.CATALOG, bad = [];
-  for (const id of SETS) { const S = C.settings[id]; if (!C.decks[S.deck] || !C.walls[S.walls] || !C.platforms[S.platform] || S.sky.length !== 2 || 'lighting' in S) bad.push(id); }
+  for (const id of SETS) { const S = C.settings[id]; if (!C.decks[S.deck] || !C.platforms[S.platform] || S.sky.length !== 2 || 'lighting' in S) bad.push(id); }
   check('each setting names a room, its sky by day and at night and platforms the catalogue has, and no light of its own', !bad.length, bad);
-  const looks = new Set(SETS.map(id => { const S = C.settings[id]; return [S.deck, S.walls].join('/'); }));
-  check('no two settings look the same (each has its own ground)', looks.size === SETS.length && new Set(SETS.map(id => C.settings[id].deck)).size === SETS.length);
+  check('no two settings look the same (each has its own ground)', new Set(SETS.map(id => C.settings[id].deck)).size === SETS.length);
   check('each setting is found again from the room it builds', SETS.every(id => { const c = K.validate(K.preset('lab')).config; ML.setPart(c, 'setting', id); return ML.partRef(c, 'setting') === id; }));
 }
 {
@@ -67,20 +71,20 @@ const SETS = Object.keys(K.CATALOG.settings);
   // ownership
   globalThis.LF_CONFIG = { lab: { devUnlockAll: false } };
   const own = { v: 1, own: {} }; CO.bind({ get: () => own, save: () => {} });
-  check('without the test unlock: the Classic Lab\'s items are yours, others locked', CO.owned('floor:lab-tile') && CO.owned('setting:underground') && CO.owned('dj:black') && !CO.owned('floor:concrete-pad') && CO.owned('markings:lab-hazard') && CO.owned('railing:glass-rail') && CO.owned('lights:yellow') && !CO.owned('setting:lava') && !CO.owned('dj:gold'));
-  check('an item handed out (a case, the shop...) is yours, and new until seen', CO.grant('setting:cave', 'case') && CO.owned('setting:cave') && CO.isNew('setting:cave') && CO.seen('setting:cave') && !CO.isNew('setting:cave') && !CO.grant('setting:cave', 'case'));
+  check('without the test unlock: the Classic Lab\'s items are yours, others locked', CO.owned('floor:lab-tile') && CO.owned('setting:underground') && CO.owned('dj:black') && !CO.owned('floor:concrete-pad') && CO.owned('markings:lab-hazard') && CO.owned('railing:glass-rail') && CO.owned('lights:yellow') && !CO.owned('setting:night-lab') && !CO.owned('dj:gold'));
+  check('an item handed out (a case, the shop...) is yours, and new until seen', CO.grant('setting:night-lab', 'case') && CO.owned('setting:night-lab') && CO.isNew('setting:night-lab') && CO.seen('setting:night-lab') && !CO.isNew('setting:night-lab') && !CO.grant('setting:night-lab', 'case'));
   const bad = CO.clean({ own: { 'floor:concrete-pad': { s: 'hack' }, 'not an id': { s: 'case' }, 'floor:lab-tile': { s: 'starter' }, 'dj:gold': { s: 'season', t: 5, n: 1 } } });
   check('a damaged or edited record can\'t hand anything out', JSON.stringify(bad) === '{"v":2,"own":{"dj:gold":{"s":"season","t":5,"n":1}}}', bad);
   const vet = CO.clean({ v: 1, own: {} }, true), late = CO.clean({ v: 2, own: {} }, true), young = CO.clean({ v: 1, own: {} }, false);
   check('whoever had finished training before the lab items were for sale keeps them all; anyone since starts with the Classic Lab', vet.all === 1 && CO.clean(vet, true).all === 1 && !late.all && !young.all, { vet, late, young });
-  const lava = K.validate(K.preset('lab')).config; ML.setPart(lava, 'setting', 'lava'); lava.top = { dj: 'gold', speakers: 'gold' }; lava.floor = 'concrete-pad';
+  const lava = K.validate(K.preset('lab')).config; ML.setPart(lava, 'setting', 'yard'); lava.top = { dj: 'gold', speakers: 'gold' }; lava.floor = 'concrete-pad';
   const out = ML.session(lava).out();
-  check('what you don\'t own never reaches the lab you fight in (back to the Classic Lab\'s)', out.markings === 'lab-hazard' && out.deck === 'lab-deck' && out.walls === 'lab-panels' && out.platform === 'lab-steel' && out.lighting.preset === 'lab-day' && out.top.dj === 'black' && out.floor === 'lab-tile', [out.deck, out.top, out.floor]);
-  const cave = K.validate(K.preset('lab')).config; ML.setPart(cave, 'setting', 'cave');
-  check('...but what you do own stays', ML.session(cave).out().deck === 'cave-rock');
-  check('...and a locked item can\'t be put on', ML.session(K.home()).equip('setting:lava').why === 'Locked');
+  check('what you don\'t own never reaches the lab you fight in (back to the Classic Lab\'s)', out.markings === 'lab-hazard' && out.deck === 'lab-deck' && out.platform === 'lab-steel' && out.lighting.preset === 'lab-day' && out.top.dj === 'black' && out.floor === 'lab-tile', [out.deck, out.top, out.floor]);
+  const cave = K.validate(K.preset('lab')).config; ML.setPart(cave, 'setting', 'night-lab');
+  check('...but what you do own stays', ML.session(cave).out().deck === 'dark-deck');
+  check('...and a locked item can\'t be put on', ML.session(K.home()).equip('dj:gold').why === 'Locked');
   globalThis.LF_CONFIG = { lab: { devUnlockAll: true } };
-  check('with the test unlock (for now) every item can be tried, except what comes with a robot suit', CO.items().every(i => CO.owned(i.id) === !i.unlock.skin) && CO.source('setting:lava') === 'dev');
+  check('with the test unlock (for now) every item can be tried, except what comes with a robot suit', CO.items().every(i => CO.owned(i.id) === !i.unlock.skin) && CO.source('dj:gold') === 'dev');
 }
 {
   // the Quantum Graffiti suit's own arena (the Bad Pass): six items that are yours with the suit, and no other way
@@ -102,10 +106,10 @@ const SETS = Object.keys(K.CATALOG.settings);
 {
   const E = ML.session(K.home());
   check('a fresh draft is the lab you have, unchanged', !E.dirty() && !E.canUndo() && E.equipped('floor:lab-tile') && E.equipped('railing:glass-rail') && E.equipped('lights:yellow') && E.equipped('setting:underground') && E.equipped('dj:black'));
-  E.equip('lights:disco'); E.equip('setting:mansion');
-  check('a setting puts on its room and platforms together (the lights on the walls and the mood left as they are)', E.cfg.deck === 'parquet' && E.cfg.walls === 'mansion-wall' && E.cfg.lighting.preset === 'lab-day' && E.cfg.platform === 'brass-dais' && E.equipped('setting:mansion') && E.equipped('lights:disco') && !E.equipped('setting:underground'), E.cfg);
+  E.equip('lights:disco'); E.equip('setting:night-lab');
+  check('a setting puts on its room and platforms together (the lights on the walls and the mood left as they are)', E.cfg.deck === 'dark-deck' && E.cfg.lighting.preset === 'lab-day' && E.cfg.platform === 'night-chrome' && E.equipped('setting:night-lab') && E.equipped('lights:disco') && !E.equipped('setting:underground'), E.cfg);
   E.equip('floor:concrete-pad'); E.equip('railing:bar-rail'); E.equip('lights:yellow'); E.equip('dj:gold'); E.equip('lighting:night-shift'); E.equip('speakers:walnut'); E.equip('lights:disco');
-  check('each part goes on, one of each kind, and the setting stays', E.cfg.floor === 'concrete-pad' && E.cfg.railing.style === 'bar-rail' && E.cfg.lights === 'disco' && E.cfg.top.dj === 'gold' && E.cfg.top.speakers === 'walnut' && E.cfg.lighting.preset === 'night-shift' && E.equipped('setting:mansion') && E.dirty());
+  check('each part goes on, one of each kind, and the setting stays', E.cfg.floor === 'concrete-pad' && E.cfg.railing.style === 'bar-rail' && E.cfg.lights === 'disco' && E.cfg.top.dj === 'gold' && E.cfg.top.speakers === 'walnut' && E.cfg.lighting.preset === 'night-shift' && E.equipped('setting:night-lab') && E.dirty());
   E.undo(); E.undo(); E.undo();
   check('undo takes changes back in turn', E.cfg.lights === 'yellow' && E.cfg.top.speakers === 'black' && E.cfg.lighting.preset === 'lab-day' && E.cfg.top.dj === 'gold' && E.canRedo());
   E.redo();
@@ -116,13 +120,13 @@ const SETS = Object.keys(K.CATALOG.settings);
   check('reset: the Classic Lab again, which can be undone too', E.equipped('setting:underground') && E.cfg.top.dj === 'black' && !E.dirty() && E.canUndo());
   E.undo();
   const saved = ML.commit(E.out());
-  check('saving makes it the lab you fight in', K.home().deck === 'parquet' && K.home().top.dj === 'gold' && saved.name && saved.id, [K.home().deck, saved.name]);
+  check('saving makes it the lab you fight in', K.home().deck === 'dark-deck' && K.home().top.dj === 'gold' && saved.name && saved.id, [K.home().deck, saved.name]);
   E.saved(saved);
   check('...and there is nothing left to save', !E.dirty());
   globalThis.LFSave = { pro: { cosmetics: { v: 1, own: { 'dj:chrome': { s: 'case', t: 1 } } } }, persist() {} };
   const snap = ML.snapshot();
   localStorage.removeItem(K.HOME_KEY || 'lf.arena.home'); globalThis.LFSave.pro.cosmetics = { v: 1, own: {} };
-  check('everything kept as one versioned document, for an account later', snap.format === 'lf-mylab-sync' && snap.v === 1 && ML.restore(snap) && K.home().deck === 'parquet' && CO.clean(globalThis.LFSave.pro.cosmetics).own['dj:chrome'], [snap.format, snap.v]);
+  check('everything kept as one versioned document, for an account later', snap.format === 'lf-mylab-sync' && snap.v === 1 && ML.restore(snap) && K.home().deck === 'dark-deck' && CO.clean(globalThis.LFSave.pro.cosmetics).own['dj:chrome'], [snap.format, snap.v]);
   check('...and a document of any other kind is turned away', !ML.restore({ format: 'nope', home: {} }));
 }
 {
@@ -132,7 +136,7 @@ const SETS = Object.keys(K.CATALOG.settings);
   const y = R(K.preset('lab')), d = R(Object.assign(K.preset('lab'), { lights: 'disco' })), b = R(Object.assign(K.preset('lab'), { lights: 'disco', railing: { style: 'bar-rail' } }));
   check('yellow or blue and pink lights go with either wall', y.lights.id === 'yellow' && y.lights.tubes.length === 1 && d.lights.id === 'disco' && d.lights.tubes.length === 2 && d.railing.id === 'glass-rail' && b.lights.id === 'disco' && b.railing.id === 'bar-rail', [y.lights.id, d.lights.tubes, b.railing.id]);
   // each part changes one thing: every lights, mood and setting together
-  const C = K.CATALOG, set = id => ({ deck: C.settings[id].deck, walls: C.settings[id].walls, platform: C.settings[id].platform });
+  const C = K.CATALOG, set = id => ({ deck: C.settings[id].deck, platform: C.settings[id].platform });
   const bright = r => JSON.stringify([r.lighting.key, r.lighting.hemi, r.lighting.env, r.lighting.exposure, r.lighting.floor || 1]), mix = (l, m, s) => R(Object.assign(K.preset('lab'), { lights: l, lighting: { preset: m } }, set(s)));
   const L_ = Object.keys(C.lights), M_ = Object.keys(C.lighting);
   check('how bright it is comes from the mood alone: the same with any lights, in any setting', M_.every(m => new Set(L_.flatMap(l => SETS.map(s => bright(mix(l, m, s))))).size === 1) && bright(mix('yellow', M_[0], 'underground')) !== bright(mix('yellow', M_[1], 'underground')));
@@ -142,7 +146,7 @@ const SETS = Object.keys(K.CATALOG.settings);
   check('the sunny patches of a window only where there is one, by day', SETS.every(s => !!mix('yellow', 'lab-day', s).lighting.sun === !!C.settings[s].window) && !!C.settings.underground.window);
   const E1 = ML.session(K.preset('lab')), rest = (c, ...but) => JSON.stringify(Object.fromEntries(Object.entries(c).filter(([k]) => !but.includes(k))));
   const only = (id, ...keys) => { const b = JSON.parse(JSON.stringify(E1.cfg)), was_ = rest(b, ...keys); E1.equip(id); return rest(E1.cfg, ...keys) === was_ && JSON.stringify(E1.cfg) !== JSON.stringify(b); };
-  check('putting one on changes that part of the lab and nothing else', only('lights:disco', 'lights') && only('lighting:night-shift', 'lighting') && only('setting:night-lab', 'deck', 'walls', 'platform') && only('railing:bar-rail', 'railing') && only('markings:neon-lines', 'markings') && only('floor:concrete-pad', 'floor') && only('dj:gold', 'top'), E1.cfg);
+  check('putting one on changes that part of the lab and nothing else', only('lights:disco', 'lights') && only('lighting:night-shift', 'lighting') && only('setting:night-lab', 'deck', 'platform') && only('railing:bar-rail', 'railing') && only('markings:neon-lines', 'markings') && only('floor:concrete-pad', 'floor') && only('dj:gold', 'top'), E1.cfg);
   // a lab saved when the lights darkened the room and drew the middle line
   const v1 = o => K.validate(Object.assign({ format: 'lf-arena', v: 1, name: 'Old', theme: 'lab' }, o));
   const o1 = v1({ lights: 'disco', markings: 'none', lighting: { preset: 'lab-day' } }), o2 = v1({ lights: 'yellow', markings: 'none', lighting: { preset: 'lab-day' } }), o3 = v1({ lights: 'disco', markings: 'neon-lines', lighting: { preset: 'lab-day', k: 1.1 } });
@@ -253,10 +257,10 @@ try {
     await LFUI.customize.lab.set(K.resolve(LFUI.customize.E.cfg)); await wait(); return { out, same: JSON.stringify(LFUI.customize.E.cfg) === own };
   });
   check('every wall has light tubes along its foot, whatever colour they are (the spray pipes too)', foot.same && Object.values(foot.out).length === 6 && Object.values(foot.out).every(n => n >= 16), foot.out);
-  await page.click('.ml-tab[data-cat="setting"]'); await page.click('.ml-card[data-id="setting:lava"]');
+  await page.click('.ml-tab[data-cat="setting"]'); await page.click('.ml-card[data-id="setting:night-lab"]');
   await idle();
-  const lv = await page.evaluate(() => { const r = LFArena3D.room.dbg.ROOM; return { cfg: LFUI.customize.E.cfg, spec: r && r.spec && [r.spec.deck.id, r.spec.walls.id, r.spec.lighting.id], on: document.querySelector('.ml-card[data-id="setting:lava"]').classList.contains('on'), animated: LFArena3D.room.info().counts && LFArena3D.room.info().counts.animated }; });
-  check('a setting goes on: the room is rebuilt as a lava lake, its card marked', lv.cfg.deck === 'lava-crust' && lv.spec && lv.spec[0] === 'lava-crust' && lv.spec[1] === 'basalt-wall' && lv.spec[2] === 'lab-day' && lv.on, lv.spec);
+  const lv = await page.evaluate(() => { const r = LFArena3D.room.dbg.ROOM; return { cfg: LFUI.customize.E.cfg, spec: r && r.spec && [r.spec.deck.id, r.spec.lighting.id], on: document.querySelector('.ml-card[data-id="setting:night-lab"]').classList.contains('on'), animated: LFArena3D.room.info().counts && LFArena3D.room.info().counts.animated }; });
+  check('a setting goes on: the room is rebuilt as a dance floor, its card marked', lv.cfg.deck === 'dark-deck' && lv.spec && lv.spec[0] === 'dark-deck' && lv.spec[1] === 'lab-day' && lv.on, lv.spec);
   await page.click('.ml-tab[data-cat="top"]'); await page.click('.ml-card[data-id="dj:gold"]'); await page.click('.ml-card[data-id="speakers:chrome"]');
   await page.click('.ml-tab[data-cat="floors"]'); await page.click('.ml-card[data-id="floor:concrete-pad"]');
   await page.click('.ml-tab[data-cat="walls"]'); await page.click('.ml-card[data-id="railing:bar-rail"]'); await page.click('.ml-tab[data-cat="lights"]'); await page.click('.ml-card[data-id="lights:disco"]');
@@ -267,7 +271,7 @@ try {
     return { cfg: LFUI.customize.E.cfg, desk: desk && desk.fin && desk.fin.id, sp: sp.map(t => t.fin && t.fin.id), dais: dais.map(t => t.fin && t.fin.id), gold: cols.has('#8a6524'), chrome: cols.has('#aeb7c2') };
   });
   check('the DJ booth and speakers take their finishes (in the room itself too)', eq.desk === 'gold' && eq.sp.length === 2 && eq.sp.every(x => x === 'chrome') && eq.gold && eq.chrome, eq);
-  check('the platforms are the setting\'s, and the floor, the walls and their lights are on', eq.dais.length === 2 && eq.dais.every(x => x === 'basalt-dais') && eq.cfg.floor === 'concrete-pad' && eq.cfg.railing.style === 'bar-rail' && eq.cfg.lights === 'disco', eq.dais);
+  check('the platforms are the setting\'s, and the floor, the walls and their lights are on', eq.dais.length === 2 && eq.dais.every(x => x === 'night-chrome') && eq.cfg.floor === 'concrete-pad' && eq.cfg.railing.style === 'bar-rail' && eq.cfg.lights === 'disco', eq.dais);
   // the lights shine in the floor: the same spot under a lamp, yellow and blue and pink, on concrete and on the matter tile, at night
   const shine = await page.evaluate(async () => {
     const wait = async () => { for (let i = 0; i < 200 && LFUI.customize.state().building; i++) await new Promise(r => setTimeout(r, 50)); };
@@ -343,11 +347,11 @@ try {
   check('Done with nothing changed just goes back', same.scr === 'arena' && same.sb && !same.own && same.built, [same.scr, same.own]);
   // two taps: Edit Lab, a change, Done
   await editLab(); await idle();
-  await page.evaluate(() => { for (const i of ['setting:lava', 'floor:concrete-pad', 'railing:bar-rail', 'lights:disco', 'dj:gold', 'speakers:chrome']) LFUI.customize.tapItem(i); }); await idle(); await page.waitForTimeout(400);
+  await page.evaluate(() => { for (const i of ['setting:night-lab', 'floor:concrete-pad', 'railing:bar-rail', 'lights:disco', 'dj:gold', 'speakers:chrome']) LFUI.customize.tapItem(i); }); await idle(); await page.waitForTimeout(400);
   await page.tap('.ml-done'); await gone();
   const sv = await back(), px1 = await floorPx();
   check('DONE: straight back in the Sandbox, the 3D canvas and the bottom bar with it', sv.scr === 'arena' && sv.sb && !sv.shell && sv.nav === 'sandbox' && sv.page === 'sandbox' && sv.cv, [sv.scr, sv.page, sv.nav, sv.cv]);
-  check('...its arena the one you made, built before it shows, and the lab you fight in from now on', sv.built && sv.kit.deck === 'lava-crust' && sv.kit.floor === 'concrete-pad' && sv.home.deck === 'lava-crust' && sv.home.top.dj === 'gold' && sv.own, [sv.kit.deck, sv.kit.floor, sv.home.deck]);
+  check('...its arena the one you made, built before it shows, and the lab you fight in from now on', sv.built && sv.kit.deck === 'dark-deck' && sv.kit.floor === 'concrete-pad' && sv.home.deck === 'dark-deck' && sv.home.top.dj === 'gold' && sv.own, [sv.kit.deck, sv.kit.floor, sv.home.deck]);
   check('...you see it: the floor on the screen has gone from the light tile to the dark concrete', px0[0] - px1[0] > 40 && px0[1] - px1[1] > 40, [px0, px1]);
   await page.waitForTimeout(900); const go = await board();
   check('...and the board is as you left it, playing on', go.wall[0] === was.wall[0] && go.t > on.t && go.t < on.t + 60, [was.t, on.t, go.t, go.wall]);
@@ -357,11 +361,11 @@ try {
   await load();
   await page.waitForFunction(() => LF.arenaKit().built, null, { timeout: 60000 });
   const after = await page.evaluate(() => ({ H: LF.prog.HOST.lab.H, W: LF.C.W, cam: LF.cam && [LF.cam.F, LF.cam.eye && LF.cam.eye.z].map(v => +(+v).toFixed(3)), kit: LF.arenaKit() }));
-  check('after a restart: your lab is built for battle', after.kit.cfg.deck === 'lava-crust' && after.kit.cfg.top.dj === 'gold' && after.kit.cfg.floor === 'concrete-pad' && after.kit.cfg.railing.style === 'bar-rail' && after.kit.cfg.lights === 'disco', after.kit.cfg && after.kit.cfg.deck);
+  check('after a restart: your lab is built for battle', after.kit.cfg.deck === 'dark-deck' && after.kit.cfg.top.dj === 'gold' && after.kit.cfg.floor === 'concrete-pad' && after.kit.cfg.railing.style === 'bar-rail' && after.kit.cfg.lights === 'disco', after.kit.cfg && after.kit.cfg.deck);
   check('the board and the battle camera are exactly as before', after.H === before.H && after.W === before.W && JSON.stringify(after.cam) === JSON.stringify(before.cam), [before, after.H, after.cam]);
   await sandbox(); await editLab(); await idle();
   const re = await page.evaluate(() => ({ deck: LFUI.customize.E.cfg.deck, dirty: LFUI.customize.state().dirty, on: !!document.querySelector('.ml-card.on') }));
-  check('...and Edit Lab opens on it, nothing changed', re.deck === 'lava-crust' && !re.dirty && re.on, re);
+  check('...and Edit Lab opens on it, nothing changed', re.deck === 'dark-deck' && !re.dirty && re.on, re);
   await page.tap('.ml-done'); await gone(); await page.evaluate(() => LF.prog.HOST.goHome());
   // a practice battle in your lab
   await page.evaluate(() => LF.prog.practice && LF.prog.practice());
@@ -369,11 +373,11 @@ try {
   await page.waitForFunction(() => LF.arenaKit().on, null, { timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(800);
   const fight = await page.evaluate(() => { const T = LF.things3d(); return { scr: LF.scr, on: LF.arenaKit().on, dais: T.filter(t => t.m === 'dais').map(t => t.fin && t.fin.id), desk: T.filter(t => t.m === 'djdesk').map(t => t.fin && t.fin.id), sp: T.filter(t => t.m === 'speaker').map(t => t.fin && t.fin.id) }; });
-  check('in a practice battle in your lab: platforms, DJ booth and speakers in its finishes', fight.scr === 'arena' && fight.on && fight.dais.length === 2 && fight.dais.every(d => d === 'basalt-dais') && fight.desk[0] === 'gold' && fight.sp.length === 2 && fight.sp.every(x => x === 'chrome'), fight);
+  check('in a practice battle in your lab: platforms, DJ booth and speakers in its finishes', fight.scr === 'arena' && fight.on && fight.dais.length === 2 && fight.dais.every(d => d === 'night-chrome') && fight.desk[0] === 'gold' && fight.sp.length === 2 && fight.sp.every(x => x === 'chrome'), fight);
   const glowAt = () => page.evaluate(() => { const r = LFArena3D.room.info(), live = LFArena3D.room.dbg.ROOM.live, d = live.children.filter(o => /deck/.test(o.name));
     return { still: r.still, decks: d.filter(o => o.visible).length, k: d[0] && d[0].material.emissiveIntensity }; });
   const g0 = await glowAt(); await page.waitForTimeout(1200); const g1 = await glowAt();
-  check('in a battle the room is drawn as its still picture, but the lava keeps breathing (drawn live)', g1.still && g1.still.on && g1.decks >= 1 && Math.abs(g1.k - g0.k) > 1e-3, [g0, g1]);
+  check('in a battle the room is drawn as its still picture, but the dance floor keeps glowing (drawn live)', g1.still && g1.still.on && g1.decks >= 1 && Math.abs(g1.k - g0.k) > 1e-3, [g0, g1]);
   check('no errors on the page', errors.length === 0, errors.slice(0, 5));
 } catch (e) {
   check('the browser checks ran to the end', false, String(e && e.stack || e).slice(0, 900));

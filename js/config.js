@@ -161,7 +161,7 @@ window.LF_CONFIG = (() => {
   // ---------- the Shop's three keepers: js/core/racks.js, js/ui/shop.js; their shops and themselves are made in tools/shop/keepers.py ----------
   // Each has a sign, a shelf under it and things on it that are new at midnight, for Platinum Credits (the owner's sketch, 2026-12-21).
   // shelf: its rows, and what stands where ('a|b': either). side: where the keeper stands. A new kind of thing for a keeper: add it to a row.
-  // A look costs here what it costs in Customize (looks.prices, below). price: what a lab item costs, by how rare it is (js/core/cosmetics.js), or its own ('floor:lava': 300). First guesses.
+  // A look costs here what it costs in Customize (looks.prices, below). price: what a lab item costs, by how rare it is (js/core/cosmetics.js), or its own ('setting:night-lab': 300). First guesses.
   const keepers = {
     shops: [
       {id: 'beau', name: 'Beau\'s Boutique', side: 'left', shelf: [['skin', 'skin', 'card'], ['skin', 'skin', 'card']]},
@@ -299,7 +299,7 @@ window.LF_CONFIG = (() => {
                               // details, a hold, the cut into the arena); a tap goes straight in
     // a ranked bot that outranks you brings its own arena: one of these themes from the arena kit (js/arena-kit.js THEMES), the
     // same one for the same bot (picked by its name; index.html botArena). It is built while the versus screen is up
-    botArenas: ['night-shift', 'toxic', 'lab'],
+    botArenas: ['night-shift', 'lab'],
     // a bot's level, by its own clearance (never by yours: the owner, 2026-12-17): [as the clearance opens, as the next one does]. It
     // climbs from one to the other with the bot's Chemical X, give or take botLevelVary (picked at random), and never leaves the
     // two. In the last clearance it gets to the second number at botTop of Chemical X. They are between what players who win 55% and 62% of the

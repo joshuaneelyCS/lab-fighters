@@ -8,11 +8,10 @@
 //   railing   the walls round it: glass panels or bars, on posts, with corner posts; or spray-painted pipes in lit clamps (buildPipes)
 //   lights    the light tubes along the walls' foot (every kind of wall has them), the corner lamps and the lamps overhead, and all of it
 //             shining in the playfield's floor (FLOORLIT), by how glossy that is
-//   deck      the floor outside the playfield; or none: a deck with a tide is a black void with an ocean of spray paint in it (QuantumGraffitiVoid),
+//   deck      the floor outside the playfield, fading into the setting's sky far out; or none: a deck with a tide is a black void with an ocean of spray paint in it (QuantumGraffitiVoid),
 //             and the arena floats over it (buildVoid)
-//   walls     the back wall beyond the far end and the lab bench in front of it (the far zone's props sit on it)
 //   props     imported models (assets.mjs), on slots or anywhere outside the playfield
-//   decals    pictures on the playfield, the deck or the wall; banners: signs on the wall or the far railing's glass
+//   decals    pictures on the playfield or the deck; banners: signs on the far railing's glass
 //   glows     the lamps' glow (one draw for all of them) and pools: the light they throw on the floor, worked out once into a
 //             picture (the lamps never move): the playfield's floor looks it up itself, round it it lies in the live group
 // Two groups: bake (the playfield's floor and what lies on it) and live (all the rest). In a battle the bake group is never drawn
@@ -21,7 +20,7 @@
 // The room's parts that don't move cast their shadows once in a battle too (arena3d.mjs: roomShadows), not every frame; a prop
 // that moves is marked (userData.moves) and keeps casting live.
 import {
-  Group, Mesh, Points, Vector4, BoxGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, BufferGeometry, BufferAttribute, PlaneGeometry, InstancedMesh, Matrix4, Vector3,
+  Group, Mesh, Points, Vector4, BoxGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, BufferGeometry, BufferAttribute, PlaneGeometry, InstancedMesh, Matrix4, Vector2, Vector3, ShaderChunk,
   Quaternion, Euler, Color, MeshStandardMaterial, MeshBasicMaterial, ShaderMaterial, CanvasTexture, DataTexture, SRGBColorSpace,
   NoColorSpace, RepeatWrapping, ClampToEdgeWrapping, LinearFilter, LinearMipmapLinearFilter, CustomBlending, AddEquation, OneFactor, OneMinusSrcAlphaFactor,
   ZeroFactor, DoubleSide, FrontSide, RGBAFormat, HalfFloatType, DataUtils
@@ -60,8 +59,7 @@ function grain(g, n, k, seed) {         // fine speckle over a picture, k strong
 }
 // A floor's picture over one repeat (rep board units square), and its height (for the normal map): 'tiles' (lab tiles, two by two to
 // a panel), 'tread' (diamond plate), 'hex' (hexagons), 'panels' (big deck panels), 'concrete' (poured slabs), 'marble' (veined
-// slabs), 'parquet' (wooden planks), 'rock' (stones), 'lava' (cooled crust over molten cracks), and for walls 'wall' (wall panels)
-// and 'wainscot' (wallpaper over wooden panels). mode: 'col', 'h' or 'e' (what shines by itself: lava's cracks, white).
+// slabs), 'dance' (a dance floor's glass tiles). mode: 'col', 'h' or 'e' (what shines by itself: the lit tiles).
 // (Exported: the lab's customizing screen paints its inventory's swatches with it.)
 export function paintFloor(g, n, t, mode, seed) {
   const s = n / t.rep, H = mode === 'h', r = rng(seed);
@@ -78,35 +76,20 @@ export function paintFloor(g, n, t, mode, seed) {
       g.fillStyle = C('#f4f6f8', 0.95); g.beginPath(); g.arc(x * s - 0.3 * s, y * s - 0.3 * s, rad * 0.45 * s, 0, 7); g.fill();
     }
   };
-  // stones (or crust plates) on a jittered grid, n by n over the repeat, each drawn at its neighbours' offsets too so the picture tiles
-  const stones = (N, jit, rad, fill, edge) => {
-    const cell = t.rep / N, list = [];
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      const k = 7 + (r() * 3 | 0), rr = [];
-      for (let q = 0; q < k; q++) rr.push(cell * rad * (0.8 + r() * 0.28));
-      list.push({ cx: (i + 0.5 + (r() - 0.5) * jit) * cell, cy: (j + 0.5 + (r() - 0.5) * jit) * cell, k, rr, a0: r() * 6.3, v: r() });
-    }
-    for (const p of list) for (const ox of [-t.rep, 0, t.rep]) for (const oy of [-t.rep, 0, t.rep]) {
-      const x = p.cx + ox, y = p.cy + oy; if (x < -cell || x > t.rep + cell || y < -cell || y > t.rep + cell) continue;
-      g.beginPath();
-      for (let q = 0; q < p.k; q++) { const a = p.a0 + q / p.k * Math.PI * 2; g.lineTo((x + Math.cos(a) * p.rr[q]) * s, (y + Math.sin(a) * p.rr[q]) * s); }
-      g.closePath(); g.fillStyle = fill(p); g.fill();
-      if (edge) { g.strokeStyle = edge; g.lineWidth = 1.3 * s; g.stroke(); }
-    }
-  };
   const E = mode === 'e';
-  if (t.gen === 'rock') {
-    g.fillStyle = E ? '#fff' : C(t.joint, 0.2); g.fillRect(0, 0, n, n);
-    stones(5, 0.7, 0.56, p => E ? '#000' : C(mix(t.base, t.tint, p.v), 0.78 + p.v * 0.18));
-  } else if (t.gen === 'lava') {
-    if (E) { g.fillStyle = '#9a9a9a'; g.fillRect(0, 0, n, n); }
-    else { g.fillStyle = C(t.joint, 0.15); g.fillRect(0, 0, n, n); }
-    if (!H) for (let k = 0; k < 90; k++) {        // the molten glow, brighter here and there
-      const x = r() * n, y = r() * n, rad = (3 + r() * 9) * s, q = g.createRadialGradient(x, y, 0, x, y, rad);
-      q.addColorStop(0, E ? 'rgba(255,255,255,.9)' : t.seam); q.addColorStop(1, E ? 'rgba(255,255,255,0)' : 'rgba(255,192,77,0)');
-      g.fillStyle = q; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  if (t.gen === 'dance') {                    // glass tiles set in black, 40 units wide; about half of them lit, in one of its colours (each tile takes the same three numbers in every mode, so its light is where its glass is)
+    const N = Math.round(t.rep / 40), T = n / N, gap = 1.1 * s;
+    g.fillStyle = E ? '#000' : C(t.joint, 0.3); g.fillRect(0, 0, n, n);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const v = r(), k = r(), on = k > 0.52 ? (k - 0.52) / 0.48 : 0, col = t.cols[r() * t.cols.length | 0], x = i * T + gap, y = j * T + gap, w = T - gap * 2;
+      if (E) {
+        if (!on) continue;
+        const q = g.createRadialGradient(x + w / 2, y + w / 2, 0, x + w / 2, y + w / 2, w * 0.75), a = 0.25 + 0.6 * on;
+        q.addColorStop(0, mix('#000000', col, a)); q.addColorStop(1, mix('#000000', col, a * 0.45)); g.fillStyle = q;
+      } else g.fillStyle = C(on ? mix(t.tint, col, 0.12 + 0.2 * on) : mix(t.base, t.tint, v), 0.85);
+      g.fillRect(x, y, w, w);
+      if (!H && !E) { g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(x, y, w, 0.8 * s); g.fillRect(x, y, 0.8 * s, w); }   // (the glass's bevel)
     }
-    stones(4, 0.6, 0.47, p => E ? '#000' : C(mix(t.base, t.tint, p.v), 0.85), E ? 'rgba(90,90,90,.9)' : H ? null : 'rgba(255,110,30,.45)');
   } else if (t.gen === 'concrete') {
     const T = t.rep / 2;
     for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { g.fillStyle = C(mix(t.base, t.tint, r()), 0.8 + r() * 0.04); g.fillRect(i * T * s, j * T * s, T * s, T * s); }
@@ -130,37 +113,6 @@ export function paintFloor(g, n, t, mode, seed) {
     }
     g.fillStyle = C(t.joint, 0.5); g.fillRect(T * s - 0.3 * s, 0, 0.6 * s, n); g.fillRect(0, T * s - 0.3 * s, n, 0.6 * s);
     seamsAt(t.rep, 0.8, t.seam, false);
-  } else if (t.gen === 'parquet') {
-    const rowH = 10, len = 40, rows = Math.round(t.rep / rowH);
-    for (let j = 0; j < rows; j++) {
-      const off = (r() * 4 | 0) * 10;
-      for (let x = -len; x < t.rep + len; x += len) {
-        const x0 = x + off, v = r();
-        for (const ox of [0, x0 + len > t.rep ? -t.rep : 0]) {
-          if (ox === 0 && x0 >= t.rep) continue;
-          const px = (x0 + ox) * s, py = j * rowH * s, pw = len * s, ph = rowH * s;
-          g.fillStyle = C(mix(t.base, t.tint, v), 0.8 + v * 0.06); g.fillRect(px, py, pw, ph);
-          if (!H) for (let q = 0; q < 4; q++) { g.fillStyle = `rgba(40,22,10,${0.06 + r() * 0.08})`; g.fillRect(px, py + (1 + r() * (rowH - 2)) * s, pw, (0.3 + r() * 0.5) * s); }
-          g.fillStyle = C(t.joint, 0.3); g.fillRect(px - 0.35 * s, py, 0.7 * s, ph);
-        }
-      }
-      g.fillStyle = C(t.joint, 0.3); g.fillRect(0, j * rowH * s - 0.35 * s, n, 0.7 * s);
-    }
-  } else if (t.gen === 'wainscot') {          // (a wall's picture, its foot at the bottom: stretched up the whole wall)
-    const rail = n * 0.6;
-    g.fillStyle = C(t.base, 0.7); g.fillRect(0, 0, n, rail);
-    if (!H) {                                 // wallpaper: rows of faint diamonds
-      g.fillStyle = 'rgba(255,225,170,.09)';
-      for (let row = 0, y = 7 * s; y < rail; row++, y += 14 * s) for (let x = 0; x < n; x += 16 * s) {
-        const cx = x + (row % 2 ? 8 * s : 0), w = 3.2 * s;
-        g.beginPath(); g.moveTo(cx, y - w * 1.4); g.lineTo(cx + w, y); g.lineTo(cx, y + w * 1.4); g.lineTo(cx - w, y); g.closePath(); g.fill();
-      }
-    }
-    g.fillStyle = C(t.tint, 0.85); g.fillRect(0, rail, n, n - rail);
-    const fw = n / 2;
-    for (let i = 0; i < 2; i++) { g.strokeStyle = C(t.seam, 0.4); g.lineWidth = 2.2 * s; g.strokeRect(i * fw + fw * 0.1, rail + (n - rail) * 0.16, fw * 0.8, (n - rail) * 0.58); }
-    g.fillStyle = C(t.trim || '#d4ac5c', 1); g.fillRect(0, rail - 2.2 * s, n, 3.2 * s);
-    g.fillStyle = C(t.seam, 0.3); g.fillRect(0, n - 6 * s, n, 6 * s);
   } else if (t.gen === 'tiles') {
     const T = t.rep / 2;
     for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { g.fillStyle = C(mix(t.base, t.tint, r() * 0.8), 0.82 + r() * 0.04); g.fillRect(i * T * s, j * T * s, T * s, T * s); }
@@ -190,13 +142,11 @@ export function paintFloor(g, n, t, mode, seed) {
     g.fillStyle = C(mix(t.base, t.tint, 0.5), 0.8); g.fillRect(t.rep / 2 * s, 0, t.rep / 2 * s, t.rep / 2 * s); g.fillRect(0, t.rep / 2 * s, t.rep / 2 * s, t.rep / 2 * s);
     g.fillStyle = C(t.joint, 0.5); g.fillRect(t.rep / 2 * s - 0.4 * s, 0, 0.8 * s, n); g.fillRect(0, t.rep / 2 * s - 0.4 * s, n, 0.8 * s);
     seamsAt(t.rep, 1.8, t.seam, true);
-  } else if (t.gen === 'wall') {
-    g.fillStyle = C(t.seam, 0.3);
-    for (let x = 0; x <= t.rep; x += t.rep / 2) g.fillRect(x * s - 0.7 * s, 0, 1.4 * s, n);
-    g.fillRect(0, n * 0.62, n, 1.2 * s);
   }
   if (mode === 'col' && t.grain) grain(g, n, t.grain, seed + 7);
 }
+// the room's one light is a cone that just takes in the arena, so its shadows are sharp: on the floor that goes on for ever it lights all of it, with no rim to see
+const LIGHTS_WIDE = ShaderChunk.lights_pars_begin.replace('getSpotAttenuation( spotLight.coneCos, spotLight.penumbraCos, angleCos )', '1.0');
 function heightToNormal(hc, k = 2.2) {  // a height picture as a normal map (its slopes, Sobel)
   const n = hc.width, g = hc.getContext('2d'), src = g.getImageData(0, 0, n, n).data, out = g.createImageData(n, n), d = out.data;
   const at = (x, y) => src[(((y + n) % n) * n + ((x + n) % n)) * 4] / 255;
@@ -602,12 +552,10 @@ export function makeRoom(o = {}) {
     if (art.art === 'image') map = art.img ? imageTexture(art.img) : null;
     else map = texture('decal|' + d.decal, () => paintDecal(art.art, art.col, hash(d.decal)), { clamp: true });
     if (!map) return null;
-    const [x, y, z] = at(d);
-    const vertical = d.on === 'wall';
+    const [x, y] = at(d);
     const g = keep(new PlaneGeometry(s, s));
     const m = new Mesh(g, std({ base: '#ffffff', rough: 0.7, metal: 0 }, Object.assign({ map, transparent: true, opacity: d.opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 - i * 0.01, polygonOffsetUnits: -2 }, d.on === 'floor' ? floorLit(U) : {})));
-    if (vertical) { m.position.set(x, z || 60, y + 0.3); m.rotation.set(0, -(d.yaw || 0) * D2R, -d.rot * D2R); }
-    else { m.position.set(x, 0.08 + i * 0.002, y); m.rotation.set(-Math.PI / 2, 0, -d.rot * D2R); }
+    m.position.set(x, 0.08 + i * 0.002, y); m.rotation.set(-Math.PI / 2, 0, -d.rot * D2R);
     m.receiveShadow = true; m.renderOrder = 2; m.name = 'decal:' + d.decal;
     return m;
   }
@@ -735,17 +683,32 @@ export function makeRoom(o = {}) {
     }
   }
 
-  // ------------------------------------------------ the deck, the back wall, the bench
+  // ------------------------------------------------ the deck
+  // the floor doesn't end: from WORLD.fade[0] units past the arena on it goes over into the setting's own sky, all of it by fade[1]. Mixed in last, on the
+  // screen's own colours, so it is exactly the colour drawn behind the arena (the battle's and My Lab's backdrop) and no edge shows
+  function fadeOut(m) {
+    const [a, b] = WORLD().fade, K = WORLD().curb, v = parseInt(spec.lighting.void.slice(1), 16), u = { uFadeC: { value: new Vector3((v >> 16) / 255, (v >> 8 & 255) / 255, (v & 255) / 255) }, uFadeR: { value: new Vector4(-K.side, -K.far, W + K.side, H + K.near) }, uFadeD: { value: new Vector2(a, b) } };
+    const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
+    m.onBeforeCompile = (sh, r) => {
+      prev.call(m, sh, r); Object.assign(sh.uniforms, u);
+      sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec2 vFade;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\nvFade = (modelMatrix * vec4(transformed, 1.0)).xz;');
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying vec2 vFade; uniform vec3 uFadeC; uniform vec4 uFadeR; uniform vec2 uFadeD;\nvoid main() {')
+        .replace('#include <lights_pars_begin>', LIGHTS_WIDE)
+        .replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uFadeC, smoothstep(uFadeD.x, uFadeD.y, length(max(max(uFadeR.xy - vFade, vFade - uFadeR.zw), 0.0))));');
+    };
+    m.customProgramCacheKey = () => key + '|fade';
+  }
   function buildDeck() {
     const d = spec.deck; if (d.tide) return;
     if (d.pic && groundPic) {               // a picture: one seamless square laid over and over
       const t = groundTex = keep(new CanvasTexture(groundPic));
       t.colorSpace = SRGBColorSpace; t.wrapS = t.wrapT = RepeatWrapping; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 8;
     }
-    const { map, normal, glow } = groundTex ? { map: groundTex } : floorMaps(d, Q), rep = groundTex ? d.pic.rep : d.tex.rep, K = WORLD().curb, Y0 = WORLD().wallY - 10, Y1 = H + 320, X0 = -420, X1 = W + 420;
+    const { map, normal, glow } = groundTex ? { map: groundTex } : floorMaps(d, Q), rep = groundTex ? d.pic.rep : d.tex.rep, K = WORLD().curb, far = WORLD().reach, Y0 = -far, Y1 = H + far, X0 = -far, X1 = W + far;
     const mat = std({ base: '#ffffff', rough: d.rough, metal: d.metal, env: d.env == null ? 0.38 : d.env },
       glow ? { map, normalMap: normal, emissive: srgb(d.glow.col), emissiveMap: glow, emissiveIntensity: d.glow.k } : Object.assign({ map, normalMap: normal }, groundTex ? { color: new Color(GROUNDED, GROUNDED * 0.97, GROUNDED * 0.9) } : null));
-    if (glow) ticks.push(t => { mat.emissiveIntensity = d.glow.k * (0.84 + 0.16 * Math.sin(t * 1.3)); });   // (molten: it breathes)
+    fadeOut(mat);
+    if (glow) ticks.push(t => { mat.emissiveIntensity = d.glow.k * (0.84 + 0.16 * Math.sin(t * 1.3)); });   // (it breathes)
     const uv = (x, y) => [x / rep, -y / rep];
     for (const [x0, x1, y0, y1] of [[X0, -K.side, Y0, Y1], [W + K.side, X1, Y0, Y1], [-K.side, W + K.side, Y0, -K.far], [-K.side, W + K.side, H + K.near, Y1]]) {
       const m = new Mesh(keep(floorQuad(x0, x1, y0, y1, 0, uv)), mat); m.receiveShadow = true; m.name = 'deck'; live.add(m);
@@ -814,27 +777,6 @@ export function makeRoom(o = {}) {
     const m = new Mesh(g, keep(new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })));
     m.renderOrder = -0.5; m.name = 'shade'; live.add(m);
   }
-  function buildWalls() {
-    const w = spec.walls; if (!w.col) return;
-    const Wy = WORLD().wallY, By = WORLD().benchY, Bz = WORLD().benchZ, gen = w.gen || 'wall';
-    const pic = { gen, rep: 160, base: w.col, tint: w.tint || w.col, joint: w.seam, seam: w.seam, trim: w.trim, grain: 0.03 }, pk = 'wall|' + JSON.stringify(pic) + Q.tex;
-    const panel = texture(pk, () => { const n = Math.min(512, Q.tex), c = cvs(n, n); paintFloor(c.getContext('2d'), n, pic, 'col', 3); return c; });
-    const wm = std({ base: '#ffffff', rough: gen === 'rock' ? 0.92 : 0.75, metal: 0.05 }, { map: panel });
-    if (w.lit) {                            // the cracks between its stones lit from inside (basalt over lava)
-      wm.emissive = srgb(w.seam); wm.emissiveIntensity = 1.3;
-      wm.emissiveMap = texture(pk + '|e', () => { const n = Math.min(512, Q.tex), c = cvs(n, n); paintFloor(c.getContext('2d'), n, pic, 'e', 3); return c; });
-    }
-    const wall = new Mesh(keep(new PlaneGeometry(W + 840, w.h)), wm); wall.position.set(W / 2, w.h / 2, Wy); wall.receiveShadow = true; wall.name = 'wall';
-    panel.repeat.set((W + 840) / 160, gen === 'wainscot' ? 1 : w.h / 160); if (wm.emissiveMap) wm.emissiveMap.repeat.copy(panel.repeat); live.add(wall);
-    if (w.trim) {
-      const trim = w.glow || w.id === 'dark-panels' ? lamp(w.trim, 1.3 * Math.max(0.6, spec.lighting.glow)) : std({ col: w.trim, rough: 0.4, metal: 0.6 });   // (glow: a lit strip)
-      add(live, boxAt(-420, W + 420, Wy, Wy + 3, 0, 8, trim), false).name = 'wall:trim';
-      if (w.trimTop !== false && w.h > 125) add(live, boxAt(-420, W + 420, Wy, Wy + 2, 118, 121, trim), false).name = 'wall:trim';
-    }
-    add(live, boxAt(-90, W + 90, By - 24, By + 22, 0, Bz - 3, std({ col: w.bench, rough: 0.6, metal: 0.05 }))).name = 'bench';
-    add(live, boxAt(-94, W + 94, By - 27, By + 25, Bz - 3, Bz, std({ col: w.benchTop, rough: 0.35, metal: 0.4 }))).name = 'bench:top';
-  }
-
   // ------------------------------------------------ props: imported models
   async function loadProps(pack) {
     errors = [];
@@ -916,7 +858,7 @@ export function makeRoom(o = {}) {
       }
     }
     if (Q.pools && L.pools > 0 && lamps.length) {
-      const K = WORLD().curb, X0 = -K.side - 120, X1 = W + K.side + 120, Y0 = WORLD().wallY, Y1 = H + K.near + 120;
+      const K = WORLD().curb, X0 = -K.side - 120, X1 = W + K.side + 120, Y0 = -K.far - 190, Y1 = H + K.near + 120;
       const m = poolMap(lamps, L.pools, { x: X0, y: Y0, w: X1 - X0, h: Y1 - Y0 }); keep(m.tex);
       const u = { uL: { value: m.tex }, uR: { value: new Vector4(X0, Y0, m.size[0], m.size[1]) } };
       U.uLfPool.value = m.tex; U.uLfPoolR.value.copy(u.uR.value);   // (on the playfield: in its floor, and so in the floor's picture)
@@ -933,7 +875,7 @@ export function makeRoom(o = {}) {
 
   function rebuild() {
     clear(); lamps.length = tubes.length = midTubes.length = 0; version++;
-    buildFloor(); buildCurb(); buildRailing(); buildMid(); buildDeck(); buildWalls();
+    buildFloor(); buildCurb(); buildRailing(); buildMid(); buildDeck();
     // the room's own parts that never move: one draw for each material (the curb's four boxes, the deck's four sides, the trims)
     merge(live, { keep, drop: x => x.geometry.dispose() });
     // a glowing deck keeps breathing in a battle too: drawn live (one draw, its sides merged), not in the room's still picture
