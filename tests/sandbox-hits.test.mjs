@@ -61,18 +61,18 @@ const l0 = await lvUI();
 check('the bot\'s level: yours to start with (level 1: 250 health)', l0.shown && l0.lv === 'Lv 1' && l0.max === 250 && l0.lo && !l0.hi, l0);
 await tapLv(1, 4);
 const l1 = await lvUI();
-check('+ raises it, and its health with it, full at once (Lv 5: 310)', l1.lv === 'Lv 5' && l1.max === 310 && l1.hp === 310 && l1.num === '310' && !l1.lo, l1);
+check('+ raises it, and its health with it, full at once (Lv 5: 370)', l1.lv === 'Lv 5' && l1.max === 370 && l1.hp === 370 && l1.num === '370' && !l1.lo, l1);
 await E(() => LF.prog.hurt('b', 40));
 await tapLv(-1);
 const l2 = await lvUI();
-check('− lowers it: full again at the new level (Lv 4: 295)', l2.lv === 'Lv 4' && l2.max === 295 && l2.hp === 295, l2);
-await tapLv(1, 40);
+check('− lowers it: full again at the new level (Lv 4: 340)', l2.lv === 'Lv 4' && l2.max === 340 && l2.hp === 340, l2);
+await tapLv(1, 98);
 const l3 = await lvUI();
-check('it stops at the top level (30: 685), + greyed out', l3.lv === 'Lv 30' && l3.max === 685 && l3.hi, l3);
-await tapLv(-1, 22);
+check('it stops at the top level (100: 3220), + greyed out', l3.lv === 'Lv 100' && l3.max === 3220 && l3.hi, l3);
+await tapLv(-1, 92);
 check('it is kept for next time', await E(() => JSON.parse(localStorage.getItem('lf.sandbox')).lv) === 8, await E(() => localStorage.getItem('lf.sandbox')));
 await E(() => document.getElementById('sbClear').click()); await sleep(200);
-check('clearing the board keeps the level', (await lvUI()).max === 355, await lvUI());
+check('clearing the board keeps the level', (await lvUI()).max === 460, await lvUI());
 
 // ---------- 2b. the level of its cards ----------
 const crd = () => E(() => { const L = document.getElementById('sbCrd'), [lo, hi] = L.querySelectorAll('button'); return { lv: L.querySelector('b').textContent, lo: lo.disabled, hi: hi.disabled, b: { ...LF.G.b.lv }, p: { ...LF.G.p.lv }, max: LF.G.b.max }; });

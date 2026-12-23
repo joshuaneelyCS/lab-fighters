@@ -1619,8 +1619,8 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=97"></script>
-<script src="js/balance.js?v=43"></script>
+<script src="js/config.js?v=98"></script>
+<script src="js/balance.js?v=44"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=3"></script>
@@ -1726,7 +1726,7 @@ let ctx = cv.getContext('2d');   // the canvas's own context; the tilted camera 
 // What decides a match (the star's speed and size, a wall's width, how long a match lasts...) comes from js/balance.js: useBalance fills it in
 const C = {
   W: 400, base: 22,                                   // each side's barrier sits 22 units in from its end
-  hp: 250, hpLv: 15, slots: 3,                         // health at level 1 and what each level adds (both the balance's), and the three shared cooldown slots each player has
+  hp: 250, hpLv: 30, slots: 3,                         // health at level 1 and what each level adds (both the balance's), and the three shared cooldown slots each player has
   curveMin: 0.12, curveFull: 0.3, curveScale: 10, curveTurn: 120, botCurve: 0.3,   // curve shots: how bent a swipe must be to curve the star at all, and to curve it fully (its widest gap from a straight line, against its length); the most it is scaled up; the most it may turn from the swipe's overall direction (degrees); how often the bot curls one round your walls
   starR: 13, spin: 18,                                 // Salt Ninja Star: drawn radius, spin in radians per second
   wallT: 12,                                           // a wall's thickness; one comes up out of the floor in time with its sound (WALLRISE)

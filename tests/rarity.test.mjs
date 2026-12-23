@@ -38,7 +38,7 @@ check('a Prime arrives with the strength of level 7, and a size at the almanac\'
 
 // ---------- 2. credits ----------
 const xpAt = lv => { let x = 0; for (let l = 1; l < lv; l++) x += L.need(l); return x; }, pay = (n, lv) => L.credits(n, xpAt(lv));
-check('credits grow with your level: as written at level 1, 30 times at level 30', pay(100, 1) === 100 && pay(100, 11) === 1100 && pay(100, 30) === 3000 && pay(0, 30) === 0, [1, 11, 30].map(l => pay(100, l)));
+check('credits grow with your level: as written at level 1, twice as much again for every level (39 times at level 20)', pay(100, 1) === 100 && pay(100, 11) === 2100 && pay(100, 20) === 3900 && pay(0, 30) === 0, [1, 11, 20].map(l => pay(100, l)));
 check('a briefcase holds well over a thousand at level 30, a crate over ten', pay(C.cases.small.coins[0], 30) >= 1200 && pay(C.cases.advanced.coins[1], 30) >= 10000, [pay(C.cases.small.coins[0], 30), pay(C.cases.advanced.coins[1], 30)]);
 check('the shop\'s prices in credits grow too, but more slowly', L.price(40, 0) === 40 && L.price(100, xpAt(11)) === 400 && [2, 5, 10, 20, 30].every(l => L.price(1000, xpAt(l)) < pay(1000, l) && L.price(1000, xpAt(l)) > L.price(1000, xpAt(l - 1))));
 
@@ -60,14 +60,14 @@ check('a rarity you have nothing of is left out, and its odds aren\'t shown', JS
 
 // ---------- 3b. cards and atoms grow with your level, and what is shown is what is given ----------
 const many = (n, lv) => L.cards(n, xpAt(lv));
-check('cards and atoms grow with your level: as written at level 1, about two and a half times as many at level 30, and never none', many(100, 1) === 100 && many(100, 11) === 150 && many(100, 30) === 245 && many(0, 30) === 0 && many(0.2, 1) === 1 && many(1, 30) === 2, [1, 11, 30].map(l => many(100, l)));
+check('cards and atoms grow with your level: as written at level 1, about three times as many at level 20, and never none', many(100, 1) === 100 && many(100, 11) === 200 && many(100, 20) === 290 && many(0, 30) === 0 && many(0.2, 1) === 1 && many(1, 11) === 2, [1, 11, 20].map(l => many(100, l)));
 for (const lv of [1, 15, 30]) { const xp = xpAt(lv), bad = [], n = (g, r) => sum(Object.entries(g.cards).filter(([k]) => B.of(k).rarity === r).map(c => c[1]));
   for (const t of ['small', 'large', 'advanced']) { const O = Object.fromEntries(W.caseOdds(t, all, xp).map(o => [o.id, o.n])); for (let i = 0; i < 400; i++) { const g = W.rollCase(t, all, 9, t + lv + i, xp); for (const [id, v] of [...Object.keys(RR).filter(r => O[r]).map(r => [r, n(g, r)]), ['elements', sum(Object.values(g.mats))], ['coins', g.coins]]) if (v && (v < O[id][0] || v > O[id][1])) bad.push([t, id, v, O[id]]); if (!n(g, 'Standard') || !n(g, 'Variant') || (t !== 'small' && !n(g, 'Prime'))) bad.push([t, 'its promise', g.cards]); } }
   check(`level ${lv}: every case holds what its odds say at your level; a briefcase always a Variant, a toolbox and a crate always a Prime too`, !bad.length, bad.slice(0, 3)); }
-{ const d = lv => { const p = { id: 'deals', tutorial: true, coins: 1e9, xp: xpAt(lv), cases: [], deals: null, stats: {} }; w.LFDeals.today(p, all, 9, new Date(2027, 1, 3)); return p.deals.list.slice(1); }, a = d(1), b = d(21), n = d => Object.values(d.cards)[0];
-  check('the daily deals hold more cards at a higher level, each card at the price it says for your level', a.every((x, i) => (n(b[i]) > n(x) || n(x) === 1 && n(b[i]) === 1) &&   /* (one Prime can be worth more than the deal is big: then it is one at either level) */ n(b[i]) <= Math.ceil(n(x) * 2.5)) && b[0].price >= n(b[0]) * RR[B.of(Object.keys(b[0].cards)[0]).rarity].worth * L.price(C.deals.card, xpAt(21)) * 0.97, [a, b]);
+{ const d = lv => { const p = { id: 'deals', tutorial: true, coins: 1e9, xp: xpAt(lv), cases: [], deals: null, stats: {} }; w.LFDeals.today(p, all, 9, new Date(2027, 1, 3)); return p.deals.list.slice(1); }, a = d(1), b = d(11), n = d => Object.values(d.cards)[0];
+  check('the daily deals hold more cards at a higher level, each card at the price it says for your level', a.every((x, i) => (n(b[i]) > n(x) || n(x) === 1 && n(b[i]) === 1) &&   /* (one Prime can be worth more than the deal is big: then it is one at either level) */ n(b[i]) <= Math.ceil(n(x) * 2.5)) && b[0].price >= n(b[0]) * RR[B.of(Object.keys(b[0].cards)[0]).rarity].worth * L.price(C.deals.card, xpAt(11)) * 0.97, [a, b]);
   const kept = w.LFDeals.clean({ day: 1, list: [{ price: 5, cards: { spear: 140 } }], got: [] }); check('...and a big one is still whole after a save', kept.list[0].cards.spear === 140); }
-check('a kit holds one set of its atoms at first, then one more every ten levels', [1, 9, 10, 19, 20, 30].map(l => L.sets(xpAt(l))).join() === '1,1,2,2,3,4');
+check('a kit holds one set of its atoms at first, then one more every five levels', [1, 4, 5, 9, 10, 15].map(l => L.sets(xpAt(l))).join() === '1,1,2,2,3,4');
 check('no atom kit sells a card for less than the daily deals do: those are the bargain, the kits the top-up', C.shop.find(i => i.id === 'kit-salt').price / 4 > C.deals.card);
 
 // ---------- 3c. a case is worth opening, and worth its Platinum Credits (tools/case-worth.mjs) ----------
@@ -96,8 +96,14 @@ check('Hypers are as rare as legendaries (the owner, 2026-12-22): about ten out 
   let days = 0, most = 0, full = true; for (let d = 0; d < 2000; d++) { const L = w.LFDeals.roll('d' + d, all, 9, 0), n = L.filter(x => x.cards && B.of(Object.keys(x.cards)[0]).rarity === 'Hyper').length; if (n) days++; most = Math.max(most, n); if (L.length !== 1 + C.deals.cards.length) full = false; }
   check('...and on offer in the daily deals about one day in twenty, never two at once, the other places still filled', days > 60 && days < 145 && most === 1 && full, [days, most, full]); }
 const good = Array.from({ length: 24 }, () => play(w, { win: 0.62 })), lvAt = (rs, lab) => { const a = rs.map(r => r.find(s => s.lab === lab)).filter(Boolean).map(s => s.level); return sum(a) / a.length; };
-const bots = []; for (let lab = 2; lab <= 10; lab++) { const l = (lvAt(runs, lab) + lvAt(good, lab)) / 2, [lo, hi] = C.matchmaking.botLevels[lab]; if (l < lo - 1.5 || l > hi + 1.5) bots.push([lab, +l.toFixed(1), lo, hi]); }
+const bots = []; for (let lab = 2; lab <= 10; lab++) { const l = (lvAt(runs, lab) + lvAt(good, lab)) / 2, [lo, hi] = C.matchmaking.botLevels[lab]; if (l < lo - 1 || l > hi + 1) bots.push([lab, +l.toFixed(1), lo, hi]); }
 check('a clearance\'s bots are about the level players who win 55% to 62% reach it at', !bots.length, bots);
+
+// your level says what your cards are (the owner, 2026-12-23: "so players aren't level 20 with like level 7 cards"). If this fails after a construct joined, look at LF_CONFIG.player.levelXp
+{ const V = []; for (let lab = 2; lab <= 10; lab++) for (const rs of [runs, good]) { const a = rs.map(r => r.find(s => s.lab === lab)).filter(Boolean); V.push([lab, +(sum(a.map(s => s.level)) / a.length).toFixed(1), +(sum(a.map(s => s.mean)) / a.length).toFixed(1)]); }
+  check('your level is about the average level of your cards, all the way up', V.every(([, l, m]) => Math.abs(l - m) <= 3), V);
+  const E = [5, 7, 10, 12, 15, 20, 30, 40].map(n => { const lvl = Object.fromEntries(B.ids().map(k => [k, R.fit(k, n)])); return [n, L.of(L.fromCards(lvl)).level, +(sum(Object.values(lvl)) / B.ids().length).toFixed(1)]; });
+  check('...and so it is with every construct at level 5, 12, 20 or 30, past the end of the climb too', E.every(([, l, m]) => Math.abs(l - m) <= 3), E); }
 
 // ---------- 5. in the game ----------
 const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--allow-file-access-from-files'] });
