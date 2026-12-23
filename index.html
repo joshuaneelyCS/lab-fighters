@@ -2114,7 +2114,7 @@ const CARRY = {                   // the numbers a thing carries with it from th
 };
 function tuneNow() {
   const b = balWant(), was = BAL.cfg; if (b.cfg === was) return;
-  const d = LFBalance.diff(was, b.cfg), lvIn = o => clamp((o.lv || 1) | 0, 1, MAXLV), had = d.length ? standing().map(([k, o]) => [k, o, hpAt(k, o.lv), lifeFull(k, o.tp), CARRY[k](lvIn(o))]) : [], name = labTag();
+  const d = LFBalance.diff(was, b.cfg), lvIn = o => clamp((o.lv || 1) | 0, 1, MAXLV), had = d.length ? levelled().map(([k, o]) => [k, o, hpAt(k, o.lv), lifeFull(k, o.tp), CARRY[k](lvIn(o))]) : [], name = labTag();
   useBalance(b.cfg, b.src);
   if (labTag() !== name) foeName((SB ? 'Bot' : 'Practice Bot') + labTag());
   if (!d.length) return;
@@ -6447,7 +6447,7 @@ function things() {               // every construct on the board: [its card, it
   add(G.crawlers, 'crawler', st); add(G.bears, 'bear', st); add(G.frogs, 'frog', st); add(G.octos, 'octo', st); add(G.wells, 'well', st); add(G.fungi, 'fungus', st); add(G.bags, 'puffs', st); add(G.dups, 'duplicator', st); add(G.elys, 'elytra', st); add(G.shots, null, o => o.dead);
   return out;
 }
-const standing = () => things().concat(G.rifts.filter(o => o.st === 'idle').map(o => ['rift', o]));   // ...and the Dimension Rifts that wait (not among the things: nothing hits them): all that takes a new level or a new number at once. One thrown keeps the size it was aimed with
+const levelled = () => things().concat(G.rifts.filter(o => o.st === 'idle').map(o => ['rift', o]));   // ...and the Dimension Rifts that wait (not among the things: nothing hits them): all that takes a new level or a new number at once. One thrown keeps the size it was aimed with
 function lifeFull(k, p) { const K = CARDS[k]; return lifeOff() ? 0 : p ? (K.pOn ? K.pLife : 0) : K.lifeOn ? K.life : 0; }   // seconds a thing of card k has, waiting (p) or at work (0: for as long as it likes)
 const ONSPOT = {wall: 1, tree: 1, mirror: 1, disco: 1, battery: 1, hand: 1, well: 1, fungus: 1, duplicator: 1, elytra: 1};   // these work from the moment they are set down
 function lifeStep(dt, live) {     // o.tl: the seconds it has left on the clock it is on, o.tp: is that its placement time (1) or its lifetime (0)
@@ -15283,7 +15283,7 @@ function sbCardLv(who, v) {         // the level of the bot's cards (who 'cards'
   SB[who] = clamp(v | 0, 0, LFUI.sandbox.CARDTOP);
   const was = {p: G.p.lv, b: G.b.lv};
   G.p.lv = sbMine(); G.b.lv = sbCards();   // (the bot's follow yours, unless they have a level of their own)
-  for (const [k, o] of standing()) {
+  for (const [k, o] of levelled()) {
     const a = clamp((o.lv || 1) | 0, 1, MAXLV), b = G[o.own].lv[k] || 1; if (a === b || (was[o.own][k] || 1) === b) continue;   // (only a side whose levels changed: what a hand caught keeps the level it was thrown at)
     const old = CARRY[k](a), now = CARRY[k](b), h = hpAt(k, a), hp = hpAt(k, b);
     for (const q in now) if (o[q] === old[q]) o[q] = now[q];
