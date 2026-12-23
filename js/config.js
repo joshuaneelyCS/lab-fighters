@@ -337,7 +337,7 @@ window.LF_CONFIG = (() => {
   //   perMatch: flags in one match; words: characters they may write; flag: what a flag can be; ask: a question each time one of these has
   //   just happened for the first time as a tester (match: a ranked match; case: a case opened; upgrade: a construct upgraded)
   const notes = {
-    on: false, perMatch: 3, words: 240,
+    on: true, perMatch: 3, words: 240,
     flag: [{id: 'confusing', text: 'Confusing'}, {id: 'unfair', text: 'Unfair'}, {id: 'broken', text: 'Broken'}, {id: 'loved', text: 'Loved it'}],
     ask: [
       {id: 'match', text: 'Did you know why you won or lost?', a: [{id: 'yes', text: 'Yes'}, {id: 'sort', text: 'Sort of'}, {id: 'no', text: 'No'}]},
