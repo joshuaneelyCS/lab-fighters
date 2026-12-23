@@ -540,6 +540,7 @@ void main() { vec3 c = texture(uS, vT).rgb, b = texture(uB, vT).rgb * uBl; c = 1
     const c = cv; drop(); G = null; job = null; hoses = null; cv = gl = null; LFGL.give(c);
     return true;
   }
+  LFGL.spare(() => { free(); return null; });   // (given back, js/core/gl.js finds it waiting there)
   function reset(z) { zAt = z; if (hoses) for (const h of hoses) h.reset(z); }
   function step(dt, z) { if (hoses) for (const h of hoses) h.step(dt, zAt, z); zAt = z; }
 

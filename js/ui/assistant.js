@@ -144,7 +144,7 @@ LFUI.add('assistant', (() => {
   function put(d) { top = good(d) ? d : null; if (!el) return; board(); if (!has() && V.on === 'board' && here) turn('plays'); }
   function screen() {                                             // the one screen, made when it is first needed
     if (vid) return vid;
-    vid = document.createElement('video'); vid.muted = vid.defaultMuted = true; vid.playsInline = true; vid.preload = 'auto';
+    vid = document.createElement('video'); vid.muted = vid.defaultMuted = true; vid.playsInline = true; vid.preload = 'auto'; vid.poster = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';   // (nothing: Android has a play button there till the first picture)
     for (const a of ['muted', 'playsinline', 'webkit-playsinline', 'disablepictureinpicture', 'disableremoteplayback']) vid.setAttribute(a, '');
     vid.addEventListener('playing', () => { V.went = true; tv.classList.add('run'); });
     vid.addEventListener('error', () => { if (vid && vid.getAttribute('src')) V.still = true; });

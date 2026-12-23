@@ -193,6 +193,7 @@ void main() { float s = sin(aHow.y), c = cos(aHow.y); vec2 p = aC * aBox.zw; p =
     if (ok != null || wait) return; try { if (!raw && !begin()) { ok = false; return; } } catch (err) { ok = false; return; }
     const look = () => { wait = 0; if (ok != null || !raw) return; if (par && !raw.every(p => gl.getProgramParameter(p, par.COMPLETION_STATUS_KHR))) { wait = setTimeout(look, 60); return; } prepare(); }; wait = setTimeout(look, 120);
   }
+  if (window.LFGL && LFGL.spare) LFGL.spare(() => { if (!gl || cv.isConnected) return null; const g = gl; clearTimeout(wait); wait = 0; ok = null; lost = true; gl = raw = null; return g; });   // (none falling: its place for what is on the screen)
   function mount(host) { if (!prepare()) return false; W = 0; V = null; host.appendChild(cv); if (!fontDone) { font(); fontDone = true; } return true; }
   function unmount() { if (!cv) return; cv.remove(); cv.width = cv.height = 1; if (gl) { gl.viewport(0, 0, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT); } nb = 0; }
 

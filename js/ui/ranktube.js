@@ -207,8 +207,13 @@ void main() {
 
   // ---------- the picture ----------
   const pic = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+  let got = null, tries = 0;                                        // the canvas's WebGL, once it had any; how often in a row a fresh canvas has been asked for
+  function ears(c) {
+    c.addEventListener('webglcontextlost', e => { if (c !== cv) return; e.preventDefault(); G = null; loading = null; if (here) hide(); setTimeout(sync, 2500); });   // (given back by then as a rule; if not, load() takes a fresh canvas)
+    c.addEventListener('webglcontextrestored', () => { if (c === cv) sync(); });
+  }
   async function renderer() {
-    const [cap, clamp] = await Promise.all(['cap.webp?v=2', 'clamp.webp?v=2'].map(f => pic('media/ranktube/' + f))), gl = cv.getContext('webgl', {alpha: true, antialias: false, depth: false, premultipliedAlpha: true}); if (!gl) throw new Error('no WebGL');
+    const [cap, clamp] = await Promise.all(['cap.webp?v=2', 'clamp.webp?v=2'].map(f => pic('media/ranktube/' + f))), gl = cv.getContext('webgl', {alpha: true, antialias: false, depth: false, premultipliedAlpha: true}); if (!gl) throw new Error('no WebGL'); got = gl;
     const p = gl.createProgram();
     for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
     gl.linkProgram(p); gl.useProgram(p); const at = {}; for (const n of ['uBox', 'uPic', 'uCap', 'uClamp', 'uMap', 'uCapBox', 'uClampBox', 'uTurn', 'uA', 'uB', 'uC', 'uT', 'uPx', 'uL', 'uLevel', 'uTilt', 'uStir', 'uTime', 'uFlash', 'uPic1', 'uLid', 'uJa', 'uJb', 'uHit', 'uCut']) at[n] = gl.getUniformLocation(p, n);
@@ -377,7 +382,8 @@ void main() {
   }
   const after = (ms, f) => { const i = setTimeout(() => { timers.delete(i); f(); }, ms); timers.add(i); };
   const stop = () => { timers.forEach(clearTimeout); timers.clear(); };
-  const load = () => loading || (loading = Promise.all([renderer(), (i => i && i.decode ? i.decode().catch(() => {}) : 0)(document.getElementById('hmBg'))]).then(([g]) => { G = g; cv.hidden = false; el.querySelector('.rt-p')?.remove(); }).catch(e => { G = plain(); console.warn('Chemical X flask: ' + (e && e.message || 'its picture did not load')); }));
+  // (the browser may have taken its graphics while it was out of sight, for good: drawn on, that canvas is a white square)
+  const load = () => loading || (loading = Promise.all([(got && got.isContextLost() && (cv = LFGL.anew(cv), got = null, tries++, ears(cv)), renderer()), (i => i && i.decode ? i.decode().catch(() => {}) : 0)(document.getElementById('hmBg'))]).then(([g]) => { if (g.gl.isContextLost()) throw new Error('its graphics were taken'); G = g; tries = 0; cv.hidden = false; el.querySelector('.rt-p')?.remove(); }).catch(e => { if (tries && tries < 5 || got && got.isContextLost()) { loading = null; tries++; if (tries < 9) return void setTimeout(sync, 2000); } G = plain(); console.warn('Chemical X flask: ' + (e && e.message || 'its picture did not load')); }));
   function plain() { cv.hidden = true; const i = U.el('<i class="rt-p" aria-hidden="true"></i>'); el.querySelector('.rt-p')?.remove(); cv.after(i); return {plain: i}; }      // (its glass can't be drawn here: a plain one, for the only way to what Chemical X gives you)
   function come() {
     if (here && !gone) return; if (!btn) return;
@@ -414,7 +420,7 @@ void main() {
     const pg = U.$('pgHome'); if (!pg) return;
     el = U.el('<div id="rankTube" hidden><canvas aria-hidden="true"></canvas><div class="rt-mk" aria-hidden="true" hidden><svg><path/><path/><path/></svg><span class="rt-b"></span></div><b class="rt-x" aria-hidden="true"></b><b class="rt-n" aria-hidden="true" hidden></b><button type="button"></button></div>'); pg.appendChild(el); cv = el.querySelector('canvas'); btn = el.querySelector('button'); mk = el.querySelector('.rt-mk'); num = el.querySelector('.rt-n'); kn = el.querySelector('.rt-x'); tell(); count(waiting);
     const down = v => () => { S.down = v; }; btn.addEventListener('click', open); btn.addEventListener('pointerdown', down(true)); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(e, down(false));
-    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); G = null; loading = null; if (here) hide(); }); cv.addEventListener('webglcontextrestored', sync);
+    ears(cv); LFGL.spare(() => { if (here || !G || G.plain) return null; const g = G.gl; G = null; loading = null; return g; });   // (out of sight, it gives its place to what is on the screen)
     new ResizeObserver(() => { if (here && place()) draw(); }).observe(pg);
     const eyes = new MutationObserver(sync);
     eyes.observe(pg, {attributes: true, attributeFilter: ['class']}); eyes.observe(U.$('shell'), {attributes: true, attributeFilter: ['hidden']}); eyes.observe(U.$('hub'), {attributes: true, attributeFilter: ['hidden'], childList: true});
