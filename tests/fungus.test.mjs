@@ -7,7 +7,9 @@
 // Usage: node tests/fungus.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=2,3 runs just those sections; PLAYWRIGHT_CORE=… points at playwright-core)
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
-import { levelOne } from './level-one.mjs';
+import { levelOne, newMushrooms } from './level-one.mjs';
+import '../js/balance.js';
+const FRESH = globalThis.LFBalance.defaults().cards.fungus;
 import { many as drawn } from './strokes.mjs';
 import path from 'path';
 import os from 'os';
@@ -45,7 +47,7 @@ const PEERS = {}, LINKED = new Map();
 
 async function open(ob, { viewport = { width: 390, height: 844 }, query = '', peer = false } = {}) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: 2, isMobile: viewport.width < 700, hasTouch: true });
-  await context.addInitScript(levelOne);
+  await context.addInitScript(levelOne); await context.addInitScript(newMushrooms);
   await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());   // offline: no web fonts, no PeerJS
   if (peer) {
     await context.exposeBinding('__bridge', async ({ page }, type, a, b) => {
@@ -336,6 +338,12 @@ if (want(9)) {
     const a = LF.G.fungi[0], o = []; LF.G.b.slots = LF.G.b.slots.map(() => null); LF.crawl('b', 250, 40); for (let i = 0; i < 400 && LF.G.crawlers.length; i++) LF.step(0.1); o.push(LF.G.fungi.length, LF.G.log.filter(e => e.type === 'grazed').length); return o;`)(), grow);
   check('a crawler of theirs goes after one of them and walks on full: the colony outlives it', eat[1] === 1 && eat[0] === 2, eat);
   // the switches of the Balance Lab
+  // as it is played since 2026-12-23 (the owner): nothing new comes up out of the mycelium, neither once it is big nor out of a piece cut off
+  const plain = await run(() => { const C = LF.CARDS.fungus, H = LF.H, go = hive => { LF.reset(3); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; C.lifeOn = false; C.hubsOn = false; C.hiveOn = hive; LF.fungus('p', 200, H * 0.6); LF.step(13); free('b'); const above = () => { let n = 0; for (let x = 4; x < 400; x += 8) for (let y = H * 0.1; y < H * 0.45; y += 8) if (LFMyc.at(LF.myc, x, y)) n++; return n; }; const a0 = above(); LF.shoot('b', 40, H * 0.47, 1, 0); LF.step(5.5); return { n: LF.G.fungi.length, a0, a1: above(), hives: LF.G.log.filter(e => e.type === 'hive').length }; };
+    const cut = go(false), on = go(true); LF.reset(3); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; C.hiveOn = false; LF.fungus('p', 200, H * 0.6); LF.step(60); const big = [LF.G.fungi.length, LF.myc.n[1] / LFMyc.N]; C.hubsOn = C.hiveOn = C.lifeOn = true; return { cut, on, big }; });
+  check('new mushrooms are off to begin with, each kind with a switch of its own', FRESH.hubsOn === false && FRESH.hiveOn === false && ['hubsOn', 'hiveOn'].every(k => globalThis.LFBalance.statOf('fungus.' + k).type === 'bool'), FRESH);
+  check('off: it fills the floor with its one mushroom', plain.big[0] === 1 && plain.big[1] > 0.7, plain.big);
+  check('off: a piece cut off puts up no mushroom, and withers; on, it lives on', plain.cut.n === 1 && plain.cut.hives === 0 && plain.cut.a0 > 60 && plain.cut.a1 < plain.cut.a0 * 0.1 && plain.on.n === 2 && plain.on.a1 > plain.on.a0 * 0.7, plain);
   const off = await run(g => new Function(`LF.CARDS.fungus.hubsOn = false; ` + g + ` const n = LF.G.fungi.length; LF.CARDS.fungus.hubsOn = true; return n;`)(), grow);
   const many = await run(g => new Function(`const C = LF.CARDS.fungus; Object.assign(C, { hubs: 4, hubsAt: 0.3, hubHp: 1 }); ` + g + ` const f = ms(); Object.assign(C, { hubs: 2, hubsAt: 0.55, hubHp: 0.6 }); return { f, c: LF.myc.n[1] / LFMyc.N };`)(), grow);
   check('the Balance Lab\'s settings do it: none with the switch off, else as many, as early and as strong as they say', off === 1 && many.f.length === 5 && many.c < 0.4 && many.f[1].k === 1, { off, many });

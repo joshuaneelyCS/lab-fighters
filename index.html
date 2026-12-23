@@ -1620,7 +1620,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=103"></script>
-<script src="js/balance.js?v=45"></script>
+<script src="js/balance.js?v=46"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=3"></script>
@@ -5384,12 +5384,12 @@ function mycBig(cells) {            // a colony that has got big puts up more mu
     }
   }
 }
-function mycSplit(holes, dead, was = null) {          // it was cut, eaten or built over: each piece that can't reach its own mushroom any more grows one of its own, where it is thickest, and goes on alone. Scraps wither. (A piece with one of the colony's mushrooms in it goes on with that.) holes: the colonies just losing the ground round a mushroom of theirs that was killed: what that parts from the rest dies too, and puts up no new one. (A mushroom on fire holds no ground, nor does one just burnt down, dead: what is left of theirs goes on alone)
+function mycSplit(holes, dead, was = null) {          // it was cut, eaten or built over: each piece that can't reach its own mushroom any more grows one of its own, where it is thickest, and goes on alone. Scraps wither, and with CARDS.fungus.hiveOn off so does every piece (the owner, 2026-12-23: no new mushrooms out of the mycelium). (A piece with one of the colony's mushrooms in it goes on with that.) holes: the colonies just losing the ground round a mushroom of theirs that was killed: what that parts from the rest dies too, and puts up no new one. (A mushroom on fire holds no ground, nor does one just burnt down, dead: what is left of theirs goes on alone)
   const g = G.myc, K = CARDS.fungus;
   for (const p of LFMyc.parts(g, G.fungi.filter(m => m.st !== 'gone' && m !== dead && !m.flame).map(m => ({id: colOf(m), x: m.x, y: m.y, m})).sort((a, b) => (b.m.id === b.id) - (a.m.id === a.id)))) {
     const from = colony(p.mind)[0] || (was && colOf(was) === p.mind ? was : null); if (!from) continue;   // (dying back already. was: its last mushroom, burnt down while the fire went on: mycAfter)
     if (p.roots.length) { const id = p.roots[0].m.id; for (const r of p.roots) r.m.col = id; LFMyc.adopt(g, p.cells, id); log('part', {own: from.own, id, from: p.mind, hubs: p.roots.length, cells: p.cells.length}); continue; }
-    const s = from.own, h = LFMyc.heart(g, p.cells), big = !(holes && holes.has(p.mind)) && p.cells.length >= K.least && G.fungi.filter(m => m.own === s && m.st !== 'gone').length < K.hives;
+    const s = from.own, h = LFMyc.heart(g, p.cells), big = K.hiveOn && !(holes && holes.has(p.mind)) && p.cells.length >= K.least && G.fungi.filter(m => m.own === s && m.st !== 'gone').length < K.hives;
     const q = big ? room(PRINT.fungus(), h.x, h.y, [14, C.W - 14, C.base + 16, H - C.base - 16], (x, y) => LFMyc.mindAt(g, x, y) === p.mind) : null, id = G.nid;
     if (!big) { const c = LFMyc.root(g, p.cells); G.nid++; LFMyc.adopt(g, p.cells, id); wiltFrom(id, s, c.x, c.y); continue; }   // (from the end that was nearest its mushroom)
     const m = mushroom(s, q.x, q.y, from.lv, from); LFMyc.adopt(g, p.cells, m.id);
@@ -17104,7 +17104,7 @@ const BLURB = {                                          // a line or two each, 
   octo: () => `Swipe from it at anything in its reach: it eats that and spits it out at ${CARDS.octo.hpK === 0.5 ? 'half' : pct(CARDS.octo.hpK)} strength, then makes you a copy. Its cooldown starts after the copy: ${CARDS.octo.cdK === 0.5 ? 'half' : pct(CARDS.octo.cdK)} of the copied card’s.`,
   frog: () => `Shoots its tongue the way you swipe and eats specimens${CARDS.frog.eatCell ? ' and batteries' : ''}: each one’s health comes off its stomach, and when that is used up it bursts. A bomb goes off in its mouth.${CARDS.frog.spring ? ' It springs into walls and machines.' : ''}`,
   battery: () => `Powers your cannons from its charge. When ionized water touches its radius it lets all of it go through that water, chaining on. Walls never conduct.`,
-  fungus: () => `Left alone, it spreads over the floor: their constructs slowly wear down in it, they move and cool down slower, and what dies there feeds it.${CARDS.fungus.hubsOn && CARDS.fungus.hubs >= 1 ? ` Grown big, ${CARDS.fungus.hubs === 2 ? 'two' : Math.round(CARDS.fungus.hubs)} more mushrooms come up, and all must die to kill it.` : ''} Fire, acid and crawlers destroy it, and a star cuts it in two.`,
+  fungus: () => `Left alone, it spreads over the floor: their constructs slowly wear down in it, they move and cool down slower, and what dies there feeds it.${CARDS.fungus.hubsOn && CARDS.fungus.hubs >= 1 ? ` Grown big, ${CARDS.fungus.hubs === 2 ? 'two' : Math.round(CARDS.fungus.hubs)} more mushrooms come up, and all must die to kill it.` : ''} Fire, acid and crawlers destroy it, and ${CARDS.fungus.hiveOn ? 'a star cuts it in two' : 'what a star cuts off withers'}.`,
   tree: () => `Planted thin, it grows for ${secs(CARDS.tree.grow)}: taller, wider and stronger. Grown up, it heals by itself. Water speeds it up. Fire stops it, acid eats into it, and what a crawler leaves of it grows back.`,
   well: () => `It pulls everything of theirs near it into one clump the moment you draw it: shots, creatures, walls, cannons. Swipe to roll it. Higher level things are harder to pull.`,
   puffs: () => `${CARDS.puffs.ammo} explosive puffs that fly over walls. The bag charges for each one. Where it lands the floor burns, and the fire jumps to whatever stands close. Set the bag near the middle to reach their robot.`,
