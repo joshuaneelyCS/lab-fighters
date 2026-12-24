@@ -70,25 +70,13 @@ second ten (2026-12-22): `duplicator`, `sentient-slime`, `flaming-crayon`, `molt
 - `outro`: a line said over the end card. `caption_y`: where the captions sit (0.27: above the action).
 - A staged match is filmed at 1728x3072, so close-ups stay sharp, and again whenever its scene changes.
 
-Write the way a creator talks, not like an ad: "Okay, but what if you hate walls?", "Well...", "right back at 'em!". Directions in brackets set the voice's mood; they are never said or shown. Pick the one that says what the line means:
-
-| What the line is | Direction |
-|---|---|
-| A hit, a boom, a hook | `[excited]` |
-| A dry joke ("splat.", "He's fine.") | `[deadpan]` |
-| Teasing them ("Good luck.", "That's cute.") | `[sarcastic]` |
-| Up to something ("Let me show you.") | `[mischievously]` |
-| It worked better than it should | `[impressed]`, `[surprised]` |
-| A question to the viewer | `[curious]` |
-| Now and then | `[warmly]`, `[dramatically]`, `[sheepishly]`, `[nervously]`, `[relieved]` |
-
-**`[laughs]` hardly ever:** the owner found him "way too giggly" (2026-12-23), when 41 lines had one. At most one in a clip, never in an opening (every clip with that opening would have it); `tests/content.test.mjs` checks. A mood runs on into the next line, so give the line after a dry one its own.
+Write the way a creator talks, not like an ad: "Okay, but what if you hate walls?", "Well...", "right back at 'em!". Directions in brackets set the voice's mood: `[excited]`, `[laughs]`, `[curious]`, `[whispers]`; they are never said or shown.
 
 Keep scripts short: about 2.8 words a second, 50 to 65 words for a 26-second clip. Short lines, a direction only where the moment lands (the owner, 2026-12-21: "a tiny bit more animated, not overly"). Say only what the clip shows and what the game does.
 
 ## The voice
 
-- **ElevenLabs**: the API key is in `~/.lab-fighters/elevenlabs.key` (one line; never in the repo). The voice is Luke, a gaming commentator from ElevenLabs' shared library (the owner asked for a YouTuber who plays games), on ElevenLabs' v3 model at its loosest setting (Creative), because v2 sounded monotone to the owner. A clip's lines are read in one take, the way a person records a voiceover, then cut at the lines and laid where they belong; each new take is a new performance, so a clip made again sounds a little different. `takes` (3) reads the script that many times and keeps the liveliest (`voice_lively.py`: how far the pitch moves, less for a take that drags, and less for one that laughs more than its script says, heard by `voice_laughs.swift`), since some readings come out flat or robotic; what each scored is kept beside the take (`.pick.json`). Fewer "..." in the lines: long pauses are what sound most like a machine. `tempo` plays v3 a little quicker. `node tools/content/voice.mjs --voices` lists the account's own voices; any voice's id goes in `voice.json` (every clip), or `voice_id` in a recipe (that clip). `node tools/content/voice.mjs --voice ID "a line"` tries one. A paid plan is needed to use it in ads (the account has one).
+- **ElevenLabs**: the API key is in `~/.lab-fighters/elevenlabs.key` (one line; never in the repo). The voice is Luke, a gaming commentator from ElevenLabs' shared library (the owner asked for a YouTuber who plays games), on ElevenLabs' v3 model at its loosest setting (Creative), because v2 sounded monotone to the owner. A clip's lines are read in one take, the way a person records a voiceover, then cut at the lines and laid where they belong; each new take is a new performance, so a clip made again sounds a little different. `takes` (3) reads the script that many times and keeps the liveliest (`voice_lively.py`: how far the pitch moves, less for a take that drags), since some readings come out flat or robotic; what each scored is kept beside the take (`.pick.json`). Fewer "..." in the lines: long pauses are what sound most like a machine. `tempo` plays v3 a little quicker. `node tools/content/voice.mjs --voices` lists the account's own voices; any voice's id goes in `voice.json` (every clip), or `voice_id` in a recipe (that clip). `node tools/content/voice.mjs --voice ID "a line"` tries one. A paid plan is needed to use it in ads (the account has one).
 - **Kokoro** (the backup, free, Apache 2.0): runs on this Mac. Its voice and speed are in `voice.json`. It gives no word timings, so its captions follow an estimate.
 - `--engine kokoro` or `--engine elevenlabs` picks one for a run.
 

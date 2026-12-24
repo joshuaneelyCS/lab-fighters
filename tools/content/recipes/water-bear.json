@@ -4,7 +4,7 @@
   "arena": {"lights": "disco", "markings": "disco-lines", "lighting": {"preset": "night-shift"}, "theme": "lab"},
   "suit": "frost",
   "opening": "both",
-  "opener": {"part": "opening", "say": {"intro": "[excited] Picture air hockey, but you DRAW everything you shoot. It's called Bad Chemistry!", "arena": "That's you at the bottom, up against other real players.", "star": ["An arrow makes a ninja star, and", {"text": "[excited] BOOM!", "on": "hit", "lead": 0.05}], "wall": ["They want payback?", {"text": "A line makes a wall.", "on": "wall", "own": "p", "lead": 0.35}, {"text": "[dramatically] DENIED!", "on": "block", "lead": 0.05}]}},
+  "opener": {"part": "opening", "say": {"intro": "[excited] Picture air hockey, but you DRAW everything you shoot. It's called Bad Chemistry!", "arena": "That's you at the bottom, up against other real players.", "star": ["An arrow makes a ninja star, and", {"text": "[excited] BOOM!", "on": "hit", "lead": 0.05}], "wall": ["They want payback?", {"text": "A line makes a wall.", "on": "wall", "own": "p", "lead": 0.35}, {"text": "[laughs] DENIED!", "on": "block", "lead": 0.05}]}},
   "footage": {
     "seed": 31,
     "scene": [
@@ -36,10 +36,10 @@
     ]
   },
   "shots": [
-    {"mark": "bear", "tag": "W  Water Bear", "voice": "[warmly] See this little guy? I drew him with a W. He's a water bear, and he does NOT stop.", "cam": {"at": [0.5, 0.68], "zoom": 1.5, "push": 0.03}},
+    {"mark": "bear", "tag": "W  Water Bear", "voice": "[laughs] See this little guy? I drew him with a W. He's a water bear, and he does NOT stop.", "cam": {"at": [0.5, 0.68], "zoom": 1.5, "push": 0.03}},
     {"mark": "climb", "voice": "There's a wall in the way?", "cam": {"follow": true, "zoom": 1.5, "lead": -0.04}},
-    {"mark": "over", "voice": "[surprised] He climbs right OVER it!", "cam": {"follow": true, "zoom": 1.6, "lead": -0.04}},
-    {"mark": "star2", "voice": ["They hit him with a star?", {"text": "[deadpan] He's fine.", "on": "bearhit", "lead": 0.05}], "cam": {"follow": true, "zoom": 1.5, "lead": -0.04}},
+    {"mark": "over", "voice": "[laughs] He climbs right OVER it!", "cam": {"follow": true, "zoom": 1.6, "lead": -0.04}},
+    {"mark": "star2", "voice": ["They hit him with a star?", {"text": "[laughs] He's fine.", "on": "bearhit", "lead": 0.05}], "cam": {"follow": true, "zoom": 1.5, "lead": -0.04}},
     {"mark": "home", "voice": ["He just keeps walking,", {"text": "[excited] and BOOM! Right in the lab!", "on": "hit", "own": "p", "lead": 0.25}], "cam": {"follow": true, "zoom": 1.35, "lead": -0.04}, "linger": 0.9}
   ],
   "outro": "That's Bad Chemistry! [curious] Seriously, how would YOU stop him?",

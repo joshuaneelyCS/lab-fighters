@@ -2,9 +2,9 @@
   "_": "The clip factory's voice (tools/content/voice.mjs). Change a voice here and every line is made again with it (keys starting _ are notes). elevenlabs: voice_id from `node tools/content/voice.mjs --voices` (the account's) or any shared library voice's id; kokoro: the free backup's voice (am_michael, am_fenrir, am_puck, af_heart, af_bella ...) and speed.",
   "elevenlabs": {
     "voice_id": "XwoZPZxbynR76suxXMHd", "_voice": "Luke, upbeat gaming commentator (ElevenLabs' shared library; the owner asked for a gamer YouTuber voice)",
-    "model_id": "eleven_v3", "_model": "v3: the most lively, and it takes directions in brackets ([excited], [deadpan], [curious], [sarcastic]; [laughs] hardly ever, see README.md); stability 0 (Creative), 0.5 (Natural) or 1 (Robust): Creative moved its pitch about 40% more in a test (2026-12-18), the owner found v2 monotone",
+    "model_id": "eleven_v3", "_model": "v3: the most lively, and it takes directions in brackets ([excited], [laughs], [curious], [whispers]); stability 0 (Creative), 0.5 (Natural) or 1 (Robust): Creative moved its pitch about 40% more in a test (2026-12-18), the owner found v2 monotone",
     "voice_settings": {"stability": 0.0},
-    "take": true, "takes": 3, "_takes": "the script read this many times and the liveliest kept (voice_lively.py), less for one that giggles (voice_laughs.swift), since some readings come out flat or robotic (the owner, 2026-12-21)", "_take": "the whole script read in one go, then cut at the lines: one performance, the way a creator records it",
+    "take": true, "takes": 3, "_takes": "the script read this many times and the liveliest kept (voice_lively.py), since some readings come out flat or robotic (the owner, 2026-12-21)", "_take": "the whole script read in one go, then cut at the lines: one performance, the way a creator records it",
     "tempo": 1.18, "_tempo": "v3 talks slowly: played this much quicker (same pitch). 1.1 until 2026-12-21, when the owner asked for a little quicker and a tiny bit more animated (the scripts carry the rest: shorter lines, a direction where it lands)"
   },
   "kokoro": {"voice": "am_michael", "speed": 1.1}

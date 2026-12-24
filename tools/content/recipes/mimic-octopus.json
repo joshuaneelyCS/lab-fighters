@@ -4,7 +4,7 @@
   "arena": {"lights": "disco", "markings": "disco-lines", "lighting": {"preset": "night-shift"}, "setting": "night-lab", "floor": "lab-tile"},
   "suit": "splat",
   "opening": "both",
-  "opener": {"part": "opening-defend", "say": {"intro": "[excited] Welcome to Bad Chemistry, where your drawings FIGHT other people's drawings!", "guard": ["They throw a star?", {"text": "You draw a wall.", "on": "wall", "own": "p", "lead": 0.35}, {"text": "BLOCKED!", "on": "block", "lead": 0.05}], "back": ["You draw a star?", {"text": "[excited] BOOM! Right in the lab!", "on": "hit", "lead": 0.05}]}},
+  "opener": {"part": "opening-defend", "say": {"intro": "[excited] Welcome to Bad Chemistry, where your drawings FIGHT other people's drawings!", "guard": ["They throw a star?", {"text": "You draw a wall.", "on": "wall", "own": "p", "lead": 0.35}, {"text": "[laughs] BLOCKED!", "on": "block", "lead": 0.05}], "back": ["You draw a star?", {"text": "[excited] BOOM! Right in the lab!", "on": "hit", "lead": 0.05}]}},
   "footage": {
     "seed": 31,
     "scene": [
@@ -41,8 +41,8 @@
     ]
   },
   "shots": [
-    {"mark": "octo", "tag": "♥  Mimic Octopus", "voice": ["They sent a water bear, so I drew it a heart.", "[mischievously] Just kidding, it's an OCTOPUS!"], "cam": {"follow": true, "zoom": 1.35, "lead": -0.04}},
-    {"mark": "grab", "voice": ["It grabs the bear,", {"text": "spits it out at half health,", "on": "octoout", "lead": 0.1}, "[excited] and now YOU'VE got one too!"], "cam": {"at": [0.5, 0.56], "zoom": 1.4, "push": 0.03}},
+    {"mark": "octo", "tag": "♥  Mimic Octopus", "voice": ["They sent a water bear, so I drew it a heart.", "[laughs] Just kidding, it's an OCTOPUS!"], "cam": {"follow": true, "zoom": 1.35, "lead": -0.04}},
+    {"mark": "grab", "voice": ["It grabs the bear,", {"text": "[laughs] spits it out at half health,", "on": "octoout", "lead": 0.1}, "[excited] and now YOU'VE got one too!"], "cam": {"at": [0.5, 0.56], "zoom": 1.4, "push": 0.03}},
     {"mark": "star2", "voice": ["Star flying at your face?", {"text": "Yoink!", "on": "octotake", "lead": 0.05}, {"text": "Thanks for the star. Here, have it back!", "on": "octocopy", "lead": 0.1}, {"text": "[excited] BOOM!", "on": "hit", "own": "p", "lead": 0.05}], "cam": {"at": [0.5, 0.5], "zoom": 1.15, "push": 0.02}, "linger": 0.9}
   ],
   "outro": "That's Bad Chemistry! [curious] What would you steal first?",

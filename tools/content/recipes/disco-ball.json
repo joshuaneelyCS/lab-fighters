@@ -4,7 +4,7 @@
   "arena": {"lights": "disco", "markings": "disco-lines", "lighting": {"preset": "night-shift"}, "setting": "night-lab", "floor": "concrete-pad"},
   "suit": "quantum",
   "opening": "both",
-  "opener": {"part": "opening-cold", "say": {"star": ["Watch this. I draw an arrow, throw it,", {"text": "[excited] BOOM! Ninja star!", "on": "hit", "lead": 0.05}], "intro": "[excited] It's called Bad Chemistry! One-on-one, and you DRAW your cards.", "wall": ["They shoot back?", {"text": "Draw a line,", "on": "wall", "own": "p", "lead": 0.35}, {"text": "[excited] and BLOCKED!", "on": "block", "lead": 0.05}]}},
+  "opener": {"part": "opening-cold", "say": {"star": ["Watch this. I draw an arrow, throw it,", {"text": "[excited] BOOM! Ninja star!", "on": "hit", "lead": 0.05}], "intro": "[excited] It's called Bad Chemistry! One-on-one, and you DRAW your cards.", "wall": ["They shoot back?", {"text": "Draw a line,", "on": "wall", "own": "p", "lead": 0.35}, {"text": "[laughs] and BLOCKED!", "on": "block", "lead": 0.05}]}},
   "footage": {
     "seed": 31,
     "scene": [
@@ -54,9 +54,9 @@
   "shots": [
     {"mark": "one", "voice": ["[excited] Help, I'm getting SWARMED! One laser", {"text": "only gets ONE of them.", "on": "fire", "lead": 0.1}], "cam": {"at": [0.5, 0.5], "zoom": 1.1, "push": 0.02}},
     {"mark": "ball", "tag": "△  Disco Ball Refractor", "voice": "So I draw a triangle. That's a DISCO BALL!", "cam": {"at": [0.5, 0.68], "zoom": 1.45, "push": 0.03}},
-    {"mark": "fire", "voice": ["Same laser. Now watch.", {"text": "[excited] RAINBOW!", "on": "refract", "lead": 0.0}, {"text": "Everybody gets some! [sarcastic] Buh-bye!", "on": "zap", "lead": 0.05}], "cam": {"at": [0.5, 0.45], "zoom": 1.1, "push": 0.03}, "linger": 1.5}
+    {"mark": "fire", "voice": ["Same laser. Now watch.", {"text": "[excited] RAINBOW!", "on": "refract", "lead": 0.0}, {"text": "Everybody gets some! [laughs] Buh-bye!", "on": "zap", "lead": 0.05}], "cam": {"at": [0.5, 0.45], "zoom": 1.1, "push": 0.03}, "linger": 1.5}
   ],
-  "outro": "[deadpan] Party's over. [excited] That's Bad Chemistry!",
+  "outro": "[laughs] Party's over. That's Bad Chemistry!",
   "post": "One laser. One disco ball. Zero survivors. 🪩\nBad Chemistry: a real-time 1v1 where you draw your cards. Coming soon to iPhone.\nDraw a triangle in front of your laser and the beam bursts into a rainbow that hits the whole crowd. Who would you invite?\n#badchemistry #indiegame #mobilegames #gamedev #pvp",
   "caption_y": 0.27
 }

@@ -4,7 +4,7 @@
   "arena": {"theme": "night-shift", "lights": "spray", "markings": "toxic-lines"},
   "suit": "toxic",
   "opening": "both",
-  "opener": {"part": "opening-letters", "say": {"intro": "[excited] In this game, everything you draw comes to LIFE. Watch!", "first": "An arrow? Ninja star.", "second": "An X? Acid crawler.", "third": "A circle? Bouncy bomb!", "fire": "Now throw it all at the other player! [excited] That's Bad Chemistry."}},
+  "opener": {"part": "opening-letters", "say": {"intro": "[excited] In this game, everything you draw comes to LIFE. Watch!", "first": "An arrow? Ninja star.", "second": "An X? Acid crawler.", "third": "A circle? Bouncy bomb!", "fire": "Now throw it all at the other player! [laughs] That's Bad Chemistry."}},
   "footage": {
     "seed": 31,
     "scene": [
@@ -37,7 +37,7 @@
     {"mark": "intro", "voice": "[curious] What if you could draw a monster that eats EVERYTHING they build?", "cam": {"zoom": 1.0, "push": 0.02}},
     {"mark": "slime", "tag": "S  Sentient Slime", "voice": "See all their stuff? Draw an S. That's lunch for the Sentient Slime!", "cam": {"at": [0.5, 0.62], "zoom": 1.2, "push": 0.03}},
     {"mark": "eat", "voice": ["It DOUBLES with every bite!", {"text": "Gulp!", "on": "slurp", "lead": 0.05}, {"text": "Gulp!", "on": "slurp", "lead": 0.05}, {"text": "GULP!", "on": "slurp", "lead": 0.05}, {"text": "[excited] BOOM!", "on": "hit", "own": "p", "lead": 0.05}], "cam": {"follow": true, "zoom": 1.35, "lead": -0.04}},
-    {"mark": "gone", "voice": "[impressed] ONE hit!", "cam": {"zoom": 1.0, "push": 0.03}, "linger": 1.6}
+    {"mark": "gone", "voice": "[laughs] ONE hit!", "cam": {"zoom": 1.0, "push": 0.03}, "linger": 1.6}
   ],
   "outro": "It's called Bad Chemistry! [curious] What would you feed it?",
   "post": "It eats everything you build. Then it gets STRONGER. 😈\nBad Chemistry: a real-time 1v1 where you draw your cards. Coming soon to iPhone.\nDraw an S. Every time the slime breaks something, it eats it and doubles in strength. What would you feed it?\n#badchemistry #indiegame #mobilegames #gamedev #pvp",
