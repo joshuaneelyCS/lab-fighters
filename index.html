@@ -704,7 +704,7 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 <link rel="stylesheet" href="css/talk.css?v=3">
 <link rel="stylesheet" href="css/type.css?v=6">
 <link rel="stylesheet" href="css/tester.css?v=1">
-<link rel="stylesheet" href="css/notes.css?v=1">
+<link rel="stylesheet" href="css/notes.css?v=2">
 <link rel="stylesheet" href="css/present.css?v=17">
 <link rel="stylesheet" href="css/cine.css?v=11">
 <link rel="stylesheet" href="css/guide.css?v=8">
@@ -1613,7 +1613,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=106"></script>
+<script src="js/config.js?v=107"></script>
 <script src="js/balance.js?v=46"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
@@ -1646,7 +1646,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/gifts.js?v=7"></script>
 <script src="js/net/account.js?v=7"></script>
 <script src="js/net/count.js?v=1"></script>
-<script src="js/core/notes.js?v=2"></script>
+<script src="js/core/notes.js?v=3"></script>
 <script src="js/net/balance.js?v=4"></script>
 <script src="js/plays.js?v=8"></script>
 <script src="js/highlights.js?v=2"></script>
@@ -1690,7 +1690,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/sandbox.js?v=10"></script>
 <script src="js/ui/social.js?v=9"></script>
 <script src="js/ui/send.js?v=7"></script>
-<script src="js/ui/notes.js?v=1"></script>
+<script src="js/ui/notes.js?v=2"></script>
 <script src="js/ui/talk.js?v=2"></script>
 <script src="js/ui/profile.js?v=23"></script>
 <script src="js/ui/account.js?v=4"></script>
@@ -18251,6 +18251,7 @@ const HOST = {
     battle() { if (!LF_CONFIG.lab || LF_CONFIG.lab.inBattle !== false) LFArenaKit.setEnabled(true); }   // saved: your lab is one you made your own
   },
   get noting() { return scr === 'arena' && !SB && !T.mode && !PT.on && !!G && G.phase !== 'over' && !(net.mode === 'online' && !net.role); },   // a match a tester can flag a moment of
+  get playing() { return !!G && G.phase === 'play' && !(G.gate > 0) && (G.gdown == null || G.gdown > 2); },   // the match is on, and FIGHT! has gone from the floor
   moment() {                       // this moment of the match, for a tester's flag (js/core/notes.js): plain numbers, no names
     if (!G) return null;
     const b = [], put = (k, o, x) => { if (CARDS[k] && b.length < 60) b.push([k, o.own, Math.round(x), Math.round(o.y), share(o)]); };

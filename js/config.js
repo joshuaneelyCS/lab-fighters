@@ -338,9 +338,10 @@ window.LF_CONFIG = (() => {
   // Founding Testers' flag and questions (js/core/notes.js, js/ui/notes.js; npm run notes reads what they say). Off: no flag, no question,
   // nothing kept or sent. It needs the server's part (server/src/notes.js) and the privacy policy's words, so those come first.
   //   perMatch: flags in one match; words: characters they may write; flag: what a flag can be; ask: a question each time one of these has
-  //   just happened for the first time as a tester (match: a ranked match; case: a case opened; upgrade: a construct upgraded)
+  //   just happened for the first time as a tester (match: a ranked match; case: a case opened; upgrade: a construct upgraded); hint: what the
+  //   bubble over the flag says in their first match with it (\n: a new line, so that it breaks the same on every phone)
   const notes = {
-    on: true, perMatch: 3, words: 240,
+    on: true, perMatch: 3, words: 240, hint: 'Something feel\noff, or great?\nTap this.',
     flag: [{id: 'confusing', text: 'Confusing'}, {id: 'unfair', text: 'Unfair'}, {id: 'broken', text: 'Broken'}, {id: 'loved', text: 'Loved it'}],
     ask: [
       {id: 'match', text: 'Did you know why you won or lost?', a: [{id: 'yes', text: 'Yes'}, {id: 'sort', text: 'Sort of'}, {id: 'no', text: 'No'}]},

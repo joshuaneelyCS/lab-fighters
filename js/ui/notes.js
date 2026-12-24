@@ -1,21 +1,27 @@
 // A Founding Tester's flag, and the card that asks about it (js/core/notes.js keeps and sends it; the look: css/notes.css).
 //   In a match, bottom right: a flag. One tap keeps the moment and play goes on; it ticks for a second.
+//   In their first match with it a bubble over it says what it is for (LF_CONFIG.notes.hint; the owner, 2026-12-24), from when FIGHT! has gone
+//   until they tap the flag or the match is over. It takes no touches: a stroke through it is drawn. A match left within SEEN ms doesn't count.
 //   Back on a menu, once everything a match pays has landed: one card for each flag (the moment as a little map, four answers, words if you
 //   like), or else one question about what was just played. Closing it is an answer too: it doesn't come back.
 LFUI.add('notes', (() => {
   const U = LFUI, N = LFNotes, CF = () => LF_CONFIG.notes;
   const FLAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21.500V3.500" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round"/><path d="M7 4c4-2 6.500 2 12 0l-2.300 4.700L19 13.500c-5.500 2-8-2-12 0z" fill="currentColor" stroke="currentColor" stroke-width="1.200" stroke-linejoin="round"/></svg>';
-  let key = null, on = false, tick0 = 0, quiet = 0, card = null, look0 = 0;
+  const SEEN = 5000;
+  let key = null, tip = null, on = false, tick0 = 0, tipAt = 0, quiet = 0, card = null, look0 = 0;   // tipAt: since when this match has had the bubble
   function init() {
-    key = U.el(`<button id="flagB" type="button" aria-label="Flag this moment" hidden>${FLAG}${U.ic('check')}</button>`);
-    document.querySelector('.hud.you').append(key); key.addEventListener('click', tap);
+    key = U.el(`<button id="flagB" type="button" aria-label="Flag this moment" aria-describedby="flagH" hidden>${FLAG}${U.ic('check')}</button>`);
+    tip = U.el(`<div id="flagH" hidden>${U.esc(CF().hint)}</div>`);
+    document.querySelector('.hud.you').append(tip, key); key.addEventListener('click', tap);
   }
   function tap() {
     if (key.disabled) return; const n = N.flag(U.H.moment()); if (!n) return;
     U.H.buzz(15); key.classList.add('ok'); key.disabled = true; tick0 = performance.now() + 1100;
   }
   function tick(now) {                 // each frame of the arena (index.html: frame)
-    const want = U.H.noting && N.on(); if (want !== on) { on = want; key.hidden = !on; }
+    const want = U.H.noting && N.on(); if (want !== on) { on = want; key.hidden = !on; if (!on) { if (tipAt && now - tipAt > SEEN) N.hinted(); tipAt = 0; } }
+    // (your phrases open where it stands, and what you say pops up there)
+    const say = on && N.hint() && U.H.playing && !document.querySelector('#talkP.on,.talk.you'); if (say === tip.hidden) { tip.hidden = !say; if (say && !tipAt) tipAt = now; }
     if (on && key.disabled && now > tick0) { key.classList.remove('ok'); const m = U.H.moment(); if (m && N.flags(m.id) < CF().perMatch) key.disabled = false; else tick0 = now + 500; }
   }
 

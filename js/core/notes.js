@@ -3,7 +3,7 @@
 //   a flag    one tap in a match: the moment as it was (the time, both healths, what stood where, the last things drawn), explained afterwards
 //   a crash record   how the last runs ended, sent from Settings by the tester's own tap (crash)
 //   a question  about what was just played (LF_CONFIG.notes.ask), each asked once, and at most one each time the game is opened
-// localStorage 'lf.notes': {asked: {id: 1}, list: [note]}. A note: {id, k: 'flag' | 'ask', q, t, a, w, d, done, said}: a the answer picked, w their
+// localStorage 'lf.notes': {asked: {id: 1}, list: [note], hint: 1 once they know the flag}. A note: {id, k: 'flag' | 'ask', q, t, a, w, d, done, said}: a the answer picked, w their
 // own words, d the moment, done: nothing more is coming, said: what the server has of it. It goes once it is whole there. A flag is sent even if it
 // is never explained. No opponent's name is ever in one.
 window.LFNotes = (() => {
@@ -11,7 +11,7 @@ window.LFNotes = (() => {
   const CF = () => LF_CONFIG.notes, get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (err) { return null; } };
   let st = null, drew = [], due = null, asked = false, busy = false, timer = 0, fails = 0;   // due: the question waiting for a quiet moment; asked: one was, this time
   const on = () => { try { return !!CF().on && LFProgress.tutorialDone() && (LFProgress.pro.tester > 0 || LFProgress.hasSkin('dev')); } catch (err) { return false; } };
-  const load = () => { if (!st) { const o = get(KEY) || {}; st = {asked: o.asked && typeof o.asked === 'object' ? o.asked : {}, list: Array.isArray(o.list) ? o.list.filter(n => n && n.id && n.d) : []}; } return st; };
+  const load = () => { if (!st) { const o = get(KEY) || {}; st = {asked: o.asked && typeof o.asked === 'object' ? o.asked : {}, list: Array.isArray(o.list) ? o.list.filter(n => n && n.id && n.d) : [], hint: o.hint ? 1 : 0}; } return st; };
   const write = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (err) {} };
   const rid = () => 'n' + Array.from(crypto.getRandomValues(new Uint8Array(20)), b => 'abcdefghijklmnopqrstuvwxyz234567'[b % 32]).join('');
   const web = () => (window.LF_APP && LF_APP.web) || 'web';
@@ -30,8 +30,9 @@ window.LFNotes = (() => {
   const flags = m => load().list.filter(n => n.k === 'flag' && n.d.id === m).length;
   function flag(moment) {              // moment: LFUI.H.moment()
     if (!on() || !moment || flags(moment.id) >= CF().perMatch) return null;
-    const now = performance.now(); return add('flag', '', Object.assign({}, moment, {drew: drew.map(x => ({ago: Math.round((now - x.at) / 100) / 10, r: x.r, s: x.s})).filter(x => x.ago < 20)}));
+    load().hint = 1; const now = performance.now(); return add('flag', '', Object.assign({}, moment, {drew: drew.map(x => ({ago: Math.round((now - x.at) / 100) / 10, r: x.r, s: x.s})).filter(x => x.ago < 20)}));
   }
+  const hint = () => on() && !load().hint, hinted = () => { load().hint = 1; write(); };   // are they still to be told what the flag is for?
   const open = () => load().list.filter(n => n.k === 'flag' && !n.done);   // flags still to be explained
   function saw(q, d) { if (on() && !asked && !load().asked[q] && CF().ask.some(x => x.id === q)) due = {q, d: d || {}}; }   // something a question is about has just happened
   function ask() {                     // the question to put now, as a note to answer (null: none)
@@ -73,5 +74,5 @@ window.LFNotes = (() => {
   }
   function start() { if (on()) plan(4000); document.addEventListener('visibilitychange', () => { if (document.hidden && on()) send(); }); }
   function forget() { clearTimeout(timer); st = {asked: {}, list: []}; due = null; try { localStorage.removeItem(KEY); } catch (err) {} }   // the account is signed out of or deleted
-  return {on, board, stroke, flag, flags, open, saw, ask, shown, answer, crash, start, send, forget, get due() { return due && due.q; }, get list() { return load().list; }};
+  return {on, board, stroke, flag, flags, hint, hinted, open, saw, ask, shown, answer, crash, start, send, forget, get due() { return due && due.q; }, get list() { return load().list; }};
 })();
