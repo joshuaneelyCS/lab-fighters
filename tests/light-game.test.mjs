@@ -1,5 +1,5 @@
-// Headless checks for the lighter game (js/core/blackbox.js, LFLight): a phone that keeps ending the page (testers, 2026-12-23) gets the flat arena and nothing
-// made ready ahead, for a day, instead of the same heavy game again and again. Chrome's headless shell, no windows.
+// Headless checks for the lighter game (js/core/blackbox.js, LFLight): a phone that keeps ending the page (testers, 2026-12-23) gets no FIGHT tube and nothing
+// made ready ahead, for a day, but still the 3D arena (the owner, 2026-12-24), instead of the same heavy game again and again. Chrome's headless shell, no windows.
 // Usage: node tests/light-game.test.mjs [folder for pictures]     PLAYWRIGHT_CORE, CHROME_SHELL: as in the other tests.
 import { createRequire } from 'module';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -55,15 +55,15 @@ async function open(o = {}) {
 }
 const fight = async page => { await page.waitForFunction(() => LF.scr === 'home' && !LFUI.busy()); await page.evaluate(() => document.querySelector('.hbattle').click()); return page.waitForFunction(() => LF.scr === 'arena' && LF.G.phase === 'play' && LF.G.t > 1, null, { timeout: 50000 }).then(() => true, () => false); };
 const home = async page => { await page.evaluate(() => LF.prog.hurt('b', 99999)); for (let i = 0; i < 90; i++) { if (await page.evaluate(() => { const b = document.querySelector('#res [data-act="home"]'); if (b) b.click(); return LF.scr === 'home' && !document.querySelector('#res,#cine'); })) return true; await sleep(500); } return false; };
-const gl = page => page.evaluate(() => document.querySelectorAll('#cv3').length + (LFUI.tube.ready ? 1 : 0) + (LFUI.stationGL.ready ? 1 : 0));
+const only = page => page.evaluate(() => document.querySelectorAll('#cv3').length === 1 && !LFUI.tube.ready && !LFUI.stationGL.ready);
 
 async function light() {
   const { page, errors } = await open({ light: true });
-  check('the lighter game: no 3D arena, no FIGHT tube', await page.evaluate(() => LFLight.on) && await gl(page) === 0);
+  check('the lighter game: the 3D arena all the same, no FIGHT tube and no Customize workshop', await page.evaluate(() => LFLight.on) && await only(page));
   check('a ranked match starts', await fight(page));
   const n = await page.evaluate(() => { const K = Object.keys(LF.ob.own); let ok = 0; for (const [i, k] of K.entries()) try { (LF[k] || LF.shoot)('p', 60 + i * 11, LF.H * .8); ok++; } catch (e) {} return ok; }); await sleep(1500);
-  check('constructs stand on the flat arena', n > 5, n); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'light-match.png') });
-  check('and it ends, back Home', await home(page)); check('still no 3D arena', await gl(page) === 0);
+  check('constructs stand in the 3D arena', n > 5 && await only(page) && await page.evaluate(() => document.body.classList.contains('a3') && !LFArena3D.lost), n); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'light-match.png') });
+  check('and it ends, back Home', await home(page)); check('still no FIGHT tube or workshop', await only(page));
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'light-home.png') });
   await page.evaluate(() => { const k = LFProgress.grantCase('small', 'test'); LFUI.openCase(k.id || k.case.id); }); await sleep(2500); check('a case opens', await page.evaluate(() => LFUI.H.kitOn()));
   check('no errors', !errors.length, errors.slice(0, 3)); await page.close();

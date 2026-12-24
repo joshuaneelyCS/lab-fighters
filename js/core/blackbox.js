@@ -23,8 +23,8 @@ window.LFBox = (() => {
     runs = [was, ...runs].slice(0, KEEP); if (ls) put(ls, KEY, runs);
   }
   // A phone short of memory ends the page, the game starts again as heavy as it was, and is ended again: over and over (testers, 2026-12-23). So after
-  // the second time in a row (within SOON of now, and on the screen) the game is a lighter one for a day: the flat arena, no FIGHT tube, nothing got ready
-  // ahead. fresh: this start is the one that turned it on (it is said once). An Android phone keeps no word of its page (killed reads as closed): there it is a
+  // the second time in a row (within SOON of now, and on the screen) the game is a lighter one for a day: no FIGHT tube, cases opened in 2D, no menus got ready
+  // ahead. The arena stays the 3D one (the owner, 2026-12-24). fresh: this start is the one that turned it on (it is said once). An Android phone keeps no word of its page (killed reads as closed): there it is a
   // start within QUICK of the last sign of life, which nobody who closed the game themself manages twice
   const LIGHT = 'lf.light', DAY = 86400000, SOON = 1200000, QUICK = 14000;
   const ended = (r, next) => !!r && !!r.front && (r.how === 'killed' || r.how === 'closed' && /Android/.test(navigator.userAgent) && next - r.t < QUICK);
