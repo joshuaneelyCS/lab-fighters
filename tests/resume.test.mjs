@@ -2,8 +2,8 @@
 // a game that is lost in the middle of it (iOS closing the page, the app crashing or being closed) goes straight back into it on
 // its next start, past the intro, instead of counting a defeat. A match against a bot carries on exactly as it would have,
 // once the loading screen is gone and a moment after; finished, it is settled once, and nothing is kept any more. Too long
-// ago, kept by another copy of the game, or taken up twice already: a defeat, as before, and Home. Practice comes back too;
-// the Sandbox and Home keep nothing. (Live matches against a real player: tests/resume-online.test.mjs.)
+// ago, kept by another copy of the game, or taken up twice already: a defeat, as before, and Home. Practice doesn't (the next start
+// is Home: the owner, 2026-12-24), unless the game started itself again; the Sandbox and Home keep nothing. (Live matches against a real player: tests/resume-online.test.mjs.)
 // A crash is played by copying the phone's storage, as it is at that moment, into a fresh browser: nothing is saved on the way out.
 // Usage: node tests/resume.test.mjs   (PLAYWRIGHT_CORE / CHROME_SHELL as in the other tests)
 import { createRequire } from 'module';
@@ -147,16 +147,37 @@ try {
     await E.context.close();
   }
 
-  // ---- 5. practice comes back too; the Sandbox keeps nothing ----
+  await A.page.evaluate(() => { const b = document.querySelector('[data-act="go"]'); if (b) b.click(); });   // ("Training complete", if it is still up)
+  await A.page.waitForTimeout(800);
+  // ---- 5. practice: a way out, and Home on the next start (only a game that starts itself again goes on with it); the Sandbox keeps nothing ----
+  const exit = P => P.page.evaluate(() => { const b = document.getElementById('exitB'), q = b.getBoundingClientRect(), e = q.width && document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return !!e && b.contains(e); });
+  await ranked(A); await A.page.waitForTimeout(300);
+  check('a ranked match has no exit key', !(await exit(A)));
   await A.page.evaluate(() => { LF.goHome(); });
   await A.page.waitForFunction(() => LF.scr === 'home', null, { timeout: 15000 }).catch(() => {});
-  const pBoard = await A.page.evaluate(BOARD => { LF.prog.practice(); LF.manual(true); LF.step(5); LF.shoot('p', LF.C.W / 2, LF.H * 0.75); LF.step(0.5); LF.resume.keep(); return eval(BOARD)(); }, BOARD.toString());
-  const kp = await kept(A), hp0 = await hist(A);
-  check('a practice match is kept too', kp && kp.kind === 'practice' && !kp.rk, kp);
+  const goPractice = () => A.page.evaluate(BOARD => { LF.prog.practice(); LF.manual(true); LF.step(5); LF.shoot('p', LF.C.W / 2, LF.H * 0.75); LF.step(0.5); LF.resume.keep(); return eval(BOARD)(); }, BOARD.toString());
+  let pBoard = await goPractice();
+  const hp0 = await hist(A);
+  check('practice has an exit key that can be tapped', await exit(A));
+  check('a practice match is not kept', !(await kept(A)));
+  const F0 = await phone(await storage(A));
+  await F0.page.waitForFunction(() => LF.scr === 'home', null, { timeout: 8000 }).catch(() => {});
+  check('...the app closed in the middle of it: the next start is Home', (await F0.page.evaluate(() => LF.scr)) === 'home');
+  await F0.context.close();
+  await A.page.locator('#exitB').tap();
+  await A.page.waitForFunction(() => LF.scr === 'home', null, { timeout: 5000 }).catch(() => {});
+  await A.page.waitForTimeout(400);
+  const out = await A.page.evaluate(() => ({ scr: LF.scr, over: !document.getElementById('over').hidden }));
+  check('the exit key goes Home, at once, with nothing won or lost', out.scr === 'home' && !out.over && (await hist(A)).n === hp0.n, out);
+  pBoard = await goPractice();
+  await A.page.evaluate(() => LF.resume.again());
+  const kp = await kept(A);
+  check('the game starting itself again keeps practice', kp && kp.kind === 'practice' && !kp.rk, kp);
   const F = await phone(await storage(A));
   const f = await F.page.evaluate(BOARD => { LF.manual(true); return { scr: LF.scr, rk: !!LF.prog.RK, foe: document.getElementById('foeN').textContent, board: eval(BOARD)() }; }, BOARD.toString());
   const hf = await hist(F);
-  check('...and comes back, the Practice Bot and the board as they were, nothing ranked', f.scr === 'arena' && !f.rk && /Practice/.test(f.foe) && f.board === pBoard && hf.n === hp0.n, [f.scr, f.rk, f.foe, f.board === pBoard, hf.n, hp0.n]);
+  check('...and goes on with it, the Practice Bot and the board as they were, nothing ranked', f.scr === 'arena' && !f.rk && /Practice/.test(f.foe) && f.board === pBoard && hf.n === hp0.n, [f.scr, f.rk, f.foe, f.board === pBoard, hf.n, hp0.n]);
+  check('...with its exit key, and not kept for another start', await exit(F) && !(await kept(F)));
   await F.context.close();
   await A.page.evaluate(() => { LF.manual(false); LF.goHome(); });
   const sb = await A.page.evaluate(async () => { LF.showScr('sandbox'); await new Promise(r => setTimeout(r, 300)); LF.resume.keep(); return { scr: LF.scr, sb: !!LF.prog.SB, kept: localStorage.getItem('lf.resume') }; });

@@ -136,6 +136,11 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 @keyframes pop{0%{opacity:0;transform:translateX(-50%) scale(.7)}100%{opacity:1;transform:translateX(-50%) scale(1)}}
 #homeB{color:var(--ink)}
 #homeB,#app:not(.live) #duel{display:none}   /* a battle has no Home or Sound buttons (sound is on your profile); the Sandbox keeps the bottom bar instead of a Leave */
+/* out of practice, or a lesson played again: bottom left, where a match has its phrases (css/talk.css), and made like that key */
+#exitB{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 6px);width:54px;height:50px;display:grid;place-items:center;padding:0 0 4px;border:0 solid transparent;border-radius:0;border-image:url(media/shop/cap-d.webp?v=1) 0 66 fill/0 25px;background:url(media/shop/cap-d-m.webp?v=1) 50%/calc(100% - 45px) 100% no-repeat;color:#fff;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .12s}
+#exitB[hidden]{display:none}
+#exitB svg{width:26px;height:26px}
+#exitB:active{transform:translateY(2px) scale(.96)}
 #overHome{margin-top:14px}
 .scr{position:relative;height:100%;max-width:560px;margin:0 auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) var(--navsp) max(16px,env(safe-area-inset-left))}
 .scr[hidden]{display:none}
@@ -1186,6 +1191,7 @@ window.LOAD = (() => {
 
   <footer class="hud you" aria-label="You">
     <div class="slots" id="slotsYou" role="group" aria-label="Your cooldown slots"></div>
+    <button id="exitB" type="button" aria-label="Close practice" hidden><svg aria-hidden="true"><use href="#i-x"/></svg></button>
   </footer>
 
 </main>
@@ -1614,7 +1620,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=107"></script>
-<script src="js/balance.js?v=46"></script>
+<script src="js/balance.js?v=47"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=4"></script>
@@ -1630,7 +1636,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/strokes.js?v=10"></script>
 <script src="js/core/drawn.js?v=1"></script>
 <script src="js/core/gl.js?v=4"></script>
-<script src="js/core/back.js?v=2"></script>
+<script src="js/core/back.js?v=3"></script>
 <script src="js/core/save.js?v=23"></script>
 <script src="js/core/inventory.js?v=6"></script>
 <script src="js/core/milestones.js?v=9"></script>
@@ -2459,6 +2465,12 @@ function wigStep(d, dt) {          // its next bit of scribble: which way it goe
 function wigPath(x, y, ux, uy) {   // where it would go, as points
   const P = [{x, y}], R = CARDS.crayon.r; for (let s = 5; s < 2.2 * H; s += 5) { const [e, f] = wigAt(s), g = s + f, qx = x + ux * g - uy * e, qy = y + uy * g + ux * e; if (qy < C.base || qy > H - C.base || x + ux * s < R || x + ux * s > C.W - R) break; P.push({x: clamp(qx, R, C.W - R), y: qy}); }
   return P;
+}
+function waxWet(d, x0, y0) {       // water puts it out (the owner, 2026-12-24): did it come to any on its way from (x0, y0)? Then it is stopped right there, and never comes out the other side. A puddle, or a water bear it touches (one of theirs takes its hit first: fly)
+  if (!CARDS.crayon.douse || !G.puds.length && !G.bears.length) return false;
+  const n = Math.max(1, Math.ceil(Math.hypot(d.x - x0, d.y - y0) / 3)), bear = (x, y) => G.bears.some(b => b.own === d.own && b.st !== 'gone' && !aloft(b) && Math.hypot(b.x - x, b.y - 6 - b.lift - y) <= CARDS.bear.size);
+  for (let i = 0; i <= n; i++) { const x = lerp(x0, d.x, i / n), y = lerp(y0, d.y, i / n); if (pudHit(x, y) || bear(x, y)) { d.x = x; d.y = y; return true; } }
+  return false;
 }
 const WAXLAY = 15;                 // it lays some fire every so many units
 function layFire(d, x0, y0) {      // the line of fire it draws from (x0, y0) to where it is now: a string of small fires on the floor (blazeStep), none on water. Each phone in a duel draws its own; the host's are the ones that burn
@@ -8361,7 +8373,7 @@ function update(dt, rdt) {
     if (net.role === 'guest' && d.held == null) gravShot(d, gd);   // an 8 Ball's pull bends it here too, between the host's words
     if (net.role === 'guest' && d.el === 'crayon') wigStep(d, gd);
     if (net.role === 'guest' && d.cv && !d.staged && d.held == null) curveStep(d, Math.hypot(d.vx, d.vy) * gd);
-    const what = net.role === 'guest' ? (d.held != null ? d.ht = (d.ht || 0) + dt : (d.el === 'bunny' ? hopGuest(d, gd) : (d.x += (d.vx || 0) * gd, d.y += d.vy * gd)), null) : (SLIMY = GOOEY[d.el] || '', what0 = d.el === 'bunny' ? hopFly(d, dt * my, live) : fly(d, dt * my, live), SLIMY = '', what0);
+    const what = net.role === 'guest' ? (d.held != null ? d.ht = (d.ht || 0) + dt : (d.el === 'bunny' ? hopGuest(d, gd) : (d.x += (d.vx || 0) * gd, d.y += d.vy * gd)), null) : (SLIMY = GOOEY[d.el] || '', what0 = d.el === 'bunny' ? hopFly(d, dt * my, live) : fly(d, dt * my, live), what0 = !what0 && live && d.el === 'crayon' && d.held == null && waxWet(d, x0, y0) ? (crack(d, 'water'), 'water') : what0, SLIMY = '', what0);
     if (d.el === 'crayon' && d.held == null) layFire(d, x0, y0);
     if (d.el === 'springtail') d.trav = (d.trav || 0) + Math.hypot(d.x - x0, d.y - y0);   // how far it has rolled (tailLook)
     if (d.el === 'spear' && d.held == null) mycCut(d, x0, y0);   // a star's salt cuts a line through it as it goes
@@ -8512,7 +8524,7 @@ function fly(d, dt, live, on) {  // move one star or ball: the first thing in it
   if (what === 'staged') return clash(d, hq) ? (tt < 1 ? fly(d, dt * (1 - tt), live, true) : null) : what;   // it broke the waiting one with health to spare: on it flies
   if (what === 'meet') return meet(d, hq) ? (tt < 1 ? fly(d, dt * (1 - tt), live, true) : null) : what;   // two flying: the one with health left flies on
   if (what === 'crawler') { const on = crawlTake(hc, d); if (ball) { boom(d, what); return what; } return on ? (tt < 1 ? fly(d, dt * (1 - tt), live, true) : null) : what; }   // a star hurts it, and flies on only if that breaks it with health to spare; a bomb goes off on it, for its damage
-  if (what === 'bear') { const on = bearTake(hb, d); if (ball) { boom(d, what); return what; } return on ? (tt < 1 ? fly(d, dt * (1 - tt), live, true) : null) : what; }   // a water bear: the same, and the star's salt ionizes it
+  if (what === 'bear') { const on = bearTake(hb, d); if (ball) { boom(d, what); return what; } if (on && d.el === 'crayon' && CARDS.crayon.douse) { crack(d, 'water'); return what; } return on ? (tt < 1 ? fly(d, dt * (1 - tt), live, true) : null) : what; }   // a water bear: the same, and the star's salt ionizes it
   if (what === 'frog') { const on = frogTake(hf, d); if (ball) { boom(d, what); return what; } return on ? (tt < 1 ? fly(d, dt * (1 - tt), live, true) : null) : what; }   // a croaker: the same
   if (what === 'octo') { const on = octoHurt(ho, d); if (ball) { boom(d, what); return what; } return on ? (tt < 1 ? fly(d, dt * (1 - tt), live, true) : null) : what; }   // a Mimic Octopus: the same
   if (what === 'fungus') { const on = fungusTake(hm, d); if (ball) { boom(d, what); return what; } return on ? (tt < 1 ? fly(d, dt * (1 - tt), live, true) : null) : what; }   // a mushroom: the same
@@ -8791,6 +8803,7 @@ function wax(x, y, n, v) {        // sparks and drops of burning wax
 function fxWaxOut(x, y) {         // its last hit: it goes out in a burst of fire and wax
   G.waxAt = {x, y, t: G.t}; ring(x, y, EL.crayon.main, 5, 44, 0.36, 4); spawn({kind: 'flash', x, y, size: 90, life: 0.2, el: 'crayon'}); wax(x, y, 26, 200);
   for (let i = 0; i < 3; i++) spawn({kind: 'smoke', x: x + fr(-6, 6), y: y - 4, h: 8, vh: fr(14, 26), vx: fr(-10, 10), vy: fr(-20, -6), drag: 1, life: fr(0.7, 1.1), size: fr(5, 9)});
+  if (CARDS.crayon.douse && (pudHit(x, y, 4) || bearWet(x, y, CARDS.crayon.r))) fxDouse(x, y);   // (in water: a hiss of steam)
   sfx('crayon-out');
 }
 const waxNear = (x, y) => G.shots.some(d => d.el === 'crayon' && d.held == null && Math.hypot(d.x - x, d.y - y) < 40) || !!G.waxAt && Math.abs(G.t - G.waxAt.t) < 0.3 && Math.hypot(G.waxAt.x - x, G.waxAt.y - y) < 46;
@@ -10073,7 +10086,7 @@ function startDuel(p) {
   const mine = net.room.peers().find(q => q.sameTab);
   net.home = atHome(lfOf(mine), lfOf(p), net.role === 'host');   // whose arena it is in, and so who is on Aux
   net.arOut = net.home ? arWire() : null;
-  T.mode = null; T.endAct = null; coach(null); $('app').classList.remove('tut'); SB = null; $('app').classList.remove('sb'); showScr('arena');
+  T.mode = null; T.endAct = null; coach(null); $('app').classList.remove('tut'); SB = null; $('app').classList.remove('sb'); exitUI(); showScr('arena');
   foeWears(lfOf(p));
   setFoe(nameOf(p));
   $('lobby').hidden = true; $('invite').hidden = true; $('link').hidden = true;
@@ -13261,7 +13274,7 @@ function gpuLate() {              // WebGL never came back: the page starts agai
   }
   if (document.hidden) return void document.addEventListener('visibilitychange', () => { clearTimeout(GPU.late); GPU.late = setTimeout(gpuLate, 5000); }, {once: true});   // (looked at again once the app is back)
   let was = 0; try { was = +sessionStorage.getItem('lf.gpu') || 0; sessionStorage.setItem('lf.gpu', Date.now()); } catch (e) {}
-  if (Date.now() - was > 120000) { if (window.LFBox) LFBox.why('no graphics: ' + (window.LFArena3D && LFArena3D.lost ? 'taken' : 'not ready')); location.reload(); }
+  if (Date.now() - was > 120000) { if (window.LFBox) LFBox.why('no graphics: ' + (window.LFArena3D && LFArena3D.lost ? 'taken' : 'not ready')); resumeAgain(); location.reload(); }
 }
 function gpuNeed() {              // into a battle: an arena the browser took away in the menus is asked back now, whatever else has to give way
   GPU.owed = false; if (!window.LFArena3D || !LFArena3D.lost || !LFGL.crowded()) return;
@@ -14958,9 +14971,10 @@ function waitUI(on) {              // "Waiting for …" (or "Reconnecting…", t
 // GRACE): the host's phone runs the duel on from what it kept, a guest's catches up with the host's next word, and while one
 // phone is away the other's board waits for it. A match that's over without you (the server gave it to the other player, it was
 // lost more than LF_CONFIG.resume.within s ago, a newer copy of the game is running, or it was taken up LF_CONFIG.resume.tries
-// times already) is settled as before: a defeat, and quietly Home. Never training, the Sandbox (its board is kept anyway), the
+// times already) is settled as before: a defeat, and quietly Home. Practice isn't come back to: the next start is Home (the owner, 2026-12-24),
+// unless the game started itself again under you (RESUME.again: gpuLate, js/core/back.js). Never training, the Sandbox (its board is kept anyway), the
 // camera playtest or an invite link's duel.
-const RESUME = {key: 'lf.resume', next: 0, kept: false, rec: undefined, id: '', g: null, tries: 0, hold: null, wait: null, waitT: 0};
+const RESUME = {key: 'lf.resume', next: 0, kept: false, rec: undefined, id: '', g: null, tries: 0, hold: null, wait: null, waitT: 0, again: false};
 const KEPT = ['log', 'fx', 'rings', 'texts', 'inks', 'bolts', 'eggs', 'husks', 'mfires', 'flares'];   // what a kept board leaves out: what it was showing (made again as it plays on), and the tests' log
 const MYCKEPT = ['myc', 'mycIn', 'mycKey', 'vineT'];   // and the mycelium's own, kept as letters instead (mycS)
 const NETKEPT = ['role', 'vs', 'r', 'foeLv', 'foeHp', 'foeAu', 'ack', 'cseq', 'out', 'nos', 'noAt', 'eseq', 'seen', 'again', 'up2', 'ho', 'tk', 'solo', 'score', 'home', 'arIn', 'foe', 'foeLf', 'foeSk', 'oppName', 'askN', 'sayN', 'sayIn', 'lag', 'state0'];   // a live duel's own (startDuel)
@@ -15018,7 +15032,7 @@ function resumeKind() {            // the match on now, if it is one to come bac
 const appWeb = () => (window.LF_APP && LF_APP.web) || '';   // which copy of the game this is (the iPhone app's: tools/app/build-web.mjs)
 function resumeKeep() {            // the match as it is now, kept; or, once there is no match to come back to, what was kept let go
   const kind = resumeKind();
-  if (!kind) { if (RESUME.kept) resumeDrop(); return; }
+  if (!kind || kind === 'practice' && !RESUME.again) { if (RESUME.kept) resumeDrop(); return; }
   const id = kind === 'live' ? 'l' + net.room.mid : RK ? RK.id : RESUME.g === G && RESUME.id ? RESUME.id : 'p' + Date.now().toString(36);   // (practice: each board its own)
   if (id !== RESUME.id) { RESUME.id = id; RESUME.tries = 0; }
   RESUME.g = G;
@@ -15030,10 +15044,11 @@ function resumeKeep() {            // the match as it is now, kept; or, once the
     const n = {}; for (const k of NETKEPT) n[k] = net[k];
     Object.assign(s, {net: n, room: {mid: net.room.mid, me: net.room.me, peer: net.room.peer, prof: net.room.prof || null}, du: {vic: DU.vic}, away: MOD.away});
   }
-  const rec = {v: 1, kind, id, mode: kind === 'live' ? net.mode : null, rk: RK ? RK.id : null, t: now, until: now + ((LF_CONFIG.resume || {}).within || 600) * 1000, web: appWeb(), tries: RESUME.tries, H, rs, s: pack(s)};
+  const rec = {v: 1, kind, id, mode: kind === 'live' ? net.mode : null, rk: RK ? RK.id : null, t: now, until: now + ((LF_CONFIG.resume || {}).within || 600) * 1000, web: appWeb(), again: RESUME.again, tries: RESUME.tries, H, rs, s: pack(s)};
   try { localStorage.setItem(RESUME.key, JSON.stringify(rec)); RESUME.kept = true; } catch (err) {}
 }
 function resumeDrop() { RESUME.kept = false; try { localStorage.removeItem(RESUME.key); } catch (err) {} }
+function resumeAgain() { RESUME.again = true; resumeKeep(); }   // the game is about to start itself again: practice too is gone on with
 function resumeTick(now) {         // kept every so often (each frame: the loop)
   if (now < RESUME.next) return;
   RESUME.next = now + ((LF_CONFIG.resume || {}).every || 0.5) * 1000;
@@ -15046,6 +15061,7 @@ function resumeRec() {             // what was kept, if it can be taken up now (
   let r = null; try { r = JSON.parse(localStorage.getItem(RESUME.key) || 'null'); } catch (err) {}
   const cf = LF_CONFIG.resume || {}, now = Date.now(), p = window.LFSave && LFSave.pro;
   if (!r || r.v !== 1 || !(now < r.until) || !(now - r.t < (cf.within || 600) * 1000) || r.web !== appWeb() || (r.tries | 0) >= (cf.tries || 2) + (LFLight.on ? 2 : 0) || !r.s) r = null;
+  else if (r.kind === 'practice' && !r.again) r = null;   // (kept by a game from before 2026-12-24)
   else if (r.rk && !(p && p.live && p.live.id === r.rk)) r = null;   // a ranked match already settled
   else if (r.kind === 'live' && !(window.LFOnline && LFOnline.url)) r = null;
   return RESUME.rec = r;
@@ -15066,7 +15082,7 @@ function resumeBot(r, s) {         // a match against a bot: on from where it wa
   if (s.rk) {
     RK = {id: s.rk.id, opp: s.rk.opp, home: s.rk.home};
     foeName(RK.opp.name, true); $('foeRp').hidden = false; $('foeRp').textContent = LFUI.clearance(RK.opp.rp);
-  } else { PR = s.pr; foeName('Practice Bot'); }
+  } else { PR = s.pr; exitUI(); foeName('Practice Bot'); }
   resumeBoard(r, s);
   return true;
 }
@@ -15116,7 +15132,7 @@ function resumeBoard(r, s) {       // the board as it was kept, fitted to this s
   RESUME.id = r.id; RESUME.g = G; RESUME.tries = (r.tries | 0) + 1;
   const h = RESUME.hold = (window.LOAD ? LOAD.over : Promise.resolve()).then(() => new Promise(res => setTimeout(res, 600)));   // the loading screen gone, and a moment to take the board in
   h.then(() => { if (RESUME.hold === h) { RESUME.hold = null; net.dirty = true; } });   // (a live duel's other phone waits for this word: sendGuest)
-  resumeKeep();                    // (kept again at once: one more time taken up)
+  RESUME.kept = true; resumeKeep();   // (kept again at once: one more time taken up. Practice: let go)
 }
 function resumeOver() {            // nothing to go back to after all: a ranked match left in the save is a defeat, as before
   const r = RESUME.rec, p = LFProgress.pro;
@@ -15581,9 +15597,11 @@ function arenaMode(mode, sb = null, go = {}) {   // into the arena: null for a n
   Object.assign(T, {mode, step: null, clock: 0, hint: null, hintT: 0, after: null, tell: null, sour: false, lane: null, idle: 0, quiet: 0, hold: 0, endAct: null, slow: 1, fire: 0, botNext: 0, thrown: false, replay: false, gap: null, sent: false, handUp: null, flung: 0, mine: false, part: null, foeC: null, used: {}, nudge: 0, clr: 0, toldLock: false, freeze: false, tried: false, lesson: null, told: false, tries: 0, open: false, bear: null, ionT: 0});
   showScr('arena', go);
   reset(); coach(null); LFUI.guide.clear();
-  $('app').classList.toggle('tut', !!mode); cheatUI();
+  $('app').classList.toggle('tut', !!mode); cheatUI(); exitUI();
   foeName(mode ? 'Training Bot' : net.foe);
 }
+const canExit = () => !RK && !net.role && !SB && (T.mode ? !!T.replay : !!PR);   // a battle with nothing at stake: practice, or a lesson played again. Not the first training, a ranked match or a duel
+function exitUI() { $('exitB').hidden = !canExit(); }
 
 // The training (the owner, 2026-12-20, 21). Each lesson is a problem, and the construct Dr. Sky hands you is the way out of it; each match is a rival who
 // makes you use what you have learnt, and its briefcase holds what comes next. What she says about a lesson waits for a tap, before it and after it. Lessons refill both sides' health, so you see what each card does; matches start full, and after a loss the
@@ -15592,10 +15610,10 @@ const TRAIN_N = {match: 1, match2: 2, match3: 3, match4: 4};   // how good the b
 const TUTNEXT = {match: 'crawl', match2: 'laser'};             // the whole training played again in one go (touring): what comes after each match
 const TUTDONE = {match: 'hand', match2: 'ball', bear: 'laser', match3: 'bear'};   // reaching this step, that lesson is behind you (ob.les)
 const touring = () => !!T.replay && !T.lesson;                 // the training over again, outside your save (the developer menu): every lesson and match, nothing won or lost
-function tutStart(replay) { arenaMode('tut'); T.replay = !!replay; tutGo(!replay && TUT.includes(ob.step) ? ob.step : 'spear'); }
+function tutStart(replay) { arenaMode('tut'); T.replay = !!replay; exitUI(); tutGo(!replay && TUT.includes(ob.step) ? ob.step : 'spear'); }
 const lessonOf = k => { const st = LEARNT[k]; return LESSONS[st] && LFProgress.tutorialDone() && LESSONS[st].every(q => ob.own[q]) ? st : null; };   // the lesson a card of yours can have now (the laser's takes all three of its cards)
 const toLearn = k => { const st = lessonOf(k); return st && !ob.les[st] ? st : null; };   // ...and you haven't finished
-function lesson(st) { arenaMode('tut'); T.replay = true; T.lesson = st; tutGo(st); }       // one lesson again, then its practice match: no chest, nothing lost
+function lesson(st) { arenaMode('tut'); T.replay = true; T.lesson = st; exitUI(); tutGo(st); }       // one lesson again, then its practice match: no chest, nothing lost
 const sky = (list, then) => LFUI.guide.say(list, then);   // she talks, the battle waits. Every line waits for a tap, and so does what comes after them (then): nothing in the lessons goes on by itself (the owner, 2026-12-21)
 const tutSaid = (sec, list, then) => later(sec, () => sky(list, then));   // a moment to see what you did, then what she makes of it, then on
 const tutSpear = () => hint('spear', C.W / 2, 0.75, 0.3 * C.W);
@@ -17174,6 +17192,7 @@ $('homeB').addEventListener('click', async () => {
   }
   goHome();
 });
+$('exitB').addEventListener('click', () => { if (scr !== 'arena' || !canExit()) return; unlockAudio(); buzz(6); goHome(); });   // (nothing is at stake, so nothing is asked. Android's Back presses it too: js/app/native.js)
 $('duelBack').addEventListener('click', () => { unlockAudio(); showScr(LFProgress.tutorialDone() ? 'social' : 'home'); });
 $('sbOpt').addEventListener('click', () => {   // the Sandbox's options, opened or closed
   if (!SB || scr !== 'arena') return;
@@ -17384,7 +17403,7 @@ const BLURB = {                                          // a line or two each, 
   bunny: () => `${CARDS.bunny.ring ? 'It appears in a circle of fire. ' : ''}It hops over whatever is in its way and lands in fire. Every hop is as long: how far you slide decides where they land. It is spent after ${CARDS.bunny.hits === 1 ? 'one landing that hits' : CARDS.bunny.hits + ' landings that hit'}.${CARDS.bunny.douse ? ' Water puts it out.' : ''}`,
   duplicator: () => `Whatever passes through its hologram, from either side${CARDS.duplicator.both ? ', yours or theirs' : ''}, comes out as two${CARDS.duplicator.beams ? ', laser beams too' : ''}.${CARDS.duplicator.ownLv ? ' A copy has the Duplicator’s level.' : ''} Each copy costs it health, a lot more for things of a higher level, and ${CARDS.duplicator.both ? 'it works for them too, so mind where you stand it' : 'the last one uses it up'}.`,
   disco: () => `Put it in a laser’s way and the beam comes out as a rainbow ${CARDS.disco.fan}° wide. It doesn’t reach as far, but it burns everything in the spread. Any beam works, theirs too.`,
-  crayon: () => `It scribbles its way there and draws a line of fire. It goes on through what it hits, for less each time, and burns out on hit ${CARDS.crayon.hits}. If it hits nothing on the way, their robot takes all of it.`
+  crayon: () => `It scribbles its way there and draws a line of fire. It goes on through what it hits, for less each time, and burns out on hit ${CARDS.crayon.hits}. If it hits nothing on the way, their robot takes all of it.${CARDS.crayon.douse ? ' Water puts it out.' : ''}`
 };
 // An element is drawn live wherever it shows (js/ui/atoms.js): in place of the tile, with its symbol on a little chip, and on its own out of a case.
 const atile = m => LFAtoms.has(m) ? `<span class="atile pic at-${m}" aria-hidden="true"><canvas class="apic" data-m="${m}" width="1" height="1"></canvas><em>${m}</em></span>` : `<span class="atile at-${m}" aria-hidden="true"><s>${ANUM[m]}</s>${m}</span>`;
@@ -18195,7 +18214,7 @@ window.LF = {
   aux: AUX, get meet() { return meetOn(); }, auxBeat: () => auxBeat(), barT: (id, n) => barT(LF_SONGS[id], n), auxTick: () => auxTick(),   // the match music (tests)
   sbmus: SBMUS,                                // the Sandbox's own music (tests)
   duel: {hear: (g, l) => netHear(g, l), snap: a => sendSnap(a), say: () => sendGuest(), promote: w => promote(w), demote: h => demote(h), hide: netHide, back: netBack, TAKE, HOLD, KINDS},   // taking a duel over (tests)
-  resume: {keep: () => resumeKeep(), get kept() { return RESUME.kept; }, get hold() { return !!RESUME.hold; }, get wait() { return !!RESUME.wait; }, get tries() { return RESUME.tries; }, get id() { return RESUME.id; }, pack, unpack},   // back into a match after a crash (tests)
+  resume: {keep: () => resumeKeep(), again: () => resumeAgain(), get kept() { return RESUME.kept; }, get hold() { return !!RESUME.hold; }, get wait() { return !!RESUME.wait; }, get tries() { return RESUME.tries; }, get id() { return RESUME.id; }, pack, unpack},   // back into a match after a crash (tests)
 };
 LF.forge = {get F() { return FG; }, FT, play: forgePlay, step: forgeStep, skip: forgeSkip, close: forgeClose};
 LF.kit = {get K() { return KIT; }, get three() { return K3; }, warm: kitWarm, rest: kit3Drop, KT, play: kitPlay, step: kitStep, skip: kitSkip, close: kitClose};

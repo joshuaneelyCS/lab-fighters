@@ -453,6 +453,7 @@
       st('ability', 'trailR', 'How wide the line catches', 9, 1, 60, 1, 'units', 'to each side of it'),
       ...grows('ability', 'burn', 'Fire damage a second', 5, 0, 1000, 0.5, '', 'to constructs, never the player', STEADY),
       onoff('react', 'both', 'Its line burns either side’s things', false, 'off: only the other side’s catch it'),
+      onoff('react', 'douse', 'Water puts it out', true, 'it ends at the first puddle or water bear it comes to, yours or theirs. Off: only its line of fire stops there'),
       burns(false),
       st('feel', 'r', 'Hit radius', 8, 2, 40, 0.5, 'units')]},
     // The Duplicator: whatever passes through its hologram, from either side and whoever's it is, comes out as two (the owner, 2026-12-21). Each copy is made out of its own health

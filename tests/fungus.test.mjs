@@ -299,10 +299,10 @@ if (want(6)) {
 if (want(7)) {
   const t = await arena(OWNED());
   await fresh(t);
-  const a = await E(t.page, () => { const H = LF.H; LF.fungus('p', 200, H * 0.6); LF.step(12); LF.G.b.slots = LF.G.b.slots.map(() => null); LF.shoot('b', 60, H * 0.5, 1, 0); LF.step(3); window.dispatchEvent(new Event('pagehide')); return { n: LF.myc.n.slice(), f: LF.G.fungi.map(m => [m.id, Math.round(m.x), +(m.y / H).toFixed(3), !!m.hive]), kb: Math.round((localStorage.getItem(LF.resume && LF.resume.key || 'lf.resume') || '').length / 1024) }; });
+  const a = await E(t.page, () => { const H = LF.H; LF.fungus('p', 200, H * 0.6); LF.step(12); LF.G.b.slots = LF.G.b.slots.map(() => null); LF.shoot('b', 60, H * 0.5, 1, 0); LF.step(3); LF.resume.again(); return { n: LF.myc.n.slice(), f: LF.G.fungi.map(m => [m.id, Math.round(m.x), +(m.y / H).toFixed(3), !!m.hive]), kb: Math.round((localStorage.getItem(LF.resume && LF.resume.key || 'lf.resume') || '').length / 1024) }; });
   await t.page.reload(); await t.page.waitForFunction(() => window.LF && LF.G && LF.G.fungi && LF.G.fungi.length, null, { timeout: 15000 }).catch(() => {});
   const b = await E(t.page, () => { LF.manual(true); const H = LF.H; return { n: LF.myc && LF.myc.n.slice(), f: LF.G.fungi.map(m => [m.id, Math.round(m.x), +(m.y / H).toFixed(3), !!m.hive]) }; });
-  check('the app closed and opened again mid-match: every patch is where it was', !!b.n && Math.abs(b.n[1] - a.n[1]) < a.n[1] * 0.1 && JSON.stringify(a.f) === JSON.stringify(b.f), { a, b });
+  check('the game started itself again mid-match: every patch is where it was', !!b.n && Math.abs(b.n[1] - a.n[1]) < a.n[1] * 0.1 && JSON.stringify(a.f) === JSON.stringify(b.f), { a, b });
   const c = await E(t.page, () => { const n = LF.myc.n[1]; LF.bot(false); LF.G.phase = 'play'; LF.G.wait = 0; LF.step(4); return [n, LF.myc.n[1], LF.G.fungi.length]; });
   check('...and it grows on', c[1] > c[0], c);
   check('no errors (taken up again)', t.errors.length === 0, t.errors.join(' | '));
@@ -362,10 +362,10 @@ if (want(9)) {
   check('the whole colony dies: more of all of it, and the phone goes on crackling while the dying runs outward', feel.all.first >= 60 && feel.all.shake > feel.hub.shake && feel.all.n > 8 && feel.all.long > 1.2 && feel.all.s === 1 && feel.all.k > feel.hub.k, feel.all);
   check('its time up: no burst, only the crackle, once for all of them', feel.old.left === 0 && feel.old.s === 1 && feel.old.skip < 0 && feel.old.k < feel.all.k, feel.old);
   check('all of them killed by one blast: the colony\'s whole death is what is heard', feel.two.left === 0 && feel.two.k === 1, feel.two);
-  const save = await run(g => { new Function(g + ` return 1;`)(); window.dispatchEvent(new Event('pagehide')); return LF.G.fungi.map(m => [m.id, LF.colOf(m), !!m.hub]); }, grow);
+  const save = await run(g => { new Function(g + ` return 1;`)(); LF.resume.again(); return LF.G.fungi.map(m => [m.id, LF.colOf(m), !!m.hub]); }, grow);
   await t.page.reload(); await t.page.waitForFunction(() => window.LF && LF.G && LF.G.fungi && LF.G.fungi.length, null, { timeout: 15000 }).catch(() => {});
   const back = await E(t.page, () => LF.G.fungi.map(m => [m.id, LF.colOf(m), !!m.hub]));
-  check('the app closed and opened again: still one colony of three', save.length === 3 && JSON.stringify(save) === JSON.stringify(back), { save, back });
+  check('the game started itself again: still one colony of three', save.length === 3 && JSON.stringify(save) === JSON.stringify(back), { save, back });
   check('no errors (a colony)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }

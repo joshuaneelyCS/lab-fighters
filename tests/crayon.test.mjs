@@ -211,6 +211,19 @@ async function tap(t, sel) {
   check('no page errors on either phone', !host.errors.length && !guest.errors.length, [host.errors, guest.errors]);
 }
 
+// ---------- 7. water puts it out (the owner, 2026-12-24) ----------
+if (want(7)) {
+  const r = await E(() => {
+    const go = (more, set, x = 200) => { use({ 'ball.dmg': 40, ...more }); const G = again(); set(G); const d = roll('p', x); let n = 0, top = d.y; while (G.shots.includes(d) && n++ < 600) { LF.step(1 / 60); top = Math.min(top, d.y); } return { on: logs('crack').map(q => q.on).join(), foe: 5000 - G.b.hp, top: +(top / LF.H).toFixed(3), past: G.blazes.filter(b => b.line && b.y < LF.H * 0.45).length, bear: G.bears.map(b => b.hp) }; };
+    const pud = (own, y = 0.5) => G => G.puds.push({ id: G.nid++, x: 200, y: LF.H * y, r: 40, t: 0, own, seed: 1 });
+    const bear = own => G => { const b = put(own, 'bear', 200, LF.H * (own === 'p' ? 0.6 : 0.4)); b.x = 200; b.y = LF.H * (own === 'p' ? 0.6 : 0.4); G.puds.length = 0; };
+    return { theirs: go({}, pud('b')), mine: go({}, pud('p')), off: go({ 'crayon.douse': false }, pud('b')), dry: go({}, G => G.puds.push({ id: G.nid++, x: 40, y: LF.H * 0.5, r: 20, t: 0, own: 'b', seed: 1 })), bear: go({}, bear('b')), ownBear: go({}, bear('p')), full: LF.CARDS.bear.hp[0] }; });
+  for (const [k, n] of [['theirs', 'their'], ['mine', 'your own']]) check(`water puts it out: it ends in ${n} puddle, nothing comes out the other side, the player takes nothing`, r[k].on === 'water' && r[k].foe === 0 && r[k].past === 0 && r[k].top > 0.45, r[k]);
+  check('...a puddle it doesn\'t cross does nothing, and with the setting off it goes on through', r.dry.foe > 0 && r.off.foe > 0, [r.dry, r.off]);
+  check('their water bear takes its hit and puts it out', r.bear.on === 'water' && r.bear.foe === 0 && r.bear.bear.length <= 1 && !(r.bear.bear[0] >= r.full), r.bear);
+  check('your own water bear puts it out too, unhurt', r.ownBear.on === 'water' && r.ownBear.foe === 0 && r.ownBear.bear.length === 1, r.ownBear);
+}
+
 check('no page errors', errors.length === 0, errors);
 console.log(`\n${pass} passed, ${fail} failed`);
 await browser.close();

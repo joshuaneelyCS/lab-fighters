@@ -33,7 +33,7 @@ window.LFBack = (() => {
     last = Object.assign({away: 0}, last, {ok: false, why}); tell();
     if (navigator.webdriver) return;
     let was = 0; try { was = +sessionStorage.getItem(KEY) || 0; if (Date.now() - was > AGAIN) sessionStorage.setItem(KEY, Date.now()); } catch (err) {}
-    if (Date.now() - was > AGAIN) { if (window.LFBox) LFBox.why('back: ' + why); location.reload(); }
+    if (Date.now() - was > AGAIN) { if (window.LFBox) LFBox.why('back: ' + why); if (window.LF && LF.resume) LF.resume.again(); location.reload(); }
   }
   function check(away) {
     const me = ++turn, on = () => me === turn && !document.hidden; let n = 0;
