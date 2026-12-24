@@ -4,7 +4,7 @@
 // The ElevenLabs key: ~/.lab-fighters/elevenlabs.key (one line), or ELEVENLABS_API_KEY. Never in the repo.
 // The voice's settings: tools/content/voice.json. With "take": true a clip's lines are read in one go, as one performance (the
 // way a person records a voiceover), then cut apart at the lines; otherwise each line on its own. Directions in brackets, like
-// [excited] or [laughs], are for ElevenLabs' v3 voices: never said, never in the captions (and left out for Kokoro).
+// [excited] or [deadpan], are for ElevenLabs' v3 voices: never said, never in the captions (and left out for Kokoro).
 // As a module: makeVoice(lines, {cache, engine}) -> [{text, file, dur, words: [{w, a, b}]}] (a, b: seconds into the line)
 // From the shell: node tools/content/voice.mjs "A line." ["Another."]   (prints where each was saved; --engine kokoro to force it)
 //                 node tools/content/voice.mjs --voices                 (lists the ElevenLabs voices on the account)
@@ -60,8 +60,20 @@ function wordsOf(al, from, to, t0) {
   return words;
 }
 async function eleven(text, file, key, E) { const al = await elevenRaw(text, file, key, E); return wordsOf(al, 0, al.chars.length, 0); }
+// How long each take laughs, in seconds (voice_laughs.swift: Apple's sound classifier, on this Mac). Built once, kept with the voice
+// cache; where it can't be built (no Swift) no take is marked down for laughing.
+export function laughsIn(files, dir) {
+  const src = path.join(here, 'voice_laughs.swift'), id = crypto.createHash('sha1').update(fs.readFileSync(src)).digest('hex').slice(0, 8), bin = path.join(dir, `laughs-${id}`);
+  try {
+    if (!fs.existsSync(bin)) { const tmp = `${bin}.${process.pid}`; execFileSync('swiftc', ['-O', src, '-o', tmp], {stdio: ['ignore', 'ignore', 'pipe']}); fs.renameSync(tmp, bin); }
+    return execFileSync(bin, files).toString().trim().split('\n').map(l => JSON.parse(l).laughs);
+  } catch (e) { console.warn('voice: laughs not measured (' + String(e.message).split('\n')[0] + ')'); return files.map(() => 0); }
+}
+// A take's score: how far its pitch moves (semitones), less for one that drags, and less for each second of laughing beyond what the
+// script asks for (a second for each [laughs]). A giggle throws the pitch about, so before 2026-12-23 it helped a take win.
+export const scoreTake = (g, quick, text) => +(g.spread - 3 * (g.dur / quick - 1) - 2 * Math.max(0, (g.laughs || 0) - (text.match(/\[[^\]]*(?:laugh|giggl|chuckl)[^\]]*\]/gi) || []).length)).toFixed(3);
 // E.takes readings of the whole script, and the liveliest kept (voice_lively.py: how far its pitch moves, less for a take that
-// drags): each reading is a new performance, and some come out flat or robotic (the owner, 2026-12-21: "more enthusiasm", "other
+// drags or giggles): each reading is a new performance, and some come out flat or robotic (the owner, 2026-12-21: "more enthusiasm", "other
 // times they sounded very AI"). What each scored is kept beside the take (.pick.json).
 async function bestTake(text, takeFile, key, E) {
   const n = Math.max(1, E.takes | 0);
@@ -69,8 +81,8 @@ async function bestTake(text, takeFile, key, E) {
   const tries = [];
   for (let i = 0; i < n; i++) { const f = takeFile.replace(/\.wav$/, `-try${i}.wav`); tries.push({f, al: await elevenRaw(text, f, key, E)}); }
   const got = execFileSync(path.join(VENV, 'bin/python'), [path.join(here, 'voice_lively.py')], {input: tries.map(t => t.f).join('\n')}).toString().trim().split('\n').map(l => JSON.parse(l));
-  const quick = Math.min(...got.map(g => g.dur));
-  tries.forEach((t, i) => Object.assign(t, got[i], {score: +(got[i].spread - 3 * (got[i].dur / quick - 1)).toFixed(3)}));
+  const quick = Math.min(...got.map(g => g.dur)), laughs = laughsIn(tries.map(t => t.f), path.dirname(takeFile));
+  tries.forEach((t, i) => { Object.assign(t, got[i], {laughs: laughs[i]}); t.score = scoreTake(t, quick, text); });
   const best = tries.reduce((m, t) => t.score > m.score ? t : m);
   fs.copyFileSync(best.f, takeFile);
   fs.writeFileSync(takeFile.replace(/\.wav$/, '.pick.json'), JSON.stringify(tries.map(x => { const {f, al, ...r} = x; return Object.assign(r, {kept: x === best || undefined}); })));

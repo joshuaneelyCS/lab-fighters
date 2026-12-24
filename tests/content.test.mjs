@@ -95,6 +95,18 @@ check('clips with an opener of their own: its words are for shots that opening h
   own.length >= 10 && own.every(R => Object.keys(R.opener.say).every(m => partOf(R).shots.some(s => s.mark === m))) && new Set(firsts).size === firsts.length &&
   new Set(own.map(R => R.outro)).size === own.length && new Set(own.map(R => R.song)).size === own.length, {firsts, songs: own.map(R => R.song)});
 
+// the voice hardly ever laughs (the owner, 2026-12-23: "way too giggly"): one laugh in a clip at most, none in an opening every clip shares;
+// and of two readings as lively as each other, the one that giggles unasked loses, however far a giggle throws its pitch
+const laughsOf = R => (JSON.stringify([R.voice, R.shots, R.opener, R.outro]).match(/\[[^\]"]*(?:laugh|giggl|chuckl|snicker|snort)[^\]"]*\]/gi) || []).length;
+const scripts = fs.readdirSync(RD).filter(f => f.endsWith('.json')).map(f => JSON.parse(fs.readFileSync(path.join(RD, f), 'utf8')));
+check('the voice laughs once in a clip at most, and never in an opening', scripts.length > 15 && scripts.every(R => laughsOf(R) <= 1 && !laughsOf({opener: R.opener})) && parts.every(O => !laughsOf(O)),
+  scripts.concat(parts).filter(R => laughsOf(R) > 1 || laughsOf({opener: R.opener})).map(R => R.name));
+{
+  const {scoreTake} = await import(path.join(T, 'voice.mjs')), calm = {spread: 4, dur: 20, laughs: 0}, giggly = {spread: 4.8, dur: 20, laughs: 1.5};
+  check('a take that giggles unasked loses to a calmer one; a laugh the script asks for costs nothing', scoreTake(giggly, 20, '[excited] Boom!') < scoreTake(calm, 20, '[excited] Boom!') &&
+    scoreTake({spread: 4.8, dur: 20, laughs: 0.9}, 20, '[laughs] bonk.') === 4.8, [scoreTake(giggly, 20, ''), scoreTake(calm, 20, '')]);
+}
+
 // 1e. the tight cut (tools/content/tight.mjs), on made-up footage: 7 s where nothing moves for 5, then a star flies for 2 and hits.
 // Two lines: one, then "boom" on the hit. The words run on with no pause; the still part is cut, the flight played faster, and the
 // hit still lands on "boom" (its sound starting "lead", 0.05 s, before it)

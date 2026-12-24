@@ -27,7 +27,7 @@
   ],
   "shots": [
     {"mark": "intro", "voice": "[excited] This is Bad Chemistry! One-on-one, against a real player, and you DRAW your cards.", "cam": {"zoom": 1.0, "push": 0.02}},
-    {"mark": "guard", "tag": "—  Silica Wall", "voice": ["They throw a star?", {"text": "Draw a line,", "on": "wall", "own": "p", "lead": 0.35}, {"text": "[laughs] and BLOCKED!", "on": "block", "lead": 0.05}], "cam": {"follow": true, "zoom": 1.5, "lead": -0.05}},
+    {"mark": "guard", "tag": "—  Silica Wall", "voice": ["They throw a star?", {"text": "Draw a line,", "on": "wall", "own": "p", "lead": 0.35}, {"text": "and BLOCKED!", "on": "block", "lead": 0.05}], "cam": {"follow": true, "zoom": 1.5, "lead": -0.05}},
     {"mark": "back", "tag": "^  Salt Ninja Star", "voice": ["Now hit them back.", {"text": "[excited] BOOM!", "on": "hit"}], "cam": {"follow": true, "zoom": 1.45, "lead": -0.05}}
   ]
 }

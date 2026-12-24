@@ -28,6 +28,6 @@
   "shots": [
     {"mark": "star", "tag": "^  Salt Ninja Star", "voice": ["Draw an arrow, throw it, and", {"text": "[excited] BOOM!", "on": "hit"}], "cam": {"follow": true, "zoom": 1.45, "lead": -0.05}},
     {"mark": "intro", "voice": "[excited] That's Bad Chemistry! It's one-on-one PvP, against real players.", "cam": {"zoom": 1.0, "push": 0.02}},
-    {"mark": "wall", "tag": "—  Silica Wall", "voice": ["But there's gotta be some defense, right?", {"text": "So I draw a line,", "on": "wall", "own": "p", "lead": 0.35}, {"text": "[laughs] and BLOCKED!", "on": "block", "lead": 0.05}], "cam": {"follow": true, "zoom": 1.5, "lead": -0.05}}
+    {"mark": "wall", "tag": "—  Silica Wall", "voice": ["But there's gotta be some defense, right?", {"text": "So I draw a line,", "on": "wall", "own": "p", "lead": 0.35}, {"text": "[excited] and BLOCKED!", "on": "block", "lead": 0.05}], "cam": {"follow": true, "zoom": 1.5, "lead": -0.05}}
   ]
 }

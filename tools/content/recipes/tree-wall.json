@@ -4,7 +4,7 @@
   "arena": {"setting": "underground", "floor": "lab-tile"},
   "suit": "green",
   "opening": "both",
-  "opener": {"part": "opening-cold", "say": {"star": ["Draw an arrow, throw it, and", {"text": "[excited] BOOM!", "on": "hit", "lead": 0.05}], "intro": "[excited] That's Bad Chemistry! It's one-on-one, and your finger does ALL the work.", "wall": ["And when they throw one at you?", {"text": "Draw a line,", "on": "wall", "own": "p", "lead": 0.35}, {"text": "[laughs] and it's a WALL!", "on": "block", "lead": 0.05}]}},
+  "opener": {"part": "opening-cold", "say": {"star": ["Draw an arrow, throw it, and", {"text": "[excited] BOOM!", "on": "hit", "lead": 0.05}], "intro": "[excited] That's Bad Chemistry! It's one-on-one, and your finger does ALL the work.", "wall": ["And when they throw one at you?", {"text": "Draw a line,", "on": "wall", "own": "p", "lead": 0.35}, {"text": "[surprised] and it's a WALL!", "on": "block", "lead": 0.05}]}},
   "footage": {
     "seed": 31,
     "scene": [
@@ -34,10 +34,10 @@
     ]
   },
   "shots": [
-    {"mark": "intro", "voice": "[curious] What's the worst wall you could possibly draw? [laughs] Let me show you.", "cam": {"zoom": 1.0, "push": 0.02}},
-    {"mark": "tree", "tag": "Λ Λ  Tree Wall", "voice": "Draw a zigzag, and you get... a baby tree. [laughs] That's it?", "cam": {"at": [0.5, 0.62], "zoom": 1.55, "push": 0.03}},
+    {"mark": "intro", "voice": "[curious] What's the worst wall you could possibly draw? [mischievously] Let me show you.", "cam": {"zoom": 1.0, "push": 0.02}},
+    {"mark": "tree", "tag": "Λ Λ  Tree Wall", "voice": "Draw a zigzag, and you get... a baby tree. [deadpan] That's it?", "cam": {"at": [0.5, 0.62], "zoom": 1.55, "push": 0.03}},
     {"mark": "water", "voice": ["But add a little water, [curious] and watch this...", {"text": "[excited] and now it's a WALL!", "on": "grown", "lead": 0.2}], "cam": {"at": [0.5, 0.6], "zoom": 1.45, "push": 0.03}},
-    {"mark": "storm", "voice": ["Star?", {"text": "Nope.", "on": "block", "lead": 0.05}, "Another one?", {"text": "[laughs] Still standing!", "on": "block", "lead": 0.05}, "And it heals itself!"], "cam": {"at": [0.5, 0.52], "zoom": 1.3, "push": 0.03}}
+    {"mark": "storm", "voice": ["Star?", {"text": "Nope.", "on": "block", "lead": 0.05}, "Another one?", {"text": "[impressed] Still standing!", "on": "block", "lead": 0.05}, "And it heals itself!"], "cam": {"at": [0.5, 0.52], "zoom": 1.3, "push": 0.03}}
   ],
   "outro": "It's the Tree Wall, in Bad Chemistry! [curious] Could you keep it alive?",
   "post": "This wall is ALIVE. 🌳\nBad Chemistry: a real-time 1v1 where you draw your cards. Coming soon to iPhone.\nDraw a zigzag, water the sapling, and it grows into a wall that heals itself. Could you keep it alive?\n#badchemistry #indiegame #mobilegames #gamedev #pvp",
