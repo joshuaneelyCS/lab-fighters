@@ -702,7 +702,7 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 <link rel="stylesheet" href="css/pour.css?v=2">
 <link rel="stylesheet" href="css/passfill.css?v=2">
 <link rel="stylesheet" href="css/gift.css?v=4">
-<link rel="stylesheet" href="css/daily.css?v=3">
+<link rel="stylesheet" href="css/daily.css?v=4">
 <link rel="stylesheet" href="css/credits.css?v=3">
 <link rel="stylesheet" href="css/haul.css?v=1">
 <link rel="stylesheet" href="css/account.css?v=4">
@@ -1619,8 +1619,8 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=107"></script>
-<script src="js/balance.js?v=47"></script>
+<script src="js/config.js?v=108"></script>
+<script src="js/balance.js?v=48"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=4"></script>
@@ -1631,19 +1631,20 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/looks.js?v=3"></script>
 <script src="js/core/pass.js?v=9"></script>
 <script src="js/core/daily.js?v=3"></script>
+<script src="js/core/goals.js?v=1"></script>
 <script src="js/core/heap.js?v=1"></script>
 <script src="js/core/strokes-net.js?v=9"></script>
 <script src="js/core/strokes.js?v=10"></script>
 <script src="js/core/drawn.js?v=1"></script>
 <script src="js/core/gl.js?v=4"></script>
 <script src="js/core/back.js?v=3"></script>
-<script src="js/core/save.js?v=23"></script>
+<script src="js/core/save.js?v=24"></script>
 <script src="js/core/inventory.js?v=6"></script>
 <script src="js/core/milestones.js?v=9"></script>
 <script src="js/core/rewards.js?v=7"></script>
 <script src="js/core/deals.js?v=6"></script>
 <script src="js/core/racks.js?v=1"></script>
-<script src="js/core/botskill.js?v=5"></script>
+<script src="js/core/botskill.js?v=6"></script>
 <script src="js/core/matchmaking.js?v=20"></script>
 <script src="js/core/store.js?v=4"></script>
 <script src="js/net/online.js?v=31"></script>
@@ -1658,7 +1659,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/highlights.js?v=2"></script>
 <script src="js/sounds.js?v=3"></script>
 <script src="js/core/ranked.js?v=10"></script>
-<script src="js/progress.js?v=29"></script>
+<script src="js/progress.js?v=30"></script>
 <script src="js/anim.js?v=5"></script>
 <script src="js/dances.js?v=3"></script>
 <script src="js/moves.js?v=22"></script>
@@ -1677,7 +1678,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/haul.js?v=3"></script>
 <script src="js/ui/level.js?v=4"></script>
 <script src="js/ui/hub.js?v=29"></script>
-<script src="js/ui/news.js?v=4"></script>
+<script src="js/ui/news.js?v=5"></script>
 <script src="js/ui/assistant.js?v=9"></script>
 <script src="js/ui/badpass.js?v=18"></script>
 <script src="js/ui/pass.js?v=19"></script>
@@ -1691,7 +1692,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/launch.js?v=13"></script>
 <script src="js/ui/match.js?v=32"></script>
 <script src="js/ui/results.js?v=28"></script>
-<script src="js/ui/daily.js?v=9"></script>
+<script src="js/ui/daily.js?v=10"></script>
 <script src="js/ui/shop.js?v=22"></script>
 <script src="js/ui/sandbox.js?v=10"></script>
 <script src="js/ui/social.js?v=9"></script>
@@ -1740,7 +1741,7 @@ const C = {
   pudMax: 1500,                                        // the most puddles kept
   gate: 5, gateT: 14, gateH: 21,                       // the striped wall across the middle as a match starts: seconds it stands while both sides set up (the last three beep), its thickness and height
   aspectMin: 0.4, aspectMax: 0.75,
-  reactMin: 0.28, reactMax: 0.5, botBlock: 0.5, botGuard: 0.25, botGapMin: 1.4, botGapMax: 2.8, botPen: 1.1, botWallErr: 10, botCrawl: 0.35, botHunt: 0.6, botHand: 0.22, botBall: 0.3, botLaser: 0.14, botMirror: 0.7, botBear: 0.35, botWell: 0.6, botFungus: 0.6, botWeed: 0.8, botTree: 1.6, botPuffs: 1.2, botSlime: 0.75, botCrayon: 0.7, botTail: 0.45, botBunny: 0.8, botDup: 1.1, botEly: 1.1, botOcto: 1.1, botDisco: 0.75, botRift: 1.1,
+  reactMin: 0.28, reactMax: 0.5, botBlock: 0.5, botBlockK: 1, botDefend: true, botGuard: 0.25, botGapMin: 1.4, botGapMax: 2.8, botPen: 1.1, botWallErr: 10, botCrawl: 0.35, botHunt: 0.6, botHand: 0.22, botBall: 0.3, botLaser: 0.14, botMirror: 0.7, botBear: 0.35, botWell: 0.6, botFungus: 0.6, botWeed: 0.8, botTree: 1.6, botPuffs: 1.2, botSlime: 0.75, botCrayon: 0.7, botTail: 0.45, botBunny: 0.8, botDup: 1.1, botEly: 1.1, botOcto: 1.1, botDisco: 0.75, botRift: 1.1,
   botRobot: 0.4, botGuardRobot: 0.35                   // how often the bot throws straight at your robot when its way is open, and guards its own with a wall
 };
 // The cards. Who they are and every number of theirs live in js/balance.js, which the Balance Lab edits; useBalance builds them into this
@@ -2287,6 +2288,7 @@ function take(f, card) {          // a cast holds one open slot for that card's 
   if (i < 0 || locks() && cooling(f, card)) return false;
   const cd = sbCool(f, cdOf(card));
   if (cd > 0) f.slots[i] = card === 'octo' && CARDS.octo.wait ? {card, t: cd, dur: cd, wait: true, at: G.t} : {card, t: cd, dur: cd};   // (a Mimic Octopus's time stands still till it has copied something: octoPay)
+  if (f === G.p && RK) LFGoals.drew(card);   // (today's goals: js/core/goals.js)
   return true;
 }
 const stagedOf = f => G.shots.find(d => d.staged && d.own === f.side);   // a star waiting to be thrown (there can be several)
@@ -7775,6 +7777,29 @@ function crawlPlan() {            // which of your walls the bot would send a cr
 function hopSlide(D) {              // how far the bot slides for a bunny to come down D away: a hop is always as long, so it is the scamper before the first that has to fit
   const L = hopLen(), off = D < L ? 0 : D % L; return C.throwMin * C.W + 1 + clamp(off + gauss() * bk().aimErr * 0.5, 0, L) / Math.max(0.05, CARDS.bunny.slide);
 }
+// It minds its robot as a person does (the owner, 2026-12-25: "it doesn't play like a human does and doesn't block many shots"). wits: how likely it is to, by its skill. A shot it means to
+// stop makes it leave an attack it has only begun to draw; with nothing free to block with, it goes on looking for as long as there is time, or throws its own star at the shot; and once
+// hurt, it sooner puts a wall up. Off in training (no wits there) and with the Balance Lab's switch
+const botWits = () => C.botDefend ? bk().wits || 0 : 0;
+const botWill = d => d.will == null ? d.will = rnd() < Math.min(0.95, bk().block * C.botBlockK) : d.will;   // made up its mind once for each shot
+const botGuards = () => Math.min(0.9, bk().guard * (G.bot.sore > G.t ? 1 + 1.5 * botWits() : 1));   // a wall ahead of time
+const botCovered = d => G.b.walls.some(w => { const x = xAt(d, w.y); return w.y < d.y && x >= w.x1 - C.shotR && x <= w.x2 + C.shotR && w.hp > starHit(d); });
+function botDrop() {               // busy drawing an attack, and a shot comes that it means to stop: it lets go of the drawing (nothing was made yet, so nothing is spent)
+  const B = G.bot, P = B.pen, b = G.b;
+  if (!P || P.def || P.i > 0 || P.k > 0.85 || P.strokes[0].flick || G.gate > 0 || !(botWits() > 0)) return;
+  if (B.deck.wall === false || cooling(b, 'wall') || !b.slots.some(o => !o)) return;
+  for (const d of G.shots) {
+    if (d.own !== 'p' || d.staged || d.held != null || d.noticed || d.kept || G.t < d.seen || d.vy >= 0 || d.el === 'bunny') continue;
+    const ex = xAt(d, C.base); if (ex < -C.starR || ex > C.W + C.starR || botCovered(d)) continue;
+    d.kept = true;                 // thought about once
+    if (!botWill(d) || rnd() > botWits()) continue;
+    B.pen = null; B.wake = 0; B.next = Math.min(B.next, G.t + rr(0.3, 0.7)); log('botdrop', {id: d.id}); return;
+  }
+}
+function botMeet(q, d) {           // where to throw from q so that a star meets d on its way, as well as it aims
+  const v = C.shotSpeed * H; let t = 0; for (let i = 0; i < 5; i++) t = Math.hypot(d.x + d.vx * t - q.x, d.y + d.vy * t - q.y) / v;
+  return {x: d.x + d.vx * t + gauss() * bk().aimErr * 0.5, y: d.y + d.vy * t};
+}
 const botSour = g => meltOn() && !!poolAt([g.x, g.y, g.x, g.y, g.card === 'wall' ? C.wallW * C.W / 2 : 12]);   // the bot sees the acid it drew in: it saves the card
 function penStep(dt) {            // the bot's pen: one stroke at a time, read by the same recognizer as yours
   const B = G.bot, P = B.pen;
@@ -7861,6 +7886,9 @@ function botPlan(free, set) {      // what its next attack is (B.plan: a card, o
 }
 function bot(dt) {
   const b = G.b, B = G.bot, K = bk();
+  if (b.hp < (B.hpWas == null ? b.hp : B.hpWas) - 1) B.sore = G.t + 8;   // just been hit
+  B.hpWas = b.hp;
+  botDrop();
   if (penStep(dt)) return;
   if (K.think > 0) { if (G.t < (B.wake || 0)) return; B.wake = G.t + K.think * rr(0.6, 1.4); }   // a slower mind looks at the board only now and then
   const set = G.gate > 0;        // the striped wall still standing: anything thrown would break on it, so it only sets up (and gets a star ready)
@@ -7875,16 +7903,25 @@ function bot(dt) {
     if (before.some(w => w.hp > starHit(d))) continue;   // one that will hold already covers it
     if (bearGuards(d)) continue;
     const fo = G.frogs.find(o => o.own === 'b' && o.st === 'idle' && !(G.t - (o.busy || -9) < 2) && (q => q && q.kind === 'shot')(frogTarget(o)));
-    if (fo && rnd() < K.block) { fo.busy = G.t; botPen([{flick: q => frogTarget(q) || {x: d.x, y: d.y}, frog: fo, dur: rr(0.1, 0.16), wait: 0.03}], 0.03); log('botcast', {kind: 'snatch', for: d.id}); return; }   // a croaker of its own waiting in reach snatches it out of the air
+    if (fo && botWill(d)) { fo.busy = G.t; botPen([{flick: q => frogTarget(q) || {x: d.x, y: d.y}, frog: fo, dur: rr(0.1, 0.16), wait: 0.03}], 0.03); log('botcast', {kind: 'snatch', for: d.id}); return; }   // a croaker of its own waiting in reach snatches it out of the air
     const wallOk = B.deck.wall !== false && !cooling(b, 'wall'), bearOk = bearReady(b) && bearHolds(hpAt('bear', b.lv.bear), d) && !before.some(w => (d.hp == null ? d.dmg : d.hp) - w.hp < 1);   // (a worn wall that breaks stopping the star still stops it: a bear would be wasted there)
-    if (!free || (!wallOk && !bearOk) || rnd() > K.block) continue;   // one chance to answer it, whatever with
-    if (bearOk && (!wallOk || rnd() < C.botBear) && botBear(d)) return;   // a Water Bear in its way: while its wall is cooling, and now and then instead of one
+    if (!botWill(d)) continue;     // one chance to answer it, whatever with
+    if (!free || (!wallOk && !bearOk)) {
+      if (d.wits == null) d.wits = rnd() < botWits();
+      if (!d.wits) continue;
+      if (free && !st && d.el === 'spear' && B.deck.spear !== false && !cooling(b, 'spear') && !d.cv) {   // nothing to block with: its own star at yours, if there is time
+        const s = rr(0.11, 0.13) * C.W, y = rr(H * 0.18, H * 0.28), x = clamp(xAt(d, H * 0.3) + rr(-30, 30), s * 0.6 + 4, C.W - s * 0.6 - 4), strokes = botThrow(x, y, s, q => botMeet(q, d));
+        if (d.y - Math.abs(d.vy) * (penTime(strokes) + 0.1) > y + 30) { botPen(strokes); B.pen.def = true; B.next = Math.max(B.next, G.t + penTime(strokes) + botGap() * 0.5); log('botcast', {kind: 'meet', for: d.id}); return; }
+      }
+      d.noticed = false; continue;   // it keeps an eye on it: a slot or a wall may come free in time
+    }
+    if (bearOk && (!wallOk || rnd() < C.botBear) && botBear(d)) { if (B.pen) B.pen.def = true; return; }   // a Water Bear in its way: while its wall is cooling, and now and then instead of one
     if (!wallOk) { log('late', {id: d.id}); continue; }
     const strokes = botSwipe(rr(0.26, 0.34) * C.W), pt = penTime(strokes), v = Math.abs(d.vy);
     const maxY = Math.min(H / 2 - 14, d.y - v * (pt + 0.1) - C.wallT - C.shotR - 4), minY = C.base + 16;
     if (maxY < minY) { log('late', {id: d.id}); continue; }
     const wy = rr(Math.max(minY, maxY - 80), maxY), cx = clamp(xAt(d, wy) + gauss() * K.wallErr, C.W * C.wallW / 2, C.W * (1 - C.wallW / 2));
-    botPen(place(strokes, cx, wy));
+    botPen(place(strokes, cx, wy)); B.pen.def = true;
     log('react', {id: d.id, delay: +(G.t - d.born).toFixed(3)}); log('botcast', {kind: 'wall', x: +cx.toFixed(1)});
     return;
   }
@@ -7899,7 +7936,7 @@ function bot(dt) {
     if (!(t > 0) || x < 24 || x > C.W - 24) { log('botmiss', {bad: 'mirror out of reach'}); continue; }
     const strokes = place(botM(rr(0.13, 0.16) * C.W), clamp(x, 40, C.W - 40), y);
     if (penTime(strokes) > CARDS.laser.charge - c.t - 0.2) { log('late', {id: c.id}); continue; }
-    botPen(strokes);
+    botPen(strokes); B.pen.def = true;
     log('botcast', {kind: 'mirror', x: +x.toFixed(1), for: c.id});
     return;
   }
@@ -8047,7 +8084,7 @@ function bot(dt) {
     log('botcast', {kind: 'puffs', x: +x.toFixed(1)});
     return;
   }
-  if (b.walls.length < K.walls && free >= (B.plan === 'wall' ? 2 : 3) && B.deck.wall !== false && !cooling(b, 'wall') && want('wall', K.guard)) {   // sometimes builds a wall ahead of time
+  if (b.walls.length < K.walls && free >= (B.plan === 'wall' ? 2 : 3) && B.deck.wall !== false && !cooling(b, 'wall') && want('wall', botGuards())) {   // sometimes builds a wall ahead of time
     const strokes = botSwipe(rr(0.26, 0.34) * C.W), cx = clamp((B.lastX == null || rnd() < C.botGuardRobot ? C.W / 2 : B.lastX) + gauss() * 50, 45, C.W - 45);   // in front of its robot, or where your last star came through
     botPen(place(strokes, cx, rr(H * 0.18, H * 0.36)));
     B.next = G.t + penTime(strokes) + rr(0.3, 0.6);
@@ -8634,6 +8671,7 @@ function block(d, f, w) {         // a star meets one of f's walls: the wall tak
   return through;
 }
 function fxBlock(s, x, y, broke, w, dmg, through) {   // s: whose wall it was; through: the star broke it and flew on
+  if (s === 'p' && RK && !through) LFGoals.blocked();
   if (w) { if (!broke) wallBurst(w); w.flash = 0.2; w.hits.push({x: clamp(x, w.x1 + 6, w.x2 - 6), seed: fr(0, 9)}); }
   ring(x, y, EL.spear.main, 4, broke ? 62 : 44, 0.42, 4);
   spawn({kind: 'flash', x, y, size: broke ? 120 : 90, life: 0.2, el: 'spear'});
@@ -8853,7 +8891,7 @@ function showOver() {
   if (T.mode === 'tut') return tutOver();
   if (RK) {                         // a ranked match: settled once (saved), then the results
     const m = RK, w = G.winner; RK = null;
-    const rec = LFProgress.endMatch(m.id, w === 'p' ? 'win' : w === 'b' ? 'loss' : 'draw');
+    const rec = LFProgress.endMatch(m.id, w === 'p' ? 'win' : w === 'b' ? 'loss' : 'draw', {left: G.p.hp / G.p.max});
     if (rec) { TALKON = {id: m.id, bot: !m.opp.live, live: !!m.opp.live, t: performance.now()}; LFUI.results.after(rec); }   // the winner's victory cinematic (js/cine.js), then the results
     else { if (m.opp.live) onlineLeave(1500); goHome(); }
     return;
@@ -15223,7 +15261,7 @@ function pageTo(n, dir, fromX) {    // 280 ms, eased out; after a swipe it carri
 }
 const labAlert = () => CRAFT.some(k => canUp(k) || couldUp(k) || !ob.own[k] && canCraft(k));   // an upgrade (or the atoms to create what it takes) or a new construct waiting in the Lab
 function waitingUI() {               // what waits for you on Battle, counted where it is: rewards to claim on the flask (js/ui/ranktube.js), today's gift on the present (js/ui/gift.js), and a crate its lock lets you open (js/ui/crate.js)
-  const on = LFProgress.tutorialDone(), flask = on ? LFMilestones.ready(LFProgress.pro).length : 0, gift = on && LFProgress.dailyReady() ? 1 : 0, crate = on ? LFMilestones.crates(LFProgress.pro).length : 0;
+  const on = LFProgress.tutorialDone(), flask = on ? LFMilestones.ready(LFProgress.pro).length : 0, gift = on ? (LFProgress.dailyReady() ? 1 : 0) + LFProgress.goalsReady() : 0, crate = on ? LFMilestones.crates(LFProgress.pro).length : 0;
   if (LFUI.ranktube) LFUI.ranktube.count(flask); if (LFUI.gift) LFUI.gift.count(gift);
   if (LFUI.crate) LFUI.crate.refresh();
   return flask + gift + crate;

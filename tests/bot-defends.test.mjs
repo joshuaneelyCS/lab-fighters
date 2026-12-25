@@ -1,0 +1,49 @@
+// Headless checks that bots mind their robot (the owner, 2026-12-25: "it doesn't play like a human does and doesn't block many shots"): they leave a drawing to block,
+// throw a star at a shot they can't block, and let fewer shots in than with the Balance Lab's switch off; training's bots don't. Nothing is drawn. No windows.
+// Usage: node tests/bot-defends.test.mjs [path/to/index.html]
+import { createRequire } from 'module';
+import { pathToFileURL } from 'url';
+import fs from 'fs';
+import path from 'path';
+import os from 'os';
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE || '/Users/joshuaneely/Desktop/umigo-2.0/node_modules/playwright-core');
+const EXE = process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell');
+const FILE = path.resolve(process.argv[2] || new URL('../index.html', import.meta.url).pathname);
+let pass = 0, fail = 0;
+const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? '  — ' + JSON.stringify(detail) : ''}`); };
+const browser = await chromium.launch({ executablePath: EXE, headless: true }), errors = [];
+const html = fs.readFileSync(FILE, 'utf8').replace('function render() {', 'function render() { return;');
+const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery'], all = v => Object.fromEntries(KS.map(k => [k, v]));
+const OB = { v: 9, clr: 1, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false, mats: {}, copies: all(0), lvl: all(1), own: all(1), bp: all(1) };
+const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage();
+page.on('pageerror', e => errors.push(e.message));
+await page.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
+await page.route(u => u.href.split(/[?#]/)[0] === pathToFileURL(FILE).href, r => r.fulfill({ contentType: 'text/html', body: html }));
+await page.addInitScript(s => { if (!localStorage.getItem('labfighters')) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: 'T', ob: s, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 1, rp: 100 } })); }, OB);
+const ready = async () => { await page.goto(pathToFileURL(FILE).href); await page.waitForFunction(() => window.LF && LF.G && window.LFUI && LFUI.daily); };
+await ready();
+await page.evaluate(() => { LF.showScr('arena'); LF.manual(true);
+  // n shots at a bot (sk), one every 3.5 s, some off to the side: how many hurt it, and what it did about them
+  window.shots = (sk, n = 200) => { const c = { drop: 0, meet: 0, wall: 0, in: 0 }; let done = 0;
+    for (let m = 0; done < n; m++) { LF.reset(500 + m, false); LF.manual(true); LF.bot(true); const G = LF.G; G.wait = 0; G.phase = 'play'; G.gate = 0; G.clock = 1e4; G.bot.sk = Object.assign({}, sk); G.p.hp = G.p.max = G.b.hp = G.b.max = 1e6;
+      const push = G.log.push; G.log.push = function (e) { if (e.type === 'botdrop') c.drop++; if (e.type === 'react') c.wall++; if (e.type === 'botcast' && e.kind === 'meet') c.meet++; if (e.type === 'hit' && e.target === 'b') c.in++; return push.call(this, e); };
+      for (let i = 0; i < 20; i++, done++) { G.p.slots = G.p.slots.map(() => null); LF.shoot('p', 60 + (i * 53) % 280, LF.H * 0.8); for (let t = 0; t < 3.5; t += 1 / 30) LF.step(1 / 30, 30); } }
+    c.in = +(c.in / done).toFixed(3); return c; };
+  window.lab = (k, v) => { const cfg = LFBalance.defaults(); LFBalance.set(cfg, 'match.' + k, v); LF.balanceSet('live', { cfg, src: 'a test' }); }; });
+const r = await page.evaluate(() => { const sk = LFBotSkill.forPlayer(1700, 'balanced', 99), low = LFBotSkill.forPlayer(100, 'balanced', 99), keen = Object.assign({}, sk, { wits: 1, block: 1 }), out = { keen: shots(keen), on: shots(sk), low: shots(low), train: shots(LFBotSkill.training(3)) };
+  lab('botDefend', false); out.off = shots(keen); lab('botBlockK', 0); out.none = shots(sk); lab('botBlockK', 1); return out; });
+// caught in the middle of a drawing: a star already on its way that it has just seen
+const d = await page.evaluate(() => { const sk = Object.assign({}, LFBotSkill.forPlayer(1700, 'balanced', 99), { block: 1, react0: 0.05, react1: 0.06, think: 0, guard: 0, fumble: 0 }), one = wits => { let drop = 0, n = 0;
+    for (let m = 0; m < 60; m++) { LF.reset(900 + m, false); LF.manual(true); LF.bot(true); const G = LF.G; G.wait = 0; G.phase = 'play'; G.gate = 0; G.clock = 1e4; G.bot.sk = Object.assign({}, sk, { wits });
+      let t = 0; while (t < 8 && !(G.bot.pen && G.bot.pen.i === 0 && G.bot.pen.k < 0.1)) { LF.step(1 / 60, 60); t += 1 / 60; } if (!G.bot.pen || G.bot.pen.def) continue; n++; let left = false; const push = G.log.push; G.log.push = function (e) { if (e.type === 'botdrop') left = true; return push.call(this, e); };
+      LF.shoot('p', LF.C.W / 2, LF.H * 0.8); for (let k = 0; k < 40; k++) LF.step(1 / 60, 60); drop += left; } return [drop, n]; }; return { with: one(1), without: one(0) }; });
+check('it leaves a drawing to block a shot', d.with[0] > d.with[1] * 0.3 && d.with[1] > 20 && !d.without[0], d);
+check('it throws a star at one it has nothing to block with', r.keen.meet > 5, r.keen.meet);
+check('fewer get in than with the switch off', r.keen.in < r.off.in, [r.keen.in, r.off.in]);
+check('switch off: neither of the two', !r.off.drop && !r.off.meet, r.off);
+check('a beginner\'s bot lets more in', r.low.in > r.on.in, [r.low.in, r.on.in]);
+check('training\'s bot plays as it did: none of it', !r.train.drop && !r.train.meet, r.train);
+check('Balance Lab: blocking turned down to nothing', r.none.in > r.on.in && !r.none.wall, r.none);
+check('no page errors', !errors.length, errors.slice(0, 5));
+await browser.close(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

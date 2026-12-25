@@ -51,8 +51,8 @@ window.LFProgress = (() => {
     return {rp: p.rp, recent: p.recent, levels: Object.assign({}, H.ob.lvl), maxLv: H.MAXLV, matches: p.stats.matches, level: level().level,
       personality: o.personality || d.personality || null, skillRp: o.skillRp != null ? o.skillRp : d.skillRp != null ? d.skillRp : null};
   }
-  function startMatch(opp) { const id = LFRanked.begin(pro(), opp); save(); return id; }
-  function endMatch(id, result, o = {}) { const rec = LFRanked.settle(pro(), id, result, o), opened = openCards(); if (rec && opened.length) { rec.cards = opened; const at = new Set(LF_CONFIG.labs.flatMap(l => l.cards)); pro().won.push(...opened.filter(k => !at.has(k))); } save(); if (rec && !rec.abandoned && window.LFNotes) LFNotes.saw('match', {r: result, bot: !!(rec.opp && rec.opp.ai), matches: pro().stats.matches}); return rec; }   // cards: what a clearance it reached opened
+  function startMatch(opp) { const id = LFRanked.begin(pro(), opp); LFGoals.start(); save(); return id; }
+  function endMatch(id, result, o = {}) { if (!pro().settled.includes(id)) LFGoals.end(pro(), mine(), result, o); const rec = LFRanked.settle(pro(), id, result, o), opened = openCards(); if (rec && opened.length) { rec.cards = opened; const at = new Set(LF_CONFIG.labs.flatMap(l => l.cards)); pro().won.push(...opened.filter(k => !at.has(k))); } save(); if (rec && !rec.abandoned && window.LFNotes) LFNotes.saw('match', {r: result, bot: !!(rec.opp && rec.opp.ai), matches: pro().stats.matches}); return rec; }   // cards: what a clearance it reached opened
   // ---------- coins ----------
   const upgradeCoins = (k, lv) => !pro().tutorial && !CF().upgradeCoinsInTraining ? 0 : LFRarity.coins(k, lv);   // credits for card k's next upgrade from level lv (free while training only if upgradeCoinsInTraining is off)
   const pays = n => LFLevel.credits(n, pro().xp);   // what a reward of n credits comes to for you: they grow with your level
@@ -124,6 +124,11 @@ window.LFProgress = (() => {
   // the Bad Pass (js/core/pass.js): a tier's reward, lane 'f' (free) or 'b' (Bad), and for Platinum Credits its Bad lane or the rest of the tier you are on
   const passReward = (lane, n) => LFPass.reward(lane, n, pro(), inv());   // what a tier of the pass gives you now: how much, and of which construct
   function claimPass(lane, n) { const out = LFPass.claim(pro(), inv(), lane, n, labMaxN()); if (out) save(); return out; }
+  // the daily goals (js/core/goals.js), in the same box: today's three, how many wait to be claimed, and claiming one
+  const mine = () => Object.keys(H.ob.own).filter(k => H.ob.own[k] && H.CRAFT.includes(k));
+  function goals() { if (!pro().tutorial) return []; if (LFGoals.today(pro(), mine())) save(); return pro().goals.list; }
+  const goalsReady = () => { goals(); return pro().tutorial ? LFGoals.ready(pro()) : 0; };
+  function claimGoal(i) { const out = pro().tutorial ? LFGoals.claim(pro(), i) : null; if (out) save(); return out; }
   // the daily gift (js/core/daily.js): the present on Home, once training is done
   const dailyReady = () => pro().tutorial && LFDaily.ready(pro());
   function claimDaily() { const out = pro().tutorial ? LFDaily.claim(pro(), inv(), labMaxN()) : null; if (out) save(); return out; }
@@ -144,7 +149,7 @@ window.LFProgress = (() => {
     addBucks(n) { pro().bucks = Math.max(0, pro().bucks + n); save(); },
     addXp(n) { const r = gainXp(Math.max(0, n)); if (n < 0) pro().xp = Math.max(0, pro().xp + n); save(); return r; },
     addPass(n) { const r = pro().pass; r.xp = Math.max(0, r.xp + n); pro().pass = LFPass.clean(r); save(); },
-    nextDay() { const r = pro().daily; r.last = Math.min(r.last, LFDaily.day() - 1); pro().deals.day = 0; pro().racks.day = 0; save(); },   // as if it were tomorrow: the next daily gift waits, and new deals
+    nextDay() { const r = pro().daily; r.last = Math.min(r.last, LFDaily.day() - 1); pro().deals.day = 0; pro().racks.day = 0; pro().goals.day = 0; save(); },   // as if it were tomorrow: the next daily gift waits, new goals and new deals
     resetLooks() { LFLooks.reset(pro()); pro().skins = pro().skins.filter(id => !skin(id).shop); if (skin(pro().skin).shop) pro().skin = LFLooks.base('skin'); LFCosmetics.reset(); pro().racks.day = 0; save(); },           // as a new player has them: one of each, the next cases sure to have more
     allLooks() { LFLooks.all(pro()); save(); },
     resetPass() { pro().pass = LFPass.fresh(); save(); },
@@ -195,6 +200,6 @@ window.LFProgress = (() => {
     init, save, on: f => { subs.add(f); return () => subs.delete(f); }, emit,
     get pro() { return pro(); }, get host() { return H; },
     tutorialDone, finishTutorial, pickLook, openCards, kitOpen, kitMats, findRequest, startMatch, endMatch, upgradeCoins, pays, price, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
-    labN, labMaxN, claim, openCase, grantCase, buy, racks, takeRack, deals, dealFree, takeDeal, grantPack, exchange, passReward, claimPass, buyPass, fillPass, dailyReady, claimDaily, popPromo, popWon, takeWelcome, setIcon, setCele, setLook, lookOffer, buyLook, hasSkin, setSkin, unlockSkin, maker, skinsAt, songs, setSong, unlockSong, inv, dev
+    labN, labMaxN, claim, openCase, grantCase, buy, racks, takeRack, deals, dealFree, takeDeal, grantPack, exchange, passReward, claimPass, buyPass, fillPass, dailyReady, claimDaily, mine, goals, goalsReady, claimGoal, popPromo, popWon, takeWelcome, setIcon, setCele, setLook, lookOffer, buyLook, hasSkin, setSkin, unlockSkin, maker, skinsAt, songs, setSong, unlockSong, inv, dev
   };
 })();

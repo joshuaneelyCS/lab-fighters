@@ -558,6 +558,8 @@
     onoff('feel', 'endCount', 'Count down the last five seconds', true, '5, 4, 3, 2, 1 over the arena, with the beep'),
     onoff('feel', 'styles', 'Bots have play styles', true, 'each bot is built round a few cards and goes for those: bears, cannons, frogs, mycelium... Off: they all mix their cards alike'),
     st('feel', 'styleK', 'How much they stick to it', 1, 0, 1.5, 0.05, '×', 'how often an attack is one of their own cards. 0: as if off'),
+    onoff('feel', 'botDefend', 'Bots mind their robot', true, 'they leave a drawing to block a shot, throw a star at one they can\u2019t block, and wall up once hurt. Off: they look at each shot once', {c: 'botDefend'}),
+    st('feel', 'botBlockK', 'How much bots block', 1, 0, 3, 0.05, '×', 'how likely they are to stop a shot they see coming, on top of their skill', {c: 'botBlockK'}),
     st('level', 'costMin', 'Least health a hit or throw takes', 5, 1, 100, 1, '%', 'however much lower the other\u2019s level is', {pct: true}),
     st('level', 'eatMin', 'Shortest meal', 0.5, 0.1, 10, 0.1, 's', 'however much lower the food\u2019s level is')
   ];

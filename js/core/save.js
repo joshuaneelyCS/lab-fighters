@@ -45,6 +45,7 @@ window.LFSave = (() => {
       song: '',                                  // the one that plays when you're on Aux ('': any of yours)
       pass: window.LFPass ? LFPass.fresh() : null,  // the Bad Pass: the Chemical X in it, whether its Bad lane is yours, what you claimed (js/core/pass.js)
       daily: window.LFDaily ? LFDaily.fresh() : null,  // the daily gift: how many you've opened, and the day of the last (js/core/daily.js)
+      goals: window.LFGoals ? LFGoals.fresh() : null,  // the daily goals: today's three, and how far you are (js/core/goals.js)
       deals: window.LFDeals ? LFDeals.fresh() : null,  // the Market's daily deals: today's, and which you've had (js/core/deals.js)
       racks: window.LFRacks ? LFRacks.fresh() : null,  // what the Shop's keepers have on the shelf today (js/core/racks.js)
       cosmetics: {v: 2, own: {}}                 // lab items you own beyond the starter ones (js/core/cosmetics.js)
@@ -103,6 +104,7 @@ window.LFSave = (() => {
     if (SG.some(g => g.id === o.song && (g.starter || n.songs.includes(g.id)))) n.song = o.song;
     if (window.LFPass) n.pass = LFPass.clean(o.pass);
     if (window.LFDaily) n.daily = LFDaily.clean(o.daily);
+    if (window.LFGoals) n.goals = LFGoals.clean(o.goals);
     if (window.LFDeals) n.deals = LFDeals.clean(o.deals);
     if (window.LFCosmetics) n.cosmetics = LFCosmetics.clean(o.cosmetics, n.tutorial);
     if (window.LFRacks) n.racks = LFRacks.clean(o.racks);

@@ -18,7 +18,7 @@ LFUI.add('news', (() => {
   }
   function pic(n) { return n.card ? U.cdi(n.card, 'own') : `<img src="${n.pic}" alt="" draggable="false">`; }
   function go(n) {                                                // to the thing itself
-    if (n.card) U.H.openCard(n.card); else if (n.look) { U.station.refresh(); setTimeout(() => { if (!U.station.open(n.look)) U.profile.open(); }, 320); } else if (n.to === 'create') U.H.openCreate(); else U.H.page(n.to);
+    if (n.card) U.H.openCard(n.card); else if (n.look) { U.station.refresh(); setTimeout(() => { if (!U.station.open(n.look)) U.profile.open(); }, 320); } else if (n.to === 'gifts') setTimeout(() => U.daily.open(), 320); else if (n.to === 'create') U.H.openCreate(); else U.H.page(n.to);
   }
   function open() {
     if (open_) return open_;

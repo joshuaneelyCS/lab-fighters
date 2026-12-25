@@ -30,15 +30,33 @@ LFUI.add('daily', (() => {
     const all = LF_CONFIG.daily.gifts;
     return all.slice(1).map((r, i) => { const [a, b] = spot(i), [c, d] = spot(i + 1); return `<i class="gb-a${i < snap.at ? ' on' : ''}" style="--c:${(a + c) / 2};--r:${(b + d) / 2};--i:${i}" aria-hidden="true"></i>`; }).join('') + all.map(pocket).join('');
   }
-  function draw() { if (S) S.in.innerHTML = inside(); }
+  function draw() { if (S) S.in.innerHTML = inside(); goals(); }
+
+  // ---------- today's goals, three under the gifts (js/core/goals.js) ----------
+  const SAY = {fight: () => 'Fight', win: () => 'Win', block: () => 'Block shots', mix: g => 'Different constructs in a match', strong: () => 'Win with half your health', draw: g => 'Draw ' + U.H.CARDS[g.c].name};
+  function goal(g, i) {
+    const done = LFGoals.done(g), say = U.esc(SAY[g.k](g)), pay = `<span class="gl-c"><img src="media/shop/cr-s.webp?v=2" alt="" draggable="false">${U.fmt(LFProgress.pays(g.coins))}</span>`;
+    const in_ = `<b class="gl-t">${say}</b>${g.paid ? `<i>${U.ic('check')}</i>` : done ? `${pay}<span class="key g"><b>Claim</b></span>` : `${pay}<span class="gl-b"><u style="width:${Math.round(g.at / g.n * 100)}%"></u><em>${g.at}/${g.n}</em></span>`}`;
+    return done && !g.paid ? `<button type="button" class="gl-g now" data-goal="${i}" aria-label="Claim: ${say}">${in_}</button>` : `<div class="gl-g${g.paid ? ' done' : ''}" role="img" aria-label="${say}: ${g.paid ? 'claimed' : `${g.at} of ${g.n}`}">${in_}</div>`;
+  }
+  function goals() { if (S) S.el.querySelector('.gl').innerHTML = LFProgress.goals().map(goal).join(''); }
+  function claimGoal(b) {
+    if (busy) return;
+    const H = U.H, r = b.querySelector('.gl-c').getBoundingClientRect(), out = LFProgress.claimGoal(+b.dataset.goal); H.sfx('tick'); if (!out) return goals();
+    U.hold(out.coins, 0); U.chips(); H.buzz([15, 30, 15]); goals(); H.navUI();
+    const at = {x: r.left + r.width / 2, y: r.top + r.height / 2}, chip = document.querySelector('#resbar [data-coin]'), quiet = () => { busy = false; U.hold(0); U.chips(); };
+    U.burst(at.x, at.y, {n: 26, v0: 100, v1: 380, g: 620, confetti: true, colors: PAPER});
+    if (!chip || U.reduce()) return quiet();
+    busy = true; U.flyCoins(at, chip, out.coins, {n: 6, base: LFProgress.coins() - out.coins, done: quiet});
+  }
   const warm = () => warmed || (warmed = Promise.all([...ART, ...new Set([...LF_CONFIG.daily.gifts.map(r => pic(r) + '.webp?v=2'), ...['cap-g', 'cap-g-m', 'cap-d', 'cap-d-m'].map(n => n + '.webp?v=1')].map(n => `media/shop/${n}`))].map(src => new Promise(ok => { const i = new Image(); i.onload = i.onerror = ok; i.src = src; }))));      // its pictures, fetched before you ask for it (js/ui/gift.js)
 
   function open(from) {                                           // from: where the present stands, {x, y} on the screen: it opens out of it
     if (S || !LFProgress.tutorialDone()) return;
     const el = U.el(`<div id="giftBox" class="stx dusk" role="dialog" aria-modal="true" aria-label="Daily gifts" tabindex="-1"><div class="gb"><img class="gb-bg" src="${ART[0]}" alt="" aria-hidden="true" draggable="false"><div class="gb-in"></div>
-      <button class="gb-x" type="button" aria-label="Close">${U.ic('x')}</button></div></div>`), sh = U.$('shell'), me = S = {el, box: el.querySelector('.gb'), in: el.querySelector('.gb-in'), from, shut: false};
+      <button class="gb-x" type="button" aria-label="Close">${U.ic('x')}</button></div><div class="gl" role="group" aria-label="Today's goals"></div></div>`), sh = U.$('shell'), me = S = {el, box: el.querySelector('.gb'), in: el.querySelector('.gb-in'), from, shut: false};
     draw(); sh.appendChild(el); sh.classList.add('gbm'); for (const n of ['pages', 'nav']) U.$(n).inert = true;
-    el.addEventListener('click', e => { U.H.unlock(); if (e.target.closest('[data-daily]')) claim(); else if (e.target === el || e.target.closest('.gb-x')) { U.H.buzz(6); close(); } });
+    el.addEventListener('click', e => { U.H.unlock(); const q = e.target.closest('[data-goal]'); if (e.target.closest('[data-daily]')) claim(); else if (q) claimGoal(q); else if (e.target === el || e.target.closest('.gb-x')) { U.H.buzz(6); close(); } });
     me.key = e => { if (e.key === 'Escape' && !U.busy()) { e.stopPropagation(); close(); } }; addEventListener('keydown', me.key, true);
     me.eye = new MutationObserver(() => { if (sh.hidden || !U.$('pgHome').classList.contains('on')) close(true); });      // (Home is left: it goes with it)
     me.eye.observe(sh, {attributes: true, attributeFilter: ['hidden']}); me.eye.observe(U.$('pgHome'), {attributes: true, attributeFilter: ['class']});
@@ -102,9 +120,9 @@ LFUI.add('daily', (() => {
     timer = setTimeout(tick, 60050 - Date.now() % 6e4);           // once a minute, on the minute
     if (busy || U.$('shell').hidden || !LFProgress.tutorialDone()) return;       // (in a match it waits: Home counts again when you are back)
     if (LFDaily.mend(LFProgress.pro)) LFProgress.save();
-    const now = look();
+    const now = look(), fresh = LFGoals.today(LFProgress.pro, LFProgress.mine()); if (fresh) { LFProgress.save(); U.H.navUI(); U.chips(); }
     if (now.ready !== was) { was = now.ready; U.H.navUI(); }      // (null, the first time: counted again, to be sure)
-    if (S && (!snap || snap.at !== now.at || snap.ready !== now.ready)) return draw();      // what is drawn is no longer so
+    if (S && (fresh || !snap || snap.at !== now.at || snap.ready !== now.ready)) return draw();      // what is drawn is no longer so
     const b = S && S.in.querySelector('.wait'); if (b) { const t = left(); U.setText(b.querySelector('.key b'), t.s); b.setAttribute('aria-label', `Day ${now.at + 1}: ${name(LF_CONFIG.daily.gifts[now.at])}, in ${t.say}`); }
   }
   function init() { document.addEventListener('visibilitychange', tick); tick(); }

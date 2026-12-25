@@ -3,7 +3,7 @@
 // never its damage, health or cooldowns: those are the same rules as yours.
 window.LFBotSkill = (() => {
   const D = () => LF_CONFIG.difficulty;
-  const PROB = ['block', 'lanePick', 'guard', 'fumble', 'hunt', 'mirror', 'crawl', 'hand', 'ball', 'ballCool', 'laser', 'curve', 'combo', 'keepFree', 'odd'];
+  const PROB = ['block', 'lanePick', 'guard', 'fumble', 'hunt', 'mirror', 'crawl', 'hand', 'ball', 'ballCool', 'laser', 'curve', 'combo', 'keepFree', 'odd', 'wits'];
   function blend(rp) {                 // the anchors either side of rp, mixed by how far along it is: difficulty rises smoothly
     const A = D().anchors;
     if (rp <= A[0].rp) return Object.assign({}, A[0].s);
@@ -16,7 +16,7 @@ window.LFBotSkill = (() => {
   }
   function tierOf(rp) { let t = D().tiers[0][1]; for (const [at, name] of D().tiers) if (rp >= at) t = name; return t; }
   function tidy(s) {                   // probabilities in 0..1, ranges the right way round, whole walls
-    for (const k of PROB) s[k] = Math.max(0, Math.min(1, s[k]));
+    for (const k of PROB) s[k] = Math.max(0, Math.min(1, s[k] || 0));
     s.walls = Math.max(0, Math.round(s.walls));
     if (s.react1 < s.react0) s.react1 = s.react0;
     if (s.gap1 < s.gap0) s.gap1 = s.gap0;

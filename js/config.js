@@ -273,6 +273,15 @@ window.LF_CONFIG = (() => {
   // waits. Nine, as the box has nine pockets (tools/gift/box.py). Gifts: {coins}, {bucks}, {bundle} and {case: tier}.
   const daily = {gifts: [{coins: 40}, {bundle: 'small'}, {coins: 60}, {bundle: 'elements'}, {coins: 80}, {bundle: 'big'}, {coins: 120}, {case: 'small'}, {case: 'advanced'}]};
 
+  // ---------- the daily goals: three a day, under the gifts in the same box. js/core/goals.js ----------
+  // One of each slot, picked for the day. k: draw (a construct of yours, n times), fight (n matches), win (n of them), block (n shots with your walls), mix (n different
+  // constructs in one match), strong (a win with half your health left). coins: credits, which grow with your level. never: constructs not to ask for (a Springtail needs mycelium). First guesses.
+  const goals = {never: ['springtail'], slots: [
+    {coins: 30, of: [{k: 'draw', n: 5}]},
+    {coins: 40, of: [{k: 'fight', n: 3}, {k: 'win', n: 1}, {k: 'win', n: 2}]},
+    {coins: 40, of: [{k: 'block', n: 6}, {k: 'mix', n: 5}, {k: 'strong', n: 1}]}
+  ]};
+
   // ---------- the clearances screen: js/ui/exhibits.js ----------
   // A low glass tank for each clearance to come, and one glass pipe of Chemical X winding from tank to tank, past every reward of the research
   // road (milestones). cases: from the bottom of the screen up, in the order of their clearances (lab: which one; its name, what it gives and
@@ -374,24 +383,27 @@ window.LF_CONFIG = (() => {
   // hunt: chance to squash your crawler; mirror: chance to answer your laser with a mirror; crawl, hand, ball, laser: how often
   // they play those cards (ballCool: a bomb while their star cools); curve: curve shots; combo: follow-ups (a throw through the
   // hole their crawler made, a star ready while it eats, a hand where your stars come through); keepFree: how often they hold their last slot back for a block;
-  // odd: chance of an unusual move (chaotic bots).
+  // odd: chance of an unusual move (chaotic bots). wits: how likely they are to mind their robot as a person does (the owner, 2026-12-25): leave a drawing to
+  // block a shot, throw a star at one they can't block, wall up once hurt (botDrop and bot() in index.html). None in training.
+  // That day they came to block more, most of all at the first clearances, and to attack a little less often and less well for it, so
+  // that people win about as often as before and matches last longer: a middling scripted player, about nine in ten at first, about half at the top.
   // The tiers below are spread over the whole climb, so that bots get better at every clearance up to the last, along with their cards (matchmaking.cards) and their
   // level (the owner, 2026-12-20: "balance things along with the game skill"). Until then they stopped getting better at the fifth, and carried so many cards that
   // they threw fewer stars: the third clearance was the hardest and the last ones easier. Placed by playing thousands of matches headless against scripted people
   // of three skills: an average one wins about 9 in 10 at first, 2 in 3 halfway and a little under half at the top. A tier up wins more at every clearance.
-  const skillKeys = ['react0', 'react1', 'pen', 'block', 'wallErr', 'aimErr', 'lanePick', 'guard', 'walls', 'gap0', 'gap1', 'think', 'fumble', 'hunt', 'mirror', 'crawl', 'hand', 'ball', 'ballCool', 'laser', 'curve', 'combo', 'keepFree', 'odd'];
+  const skillKeys = ['react0', 'react1', 'pen', 'block', 'wallErr', 'aimErr', 'lanePick', 'guard', 'walls', 'gap0', 'gap1', 'think', 'fumble', 'hunt', 'mirror', 'crawl', 'hand', 'ball', 'ballCool', 'laser', 'curve', 'combo', 'keepFree', 'odd', 'wits'];
   const sk = (a) => Object.fromEntries(skillKeys.map((k, i) => [k, a[i]]));
   //                       react0 react1 pen  block wallE aimE lane guard walls gap0 gap1 think fumb hunt mirr crawl hand ball bCool laser curve combo keep odd
   const anchors = [
-    {rp: 0, tier: 'Very Easy', s: sk([1.1, 1.6, 1.9, 0.12, 34, 46, 0.2, 0.04, 1, 4.2, 6.0, 0.6, 0.2, 0.05, 0.05, 0.05, 0.03, 0.1, 0.4, 0.02, 0, 0, 0, 0])},
-    {rp: 100, tier: 'Easy', s: sk([0.9, 1.3, 1.7, 0.2, 28, 38, 0.35, 0.07, 1, 3.6, 5.2, 0.5, 0.15, 0.12, 0.12, 0.1, 0.06, 0.14, 0.5, 0.04, 0.02, 0.05, 0.1, 0])},
-    {rp: 350, tier: 'Easy to Moderate', s: sk([0.75, 1.1, 1.55, 0.28, 22, 30, 0.5, 0.1, 2, 3.0, 4.5, 0.42, 0.11, 0.22, 0.22, 0.15, 0.1, 0.18, 0.6, 0.06, 0.06, 0.15, 0.2, 0])},
-    {rp: 850, tier: 'Moderate', s: sk([0.6, 0.9, 1.4, 0.35, 18, 24, 0.62, 0.14, 2, 2.5, 3.8, 0.35, 0.08, 0.32, 0.35, 0.2, 0.13, 0.22, 0.7, 0.08, 0.12, 0.3, 0.35, 0])},
-    {rp: 1700, tier: 'Moderate to Advanced', s: sk([0.48, 0.75, 1.28, 0.42, 14, 18, 0.75, 0.18, 2, 2.0, 3.3, 0.28, 0.05, 0.45, 0.5, 0.27, 0.17, 0.26, 0.8, 0.1, 0.2, 0.5, 0.5, 0])},
-    {rp: 3000, tier: 'Advanced', s: sk([0.38, 0.62, 1.18, 0.5, 11, 13, 0.85, 0.22, 2, 1.6, 3.0, 0.22, 0.03, 0.58, 0.65, 0.33, 0.21, 0.3, 0.9, 0.13, 0.28, 0.7, 0.5, 0])},
-    {rp: 4200, tier: 'Expert', s: sk([0.3, 0.52, 1.1, 0.58, 9, 9, 0.93, 0.26, 3, 1.4, 2.7, 0.16, 0.015, 0.68, 0.78, 0.37, 0.24, 0.32, 1, 0.15, 0.34, 0.85, 0.4, 0])},
-    {rp: 5600, tier: 'Master', s: sk([0.24, 0.42, 1.0, 0.66, 7, 6, 0.97, 0.3, 3, 1.2, 2.4, 0.12, 0.005, 0.78, 0.88, 0.4, 0.26, 0.34, 1, 0.17, 0.4, 1, 0.25, 0])},
-    {rp: 7000, tier: 'Grandmaster', s: sk([0.2, 0.34, 0.92, 0.75, 5, 4, 1, 0.34, 3, 1.0, 2.0, 0.08, 0, 0.86, 0.95, 0.45, 0.31, 0.38, 1, 0.21, 0.46, 1, 0.1, 0])}
+    {rp: 0, tier: 'Very Easy', s: sk([1.1, 1.6, 1.9, 0.3, 34, 51, 0.2, 0.14, 1, 4.6, 6.6, 0.6, 0.2, 0.05, 0.05, 0.05, 0.03, 0.1, 0.4, 0.02, 0, 0, 0, 0, 0.3])},
+    {rp: 100, tier: 'Easy', s: sk([0.9, 1.3, 1.7, 0.34, 28, 44, 0.35, 0.15, 1, 4.1, 6.0, 0.5, 0.15, 0.12, 0.12, 0.1, 0.06, 0.14, 0.5, 0.04, 0.02, 0.05, 0.1, 0, 0.4])},
+    {rp: 350, tier: 'Easy to Moderate', s: sk([0.75, 1.1, 1.55, 0.38, 22, 40, 0.5, 0.16, 2, 3.8, 5.6, 0.42, 0.11, 0.22, 0.22, 0.15, 0.1, 0.18, 0.6, 0.06, 0.06, 0.15, 0.2, 0, 0.45])},
+    {rp: 850, tier: 'Moderate', s: sk([0.6, 0.9, 1.4, 0.41, 18, 30, 0.62, 0.18, 2, 3.0, 4.6, 0.35, 0.08, 0.32, 0.35, 0.2, 0.13, 0.22, 0.7, 0.08, 0.12, 0.3, 0.35, 0, 0.5])},
+    {rp: 1700, tier: 'Moderate to Advanced', s: sk([0.48, 0.75, 1.28, 0.45, 14, 20, 0.75, 0.2, 2, 2.2, 3.7, 0.28, 0.05, 0.45, 0.5, 0.27, 0.17, 0.26, 0.8, 0.1, 0.2, 0.5, 0.5, 0, 0.5])},
+    {rp: 3000, tier: 'Advanced', s: sk([0.38, 0.62, 1.18, 0.51, 11, 14, 0.85, 0.22, 2, 1.8, 3.3, 0.22, 0.03, 0.58, 0.65, 0.33, 0.21, 0.3, 0.9, 0.13, 0.28, 0.7, 0.5, 0, 0.5])},
+    {rp: 4200, tier: 'Expert', s: sk([0.3, 0.52, 1.1, 0.58, 9, 10, 0.93, 0.26, 3, 1.6, 3.0, 0.16, 0.015, 0.68, 0.78, 0.37, 0.24, 0.32, 1, 0.15, 0.34, 0.85, 0.4, 0, 0.5])},
+    {rp: 5600, tier: 'Master', s: sk([0.24, 0.42, 1.0, 0.66, 7, 8, 0.97, 0.3, 3, 1.4, 2.9, 0.12, 0.005, 0.78, 0.88, 0.4, 0.26, 0.34, 1, 0.17, 0.4, 1, 0.25, 0, 0.5])},
+    {rp: 7000, tier: 'Grandmaster', s: sk([0.2, 0.34, 0.92, 0.75, 5, 6, 1, 0.34, 3, 1.2, 2.5, 0.08, 0, 0.86, 0.95, 0.45, 0.31, 0.38, 1, 0.21, 0.46, 1, 0.1, 0, 0.5])}
   ];
   // the tier names by Chemical X, as shown (the numbers above blend smoothly between their anchors, so difficulty never jumps)
   const tiers = anchors.map(a => [a.rp, a.tier]);
@@ -460,7 +472,7 @@ window.LF_CONFIG = (() => {
   return {
     premium,
     save: {key: 'labfighters', version: 2, history: 20, settled: 60},
-    labs, home, back, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, looks, bundles, milestones, crates, shop, deals, keepers, packs, exchange, chemical, pass, daily, exhibits, matchmaking, online, count, notes, resume,
+    labs, home, back, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, looks, bundles, milestones, crates, shop, deals, keepers, packs, exchange, chemical, pass, daily, goals, exhibits, matchmaking, online, count, notes, resume,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityAgain, training},
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random
@@ -562,6 +574,7 @@ window.LF_CONFIG = (() => {
     // seen). tag: new, event or offer. card: the construct it shows, whose page it opens; or pic, its picture, and to, the page it opens
     // ('pass', 'shop', 'social', or 'create', the Creation Lab), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
     news: [
+      {id: 'daily-goals', tag: 'new', name: 'Daily goals', pic: 'media/shop/cr-m.webp', to: 'gifts'},
       {id: 'creation-lab', tag: 'new', name: 'The Creation Lab', pic: 'media/shop/a-salt.webp', to: 'create'},
       {id: 'records-4', tag: 'new', name: 'Eleven new records', pic: 'media/station/tab-music.webp', look: 'music'},
       {id: 'elytra-shield', tag: 'new', name: 'Elytra Shield', card: 'elytra'},
