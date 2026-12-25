@@ -17,7 +17,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // ---------- 1. the rules ----------
 {
   globalThis.window = globalThis;
-  for (const f of ['js/config.js', 'js/core/labs.js', 'js/core/level.js', 'js/balance.js', 'js/core/rarity.js', 'js/core/rating.js', 'js/core/cosmetics.js', 'js/core/looks.js', 'js/core/pass.js', 'js/core/save.js', 'js/core/inventory.js', 'js/core/milestones.js', 'js/core/rewards.js', 'js/core/gifts.js']) vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f });
+  for (const f of ['js/config.js', 'js/core/classes.js', 'js/core/labs.js', 'js/core/mastery.js', 'js/core/level.js', 'js/balance.js', 'js/core/rarity.js', 'js/core/rating.js', 'js/core/cosmetics.js', 'js/core/looks.js', 'js/core/pass.js', 'js/core/save.js', 'js/core/inventory.js', 'js/core/milestones.js', 'js/core/rewards.js', 'js/core/gifts.js']) vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f });
   const C = LF_CONFIG.looks, K = LFLooks, all = p => K.KINDS.map(k => [k, ...C.kinds[k].pool.filter(id => K.has(k, id, p))].length - 1), total = K.KINDS.reduce((n, k) => n + C.kinds[k].pool.length, 0);
   const round = p => LFSave.clean ? LFSave.clean(JSON.parse(JSON.stringify(p))) : null;
   check('every kind has one that is everyone\'s, outside its pool', K.KINDS.length === 6 && K.KINDS.every(k => C.kinds[k].base && !C.kinds[k].pool.includes(C.kinds[k].base)));
@@ -45,7 +45,7 @@ const errors = [];
 async function open(q, save) {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), page = await ctx.newPage();
   page.on('pageerror', e => errors.push(String(e)));
-  if (save) await page.addInitScript(s => { if (!localStorage.getItem('labfighters')) localStorage.setItem('labfighters', JSON.stringify(s)); }, save);
+  if (save) await page.addInitScript(s => { if (!localStorage.getItem('badchem-alpha2')) localStorage.setItem('badchem-alpha2', JSON.stringify(s)); }, save);
   await page.goto(URL_ + q); await page.waitForFunction(() => window.LF && window.LFUI && LFUI.looks);
   return page;
 }

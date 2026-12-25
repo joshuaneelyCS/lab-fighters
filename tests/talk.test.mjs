@@ -23,7 +23,7 @@ async function phone(name, o = {}) {
   const context = await browser.newContext({ viewport: { width: o.w || 440, height: o.h || 956 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
   await context.addInitScript(([own, n, ws]) => {
-    if (!localStorage.getItem('labfighters')) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: n, sv: 2,
+    if (!localStorage.getItem('badchem-alpha2')) localStorage.setItem('badchem-alpha2', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: n, sv: 2,
       ob: { v: 7, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false, mats: {}, copies: {}, lvl: {}, own, bp: own }, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins: 5000 } }));
     localStorage.setItem('lf.online.url', ws || 'off');
   }, [ALL, name, o.ws || null]);

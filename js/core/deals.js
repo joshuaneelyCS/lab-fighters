@@ -2,7 +2,7 @@
 // once. New ones at midnight where you are.
 // The record is pro.deals {day: the day they are for (LFDaily.day), list: today's deals, got: the places in the list already taken}.
 // The list is kept, not worked out again: upgrading a construct halfway through the day doesn't change what is on offer.
-// A deal: {coins (before your level's share: LFLevel.credits) | bundle | cards: {construct: how many}}, price in credits (0: free; it grows with your level: LFLevel.price), was (its price before the discount). Never a
+// A deal: {coins (before your level's share: LFLevel.credits) | bundle | mats: {class: how many points}}, price in credits (0: free; it grows with your level: LFLevel.price), was (its price before the discount). Never a
 // case: those take Platinum Credits (a day's record from before 2026-12-17 that still holds one is made again).
 // Nothing here touches the screen or saves: LFProgress does that, and js/ui/shop.js shows it. Every `now` is for tests.
 window.LFDeals = (() => {
@@ -14,7 +14,7 @@ window.LFDeals = (() => {
     for (const d of o.list.slice(0, 12)) {
       if (!d || typeof d !== 'object') return fresh();
       const e = {price: int(d.price)}; if (d.was) e.was = int(d.was);
-      if (d.cards && typeof d.cards === 'object') { const k = Object.keys(d.cards)[0]; if (!/^[a-z]{2,16}$/.test(k || '')) return fresh(); e.cards = {[k]: int(d.cards[k], 999)}; }
+      if (d.mats && typeof d.mats === 'object') { const k = Object.keys(d.mats)[0]; if (!LFClass.cls(k)) return fresh(); e.mats = {[k]: int(d.mats[k], 999)}; }
       else if (LF_CONFIG.bundles[d.bundle]) e.bundle = d.bundle;
       else if (d.coins > 0) e.coins = int(d.coins, 999);
       else return fresh();
@@ -25,11 +25,10 @@ window.LFDeals = (() => {
   }
   function roll(seed, inv, labN, xp) {
     const r = I.rng(seed), D = C(), out = [Object.assign({price: 0}, D.free[Math.floor(r() * D.free.length)])];
-    const rare = D.rare || {}, all = Object.keys(I.rollCards(99, 99, inv, r)), kinds = all.filter(k => !(LFBalance.of(k).rarity in rare)).slice(0, D.cards.length);   // a different construct in each, while there are enough
-    for (const q in rare) { const k = all.find(k => LFBalance.of(k).rarity === q); if (r() < rare[q] && k && kinds.length) kinds[Math.min(kinds.length, D.cards.length) - 1] = k; }   // (a rare rarity: only so many days have one, in the last place)
-    if (kinds.length) D.cards.forEach((c, i) => {   // c: how many Standard cards, or as many of a rarer one as they are worth (at least one), at that price
-      const k = kinds[i % kinds.length], worth = LFRarity.of(k).worth, n = LFLevel.cards(c / worth, xp), at = LFLevel.price, was = at(n * worth * D.card, xp), price = at(n * worth * D.card * (1 - (D.off[i] || 0)), xp);
-      out.push(Object.assign({cards: {[k]: n}, price}, price < was ? {was} : {}));
+    const all = LFClass.CLASSES.map(c => c.id); for (let q = all.length - 1; q > 0; q--) { const z = Math.floor(r() * (q + 1)); [all[q], all[z]] = [all[z], all[q]]; }
+    D.points.forEach((n, i) => {       // points of a different class in each
+      const was = LFLevel.price(n * D.point, xp), price = LFLevel.price(n * D.point * (1 - (D.off[i] || 0)), xp);
+      out.push(Object.assign({mats: {[all[i % all.length]]: n}, price}, price < was ? {was} : {}));
     });
     return out;
   }
@@ -48,7 +47,7 @@ window.LFDeals = (() => {
     if (!d || r.got.includes(i) || pro.coins < d.price) return null;
     pro.coins -= d.price; r.got.push(i);
     const out = {deal: d, i};
-    if (d.cards) out.got = {coins: 0, cards: d.cards, mats: {}, bp: []};
+    if (d.mats) out.got = {coins: 0, mats: d.mats, bp: []};
     else if (d.coins) out.got = {coins: LFLevel.credits(d.coins, pro.xp), mats: {}, bp: []};
     else if (d.bundle) out.got = {coins: 0, mats: I.rollElements(LFRewards.atomsIn(d.bundle, pro.xp), inv, labN, I.rng(`${pro.id}:deal${r.day}:${i}`)), bp: []};
     if (out.got) I.grant(pro, inv, out.got);

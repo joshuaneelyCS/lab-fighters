@@ -1,11 +1,11 @@
-// Reads what a hand drew: which construct a scribble is most like. It draws nothing and knows nothing of the match.
+// Reads what a hand drew: which of the eight slots' shapes a scribble is most like (Alpha 2.0). It draws nothing and knows nothing of the match, nor of what is in a slot.
 //
-//   LFStrokes.odds(strokes)            how likely each construct is: {spear: 0.02, ball: 0.9, ..., junk: 0.01, line: 0}. strokes: one or two finger strokes, each
+//   LFStrokes.odds(strokes)            how likely each shape is: {dash: 0.02, tick: 0.9, ..., junk: 0.01, line: 0}. strokes: one or two finger strokes, each
 //                                      [{x, y}...], the enemy up (-y). junk: nothing anyone means; line: a lone slanted or upright line, half of something
-//   LFStrokes.two(a, b, how)           two strokes one after the other, if they plainly belong together (an X, a P's stem and its bowl, an L or a ^ in two): {card, p, odds}, or null
-//   LFStrokes.read(strokes, how)       {card, p, odds}: the construct it is taken for (null: none, and nothing is used up), and how sure that is
-//       how.can(card)                  which constructs this player can draw at all. One they can't is only answered when the drawing is plainly that one
-//       how.soon(card)                 which are cooling down: between two it could be, the one that is ready is the likelier
+//   LFStrokes.two(a, b, how)           two strokes one after the other, if they plainly belong together (an X, an L or a tick in two): {card, p, odds}, or null
+//   LFStrokes.read(strokes, how)       {card, p, odds}: the shape it is taken for (null: none, and nothing is used up), and how sure that is
+//       how.can(shape)                 which slots hold something. An empty one's shape is only answered when the drawing is plainly that one
+//       how.soon(shape)                which are cooling down: between two it could be, the one that is ready is the likelier
 //
 // How: every construct is weighed against every other at once. (Until 2026-12-20 each had a rule of its own and the first that fitted won, so a P that just missed
 // the P's rule fell through to the O's and came out as a bomb.) A drawing is turned into numbers that don't care how big it is, where it starts, which way round it
@@ -14,7 +14,7 @@
 // numbers like those. Its weights are js/core/strokes-net.js: a new construct, or a changed shape, means a shape in hands.mjs and training again (README, "Drawing").
 (root => {
   const N = 96, GR = 6, OR = 4, TAU = Math.PI * 2;
-  const KINDS = ['spear', 'wall', 'ball', 'crawler', 'bear', 'laser', 'mirror', 'battery', 'frog', 'tree', 'hand', 'fungus', 'well', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'junk', 'line'];
+  const KINDS = ['dash', 'tick', 'ell', 'cup', 'two', 'aitch', 'cross', 'bolt', 'junk', 'line'];   // the shapes of the eight slots (LFClass.SLOTS), then what is none of them, and half of one
   const hyp = Math.hypot, wrap = d => { while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; };
 
   function even(p, n) {              // n points evenly spaced along a stroke
@@ -109,15 +109,49 @@
     net.forEach((l, n) => { const z = new Float32Array(l.o); for (let o = 0; o < l.o; o++) { let s = l.b[o]; const at = o * l.i; for (let i = 0; i < l.i; i++) s += l.W[at + i] * a[i]; z[o] = n < net.length - 1 && s < 0 ? 0 : s; } a = z; });
     const m = Math.max(...a), e = Array.from(a, v => Math.exp(v - m)), t = e.reduce((x, y) => x + y, 0); return Object.fromEntries(KINDS.map((k, i) => [k, e[i] / t]));
   }
+  // A check mark told from a sharp U by its arms, which a scribble's odds mix up: two straight sides meeting at the bottom, one plainly longer. In one stroke, or its two sides drawn one after the other
+  const ARMS = 0.72;                 // the short arm against the long one, at most: nearer to even than that and it is a U
+  function check(strokes) {
+    let a, b;
+    if (strokes.length === 1) {
+      const p = strokes[0]; if (p.length < 5) return false; let k = 0; for (let i = 1; i < p.length; i++) if (p[i].y > p[k].y) k = i;
+      if (k < 1 || k > p.length - 2) return false; a = p.slice(0, k + 1); b = p.slice(k);
+    } else if (strokes.length === 2) { [a, b] = strokes.map(p => p[0].y > p[p.length - 1].y ? p.slice().reverse() : p); b = b.slice().reverse(); } else return false;   // (both downward, then the second one up)
+    const end = p => p[p.length - 1], run = p => { let L = 0; for (let i = 1; i < p.length; i++) L += hyp(p[i].x - p[i - 1].x, p[i].y - p[i - 1].y); return L; }, far = p => hyp(end(p).x - p[0].x, end(p).y - p[0].y);
+    const A = far(a), B = far(b), up = a[a.length - 1].y - a[0].y, on = b[0].y - end(b).y, out = [a[0].x - end(a).x, end(b).x - b[0].x];
+    if (up < 5 || on < 5 || run(a) > A * 1.05 + 2 || run(b) > B * 1.05 + 2 || out[0] * out[1] >= 0) return false;          // straight, both up from the corner, one to each side of it
+    if (Math.max(Math.abs(out[0]) / up, Math.abs(out[1]) / on) < 0.3 || Math.min(up, on) / Math.max(up, on) > ARMS) return false;   // (upright sides are a U's)
+    return strokes.length === 1 || hyp(end(a).x - b[0].x, end(a).y - b[0].y) < Math.max(A, B) * 0.3;                        // two strokes that meet
+  }
   const SURE = 0.45, PLAIN = 0.8, COOL = 0.25;   // how sure it must be of a construct to make it; how plainly one the player can't draw must be drawn to be answered; how much less likely one that is cooling is
   function read(strokes, how = {}) {
     const q = odds(strokes), best = o => KINDS.reduce((m, k) => o[k] > o[m] ? k : m, 'junk'), top = best(q);
+    if (/^(cup|junk)$/.test(top) && check(strokes)) return {card: 'tick', p: Math.max(q.tick, PLAIN), odds: q, as: 'tick'};
     if (top === 'junk' || top === 'line') { if (q[top] >= 0.5) return {card: null, p: q[top], odds: q, as: top}; }
     else if (q[top] >= PLAIN) return {card: top, p: q[top], odds: q, as: top};   // plain enough: that one, whether or not it can be made now
     const o = {}; let t = 0; for (const k of KINDS) { o[k] = k !== 'junk' && k !== 'line' && how.can && !how.can(k) ? 0 : q[k] * (how.soon && how.soon(k) ? COOL : 1); t += o[k]; }
     const k = best(o), p = o[k] / (t || 1); return {card: k !== 'junk' && k !== 'line' && p >= SURE ? k : null, p, odds: q, as: k};
   }
-  const PAIR = {crawler: 0.55, puffs: 0.55, laser: 0.8, spear: 0.8};   // what people draw in two strokes, and how sure it must be that these are
-  function two(a, b, how = {}) { const q = odds([a, b]), k = Object.keys(PAIR).reduce((m, c) => q[c] > q[m] ? c : m); return q[k] >= PAIR[k] && (!how.can || how.can(k)) ? {card: k, p: q[k], odds: q} : null; }
-  root.LFStrokes = {KINDS, FEATS, features, odds, read, two, setNet, SURE};
+  const PAIR = {cross: 0.55, ell: 0.8, tick: 0.8};   // what people draw in two strokes, and how sure it must be that these are
+  function two(a, b, how = {}) { const q = odds([a, b]), k = Object.keys(PAIR).reduce((m, c) => q[c] > q[m] ? c : m); if (k === 'tick' && check([a, b]) && (!how.can || how.can('tick'))) return {card: 'tick', p: Math.max(q.tick, PLAIN), odds: q}; return q[k] >= PAIR[k] && (!how.can || how.can(k)) ? {card: k, p: q[k], odds: q} : null; }
+  // A capital H, stroke by stroke (its two sides and its bar, in any order): 'done', 'half' (it could still become one), or null
+  function aitch(strokes) {
+    if (strokes.length < 2 || strokes.length > 3) return null;
+    const up = [], bar = [];
+    for (const p of strokes) {
+      const a = p[0], b = p[p.length - 1], w = Math.abs(b.x - a.x), h = Math.abs(b.y - a.y), c = hyp(w, h); let L = 0; for (let i = 1; i < p.length; i++) L += hyp(p[i].x - p[i - 1].x, p[i].y - p[i - 1].y);
+      if (c < 1 || L > c * 1.25) return null;   // every one of them is straight
+      if (h > w * 2) up.push({x: (a.x + b.x) / 2, y0: Math.min(a.y, b.y), y1: Math.max(a.y, b.y), h}); else if (w > h * 1.6) bar.push({x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), y: (a.y + b.y) / 2, w}); else return null;
+    }
+    if (up.length > 2 || bar.length > 1 || !up.length) return null;
+    const [u, v] = up, r = bar[0], tall = Math.max(u.h, v ? v.h : 0), mid = q => r.y > q.y0 + q.h * 0.15 && r.y < q.y1 - q.h * 0.15;   // (a bar at the foot is an L's)
+    if (v) { const gap = Math.abs(u.x - v.x), both = Math.min(u.y1, v.y1) - Math.max(u.y0, v.y0); if (Math.min(u.h, v.h) < tall * 0.5 || both < tall * 0.45 || gap < tall * 0.2 || gap > tall * 1.9) return null; }
+    if (r) {
+      if (!mid(u) || v && !mid(v) || r.w > tall * 2.1) return null;
+      const near = (x, q) => Math.abs(x - q.x) < tall * 0.32;
+      if (v) { const [l, m] = u.x < v.x ? [u, v] : [v, u]; if (r.x0 > l.x + tall * 0.32 || r.x1 < m.x - tall * 0.32) return null; } else if (!near(r.x0, u) && !near(r.x1, u)) return null;
+    }
+    return v && r ? 'done' : 'half';
+  }
+  root.LFStrokes = {aitch, KINDS, FEATS, features, odds, read, two, setNet, SURE};
 })(typeof window !== 'undefined' ? window : globalThis);

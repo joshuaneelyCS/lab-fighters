@@ -21,7 +21,7 @@ await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort(
 const page = await context.newPage(), errors = [];
 page.on('pageerror', e => errors.push(e.message));
 page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
-await page.addInitScript(own => localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '',
+await page.addInitScript(own => localStorage.setItem('badchem-alpha2', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '',
   ob: { v: 7, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false, mats: {}, copies: {}, lvl: {}, own, bp: own } })), ALL);
 await page.goto(pathToFileURL(FILE).href);
 await page.waitForFunction(() => window.LF && window.LF.G);

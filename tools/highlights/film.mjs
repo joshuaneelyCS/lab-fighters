@@ -52,7 +52,7 @@ async function open() {               // a fresh game for every play: one that e
   await page.addInitScript({ path: path.join(root, 'tools/content/vclock.js') });
   await page.addInitScript(ob => {
     window.WebSocket = class { constructor() { this.readyState = 3; } send() {} close() {} addEventListener() {} removeEventListener() {} };
-    localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 31, l: 9 }, muted: true, name: 'LabRat', ob, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 5, coins: 5000, rp: 1400, xp: 9000, claimed: { lab1: 1 } } }));
+    localStorage.setItem('badchem-alpha2', JSON.stringify({ rec: { w: 31, l: 9 }, muted: true, name: 'LabRat', ob, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 5, coins: 5000, rp: 1400, xp: 9000, claimed: { lab1: 1 } } }));
   }, { v: 7, step: 'done', got: true, won: 40, opened: 12, chest: 0, old: false, mats: {}, copies: all(0), lvl: all(6), own: all(6), bp: all(6) });
   await page.goto(pathToFileURL(path.join(root, 'index.html')).href + '?film&a3&av');   // a3, av: the 3D arena and the robots, which the game leaves off for test browsers
   await page.waitForFunction(() => window.LF && LF.G && window.LFMatchmaking && window.LFProgress, null, { timeout: 60000 });

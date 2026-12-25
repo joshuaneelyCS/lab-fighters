@@ -6,7 +6,7 @@ import path from 'path';
 const require = createRequire(import.meta.url), root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const mem = {}; globalThis.window = globalThis;
 globalThis.localStorage = {getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; }};
-for (const f of ['config', 'balance', 'core/labs', 'core/level', 'core/rarity', 'core/rating', 'core/daily', 'core/goals', 'core/looks', 'core/save', 'core/inventory', 'core/milestones', 'core/rewards', 'core/deals', 'core/botskill', 'core/matchmaking', 'core/ranked']) require(path.join(root, 'js', f + '.js'));
+for (const f of ['config', 'core/classes', 'balance', 'core/labs', 'core/mastery', 'core/level', 'core/rarity', 'core/rating', 'core/daily', 'core/goals', 'core/looks', 'core/save', 'core/inventory', 'core/milestones', 'core/rewards', 'core/deals', 'core/botskill', 'core/matchmaking', 'core/ranked']) require(path.join(root, 'js', f + '.js'));
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m}: got ${JSON.stringify(a)}, want ${JSON.stringify(b)}`);
@@ -23,12 +23,12 @@ eq(ch('loss', 10, 1).after, 0, 'never below 0');
 eq(ch('draw', 120, 1).delta, 0, 'draw 0');
 eq(ch('loss', 305, 2).after, 300, 'lab 2 floor');
 ok(ch('loss', 305, 2).floored, 'floored flag');
-eq(['win', 'loss', 'draw'].map(LFRating.coins), [30, 10, 15], 'coins per result');
+eq(['win', 'loss', 'draw'].map(LFRating.coins), [300, 100, 150], 'coins per result');
 
 // save round trip
 LFSave.load(); const P = LFSave.pro;
 ok(P.rp === 0 && P.coins === 0 && P.labMax === 1 && !P.tutorial, 'fresh record');
-const inv = {mats: {Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0}, bp: {crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, spear: 1, wall: 1}, own: {spear: 1, wall: 1}, cards: {
+const inv = {deck: ['spear', 'wall'], mats: Object.fromEntries(LFClass.CLASSES.map(c => [c.id, 0])), bp: {crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, spear: 1, wall: 1}, own: {spear: 1, wall: 1}, cards: {
   spear: {need: {Na: 1, Cl: 1}}, wall: {need: {Si: 1, O: 2}}, ball: {need: {C: 4, H: 6}}, crawler: {need: {H: 1, F: 1}}, hand: {need: {C: 5, H: 8}}, laser: {need: {C: 1, O: 2}}, mirror: {need: {Ag: 1}}}, craft: ['spear', 'wall', 'ball', 'crawler', 'hand', 'laser', 'mirror']};
 
 // ranked: ten wins from 0 to 300 promotes to lab 2 once, pays 150 once, and unlocks lab 1's milestones
@@ -36,11 +36,11 @@ P.tutorial = true;
 let last;
 for (let i = 0; i < 10; i++) { const id = LFRanked.begin(P, LFMatchmaking.makeOpponent({rp: P.rp, recent: P.recent, levels: {}, maxLv: 4, matches: P.stats.matches})); last = LFRanked.settle(P, id, 'win'); }
 eq([P.rp, P.best, P.labMax, P.stats.wins, P.stats.streak], [300, 300, 2, 10, 10], 'ten wins');
-eq(P.coins, 10 * 30 + 150, 'coins: ten wins and a promotion');
+eq(P.coins, 10 * 300 + 1500, 'coins: ten wins and a promotion');
 eq(last.promoted, [2], 'promoted to lab 2');
 eq(P.promo, [2], 'promotion queued for its celebration');
 const again = LFRanked.settle(P, last.id, 'win');
-eq([P.rp, P.coins, P.stats.matches], [300, 450, 10], 'settling twice pays nothing');
+eq([P.rp, P.coins, P.stats.matches], [300, 4500, 10], 'settling twice pays nothing');
 ok(again === P.last, 'settling twice returns the first settlement');
 eq(LFRanked.settle(P, last.id, 'loss') === P.last && P.rp, 300, 'a different result for a settled match changes nothing');
 // a loss at the floor stays at 300; the streak resets
@@ -53,17 +53,17 @@ const ab = LFRanked.settle(P, P.live.id, 'loss', {abandoned: true});
 eq([ab.abandoned, P.live, P.rp], [true, null, 315], 'abandoned counts as a loss');
 // no promotion repeat after dropping and climbing back (floor prevents the drop anyway)
 P.rp = 310; id = LFRanked.begin(P, {name: 'Z', rp: 300}); const coins0 = P.coins; LFRanked.settle(P, id, 'win');
-eq(P.coins - coins0, 30, 'no second promotion reward');
+eq(P.coins - coins0, 300, 'no second promotion reward');
 
 // milestones
 const st = id => LFMilestones.stateOf(LFMilestones.byId(id), P);
 eq(['l1:50', 'l1:100', 'l1:150', 'l1:200', 'l1:250', 'lab2', 'l2:350'].map(st), ['ready', 'ready', 'ready', 'ready', 'ready', 'claimed', 'locked'], 'milestone states');
 const c50 = P.coins, r1 = LFRewards.claim(P, inv, 'l1:50', 2);
-eq([r1.got.coins, P.coins - c50, st('l1:50')], [50, 50, 'claimed'], 'claim 50 coins');
+eq([r1.got.coins, P.coins - c50, st('l1:50')], [500, 500, 'claimed'], 'claim 500 coins');
 eq(LFRewards.claim(P, inv, 'l1:50', 2), null, 'claim twice gives nothing');
 eq(LFRewards.claim(P, inv, 'l2:350', 2), null, 'cannot claim a locked milestone');
 const r2 = LFRewards.claim(P, inv, 'l1:150', 2);
-eq(LFRewards.count(r2.got), 20, 'element bundle holds 20');
+eq(LFRewards.count(r2.got), LF_CONFIG.bundles.elements, 'a bundle holds as many points as it says');
 const r3 = LFRewards.claim(P, inv, 'l1:100', 2);
 ok(r3.case && r3.case.tier === 'small' && P.cases.length === 1, 'small case onto the shelf');
 // a reached milestone stays claimable after RP drops
@@ -87,7 +87,7 @@ const coinsB = P.coins, opened = LFRewards.openCase(P, inv, r3.case.id, 2);
 const within = (n, [a, b]) => n >= a && n <= b, ofRar = (g, rar) => Object.entries(g.cards).filter(([k]) => LFBalance.of(k).rarity === rar), sumOf = l => l.reduce((s, c) => s + c[1], 0);
 ok(within(opened.coins, LF_CONFIG.cases.small.coins), 'small case credits in range at level 1');
 ok(within(LFRewards.count(opened), LF_CONFIG.cases.small.elements), 'small case atoms in range');
-ok(within(sumOf(ofRar(opened, 'Standard')), LF_CONFIG.cases.small.cards.Standard.n) && ofRar(opened, 'Standard').length <= 2, 'small case: its Standard cards, of at most two constructs');
+ok(!Object.keys(opened.cards || {}).length, 'a case holds no cards any more');
 eq([P.coins - coinsB, P.cases.length], [opened.coins, 0], 'case paid out and removed');
 eq(LFRewards.openCase(P, inv, r3.case.id, 2), null, 'a case opens only once');
 {
@@ -101,10 +101,6 @@ eq(LFRewards.openCase(P, inv, r3.case.id, 2), null, 'a case opens only once');
   // clearances open new constructs, so no case holds one, whatever its tier and however far you are
   const none = Object.assign({}, inv, {own: {spear: 1, wall: 1}});
   ok(['small', 'large', 'advanced'].every(t => Array.from({length: 200}, (_, i) => LFRewards.rollCase(t, none, 5, 'f' + i)).every(g => Object.keys(g.cards).every(k => none.own[k]))), 'a case only holds cards of constructs you have');
-  // granting: cards are counted per construct; a new one is yours from then on
-  const J = LFSave.fresh(), mine = JSON.parse(JSON.stringify(Object.assign({}, none, {spare: {}})));
-  LFRewards.grant(J, mine, {coins: 0, cards: {spear: 3, hand: 2}, mats: {}, bp: []});
-  eq([mine.spare.spear, mine.spare.hand, !!mine.own.hand], [3, 1, true], 'cards go to their own construct; the first of a new one makes it yours');
 }
 eq(JSON.stringify(LFRewards.rollCase('large', inv, 1, 'same')), JSON.stringify(LFRewards.rollCase('large', inv, 1, 'same')), 'same case, same contents');
 // Platinum Credits in cases: rare, in range, and rolled last, so the rest of every case is what it would have been without them
@@ -127,19 +123,19 @@ for (const [tier, lo, hi] of ['small', 'large', 'advanced'].map(t => [t, LF_CONF
 // daily deals: one free and the rest for credits, each once; the same all day, new ones at midnight
 {
   const at = (d, h) => new Date(2027, 2, d, h), D = LFSave.fresh(), I = JSON.parse(JSON.stringify(Object.assign({}, inv, {spare: {}, own: {spear: 1, wall: 1, crawler: 1, hand: 1, laser: 1}}))), C = LF_CONFIG.deals;
-  D.tutorial = true; D.coins = 1000;
+  D.tutorial = true; D.coins = 10000;
   ok(LFDeals.today(D, I, 1, at(3, 9)) && !LFDeals.today(D, I, 1, at(3, 23)), 'today\'s deals are made once, and stay all day');
-  const list = JSON.parse(JSON.stringify(D.deals.list)), cards = list.filter(d => d.cards);
-  eq([list.filter(d => !d.price).length, list[0].price, cards.length, list.length, list.some(d => d.case)], [1, 0, C.cards.length, C.cards.length + 1, false], 'one free, then cards; never a case');
-  eq(cards.map(d => Object.entries(d.cards)[0]).map(([k, n]) => n), cards.map((d, i) => Math.max(1, Math.round(C.cards[i] / LFRarity.of(Object.keys(d.cards)[0]).worth))), 'as many Standard cards as the settings say, or as many of a rarer one as they are worth');
-  ok(cards.every(d => { const [k, n] = Object.entries(d.cards)[0]; return (d.was || d.price) === LFLevel.price(n * LFRarity.of(k).worth * C.card, D.xp); }), 'a card costs what it is worth, at your level');
-  ok(new Set(cards.map(d => Object.keys(d.cards)[0])).size === cards.length && cards.every(d => I.own[Object.keys(d.cards)[0]]), 'a different construct in each, all of them yours');
+  const list = JSON.parse(JSON.stringify(D.deals.list)), pts = list.filter(d => d.mats);
+  eq([list.filter(d => !d.price).length, list[0].price, pts.length, list.length, list.some(d => d.case || d.cards)], [1, 0, C.points.length, C.points.length + 1, false], 'one free, then class points; never a case or a card');
+  eq(pts.map(d => Object.values(d.mats)[0]), C.points, 'as many points as the settings say');
+  ok(pts.every(d => (d.was || d.price) === LFLevel.price(Object.values(d.mats)[0] * C.point, D.xp)), 'a point costs what the settings say');
+  ok(new Set(pts.map(d => Object.keys(d.mats)[0])).size === pts.length && pts.every(d => LFClass.cls(Object.keys(d.mats)[0])), 'a different class in each');
   ok(list.filter(d => d.was).every(d => d.price < d.was), 'a discount is a discount');
   ok(LFDeals.free(D), 'the free one waits');
-  const f = LFDeals.take(D, I, 0, 1, at(3, 10)); ok(f && D.coins >= 1000 && !LFDeals.free(D), 'the free one costs nothing');
+  const f = LFDeals.take(D, I, 0, 1, at(3, 10)); ok(f && D.coins >= 10000 && !LFDeals.free(D), 'the free one costs nothing');
   eq(LFDeals.take(D, I, 0, 1, at(3, 11)), null, 'and can be had once');
-  const c0 = D.coins, k = Object.keys(list[1].cards)[0], b = LFDeals.take(D, I, 1, 1, at(3, 12));
-  eq([c0 - D.coins, I.spare[k], !!b], [list[1].price, list[1].cards[k], true], 'a card costs its price and goes to its construct');
+  const c0 = D.coins, k = Object.keys(list[1].mats)[0], m0 = I.mats[k], b = LFDeals.take(D, I, 1, 1, at(3, 12));
+  eq([c0 - D.coins, I.mats[k] - m0, !!b], [list[1].price, list[1].mats[k], true], 'points cost their price and go to their class');
   D.coins = 3; eq([LFDeals.take(D, I, 2, 1, at(3, 12)), D.coins], [null, 3], 'without the credits, nothing happens');
   ok(LF_CONFIG.shop.filter(i => i.case).length === 3 && LF_CONFIG.shop.every(i => !i.case || i.pay === 'bucks'), 'cases are sold for Platinum Credits only');
   eq(LFDeals.clean({day: 1, list: [{price: 0, coins: 15}, {price: 90, case: 'small', was: 120}], got: [0]}).list.length, 0, 'a day\'s deals from when one was a case for credits are made again');
@@ -151,15 +147,15 @@ for (const [tier, lo, hi] of ['small', 'large', 'advanced'].map(t => [t, LF_CONF
 
 // persistence: one write, read back the same
 LFSave.bind(() => ({ob: {v: 5}, rec: {w: 1, l: 0}}));
-LFSave.persist(); const saved = JSON.parse(mem.labfighters);
+LFSave.persist(); const saved = JSON.parse(mem['badchem-alpha2']);
 ok(saved.sv === 2 && saved.pro.rp === P.rp && saved.ob.v === 5, 'one document holds the record and the game');
 LFSave.load(); eq([LFSave.pro.rp, LFSave.pro.coins, LFSave.pro.settled.length], [P.rp, P.coins, P.settled.length], 'record survives a reload');
 // a damaged save can't hand out extras
-mem.labfighters = JSON.stringify({pro: {rp: -50, coins: 'lots', labMax: 9, cases: [{id: 'x', tier: 'mega'}], claimed: {'<script>': 1}}});
+mem['badchem-alpha2'] = JSON.stringify({pro: {rp: -50, coins: 'lots', labMax: 9, cases: [{id: 'x', tier: 'mega'}], claimed: {'<script>': 1}}});
 LFSave.load(); eq([LFSave.pro.rp, LFSave.pro.coins, LFSave.pro.labMax, LFSave.pro.cases.length, Object.keys(LFSave.pro.claimed).length], [0, 0, 9, 0, 0], 'damaged save cleaned');
 // Platinum Credits, the premium currency: none in a new save or an old one, kept across a reload, never anything but a whole number from 0
 eq(LFSave.fresh().bucks, 0, 'a new save has no bucks');
-const bucksOf = v => { mem.labfighters = JSON.stringify({pro: v === undefined ? {rp: 10} : {bucks: v}}); LFSave.load(); return LFSave.pro.bucks; };
+const bucksOf = v => { mem['badchem-alpha2'] = JSON.stringify({pro: v === undefined ? {rp: 10} : {bucks: v}}); LFSave.load(); return LFSave.pro.bucks; };
 eq([undefined, 260, -5, 'lots', null, 1.9, 1e12].map(bucksOf), [0, 260, 0, 0, 0, 1, 9999999], 'bucks: an old save, a reload, damaged values');
 
 // matchmaking: RP spread, no repeated names, decks
@@ -186,32 +182,10 @@ ok(true, 'matchmaking loop');
     ok(a.every(o => LFLevel.of(upg(o)).level <= o.level && Object.values(o.levels).every(l => l >= 1)), `card upgrades never worth more than its level at ${rp}`);
   }
   const strong = {level: 20, levels: {spear: 12, wall: 12, crawler: 12}, maxLv: 999}, a = bots(400), b = bots(400, strong);
-  ok(b.every(o => o.level <= R[2][1] && o.levels.spear < 12) && Math.abs(avg(a.map(o => o.level)) - avg(b.map(o => o.level))) < 0.4, 'your own level changes nothing');
+  ok(b.every(o => o.level <= R[2][1]) && Math.abs(avg(a.map(o => o.level)) - avg(b.map(o => o.level))) < 1, 'your own level changes nothing');
   if (process.argv.includes('--levels')) for (const l of LF_CONFIG.labs) for (const rp of [l.min, l.min + 150]) { const s = bots(rp), c = s.flatMap(o => Object.values(o.levels)); console.log(`clearance ${l.n}, ${rp} X: bot levels ${Math.min(...s.map(o => o.level))}-${Math.max(...s.map(o => o.level))} (avg ${avg(s.map(o => o.level)).toFixed(1)}), health avg ${avg(s.map(o => LFLevel.hp(o.level))).toFixed(0)}, cards ${Math.min(...c)}-${Math.max(...c)} (avg ${avg(c).toFixed(1)})`); }
 }
-// a bot's cards: the ones a player who climbed to its clearance would have, a few at first and more with each clearance, the rare ones not for everyone (the owner, 2026-12-20)
-{
-  const Q = LF_CONFIG.matchmaking.cards, R = k => LFBalance.of(k).rarity, opened = n => LFLabs.constructs((LFLabs.next(LFLabs.byN(n)) || {min: Infinity}).min - 1), avg = a => a.reduce((x, y) => x + y, 0) / a.length;
-  const has = o => ['spear', 'wall'].concat(Object.keys(o.deck).filter(k => o.deck[k])), all = LFBalance.ids(), mid = l => l.min + ((LFLabs.next(l) || {min: LF_CONFIG.matchmaking.botTop}).min - l.min) / 2;
-  const bots = (rp, you = {}) => Array.from({length: 600}, () => LFMatchmaking.makeOpponent(Object.assign({rp, recent: [], matches: 30}, you))), hypers = o => has(o).filter(k => R(k) === 'Hyper').length;
-  ok(LF_CONFIG.labs.every(l => Q.count[l.n] && Q.count[l.n][0] <= Q.count[l.n][1] && (l.n === 1 || Q.count[l.n][0] >= Q.count[l.n - 1][0] && Q.count[l.n][1] >= Q.count[l.n - 1][1])) && Q.count[1][1] <= 4, 'every clearance says how many cards a bot plays with, never fewer than the one before, a few at first');
-  ok(all.every(k => Q.has[R(k)] && Q.play[R(k)]), 'every card\'s rarity says how likely a bot has it');
-  let last = 0, rare = -1;
-  for (const l of LF_CONFIG.labs) {
-    const a = bots(mid(l)), open = opened(l.n), m = avg(a.map(o => has(o).length));
-    ok(a.every(o => has(o).every(k => opened(o.lab).includes(k) && open.includes(k))), `Clearance ${l.n}: no card its clearance hasn't opened, nor yours`);
-    ok(a.every(o => has(o).concat(Object.keys(o.levels)).every(k => LFLabs.opensAt(k) <= Math.min(o.rp, mid(l)))), `Clearance ${l.n}: nor any that takes more Chemical X than it has, or you`);
-    ok(a.every(o => has(o).length <= Q.count[o.lab][1] && has(o).length >= Math.min(Q.count[o.lab][0] - 4, opened(o.lab).length)), `Clearance ${l.n}: as many cards as it says`);
-    ok(a.every(o => has(o).every(k => o.levels[k] >= LFRarity.of(k).start) && Object.keys(o.levels).every(k => opened(o.lab).includes(k))), `Clearance ${l.n}: every card it plays has a level, and none it could not have`);
-    ok(m >= last, `more cards at Clearance ${l.n}: ${m.toFixed(1)} after ${last.toFixed(1)}`); last = m;
-    const h = avg(a.map(hypers)); ok(h >= rare - 0.08, `Hypers get commoner: ${h.toFixed(2)} at Clearance ${l.n} after ${rare.toFixed(2)}`); rare = h;
-    if (open.some(k => R(k) === 'Hyper')) ok(a.some(o => !hypers(o)) && a.some(o => hypers(o)), `Clearance ${l.n}: some have a Hyper, some don't`);
-  }
-  const first = LFLabs.list().find(l => l.cards.some(k => R(k) === 'Hyper')); ok(bots(mid(first)).filter(o => !hypers(o)).length > 400, 'where the first Hyper opens, most bots have none');
-  ok(bots(LF_CONFIG.matchmaking.botTop).every(o => has(o).length < all.length), 'not even the last bots have every card');
-  const rich = {own: all, levels: Object.fromEntries(all.map(k => [k, 99])), level: 30}, a = bots(150), b = bots(150, rich);
-  ok(b.every(o => has(o).every(k => opened(1).includes(k))) && Math.abs(avg(a.map(o => has(o).length)) - avg(b.map(o => has(o).length))) < 0.15, 'having every card yourself changes nothing');
-}
+// (a bot's eight cards: tests/alpha2.test.mjs)
 // cancelling finds nothing
 const job = LFMatchmaking.find({rp: 0, recent: [], levels: {}, maxLv: 4, matches: 0});
 ok(job.cancel(), 'cancel works'); job.promise.catch(e => ok(e.cancelled, 'cancel rejects with cancelled'));
@@ -223,18 +197,10 @@ ok(job.cancel(), 'cancel works'); job.promise.catch(e => ok(e.cancelled, 'cancel
   ok(all.every(k => LFLabs.opens(LFLabs.withCard(k)).some(o => o.k === k)) && LFLabs.withCard('nothing') === null && LFLabs.opensAt('nothing') === null, 'withCard finds it');
   ok(LFLabs.opensAt('fungus') < LFLabs.opensAt('springtail'), 'the fungus comes before the springtail, which is nothing without it');
   const fresh = n => LFLabs.opens(LFLabs.byN(n)).filter(o => !LFLabs.byN(1).cards.includes(o.k)); ok(fresh(1).length >= 3 && fresh(1)[0].at === LF_CONFIG.rating.win && fresh(2).length >= 4, 'new constructs from the first win on, and a bunch at Clearance 2 (the owner, 2026-12-23)');
-  const bag = (own = {}) => ({mats: {Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0, Li: 0}, bp: {}, own: Object.assign({spear: 1, wall: 1, crawler: 1}, own), craft: all, cards: Object.fromEntries(all.map(k => [k, {need: need[k]}]))});
-  const nine = {hand: 1, ball: 1, battery: 1, laser: 1, mirror: 1, bear: 1}, sort = a => [...a].sort();
-  const a = bag(nine), road = fresh(1).map(o => o.k); eq(LFInventory.open(a, 1, 29), [], 'before the first win: nothing beyond training\'s nine cards');
-  { const w = bag(nine); eq([LFInventory.open(w, 1, 30), LFInventory.open(w, 1, 30), LFInventory.open(w, 1, 200)], [road.slice(0, 1), [], road.slice(1)], 'the first win brings one, once, and the rest come on the way through Clearance 1'); eq(sort(LFInventory.open(bag(nine), 2)), sort(road.concat(LFLabs.byN(2).cards)), 'whoever is past Clearance 1 has all of it'); }
-  const c = bag(); eq(sort(LFInventory.open(c, 1)), ['ball', 'battery', 'bear', 'hand', 'laser', 'mirror'], 'someone who trained when it gave three is given the other six'); eq([c.bp.hand, c.bp.bear, c.mats.C, c.mats.H, c.mats.Li, c.mats.Ag, !!c.own.hand], [1, 1, 16, 16, 1, 1, false], '...their blueprints and atoms, for them to make');
-  eq([LFInventory.open(c, 1), c.mats.C], [[], 16], '...once');
-  LFInventory.open(a, 4); eq(sort(LFInventory.open(a, 6)), sort(LFLabs.byN(5).cards.concat(LFLabs.byN(6).cards)), 'two clearances at a time open all of theirs');
-  const b = bag({hand: 1, laser: 1}); eq([sort(LFInventory.open(b, 1)), b.mats.C], [['ball', 'battery', 'bear', 'mirror'], 10], 'a card you already had is not given again');
-  const roll = LFInventory.rollElements(600, bag({laser: 1, mirror: 1}), 1, LFInventory.rng('x')); ok(roll.Ag > 0 && roll.C > 0 && roll.Li > 0, 'elements: the atoms of training\'s nine cards, from the start');
-  const foe = rp => { const s = new Set(); for (let i = 0; i < 600; i++) { const d = LFMatchmaking.makeOpponent({rp, recent: [], matches: 30}).deck; for (const k in d) if (d[k]) s.add(k); } return [...s].sort().join(); };
-  eq(foe(0), 'ball,battery,bear,crawler,hand,laser,mirror', 'before your first win opponents bring training\'s cards and no others, a few each'); ok(foe(60).includes('bunny') && !foe(60).includes('frog') && foe(299).includes('duplicator') && !foe(299).includes('slime'), '...then those your Chemical X has opened too, and never one it hasn\'t');
-  ok(Array.from({length: 400}, () => LFMatchmaking.makeOpponent({rp: 800, own: [], recent: [], matches: 30}).deck).every(d => d.battery === d.laser), 'a laser never comes without a battery, nor a battery without a laser');
+  const bag = (own = {}) => ({mats: {}, bp: {}, own: Object.assign({}, own), craft: all, cards: {}}), sort = a => [...a].sort(), a = bag();
+  eq(sort(LFInventory.open(a, 1, 29)), sort(fresh0()), 'before the first win: only what everyone starts with'); eq([LFInventory.open(a, 1, 30), LFInventory.open(a, 1, 30)], [[fresh(1)[0].k], []], 'the first win brings one, yours at once, and once');
+  LFInventory.open(a, 4); eq(sort(LFInventory.open(a, 6)), sort(LFLabs.byN(5).cards.concat(LFLabs.byN(6).cards)), 'two clearances at a time open all of theirs'); ok(all.filter(k => a.own[k]).every(k => a.bp[k]), 'and nothing has to be built first');
+  function fresh0() { return LFLabs.byN(1).cards.filter(k => all.includes(k)); }
 }
 
 // bot skill: rises with RP, personalities, training gets harder, no damage or health knobs

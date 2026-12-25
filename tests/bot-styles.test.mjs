@@ -21,7 +21,7 @@ async function open() {
   page.on('pageerror', e => errors.push(e.message));
   await page.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
   await page.route(u => u.href.split(/[?#]/)[0] === pathToFileURL(FILE).href, r => r.fulfill({ contentType: 'text/html', body: html }));
-  await page.addInitScript(s => localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: 'T', ob: s, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 1, rp: 100 } })), OB);
+  await page.addInitScript(s => localStorage.setItem('badchem-alpha2', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: 'T', ob: s, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 1, rp: 100 } })), OB);
   await page.goto(pathToFileURL(FILE).href); await page.waitForFunction(() => window.LF && window.LF.G);
   await page.evaluate(() => { LF.showScr('arena'); LF.manual(true);
     // n matches against one kind: what it cast, as shares. You stand there with walls going up now and then and a star coming, so that every card has something to do

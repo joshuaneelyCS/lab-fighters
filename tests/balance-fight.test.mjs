@@ -8,6 +8,7 @@ import { pathToFileURL, fileURLToPath } from 'url';
 import path from 'path';
 import os from 'os';
 import { needServer } from './need-server.mjs';
+import '../js/core/classes.js';
 import '../js/balance.js';
 
 const require = createRequire(import.meta.url);

@@ -18,6 +18,12 @@ LFUI.add('results', (() => {
     const theirs = Object.assign(pl.foe, {name: opp.name || 'Opponent', win: rec.result === 'loss'}, o.foe || {});
     return {mine, theirs};
   }
+  // Alpha 2.0: the cards you used and the XP each of them earned (rec.xp: index.html gainUse), its bar filling up from where it was; green once it is ready for its next level
+  function used(rec) {
+    const H = U.H, L = Object.entries(rec.xp || {}).filter(([k]) => H.CARDS[k]).sort((a, b) => b[1] - a[1]); if (!L.length) return '';
+    return `<div class="px-xp">${L.map(([k, n], i) => { const need = H.upCost(k), have = H.upHave(k), at = v => (need ? Math.max(0, Math.min(1, v / need)) : 1).toFixed(3);
+      return `<span style="--i:${i};--a:${at(have - n)};--b:${at(have)}"${H.canUp(k) ? ' class="up"' : ''} role="img" aria-label="${U.esc(H.nameAt(k, H.ob.lvl[k]))}: ${n} XP"><i>${H.hexCard(k, 'own')}</i><u></u><b>+${n}</b></span>`; }).join('')}</div>`;
+  }
   // o (developer tools): {you, foe} changes to each player (victory, defeat, card...), preview: nothing about the save shown
   function show(rec, o = {}) {
     if (cur) close(true); if (!o.preview && !rec.duel && rec.id !== fed && U.pour) { fed = rec.id; U.pour.add(rec); }
@@ -29,6 +35,7 @@ LFUI.add('results', (() => {
     const btn = (act, pic, label) => `<button class="px-btn" type="button" data-act="${act}" aria-label="${label}"><img src="${pic}" alt="" draggable="false"></button>`;
     const sc = LFPresent.result({result: rec.result, top: mine, bot: theirs,
       low: `<div class="low">
+        ${D ? '' : used(rec)}
         ${D ? '<p class="note" role="status" hidden></p>' : ''}${rec.abandoned ? '<p class="note">You left the match, so it counted as a defeat.</p>' : ''}
         <div class="btns">${btn('again', PIC.again, 'Fight again')}${btn('home', PIC.okay, 'Okay')}</div>
       </div>`});
@@ -56,6 +63,7 @@ LFUI.add('results', (() => {
       C.counters.push(U.count(rpEl, 0, d, 800, {fmt: fmtRp, tick: v => LFPresent.cue('count', {k: Math.abs(v / (d || 1))}), done: () => ding(e)}));
     });
     if (top) sc.at(rA + 0.95, q => { pop('.g.ch', 2, q); });
+    sc.at(rA + 1.1, () => { const e = el.querySelector('.px-xp'); if (e) e.classList.add('on'); });   // what each card learnt from it
     sc.at(rA + 1.5 + (top ? 0.35 : 0), () => { C.done = true; });
     sc.start({noRobots: !!rec.abandoned});
     boxes();
@@ -142,7 +150,7 @@ LFUI.add('results', (() => {
   // o.won: not a clearance, but constructs won on the way through yours, on the same screen: them alone, large
   const won = (cards, done) => promo(LFProgress.pro.labMax, done, {won: cards});
   function promo(n, done, o = {}) {
-    const H = U.H, L = LFLabs.byN(n), cards = o.won ? o.won : U.secret(L) ? [] : L.cards.filter(k => o.preview || H.stOf(k) === 'bp');
+    const H = U.H, L = LFLabs.byN(n), cards = o.won ? o.won : U.secret(L) ? [] : L.cards.filter(k => H.CRAFT.includes(k) && (o.preview || L.n > 1 && H.stOf(k) === 'own'));
     const el = U.el(`<div class="ov in${LF_CONFIG.home.tint ? ' tint' : ''}${o.won ? ' won' : ''}" id="promo" role="dialog" aria-modal="true" aria-labelledby="prNo" style="${U.labVars(L)}">
       <div class="grid"></div>
       <div class="door l"></div><div class="door r"></div><div class="stamp" aria-hidden="true">${o.won ? 'NEW CONSTRUCT' : 'CLEARANCE GRANTED'}</div><div class="scanl"></div>

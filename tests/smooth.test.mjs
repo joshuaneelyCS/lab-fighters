@@ -38,7 +38,7 @@ await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort(
 const page = await context.newPage(), errors = [], E = (f, a) => page.evaluate(f, a);
 page.on('pageerror', e => errors.push(e.message));
 await page.addInitScript(s => {
-  localStorage.setItem('labfighters', JSON.stringify(s));
+  localStorage.setItem('badchem-alpha2', JSON.stringify(s));
   // every transform an element is given or loses, from the first
   window.__tr = sel => { const e = typeof sel === 'string' ? document.querySelector(sel) : sel, seen = new Set(); const ob = new MutationObserver(() => seen.add(e.style.transform)); ob.observe(e, { attributes: true, attributeFilter: ['style'] }); return { seen, stop: () => { for (const m of ob.takeRecords()) seen.add(e.style.transform); ob.disconnect(); return [...seen]; } }; };
 }, SAVE);

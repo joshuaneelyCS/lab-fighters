@@ -56,6 +56,7 @@ import {
   ShaderMaterial, MeshDepthMaterial, ConeGeometry, CustomBlending, AddEquation, OneFactor, OneMinusSrcAlphaFactor, OrthographicCamera,
   WebGLRenderTarget, DepthTexture, DepthFormat, UnsignedIntType, LessEqualCompare, FramebufferTexture, RedFormat, AlwaysDepth, NoBlending, Euler
 } from 'three';
+import { BASICS } from './basics.mjs';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -488,8 +489,14 @@ async function warmAll(names) {
 // first: the models wanted most (the player's own constructs), before the others. While the loading screen is up they go in groups, as fast
 // as they can; once it has gone, whatever is left is done one at a time with room between, so the menus and a match stay smooth
 const under = () => !!window.LOAD && LOAD.slow && !LOAD.done;
+// Alpha 2.0: the basics' models are made only when they are wanted (lazy). readyFor(names): these, one at a time with room between, so that none is built in the middle of a match
+let gotten = new Set(), queue = Promise.resolve();
+function readyFor(names) {
+  return queue = queue.then(() => warming).then(async () => { for (const n of names) if (MADE[n] && MADE[n].lazy && !gotten.has(n)) { gotten.add(n); await warmAll([n]); if (!under()) await wait(40); } }).catch(() => {});
+}
 async function warm() {
-  const top = warmFirst.filter(n => tpl[n] || MADE[n]), names = [...new Set([...top, ...Object.keys(tpl), ...Object.keys(MADE)])];
+  const top = warmFirst.filter(n => tpl[n] || MADE[n]); gotten = new Set(top);
+  const names = [...new Set([...top, ...Object.keys(tpl), ...Object.keys(MADE).filter(n => !MADE[n].lazy)])];
   while (names.length) { await warmAll(names.splice(0, under() ? 5 : 1)); if (!under()) await wait(60); }
   try { await pixelPass(keep); } catch (e) {}   // and all of them at once, as in a busy match (the shadow pass shares its materials between things)
   if (FX) await FX.warm(() => pixelPass([]));   // and the light effects' shaders
@@ -782,6 +789,7 @@ const MADE = {
   octo: OCTO,                         // the Mimic Octopus: octo.mjs
   riftshard: SHARD,                   // the Dimension Rift's shard, and the panes round its hole: rift.mjs
   riftglass: GLASS,
+  ...BASICS,                          // Alpha 2.0: the 28 basics in their four looks: basics.mjs
   disco: { make: () => DISCO.make(tpl.disco && tpl.disco.root), pose: DISCO.pose },                       // the Disco Ball Refractor: disco.mjs
   tongue: {
     make() {                        // a tube from its mouth to the tip, and the sticky blob on the end
@@ -2054,6 +2062,7 @@ function portrait(o) {
   const I = pInst[o.m] || (pInst[o.m] = instance(o.m, false));
   if (I.hold.parent !== pScene) pScene.add(I.hold);
   const more = (o.with || []).map(q => { const X = pInst[q.m] || (pInst[q.m] = instance(q.m, false)); pScene.add(X.hold); X.made.pose(X, q.t); X.hold.updateMatrixWorld(true); return X; });   // (with: something made here that belongs to it, the Duplicator's hologram)
+  for (const X of Object.values(pInst)) X.hold.visible = X === I || more.includes(X);   // (only it: the ones pictured before stay in the scene)
   I.cs = null;
   if (o.scale) I.hold.scale.setScalar(o.scale);
   if (POSE[o.m]) POSE[o.m](I, Object.assign({ snap: true, time: 0 }, o.pose || {}), null);
@@ -2096,7 +2105,7 @@ const RUBBER = () => rubber(new MeshStandardMaterial({ vertexColors: true, rough
 
 const TIDE = tideSettings(() => ROOM);   // Quantum Tide's settings on this device (js/ui/tide.js, the developer's panel)
 window.LFArena3D = { cases: CASES, tide: TIDE, kit: kitStage({ b64 }),   // (kit: a case opening, kit.mjs)
-  labPicture: backdrop, start, add, get warming() { return warming; }, roomReady, draw, nap, restore, get lostN() { return lostN; }, get whole() { return back; }, get lost() { return !!R && R.getContext().isContextLost(); }, project, info, size, tip, has, lightMask, parts, legs, seen, ground: (x, y) => GROUND.at(x, y), bits, portrait, treeInfo, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, wear, mark, fx: true, lab: LAB,
+  labPicture: backdrop, start, add, get warming() { return warming; }, roomReady, readyFor, draw, nap, restore, get lostN() { return lostN; }, get whole() { return back; }, get lost() { return !!R && R.getContext().isContextLost(); }, project, info, size, tip, has, lightMask, parts, legs, seen, ground: (x, y) => GROUND.at(x, y), bits, portrait, treeInfo, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, wear, mark, fx: true, lab: LAB,
   room: { set: roomSet, show: roomShow, clear: roomClear, bake: roomBake, info: roomInfo, get on() { return roomOn; }, get built() { return !!(ROOM && ROOM.spec); }, get dbg() { return { ROOM, scene, hemi, sun, R, LIT }; } }, get ready() { return ready; }, get error() { return err; },
   get sunK() { return LIT.k.value; }, set sunK(k) { LIT.k.value = k; },   // how much the sunny patches brighten what's in them (0: not at all; the tests turn it off)
   set lite(on) { liteOn = !!on; }, get lite() { return !!(FIG && FIG.lite) && liteOn; },   // the matches' lighter robot (js/bot-lod.js): off only to test it

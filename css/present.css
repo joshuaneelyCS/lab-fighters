@@ -175,6 +175,16 @@ body:has(>.px) #devBtn{visibility:hidden}
 .px-res .fig .picon{box-shadow:0 0 0 4px var(--ink)}
 /* the foot: a note if there is one, and the two buttons, the owner's pictures */
 .px-res .low{position:absolute;left:0;right:0;bottom:0;display:grid;gap:min(1.3vh,12px);justify-items:center;width:min(560px,100%);margin:0 auto;padding:0 max(14px,4vw) calc(max(16px,env(safe-area-inset-bottom) + 6px) + min(5vh,42px));pointer-events:none}
+.px-xp{display:flex;justify-content:center;gap:min(2vw,10px);width:100%;opacity:0;transform:translateY(12px);transition:opacity .3s,transform .35s cubic-bezier(.2,.9,.25,1)}
+.px-xp.on{opacity:1;transform:none}
+.px-xp span{--w:min(10.4vw,52px);display:grid;justify-items:center;gap:4px;width:var(--w)}
+.px-xp i{position:relative;display:block;width:100%;aspect-ratio:100/115.47}
+.px-xp u{position:relative;width:90%;height:6px;border-radius:3px;background:#2a1b49;box-shadow:0 0 0 1.5px #07030f;overflow:hidden}
+.px-xp u::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(#8fe9ff,#2fb4f0);transform-origin:0 50%;transform:scaleX(var(--a,0));transition:transform .7s cubic-bezier(.3,.7,.3,1) calc(.25s + var(--i)*.06s)}
+.px-xp.on u::before{transform:scaleX(var(--b,0))}
+.px-xp .up u::before{background:linear-gradient(#8ff7a8,#2fce63)}
+.px-xp b{font:900 14px/1 var(--num);color:#fff;text-shadow:0 1.5px 0 #07030f,0 0 6px #07030f}
+.px-xp .up b{color:#8ff7a8}
 .px-res .low .btns{display:flex;gap:min(3vw,16px);width:100%;pointer-events:auto;opacity:0}
 .px-res:not(.px-info-on) .low .btns{pointer-events:none}   /* (not before they show: a finger on the phrases' key as the film ends would press one) */
 .px-res.px-info-on .low .btns{opacity:1;animation:pxUp .4s cubic-bezier(.2,.9,.25,1) both}

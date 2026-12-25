@@ -25,7 +25,7 @@ async function open(ob) {           // a phone; ob: a save to start from (none: 
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::|navigator\.vibrate/.test(m.text())) errors.push(m.text()); });
-  if (ob) await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 0, l: 0 }, muted: true, name: '', ob: s, sv: 2 })); } }, ob);
+  if (ob) await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('badchem-alpha2', JSON.stringify({ rec: { w: 0, l: 0 }, muted: true, name: '', ob: s, sv: 2 })); } }, ob);
   await page.goto(pathToFileURL(FILE).href);
   await page.waitForFunction(() => window.LF && window.LF.G);
   await page.waitForTimeout(250);

@@ -1,4 +1,5 @@
-// The made-up scribbles the drawing reader (js/core/strokes.js) is taught on: tools/strokes/train.mjs draws millions of them. Each shape here is every way it
+// The made-up scribbles the drawing reader (js/core/strokes.js) is taught on: tools/strokes/train.mjs draws millions of them. Alpha 2.0 reads the eight slots' shapes
+// (SLOTTED); the others are what it must tell them from. Each shape here is every way it
 // might be drawn, spread wide (wider than anyone draws, so a real hand falls inside), then bent, slanted, squashed, smoothed, cut short and jittered, mildly or badly.
 // To add a construct: add its shape to MAKE under its card's name, its name to KINDS in js/core/strokes.js, and its own to tests/scribbles.mjs (drawn the way
 // people really would, written without looking at this one: it is what the reader is tested on). Then node tools/strokes/train.mjs.
@@ -13,17 +14,18 @@ const curve = (c, n = 90) => { const P = [c[0], ...c, c[c.length - 1]], m = c.le
 
 // each shape: {p: one stroke, or ps: several, w, h: how wide and tall (one against the other), mir: how often mirrored, rev: how often drawn the other way, soft: how much of the rounding it can take}
 export const MAKE = {
-  spear(r) {
+  tick(r) {                        // a ^, or a check mark: a short way down, then a long one up to the right (Alpha 2.0)
+    if (r.yes(0.42)) { const a = r.u(0.48, 0.86), k = r.u(0.14, 0.42), t = r.u(-0.12, 0.14), c = [[0, a], [k, 1], [1, t]]; return {p: r.yes(0.25) ? curve([c[0], [k * 0.55, lerp(a, 1, 0.62)], c[1], [lerp(k, 1, 0.45), lerp(1, t, 0.5)], c[2]]) : c, w: r.u(0.6, 1.35), h: r.u(0.7, 1.1), mir: 0.05, rev: 0.06, soft: 0.7}; }
     const k = r.u(0.22, 0.78), l = r.u(0.6, 1.25), m = r.u(0.6, 1.25), s = r();
     if (r.yes(0.07)) { const g = r.u(-0.12, 0.12); return {ps: [[[0, 1], [k, 0]], [[k + g, r.u(-0.08, 0.1)], [1, m]]], w: r.u(0.5, 1.4), h: r.u(0.6, 1.2), rev: 0.15}; }   // its two sides as two strokes
     return {p: s < 0.6 ? [[0, l], [k, 0], [1, m]] : s < 0.8 ? curve([[0, l], [k * 0.5, 0.4], [k, 0], [k + (1 - k) * 0.5, 0.4], [1, m]]) : [...ring(0.5, 0.9, 0.5, 0.9, -180, 0), [1, m]], w: r.yes(0.12) ? r.u(0.22, 0.5) : r.u(0.5, 1.5), h: r.u(0.5, 1.2), rev: 0.4, soft: 0.8};
   },
-  wall(r) { const b = r.g() * 0.085; return {p: curve([[0, 0.5], [0.25, 0.5 + b * r()], [0.5, 0.5 + b], [0.75, 0.5 + b * r()], [1, 0.5]]), w: 1, h: 1, rev: 0.5, tilt: r.g() * 8}; },
+  dash(r) { const b = r.g() * 0.085; return {p: curve([[0, 0.5], [0.25, 0.5 + b * r()], [0.5, 0.5 + b], [0.75, 0.5 + b * r()], [1, 0.5]]), w: 1, h: 1, rev: 0.5, tilt: r.g() * 8}; },
   ball(r) {                        // an opening at its top, wide or none, or gone round again; anywhere else only a small one (else it is a C)
     const top = r.yes(0.72), a0 = top ? -90 + r.g() * 28 : r.u(0, 360), s = r.yes(0.5) ? 1 : -1, full = r.yes(0.1) ? r.u(440, 800) : top ? r.u(288, 425) : r.u(332, 430), g = r.g() * (full > 440 ? 0.07 : 0.16);
     const p = ring(0.5, 0.5, 0.5, 0.5, a0, a0 + s * full, 80, g); if (r.yes(0.12)) p.unshift([p[0][0] + r.g() * 0.12, p[0][1] - r.u(0, 0.25)]); return {p: r.yes(0.06) ? [[0, 0], [1, r.u(-0.1, 0.1)], [1, 1], [r.u(-0.1, 0.1), 1], [0, 0.05]] : p, w: r.u(0.62, 1.3), h: 1, rev: 0.2};
   },
-  crawler(r) {
+  cross(r) {
     const j = () => r.g() * 0.07, A = [j(), j()], B = [1 + j(), 1 + j()], F = [1 + j(), j()], G = [j(), 1 + j()], w = r.u(0.5, 1.4);
     if (r.yes(0.4)) { const side = r.u(0.02, 0.3), c = r.yes(0.5) ? [A, B, F, G] : [...ring(0, 0, 1, 1, 0, 0, 0).slice(1), A, [lerp(A[0], B[0], 0.5), lerp(A[1], B[1], 0.5)], B, [1 + side, 0.5 + j()], F, [lerp(F[0], G[0], 0.5), lerp(F[1], G[1], 0.5)], G]; const p = c.length === 4 ? c : curve(c); return {p: r.yes(0.3) ? p.map(([x, y]) => [y, x]) : p, w, h: 1, mir: 0.5, rev: 0.3, flip: 0.3, soft: 0.7}; }
     const bow = (a, b) => { const k = r.g() * 0.07, m = [(a[0] + b[0]) / 2 + k * (b[1] - a[1]), (a[1] + b[1]) / 2 - k * (b[0] - a[0])]; return curve([a, m, b], 30); }, cut = (p, a, b) => p.slice(Math.floor(a * p.length), Math.ceil(b * p.length)), dx = r.g() * 0.12, dy = r.g() * 0.12;
@@ -36,17 +38,17 @@ export const MAKE = {
     return {p, w: r.u(0.75, 1.8), h: r.u(0.6, 1.1), rev: 0.35, soft: 0.45};
   },
   bear(r) { const m = MAKE.mirror(r); m.p = m.p.map(([x, y]) => [x, 1 - y]); return m; },
-  laser(r) {
+  ell(r) {
     const lean = r.g() * 0.1, k = r.u(-0.12, 0.14); if (r.yes(0.06)) { const g = r.u(-0.1, 0.1); return {ps: [[[lean, 0], [0, 1]], [[r.u(-0.08, 0.1), 1 + g], [1, 1 + k]]], w: r.u(0.35, 1.2), h: 1, mir: 0.15, rev: 0.15}; }
     return {p: [[lean, 0], [r.g() * 0.03, 1], [1, 1 + k]], w: r.u(0.32, 1.35), h: 1, mir: 0.18, rev: 0.25, flip: 0.05, soft: 0.5};
   },
-  battery(r) { const j = r.u(0.32, 0.64), c = [[r.u(0.42, 1), 0], [r.u(0, 0.25), j], [r.u(0.65, 1), j + r.u(-0.2, 0.06)], [r.u(0.05, 0.6), 1]]; return {p: r.yes(0.12) ? curve([c[0], [lerp(c[0][0], c[1][0], 0.6), j * 0.6], c[1], c[2], [lerp(c[2][0], c[3][0], 0.4), lerp(c[2][1], 1, 0.4)], c[3]]) : c, w: r.u(0.35, 0.95), h: 1, mir: 0.4, rev: 0.25, soft: 0.45}; },
+  bolt(r) { const j = r.u(0.32, 0.64), c = [[r.u(0.42, 1), 0], [r.u(0, 0.25), j], [r.u(0.65, 1), j + r.u(-0.2, 0.06)], [r.u(0.05, 0.6), 1]]; return {p: r.yes(0.12) ? curve([c[0], [lerp(c[0][0], c[1][0], 0.6), j * 0.6], c[1], c[2], [lerp(c[2][0], c[3][0], 0.4), lerp(c[2][1], 1, 0.4)], c[3]]) : c, w: r.u(0.35, 0.95), h: 1, mir: 0.4, rev: 0.25, soft: 0.45}; },
   frog(r) { const a0 = r.u(-118, -18), a1 = r.u(12, 105), p = r.yes(0.06) ? [[1, 0], [0, 0.5 + r.g() * 0.08], [1, 1]] : ring(0.5, 0.5, 0.5, 0.5, a0, a1 - 360, 60, r.g() * 0.12); return {p, w: r.u(0.5, 1.15), h: 1, mir: 0.25, rev: 0.2}; },
   tree(r) {
     const legs = r.pick([5, 6, 6, 6, 6, 7, 8, 8, 10]), up = r.yes(0.75) ? 1 : 0, c = []; let x = 0; for (let i = 0; i <= legs; i++) { c.push([x, i % 2 === up ? r.u(0, 0.32) : r.u(0.68, 1)]); x += r.u(0.6, 1.4); } const T = c[legs][0]; for (const q of c) q[0] /= T; if (r.yes(0.2)) c[0][1] = r.u(0.3, 1); if (r.yes(0.2)) c[legs][1] = r.u(0.3, 1);
     return {p: r.yes(0.3) ? curve(c, 140) : c, w: 1, h: r.u(0.14, 0.62), rev: 0.35, soft: 0.28};
   },
-  hand(r) {
+  cup(r) {
     const l = r.u(-0.15, 0.4), m = r.u(-0.15, 0.4), o = r.u(-0.14, 0.14), q = r.u(-0.14, 0.14), s = r(); const b = r.u(0.35, 0.65);
     if (r.yes(0.05)) return {p: [[0, l], [0, 1 - b], ...ring(0.5, 1 - b, 0.5, b, 180, 0, 30), [1 + q, m], [1 + q + r.u(0, 0.06), r.u(0.8, 1.05)]], w: r.u(0.5, 1.2), h: 1};   // a small u, with its tail
     return {p: s < 0.25 ? [[0, l], [r.u(0.3, 0.7), 1], [1, m]] : s < 0.35 ? [[0, l], [r.u(0.05, 0.35), 1], [r.u(0.65, 0.95), 1 + r.g() * 0.06], [1, m]] : [[-o, l], [0, 1 - b], ...ring(0.5, 1 - b, 0.5, b, 180, 0, 30), [1 + q, m]], w: r.u(0.5, 1.7), h: 1, rev: 0.35};
@@ -94,7 +96,7 @@ export const MAKE = {
     const loop = ring(0, -ry, rx, ry, 90 - a, -270 + b, 60), p = [[x0, L], ...loop, [x1, R]], X = p.map(q => q[0]), Y = p.map(q => q[1]), mx = Math.min(...X), my = Math.min(...Y), W = Math.max(...X) - mx, H = Math.max(...Y) - my, z = Math.max(W, H);
     return {p: p.map(([x, y]) => [(x - mx) / W, (y - my) / H]), w: W / z, h: H / z, mir: 0.5, soft: 0.6};
   },
-  duplicator(r) {                  // a 2: over the top, down across to the bottom left, and along its foot (a corner there, a curve or a little loop). A Z is one too, and so is a backwards S
+  two(r) {                  // a 2: over the top, down across to the bottom left, and along its foot (a corner there, a curve or a little loop). A Z is one too, and so is a backwards S
     const s = r(); if (s < 0.22) return {p: [[0, r.g() * 0.05], [1, r.g() * 0.05], [r.g() * 0.06, 1], [1, 1 + r.g() * 0.06]], w: r.u(0.5, 1.2), h: 1, rev: 0.25, soft: 0.6};
     if (s < 0.27) return {p: curve([[r.u(0, 0.15), 0.14], [0.5, 0], [0.95, 0.24], [0.5, 0.5], [0.06, 0.76], [0.5, 1], [r.u(0.8, 1), 0.88]]), w: r.u(0.45, 1), h: 1, rev: 0.25};
     const top = r.u(0.2, 0.34), rx = r.u(0.38, 0.5), a0 = -180 + r.g() * 28, a1 = r.u(5, 55), arc = ring(0.5, top, rx, top, a0, a1, 40), e = arc[arc.length - 1], y1 = 1 + r.g() * 0.05, bx = r.u(-0.04, 0.12), k = r(), bow = r.g() * 0.07, foot = [r.u(0.8, 1.25), 1 + r.g() * 0.09];
@@ -121,7 +123,12 @@ export const MAKE = {
     const P = q.map(([x, y]) => [(x - x0) / W, (y - y0) / H]); return {p: r.yes(0.25) ? curve(P, 140) : P, w: r.u(0.75, 1.35), h: r.u(0.75, 1.2), mir: 0.5, soft: r.u(0.3, 0.75)};   // (in a hurry its points come out as loops)
   },
   line(r) { const b = r.g() * 0.06, a = r.yes(0.5) ? 90 + r.g() * 10 : r.u(24, 156); return {p: curve([[0, 0.5], [0.5, 0.5 + b], [1, 0.5 + r.g() * 0.02]]), w: 1, h: 1, rev: 0.5, tilt: Math.abs(a) < 24 || Math.abs(a) > 156 ? 60 : a}; },
-  bunny(r) {                       // an h: down its back, up again (over it, beside it or in a thin loop) and over its arch, for the Molten Bunny (2026-12-22). Its arch round or sharp, its foot straight, hooked in or flicked out; often begun with a little lead-in.
+  aitch(r) {
+    if (r.yes(0.24)) {             // a capital H in one go: down, back up to its middle, across, and the other side (up and down it, or down and up)
+      const m = r.u(0.4, 0.62), g = r.u(-0.03, 0.06), l = r.u(-0.08, 0.1), up = r.yes(0.75), c = [[l, r.u(-0.05, 0.08)], [0, 1], [g, m], [1, m + r.u(-0.08, 0.08)], up ? [1 + g, r.u(-0.06, 0.1)] : [1, r.u(0.92, 1.04)], up ? [1, r.u(0.92, 1.05)] : [1 - g, r.u(-0.05, 0.1)]];
+      return {p: c, w: r.u(0.5, 1.1), h: 1, rev: 0.08, soft: 0.4};
+    }
+    // an h: down its back, up again (over it, beside it or in a thin loop) and over its arch, for the Molten Bunny (2026-12-22). Its arch round or sharp, its foot straight, hooked in or flicked out; often begun with a little lead-in.
     // In a scrawl the way back up is cut short or swung wide, and the arch comes out low, flat or leaning, till it is not far from an L with a hump on its foot
     const loose = r.yes(0.45), a = loose ? r.u(0.42, 0.72) : r.u(0.36, 0.62), top = r.u(0, 0.12), lean = r.u(-0.1, 0.1), gap = loose ? r.u(-0.02, 0.22) : r.u(-0.03, 0.09), end = r.pick([0, 0, 0.1, -0.12]), hi = a - r.u(0.02, 0.14), x0 = 0.04, foot = loose ? r.u(0.86, 1.02) : 0.98, leg = loose ? r.u(0.82, 1.06) : 0.98;
     const pts = [[x0 + lean, top], [x0 + lean * 0.4, 0.5], [x0, foot], [x0 + gap * 0.5, foot - r.u(0.06, 0.13)], [x0 + gap, Math.min(foot - 0.1, a + 0.12)], [x0 + gap + 0.16, hi + 0.03], [0.55, hi - r.u(-0.02, 0.05)], [0.86, hi + 0.09], [0.95, a + (leg - a) * 0.4], [0.96, a + (leg - a) * 0.75], [0.96 + end, leg]];
@@ -129,7 +136,8 @@ export const MAKE = {
     return {p: r.yes(0.7) ? curve(pts) : [...even([[x0 + lean, top], [x0, foot]], 12), ...even([[x0 + gap * 0.5, foot - 0.05], [x0 + gap, Math.min(foot - 0.06, a + 0.08)]], 6), ...curve(pts.slice(-6))], w: r.u(0.34, 0.95), h: 1, rev: 0.06, soft: 0.8};
   },
   junk(r) {
-    const s = 0.36 + 0.64 * r();   // (below 0.2 was the S, the slime's now, up to 0.36 the Z, the duplicator's, and 0.52 to 0.6 the 3, the Elytra Shield's)
+    if (r.yes(0.6)) return MAKE[r.pick(OTHER)](r);   // the shapes of the constructs before there were slots: an O, an M, an S, a P... None of them is a slot's
+    const s = 0.36 + 0.64 * r();
     if (s < 0.46) return {p: [[0, 1], [r.g() * 0.05, 0], [1, 1], [1 + r.g() * 0.05, 0]], w: r.u(0.5, 1.2), h: 1, mir: 0.4, rev: 0.3, soft: 0.5};   // an N
     if (s < 0.52) return {p: [[0, 0], [0, 1], ...ring(0.4, 0.72, 0.45, 0.28, -120, 150, 30)], w: r.u(0.5, 0.9), h: 1, mir: 0.4, rev: 0.2};   // a b or a d
     if (s < 0.8) { let x = 0, y = 0, a = r.u(0, 6.28), v = r.g() * 0.05; const p = [], n = Math.floor(r.u(60, 220)), k = r.u(0.03, 0.12); for (let i = 0; i < n; i++) { v = v * 0.95 + r.g() * k; a += v; x += Math.cos(a) * 0.02; y += Math.sin(a) * 0.02; p.push([x, y]); } return {p, w: 1, h: 1, raw: true}; }   // a scribble
@@ -139,11 +147,12 @@ export const MAKE = {
       return {ps: [one(l, a * D, 0, 0), one(m, t, up && foot ? -x : x, up && foot ? -Math.abs(y) * 0.6 : y)], w: 1, h: 1, raw: true, rev: 0.3};
     }
     // two strokes that have nothing to do with each other: half of something, then something else somewhere near
-    const other = MAKE[r.pick(['spear', 'wall', 'ball', 'bear', 'mirror', 'laser', 'frog', 'tree', 'hand', 'well', 'puffs', 'fungus', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift'])], a = r.yes(0.75) ? MAKE.line(r) : other(r), q = other(r); const one = (o, k) => { const p = bend(r, o.p || o.ps[0], o, r.u(0, 1)); return p.map(([x, y]) => [x * k, y * k]); };
+    const other = MAKE[r.pick([...SLOTTED, ...OTHER])], a = r.yes(0.75) ? MAKE.line(r) : other(r), q = other(r); const one = (o, k) => { const p = bend(r, o.p || o.ps[0], o, r.u(0, 1)); return p.map(([x, y]) => [x * k, y * k]); };
     const p1 = one(a, r.u(0.4, 1.3)), p2 = one(q, r.u(0.5, 1.2)), g = r.u(0, 6.28), far = r.u(0.6, 1.7); return {ps: [p1, p2.map(([x, y]) => [x + Math.cos(g) * far, y + Math.sin(g) * far])], w: 1, h: 1, raw: true};
   }
 };
-export const KINDS = Object.keys(MAKE);
+const SLOTTED = ['dash', 'tick', 'ell', 'cup', 'two', 'aitch', 'cross', 'bolt'], OTHER = Object.keys(MAKE).filter(k => !SLOTTED.includes(k) && k !== 'junk' && k !== 'line');
+export const KINDS = [...SLOTTED, 'junk', 'line'];
 
 // what a hurried hand does to a shape. m: how badly, 0 to 1
 function bend(r, pts, o, m, amp = null) {
@@ -169,7 +178,7 @@ export function hand(r) {
         if (r.yes(0.3 * m)) { const e = q[q.length - 1], d = q[q.length - 5] || q[0], g = Math.atan2(e[1] - d[1], e[0] - d[0]) + r.g() * 0.9, l = r.u(0.01, 0.09) * Math.min(L, 1.6); q.push([e[0] + Math.cos(g) * l, e[1] + Math.sin(g) * l]); }   // ...or a flick as it lifts, or lands
         if (r.yes(0.15 * m)) { const e = q[0], g = r.u(0, 6.28), l = r.u(0.01, 0.06); q.unshift([e[0] + Math.cos(g) * l, e[1] + Math.sin(g) * l]); }
         // felt by the phone: a few touches for a quick stroke, many for a slow one, bunched where the finger slows
-        const n = Math.round(Math.exp(r.u(Math.log(o.ps ? 6 : /fungus|well|tree|crayon|springtail|bunny|octo|rift|junk/.test(kind) ? 17 : 9), Math.log(75)))), w = r.u(0, 0.6), ph = r.u(0, 6.28), E = even(q, 160), out = []; for (let i = 0; i < n; i++) { const u = i / (n - 1), t = Math.min(1, Math.max(0, u + w * (Math.sin(6.2832 * u + ph) - Math.sin(ph)) / 6.2832)), z = E[Math.round(t * 159)]; out.push({x: 200 + z[0] * size + r.g() * 0.4, y: 600 + z[1] * size + r.g() * 0.4}); }
+        const n = Math.round(Math.exp(r.u(Math.log(o.ps ? 6 : /aitch|junk/.test(kind) ? 17 : 9), Math.log(75)))), w = r.u(0, 0.6), ph = r.u(0, 6.28), E = even(q, 160), out = []; for (let i = 0; i < n; i++) { const u = i / (n - 1), t = Math.min(1, Math.max(0, u + w * (Math.sin(6.2832 * u + ph) - Math.sin(ph)) / 6.2832)), z = E[Math.round(t * 159)]; out.push({x: 200 + z[0] * size + r.g() * 0.4, y: 600 + z[1] * size + r.g() * 0.4}); }
         S.push(out);
       }
       return S;

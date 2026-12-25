@@ -81,7 +81,7 @@
     if (taps.length < 5) return;
     taps = [];
     try {
-      const k = (window.LF_CONFIG && LF_CONFIG.dev && LF_CONFIG.dev.key) || 'labfighters.dev', on = localStorage.getItem(k) === '1';
+      const k = (window.LF_CONFIG && LF_CONFIG.dev && LF_CONFIG.dev.key) || 'badchem-alpha2.dev', on = localStorage.getItem(k) === '1';
       if (!on && !(window.LFProgress && LFProgress.hasSkin('dev'))) return;   // (only on the phone of the game's maker: a tester tapping their badge got them, and a restart; 2026-12-23)
       if (on) localStorage.removeItem(k); else localStorage.setItem(k, '1');
       toast(on ? 'Developer tools off' : 'Developer tools on');
@@ -91,7 +91,7 @@
 
   // ---------- updates ----------
   const CHECK_EVERY = 60 * 1000, AWAY = () => ((window.LF_CONFIG && LF_CONFIG.back || {}).fresh || 300) * 1000, FIRST = 25 * 1000;
-  let first = false; try { first = !localStorage.getItem('labfighters'); } catch (err) {}   // (no save: nobody has played here yet)
+  let first = false; try { first = !localStorage.getItem('badchem-alpha2'); } catch (err) {}   // (no save: nobody has played here yet)
   let checking = false, lastCheck = 0, ready = null, switching = false, left = 0, confirmed = false;
   const healthy = () => !!(window.LF && window.LFUI && document.getElementById('shell'));
   const onMenu = () => { const sh = document.getElementById('shell'); return !!sh && !sh.hidden && !document.querySelector('body > .ov'); };

@@ -28,24 +28,18 @@ window.LFPass = (() => {
   // ---------- what a tier gives ----------
   const me = () => LFSave.pro, raw = (lane, n) => (C().tiers[n - 1] || [])[LANES[lane]] || null;
   const total = (lane, kind, pro) => { const g = C()[lane === 'b' ? 'bad' : 'free'][kind]; return g ? g.n + (g.level || 0) * LFLevel.of(pro.xp).level : 0; };   // all its lane gives of it, at your level
-  const CASH = {coins: 1, bucks: 1};
-  // {coins, exact: just that many, whatever your level} | {bucks} | {cards: a rarity, n, card: the construct they are of (when inv is given)} | what the config says
+  // {coins, exact: just that many, whatever your level} | {bucks} | {points: how many, cls: the class they are of} | what the config says
   function reward(lane, n, pro = me(), inv = null) {
     const t = raw(lane, n); if (!t || typeof t !== 'string') return t;
     const on = C().tiers.map((r, i) => r[LANES[lane]] === t ? i + 1 : 0).filter(Boolean), i = on.indexOf(n), all = total(lane, t, pro), v = Math.round(all * (i + 1) / on.length) - Math.round(all * i / on.length);   // (the shares always add up to the whole)
-    return t === 'coins' ? {coins: v, exact: true} : t === 'bucks' ? {bucks: v} : {cards: t, n: v, card: inv ? construct(t, i + (lane === 'b' ? 1 : 0), pro, inv) : null};
+    return t === 'coins' ? {coins: v, exact: true} : t === 'bucks' ? {bucks: v} : {points: v, cls: turn(on.indexOf(n) * 2 + (lane === 'b' ? 1 : 0), pro)};
   }
-  // which construct a tier's cards are of: yours of that rarity in turn, so it can be shown before you claim it (nothing here is drawn at random). None yet: the first
-  // one your clearances open, and its cards wait for it
-  function construct(rar, i, pro, inv) {
-    const mine = inv.craft.filter(k => inv.own[k] && LFBalance.of(k).rarity === rar), next = LFLabs.constructs().filter(k => inv.craft.includes(k) && LFBalance.of(k).rarity === rar);
-    const list = mine.length ? mine : next.slice(0, 1); let h = 0; for (const c of String(pro.id)) h = h * 31 + c.charCodeAt(0) >>> 0;
-    return list[(h + i) % (list.length || 1)] || null;
-  }
-  // all a lane gives, added up, at your level: {coins, bucks, cards: {Standard: 200, ...}, more: [the other rewards, as the config has them]}
+  // which class a tier's points are of: the seven in turn, starting somewhere else for each player, so it can be shown before you claim it (nothing here is drawn at random)
+  function turn(i, pro) { const L = LFClass.CLASSES; let h = 0; for (const c of String(pro.id)) h = h * 31 + c.charCodeAt(0) >>> 0; return L[(h + i) % L.length].id; }
+  // all a lane gives, added up, at your level: {coins, bucks, points, more: [the other rewards, as the config has them]}
   function gives(lane, pro = me()) {
-    const out = {coins: 0, bucks: 0, cards: {}, more: []};
-    for (let n = 1; n <= top(); n++) { const t = raw(lane, n); if (!t) continue; if (typeof t !== 'string') out.more.push(t); else if (CASH[t]) out[t] = total(lane, t, pro); else out.cards[t] = total(lane, t, pro); }
+    const out = {coins: 0, bucks: 0, points: 0, more: []};
+    for (let n = 1; n <= top(); n++) { const t = raw(lane, n); if (!t) continue; if (typeof t !== 'string') out.more.push(t); else out[t] = total(lane, t, pro); }
     return out;
   }
   function stateOf(pro, lane, n) {    // 'claimed' | 'ready' | 'shut' (reached, but the Bad lane isn't yours) | 'locked' (not reached)
@@ -83,7 +77,7 @@ window.LFPass = (() => {
     if (!rw || stateOf(pro, lane, n) !== 'ready') return null;
     const I = LFInventory, out = {reward: rw, lane, n};
     if (rw.coins || rw.bucks) out.got = {coins: rw.exact ? rw.coins : LFLevel.credits(rw.coins, pro.xp), bucks: rw.bucks || 0, mats: {}, bp: []};
-    else if (rw.cards) { if (rw.card && inv.spare) inv.spare[rw.card] = Math.min(9999, (inv.spare[rw.card] || 0) + rw.n); out.cards = {[rw.card]: rw.n}; }   // (never through LFInventory.grant: that would open a construct your clearance hasn't yet)
+    else if (rw.points) out.got = {coins: 0, mats: {[rw.cls]: rw.points}, bp: []};
     else if (rw.look) { const l = {kind: rw.look, id: rw.id}; LFLooks.win(pro, l); out.look = l; }
     else if (rw.bundle) out.got = {coins: 0, mats: I.rollElements(LFRewards.atomsIn(rw.bundle, pro.xp), inv, labN, I.rng(pro.id + ':pass' + C().id + ':' + k)), bp: []};
     else if (rw.case) out.case = LFRewards.addCase(pro, rw.case, 'pass:' + k);

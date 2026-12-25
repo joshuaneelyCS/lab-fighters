@@ -19,7 +19,7 @@ const page = await (await browser.newContext({ viewport: { width: 390, height: 8
 page.on('pageerror', e => errors.push(e.message));
 await page.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
 await page.route(u => u.href.split(/[?#]/)[0] === pathToFileURL(FILE).href, r => r.fulfill({ contentType: 'text/html', body: html }));
-await page.addInitScript(s => { if (!localStorage.getItem('labfighters')) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: 'T', ob: s, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 1, rp: 100 } })); }, OB);
+await page.addInitScript(s => { if (!localStorage.getItem('badchem-alpha2')) localStorage.setItem('badchem-alpha2', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: 'T', ob: s, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 1, rp: 100 } })); }, OB);
 const ready = async () => { await page.goto(pathToFileURL(FILE).href); await page.waitForFunction(() => window.LF && LF.G && window.LFUI && LFUI.daily); };
 await ready();
 // ---- the rules ----
@@ -50,7 +50,7 @@ const g = await page.evaluate(async () => { const play = () => { const G = LF.G;
   const opp = LFMatchmaking.makeOpponent({ rp: 100, recent: [], matches: 9 }); LF.prog.startRanked(opp); play(); out.match = JSON.stringify(LFGoals.match); return out; }).catch(e => ({ err: e.message }));
 check('outside a ranked match nothing counts', g.free === '{"draw":{},"block":0}', g); check('in one, what you draw and what your walls stop', /"wall":2/.test(g.match) && /"block":1/.test(g.match), g);
 await page.evaluate(() => { const id = LFProgress.pro.live.id; LFProgress.endMatch(id, 'win', { left: 1 }); LFProgress.endMatch(id, 'win', { left: 1 }); });
-const l = await page.evaluate(() => JSON.parse(localStorage.getItem('labfighters')).pro.goals.list.map(q => q.at)); check('put on the goals once, and saved', JSON.stringify(l) === '[2,1,1]', l);
+const l = await page.evaluate(() => JSON.parse(localStorage.getItem('badchem-alpha2')).pro.goals.list.map(q => q.at)); check('put on the goals once, and saved', JSON.stringify(l) === '[2,1,1]', l);
 await ready(); await page.evaluate(() => { LF.goHome(); LFProgress.claimDaily(); LF.navUI && LF.navUI(); LFUI.H.navUI(); LFUI.daily.open(); }); await page.waitForFunction(() => LFUI.daily.state().on); await page.waitForTimeout(700);
 const u = await page.evaluate(() => { const R = [...document.querySelectorAll('.gl-g')].map(e => e.getBoundingClientRect()); return { n: R.length, claim: document.querySelectorAll('[data-goal]').length, on: R.every(r => r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight), badge: document.querySelector('#homeGift .hg-n').textContent, coins: LFProgress.pro.coins }; });
 check('three panels under the gifts, two to claim, and the present counts them', u.n === 3 && u.claim === 2 && u.on && u.badge === '2', u);

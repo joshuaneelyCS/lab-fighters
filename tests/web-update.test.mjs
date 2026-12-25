@@ -136,10 +136,10 @@ async function run(answer, act = null, fresh = 0) {   // fresh: a phone nobody h
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   if (!fresh) await page.addInitScript(() => {     // a player past the first lessons: the game opens on its menus
-    if (localStorage.getItem('labfighters')) return;
+    if (localStorage.getItem('badchem-alpha2')) return;
     const ob = { v: 5, step: 'done', got: true, won: 5, opened: 5, chest: 0, old: false, mats: { Na: 24, Cl: 16, Si: 6, O: 12, H: 20, F: 4, C: 10, Ag: 4 },
       copies: { spear: 6, wall: 1, crawler: 2, hand: 2 }, lvl: { spear: 3, wall: 2, crawler: 2, hand: 1 }, own: { spear: 1, wall: 1, crawler: 1, hand: 1 }, bp: {} };
-    localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins: 500, claimed: { lab1: 1 } } }));
+    localStorage.setItem('badchem-alpha2', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins: 500, claimed: { lab1: 1 } } }));
   });
   await page.addInitScript(answer => {
     window.__calls = [];
@@ -182,7 +182,7 @@ const back = (min, battle) => `(() => { if (${!!battle}) document.getElementById
   check('an update found while the app is open never switches in front of you', at.includes('check') && !at.includes('apply'), at);
   check('...nor as you leave the app: closed or frozen mid-switch, a good copy would be blocked', !names.includes('apply'), names);
   check('no page errors', !errors.length, errors); }
-{ const five = maker => `(() => { ${maker ? "LFProgress.pro.skins.push('dev');" : ''} for (let i = 0; i < 6; i++) document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 30, clientY: 40 })); window.__calls.push(['dev', localStorage.getItem((LF_CONFIG.dev && LF_CONFIG.dev.key) || 'labfighters.dev')]); })()`;
+{ const five = maker => `(() => { ${maker ? "LFProgress.pro.skins.push('dev');" : ''} for (let i = 0; i < 6; i++) document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 30, clientY: 40 })); window.__calls.push(['dev', localStorage.getItem((LF_CONFIG.dev && LF_CONFIG.dev.key) || 'badchem-alpha2.dev')]); })()`;
   const dev = r => (r.calls.find(c => c[0] === 'dev') || [])[1], [a, b] = await Promise.all([run({ status: 'none' }, five(false)), run({ status: 'none' }, five(true))]);
   check('taps in the top left corner: developer tools for the game\'s maker, nothing for a player', dev(a) === null && dev(b) === '1', [dev(a), dev(b)]); }
 { const { calls } = await run({ status: 'ready', version: 'cccccccccccc' }, back(2));

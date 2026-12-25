@@ -170,7 +170,8 @@ void main() {
   function settle() {                                              // as it is, at once: nothing moves here
     const w = want(); if (w.ready && w.n === cur.n && !cur.ready) { cur.ready = true; tell(); pop(); } Object.assign(S, {lv: cur.ready ? 1 : w.k, st: cur.ready ? 'b' : 'a', seam: cur.ready ? 1.4 : .7, un: -1, x: 0, y: 0, a: 0, sx: 1, sy: 1, floor: 1, shake: 0, flash: 0, sweep: -1, gl: -1}); if (cur.ready && !busy) pop(); if (cur.ready && G && !G.plain && !G.tex.b) rest().then(draw); draw();
   }
-  function wake() { if (raf || !G || !seen() || !cur) return; if (still() || G.plain) return settle(); last = performance.now(); raf = requestAnimationFrame(frame); }
+  let later = 0;                                                   // (nothing moves, but the flask still has to fill first: look again until it has)
+  function wake() { if (raf || !G || !seen() || !cur) return; if (still() || G.plain) { settle(); clearTimeout(later); if (!cur.ready && LFMilestones.crate(LFProgress.pro).ready) later = setTimeout(wake, 400); return; } last = performance.now(); raf = requestAnimationFrame(frame); }
 
   // ---------- where it is ----------
   // as big as the present and on the same line of the floor, as far from the other side of the screen

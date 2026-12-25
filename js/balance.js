@@ -3,6 +3,8 @@
 //
 //   LFBalance.CONSTRUCTS   the constructs, in the order they are shown. Each: {id, name, rarity, type, ..., stats: [Stat]}
 //   LFBalance.RARITIES     the rarities: the level a card starts at, how many levels an upgrade gives, how rare it is
+//   LFBalance.BASICS       Alpha 2.0's 28 basics (js/core/classes.js): each is played with the numbers of its form (numOf(id): 'spear', 'wall', 'mirror' or 'beast')
+//   LFBalance.stage(match, lv)   how often a basic of that level has evolved: 0 to 3
 //   LFBalance.MATCH        the match's own settings: [Stat]
 //   LFBalance.defaults()   a whole Config with the values below
 //   LFBalance.clean(x)     any object -> {cfg, problems}: a whole Config with only known keys, the right types and values inside their limits
@@ -42,6 +44,7 @@
   const GROUPS = {basics: 'Basics', life: 'Lifetimes', move: 'Movement', ability: 'Ability', react: 'Reactions', level: 'Level scaling', feel: 'Fine tuning'};
 
   // ---- the rarities ----
+  // Alpha 2.0: every construct starts at level 1 and goes up one level at a time, whatever its rarity (js/core/mastery.js), so start and step are 1 for all.
   // The owner's (2026-12-18), from the commonest to the rarest. start: the level its cards come at; step: the levels one upgrade gives. So a Prime goes
   // 7, 12, 17... and a level is worth the same on any card: a level 12 Laser Cannon grew as much as a level 12 wall, so the same level is the almanac's balance.
   // worth: how many Standard cards one of its cards stands for: how much rarer it is in a specimen case (LF_CONFIG.cases), what it costs in the daily
@@ -54,10 +57,10 @@
   const NEED = [2, 4, 10, 20];
   const RARITIES = {
     Standard: {name: 'Standard', rank: 0, start: 1, step: 1, worth: 1, need: NEED, col: '#f3f6ff', rgb: '226,236,255'},
-    Variant: {name: 'Variant', rank: 1, start: 3, step: 3, worth: 6, need: NEED, col: '#1fa8ff', rgb: '48,172,255'},
-    Prime: {name: 'Prime', rank: 2, start: 7, step: 5, worth: 25, need: NEED, col: '#ffd21f', rgb: '255,212,48'},
-    Hyper: {name: 'Hyper', rank: 3, start: 10, step: 10, worth: 100, need: NEED, col: '#ff4fb5', rgb: '255,84,186'},
-    Secret: {name: '???', rank: 4, start: 10, step: 10, worth: 100, need: NEED, col: '#b06bff', rgb: '176,107,255', secret: true}
+    Variant: {name: 'Variant', rank: 1, start: 1, step: 1, worth: 6, need: NEED, col: '#1fa8ff', rgb: '48,172,255'},
+    Prime: {name: 'Prime', rank: 2, start: 1, step: 1, worth: 25, need: NEED, col: '#ffd21f', rgb: '255,212,48'},
+    Hyper: {name: 'Hyper', rank: 3, start: 1, step: 1, worth: 100, need: NEED, col: '#ff4fb5', rgb: '255,84,186'},
+    Secret: {name: '???', rank: 4, start: 1, step: 1, worth: 100, need: NEED, col: '#b06bff', rgb: '176,107,255', secret: true}
   };
   const rarityOf = id => { const c = BY.get(id); return RARITIES[c && c.rarity] || RARITIES.Standard; };
 
@@ -85,7 +88,8 @@
   // The numbers are the owner's almanac (2026-12-18), its cooldowns doubled (then a quarter off them all: match.cdAll); what it leaves blank is as it was.
   /** @type {Construct[]} */
   const CONSTRUCTS = [
-    {id: 'spear', name: 'Salt Ninja Star', short: 'Salt Star', also: 'Salt Shuriken', formula: 'NaCl', need: {Na: 1, Cl: 1}, stat: 'Damage', rarity: 'Standard', type: 'Projectile', stats: [
+    // the four forms. Alpha 2.0's basics (js/core/classes.js) are played as these: one of each for every class, all with these numbers for now
+    {id: 'spear', name: 'Projectile', short: 'Projectile', also: 'Projectile', formula: '', need: {Na: 1, Cl: 1}, stat: 'Damage', rarity: 'Standard', type: 'Projectile', stats: [
       ...health(50, 'what a wall or crawler can take off it before it shatters'),
       ...grows('basics', 'dmg', 'Damage', 50, 0, 5000, 1, '', '', STEADY, {to: 'lv'}),
       cool(12), ...lives(10, -20),
@@ -94,7 +98,7 @@
       st('move', 'speed', 'Speed', 0.21, 0.02, 1.5, 0.005, 'arena/s', 'arena heights a second', {c: 'shotSpeed'}),
       st('feel', 'r', 'Hit radius', 7, 2, 40, 0.5, 'units', 'the arena is 400 wide', {c: 'shotR'})]},
 
-    {id: 'wall', name: 'Silica Wall', short: 'Wall', also: 'Silica Wall', formula: 'SiO₂', need: {Si: 1, O: 2}, stat: 'Health', rarity: 'Standard', type: 'Structure', stats: [
+    {id: 'wall', name: 'Wall', short: 'Wall', also: 'Wall', formula: '', need: {Si: 1, O: 2}, stat: 'Health', rarity: 'Standard', type: 'Structure', stats: [
       ...grows('basics', 'hp', 'Health', 100, 1, 5000, 1, '', '', [15, 30, 50], {also: 'lv'}),
       cool(14), ...lives(null, 14),
       burns(false),
@@ -173,15 +177,28 @@
       st('feel', 'width', 'Beam width', 14, 2, 80, 1, 'units'),
       st('feel', 'legs', 'Most mirrors it turns off', 24, 1, 40, 1, '', '', {type: 'int'})]},
 
-    {id: 'mirror', name: 'Mirror', short: 'Mirror', also: 'Mirror', formula: 'Ag', need: {Ag: 1}, stat: 'Width', rarity: 'Standard', type: 'Object', stats: [
+    {id: 'mirror', name: 'Reflector', short: 'Reflector', also: 'Reflector', formula: '', need: {Ag: 1}, stat: 'Width', rarity: 'Standard', type: 'Reflector', stats: [
       ...health(65),
       cool(12), ...lives(null, 5),
       burns(false),
       ...grows('ability', 'width', 'Width', 70, 15, 300, 1, 'units', '', [8.5714, 17.1429, 28.5714], {to: 'lv'}),
       st('level', 'most', 'Width stops growing at', 120, 15, 360, 1, 'units'),
       st('ability', 'turn', 'Turns either way', 90, 0, 90, 1, '°'),
+      onoff('ability', 'shots', 'Reflects projectiles', true, 'one thrown at it flies back, now yours. Off: it shatters on it, as on a wall'),
+      st('ability', 'wearK', 'What reflecting one costs', 0.5, 0, 3, 0.05, '× its damage', 'off the reflector\u2019s health; one that breaks it isn\u2019t reflected'),
       onoff('ability', 'lock', 'A beam locks it', true, 'once a beam has turned off it, it can\u2019t be turned any more. Off: it still can, if you haven\u2019t turned it yet'),
       st('react', 'laserK', 'Light damage taken', 0.3, 0, 5, 0.05, '×', 'of what the beam does to a player, for a whole beam')]},
+
+    {id: 'beast', name: 'Specimen', short: 'Specimen', also: 'Specimen', formula: '', need: {}, stat: 'Damage', rarity: 'Standard', type: 'Specimen', stats: [
+      ...health(65),
+      ...grows('basics', 'dmg', 'Damage', 50, 0, 5000, 1, '', 'when it walks into the other player\u2019s end', STEADY, {also: 'lv'}),
+      cool(16), ...lives(12, 14, 'how long it walks'),
+      burns(false),
+      st('move', 'speed', 'Speed', 0.08, 0.01, 0.6, 0.005, 'arena/s'),
+      st('move', 'climb', 'Speed over a wall', 0.4, 0.05, 2, 0.05, '×'),
+      onoff('ability', 'fight', 'Specimens fight', true, 'two of opposite sides that meet hurt each other; what has health left walks on'),
+      st('ability', 'biteK', 'What it does to one it meets', 0.8, 0, 5, 0.05, '× its damage'),
+      st('feel', 'size', 'Hit radius', 13, 4, 40, 0.5, 'units')]},
 
     {id: 'bear', name: 'Water Bear', short: 'Bear', also: 'Water Bear', formula: 'H₂O', need: {H: 2, O: 1}, stat: 'Trail', rarity: 'Standard', type: 'Specimen', stats: [
       ...health(65),
@@ -530,6 +547,14 @@
       burns(false),
       st('feel', 'r', 'Hit radius', 13, 3, 40, 0.5, 'units')]}
   ];
+  // ---- Alpha 2.0: the classes ----
+  // Every construct is of a class; levelling it takes that class's points (need: which, js/core/mastery.js). The basics are of all seven
+  const CLS = {crawler: 'corrosive', hand: 'structural', ball: 'gas', laser: 'conductive', battery: 'conductive', bear: 'fluid', frog: 'corrosive', well: 'structural', fungus: 'life', tree: 'life', puffs: 'thermal', slime: 'fluid',
+    crayon: 'thermal', springtail: 'life', duplicator: 'conductive', elytra: 'structural', bunny: 'thermal', octo: 'fluid', disco: 'gas', rift: 'gas'};
+  for (const c of CONSTRUCTS) { c.cls = CLS[c.id] || null; c.need = c.cls ? {[c.cls]: 1} : {}; }
+  const LC = (typeof window === 'undefined' ? globalThis : window).LFClass;
+  const BASICS = !LC ? [] : LC.BASICS.map(b => { const f = CONSTRUCTS.find(c => c.id === b.kind); return {id: b.id, name: b.names[0], short: b.names[0], also: b.names[0], formula: '', need: {[b.cls]: 1}, stat: f.stat, rarity: 'Standard', type: f.type, cls: b.cls, form: b.form, kind: b.kind, names: b.names, stats: f.stats}; });
+  const FORMK = {spear: 1, wall: 1, mirror: 1, beast: 1};   // what evolves: the four forms, and so every basic
   // What the fight needs of a construct that is no balance: drawing, set sizes, the timing of its moves
   const FIXED = {
     ball: {},
@@ -560,13 +585,26 @@
     st('feel', 'styleK', 'How much they stick to it', 1, 0, 1.5, 0.05, '×', 'how often an attack is one of their own cards. 0: as if off'),
     onoff('feel', 'botDefend', 'Bots mind their robot', true, 'they leave a drawing to block a shot, throw a star at one they can\u2019t block, or at your charging cannon (or wall its beam off), meet a crayon or a bunny with a water bear, and wall up once hurt. Off: they look at each shot once', {c: 'botDefend'}),
     st('feel', 'botBlockK', 'How much bots block', 1, 0, 3, 0.05, '×', 'how likely they are to stop a shot they see coming, on top of their skill', {c: 'botBlockK'}),
+    st('level', 'evo1', 'First evolution at level', 25, 2, 999, 1, '', 'a basic\u2019s: a new name, a new look and the buffs below', {type: 'int'}),
+    st('level', 'evo2', 'Second evolution at level', 50, 2, 999, 1, '', '', {type: 'int'}),
+    st('level', 'evo3', 'Third evolution at level', 75, 2, 999, 1, '', '', {type: 'int'}),
+    st('level', 'evoUp', 'Each evolution adds', 40, 0, 400, 1, '%', 'to a basic\u2019s damage and health, on top of what its levels give', {pct: true}),
+    st('level', 'evoCd', 'Each evolution cuts the cooldown by', 10, 0, 30, 1, '%', 'of what it was at level 1', {pct: true}),
+    st('level', 'evoSize', 'Each evolution grows it by', 9, 0, 50, 1, '%', 'only how big it looks', {pct: true}),
+    onoff('level', 'evoAll', 'Special constructs get the buffs too', true, 'their damage and health, at the same levels, so that they keep up with the basics; no new name or look'),
+    onoff('level', 'evoHp', 'Players\u2019 health evolves too', true, 'at the same levels and by as much, so that a fight stays as long as it was'),
+    st('level', 'xpUse', 'XP a card gets each time it is used', 10, 0, 1000, 1, '', 'in a match against an opponent', {type: 'int'}),
+    st('level', 'xpFirst', 'XP for its second level', 20, 1, 9999, 1, '', '', {type: 'int'}),
+    st('level', 'xpMore', 'And more for each one after', 5, 0, 999, 0.5),
+    st('level', 'ptFirst', 'Class points for its second level', 2, 1, 999, 1, '', '', {type: 'int'}),
+    st('level', 'ptMore', 'And more for each one after', 0.3, 0, 99, 0.05),
     st('level', 'costMin', 'Least health a hit or throw takes', 5, 1, 100, 1, '%', 'however much lower the other\u2019s level is', {pct: true}),
     st('level', 'eatMin', 'Shortest meal', 0.5, 0.1, 10, 0.1, 's', 'however much lower the food\u2019s level is')
   ];
 
   // ---- reading the list ----
   const AVAIL = {k: 'on', label: 'In the game', type: 'bool', def: true, group: 'basics', note: 'off: nobody can play it'};
-  const BY = new Map(CONSTRUCTS.map(c => [c.id, c]));
+  const BY = new Map(CONSTRUCTS.concat(BASICS).map(c => [c.id, c])), numOf = id => { const c = BY.get(id); return c && c.form ? c.kind : id; };   // whose numbers a construct is played with: a basic's form's
   const STATS = new Map(CONSTRUCTS.map(c => [c.id, new Map([AVAIL, ...c.stats].map(s => [s.k, s]))])), MSTATS = new Map(MATCH.map(s => [s.k, s]));
   const ids = () => CONSTRUCTS.map(c => c.id);
   const statOf = path => { const i = path.indexOf('.'), a = path.slice(0, i), k = path.slice(i + 1); return a === 'match' ? MSTATS.get(k) : STATS.get(a)?.get(k); };
@@ -628,12 +666,14 @@
   // ---- levels ----
   // A card has no top level: past 4 each level adds what level 4 did. most: a size stops growing there.
   const curve = (u, lv) => lv <= 1 ? 1 : lv <= 4 ? 1 + u[lv - 2] / 100 : 1 + (u[2] + (lv - 4) * (u[2] - u[1])) / 100;
+  const stage = (m, lv) => (lv >= m.evo1 ? 1 : 0) + (lv >= m.evo2 ? 1 : 0) + (lv >= m.evo3 ? 1 : 0);   // how often a basic of this level has evolved (m: a Config's match, or the fight's C)
+  const evolved = (cfg, id, s, lv) => (FORMK[numOf(id)] ? !(s.to === 'lv' && s.k === 'width') : cfg.match.evoAll && !['units', 'arena', '%'].includes(s.unit)) ? 1 + stage(cfg.match, lv) * cfg.match.evoUp / 100 : 1;   // what that makes of its damage and its health (not of how wide a reflector is)
   const upsOf = (v, k) => [v[k + 'Up2'], v[k + 'Up3'], v[k + 'Up4']];
   // Whole numbers grow to whole numbers; one given with decimals keeps two of them.
   // A size (what has a most) grows from the level its card starts at: an 8 Ball comes as wide as it is written here, not seven levels wider.
-  const grown = (v, s, lv, start = 1) => { const size = s.to === 'lv' && v.most != null, q = Number.isInteger(v[s.k]) ? 1 : 100, x = Math.max(0, Math.round(v[s.k] * curve(upsOf(v, s.k), size ? lv - start + 1 : lv) * q) / q), top = size ? v.most : Infinity; return Math.min(x, Math.max(top, v[s.k])); };
+  const grown = (v, s, lv, start = 1, evo = 1) => { const size = s.to === 'lv' && v.most != null, q = Number.isInteger(v[s.k]) ? 1 : 100, x = Math.max(0, Math.round(v[s.k] * curve(upsOf(v, s.k), size ? lv - start + 1 : lv) * evo * q) / q), top = size ? v.most : Infinity; return Math.min(x, Math.max(top, v[s.k])); };
   /** What a construct's growing stats come to at a level: [{k, label, unit, base, value}] */
-  const at = (cfg, id, lv) => BY.get(id).stats.filter(s => s.grows).map(s => ({k: s.k, label: s.label, unit: s.unit, base: cfg.cards[id][s.k], value: grown(cfg.cards[id], s, lv, rarityOf(id).start)}));
+  const at = (cfg, id, lv) => { const v = cfg.cards[numOf(id)]; return BY.get(id).stats.filter(s => s.grows).map(s => ({k: s.k, label: s.label, unit: s.unit, base: v[s.k], value: grown(v, s, lv, rarityOf(id).start, evolved(cfg, id, s, lv))})); };
 
   // ---- between levels ----
   // The formulas that go by the difference between two levels (gap: how many levels the other thing is above this one; below it, the gap is less than
@@ -661,13 +701,14 @@
       for (const s of c.stats) {
         if (s.up) continue;
         const x = s.pct ? v[s.k] / 100 : v[s.k];
-        if (s.grows) { const list = Array.from({length: MAXLV}, (_, i) => grown(v, s, i + 1, K.start)); K[s.to || s.k] = list; if (s.also) K[s.also] = list; if (s.to && s.to !== s.k) K[s.k] = x; }
+        if (s.grows) { const list = Array.from({length: MAXLV}, (_, i) => grown(v, s, i + 1, K.start, evolved(cfg, c.id, s, i + 1))); K[s.to || s.k] = list; if (s.also) K[s.also] = list; if (s.to && s.to !== s.k) K[s.k] = x; }
         else K[s.to || s.k] = x;
         if (s.c && C) C[s.c] = x;
       }
     }
+    for (const b of BASICS) { const {stats, ...who} = b, F = CARDS[b.kind]; CARDS[b.id] = Object.assign(CARDS[b.id] || {}, F, who); }   // a basic: its form's numbers, its own name and class
     for (const s of MATCH) if (C) { const x = s.pct ? cfg.match[s.k] / 100 : cfg.match[s.k]; C[s.c || s.k] = x; }
     return CARDS;
   }
-  return {SCHEMA, MAXLV, GROUPS, RARITIES, rarityOf, CONSTRUCTS, MATCH, AVAIL, ids, of: id => BY.get(id), stats: id => id === 'match' ? MATCH : [...STATS.get(id).values()], statOf, fit, defaults, clean, get, set, paths, diff, pack, unpack, hash, at, RULES, gaps, build};
+  return {SCHEMA, MAXLV, GROUPS, RARITIES, rarityOf, CONSTRUCTS, BASICS, numOf, stage, MATCH, AVAIL, ids, of: id => BY.get(id), stats: id => id === 'match' ? MATCH : [...STATS.get(id).values()], statOf, fit, defaults, clean, get, set, paths, diff, pack, unpack, hash, at, RULES, gaps, build};
 })();

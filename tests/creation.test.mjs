@@ -25,7 +25,7 @@ await Promise.all([[390, 844], [375, 667], [320, 568]].map(async ([w, h]) => {  
   const tag = `${w}x${h}`, context = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), page = await context.newPage(), errors = [];
   await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
   page.on('pageerror', e => errors.push(e.message));
-  await page.addInitScript(s => { if (!localStorage.getItem('labfighters')) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob: s, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins: 5000, claimed: { lab1: 1 } } })); }, SAVE);
+  await page.addInitScript(s => { if (!localStorage.getItem('badchem-alpha2')) localStorage.setItem('badchem-alpha2', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob: s, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins: 5000, claimed: { lab1: 1 } } })); }, SAVE);
   await page.goto(URL_); await page.waitForFunction(() => window.LF && LF.G); await sleep(400);
   const E = (fn, a) => page.evaluate(fn, a), shot = n => SHOTS && page.screenshot({ path: path.join(SHOTS, `${tag}-${n}.png`) });
   const tap = async s => { const r = await E(s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, s); if (!r) throw new Error('no ' + s); await page.touchscreen.tap(...r); await sleep(500); };

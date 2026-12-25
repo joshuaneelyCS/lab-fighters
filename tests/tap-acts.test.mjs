@@ -25,7 +25,7 @@ const context = await browser.newContext({ viewport: { width: 390, height: 844 }
 await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
 const page = await context.newPage(), errors = [];
 page.on('pageerror', e => errors.push(e.message));
-await page.addInitScript(ob => { localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: false, name: '', ob, sv: 2 })); }, DONE);
+await page.addInitScript(ob => { localStorage.setItem('badchem-alpha2', JSON.stringify({ rec: { w: 3, l: 1 }, muted: false, name: '', ob, sv: 2 })); }, DONE);
 await page.goto(URL_);
 await page.waitForFunction(() => window.LF && window.LF.G && window.LF.scr === 'home', null, { timeout: 15000 });
 await page.evaluate(() => {

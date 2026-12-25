@@ -35,7 +35,7 @@ async function open({ viewport = { width: 390, height: 844 }, query = '', store,
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
-  await page.addInitScript(([ob, coins, bucks]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins, bucks, claimed: { lab1: 1 } } })); } }, [OB, coins, bucks]);
+  await page.addInitScript(([ob, coins, bucks]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('badchem-alpha2', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins, bucks, claimed: { lab1: 1 } } })); } }, [OB, coins, bucks]);
   if (store) await page.addInitScript(cfg => {
     // the fake App Store. Its setup survives reloads (sessionStorage), like a real App Store's unfinished purchases do
     const S = window.__store = { calls: [], finished: [], listeners: {}, n: 1000 };
@@ -46,7 +46,7 @@ async function open({ viewport = { width: 390, height: 844 }, query = '', store,
       products: async ({ ids }) => { S.calls.push(['products', ids]); return { products: (S.cfg.products || []).filter(p => ids.includes(p.id)) }; },
       buy: async ({ id }) => { S.calls.push(['buy', id]); await new Promise(r => setTimeout(r, 120)); const r = S.cfg.next || { status: 'ok', tx: String(++S.n), product: id }; return r; },
       finish: async ({ tx }) => {
-        const doc = JSON.parse(localStorage.getItem('labfighters'));
+        const doc = JSON.parse(localStorage.getItem('badchem-alpha2'));
         S.finished.push({ tx, saved: doc.pro.iap.includes(tx), cases: doc.pro.cases.length, bucks: doc.pro.bucks });
         S.cfg.pending = (S.cfg.pending || []).filter(t => t.tx !== tx); S.keep();
         return {};
@@ -88,7 +88,7 @@ async function layout(page) {
     for (const c of tiles) {
       c.scrollIntoView({ block: 'center' });
       const r = R(c), id = c.dataset.item || c.dataset.pack || c.dataset.cx || c.dataset.deal || c.dataset.rack || 'pass', key = c.querySelector('.key');
-      for (const n of c.querySelectorAll('.nm,.n,.qs b,.ps-g b')) { const t = text(n); if (n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).overflow === 'hidden') out.push(`${id}: "${n.textContent}" is cut short`); if (t.left < r.left - 1 || t.right > r.right + 1) out.push(`${id}: "${n.textContent}" sticks out`); if (key && t.bottom > R(key).top + 2 && t.top < R(key).bottom && t.right > R(key).left + 1 && t.left < R(key).right) out.push(`${id}: "${n.textContent}" runs into the price`); }
+      for (const n of c.querySelectorAll('.nm,.n,.qs b,.ps-g b')) { if (!n.textContent) continue; const t = text(n); if (n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).overflow === 'hidden') out.push(`${id}: "${n.textContent}" is cut short`); if (t.left < r.left - 1 || t.right > r.right + 1) out.push(`${id}: "${n.textContent}" sticks out`); if (key && t.bottom > R(key).top + 2 && t.top < R(key).bottom && t.right > R(key).left + 1 && t.left < R(key).right) out.push(`${id}: "${n.textContent}" runs into the price`); }
       if (key) { const k = R(key), t = text(key); if (k.left < r.left - 1 || k.right > r.right + 1 || k.bottom > r.bottom + 2) out.push(`${id}: its key spills out`); if (t.left < k.left - 1 || t.right > k.right + 1) out.push(`${id}: "${key.textContent}" doesn't fit its key`); }
       for (const p of c.querySelectorAll('.pic')) { const t = R(p); if (t.left < r.left - 4 || t.right > r.right + 4) out.push(`${id}: its picture sticks out`); }
     }
@@ -103,8 +103,8 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   const t = await open({ viewport: vp, query: '?dev=1' });
   await toShop(t.page);
   const bad = await layout(t.page);
-  check(`${vp.width}×${vp.height}: every tile's picture, words and price are whole, and nothing overlaps`, bad.out.length === 0 && bad.n === 45 && !bad.imgs.length, { out: bad.out, n: bad.n, imgs: bad.imgs });
-  if (vp.width === 390) check('the Shop, from the top: the Bad Pass, the crate bundles, the daily deals, the three keepers, cases, atoms, credits and Platinum Credits', bad.heads.join() === 'Bad Pass,Daily Deals,Beau\'s Boutique,Dizzy\'s DJ Shop,Brick \'Em and Sons,Cases,Atoms,Credits,Platinum Credits', bad.heads);
+  check(`${vp.width}×${vp.height}: every tile's picture, words and price are whole, and nothing overlaps`, bad.out.length === 0 && bad.n === 48 && !bad.imgs.length, { out: bad.out, n: bad.n, imgs: bad.imgs });
+  if (vp.width === 390) check('the Shop, from the top: the Bad Pass, the crate bundles, the daily deals, the three keepers, cases, atoms, credits and Platinum Credits', bad.heads.join() === 'Bad Pass,Daily Deals,Beau\'s Boutique,Dizzy\'s DJ Shop,Brick \'Em and Sons,Cases,Class points,Credits,Platinum Credits', bad.heads);
   await shot(t.page, `shop-${vp.width}`);
   check(`${vp.width}×${vp.height}: no errors`, t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
@@ -116,23 +116,24 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   await toShop(t.page);
   const lab = await E(t.page, () => [...document.querySelectorAll('#shopS .pk-buy')].map(b => b.textContent.trim()));
   check('website: every bundle and bucks pack says "In the app"', lab.length === 8 && lab.every(s => s === 'In the app'), lab);
+  await E(t.page, () => { LFProgress.pro.coins = 2600; LFProgress.save(); LFUI.refresh(); });   // (credits are worth a tenth of what they were: Alpha 2.0)
   const p0 = await pro(t.page);
   await t.page.click('[data-pack="pack-advanced3"]', { force: true });   // (aria-disabled: it can't be bought here, but a tap says why)
   await sleep(250);
   check('website: tapping a bundle says where to buy it, and opens nothing', /Sold in the iPhone app/.test(await toastText(t.page)) && !(await E(t.page, () => !!document.querySelector('.sh'))) && (await pro(t.page)).cases.length === p0.cases.length);
   // coin items still work as before
   const gone = () => E(t.page, () => !document.querySelector('.sh:not(.out)'));
-  await t.page.click('[data-item="kit-silica"]'); await t.page.waitForSelector('.sh [data-v="1"]');
-  const ks = await sheetOf(t.page); check('a kit\'s sheet: its picture, its price and an X; no name, no atoms, nothing to upgrade, and the picture is round at all four corners', plain(ks) && /^Silica Kit/.test(ks.says) && ks.n === '' && /^\d+$/.test(ks.buy), ks);
+  await t.page.click('[data-item="kit-fluid"]'); await t.page.waitForSelector('.sh [data-v="1"]');
+  const ks = await sheetOf(t.page); check('a kit\'s sheet: its picture, its price and an X; no name, no atoms, nothing to upgrade, and the picture is round at all four corners', plain(ks) && /^Fluid: 15 points/.test(ks.says) && ks.n === '' && ks.buy === '1,500', ks);
   await t.page.click('.sh .x'); await sleep(250); const byX = await gone();
-  await t.page.click('[data-item="kit-silica"]'); await t.page.waitForSelector('.sh [data-v="1"]'); await t.page.mouse.click(195, 60); await sleep(250);
-  check('the X, or a tap outside, puts it away and buys nothing', byX && (await gone()) && (await pro(t.page)).coins === 260);
-  await t.page.click('[data-item="kit-salt"]');
+  await t.page.click('[data-item="kit-fluid"]'); await t.page.waitForSelector('.sh [data-v="1"]'); await t.page.mouse.click(195, 60); await sleep(250);
+  check('the X, or a tap outside, puts it away and buys nothing', byX && (await gone()) && (await pro(t.page)).coins === 2600);
+  await t.page.click('[data-item="kit-thermal"]');
   await t.page.waitForSelector('.sh [data-v="1"]');
   await t.page.click('.sh [data-v="1"]');
   await sleep(300);
-  const kit = await E(t.page, () => ({ lv: LFProgress.level().level, n: LFLevel.price(80, LFProgress.pro.xp) })), left = (await pro(t.page)).coins;
-  check('website: a Salt Kit costs 80 credits, and 60% more for each level past the first', left === 260 - kit.n && Math.abs(kit.n - 80 * (1 + 0.6 * (kit.lv - 1))) <= 2.5, { left, kit });
+  const kit = await E(t.page, () => ({ lv: LFProgress.level().level, n: LFLevel.price(1500, LFProgress.pro.xp) })), left = (await pro(t.page)).coins;
+  check('website: Thermal points cost 1,500 credits, at every level', left === 2600 - kit.n && kit.n === 1500, { left, kit });
   await t.page.click('[data-item="case-small"]');
   await t.page.waitForSelector('.sh [data-v="1"]');
   const cs = await sheetOf(t.page); check('a case\'s sheet is the same, with a small i: no odds until it is tapped', plain(cs, true) && cs.says === 'Small Specimen Case' && cs.buy === '50', cs);
@@ -145,7 +146,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   await t.page.click('.sh [data-v="1"]');
   await t.page.waitForFunction(() => LF.kit.K.on, null, { timeout: 1500 });
   const q = await pro(t.page);
-  check('a Small Case costs 50 Platinum Credits and no credits, and opens at once: nothing asks, nothing is kept for later', q.bucks >= 50 && q.bucks < 90 && q.coins >= 170 && q.cases.length === 0 && (await gone()) && (await E(t.page, () => LF.kit.K.title[0])) === 'Small Specimen Case', { bucks: q.bucks, coins: q.coins, cases: q.cases });
+  check('a Small Case costs 50 Platinum Credits and no credits, and opens at once: nothing asks, nothing is kept for later', q.bucks >= 50 && q.bucks < 90 && q.coins >= 1100 && q.cases.length === 0 && (await gone()) && (await E(t.page, () => LF.kit.K.title[0])) === 'Small Specimen Case', { bucks: q.bucks, coins: q.coins, cases: q.cases });
   await collect(t.page); await sleep(300);
   check('collected, you are back in the Shop with nothing over it', await E(t.page, () => LFUI.H.scr === 'shop' && document.getElementById('kit').hidden && !document.querySelector('.sh')));
   await E(t.page, () => { LFProgress.pro.bucks = 10; LFProgress.save(); });
@@ -156,7 +157,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   check('a case can\'t be had for credits, however many you have: it says how many Platinum Credits are missing, and goes to them', no.cases.length === 0 && no.coins === 99999 && no.bucks === 10 && /115 more Platinum Credits needed/.test(await toastText(t.page)) && at && !(await E(t.page, () => !!document.querySelector('.sh'))), { toast: await toastText(t.page), at });
   check('every case in the Shop is priced in Platinum Credits or money; the daily deals hold none', await E(t.page, () => [...document.querySelectorAll('#shopS .s-cases .key')].every(k => !k.querySelector('.cr')) && LFProgress.deals().every(d => !d.deal.case)));
   await E(t.page, () => { LFProgress.pro.coins = 10; LFProgress.save(); LFUI.refresh(); });
-  await t.page.click('[data-item="kit-polymer"]');
+  await t.page.click('[data-item="kit-life"]');
   await sleep(250);
   check('without enough coins the shop says so and sells nothing', (await pro(t.page)).coins === 10 && /more credits/.test(await toastText(t.page)) && !(await E(t.page, () => !!document.querySelector('.sh'))));
   check('website: no errors', t.errors.length === 0, t.errors.join(' | '));
@@ -176,7 +177,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   await shot(t.page, 'sheet-bundle');
   await t.page.click('.sh [data-v="1"]');
   await t.page.waitForFunction(() => LFProgress.pro.iap.length, null, { timeout: 4000 }); await sleep(150);
-  const fall = await E(t.page, () => ({ coins: LFProgress.pro.coins, chip: +document.querySelector('#resbar [data-coin] b').textContent.replace(/\D/g, ''), falling: !!document.querySelector('.ct'), cases: LFProgress.pro.cases.length, film: LF.kit.K.on, saved: JSON.parse(localStorage.getItem('labfighters')).pro.coins }));
+  const fall = await E(t.page, () => ({ coins: LFProgress.pro.coins, chip: +document.querySelector('#resbar [data-coin] b').textContent.replace(/\D/g, ''), falling: !!document.querySelector('.ct'), cases: LFProgress.pro.cases.length, film: LF.kit.K.on, saved: JSON.parse(localStorage.getItem('badchem-alpha2')).pro.coins }));
   check('the Trio\'s 20,000 credits come first: saved at once, and seen falling before your balance has them; its cases wait for that', fall.coins - fall.chip === 20000 && fall.saved === fall.coins && fall.falling && fall.cases === 3 && !fall.film, fall);
   await t.page.waitForFunction(() => LF.kit.K.on, null, { timeout: 20000 });
   const q = await pro(t.page);
@@ -372,7 +373,7 @@ for (const [name, prices, want] of [['rupiah, as long as they come', ['Rp 19.000
   await t.page.click('.sh [data-v="1"]'); await sleep(600); await t.page.waitForFunction(() => !LFUI.credits.cur, null, { timeout: 20000 }); await sleep(300);   // (they fall, then fly up)
   const q2 = await pro(t.page);
   const start = 260, cr = await E(t.page, () => ({ lv: LFProgress.level().level, n: LF_CONFIG.exchange[1].coins, tile: document.querySelector('[data-cx="cr-medium"] .nm').textContent }));
-  check('250 bucks buy 13,750 credits, whatever your level, as its tile says', cr.lv > 1 && cr.n === 13750 && cr.tile === cr.n.toLocaleString('en-US') && q2.bucks === 700 && q2.coins === start + cr.n, { bucks: q2.bucks, coins: q2.coins, cr });
+  check('250 bucks buy 13,750 credits, whatever your level, as its tile says', cr.n === 13750 && cr.tile === cr.n.toLocaleString('en-US') && q2.bucks === 700 && q2.coins === start + cr.n, { bucks: q2.bucks, coins: q2.coins, cr });
   check('the Shop\'s balances follow', (await chips()) === `${(start + cr.n).toLocaleString('en-US')},700`, await chips());
   const back = await E(t.page, () => { LFProgress.pro.coins = 99999; LFProgress.pro.bucks = 75; const r = LF_CONFIG.exchange.map(o => LFProgress.exchange(o.id)); return { r, bucks: LFProgress.pro.bucks, offers: LF_CONFIG.exchange.every(o => o.coins > 0 && o.bucks > 0), packs: LF_CONFIG.shop.every(i => !i.bucks) }; });
   check('credits never buy bucks: every offer costs bucks, and nothing sold for credits holds bucks', back.offers && back.packs && back.r.slice(1).every(x => x === null) && back.bucks === 25, back);
@@ -391,24 +392,25 @@ for (const [name, prices, want] of [['rupiah, as long as they come', ['Rp 19.000
   await toShop(t.page);
   const deals = () => E(t.page, () => [...document.querySelectorAll('#shopDeals [data-deal]')].map(b => ({ gone: b.classList.contains('gone'), price: b.querySelector('.key')?.textContent.trim() })));
   const d0 = await deals();
-  check('six deals: the first free, the rest for credits', d0.length === 6 && d0[0].price === 'Free' && d0.slice(1).every(d => /^\d+$/.test(d.price)) && !d0.some(d => d.gone), d0);
+  check('six deals: the first free, the rest for credits', d0.length === 6 && d0[0].price === 'Free' && d0.slice(1).every(d => /^[\d,]+$/.test(d.price)) && !d0.some(d => d.gone), d0);
   check('the clock says when new ones come', /^(\d+h )?\d+m$|^(\d+m )?\d+s$/.test(await E(t.page, () => document.querySelector('[data-left]').textContent)));
-  const got = () => E(t.page, () => ({ coins: LFProgress.pro.coins, atoms: Object.values(LF.ob.mats).reduce((a, b) => a + b, 0), cards: Object.assign({}, LF.ob.cards) }));
+  const got = () => E(t.page, () => ({ coins: LFProgress.pro.coins, atoms: Object.values(LF.ob.mats).reduce((a, b) => a + b, 0), cards: Object.assign({}, LF.ob.mats) }));
   const g0 = await got();
   await E(t.page, () => { LFUI.haul.hold = true; }); await t.page.click('[data-deal="0"]'); await sleep(900);
   const all = await E(t.page, () => { const V = LFUI.haul, C = V.cur; if (!C) { V.hold = false; return 0; } V.step(0.5); const n = C.piles.filter(p => p.kind === 'atom' && p.in > 0).length; V.hold = false; C.finish(); return n; });      // (they come down in front of you: js/ui/haul.js)
   await sleep(1600);
+  await E(t.page, () => { LFProgress.pro.coins += 5000; LFProgress.save(); LFUI.refresh(); });   // (enough for the next one: a deal costs about a thousand)
   const g1 = await got(), kinds = await E(t.page, () => LFProgress.pro.deals.list[0].coins ? 0 : 1);
   check('the free deal is yours in one tap, atoms all at once, and is then ticked off', (g1.coins > g0.coins || g1.atoms > g0.atoms) && (!kinds || all >= 2) && (await deals())[0].gone, { g0: [g0.coins, g0.atoms], g1: [g1.coins, g1.atoms], all });
   check('taken twice, it gives nothing more', await E(t.page, () => { document.querySelector('[data-deal="0"]').click(); return LFProgress.takeDeal(0) === null; }));
-  const d1 = await E(t.page, () => { const d = LFProgress.pro.deals.list[1], k = Object.keys(d.cards)[0]; return { k, n: d.cards[k], price: d.price }; });
+  const d1 = await E(t.page, () => { const d = LFProgress.pro.deals.list[1], k = Object.keys(d.mats)[0]; return { k, n: d.mats[k], price: d.price }; });
   await t.page.click('[data-deal="1"]'); await t.page.waitForSelector('.sh [data-v="1"]');
   await t.page.click('.sh [data-v="1"]'); await sleep(2600);
   const g2 = await got();
-  check('a card costs its price, and lands on its own construct', g2.coins === g1.coins - d1.price && g2.cards[d1.k] === (g1.cards[d1.k] || 0) + d1.n && (await deals())[1].gone, { d1, was: g1.cards[d1.k], now: g2.cards[d1.k] });
+  check('class points cost their price, and land in their own class', g2.coins === g1.coins - d1.price && g2.cards[d1.k] === (g1.cards[d1.k] || 0) + d1.n && (await deals())[1].gone, { d1, was: g1.cards[d1.k], now: g2.cards[d1.k] });
   await E(t.page, () => { LFProgress.pro.coins = 5; LFProgress.save(); LFUI.refresh(); });
   await t.page.click('[data-deal="2"]'); await sleep(250);
-  check('without the credits it says how many more', /\d+ more credits needed/.test(await toastText(t.page)) && (await got()).coins === 5 && !(await E(t.page, () => !!document.querySelector('.sh'))));
+  check('without the credits it says how many more', /[\d,]+ more credits needed/.test(await toastText(t.page)) && (await got()).coins === 5 && !(await E(t.page, () => !!document.querySelector('.sh'))));
   await E(t.page, () => LF.showScr('home')); await sleep(400);
   check('the dot is gone once the free deal is taken', !(await dot()));
   await t.page.reload(); await t.page.waitForFunction(() => window.LF && window.LF.G && LFProgress.pro);

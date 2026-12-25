@@ -15,7 +15,7 @@ const b = await chromium.launch({ executablePath: EXE, headless: true });
 async function open({ bucks = 2000, reduce = false, w = 390, h = 844, old = false } = {}) {
   const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: reduce ? 'reduce' : 'no-preference' }), page = await c.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED/.test(m.text())) errors.push(m.text()); });
-  await page.addInitScript(([bucks, old]) => { if (localStorage.getItem('labfighters')) return; localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: 'Test', sv: 2,
+  await page.addInitScript(([bucks, old]) => { if (localStorage.getItem('badchem-alpha2')) return; localStorage.setItem('badchem-alpha2', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: 'Test', sv: 2,
     ob: { v: 9, step: 'done', got: true, won: 5, opened: 5, chest: 0, mats: {}, cards: {}, lvl: {}, own: { spear: 1, wall: 1, crawler: 1 }, bp: {} },
     pro: { v: 2, id: 'keeper-test', tutorial: true, tutorialPaid: true, labMax: 3, rp: 400, xp: 700, coins: 5000, bucks, looks: { v: 1, own: [], fresh: [], first: 0, tip: '' }, ...(old ? {} : { cosmetics: { v: 2, own: {} } }) } })); }, [bucks, old]);
   await page.goto(pathToFileURL(path.join(ROOT, 'index.html')).href); await page.waitForFunction(() => window.LF && LF.G && window.LFUI); await page.evaluate(() => LF.showScr('shop')); await sleep(700);
@@ -52,7 +52,7 @@ try {
     await E(q => document.querySelector(q).scrollIntoView({ block: 'center' }), `[data-rack="${g.key}"]`); await sleep(150); await page.tap(`[data-rack="${g.key}"]`); await page.waitForSelector('.sh.buy [data-v="1"]'); await sleep(500);
     const s = await E(() => { const s = document.querySelector('.sh.buy'); return { price: s.querySelector('[data-v="1"]').textContent.trim(), live: !!s.querySelector('.stg .lkx'), pic: !!s.querySelector('.stg .pic') }; }); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `buy-${kind}.png`) });
     await page.tap('.sh.buy [data-v="1"]'); await sleep(700);
-    const a = await E(([kind, id, key]) => ({ bucks: LFProgress.bucks(), has: LFRacks.has(kind, id, LFProgress.pro), saved: JSON.parse(localStorage.getItem('labfighters')).pro.bucks, tile: document.querySelector(`[data-rack="${key}"]`).classList.contains('own'), again: LFProgress.takeRack(key), stands: LFProgress.racks().some(k => k.sells.some(g => g.key === key)), look: LFProgress.pro.looks.first }), [kind, g.id, g.key]);
+    const a = await E(([kind, id, key]) => ({ bucks: LFProgress.bucks(), has: LFRacks.has(kind, id, LFProgress.pro), saved: JSON.parse(localStorage.getItem('badchem-alpha2')).pro.bucks, tile: document.querySelector(`[data-rack="${key}"]`).classList.contains('own'), again: LFProgress.takeRack(key), stands: LFProgress.racks().some(k => k.sells.some(g => g.key === key)), look: LFProgress.pro.looks.first }), [kind, g.id, g.key]);
     check(`${kind}: its sheet shows ${kind === 'railing' ? 'its picture' : 'it live'} and its price; bought, it is yours, paid for once, saved, and marked on the shelf it still stands on`, s.price === String(g.price) && (kind === 'railing' ? s.pic : s.live) && a.bucks === was - g.price && a.saved === a.bucks && a.has && a.tile && a.again === null && a.stands && a.look === 0, { g, s, a, was });
     await sleep(900);
   }

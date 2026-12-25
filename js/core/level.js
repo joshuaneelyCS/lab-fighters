@@ -19,10 +19,12 @@ window.LFLevel = (() => {
     return {level, xp, from, to, into: max ? 0 : xp - from, span: to - from, k: max ? 1 : (xp - from) / (to - from), max};
   }
   // health at a level
-  const hp = lv => P().hp + P().hpPerLevel * (Math.max(1, Math.min(top(), lv | 0 || 1)) - 1);
+  // (Alpha 2.0: it evolves as the basics do, at the same levels and by as much: match.evoHp in js/balance.js)
+  const evo = lv => { const m = LFMastery.match(); return m.evoHp === false ? 1 : 1 + LFBalance.stage(m, lv) * m.evoUp / 100; };
+  const hp = lv => { const n = Math.max(1, Math.min(top(), lv | 0 || 1)); return Math.round((P().hp + P().hpPerLevel * (n - 1)) * evo(n)); };
   const maxHp = () => hp(top());
   // and the level a health comes from (a duel sends only the health)
-  const at = h => Math.max(1, Math.min(top(), 1 + Math.round((h - P().hp) / (P().hpPerLevel || 1))));
+  const at = h => { let n = 1; while (n < top() && hp(n + 1) <= h + 0.5) n++; return n; };
   // entry i of a list that goes on past its end: climbing as it was, each rise step bigger than the one before
   function onward(a, step, i) {
     const n = a.length - 1, k = i - n;

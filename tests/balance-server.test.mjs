@@ -3,6 +3,7 @@
 // Needs a local server with a key of its own:  npm run server:dev   (it sets LAB_KEY:local-balance-lab-key), then
 // node tests/balance-server.test.mjs [ws://127.0.0.1:8799/ws] [key]
 import { needServer } from './need-server.mjs';
+import '../js/core/classes.js';
 import '../js/balance.js';
 
 const BASE = (process.argv[2] || 'ws://127.0.0.1:8799/ws').replace(/^ws/, 'http').replace(/\/ws$/, ''), KEY = process.argv[3] || 'local-balance-lab-key';

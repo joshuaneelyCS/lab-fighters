@@ -27,7 +27,7 @@ async function load(busy) {            // the game as it starts, its loading scr
   const page = await context.newPage(), errors = []; page.setDefaultTimeout(60000);
   page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(([save, busy]) => {
-    localStorage.setItem('lf.online.url', 'off'); sessionStorage.setItem('lf.intro', '1'); if (!localStorage.getItem('labfighters')) localStorage.setItem('labfighters', JSON.stringify(save));
+    localStorage.setItem('lf.online.url', 'off'); sessionStorage.setItem('lf.intro', '1'); if (!localStorage.getItem('badchem-alpha2')) localStorage.setItem('badchem-alpha2', JSON.stringify(save));
     window.__away = h => { Object.defineProperty(document, 'hidden', { value: h, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
     if (busy) window.__busy = setInterval(() => { if (window.LF && LF.nap && LF.nap.sleep) LF.nap.sleep(); }, 4);
   }, [SAVE, busy]);

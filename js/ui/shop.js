@@ -58,7 +58,7 @@ LFUI.add('shop', (() => {
     pass() {                             // the Bad Pass: its key art (tools/bad_pass/offer.py), everything it pays you as it stands in LF_CONFIG.pass, and its price
       const own = P().pass.own, g = LFPass.gives('b', P()), price = C.pass.price, one = (cls, ic, n, what, st = '') => `<span class="${cls}"${st} role="img" aria-label="${what}">${ic}<b>${n}</b></span>`;
       const list = [g.coins && one('co', U.ic('coin'), U.fmt(g.coins), U.fmt(g.coins) + ' credits'), g.bucks && one('co', U.ic('bucks'), U.fmt(g.bucks), `${U.fmt(g.bucks)} ${C.premium}`),
-        ...Object.keys(LFBalance.RARITIES).filter(k => g.cards[k]).map(k => one('rar', '<i></i>', g.cards[k], `${g.cards[k]} ${LFBalance.RARITIES[k].name} cards`, ` style="--rc:${LFBalance.RARITIES[k].col}"`)),
+        g.points && one('mr', U.rwIcon({bundle: 'big'}), '×' + U.fmt(g.points), `${g.points} class points`),
         ...g.more.filter(x => !x.skin).map(x => one('mr', U.rwIcon(x), U.rwQty(x) || '', 'and more'))].filter(Boolean);
       return `<div class="ps${own ? ' own' : ''}"><button class="ps-a" type="button" data-pass="see" aria-label="Bad Pass: see everything in it"><img src="media/badpass/offer.webp?v=1" alt="" draggable="false" decoding="async"><i class="ho-l"></i></button>
         <h2>Bad Pass</h2><div class="ps-g">${list.join('')}</div>
@@ -70,10 +70,10 @@ LFUI.add('shop', (() => {
     deals() {
       const c = P().coins;
       return head('Daily Deals', `<p class="tm"><span>Resets in</span> <b data-left>${ago()}</b></p>`) + shelf('r3', LFProgress.deals().map(({deal: d, gone}, i) => {
-        const k = d.cards && Object.keys(d.cards)[0], n = k ? d.cards[k] : d.bundle ? LFRewards.atomsIn(d.bundle, P().xp) : d.coins ? LFProgress.pays(d.coins) : 1, free = !d.price, off = d.was ? Math.round((1 - d.price / d.was) * 100) : 0;
-        const nm = k ? name(k) : d.bundle ? 'Atoms' : 'Credits', what = k ? `${n} ${name(k)} card${n > 1 ? 's' : ''}` : `${n} ${d.bundle ? 'atoms' : 'credits'}`;
+        const k = d.mats && Object.keys(d.mats)[0], n = k ? d.mats[k] : d.bundle ? LFRewards.atomsIn(d.bundle, P().xp) : d.coins ? LFProgress.pays(d.coins) : 1, free = !d.price, off = d.was ? Math.round((1 - d.price / d.was) * 100) : 0;
+        const nm = k ? LFClass.cls(k).name : d.bundle ? 'Points' : 'Credits', what = k ? `${n} ${nm} points` : `${n} ${d.bundle ? 'class points' : 'credits'}`;
         return `<button class="dl tl${free ? ' free' : ''}${gone ? ' gone' : c < d.price ? ' poor' : ''}" type="button" data-deal="${i}"${gone ? ' disabled' : ''} aria-label="${what}: ${gone ? 'claimed' : free ? 'free' : U.fmt(d.price) + ' credits'}">
-          ${k ? card(k) : img(d.bundle ? 'a-mix' : 'cr-s')}<b class="n">${d.coins ? U.fmt(n) : '×' + n}</b>${off && !gone ? `<em class="sale">-${off}%</em>` : ''}<b class="nm${fit(nm)}"${k ? ` style="color:${LFRarity.of(k).col}"` : ''}>${nm}</b>
+          ${img(k ? 'p-' + k : d.bundle ? 'p-mix' : 'cr-s')}<b class="n">${d.coins ? U.fmt(n) : '×' + n}</b>${off && !gone ? `<em class="sale">-${off}%</em>` : ''}<b class="nm${fit(nm)}">${nm}</b>
           ${gone ? U.key('d', `${U.ic('check')}<b>Claimed</b>`, 'got') : U.key(free ? 'g' : 'v', free ? glint + '<b>Free</b>' : U.price('coins', d.price), 'price')}</button>`; }));
     },
     cases() {
@@ -83,9 +83,9 @@ LFUI.add('shop', (() => {
     },
     atoms() {
       const c = P().coins;
-      return head('Atoms') + shelf('r3', C.shop.filter(i => i.mats).map(it => { const n = opensAt(it), shut = !LFProgress.kitOpen(it);   // shut: no construct it is for is open yet
+      return head('Class points') + shelf('r3', C.shop.filter(i => i.mats).map(it => { const shut = !LFProgress.kitOpen(it), n = shut ? opensAt(it) : 0;   // shut: no construct it is for is open yet
         return `<button class="kt tl${shut ? ' shut' : c < LFProgress.price(it) ? ' poor' : ''}" type="button" data-item="${it.id}" aria-label="${U.esc(it.name)}: ${U.esc(U.matsLine(LFProgress.kitMats(it)))}, ${shut ? 'opens at Clearance ' + n : U.fmt(LFProgress.price(it)) + ' credits'}">
-          ${img(it.pic)}${counts(LFProgress.kitMats(it))}<b class="nm">${U.esc(it.name)}</b>${shut ? U.key('d', `${U.ic('lock')}<b>Clr ${n}</b>`, 'price') : U.key('v', U.price('coins', LFProgress.price(it)), 'price')}</button>`; }));
+          ${img(it.pic)}<b class="n">×${U.fmt(Object.values(it.mats).reduce((a, n) => a + n, 0))}</b><b class="nm">${U.esc(it.name)}</b>${shut ? U.key('d', `${U.ic('lock')}<b>Clr ${n}</b>`, 'price') : U.key('v', U.price('coins', LFProgress.price(it)), 'price')}</button>`; }));
     },
     credits() {
       const b = P().bucks;
@@ -186,10 +186,10 @@ LFUI.add('shop', (() => {
   const atoms = mats => Object.entries(mats).map(([k, n]) => ({kind: 'atom', k, n}));   // into the Laboratory (js/ui/haul.js), as a deal's cards do
   async function askDeal(i) {
     const H = U.H, x = LFProgress.deals()[i]; if (!x || x.gone) return;
-    const d = x.deal, k = d.cards && Object.keys(d.cards)[0], sel = `[data-deal="${i}"]`;
+    const d = x.deal, k = d.mats && Object.keys(d.mats)[0], sel = `[data-deal="${i}"]`;
     if (P().coins < d.price) return poor(d.price - P().coins);
     if (d.price) {
-      const n = d.cards[k], yes = await sheet({card: k, n: '×' + n, title: `${n} ${name(k)} card${n > 1 ? 's' : ''}`, yes: U.price('coins', d.price)});
+      const n = d.mats[k], yes = await sheet({art: 'p-' + k, title: `${n} ${LFClass.cls(k).name} points`, yes: U.price('coins', d.price)});
       if (!yes) return;
     }
     const at = cardPoint(sel), out = LFProgress.takeDeal(i); if (!out) { H.sfx('tick'); return render(); }
@@ -197,7 +197,7 @@ LFUI.add('shop', (() => {
     H.buzz(15);
     if (d.coins) { U.hold(out.got.coins); render(); H.navUI(); return flyTo('coin', at, out.got.coins); }
     render(); H.navUI(); gold(at);
-    U.haul.deal(k ? [{kind: 'card', k, n: d.cards[k]}] : atoms(out.got.mats));
+    U.haul.deal(atoms(out.got.mats));
   }
 
   async function ask(id) {
@@ -206,7 +206,7 @@ LFUI.add('shop', (() => {
     const plat = it.pay === 'bucks', has = plat ? P().bucks : P().coins, cost = LFProgress.price(it);
     if (has < cost) return (plat ? poorB : poor)(cost - has);
     if (it.case) H.warmCase();
-    const yes = await sheet({art: it.case ? casePic(it.case) : it.pic, title: it.mats ? `${it.name}: ${U.matsLine(LFProgress.kitMats(it))}` : it.name, yes: U.price(plat ? 'bucks' : 'coins', cost), tone: plat ? 'p' : 'v', cases: it.case && {[it.case]: 1}});
+    const yes = await sheet({art: it.case ? casePic(it.case) : it.pic, title: it.mats ? `${it.name}: ${U.fmt(Object.values(it.mats).reduce((a, n) => a + n, 0))} points` : it.name, yes: U.price(plat ? 'bucks' : 'coins', cost), tone: plat ? 'p' : 'v', cases: it.case && {[it.case]: 1}});
     if (!yes) return;
     const at = cardPoint(`[data-item="${id}"]`), out = LFProgress.buy(id);
     if (!out) { H.sfx('tick'); return; }

@@ -99,7 +99,7 @@ await page.addInitScript(([ob, name, suit]) => {
   window.WebSocket = class { constructor() { this.readyState = 3; } send() {} close() {} addEventListener() {} removeEventListener() {} };   // offline: no servers
   if (!sessionStorage.getItem('seeded')) {
     sessionStorage.setItem('seeded', '1');
-    localStorage.setItem('labfighters', JSON.stringify({rec: {w: 31, l: 9}, muted: true, name, ob, sv: 2,
+    localStorage.setItem('badchem-alpha2', JSON.stringify({rec: {w: 31, l: 9}, muted: true, name, ob, sv: 2,
       pro: {tutorial: true, tutorialPaid: true, labMax: 5, coins: 5000, rp: 1400, xp: 9000, claimed: {lab1: 1}, ...(suit ? {skins: [suit], skin: suit} : {})}}));
   }
 }, [OB, NAME, SUIT]);

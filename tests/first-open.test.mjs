@@ -58,7 +58,7 @@ const gone = page => page.waitForFunction(() => window.LF && window.LFUI && !doc
 
 // ---------- 1. the clip first, then everything ready behind one loading screen ----------
 {
-  const { page, errors, context } = await open('?boot&intro&a3', save => { localStorage.setItem('lf.online.url', 'off'); if (!localStorage.getItem('labfighters')) localStorage.setItem('labfighters', JSON.stringify(save)); }, SAVE);
+  const { page, errors, context } = await open('?boot&intro&a3', save => { localStorage.setItem('lf.online.url', 'off'); if (!localStorage.getItem('badchem-alpha2')) localStorage.setItem('badchem-alpha2', JSON.stringify(save)); }, SAVE);
   await page.waitForFunction(() => window.LFIntro && !LFIntro.on, null, { timeout: 60000 });
   const bar = await page.evaluate(() => LOAD.shown);
   check('the bar has been filling behind the clip', bar > 0.1 && bar < 1, bar);

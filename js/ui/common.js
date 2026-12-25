@@ -177,18 +177,19 @@ window.LFUI = (() => {
     return `<img src="${U.H ? U.H.caseIcon(tier) : ''}" alt="" style="filter:drop-shadow(0 3px 6px #0007)">`;
   };
   U.rwIcon = (reward, got) => {
-    if (reward.cards || reward.construct) return `<span class="rwic cd">${U.cdi(reward.construct || reward.card, 'own')}</span>`;
+    if (reward.construct) return `<span class="rwic cd">${U.cdi(reward.construct, 'own')}</span>`;
+    if (reward.points) return `<span class="rwic pt">${U.H.atile(reward.cls || LFClass.CLASSES[0].id)}</span>`;   // points of a class
     if (reward.case) return `<span class="rwic">${U.caseImg(reward.case)}</span>`;
     if (reward.coins && !reward.lab) return `<span class="rwic cr">${U.ic('coin')}</span>`;
     if (reward.bundle) {
-      const ms = got && got.mats ? Object.keys(got.mats).slice(0, 4) : ['Na', 'Cl', 'Si', 'O'];
+      const ms = got && got.mats ? Object.keys(got.mats).slice(0, 4) : ['thermal', 'fluid', 'gas', 'life'];
       return `<span class="rwic atoms">${ms.map(m => U.H.atile(m)).join('')}</span>`;
     }
     if (reward.lab) return `<span class="rwic" style="color:${LFLabs.byN(reward.lab).tint}">${U.ic('lab')}</span>`;
     return `<span class="rwic cr">${U.ic('coin')}</span>`;
   };
   // how many, the only number a reward needs beside its picture ('' for a case). Credits and atoms: what they come to at your level
-  U.rwQty = r => r.cards ? '×' + r.n : r.coins ? U.fmt(r.exact ? r.coins : LFProgress.pays(r.coins)) : r.bucks ? U.fmt(r.bucks) : r.bundle ? '×' + LFRewards.atomsIn(r.bundle, LFProgress.pro.xp) : '';
+  U.rwQty = r => r.points ? '×' + U.fmt(r.points) : r.coins ? U.fmt(r.exact ? r.coins : LFProgress.pays(r.coins)) : r.bucks ? U.fmt(r.bucks) : r.bundle ? '×' + LFRewards.atomsIn(r.bundle, LFProgress.pro.xp) : '';
   U.matsLine = mats => Object.entries(mats || {}).filter(([, q]) => q > 0).map(([m, q]) => `${q} ${U.H.MATS[m] || m}`).join(', ');
   U.cash = s => U.esc(s).replace(/(&[#\w]+;)|[^\d.,\s]+/g, (m, e) => e || (/^[A-Za-z]*[$€]$/.test(m) ? m : `<u class="pc">${m}</u>`));   // a price as the App Store gives it: a sign the game's letters don't have (they have $ and €) is in plain letters
   // a glossy key's face (css/steel.css): its colour, what it says; and a price: in credits, in Platinum Credits
@@ -204,8 +205,8 @@ window.LFUI = (() => {
     const K = LF_CONFIG.cases, L = Object.keys(K).filter(t => n[t]); if (!L.length) return;
     const lk = U.looks ? U.looks.odds(n) : null;   // (a colour, a dance, a song...: js/core/looks.js. Not once you have them all)
     const O = Object.fromEntries(L.map(t => [t, LFRewards.caseOdds(t, LFProgress.inv(), LFProgress.pro.xp).concat(lk ? {id: 'look', p: lk[t], n: [1, 1]} : [])])), R = LFBalance.RARITIES, pc = p => `${+(p * 100).toFixed(1)}%`, many = L.length > 1 || n[L[0]] > 1;
-    const IN = [...new Set(L.flatMap(t => O[t].map(o => o.id)))], say = id => R[id] ? `${R[id].name} cards` : {elements: 'atoms', coins: 'credits', bucks: LF_CONFIG.premium, look: 'something new to wear or do'}[id];
-    const pic = id => R[id] ? `<em style="color:${R[id].col}">${R[id].name}</em>` : id === 'elements' ? U.H.atile('Na') : id === 'coins' ? U.ic('coin', 'cr') : id === 'look' ? '<img src="media/station/tab-colour.webp?v=1" alt="">' : U.ic('bucks', 'bk');
+    const IN = [...new Set(L.flatMap(t => O[t].map(o => o.id)))], say = id => R[id] ? `${R[id].name} cards` : {elements: 'class points', coins: 'credits', bucks: LF_CONFIG.premium, look: 'something new to wear or do'}[id];
+    const pic = id => R[id] ? `<em style="color:${R[id].col}">${R[id].name}</em>` : id === 'elements' ? U.H.atile('thermal') : id === 'coins' ? U.ic('coin', 'cr') : id === 'look' ? '<img src="media/station/tab-colour.webp?v=1" alt="">' : U.ic('bucks', 'bk');
     const brief = n => L.length > 1 && n >= 1000 ? +(n / 1000).toFixed(1) + 'K' : U.fmt(n);
     const cell = (t, id, head = '') => { const o = O[t].find(x => x.id === id) || {p: 0, n: [0, 0]}, [a, b] = o.n.map(U.fmt), q = [...new Set(o.n.map(brief))].join('–'); return `<span role="cell" data-case="${t}" data-in="${id}" aria-label="${pc(o.p)} chance of ${a === b ? a : `${a} to ${b}`} ${say(id)}">${head}<b>${pc(o.p)}</b><small>${q}</small></span>`; };
     const el = U.el(`<div class="od${L.length > 1 ? ' cols' : IN.length > 6 ? ' four' : ''}" role="table" aria-label="Case odds" style="--oc:${L.length > 1 ? L.length : IN.length === 4 ? 2 : IN.length > 6 ? 4 : 3}"><p>${many ? 'Odds per case' : 'Case odds'}</p>

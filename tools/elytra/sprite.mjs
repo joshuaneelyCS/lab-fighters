@@ -11,7 +11,7 @@ const browser = await chromium.launch({ executablePath: EXE, headless: true, arg
 const page = await (await browser.newContext({ viewport: { width: 440, height: 876 } })).newPage();
 const errors = []; page.on('pageerror', e => errors.push(e.message));
 await page.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
-await page.addInitScript(() => localStorage.setItem('labfighters', JSON.stringify({ muted: true, sv: 2, ob: { v: 7, step: 'done', got: true }, pro: { tutorial: true, tutorialPaid: true } })));
+await page.addInitScript(() => localStorage.setItem('badchem-alpha2', JSON.stringify({ muted: true, sv: 2, ob: { v: 7, step: 'done', got: true }, pro: { tutorial: true, tutorialPaid: true } })));
 await page.goto(pathToFileURL(FILE).href + '?a3');
 await page.waitForFunction(() => window.LF && window.LF.G);
 await page.evaluate(() => { LF.showScr('arena'); LF.reset(3, true); LF.manual(true); LF.bot(false); });
