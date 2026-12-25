@@ -102,8 +102,12 @@ try {
   check('a balance published meanwhile changes nothing in this match', still === 50 && newer !== idB, [still, newer]);
   await host.E(() => { LF.G.b.hp = 1; LF.prog.hurt('b', 50); });
   await guest.page.waitForFunction(() => LF.G.phase === 'over' || LF.G.winner); await nap(1500);
-  await guest.page.waitForFunction(() => !LF.net.role, null, { timeout: 60000 });
-  await guest.E(() => { LF.prog.HOST.goHome(); LF.prog.practice(); });
+  // over, both stay in the match's room through the winner's film and the results, to talk (since 2026-12-23), until they leave the results: then they are out of it at once
+  await Promise.all([host, guest].map(P => P.page.waitForFunction(() => LFUI.results.open && !LFUI.results.film)));
+  const still2 = await Promise.all([host, guest].map(P => P.E(() => !!LF.net.role && !!LF.net.room))); check('over: both are still in the room while the results are up', still2.every(Boolean), still2);
+  await guest.page.click('.btns [data-act="home"]'); const gone = await guest.page.waitForFunction(() => !LF.net.role && !LF.net.room, null, { timeout: 5000 }).then(() => true, () => false); check('...and leaving them, the guest is out of it at once', gone, await guest.E(() => [LF.net.role, LF.net.mode]));
+  const there = await host.E(() => !!LFUI.results.open); await host.page.click('.btns [data-act="home"]'); const gone2 = await host.page.waitForFunction(() => !LF.net.role && !LF.net.room, null, { timeout: 5000 }).then(() => true, () => false); check('...the host\'s results stay up till it leaves them too', there && gone2, [there, gone2]);
+  await guest.E(() => LF.prog.practice());
   check('after it the guest plays with its own again, the newest', await guest.E(() => LF.CARDS.spear.hp[0]) === 91);
   const big = Math.max(...await Promise.all([host, guest].map(P => P.E(() => window.__big))));
   check('no message came near the server\'s limit of 8,192', big < 7000, big);
