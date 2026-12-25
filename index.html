@@ -1620,7 +1620,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=108"></script>
-<script src="js/balance.js?v=48"></script>
+<script src="js/balance.js?v=49"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=4"></script>
@@ -1668,7 +1668,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/present-cards.js?v=6"></script>
 <script src="js/present.js?v=26"></script>
 <script src="js/cine-room.js?v=4"></script>
-<script src="js/cine.js?v=21"></script>
+<script src="js/cine.js?v=22"></script>
 <script src="js/cine-props.js?v=1"></script>
 <script src="js/cine-wins.js?v=17"></script>
 <script src="js/ui/atoms.js?v=1"></script>
@@ -7675,20 +7675,20 @@ function botW(s) {                // a W for it (an M on screen: its dips point 
   return [{pts: path(rnd() < 0.5 ? c : c.reverse(), 6), dur: rr(0.26, 0.34)}];
 }
 const bearReady = f => G.bot.deck.bear && bk().mirror > 0 && !T.mode && !cooling(f, 'bear') && !newestBear(f);   // it has one to send, and knows to (one that never answers with a mirror doesn't yet either)
-const bearHolds = (hp, d) => d.el === 'ball' || (d.hp == null ? d.dmg : d.hp) - hp < 1;   // a water bear with this much health stops that star (a stronger one breaks it and flies on; a bomb always goes off on it)
+const bearHolds = (hp, d) => d.el === 'ball' || C.botDefend && CARDS[d.el] && CARDS[d.el].douse || (d.hp == null ? d.dmg : d.hp) - hp < 1;   // a water bear with this much health stops that star (a stronger one breaks it and flies on; a bomb always goes off on it)
 function bearGuards(d) {          // one of its bears already stands or walks in this star's way, with the health to stop it (each takes one: not one that is there for another still flying)
   const b = G.bears.find(o => o.own === 'b' && (o.st === 'idle' || o.st === 'walk') && bearHolds(o.hp, d) && o.y < d.y && Math.abs(xAt(d, o.y) - o.x) < C.shotR + CARDS.bear.size - 4 && !G.shots.some(q => q.id === o.guard && q !== d));
   if (b) b.guard = d.id;
   return !!b;
 }
 function botBear(d) {             // your star is coming: a W drawn in its way, in time, then the bear sent walking up its path to meet it (or at you, if the star never gets there). false: too late for that
-  const s = rr(0.13, 0.16) * C.W, strokes = botW(s), R = CARDS.bear.size + C.shotR, v = Math.abs(d.vy), w = CARDS.bear.speed * H;
+  const s = rr(0.13, 0.16) * C.W, strokes = botW(s), R = CARDS.bear.size + C.shotR, v = Math.abs(goesY(d)), w = CARDS.bear.speed * H;
   const maxY = Math.min(H / 2 - s * 0.4 - 16, d.y - v * (penTime(strokes) + 0.1) - R - 4), minY = C.base + s * 0.4 + 16;
   if (maxY < minY) return false;
   const y = rr(Math.max(minY, maxY - 80), maxY), off = gauss() * bk().wallErr, x = clamp(xAt(d, y) + off, s * 0.6 + 4, C.W - s * 0.6 - 4);   // as far off as its walls land; but a bear is a lot narrower
   botPen(place(strokes, x, y).concat([{bear: true, dur: rr(0.14, 0.2), wait: rr(0.15, 0.3), flick: q => {
-    if (!G.shots.includes(d) || d.dead || d.held != null || d.own !== 'p' || d.vy >= 0 || d.y <= q.y) return {x: pickLane(), y: H - C.base};
-    const my = q.y + (d.y - q.y) * w / (w + Math.abs(d.vy)); q.guard = d.id;   // where the two will meet
+    if (!G.shots.includes(d) || d.dead || d.held != null || d.own !== 'p' || goesY(d) >= 0 || d.y <= q.y) return {x: pickLane(), y: H - C.base};
+    const my = q.y + (d.y - q.y) * w / (w + Math.abs(goesY(d))); q.guard = d.id;   // where the two will meet
     return {x: xAt(d, my) + off, y: my};
   }}]));
   log('react', {id: d.id, delay: +(G.t - d.born).toFixed(3)}); log('botcast', {kind: 'bear', for: d.id, x: +x.toFixed(1), y: +y.toFixed(1)});
@@ -7789,7 +7789,7 @@ function botDrop() {               // busy drawing an attack, and a shot comes t
   if (!P || P.def || P.i > 0 || P.k > 0.85 || P.strokes[0].flick || G.gate > 0 || !(botWits() > 0)) return;
   if (B.deck.wall === false || cooling(b, 'wall') || !b.slots.some(o => !o)) return;
   for (const d of G.shots) {
-    if (d.own !== 'p' || d.staged || d.held != null || d.noticed || d.kept || G.t < d.seen || d.vy >= 0 || d.el === 'bunny') continue;
+    if (d.own !== 'p' || d.staged || d.held != null || d.noticed || d.kept || G.t < d.seen || goesY(d) >= 0 || d.el === 'bunny') continue;
     const ex = xAt(d, C.base); if (ex < -C.starR || ex > C.W + C.starR || botCovered(d)) continue;
     d.kept = true;                 // thought about once
     if (!botWill(d) || rnd() > botWits()) continue;
@@ -7830,7 +7830,9 @@ function penStep(dt) {            // the bot's pen: one stroke at a time, read b
   }
   return true;
 }
-const xAt = (d, y) => d.cv ? curveX(d, y) : d.vy ? d.x + d.vx * (y - d.y) / d.vy : d.x;   // where a flying star will be when it reaches height y
+const wigOn = d => d.el === 'crayon' && d.ux != null && !d.noWig && !d.caught && C.botDefend && CARDS.crayon.wide > 0;   // a crayon scribbling its way: the bot reads where it is aimed, not the stroke it is on
+const goesY = d => wigOn(d) ? d.uy * shotV(d) * (d.gk || 1) : d.vy;   // how fast it comes down the arena
+const xAt = (d, y) => wigOn(d) ? (e => d.x + d.uy * e + (d.uy ? d.ux * (y - d.y + d.ux * e) / d.uy : 0))(wigAt(d.wig || 0)[0] * (d.flip ? -1 : 1)) : d.cv ? curveX(d, y) : d.vy ? d.x + d.vx * (y - d.y) / d.vy : d.x;   // where a flying star will be when it reaches height y
 // Training's second match has just told you to eat their walls: no Rubber Hand of theirs, that could throw your crawler straight back, till the first one you send is done (the owner, 2026-12-22)
 const noHandYet = () => T.mode && T.step === 'match2' && (G.sent1 == null || G.crawlers.some(c => c.id === G.sent1 && c.st !== 'gone'));
 // ---------- bot: the way it plays ----------
@@ -7894,8 +7896,12 @@ function bot(dt) {
   const set = G.gate > 0;        // the striped wall still standing: anything thrown would break on it, so it only sets up (and gets a star ready)
   const free = b.slots.filter(o => !o).length, st = stagedOf(b), feeding = G.crawlers.find(c => c.own === 'b' && c.st !== 'crawl' && c.st !== 'chew' && c.st !== 'cell' && c.st !== 'idle');
   for (const d of G.shots) {      // react only to stars it has had time to see
-    if (d.own !== 'p' || d.staged || d.held != null || d.noticed || G.t < d.seen || d.vy >= 0 || set) continue;   // not yet thrown its way (or the striped wall will stop it)
-    if (d.el === 'bunny') { d.noticed = true; continue; }   // (a wall in its way is only something to come down on)
+    if (d.own !== 'p' || d.staged || d.held != null || d.noticed || G.t < d.seen || goesY(d) >= 0 || set) continue;   // not yet thrown its way (or the striped wall will stop it)
+    if (d.el === 'bunny') {      // a wall in its way is only something to come down on, but water puts it out: a Water Bear, if it has one ready
+      d.noticed = true;
+      if (C.botDefend && botWits() > 0 && CARDS.bunny.douse && free && bearReady(b) && Math.abs(xAt(d, C.base) - C.W / 2) < C.W / 2 + C.starR && !bearGuards(d) && botWill(d) && botBear(d)) { if (B.pen) B.pen.def = true; return; }
+      continue;
+    }
     d.noticed = true; B.lastX = xAt(d, H * 0.3);
     const ex = xAt(d, C.base);
     if (ex < -C.starR || ex > C.W + C.starR) continue;   // it will fly out the side
@@ -7909,15 +7915,15 @@ function bot(dt) {
     if (!free || (!wallOk && !bearOk)) {
       if (d.wits == null) d.wits = rnd() < botWits();
       if (!d.wits) continue;
-      if (free && !st && d.el === 'spear' && B.deck.spear !== false && !cooling(b, 'spear') && !d.cv) {   // nothing to block with: its own star at yours, if there is time
+      if (free && !st && (d.el === 'spear' || d.el === 'ball') && B.deck.spear !== false && !cooling(b, 'spear') && !d.cv) {   // nothing to block with: its own star at yours, if there is time
         const s = rr(0.11, 0.13) * C.W, y = rr(H * 0.18, H * 0.28), x = clamp(xAt(d, H * 0.3) + rr(-30, 30), s * 0.6 + 4, C.W - s * 0.6 - 4), strokes = botThrow(x, y, s, q => botMeet(q, d));
         if (d.y - Math.abs(d.vy) * (penTime(strokes) + 0.1) > y + 30) { botPen(strokes); B.pen.def = true; B.next = Math.max(B.next, G.t + penTime(strokes) + botGap() * 0.5); log('botcast', {kind: 'meet', for: d.id}); return; }
       }
       d.noticed = false; continue;   // it keeps an eye on it: a slot or a wall may come free in time
     }
-    if (bearOk && (!wallOk || rnd() < C.botBear) && botBear(d)) { if (B.pen) B.pen.def = true; return; }   // a Water Bear in its way: while its wall is cooling, and now and then instead of one
+    if (bearOk && (!wallOk || C.botDefend && botWits() > 0 && d.el === 'crayon' && CARDS.crayon.douse || rnd() < C.botBear) && botBear(d)) { if (B.pen) B.pen.def = true; return; }   // a Water Bear in its way: while its wall is cooling, and now and then instead of one
     if (!wallOk) { log('late', {id: d.id}); continue; }
-    const strokes = botSwipe(rr(0.26, 0.34) * C.W), pt = penTime(strokes), v = Math.abs(d.vy);
+    const strokes = botSwipe(rr(0.26, 0.34) * C.W), pt = penTime(strokes), v = Math.abs(goesY(d));
     const maxY = Math.min(H / 2 - 14, d.y - v * (pt + 0.1) - C.wallT - C.shotR - 4), minY = C.base + 16;
     if (maxY < minY) { log('late', {id: d.id}); continue; }
     const wy = rr(Math.max(minY, maxY - 80), maxY), cx = clamp(xAt(d, wy) + gauss() * K.wallErr, C.W * C.wallW / 2, C.W * (1 - C.wallW / 2));
@@ -7936,8 +7942,26 @@ function bot(dt) {
     if (!(t > 0) || x < 24 || x > C.W - 24) { log('botmiss', {bad: 'mirror out of reach'}); continue; }
     const strokes = place(botM(rr(0.13, 0.16) * C.W), clamp(x, 40, C.W - 40), y);
     if (penTime(strokes) > CARDS.laser.charge - c.t - 0.2) { log('late', {id: c.id}); continue; }
-    botPen(strokes); B.pen.def = true;
+    c.fended = true; botPen(strokes); B.pen.def = true;
     log('botcast', {kind: 'mirror', x: +x.toFixed(1), for: c.id});
+    return;
+  }
+  for (const c of G.lasers) {     // no mirror for it: a star at the cannon while it charges, if there is a clear way to it, else a wall across its line to soak the beam up
+    if (c.own !== 'p' || c.st !== 'charge' || !c.answered || c.fended || c.t > CARDS.laser.charge - 0.8 || set || !(botWits() > 0)) continue;
+    if (c.will == null) c.will = rnd() < Math.min(0.9, K.block * C.botBlockK * 1.3);   // (it stands there for seconds: easier to see coming than a star)
+    if (!c.will) continue;
+    const leg = beamPath(c.x, c.y, c.ux, c.uy, c)[0]; if (!leg || leg.uy > -0.05 || leg.y1 > C.base + 2) { c.fended = true; continue; }   // out by a side, or banked off a mirror: that catches it out
+    const lx = y => leg.x0 + leg.ux * (y - leg.y0) / leg.uy, left = CARDS.laser.charge - c.t, tg = () => ({x: c.x + gauss() * K.aimErr * 0.3, y: c.y});
+    if (b.walls.some(w => w.y < leg.y0 && lx(w.y) > w.x1 && lx(w.y) < w.x2)) { c.fended = true; continue; }   // a wall of its own is in the way already
+    const own = st && st.el === 'spear' ? st : null, s = rr(0.11, 0.14) * C.W, y = rr(H * 0.24, H / 2 - s * 0.6 - 14), x = clamp(c.x + rr(-60, 60), s * 0.6 + 4, C.W - s * 0.6 - 4), from = own || {x, y};
+    if (CARDS.laser.solid && (own || !st && free && B.deck.spear !== false && !cooling(b, 'spear')) && clearPath([{x: from.x, y: from.y}, {x: c.x, y: c.y}], G.p.walls)) {
+      const strokes = own ? [{flick: tg, dur: rr(0.12, 0.18), wait: 0.05}] : botThrow(x, y, s, tg);
+      if ((own ? 0.3 : penTime(strokes)) + (c.y - from.y) / (C.shotSpeed * H) < left) { c.fended = true; botPen(strokes); B.pen.def = true; B.next = Math.max(B.next, G.t + botGap() * 0.5); log('botcast', {kind: 'fend', with: 'spear', for: c.id}); return; }
+    }
+    if (!free || B.deck.wall === false || cooling(b, 'wall')) { B.next = Math.max(B.next, G.t + 0.25); continue; }   // it looks again, and starts nothing else: a slot, a star or a wall may come free before the beam does
+    const strokes = botSwipe(rr(0.26, 0.34) * C.W); if (penTime(strokes) > left + 0.5) continue;
+    const wy = rr(C.base + 30, H * 0.4); c.fended = true;
+    botPen(place(strokes, clamp(lx(wy) + gauss() * K.wallErr, C.W * C.wallW / 2, C.W * (1 - C.wallW / 2)), wy)); B.pen.def = true; log('botcast', {kind: 'fend', with: 'wall', for: c.id});
     return;
   }
   for (const c of G.crawlers) {   // a crawler coming at it: cut it down with a star

@@ -38,6 +38,16 @@ const d = await page.evaluate(() => { const sk = Object.assign({}, LFBotSkill.fo
     for (let m = 0; m < 60; m++) { LF.reset(900 + m, false); LF.manual(true); LF.bot(true); const G = LF.G; G.wait = 0; G.phase = 'play'; G.gate = 0; G.clock = 1e4; G.bot.sk = Object.assign({}, sk, { wits });
       let t = 0; while (t < 8 && !(G.bot.pen && G.bot.pen.i === 0 && G.bot.pen.k < 0.1)) { LF.step(1 / 60, 60); t += 1 / 60; } if (!G.bot.pen || G.bot.pen.def) continue; n++; let left = false; const push = G.log.push; G.log.push = function (e) { if (e.type === 'botdrop') left = true; return push.call(this, e); };
       LF.shoot('p', LF.C.W / 2, LF.H * 0.8); for (let k = 0; k < 40; k++) LF.step(1 / 60, 60); drop += left; } return [drop, n]; }; return { with: one(1), without: one(0) }; });
+// a cannon charging at it, a crayon scribbling its way, a bunny: what it does about them, with the switch on and off
+const w = await page.evaluate(() => { const sk = Object.assign({}, LFBotSkill.forPlayer(1700, 'balanced', 99), { block: 1, wits: 1, react0: 0.3, react1: 0.4, think: 0 }), run = (card, deck) => { const c = { fend: 0, bear: 0, wall: 0, dmg: 0 };
+    for (let m = 0; m < 25; m++) { LF.reset(1300 + m, false); LF.manual(true); LF.bot(true); const G = LF.G; G.wait = 0; G.phase = 'play'; G.gate = 0; G.clock = 1e4; G.bot.sk = Object.assign({}, sk); G.bot.deck = Object.assign({}, G.bot.deck, { mirror: false }, deck); G.p.hp = G.p.max = G.b.hp = G.b.max = 1e6;
+      const push = G.log.push; G.log.push = function (e) { if (e.type === 'botcast' && e.kind === 'fend') c.fend++; if (e.type === 'botcast' && e.kind === 'bear' && e.for != null) c.bear++; if (e.type === 'react') c.wall++; return push.call(this, e); };
+      for (let i = 0; i < 4; i++) { G.p.slots = [null, null, null]; const x = 80 + (i * 90) % 280, H = LF.H; if (card === 'laser') { if (!G.cells.some(q => q.own === 'p')) LF.cast('p', 'battery', x, H * 0.88); G.p.slots = [null, null, null]; LF.laser('p', x, H * 0.8); LF.aim('p', 0.0001, -1); } else { LF.cast('p', card, x, H * 0.76); LF.launch('p', 0.0001, -1); }
+        const h = G.b.hp; for (let t = 0; t < (card === 'laser' ? 14 : 8); t += 1 / 30) LF.step(1 / 30, 30); c.dmg += h - G.b.hp; } } c.dmg = Math.round(c.dmg / 100); return c; };
+  const all = () => ({ laser: run('laser', { bear: false }), crayon: run('crayon', { bear: true }), bunny: run('bunny', { bear: true }) }); lab('botDefend', true); const on = all(); lab('botDefend', false); const off = all(); lab('botDefend', true); return { on, off }; });
+check('your cannon charging, and no mirror: a star at it or a wall across its line, and less of the beam gets in', w.on.laser.fend > 25 && !w.off.laser.fend && w.on.laser.dmg < w.off.laser.dmg * 0.85, [w.on.laser, w.off.laser]);
+check('a crayon met with a Water Bear, and less of it gets in', w.on.crayon.bear > 10 && w.on.crayon.dmg < w.off.crayon.dmg, [w.on.crayon, w.off.crayon]);
+check('a bunny met with a Water Bear', w.on.bunny.bear > 10 && !w.off.bunny.bear, [w.on.bunny, w.off.bunny]);
 check('it leaves a drawing to block a shot', d.with[0] > d.with[1] * 0.3 && d.with[1] > 20 && !d.without[0], d);
 check('it throws a star at one it has nothing to block with', r.keen.meet > 5, r.keen.meet);
 check('fewer get in than with the switch off', r.keen.in < r.off.in, [r.keen.in, r.off.in]);

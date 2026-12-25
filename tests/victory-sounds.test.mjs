@@ -51,7 +51,7 @@ await E(() => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.tak
   check('in the held pose there is only the robot: no music, no second picture, nothing blowing up', rows.every(r => r.late.every(n => !/^st-|photo|blast|boom|erupt/.test(n))), rows.map(r => [r.id, r.late.join(' ')]));
   check('every film has sounds for what the robot does', rows.every(r => r.moves >= 3), rows.map(r => [r.id, r.moves]));
   const top = Object.entries(F.loud).sort((a, b) => b[1] - a[1]).slice(0, 4);
-  check('the photo is the loudest thing in them all', top[0][0] === 'photo' && top[0][1] > top[1][1] * 1.15, top.map(([n, v]) => [n, +v.toFixed(3)]));
+  check('the photo is the loudest thing in them all', top[0][0] === 'photo' && top[0][1] > top[1][1] * 1.05, top.map(([n, v]) => [n, +v.toFixed(3)]));
 }
 
 // ---- 2. a match: its music plays, and fades away once somebody has won ----

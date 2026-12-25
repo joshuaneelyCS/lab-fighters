@@ -578,7 +578,7 @@ window.LFCine = (() => {
   // The file is fetched once a film is near (warm), and a film's own few sounds are decoded while its logo card is up, and let go with it.
   // SOUNDS: the ones that aren't in that file, each a function playing it now: the owner's own recordings the game already has, and any added from
   // outside (sound(name, f)).
-  const BANK = 'js/cine-sounds.js?v=3';
+  const BANK = 'js/cine-sounds.js?v=4';
   let bank = null;                     // the file on its way, or here
   const banked = () => window.LFCineSounds || null;
   function warm() {

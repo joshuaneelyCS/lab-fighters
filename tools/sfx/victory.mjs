@@ -81,7 +81,7 @@ const step = (f, a, ph = -17, o = {}) => ({p: [Object.assign({f: V + f, a: a - 0
 const S = {
   // the picture: the boom and crack with sparks falling off it, a trailer slam under it, and the camera's own clack on top
   photo: {p: [{f: V + 'snap.0ac730.1', a: 0.012, b: 2.45, db: 0}, {f: V + 'snap2.db1161.3', a: 0, b: 1.5, db: -1}, {f: V + 'shutter.c2a0bb.1', a: 0.0, b: 0.34, db: -1.5, hp: 700}, {f: 'ready/sparks-a', a: 0, b: 0.95, at: 0.1, db: -9, hp: 1500}, {f: 'ready/sparks-b', a: 0, b: 0.95, at: 0.34, db: -12, hp: 1800}],
-    hit: 0.004, ph: -6, wide: true, vol: 1.4, low: -5, drive: 3, linger: 8, out: 0.7},
+    hit: 0.004, ph: -6, wide: true, vol: 1.1, low: -5, drive: 3, linger: 8, out: 0.7},
   // the logo card: a burst of spray as it hits the screen, and air as it goes
   card: {p: [{f: 'ready/spray-tag-a', a: 0, b: 0.47}, {f: V + 'landsoft.2d5916.1', a: 0.03, b: 0.3, db: -8}], hit: 0, ph: -19, room: 0.2},
   'card-off': {p: [{f: 'ready/cine-whoosh-a', a: 0, b: 0.49}], hit: 0.22, ph: -21},
