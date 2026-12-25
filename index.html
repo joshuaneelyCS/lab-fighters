@@ -73,6 +73,24 @@ body.pt .hpw{display:none}
 .hud.bot .slot{--w:25px}
 .hud.bot .slot::after{inset:1.6px}
 .hud.bot .slot b{display:none}
+/* Alpha 2.0 (the owner, 2026-12-25): along the bottom, all eight of your constructs, each under the symbol that calls it. A card cools down where it stands; with
+   C.slots of them cooling, none of the others can be made and they go dark (.shut). The row fills what the keys beside it leave (your phrases, a tester's flag) */
+#slotsYou{--sg:3px;flex:0 1 auto;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:var(--sg);width:min(100%,424px)}
+.hud.you>:is(#talkB,#exitB,#flagB){width:46px;border-image-width:0 21px;background-size:calc(100% - 37px) 100%}
+.hud.you>:is(#talkB,#exitB){left:max(8px,env(safe-area-inset-left))}.hud.you>#flagB{right:max(8px,env(safe-area-inset-right))}
+.hud.you:has(>#talkB:not([hidden]),>#exitB:not([hidden])){padding-left:calc(max(8px,env(safe-area-inset-left)) + 52px)}
+.hud.you:has(>#flagB:not([hidden])){padding-right:calc(max(8px,env(safe-area-inset-right)) + 52px)}
+#slotsYou .sc{position:relative;display:grid;justify-items:center}
+#slotsYou .slot{--w:100%;height:auto;aspect-ratio:100/115.47;margin-top:-6px}
+#slotsYou .sy{position:relative;z-index:2;display:grid;place-items:center;width:24px;height:24px;border-radius:8px;background:linear-gradient(#4b3478,#241740);box-shadow:inset 0 1.5px 0 #e9d4ff73,0 0 0 2px #07030f,0 3px 5px #0007}
+#slotsYou .sy .gly{width:66%;height:66%;stroke-width:.16}
+#slotsYou .slot.has::before,#slotsYou .slot.has::after{display:none}
+#slotsYou .slot.has .sl-art{display:block}
+#slotsYou .slot b{font-size:19px}
+#slotsYou .slot.shut::after{display:block;inset:0;z-index:1;background:#0a0716a3}
+#slotsYou .sc.none .sy{opacity:.55}
+#slotsYou.full .slot{animation:none}#slotsYou.full .slot.on,#slotsYou .slot.no{animation:full .55s}   /* too many at once: the ones it is waiting for shake */
+@media (prefers-reduced-motion:reduce){#slotsYou .slot{animation:none!important}}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 #stage{position:relative;display:grid;place-items:center;min-height:0;overflow:hidden}
 #arena{position:relative;border-radius:16px;overflow:hidden;background:#f7f9fa;box-shadow:0 0 0 1px #c7d3d8,0 0 0 5px #fff,0 12px 30px #1c2a3122}
@@ -1232,7 +1250,7 @@ window.LOAD = (() => {
   </div>
 
   <footer class="hud you" aria-label="You">
-    <div class="slots" id="slotsYou" role="group" aria-label="Your cooldown slots"></div>
+    <div class="slots" id="slotsYou" role="group" aria-label="Your eight constructs, each under the symbol that makes it"></div>
     <button id="exitB" type="button" aria-label="Close practice" hidden><svg aria-hidden="true"><use href="#i-x"/></svg></button>
   </footer>
 
@@ -8872,28 +8890,33 @@ function ring(x, y, col, r0, r1, life, w) { if (SLIMY && col === EL.spear.main) 
 // ---------- HUD ----------
 const hpEl = {p: $('hpYou'), b: $('hpBot')}, hpN = {p: $('hpYouN'), b: $('hpBotN')}, hpLv = {p: $('lvYou'), b: $('lvBot')};
 const slotEl = {p: [], b: []};
-for (const [s, box] of [['p', $('slotsYou')], ['b', $('slotsBot')]]) for (let i = 0; i < C.slots; i++) {
-  const sp = document.createElement('span');
+// Yours: the eight places of your deck, each under its symbol (LFClass.SLOTS). Theirs: only what is cooling, C.slots at the most
+for (const [s, box] of [['p', $('slotsYou')], ['b', $('slotsBot')]]) for (let i = 0; i < (s === 'p' ? SHAPES.length : C.slots); i++) {
+  const sp = document.createElement('span'); let sc = sp;
   sp.className = 'slot'; sp.innerHTML = '<span class="sl-art"></span><span class="sl-dim"><span class="sl-in"></span></span><b></b>';
-  box.appendChild(sp); slotEl[s].push({sp, art: sp.children[0], dim: sp.children[1].firstChild, n: sp.children[2], key: null, card: null});
+  if (s === 'p') { sc = document.createElement('span'); sc.className = 'sc'; sc.setAttribute('role', 'img'); sc.innerHTML = `<span class="sy">${LFClass.glyph(i)}</span>`; sc.appendChild(sp); }
+  box.appendChild(sc); slotEl[s].push({sc, sp, art: sp.children[0], dim: sp.children[1].firstChild, n: sp.children[2], key: null, card: null});
 }
 // puts text in an element by changing the text node it already has: textContent throws the node away for a new one, and the web view then paints
 // the whole screen's interface again (the cooldowns did that up to 12 times a second for every card cooling)
 function setText(e, t) { const n = e.firstChild; t = String(t); if (n && n.nodeType === 3 && !n.nextSibling) { if (n.data !== t) n.data = t; } else e.textContent = t; }
-function slotUI(force) {           // each slot: the card cooling in it, dark, its colour sweeping back clockwise, and the seconds left; or an open socket
+function slotUI(force) {           // each card cooling: dark, its colour sweeping back clockwise, and the seconds left. Yours are always all there, in their places; theirs come and go
   for (const s of ['p', 'b']) {
-    const f = G[s];
-    f.slots.forEach((o, i) => {
-      const e = slotEl[s][i], sec = !o ? 0 : o.wait ? '' : Math.max(1, Math.ceil(o.t)), p = o ? Math.round(clamp(1 - o.t / o.dur, 0, 1) * 120) / 120 : 1, no = !!o && o.no > G.t, key = o ? o.card + sec + '|' + p + (no ? '!' : '') : '';
+    const f = G[s], me = s === 'p', deck = me ? deckOf(s) : null, busy = me && freeSlot(f) < 0;
+    slotEl[s].forEach((e, i) => {
+      const o = me ? deck[i] && f.slots.find(q => q && q.card === deck[i]) : f.slots[i], k = me ? deck[i] : o && o.card, face = k ? k + '@' + stageAt(k, f.lv[k]) : null;
+      const sec = !o ? 0 : o.wait ? '' : Math.max(1, Math.ceil(o.t)), p = o ? Math.round(clamp(1 - o.t / o.dur, 0, 1) * 120) / 120 : 1, no = !!o && o.no > G.t, shut = me && !!k && !o && (busy || !cardOn(k));
+      const key = (face || '') + (o ? sec + '|' + p + (no ? '!' : '') : shut ? '-' : '');
       if (!force && e.key === key) return;
       e.key = key;
-      e.sp.className = 'slot' + (o ? ' on ' + o.card : '') + (no ? ' no' : '');
-      if (o && e.card !== o.card + '@' + stageAt(o.card, f.lv[o.card])) { e.art.innerHTML = e.dim.innerHTML = hexCard(o.card, 'own', f.lv[o.card] || 1); e.card = o.card + '@' + stageAt(o.card, f.lv[o.card]); }   // the bright card, and a dark copy the sweep uncovers
+      e.sp.className = 'slot' + (me && k ? ' has' : '') + (o ? ' on ' + o.card : '') + (no ? ' no' : '') + (shut ? ' shut' : '');
+      if (k && e.card !== face) { e.art.innerHTML = e.dim.innerHTML = hexCard(k, 'own', f.lv[k] || 1); e.card = face; }   // the bright card, and a dark copy the sweep uncovers
       setText(e.n, o ? sec : '');   // (no number on a Mimic Octopus's till it has copied something)
       e.sp.style.setProperty('--p', p);
-      e.sp.title = o ? nameAt(o.card, f.lv[o.card]) + (o.wait ? ': waiting to copy' : ': ' + sec + ' s') : 'Open slot';
+      const say = k ? nameAt(k, f.lv[k]) + (!o ? '' : o.wait ? ': waiting to copy' : ': ' + sec + ' s') : me ? 'empty' : 'Open slot';
+      if (me) { e.sc.classList.toggle('none', !k); e.sc.setAttribute('aria-label', LFClass.SLOTS[i].name + ': ' + say); } else e.sp.title = say;
     });
-    const box = $(s === 'p' ? 'slotsYou' : 'slotsBot'), full = f.full > 0;
+    const box = $(me ? 'slotsYou' : 'slotsBot'), full = f.full > 0;
     if (box.classList.contains('full') !== full) box.classList.toggle('full', full);
   }
 }

@@ -11,6 +11,7 @@ This folder (`~/bad-chemistry-alpha-2`, branch `alpha-2`) is a **separate copy**
 ## What is different
 
 - **Eight slots, eight shapes** (the owner): line across, tick, L, U, 2, H, X, lightning bolt. A shape summons whatever card is in its slot. `LFClass.SLOTS` in `js/core/classes.js`; `ob.deck` in the save; the trained reader is `js/core/strokes.js` (`tools/strokes/`).
+- **In a battle all eight stand along the bottom** (the owner, 2026-12-25), each under its symbol, so you can see what makes what: `#slotsYou`, `slotUI()` in `index.html`. A card cools down in its own place. Only `C.slots` (three) can cool at once, as before: with that many cooling the others go dark. The other side's three small sockets, top right, are as they were
 - **Seven classes** (the owner): Thermal, Fluid, Structural, Gas, Conductive, Corrosive, Life. Each has four basics: a projectile, a wall, a reflector and a specimen. Classes are only a look for now; the owner means to give them benefits later.
 - **A basic is a form and a class.** The fight knows the form (`kindOf(card)`: `spear`, `wall`, `mirror`, `beast`), so its rules and numbers are the form's; the card (`thermal_shot`) says what it looks like and which level it is. Models: `tools/arena3d/basics.mjs`, then `node tools/arena3d/build.mjs`. Pictures: `node tools/cards/basics.mjs`, then `tools/cards/basics.py`.
 - **All other constructs are "specials"**: one class each, opened by Lab Clearances and yours at once.
