@@ -6,7 +6,7 @@ This folder (`~/bad-chemistry-alpha-2`, branch `alpha-2`) is a **separate copy**
 - **Finished work here is committed to `alpha-2`** when its tests pass, only the files you changed (`git add <paths>`). The GitHub repo is public: ask the owner before pushing this branch there the first time.
 - **It keeps to itself:** its own save (`badchem-alpha2`), no matchmaking server, no counting, no testers' notes (`js/config.js`). Don't turn those back on without asking: they are the live game's.
 - **It is not in any app yet.** `ios/` and `android/` are the live game's, and their updater fetches the live game. An Alpha 2.0 app would need its own app id and no updater, or its own; ask first.
-- **Play it:** `python3 -m http.server 8080` here, then http://localhost:8080 (or a phone on the same Wi-Fi, with this Mac's address).
+- **Play it:** `npm run phone` here (`tools/phone.mjs`), then the address it says: on a phone on the same Wi-Fi, or http://localhost:8080 on this Mac. It serves the folder as it is, so a change is there on the next reload.
 
 ## What is different
 

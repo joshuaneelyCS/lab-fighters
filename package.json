@@ -16,7 +16,8 @@
     "numbers": "node tools/numbers.mjs",
     "notes": "node tools/notes.mjs",
     "test:online": "node tests/online.test.mjs && node tests/duel-smooth.test.mjs && node tests/social-server.test.mjs && node tests/social.test.mjs",
-    "plays": "node tools/plays/record.mjs"
+    "plays": "node tools/plays/record.mjs",
+    "phone": "node tools/phone.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",
