@@ -375,7 +375,7 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 .shf h2{display:flex;align-items:center;gap:7px;margin:0 0 9px;font:800 18px/1 var(--text);color:#fff;text-shadow:0 1.5px 0 var(--ol)}
 .shf h2 b{display:flex;align-items:center;gap:5px;margin-left:auto;font:900 17px/1 var(--num);font-variant-numeric:tabular-nums}
 .cli{width:20px;height:20px;flex:none;fill:var(--cc);stroke:none;filter:drop-shadow(0 1.5px 0 #07030f)}
-.shf h2 b .cli{width:15px;height:15px}#rankTube .rt-b .cli{filter:none}
+.shf h2 b .cli{width:15px;height:15px}:is(#rankTube .rt-b,.xb-rw) .cli{filter:none}
 .hcell{position:relative;aspect-ratio:100/115.47}
 .hcell .gs{position:absolute;z-index:2;left:-3px;top:-4px;width:calc(var(--cw)*.36);height:calc(var(--cw)*.36);display:grid;grid-template:100%/100%;place-items:center;border-radius:32%;background:linear-gradient(#4b3478,#241740);box-shadow:inset 0 1.5px 0 #e9d4ff73,0 0 0 2px #07030f,0 3px 6px #0008;pointer-events:none}
 .gly{width:62%;height:62%;overflow:visible;fill:none;stroke:#fff;stroke-width:.15;stroke-linecap:round;stroke-linejoin:round}
@@ -3585,7 +3585,7 @@ function riftStep(o, dt, live) {   // the host says what goes in and when it is 
 }
 const riftHas = fn => G.rifts.some(o => o.items.some(i => i.q && fn(i.q, i.k)));   // is a thing like that away in one
 const treeAway = f => riftHas(q => isTree(q) && q.own === f.side);   // a Tree Wall of its is only away: it still counts (treeFull)
-const riftList = k => THROWN[k] ? 'shots' : {crawler: 'crawlers', hand: 'hands', laser: 'lasers', mirror: 'mirrors', bear: 'bears', battery: 'cells', frog: 'frogs', octo: 'octos', well: 'wells', fungus: 'fungi', puffs: 'bags', duplicator: 'dups', elytra: 'elys', disco: 'discos', puff: 'puffs'}[k];
+const riftList = k => THROWN[k] ? 'shots' : {crawler: 'crawlers', hand: 'hands', laser: 'lasers', mirror: 'mirrors', bear: 'bears', beast: 'bears', battery: 'cells', frog: 'frogs', octo: 'octos', well: 'wells', fungus: 'fungi', puffs: 'bags', duplicator: 'dups', elytra: 'elys', disco: 'discos', puff: 'puffs'}[k];
 function riftCan(o, k, q) {        // can it be taken now? (What a hand holds goes with the hand, a shield with what wears it)
   if (q.dead || q.gone || q.done || q.st === 'gone' || q.ghost != null || q.held != null || k === 'elytra' && q.on) return false;
   return (q.own !== o.own || CARDS.rift.mine) && (CARDS.rift.flying || !(THROWN[k] && !q.staged));

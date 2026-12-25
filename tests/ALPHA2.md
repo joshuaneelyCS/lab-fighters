@@ -15,11 +15,12 @@ They are kept, because most of what they check about a single construct will be 
 
 - **They draw a card's old gesture**, or press the old Lab: bouncy-bomb, bunny, cannon-build, crawler-battery, crayon, croaker, disco, drawn, duplicator, elytra, fire, fungus,
   gravity-well, hazard-puffs, interactions, laser-battery, lithium-battery, octo, read-strokes, sandbox, silica-wall, slime, springtail, staged, summon-gestures, tree-wall, tap-acts
-- **Atoms, blueprints, card copies, the Creation Lab**: card-everywhere, card-plays, chest-reveal, collect, creation, forge, home-gift, lab-order, mirror-block, rarity, shop-keepers, unlocks, tap-sound, type, panels, mirror-model
-- **Training**, which is skipped: bad-pass, guide, tutorial, progression, home-after-leaving, home-bot, home-crate (one check), home-name, home-keys, lab-assistant
+- **Atoms, blueprints, card copies, the Creation Lab**: card-everywhere, card-plays, chest-reveal, collect, creation, forge, home-gift, lab-order, mirror-block, rarity, shop-keepers, unlocks, tap-sound, type, mirror-model, smooth (one check: it counts the Lab's cards in their old place)
+- **Training**, which is skipped: bad-pass, guide, tutorial, progression, home-after-leaving, home-bot, home-crate, looks (one check each), home-name, home-keys, lab-assistant
 - **Online play and duels**, which are off: arena-online, duel-smooth, friend-cards, friend-show, gift, nav-lab, online, resume-online, social, tester-badge, balance-duel
 - **The old amounts** (credits are ten times what they were, levels and bots' levels are new, the Reflector is weaker and wears out): bad-pass-screen, credits-fall, daily-gift, level, rank-flask, sandbox-hits,
   mirror, mirror-wear, last-sliver, worn-damage, balance
+- **Other, one by one:** content, match-timer, laser-sound, rift, water-bearer, exhibits, camera-playtest, bot-styles stop at a step that uses one of the things above, or were not looked into further
 
 ## Fail in the original too
 
