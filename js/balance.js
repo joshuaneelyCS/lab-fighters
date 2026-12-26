@@ -3,7 +3,7 @@
 //
 //   LFBalance.CONSTRUCTS   the constructs, in the order they are shown. Each: {id, name, rarity, type, ..., stats: [Stat]}
 //   LFBalance.RARITIES     the rarities: the level a card starts at, how many levels an upgrade gives, how rare it is
-//   LFBalance.BASICS       Alpha 2.0's 28 basics (js/core/classes.js): each is played with the numbers of its form (numOf(id): 'spear', 'wall', 'mirror' or 'beast')
+//   LFBalance.BASICS       Alpha 2.0's 28 basics (js/core/classes.js): each is played with the numbers of its form (numOf(id): 'spear', 'wall', 'mirror', 'beast' or 'trap')
 //   LFBalance.stage(match, lv)   how often a basic of that level has evolved: 0 to 3
 //   LFBalance.MATCH        the match's own settings: [Stat]
 //   LFBalance.defaults()   a whole Config with the values below
@@ -198,7 +198,21 @@
       st('move', 'climb', 'Speed over a wall', 0.4, 0.05, 2, 0.05, '×'),
       onoff('ability', 'fight', 'Specimens fight', true, 'two of opposite sides that meet hurt each other; what has health left walks on'),
       st('ability', 'biteK', 'What it does to one it meets', 0.8, 0, 5, 0.05, '× its damage'),
+      onoff('ability', 'breaks', 'Breaks walls', true, 'it stops at the other side\u2019s wall and bites through it. Off: it climbs over, as the Water Bear does'),
+      st('ability', 'wallK', 'What each bite does to a wall', 0.6, 0, 5, 0.05, '× its damage', 'a bite every 0.7 s'),
+      st('ability', 'trapK', 'What each bite does to a trap holding it', 0.2, 0, 5, 0.05, '× its damage', 'how hard it fights to get out'),
       st('feel', 'size', 'Hit radius', 13, 4, 40, 0.5, 'units')]},
+
+    {id: 'trap', name: 'Trap', short: 'Trap', also: 'Trap', formula: '', need: {}, stat: 'Damage', rarity: 'Standard', type: 'Trap', stats: [
+      ...health(45, 'a projectile goes on through it with what health it has left'),
+      ...grows('basics', 'dmg', 'Damage', 15, 0, 5000, 1, '', 'each time it closes on a specimen', STEADY, {to: 'lv'}),
+      cool(14), ...lives(-10, 18),
+      burns(false),
+      st('ability', 'every', 'Closes on it every', 0.6, 0.1, 5, 0.05, 's', 'while it holds one'),
+      st('ability', 'snapK', 'The snap as it catches one', 1.5, 0, 10, 0.1, '× its damage'),
+      onoff('ability', 'again', 'Opens again', true, 'once a specimen is gone, a trap with health left waits for another'),
+      st('ability', 'arm', 'Ready after', 0.5, 0, 5, 0.1, 's', 'being set down, or opening again'),
+      st('feel', 'reach', 'Catches within', 21, 4, 80, 1, 'units', 'of its middle; the arena is 400 wide')]},
 
     {id: 'bear', name: 'Water Bear', short: 'Bear', also: 'Water Bear', formula: 'H₂O', need: {H: 2, O: 1}, stat: 'Trail', rarity: 'Standard', type: 'Specimen', stats: [
       ...health(65),
@@ -554,7 +568,7 @@
   for (const c of CONSTRUCTS) { c.cls = CLS[c.id] || null; c.need = c.cls ? {[c.cls]: 1} : {}; }
   const LC = (typeof window === 'undefined' ? globalThis : window).LFClass;
   const BASICS = !LC ? [] : LC.BASICS.map(b => { const f = CONSTRUCTS.find(c => c.id === b.kind); return {id: b.id, name: b.names[0], short: b.names[0], also: b.names[0], formula: '', need: {[b.cls]: 1}, stat: f.stat, rarity: 'Standard', type: f.type, cls: b.cls, form: b.form, kind: b.kind, names: b.names, stats: f.stats}; });
-  const FORMK = {spear: 1, wall: 1, mirror: 1, beast: 1};   // what evolves: the four forms, and so every basic
+  const FORMK = {spear: 1, wall: 1, mirror: 1, beast: 1, trap: 1};   // what evolves: the forms, and so every basic
   // What the fight needs of a construct that is no balance: drawing, set sizes, the timing of its moves
   const FIXED = {
     ball: {},

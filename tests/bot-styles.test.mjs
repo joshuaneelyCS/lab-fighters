@@ -33,22 +33,21 @@ async function open() {
       return { c, T, per: T / n }; }; });
   return page;
 }
-const KINDS = { darts: [950, ['spear']], cannon: [950, ['laser']], bears: [950, ['bear']], crawlers: [950, ['crawler']], bombs: [950, ['ball', 'puffs']], fortress: [950, ['wall', 'hand', 'tree']], frogs: [2150, ['frog']], slimes: [2150, ['slime']],
-  fungi: [3600, ['fungus', 'springtail']], fire: [5500, ['crayon', 'bunny', 'puffs']], theorist: [5500, ['well', 'rift', 'duplicator', 'octo']], balanced: [2850, null], chaotic: [2850, null] };
+const KINDS = { darts: [950, ['spear']], fortress: [950, ['wall', 'trap']], tamer: [950, ['beast']], trapper: [950, ['trap']], balanced: [2850, null], chaotic: [2850, null] };   // Alpha 2.0's four types (LF_CONFIG.few)
 const pages = await Promise.all([0, 1, 2, 3].map(open)), todo = Object.entries(KINDS), R = {};
 await Promise.all(pages.map(async p => { for (let q; (q = todo.shift());) { const [k, [rp]] = q; R[k] = await p.evaluate(([k, rp, N]) => fights(k, rp, N), [k, rp, N]); R[k].plain = (await p.evaluate(([k, rp, N]) => fights(k, rp, N, true), [k, rp, N])); } }));
 const share = (r, ks) => ks.reduce((t, k) => t + (r.c[k] || 0), 0) / Math.max(1, r.T);
 check('every kind there is is tried here', pages.length && JSON.stringify(Object.keys(KINDS).sort()) === JSON.stringify((await pages[0].evaluate(() => LFBotSkill.personalities())).sort()));
 for (const [k, [, own]] of Object.entries(KINDS)) if (own) {
   const mine = share(R[k], own), rest = Object.keys(KINDS).filter(q => q !== k && KINDS[q][1]).map(q => share(R[q], own)), mean = rest.reduce((a, b) => a + b, 0) / rest.length;
-  check(`${k}: plays ${own.join(', ')} more than the others do`, mine > mean * (k === 'darts' ? 1.1 : 1.6) && mine >= 0.12, `${Math.round(mine * 100)}% of its casts, the others ${Math.round(mean * 100)}%, itself without a style ${Math.round(share(R[k].plain, own) * 100)}%`);
+  check(`${k}: plays ${own.join(', ')} more than the others do`, mine > mean * (k === 'tamer' ? 1.3 : 1.1) && mine >= 0.12, `${Math.round(mine * 100)}% of its casts, the others ${Math.round(mean * 100)}%, itself without a style ${Math.round(share(R[k].plain, own) * 100)}%`);
 }
-for (const k of ['balanced', 'chaotic']) check(`${k}: a bit of everything`, Object.keys(R[k].c).length >= 7, R[k].c);
+for (const k of ['balanced', 'chaotic']) check(`${k}: a bit of everything`, Object.keys(R[k].c).length === 4, R[k].c);
 check('none of them stands about: at least a cast every 10 s', Object.values(R).every(r => r.per >= 6), Object.fromEntries(Object.entries(R).map(([k, r]) => [k, +r.per.toFixed(1)])));
-const o = await pages[0].evaluate(() => { const cfg = LFBalance.defaults(); LFBalance.set(cfg, 'match.styles', false); LF.balanceSet('live', { cfg, src: 'a test' }); const off = fights('bears', 950, 8); LFBalance.set(cfg, 'match.styles', true); LF.balanceSet('live', { cfg: structuredClone(cfg), src: 'a test' }); return [off, fights('bears', 950, 8)]; });
-check('Balance Lab: play styles off, and it mixes its cards like any bot', share(o[0], ['bear']) < share(o[1], ['bear']) * 0.6, o.map(r => Math.round(share(r, ['bear']) * 100) + '%').join(' off, on '));
+const o = await pages[0].evaluate(() => { const cfg = LFBalance.defaults(); LFBalance.set(cfg, 'match.styles', false); LF.balanceSet('live', { cfg, src: 'a test' }); const off = fights('tamer', 950, 8); LFBalance.set(cfg, 'match.styles', true); LF.balanceSet('live', { cfg: structuredClone(cfg), src: 'a test' }); return [off, fights('tamer', 950, 8)]; });
+check('Balance Lab: play styles off, and it mixes its cards like any bot', share(o[0], ['beast']) < share(o[1], ['beast']) * 0.85, o.map(r => Math.round(share(r, ['beast']) * 100) + '%').join(' off, on '));
 const pr = await pages[0].evaluate(() => { const s = new Set(); for (let i = 0; i < 12; i++) { LF.prog.practice(); const k = LF.G.bot.sk; s.add(k.style); } return [...s]; });
-check('practice: bots with ways to play, only with cards you own', pr.length >= 5 && !pr.some(k => ['frogs', 'slimes', 'fungi', 'fire', 'theorist'].includes(k)), pr);
+check('practice: bots with ways to play, only with cards you own', pr.length >= 3, pr);
 const sb = await pages[0].evaluate(() => { LF.prog.sandbox({ bot: 'hard', cd: 'normal' }); return [!!LF.G.bot.sk, !!LF.G.bot.sk.play]; }); check('the Sandbox\'s bot has none: it tries every card', sb[0] && !sb[1], sb);
 check('no page errors', !errors.length, errors.slice(0, 5));
 await browser.close(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -1,10 +1,11 @@
-// Alpha 2.0: the 28 basic constructs, made here (nothing is loaded): seven classes (js/core/classes.js), each a projectile, a wall, a reflector and a specimen, and each of those in four
+// Alpha 2.0: the 35 basic constructs, made here (nothing is loaded): seven classes (js/core/classes.js), each a projectile, a wall, a reflector, a specimen and a trap, and each of those in four
 // looks: as it comes, and evolved once, twice and three times. Their names in the arena are '<class>_<form>-<0 to 3>' (MADE in arena3d.mjs), and each is built the first time it is wanted.
 //
 //   a projectile  its middle at 0, 1 across the radius.                          t: x, y, z, s, pose: {t: its clock, yaw: the way it flies (board radians), spin, flash: 0-1 just hit}
 //   a wall        100 long, 30 tall, its foot at 0, in seven pieces.              t: x, y, z, sc, yaw 0, pose: {t, k: its health 0-1, flash, bites: [[x, y, r]] on the board, len, wx, wy}
 //   a reflector   100 wide, MIRH tall, its glass facing both ways along z.        t: x, y, sc, yaw, pitch, roll, pose: {t, k, flash}
 //   a specimen    about 13 round its middle, its feet at 0, looking up the board. t: x, y, z, yaw, roll, sc, pose: {t, walk: how far it has walked, go: 0-1, flash, bite: 0-1}
+//   a trap        its jaws reach about 25 lying open, 12 round shut. Feet at 0.  t: x, y, z, yaw, s,        pose: {t, shut: 0 open - 1 shut, chew: 0-1 as it bites, flash}
 //
 // A model is put together from simple shapes, painted by their corners (vertex colours) and joined into one mesh for each of a handful of materials, so a whole one is few things to draw and
 // all of them share the same few shaders. What moves are its named parts.
@@ -387,8 +388,69 @@ const BEASTS = {
   }
 };
 
+// ================================================================ traps
+// n jaws round a middle, each hinged on the floor, R out from it: lying open (open: how far over, radians) they point outward, shut they stand up and lean in over what is caught.
+// make(j, i) builds one standing up from its hinge at 0, its outside facing +z
+const jaws = (K, n, R, y, open, shut, make, turn = 0) => { for (let i = 0; i < n; i++) { const a = turn + i / n * TAU, h = K.part('hinge' + i).at(sin(a) * R, y, cos(a) * R); h.o.rotation.y = a; const j = K.part('jaw' + i, h); j.o.userData.open = open; j.o.userData.shut = shut; make(j, i); } };
+const round = (n, r, f, turn = 0) => { for (let i = 0; i < n; i++) { const a = turn + i / n * TAU; f(sin(a) * r, cos(a) * r, a, i); } };
+const TRAPS = {
+  thermal(K, s) {                     // a mouth in the ground: a pool of lava in a ring of basalt, with claws of rock round it
+    const n = 5 + s, rock = (x, y, z) => mix('#2a1612', s ? '#6e3420' : '#8a4428', 0.45 + 0.6 * wob(x, y, z, 5)), b = K.part('base'), pool = K.part('pool').at(0, 1.6, 0);
+    b.add(cyl(26), 'glow', (x, y, z) => fire(0.08 + 0.62 * Math.hypot(x, z)), [0, 0.9, 0], [11, 1.5, 11]); round(11, 11.6, (x, z, a, i) => b.add(lump(1, 0.3, 4, i, true), 'matte', rock, [x, 1.2, z], [3.6, 2.6 + (i % 3) * 0.5, 3.2], [0, a, 0]), 0.2);
+    round(5, 5.4, (x, z, a, i) => pool.add(ball(1), 'glow', fire(0.05 + 0.1 * (i % 3)), [x, 0, z], [1.9, 1.1, 1.9])); pool.add(ball(1), 'glow', '#fff6c0', [1, 0.2, -1], [2.6, 1.3, 2.6]);
+    jaws(K, n, 11.4, 1.8, 1.32, -0.55, j => { j.add(tube([[0, -1, 0], [0, 5, 1.8], [0, 10.5, 0.6], [0, 14 + s * 0.7, -3.4]], 2.7, 14, 7, u => 1.2 - 1.02 * u), s === 3 ? 'metal' : 'matte', (x, y) => y > 9.5 ? fire(0.75 - 0.075 * (y - 9.5) * 1.6) : s === 3 ? mix('#6a2a12', '#ffb84a', y / 12) : mix('#3a1c14', '#7a3a22', y / 10));
+      j.add(cone(6), 'glow', '#ffb02e', [0, 12.6 + s * 0.7, -2.4], [1.1, 3.4, 1.1], [-0.9, 0, 0]); if (s >= 1) j.add(cone(5), 'matte', '#3a1c14', [0, 5, 3.4], [1.3, 4.4, 1.3], [1.2, 0, 0]); if (s >= 2) j.add(cone(7), 'flame', (x, y) => fire(0.05 + 0.88 * y), [0, 6, 2.4], [2.6, 8 + s, 2.6], [0.5, 0, 0]); });
+    if (s === 3) { round(9, 9, (x, z) => pool.add(cone(7), 'flame', (x2, y) => fire(0.05 + 0.88 * y), [x, 0, z], [2.4, 6.5, 2.4])); b.add(ball(2), 'aura', '#ffb040', [0, 3, 0], [20, 10, 20]); }
+  },
+  fluid(K, s) {                       // an anemone: arms of clear blue jelly round a pool
+    const n = 7 + s * 2, jelly = (x, y) => ramp(['#2f97f0', '#8fd6ff', '#f2fcff'], y / 15), b = K.part('base'), pool = K.part('pool').at(0, 1.7, 0);
+    b.add(cyl(28, 0.86), 'gloss', '#1560b8', [0, 0.9, 0], [13, 1.8, 13]); b.add(cyl(28), 'gloss', (x, y, z) => ramp(['#eafaff', '#4fb8ff', '#0b5fc0'], Math.hypot(x, z)), [0, 1.5, 0], [10.4, 1.2, 10.4]); b.add(ring(0.12, TAU, 30), 'glass', '#d8f4ff', [0, 1.9, 0], 11.6, [PI / 2, 0, 0]);
+    for (let q = 0; q < 2 + (s > 1); q++) pool.add(tube(Array.from({ length: 9 }, (_, i) => { const a = q / (2 + (s > 1)) * TAU + i * 0.42, r = 9 - i; return [cos(a) * r, 0.5, sin(a) * r]; }), 0.75, 26, 5, u => 1.2 - 0.8 * u), 'gloss', '#f4fdff');
+    jaws(K, n, 10.6, 1.5, 1.22, -0.5, (j, i) => { const w = i % 2 ? 1 : 0.84; j.add(tube([[0, -1, 0], [0.8, 4.4 * w, 1.4], [-0.6, 9 * w, 0.8], [0.2, 13.4 * w + s * 0.6, -3]], 2.0, 16, 7, u => 1.2 - 0.55 * u), s === 3 ? 'gloss' : 'glass', jelly); j.add(tube([[0, -1, 0], [0.8, 4.4 * w, 1.4], [-0.6, 9 * w, 0.8], [0.2, 13 * w + s * 0.6, -2.8]], 0.95, 12, 5), 'gloss', '#5ab8ff'); j.add(ball(2), 'gloss', s > 1 ? '#ff9ad0' : '#eafaff', [0.2, 13.6 * w + s * 0.6, -3.2], 1.9 + s * 0.15);
+      if (s >= 2) for (let k = 0; k < 3; k++) j.add(ball(1), 'gloss', '#ffffff', [0, (4 + k * 3) * w, -0.7 - k * 0.2], [1, 1, 0.8]); });
+    if (s >= 1) round(8, 13.4, (x, z, a, i) => b.add(ball(1), 'gloss', i % 2 ? '#ffffff' : '#ffc2de', [x, 1, z], 1.5)); if (s === 3) b.add(ball(2), 'aura', '#7fd8ff', [0, 3, 0], [20, 10, 20]);
+  },
+  structural(K, s) {                  // a steel trap: two half rings of teeth on a spring
+    const c0 = ['#7c6a58', '#55565e', '#7f8a96', '#a9b5c8'][s], c1 = ['#c8b498', '#a7a9b4', '#dfe6ec', '#f6f9fc'][s], gold = '#ffc94a', b = K.part('base'), m = (x, y, z) => mix(c0, c1, 0.5 + 0.4 * wob(x, y, z, 3)), R = 15, nt = 7 + s;
+    b.add(chip(40, 2, 6, 0.3), 'metal', m, [0, 1.1, 0]); b.add(chip(6, 1.7, 26, 0.3), 'metal', m, [0, 1, 0]); b.add(cyl(26, 0.94), 'metal', s === 3 ? gold : c1, [0, 2.4, 0], [6.6, 1.3, 6.6]); b.add(cyl(26, 0.9), s >= 2 ? 'glow' : 'metal', s === 3 ? '#fff0b0' : s === 2 ? '#8ae6ff' : c0, [0, 3.1, 0], [3.4, 1, 3.4]);
+    for (const q of [-1, 1]) { b.add(cyl(14), 'metal', c1, [q * 16.6, 2.6, 0], [2.6, 7.4, 2.6], [PI / 2, 0, 0]); for (let i = 0; i < 4; i++) b.add(ring(0.22, TAU, 16), 'metal', s === 3 ? gold : c0, [q * 16.6, 2.6, -2.7 + i * 1.8], 2.8); b.add(ball(1), 'metal', s ? '#ffffff' : c1, [q * 19.4, 2.2, 0], 1.5); }
+    jaws(K, 2, 0.8, 2.6, 1.47, 0.12, j => { j.add(ring(0.085 + s * 0.008, PI, 26), 'metal', m, [0, 0, 0], [R, R * 0.96, R]); for (let i = 0; i < nt; i++) { const a = (i + 0.5) / nt * PI; j.add(cone(4), 'metal', (x, y) => mix(c1, s === 3 ? gold : '#ffffff', y), [cos(a) * R, sin(a) * R * 0.96, 0], [1.75, 5.4 + s * 0.6, 1.75], [-PI / 2, 0, 0]); if (s >= 1) j.add(ball(1), 'metal', s === 3 ? gold : c1, [cos(a) * (R + 1), sin(a) * (R + 0.6), 0.6], 1.15); }
+      if (s >= 2) j.add(ring(0.045, PI, 26), s === 3 ? 'glow' : 'metal', s === 3 ? '#8ae6ff' : '#4b5563', [0, 0, 1.3], [R + 0.4, R, R]); });
+    if (s >= 2) for (const q of [-1, 1]) b.add(box(), 'metal', s === 3 ? gold : '#4b5563', [0, 1.9, q * 9], [3, 0.7, 5]); if (s === 3) b.add(ball(2), 'aura', '#ffe6a0', [0, 3, 0], [20, 9, 20]);
+  },
+  gas(K, s) {                         // a cage of smoke: ribs that curl up out of a turning ring of cloud
+    const pal = [['#ffffff', '#dcd2ff', '#a98bff'], ['#e8dcf0', '#9c88c0', '#54407e'], ['#e0d0ff', '#7a50e8', '#241a60'], ['#ffd0f6', '#d048e0', '#2a1c8a']][s], neon = ['#ffffff', '#ffb080', '#fff08a', '#8af4ff'][s], n = 6 + s, b = K.part('base'), pool = K.part('pool').at(0, 2, 0);
+    b.add(ring(0.17, TAU, 34), 'matte', (x, y, z) => ramp(pal, 0.35 + 0.4 * wob(x, y, z, 5)), [0, 1.8, 0], 11.4, [PI / 2, 0, 0]); round(14, 11.4, (x, z, a, i) => b.add(lump(1, 0.16, 5, i), 'matte', ramp(pal, 0.12 + 0.55 * (i % 4) / 3), [x, 1.8, z], 2.5 + (i % 3) * 0.5));
+    round(7, 6, (x, z, a, i) => pool.add(ball(2), 'haze', ramp(pal, i / 7), [x, 0.4, z], [4.8, 2.6, 4.8])); pool.add(ball(2), 'glow', neon, [0, 0, 0], [2.4, 1.2, 2.4]); round(3, 4.4, (x, z) => pool.add(ball(1), 'glow', neon, [x, 0.8, z], 0.9));
+    jaws(K, n, 11, 2, 1.25, -0.52, (j, i) => { j.add(tube([[0, -1, 0], [1.6, 4.6, 2], [-1.2, 9.4, 1.4], [0.6, 14.4 + s * 0.6, -3.6]], 1.9, 18, 7, u => 1.25 - 0.95 * u), 'matte', (x, y) => ramp(pal, 0.85 - y / 17)); j.add(ball(1), 'glow', neon, [0.6, 14.2 + s * 0.6, -3.4], 1.15 + s * 0.12); j.add(ball(2), 'haze', pal[1], [0, 7, 1.4], [3.6, 5.4, 3.4]); });
+    if (s >= 2) for (let k = 0; k < 3; k++) { const a = K.part('arc' + k); for (let i = 0; i < 2 + s; i++) { const q = (i + k * 0.33) / (2 + s) * TAU; a.add(zig([sin(q) * 11, 2, cos(q) * 11], [sin(q + 1.5) * 9, 9, cos(q + 1.5) * 9], i * 3 + k, 0.4, 7, 0.1), 'glow', neon); } } if (s === 3) b.add(ball(2), 'aura', '#d08aff', [0, 3, 0], [20, 11, 20]);
+  },
+  conductive(K, s) {                  // a plate of copper coils with prongs that spark across
+    const cop = ['#ffb27a', '#ff9a5a', '#ffd84a', '#fff0a0'][s], dark = ['#3a3f66', '#2f3a70', '#23306a', '#141c4a'][s], bolt = s > 1 ? '#a8f4ff' : '#fff2a0', n = 4 + s, b = K.part('base'), pool = K.part('pool').at(0, 2.6, 0);
+    b.add(cyl(8, 0.92), 'gloss', dark, [0, 1, 0], [14, 2, 14], [0, PI / 8, 0]); for (let i = 0; i < 3; i++) b.add(ring(0.1, TAU, 34), 'metal', cop, [0, 2.2, 0], 11.4 - i * 2.3, [PI / 2, 0, 0]); round(8, 12.4, (x, z) => b.add(ball(1), 'metal', '#ffffff', [x, 2, z], 0.9), PI / 8);
+    pool.add(ball(2), 'glow', bolt, [0, 0, 0], [3, 1.5, 3]); pool.add(ring(0.16, PI * 1.5, 24), 'glow', bolt, [0, 0.2, 0], 5, [PI / 2, 0, 0]);
+    jaws(K, n, 12, 2, 1.28, -0.42, j => { j.add(tube([[0, -1, 0], [0, 5, 1.4], [0, 10, 0.6], [0, 13.6 + s * 0.6, -2.6]], 1.45, 14, 7, u => 1.15 - 0.4 * u), 'metal', cop); for (let i = 0; i < 4 + s; i++) j.add(ring(0.3, TAU, 14), 'metal', i % 2 ? '#ffd9b0' : cop, [0, 1.6 + i * 1.35, 0.7 + 0.12 * i], 2.3 - i * 0.12, [PI / 2, 0, 0]); j.add(ball(2), 'glow', bolt, [0, 14.2 + s * 0.6, -3], 1.8 + s * 0.2); j.add(ring(0.2, TAU, 16), 'metal', '#ffffff', [0, 12.4 + s * 0.6, -1.9], 1.9, [PI / 2 - 0.6, 0, 0]); });
+    for (let k = 0; k < 3; k++) { const a = K.part('arc' + k); for (let i = 0; i < 2 + s; i++) { const q = (i + k / 3) / (2 + s) * TAU; a.add(zig([sin(q) * 11, 3.4, cos(q) * 11], [sin(q + 2.2) * 10, 4.4 + s, cos(q + 2.2) * 10], i * 5 + k, 0.45, 7, 0.09), 'glow', bolt); } } if (s === 3) b.add(ball(2), 'aura', '#57d8ff', [0, 3, 0], [20, 11, 20]);
+  },
+  corrosive(K, s) {                   // a pit of acid with slimy teeth round its lip
+    const sh = [['#5f9a18', '#c8f05a'], ['#3f7a14', '#a8e83a'], ['#2a4a30', '#b6f03a'], ['#241a34', '#9cff2a']][s], n = 6 + s, skin = (x, y, z) => mix(sh[0], sh[1], 0.4 + 0.5 * y + 0.2 * wob(x, y, z, 5)), b = K.part('base'), pool = K.part('pool').at(0, 2, 0);
+    b.add(ring(0.26, TAU, 34), 'gloss', (x, y, z) => mix(sh[0], sh[1], 0.45 - 1.6 * z + 0.25 * wob(x, y, z, 5)), [0, 1.8, 0], 11, [PI / 2, 0, 0]); b.add(cyl(28), 'glow', (x, y, z) => ramp(['#f4ffb0', '#b6f03a', '#5fae10'], Math.hypot(x, z)), [0, 1.5, 0], [9.6, 1.2, 9.6]); round(9, 13.4, (x, z, a, i) => b.add(ball(1), 'gloss', skin, [x, 0.7, z], [2.2 + (i % 3) * 0.6, 1.2, 2.2]));
+    round(6, 5.2, (x, z, a, i) => pool.add(ball(2), 'glass', '#eaffa0', [x, 0.5, z], 1.3 + (i % 3) * 0.55)); pool.add(ball(2), 'glass', '#f8ffd0', [0.6, 0.6, 0.4], 2.4);
+    jaws(K, n, 10.8, 2, 1.26, -0.5, (j, i) => { j.add(tube([[0, -1, 0], [0, 4.4, 2], [0, 9, 1.2], [0, 12.8 + s * 0.8, -3.2]], 2.8, 14, 8, u => 1.15 - 0.98 * u), s === 3 ? 'metal' : 'gloss', (x, y) => mix(sh[0], y > 8.5 ? '#f6ffd8' : sh[1], y / 11)); if (i % 2) j.add(ball(1), 'gloss', '#c8ff3a', [0, 7.4, -1.6], [0.9, 2.2, 0.9]); if (s >= 1) for (const q of [-1, 1]) j.add(cone(5), 'gloss', '#eaffa0', [q * 2, 5.4, 0.8], [0.9, 3.4, 0.9], [0, 0, -q * 1.1]); if (s >= 2) j.add(ball(2), 'glow', '#c8ff3a', [0, 3.6, 3.6], [1.5, 1.9, 1.1]); });
+    if (s === 3) b.add(ball(2), 'aura', '#c8ff3a', [0, 3, 0], [20, 10, 20]);
+  },
+  life(K, s) {                        // a flytrap: two lobes with lashes, on a rosette of leaves
+    const leaf = ['#8fe07a', '#5fc85a', '#3aa84a', '#2a8a4a'][s], inn = ['#ffc2d8', '#ff7aa8', '#f0305c', '#d01a7a'][s], R = 13 + s * 0.6, nl = 7 + s * 2, b = K.part('base');
+    round(7 + s, 12.4, (x, z, a, i) => b.add(ball(2), 'gloss', (x2, y, z2) => mix(leaf, '#e0ffc0', 0.15 + 0.5 * Math.abs(x2) * (i % 2)), [x * 1.2, 0.5 + (i % 2) * 0.4, z * 1.2], [3.6, 0.7, 6.4], [0, a, 0])); b.add(ball(2), 'gloss', leaf, [0, 1.2, 0], [3.2, 1.8, 3.2]); if (s >= 1) round(3 + s, 15.5, (x, z, a, i) => { for (let j = 0; j < 5; j++) b.add(ball(1), 'gloss', s === 3 ? '#ffd24a' : i % 2 ? '#ffffff' : '#ffb0d0', [x + cos(j / 5 * TAU) * 1.6, 1.8, z + sin(j / 5 * TAU) * 1.6], [1.3, 0.8, 1.3]); b.add(ball(1), 'glow', '#fff0a0', [x, 2.3, z], 1); }, 0.5);
+    jaws(K, 2, 0.9, 2.4, 1.06, 0.16, j => { const lobe = (z, k) => sheet((u, v) => { const a = lerp(0.06, PI - 0.06, u), r = v * R * k; return [cos(a) * r, sin(a) * r * 0.98, z + 3.4 * sin(v * PI * 0.72)]; }, 18, 7); j.add(lobe(0.5, 1), 'gloss', (x, y, z) => mix(leaf, '#d8ffb0', Math.hypot(x, y) / R * 0.5)); j.add(lobe(-0.15, 0.97), 'gloss', (x, y) => { const d = Math.hypot(x, y) / R; return mix(inn, d > 0.86 ? '#fff0c0' : mix(inn, '#5a0a2a', 0.5), d > 0.86 ? 0.8 : 0.7 * (1 - d)); });
+      for (let i = 0; i < nl; i++) { const a = (i + 0.5) / nl * (PI - 0.2) + 0.1, L = 5.2 + s * 0.6 + (i % 2) * 0.8; j.add(tube([[cos(a) * R, sin(a) * R, 2.4], [cos(a) * (R + L * 0.55), sin(a) * (R + L * 0.55), 1.4], [cos(a) * (R + L), sin(a) * (R + L), -1.8]], 0.85, 8, 5, u => 1.2 - 0.95 * u), s === 3 ? 'metal' : 'gloss', s === 3 ? '#ffd86a' : '#f4ffd8'); }
+      for (let i = 0; i < 3; i++) j.add(cone(4), 'gloss', '#fff0f6', [(i - 1) * 4, 5.4 + (i === 1 ? 2 : 0), 2], [0.4, 2.6, 0.4], [-PI / 2, 0, 0]); if (s >= 2) for (let i = 0; i < 5; i++) j.add(ball(1), 'glow', s === 3 ? '#fff0a0' : '#ffb0e0', [(i - 2) * 3.4, 9 - Math.abs(i - 2) * 1.8, 2.4], 0.75); });
+    if (s === 3) b.add(ball(2), 'aura', '#ffb0e0', [0, 3, 0], [20, 10, 20]);
+  }
+};
+
 // ================================================================ how they move
-const FORM = { shot: SHOTS, wall: WALLS, mirror: MIRRORS, beast: BEASTS };
+const FORM = { shot: SHOTS, wall: WALLS, mirror: MIRRORS, beast: BEASTS, trap: TRAPS };
 const flick = (t, j, n = 3, f = 14) => Math.floor(t * f + hash('' + j) % 5) % n === j;                    // one of a few bolts at a time
 const place = (I, t) => { const h = I.hold; h.position.set(t.x || 0, t.z || 0, t.y || 0); h.rotation.set(t.pitch || 0, -(t.yaw || 0), -(t.roll || 0), 'YXZ'); if (t.sc) h.scale.set(...t.sc.map(v => Math.max(1e-3, v))); else h.scale.setScalar(Math.max(1e-3, t.s || 1)); };
 const MOVE = {
@@ -400,6 +462,11 @@ const MOVE = {
   },
   wall(P, c, p, D) { const k = p.k == null ? 1 : p.k; for (let i = 0; i < N; i++) { const o = P['seg' + i]; if (!o) continue; let e = 0; for (const b of p.bites || []) { const x = (p.wx || 0) + WX(i) * (p.len || 100) / 100, d = Math.abs(b[0] - x) - b[2] * 0.6, w = (p.len || 100) / 100 * 9; if (d < w) e = Math.max(e, clamp(1 - d / w, 0, 1) * clamp(b[3] == null ? 0.7 : b[3] / 20, 0, 0.92)); } o.scale.y = Math.max(0.06, (1 - e) * (0.72 + 0.28 * k)); o.rotation.z = (1 - k) * 0.16 * sin(i * 2.7 + 1); o.rotation.x = (1 - k) * 0.12 * sin(i * 1.9); } },
   mirror(P, c, p) { P.frame.rotation.x = 0; },
+  trap(P, c, p) {
+    const k = p.shut || 0, w = p.chew || 0;
+    for (let i = 0; i < 16; i++) { const j = P['jaw' + i]; if (!j) break; const u = j.userData; j.rotation.x = lerp(u.open, u.shut, k) + (1 - k) * 0.05 * sin(c * 2.2 + i * 1.7) + k * (0.05 * sin(c * 9 + i) + w * 0.34 * sin(w * PI)); }
+    if (P.pool) { P.pool.rotation.y = c * (0.7 + 2.2 * k); P.pool.position.y = P.pool.userData.y + 0.25 * sin(c * 2.6); }
+  },
   beast(P, c, p, D) {
     const g = p.go || 0, w = p.walk == null ? c * 9 : p.walk, ph = w * 0.42, b = p.bite || 0, idle = sin(c * 2.4);
     for (let i = 0; i < 9; i++) { const o = P['body' + i]; if (o) { o.position.x = (g ? 2.4 : 0.9) * sin(ph - i * 0.85) * (i ? 1 : 0.5); o.position.y = o.userData.y + (g ? 1.1 : 0.3) * Math.max(0, sin(ph * 1.0 - i * 0.85 + 1)); o.position.z = o.userData.z - (i === 0 ? b * 5 : 0); } }
@@ -410,7 +477,7 @@ const MOVE = {
     if (P.antl) { P.antl.rotation.set(0.2 * sin(c * 4), 0, -0.5 * Math.max(0, sin(c * 5))); P.antr.rotation.set(0.2 * sin(c * 4), 0, 0.5 * Math.max(0, sin(c * 5))); } if (P.stl) { P.stl.rotation.set(0.12 * sin(c * 2), 0, 0.1 * sin(c * 1.7)); P.str.rotation.set(0.12 * sin(c * 2 + 1), 0, 0.1 * sin(c * 1.7 + 2)); } if (P.shell) P.shell.rotation.x = 0.05 * sin(g ? ph : c * 1.6); if (P.fan) P.fan.rotation.x = 0.35 * sin(g ? ph * 1.2 : c * 2);
   }
 };
-const SIZE = { shot: 1, wall: 11, mirror: 11, beast: 9 };
+const SIZE = { shot: 1, wall: 11, mirror: 11, beast: 9, trap: 9 };
 const TPL = new Map();
 function template(id, form, s) {
   const k = id + '-' + s; if (TPL.has(k)) return TPL.get(k);

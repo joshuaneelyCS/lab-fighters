@@ -21,7 +21,7 @@ const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE 
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell') });
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await ctx.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
 await ctx.addInitScript(() => localStorage.setItem('badchem-alpha2', JSON.stringify({ sv: 2, rec: { w: 1, l: 0 }, muted: true, name: 'T', pro: { tutorial: true, tutorialPaid: true } })));
-const page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message)); await page.goto(pathToFileURL(path.join(ROOT, 'index.html')).href); await page.waitForFunction(() => window.LF && LF.G && LF.ob);
+const page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message)); await page.goto(pathToFileURL(path.join(ROOT, 'index.html')).href + '?eight'); await page.waitForFunction(() => window.LF && LF.G && LF.ob);
 const P = crowd(8, 3, 0.4), drawn = Object.fromEntries(SHAPES.map(s => [s, P.map(p => draw(p, EIGHT[s]).strokes)]));
 const play = deck => page.evaluate(([drawn, deck, SHAPES]) => {
   LF.reset(3); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; if (deck) LF.G.p.deck = deck; const out = {};

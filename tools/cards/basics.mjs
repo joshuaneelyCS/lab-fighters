@@ -1,4 +1,4 @@
-// Alpha 2.0: the pictures of the 28 basics' cards, one for each of their four looks, from the very models the arena draws (tools/arena3d/basics.mjs), over a scene in their class's
+// Alpha 2.0: the pictures of the 35 basics' cards, one for each of their four looks, from the very models the arena draws (tools/arena3d/basics.mjs), over a scene in their class's
 // colours. Headless; then tools/cards/basics.py puts each in the owner's frame.
 //
 //   node tools/cards/basics.mjs <folder for the pictures> [thermal_shot,fluid_wall...]
@@ -22,7 +22,7 @@ for (const id of ids) for (let s = 0; s < 4; s++) {
     for (let i = 0; i < 26 + s * 12; i++) { const x = R() * S, y = R() * S, r = 1.5 + R() * 5, a = 0.12 + R() * 0.4, h = g.createRadialGradient(x, y, 0, x, y, r * 2.4); h.addColorStop(0, `rgba(${C.rgb},${a})`); h.addColorStop(0.35, `rgba(255,255,255,${a * 0.6})`); h.addColorStop(1, `rgba(${C.rgb},0)`); g.fillStyle = h; g.fillRect(x - r * 3, y - r * 3, r * 6, r * 6); }
     const fl = g.createRadialGradient(S / 2, S * 0.76, 0, S / 2, S * 0.76, S * 0.4); fl.addColorStop(0, `rgba(${C.rgb},.5)`); fl.addColorStop(1, `rgba(${C.rgb},0)`); g.save(); g.translate(0, S * 0.76 * 0.68); g.scale(1, 0.32); g.fillStyle = fl; g.fillRect(0, 0, S, S * 2); g.restore();
     const V = { shot: { span: 3.5 + (s === 3 ? 0.35 : 0) + (b.cls === 'life' && s > 1 ? 0.3 : 0), el: 34, az: 32, at: [0, 0, 0], pose: { t: 1.3, go: 1, spin: 0.4 } }, wall: { span: 74, el: 28, az: 30, at: [6, 0, 14], pose: { t: 1.3 } }, mirror: { span: 128, el: 22, az: 24, at: [0, 0, 33], pose: { t: 1.3 } },
-      beast: { span: { gas: 56, conductive: 52, fluid: 50 }[b.cls] || 43, el: 30, az: 212, at: [0, b.cls === 'thermal' ? -3 : 0, 7.5], pose: { t: 1.3, go: 0 } } }[b.form];
+      beast: { span: { gas: 56, conductive: 52, fluid: 50 }[b.cls] || 43, el: 30, az: 212, at: [0, b.cls === 'thermal' ? -3 : 0, 7.5], pose: { t: 1.3, go: 0 } }, trap: { span: b.cls === 'structural' ? 50 : 54 + s * 1.5, el: 38, az: b.cls === 'structural' || b.cls === 'life' ? 24 : 10, at: [0, 0, 5], pose: { t: 1.3, shut: { structural: 0.52, life: 0.5 }[b.cls] || 0.42 } } }[b.form];
     const p = LFArena3D.portrait(Object.assign({ m: `${id}-${s}`, px: [S * 2, S * 2] }, V)); g.save(); g.shadowColor = 'rgba(4,8,20,.55)'; g.shadowBlur = 26; g.shadowOffsetY = 16; g.drawImage(p.cv, 0, 0, S, S); g.restore();
     const cut = document.createElement('canvas'); cut.width = cut.height = 400; cut.getContext('2d').drawImage(p.cv, 0, 0, 400, 400);   // and the model by itself, for its panel in the Lab
     return [cv.toDataURL('image/png'), cut.toDataURL('image/png')];

@@ -4,7 +4,7 @@ import {createRequire} from 'module';
 import {fileURLToPath} from 'url';
 import path from 'path';
 const require = createRequire(import.meta.url), root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const mem = {}; globalThis.window = globalThis;
+const mem = {}; globalThis.window = globalThis; globalThis.location = {search: '?eight'};   // (the road with every construct on it; Alpha 2.0's four types: alpha2.test.mjs)
 globalThis.localStorage = {getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; }};
 for (const f of ['config', 'core/classes', 'balance', 'core/labs', 'core/mastery', 'core/level', 'core/rarity', 'core/rating', 'core/daily', 'core/goals', 'core/looks', 'core/save', 'core/inventory', 'core/milestones', 'core/rewards', 'core/deals', 'core/botskill', 'core/matchmaking', 'core/ranked']) require(path.join(root, 'js', f + '.js'));
 let pass = 0, fail = 0;

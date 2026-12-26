@@ -42,8 +42,10 @@ window.LFMatchmaking = (() => {
       const k = pool.splice(i, 1)[0]; if (!hand.includes(k) && cost(k) <= n - hand.length) add(k);
     }
     const cls = LFClass.CLASSES.map(c => ({id: c.id, w: Math.random() ** 3 + 0.04}));                          // a couple of favourites among the classes
-    for (let i = 0; hand.length < 8; i++) {
-      const kind = FILL[i % FILL.length], L = LFClass.BASICS.filter(b => b.kind === kind && !hand.includes(b.id)).map(b => ({id: b.id, w: cls.find(c => c.id === b.cls).w}));
+    if (LFClass.FEW) hand.length = 0;                                        // (four types: one of each, slot by slot)
+    const fill = LFClass.FEW ? LFClass.SLOTS.map(s => LFClass.FORMS.find(f => f.id === s.form).kind) : FILL;
+    for (let i = 0; hand.length < LFClass.SLOTS.length; i++) {
+      const kind = fill[i % fill.length], L = LFClass.BASICS.filter(b => b.kind === kind && !hand.includes(b.id)).map(b => ({id: b.id, w: cls.find(c => c.id === b.cls).w}));
       let q = Math.random() * L.reduce((t, b) => t + b.w, 0); hand.push((L.find(b => (q -= b.w) < 0) || L[L.length - 1]).id);
     }
     const kinds = hand.map(k => (LFClass.basic(k) || {kind: k}).kind);

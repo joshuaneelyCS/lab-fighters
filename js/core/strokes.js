@@ -5,6 +5,7 @@
 //   LFStrokes.two(a, b, how)           two strokes one after the other, if they plainly belong together (an X, an L or a tick in two): {card, p, odds}, or null
 //   LFStrokes.read(strokes, how)       {card, p, odds}: the shape it is taken for (null: none, and nothing is used up), and how sure that is
 //       how.can(shape)                 which slots hold something. An empty one's shape is only answered when the drawing is plainly that one
+//       how.only(shape)                the only shapes there are, if not all eight: whatever is drawn is read as one of those or as nothing, and any one sharp corner is a tick
 //       how.soon(shape)                which are cooling down: between two it could be, the one that is ready is the likelier
 //
 // How: every construct is weighed against every other at once. (Until 2026-12-20 each had a rule of its own and the first that fitted won, so a P that just missed
@@ -124,16 +125,29 @@
     return strokes.length === 1 || hyp(end(a).x - b[0].x, end(a).y - b[0].y) < Math.max(A, B) * 0.3;                        // two strokes that meet
   }
   const SURE = 0.45, PLAIN = 0.8, COOL = 0.25;   // how sure it must be of a construct to make it; how plainly one the player can't draw must be drawn to be answered; how much less likely one that is cooling is
+  const WIDE = 0.42;                 // how wide a corner may be a fifth of the way up its sides, one against the width at their ends (a clean corner is 0.18, half an ellipse 0.57)
+  function corner(strokes) {         // two straight sides and one sharp corner, whichever way up (a tick, a ^, a V, an L)
+    const p = strokes[0]; if (strokes.length !== 1 || p.length < 5) return false;
+    const a = p[0], b = p[p.length - 1], off = q => Math.abs((q.x - a.x) * (b.y - a.y) - (q.y - a.y) * (b.x - a.x)); let k = 0; for (let i = 1; i < p.length; i++) if (off(p[i]) > off(p[k])) k = i;
+    if (k < 1 || k > p.length - 2) return false; const c = p[k], A = hyp(a.x - c.x, a.y - c.y), B = hyp(b.x - c.x, b.y - c.y), run = (i, j) => { let L = 0; for (; i < j; i++) L += hyp(p[i + 1].x - p[i].x, p[i + 1].y - p[i].y); return L; };
+    const H = off(c), W = hyp(b.x - a.x, b.y - a.y) ** 2 || 1, at = p.map(q => ((q.x - a.x) * (b.x - a.x) + (q.y - a.y) * (b.y - a.y)) / W); let i = k, j = k; while (i > 0 && off(p[i]) > H * 0.82) i--; while (j < p.length - 1 && off(p[j]) > H * 0.82) j++;
+    if (Math.abs(at[j] - at[i]) > WIDE) return false;   // (wide open just above its lowest point: a U, however narrow)
+    return Math.min(A, B) > Math.max(A, B) * 0.2 && run(0, k) < A * 1.07 + 2 && run(k, p.length - 1) < B * 1.07 + 2 && ((a.x - c.x) * (b.x - c.x) + (a.y - c.y) * (b.y - c.y)) / (A * B) > -0.77;   // (up to 140 degrees)
+  }
   function read(strokes, how = {}) {
     const q = odds(strokes), best = o => KINDS.reduce((m, k) => o[k] > o[m] ? k : m, 'junk'), top = best(q);
+    if (how.only && (top === 'cup' || !(how.only(top) && q[top] >= PLAIN))) {   // (an even V looks much like a U: its one sharp corner makes it a tick)
+      if (how.only('tick') && corner(strokes)) return {card: 'tick', p: Math.max(q.tick, PLAIN), odds: q, as: 'tick'};
+      if (top !== 'junk' && top !== 'line' && !how.only(top) && q[top] >= PLAIN) return {card: null, p: q[top], odds: q, as: 'junk'};   // plainly one of the others
+    }
     if (/^(cup|junk)$/.test(top) && check(strokes)) return {card: 'tick', p: Math.max(q.tick, PLAIN), odds: q, as: 'tick'};
     if (top === 'junk' || top === 'line') { if (q[top] >= 0.5) return {card: null, p: q[top], odds: q, as: top}; }
     else if (q[top] >= PLAIN) return {card: top, p: q[top], odds: q, as: top};   // plain enough: that one, whether or not it can be made now
-    const o = {}; let t = 0; for (const k of KINDS) { o[k] = k !== 'junk' && k !== 'line' && how.can && !how.can(k) ? 0 : q[k] * (how.soon && how.soon(k) ? COOL : 1); t += o[k]; }
+    const o = {}; let t = 0; for (const k of KINDS) { o[k] = k !== 'junk' && k !== 'line' && (how.can && !how.can(k) || how.only && !how.only(k)) ? 0 : q[k] * (how.soon && how.soon(k) ? COOL : 1); t += o[k]; }
     const k = best(o), p = o[k] / (t || 1); return {card: k !== 'junk' && k !== 'line' && p >= SURE ? k : null, p, odds: q, as: k};
   }
   const PAIR = {cross: 0.55, ell: 0.8, tick: 0.8};   // what people draw in two strokes, and how sure it must be that these are
-  function two(a, b, how = {}) { const q = odds([a, b]), k = Object.keys(PAIR).reduce((m, c) => q[c] > q[m] ? c : m); if (k === 'tick' && check([a, b]) && (!how.can || how.can('tick'))) return {card: 'tick', p: Math.max(q.tick, PLAIN), odds: q}; return q[k] >= PAIR[k] && (!how.can || how.can(k)) ? {card: k, p: q[k], odds: q} : null; }
+  function two(a, b, how = {}) { const q = odds([a, b]), k = Object.keys(PAIR).filter(c => !how.only || how.only(c)).reduce((m, c) => q[c] > q[m] ? c : m); if (k === 'tick' && check([a, b]) && (!how.can || how.can('tick'))) return {card: 'tick', p: Math.max(q.tick, PLAIN), odds: q}; return q[k] >= PAIR[k] && (!how.can || how.can(k)) ? {card: k, p: q[k], odds: q} : null; }
   // A capital H, stroke by stroke (its two sides and its bar, in any order): 'done', 'half' (it could still become one), or null
   function aitch(strokes) {
     if (strokes.length < 2 || strokes.length > 3) return null;
