@@ -68,7 +68,8 @@ const gone = page => until(page, () => !document.querySelector('.sh'));
   const clear = () => until(page, () => +getComputedStyle(document.getElementById('homeKeys')).opacity === 0, null, 4000), back = () => until(page, () => +getComputedStyle(document.getElementById('homeKeys')).opacity === 1 && !document.getElementById('mm'), null, 8000);
   await page.evaluate(() => { LFMatchmaking.use({ kind: 'test', find() { let no; return { promise: new Promise((a, b) => { no = b; }), cancel() { no(Object.assign(new Error('x'), { cancelled: true })); return true; } }; } }); return LFUI.tube.prepare(); });
   await page.click('.hbattle'); check('FIGHT: they are gone', await clear());
-  await until(page, () => { const c = document.querySelector('#mm [data-act="cancel"]'); return c && !c.disabled; }); await page.click('#mm [data-act="cancel"]'); check('cancelled: they are back', await back());
+  await until(page, () => { const c = document.querySelector('#mm [data-act="cancel"]'); return c && !c.disabled; }); await sleep(500); await page.click('#mm [data-act="cancel"]');   // (a tap in the first 0.4 s is FIGHT's double tap, not a Cancel)
+  check('cancelled: they are back', await back());
   await page.evaluate(() => LFUI.station.ready(true)); await until(page, () => LFUI.station.state().out > .97); await page.evaluate(() => document.getElementById('stArm').click());
   check('Customize: away, and they take no taps', await clear() && await page.evaluate(() => getComputedStyle(document.querySelector('.hk-n')).pointerEvents === 'none'));
   check('no page errors', !errors.length, errors.join(' | ')); await context.close();

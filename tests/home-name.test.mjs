@@ -61,7 +61,7 @@ const shut = page => E(page, () => document.querySelectorAll('.ov,.sh').forEach(
   await E(page, () => { LFUI.H.setName('SynthZed'); LFProgress.pro.rp = 140; LFUI.refresh(); });
 
   // ---------- 2. the bar along the top is the Lab's and the Shop's ----------
-  const home = await tubes(page); check('your level is at the top left, with the credits and the Platinum Credits', home.every(t => t.seen) && home[0].x < home[1].x && home[1].x < home[2].x && await E(page, () => document.querySelector('#resbar [data-lv]').textContent === '3' && document.querySelector('#resbar .tube-in b').textContent === '20/160'), home);
+  const home = await tubes(page); check('your level is at the top left, with the credits and the Platinum Credits', home.every(t => t.seen) && home[0].x < home[1].x && home[1].x < home[2].x && await E(page, () => { const l = LFLevel.of(120); return document.querySelector('#resbar [data-lv]').textContent === String(l.level) && document.querySelector('#resbar .tube-in b').textContent === `${l.into}/${l.span}`; }), home);
   for (const [go, what] of [['build', 'Lab'], ['shop', 'Shop']]) { await page.click(`.nv[data-go="${go}"]`); await sleep(700); const t = await tubes(page); check(`over the ${what} it is the same, to the pixel`, JSON.stringify(t) === JSON.stringify(home), t); }
   await page.click('.nv[data-go="home"]'); await sleep(700); check('and your name is there again on Home', await up(page));
 
@@ -81,7 +81,7 @@ const shut = page => E(page, () => document.querySelectorAll('.ov,.sh').forEach(
   await E(page, () => { LFMatchmaking.use({ kind: 'test', find() { let no; return { promise: new Promise((a, b) => { no = b; }), cancel() { no(Object.assign(new Error('x'), { cancelled: true })); return true; } }; } }); return LFUI.tube.prepare(); });
   await page.click('.hbattle');
   check('FIGHT: it is gone within half a second', await until(page, () => +getComputedStyle(document.getElementById('homeName')).opacity === 0, null, 1500), await away());
-  await until(page, () => { const c = document.querySelector('#mm [data-act="cancel"]'); return c && !c.disabled; }); await page.click('#mm [data-act="cancel"]');
+  await until(page, () => { const c = document.querySelector('#mm [data-act="cancel"]'); return c && !c.disabled; }); await sleep(500); await page.click('#mm [data-act="cancel"]');   // (a tap in the first 0.4 s is FIGHT's double tap, not a Cancel)
   check('back on Home it is there again', await up(page));
   await E(page, () => LFUI.station.ready(true)); await until(page, () => LFUI.station.state().out > .97); await E(page, () => document.getElementById('stArm').click());
   check('Customize: away too, and it takes no taps', await until(page, () => LFUI.station.state().open && +getComputedStyle(document.getElementById('homeName')).opacity === 0, null, 4000) && await E(page, () => getComputedStyle(document.querySelector('#homeName .nm-n')).pointerEvents === 'none'));

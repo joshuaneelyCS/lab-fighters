@@ -15,7 +15,7 @@ They are kept, because most of what they check about a single construct will be 
 - `tutorial.test.mjs`: each lesson and its misses, the battle lost and won, closing it halfway, and who is not sent through the training. (In a test's browser there is no training unless `?train` is in the address)
 - `spec.test.mjs`: choosing your specialization
 - `progression.test.mjs`: training to Home, FIGHT, ranked wins, losses and draws, the second clearance, what Chemical X gives, cases, the Sandbox, the developer menu
-- `robot-stand`, `bad-pass`, `home-after-leaving`, `home-bot`, `home-crate`, `home-name`, `looks`, `lab-assistant`: Home and what stands on it, in training and after
+- `robot-stand`, `bad-pass`, `home-after-leaving`, `home-bot`, `home-crate`, `home-name`, `home-keys`, `looks`, `lab-assistant`: Home and what stands on it, in training and after
 - `eight-shapes.test.mjs` (with `?eight`): the eight shapes, drawn tidily, in a hurry and as a scrawl, each making its slot's card (takes the place of `read-strokes`)
 - `bot-styles.test.mjs`: the bots' six ways to play the four types, with every class's four
 - `core.test.mjs` (with every construct, as `?eight`): saving, ranked, milestones, cases, daily deals, matchmaking, Lab Clearance
@@ -36,5 +36,5 @@ With only four types in play (`LF_CONFIG.few`), anything about another construct
 
 ## Fail in the old game too
 
-no-crashes fails now and then on a busy Mac (the Customize station isn't made again once a match has begun). ball-inflate, graffiti, dev-suit, animation, home-plain, robot-lod, rubber-hand, skins, test-subject, home-keys and first-open (its 8 s check), on the Mac this was made on.
+no-crashes fails now and then on a busy Mac (the Customize station isn't made again once a match has begun). ball-inflate, graffiti, dev-suit, animation, home-plain, robot-lod, rubber-hand, skins, test-subject and first-open (its 8 s check), on the Mac this was made on.
 The server's own tests need `ws` (`npm install` in `server/`).
