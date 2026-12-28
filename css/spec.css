@@ -1,0 +1,53 @@
+/* Choosing your specialization (js/ui/spec.js): the wheel of eight characters fills the screen, drawn by the arena's own canvas; under it, over a dark that comes up out of the floor: which
+   of the eight, its name, its line, its four constructs and CHOOSE. --sc: the colour of the class in front. */
+.ov.sz{z-index:52;display:block;touch-action:none;background:#0b0718;--sc:#8a7bb4;padding:env(safe-area-inset-top) 0 0;text-align:center;overscroll-behavior:none}
+.sz-w{position:absolute;inset:0;overflow:hidden;cursor:grab;touch-action:none}.sz-w:active{cursor:grabbing}
+/* (a menu hides the arena's canvas: here it is the picture) */
+body .sz-w canvas,body.scov .sz-w #cv3,body.mcov .sz-w #cv3{position:absolute!important;inset:0!important;display:block!important;visibility:visible!important;width:100%!important;height:100%!important;opacity:0;transition:opacity .35s;pointer-events:none}
+.sz.sz-3d .sz-w canvas{opacity:1!important}
+/* until the wheel is ready, and where there is no 3D: the robot's portrait in the class's light */
+.sz-flat{position:absolute;inset:0 0 38%;display:grid;place-items:center;background:radial-gradient(60% 46% at 50% 56%,color-mix(in srgb,var(--sc) 62%,#0000),#0000 72%);transition:opacity .3s}
+.sz-flat img{width:min(58vw,34vh,320px);height:auto;filter:drop-shadow(0 0 34px color-mix(in srgb,var(--sc) 80%,#0000)) drop-shadow(0 16px 18px #000a)}
+.sz.sz-3d .sz-flat{opacity:0}
+
+.sz-b{position:absolute;left:0;right:0;bottom:0;display:grid;justify-items:center;gap:0;padding:26px 14px max(16px,calc(env(safe-area-inset-bottom) + 8px));background:linear-gradient(#0b071800,#0b0718b8 22%,#0b0718ee 60%,#0b0718);pointer-events:none;transition:opacity .3s,transform .3s}
+.sz-b button{pointer-events:auto}
+.sz-d{display:flex;justify-content:center;width:min(100%,400px)}
+.sz-d button{flex:1 1 0;max-width:46px;height:44px;display:grid;place-items:center;margin:0;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.sz-d .cli{width:20px;height:20px;opacity:.42;transform:scale(.86);transition:transform .2s cubic-bezier(.2,1.5,.4,1),opacity .2s}
+.sz-d .on .cli{opacity:1;transform:scale(1.42)}
+.sz-n{display:flex;align-items:center;justify-content:center;gap:9px;margin:2px 0 0;font:800 clamp(36px,11vw,50px)/1 var(--text);letter-spacing:.005em;color:#fff;text-shadow:var(--txo2)}
+.sz-n .cli{display:none}
+.sz-n span{color:color-mix(in srgb,var(--sc) 70%,#fff)}
+.sz-l{margin:5px 0 0;font:700 17px/1.2 var(--text);color:#e9dfff;text-shadow:0 1.5px 0 #07030f}
+.sz-k{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;width:min(100%,400px);min-height:0;margin:13px 0 0}
+.sz-c{display:grid;grid-template-rows:auto 1fr;justify-items:center;gap:5px;min-width:0;--w:min(80px,19.5vw)}
+.sz-a{position:relative;display:block;width:var(--w);aspect-ratio:100/115.47;--cw:80px}
+.sz-c>b{min-height:2.1em;font:800 13.5px/1.05 var(--text);color:#fff;text-shadow:0 1.5px 0 #07030f;text-wrap:balance;overflow-wrap:anywhere}
+.pbtn.sz-go{--kh:62px;position:relative;display:flex;align-items:center;justify-content:center;width:min(100%,340px);height:var(--kh);min-height:0;margin:11px 0 0;padding:0 calc(var(--kh)*.3) calc(var(--kh)*.1);border:0 solid #120822;border-radius:calc(var(--kh)*.5);
+  background:url(../media/shop/cap-g-m.webp?v=1) 50%/calc(100% - var(--kh) + 5px) 100% no-repeat;border-image:url(../media/shop/cap-g.webp?v=1) 0 66 fill/0 calc(var(--kh)*.5);box-shadow:0 18px 24px -10px #7dff2b61;color:#fff;font:800 28px/1 var(--spray);letter-spacing:.02em;text-shadow:0 2px 0 var(--ol);cursor:pointer;touch-action:manipulation;transition:transform .12s,filter .2s}
+.pbtn.sz-go:is(::before,::after){content:none}
+.pbtn.sz-go:active:not(:disabled){transform:translateY(2px) scale(.98)}
+.pbtn.sz-go:disabled{filter:grayscale(.85) brightness(.7);opacity:1;box-shadow:none}
+.sz button:focus-visible{outline:3px solid #fff;outline-offset:-3px;border-radius:14px}
+
+.sz-s{position:absolute;top:30%;z-index:2;width:52px;height:84px;display:grid;place-items:center;margin:0;padding:0;border:0;background:none;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:none}
+.sz-s.l{left:max(0px,env(safe-area-inset-left))}.sz-s.r{right:max(0px,env(safe-area-inset-right))}
+.sz-s svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;opacity:.72;filter:drop-shadow(0 2px 0 #07030f)}
+.sz-x{position:absolute;z-index:3;top:calc(env(safe-area-inset-top) + 12px);right:max(12px,env(safe-area-inset-right));display:grid;place-items:center;width:46px;height:46px;margin:0;padding:0;border:0;border-radius:14px;background:#1b1035e6;box-shadow:inset 0 0 0 1.5px #d9b8ff4d,0 3px 0 #07030f;color:#fff;cursor:pointer;touch-action:manipulation}
+.sz-x svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
+
+/* chosen: everything but the two of them and the name steps aside */
+.sz-yes :is(.sz-d,.sz-l,.sz-k,.sz-go),.sz-yes>:is(.sz-s,.sz-x){opacity:0;pointer-events:none;transition:opacity .22s}
+.sz-yes .sz-n{animation:szYes .5s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes szYes{from{transform:none}to{transform:translateY(64px) scale(1.3)}}
+
+/* the key at the top of the Lab */
+.spkey{display:inline-flex;align-items:center;gap:7px;min-height:44px;margin:0;padding:0 13px 0 10px;border:0;border-radius:15px;background:linear-gradient(color-mix(in srgb,var(--cc) 46%,#1a1035),color-mix(in srgb,var(--cc) 20%,#120a26));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--cc) 75%,#fff0),inset 0 1.5px 0 1.5px #ffffff33,0 0 0 2px #07030f,0 4px 0 1px #07030fb3;color:#fff;font:800 15px/1 var(--text);letter-spacing:.01em;text-shadow:0 1.5px 0 #07030f;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.lab-top .spkey span{font:inherit;letter-spacing:inherit;text-transform:none;color:#fff;text-shadow:inherit}
+.spkey:active{transform:translateY(2px)}.spkey .cli{width:22px;height:22px}
+
+@media (max-height:700px){.sz-b{padding-top:14px}.sz-d button{height:38px}.sz-n{font-size:36px}.sz-l{font-size:15.5px;margin-top:3px}.sz-k{margin-top:8px}.sz-c{--w:min(66px,17.5vw)}.pbtn.sz-go{--kh:54px;font-size:24px;margin-top:6px}}
+@media (max-height:600px){.sz-c{--w:56px;gap:3px}.sz-c>b{font-size:12px}.sz-n{font-size:32px}.sz-l{font-size:14.5px}.pbtn.sz-go{--kh:48px;font-size:22px}}
+@media (min-width:700px) and (min-height:900px){.sz-d{width:480px}.sz-d button{max-width:60px;height:52px}.sz-d .cli{width:26px;height:26px}.sz-n{font-size:64px}.sz-l{font-size:21px}.sz-k{width:520px;gap:12px}.sz-c{--w:112px}.sz-c>b{font-size:16px}.pbtn.sz-go{--kh:72px;font-size:32px;width:380px}.sz-s{width:90px}.sz-s svg{width:46px;height:46px}}
+@media (prefers-reduced-motion:reduce){.sz-yes .sz-n{animation:none}.sz-w canvas,.sz-flat,.sz-b,.sz-d .cli{transition:none}}

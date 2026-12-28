@@ -93,13 +93,13 @@ const AURAS = {
       float g = exp(-d * 3.0) * 0.55 + cracks * (0.25 + 1.1 * exp(-pu * 5.0) + uF); o = vec4(mix(uC, uH, cracks * 0.6) * g, g * 0.35);`),
     { shape: shard, n: 20, order: 2, mat: { ...LIGHT, side: FrontSide, depthWrite: true },
       vs: `float pu = fract(uT / 2.0), hit = exp(-pu * 4.2) * smoothstep(0.0, 0.035, pu), a = aS.x * TAU + uT * 0.22, r = mix(17.0, 25.0, aS.y) + 5.5 * hit * (0.4 + aS.z) + uF * (8.0 + 14.0 * aS.w), y = mix(7.0, 52.0, aI) + 1.4 * sin(uT * 0.9 + aS.w * TAU);
-      vec3 p = position * mix(1.9, 4.6, aS.z * aS.z) * (1.0 + 0.25 * hit) * show(aI) * clear(a, y) * uBig; p.xy = rot(aS.w * TAU + uT * 0.3 * (aS.z - 0.5)) * p.xy; p.yz = rot(0.5 * (aS.y - 0.5) + hit * 0.9) * p.yz; p.xz = rot(a + 1.5708) * p.xz;
+      vec3 p = position * mix(1.9, 4.6, aS.z * aS.z) * (1.0 + 0.25 * hit) * show(aI) * (1.0 - smoothstep(0.35, 0.65, sin(a))) * uBig; p.xy = rot(aS.w * TAU + uT * 0.3 * (aS.z - 0.5)) * p.xy; p.yz = rot(0.5 * (aS.y - 0.5) + hit * 0.9) * p.yz; p.xz = rot(a + 1.5708) * p.xz;
       vA = hit; gl_Position = solid(p + vec3(cos(a) * r, y, sin(a) * r));`,
       fs: `vec3 c = cut(uC * 1.3 + 0.06, uC * 0.5, 1.0) + uH * (0.08 + vA * 0.6); float e = pow(1.0 - abs(flat3().z), 1.5); float al = 0.72 + 0.28 * e; gl_FragColor = vec4(c * al, al);` },
     { shape: () => strip(22), n: 7, order: 3, mat: { side: DoubleSide },
       vs: `float cy = floor(uT / 2.0), pu = fract(uT / 2.0) * 2.0 - aS.x * 0.22 - floor(aI * 2.99) * 0.12, q = cy * 7.0 + aI * 31.0, l = clamp(pu / 1.05, 0.0, 1.0), ez = 1.0 - (1.0 - l) * (1.0 - l), wide = mix(0.8, 1.5, h1(q + 3.0));
       float a = h1(q) * TAU + (uv.x - 0.5) * wide, r = 10.0 + 21.0 * ez, y = mix(13.0, 42.0, h1(q + 1.0)) + (uv.y - 0.5) * (15.0 - 8.0 * l) + sin((uv.x - 0.5) * 2.4) * (h1(q + 2.0) - 0.5) * 16.0;
-      vU = uv; vA = pu > 0.0 ? 1.25 * pow(1.0 - l, 1.3) * smoothstep(0.0, 0.06, l) : 0.0; gl_Position = solid(vec3(cos(a) * r, y, sin(a) * r));`,
+      vU = uv; float side = abs((modelViewMatrix * vec4(cos(a), 0.0, sin(a), 0.0)).z) / length((modelViewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); vA = pu > 0.0 ? 1.25 * pow(1.0 - l, 1.3) * smoothstep(0.0, 0.06, l) * smoothstep(0.12, 0.6, side) * clear(a, y) : 0.0; gl_Position = solid(vec3(cos(a) * r, y, sin(a) * r));`,
       fs: `float ends = pow(sin(3.14159 * vU.x), 0.8), v = abs(vU.y - 0.5) * 2.0, core = exp(-v * v * 60.0), halo = exp(-v * 3.2) * (1.0 - v); vec3 c = uH * core * 1.2 + uC * halo * 0.9; gl_FragColor = vec4(c, halo * 0.2) * ends * vA * (0.4 + 0.6 * uK);` }
   ] },
 
@@ -182,7 +182,7 @@ const AURAS = {
       vs: `float sp = mix(0.16, 0.34, aS.y), l = fract(uT * sp + aS.w), a = aS.x * TAU + 0.3 * sin(uT * 2.0 + aS.z * 20.0), r = mix(9.0, 21.0, aS.z) + uF * 14.0 * l; float top = mix(18.0, 58.0, aS.x * aS.y + 0.4 * aS.z); vec3 c = vec3(cos(a) * r + 1.2 * sin(uT * 3.1 + aS.w * 30.0), 1.0 + top * l, sin(a) * r);
       vU = position.xy; vA = l; gl_Position = face(c, position.xy * mix(0.9, 2.9, aS.z * aS.y + 0.2 * aS.w) * mix(0.55, 1.0, min(l * 3.0, 1.0)) * (1.0 + 0.6 * smoothstep(0.94, 1.0, l)) * show(aI) * uBig);`,
       fs: `float d = length(vU), pop = smoothstep(0.93, 0.97, vA); if (d > 1.0) discard; float rim = smoothstep(0.62, 0.93, d) * (1.0 - smoothstep(0.94, 1.0, d)), sp = 1.0 - smoothstep(0.12, 0.22, length(vU - vec2(-0.38, 0.42))), low = pow(max(dot(vU, vec2(0.5, -0.6)), 0.0), 2.0) * 0.8;
-      float ang = atan(vU.y, vU.x), bits = pop * smoothstep(0.55, 0.9, abs(sin(ang * 4.0))) * rim; float body = (1.0 - pop); float al = body * (0.2 + 0.62 * rim) * (1.0 - smoothstep(0.95, 1.0, d)) + bits * 0.9 * (1.0 - smoothstep(0.985, 1.0, vA));
+      float ang = atan(vU.y, vU.x), pk = clamp((vA - 0.95) / 0.05, 0.0, 1.0), bits = pop * smoothstep(0.80, 0.93, abs(sin(ang * 2.5 + 0.6))) * (1.0 - smoothstep(0.05, 0.11, abs(d - 0.5 - 0.42 * pk))) * (1.0 - pk); float body = (1.0 - pop); float al = body * (0.2 + 0.62 * rim) * (1.0 - smoothstep(0.95, 1.0, d)) + bits * 0.9 * (1.0 - smoothstep(0.985, 1.0, vA));
       gl_FragColor = vec4(mix(uC, uH, 0.3 + 0.5 * rim) * al + (vec3(1.0) * sp * 0.95 + uH * low) * body, al);` }
   ] },
 

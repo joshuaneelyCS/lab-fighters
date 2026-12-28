@@ -8,6 +8,7 @@
 //          top and bottom, in CSS px, is not the stage's})
 //       a stand: {col: [r, g, b], things: [thing, ...]}: things as LFArena3D.draw has them (x to its left as it faces you... see below), on a round floor 26 across the radius
 //          whose top is z 0. x: right, y: toward you, z: up. A thing's far: false leaves it out of the stands that aren't in front; dim: how dark it is made (the robot's)
+//   .sharp(dpr)   drawn less sharp, on a phone that can't keep up
 //   .close()      the canvas goes back, and everything made for it is let go
 //   .ready(names) those models made, and their shaders built, before they are needed (a promise)
 //   .info()       {open, frames, ms: how long a frame takes to hand over, px, drawn}
@@ -143,5 +144,5 @@ void main() { vec2 q = vW.xz - vec2(0.0, -${'62.0'}); float r = length(q), a = a
       await new Promise(r => setTimeout(r, 0));
     }
   }
-  return { open, close, draw, ready, at, get isOpen() { return S.open; }, info() { const a = S.ms; return { open: S.open, frames: S.frames, ms: a.length ? +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(2) : 0, worst: a.length ? +Math.max(...a).toFixed(2) : 0, drawn: S.drawn, px: S.cv ? [S.cv.width, S.cv.height] : null, calls: X.R() ? X.R().info.render.calls : 0, tris: X.R() ? X.R().info.render.triangles : 0 }; } };
+  return { open, close, draw, ready, at, sharp(d) { S.dpr = clamp(d, 1, 2); }, get isOpen() { return S.open; }, info() { const a = S.ms; return { open: S.open, frames: S.frames, ms: a.length ? +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(2) : 0, worst: a.length ? +Math.max(...a).toFixed(2) : 0, drawn: S.drawn, px: S.cv ? [S.cv.width, S.cv.height] : null, calls: X.R() ? X.R().info.render.calls : 0, tris: X.R() ? X.R().info.render.triangles : 0 }; } };
 }

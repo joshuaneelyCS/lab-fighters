@@ -59,6 +59,7 @@ import {
 import { makeBasics } from './basics.mjs';
 import { auraModels } from './aura.mjs';
 import { makeWheel } from './wheel.mjs';
+import { specProps } from './spec-props.mjs';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -1096,6 +1097,7 @@ void main() {
   gl_Position = projectionMatrix * e;
 }`;
 const BOT_AXES = new Matrix4().set(-1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1);   // its x (its own left) to the scene's -x, its z up to y, its front (-y) up the board (-z)
+Object.assign(MADE, specProps(BOT_AXES));      // Alpha 2.0: what the specialization wheel's characters hold: spec-props.mjs
 const LITE_PX = 5;                    // the lighter robot is for one up to this big (canvas pixels to a model unit, 250 px tall; a match's are 135 to 205 on the sharpest iPhone). A bigger one is the full mesh
 let FIG = null, liteOn = true;
 function figure(F) {                 // F: {buf, off, verts, tris, lite: LFAvatar.lite's or null, q: {c, h}, skin: LFRig.SKIN, rest: a palette at rest, pics: LFAvatar.sheets', fs, wave: LFAvatar.WAVE, head: {c, r}, headBone}: the robot's mesh as js/avatar.js unpacks it
