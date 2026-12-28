@@ -3448,7 +3448,7 @@ function beastLives(b, dt) {       // what some of them do all the time
     if (!best) { b.zapT = 0.1; return; }
     b.zapT = K.zapT; b.zapAt = G.t; const [mx, my] = midOf(best.p), tx = best.o.x1 != null ? clamp(b.x, best.o.x1, best.o.x2) : mx;
     for (let i = 0; i < 2; i++) bolt(b.x, b.y, tx, my, i * 0.05, 2.6, 26, 10);
-    log('zap', {own: b.own, id: b.id, on: best.o.id}); hurtOne(best.k, best.o, K.zap[clamp(b.lv || 1, 1, MAXLV) - 1], {id: b.id, own: b.own, card: b.card, el: 'zap', x: b.x, y: b.y}); sfx('zap');
+    log('zap', {own: b.own, id: b.id, on: best.o.id}); hurtOne(best.k, best.o, K.zap[clamp(b.lv || 1, 1, MAXLV) - 1], {id: b.id, own: b.own, card: b.card, el: 'zap', x: b.x, y: b.y}); sfx('bot-zap');
   }
 }
 // ---- traps ----
@@ -11855,7 +11855,7 @@ function bombSnd(k) {              // a bomb's recorded sound (SMP.bounce: comin
 // and picked (js/sounds.js, tools/sfx/README.md). Nothing is made up in code any more (beeps, chirps, whooshes: the owner had them all taken
 // out, 2026-12-18), so a moment with neither is silent. Each sfx('name') in the game is still the place for that sound.
 // A name with no sound is no sound of a button's own either: the button's click plays instead (tapSoon).
-const SFXREC = {'kinetic-release': 'forge-burst', 'arc': 'battery-discharge', 'zap': 'laser-burn', 'trap-spring': 'frog-spring', 'trap-erupt': 'forge-burst', 'trap-turn': 'frog-gulp', 'shell-break': 'mirror-shatter', 'acid-burst': 'frog-splat', 'trap-deploy': 'thrown-landing', 'trap-snap': 'mirror-lock', 'trap-bite': 'bear-hit', 'trap-gone': 'construct-removed', 'beast-deploy': 'thrown-landing', 'beast-send': 'bear-send', 'beast-hit': 'bear-hit', 'beast-gone': 'construct-removed', bad: 'not-allowed', up: 'card-upgrade', craft: 'card-create', kitRise: 'forge-rise', kitPop: 'forge-burst', promo: 'level-up', scan: 'clearance-scan', versus: 'clearance-slam',
+const SFXREC = {'kinetic-release': 'forge-burst', 'arc': 'battery-discharge', 'bot-zap': 'laser-burn', 'trap-spring': 'frog-spring', 'trap-erupt': 'forge-burst', 'trap-turn': 'frog-gulp', 'shell-break': 'mirror-shatter', 'acid-burst': 'frog-splat', 'trap-deploy': 'thrown-landing', 'trap-snap': 'mirror-lock', 'trap-bite': 'bear-hit', 'trap-gone': 'construct-removed', 'beast-deploy': 'thrown-landing', 'beast-send': 'bear-send', 'beast-hit': 'bear-hit', 'beast-gone': 'construct-removed', bad: 'not-allowed', up: 'card-upgrade', craft: 'card-create', kitRise: 'forge-rise', kitPop: 'forge-burst', promo: 'level-up', scan: 'clearance-scan', versus: 'clearance-slam',
   pxThud: 'defeat-thud', pxWhoosh: 'panel-whoosh', pxReward: 'reward-pop', kitCount: 'reward-count', pxToBattle: 'into-arena',
   cxIn: 'barrel-in', cxFly: 'barrel-fly', cxCap: 'flask-cap', cxPop: 'barrel-pop', cxPour: 'chemx-pour', cxDrops: 'pass-drops', cxFill: 'pass-fill', cxTier: 'pass-tier'};   // older names for some of them (a sound's own name works too)
 // how some are played, by the number sfx is given: r its speed, k its loudness (of its own), at: from so far into it (under 0), T cut to this many seconds, gap: no sooner than this after the last (s)
