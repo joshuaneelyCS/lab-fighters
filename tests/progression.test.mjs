@@ -104,6 +104,7 @@ const CF = page => page.evaluate(() => ({ coins: LF_CONFIG.coins, win: LF_CONFIG
   check('its battle won finishes training: the first clearance, no Chemical X yet, the first credits', mid.tutorial && mid.coins === cf.coins.tutorial && mid.rp === 0 && mid.labMax === 1 && mid.stats.matches === 0, JSON.stringify({ t: mid.tutorial, c: mid.coins, rp: mid.rp, lab: mid.labMax }));
   await page.waitForFunction(() => LF.scr === 'home' && LFUI.spec.on, null, { timeout: 40000 });
   check('then Home, where your specialization is chosen', true); await shot(page, 'p01-specialization');
+  await page.waitForFunction(() => LFUI.guide.talking, null, { timeout: 15000 });   // (Dr. Sky comes in to introduce three of them)
   await page.evaluate(() => { LFUI.guide.skip(); LFUI.spec.show('kinetic'); }); await page.waitForTimeout(300); await page.click('.sz-go'); await page.waitForFunction(() => !LFUI.spec.on && LF.scr === 'home', null, { timeout: 20000 }); await page.waitForTimeout(300);
   check('then the Battle hub', await page.evaluate(() => LF.scr === 'home' && !document.getElementById('hub').hidden && !!document.querySelector('#hub [data-act="battle"]') && LFProgress.begun()));
   const bk = await page.evaluate(() => { const t = () => document.querySelector('#resbar .tube.bk b').textContent, a = t(); LFProgress.dev.addBucks(12500); LFUI.refresh(); const b = t(), save = LFProgress.pro.bucks; LFProgress.dev.addBucks(-12500); LFUI.refresh();
