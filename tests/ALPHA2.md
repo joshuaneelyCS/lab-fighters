@@ -28,7 +28,7 @@ With only four types in play (`LF_CONFIG.few`), anything about another construct
   gravity-well, hazard-puffs, interactions, laser-battery, lithium-battery, octo, read-strokes, rift, sandbox, silica-wall, slime, springtail, staged, summon-gestures, tree-wall, tap-acts
 - **Atoms, blueprints, card copies, the Creation Lab**: card-everywhere, card-plays, chest-reveal, pour (2 checks: the first win's construct), collect, creation, forge, home-gift, lab-order, mirror-block, rarity, shop-keepers, unlocks, tap-sound, type, mirror-model, smooth (one check: it counts the Lab's cards in their old place)
 - **Training**, which is skipped: robot-stand (2 checks), bad-pass, guide, tutorial, progression, home-after-leaving, home-bot, home-crate, looks (one check each), home-name, home-keys, lab-assistant
-- **Duels**, which are off: nav-lab (its duel page). friend-cards draws the older cards' gestures in a duel (duel-kits takes its place)
+- **Duels**, which are off: nav-lab (its duel page; then it stops at an older card in the Lab). friend-cards draws the older cards' gestures in a duel (duel-kits takes its place)
 - **The old amounts** (credits are ten times what they were, levels and bots' levels are new, the Reflector is weaker and wears out): bad-pass-screen, credits-fall, daily-gift, level, rank-flask, sandbox-hits,
   shop-sounds (1 check), mirror, mirror-wear, last-sliver, worn-damage
 - **Other, one by one:** content, match-timer, laser-sound, water-bearer, exhibits and camera-playtest stop at a step that uses one of the things above.
