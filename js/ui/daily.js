@@ -11,7 +11,7 @@ LFUI.add('daily', (() => {
   const look = () => { const p = LFProgress.pro; return {at: LFDaily.at(p), ready: LFProgress.dailyReady()}; };
   const spot = i => { const r = Math.floor(i / 3), c = i % 3; return [r % 2 ? 2 - c : c, r]; };           // the path: along, down, back, down, along
   const name = r => r.bucks ? `${r.bucks} ${LF_CONFIG.premium}` : LFMilestones.describe(r).title;
-  const pic = r => r.case ? 'c-' + r.case : r.bundle ? 'p-mix' : r.bucks ? 'pc-stack' : r.coins < 50 ? 'cr-s' : 'cr-m';      // what it looks like: the Shop's picture of it, with its own shade and reflection
+  const pic = r => r.case ? 'c-' + r.case : r.cats ? 'x-' + Object.keys(r.cats)[0] : r.bundle ? 'p-mix' : r.bucks ? 'pc-stack' : r.coins < 50 ? 'cr-s' : 'cr-m';      // what it looks like: the Shop's picture of it, with its own shade and reflection
   function left() {                                               // until the next one: hours, then minutes
     const m = Math.max(1, Math.ceil((LFDaily.next(LFProgress.pro) - Date.now()) / 6e4)), h = Math.floor(m / 60);
     return h ? {s: h + 'h', say: h === 1 ? '1 hour' : h + ' hours'} : {s: m + 'm', say: m === 1 ? '1 minute' : m + ' minutes'};
@@ -110,7 +110,8 @@ LFUI.add('daily', (() => {
       const bk = !rw.coins, v = bk ? rw.bucks : out.got.coins, chip = document.querySelector(`#resbar [data-${bk ? 'bucks' : 'coin'}]`);
       if (!chip || U.reduce()) return quiet();
       U.flyCoins(at, chip, v, {n: bk ? 5 : 8, bucks: bk, base: (bk ? LFProgress.bucks() : LFProgress.coins()) - v, done: quiet});
-    } else if (rw.bundle) H.reveal({mats: out.got.mats, bp: [], coins: 0}, {title: 'Daily gift'}, () => { U.refresh(); H.navUI(); });
+    } else if (rw.cats) U.haul.deal(Object.entries(out.got.cats).map(([k, n]) => ({kind: 'atom', k, n})), () => { U.refresh(); H.navUI(); });
+    else if (rw.bundle) H.reveal({mats: out.got.mats, bp: [], coins: 0}, {title: 'Daily gift'}, () => { U.refresh(); H.navUI(); });
     else if (out.case) U.openCase(out.case.id, () => H.navUI());
   }
 

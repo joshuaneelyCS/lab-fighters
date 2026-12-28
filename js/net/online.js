@@ -168,9 +168,11 @@ window.LFOnline = (() => {
   const DECK = ['crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift'];
   function profileOf(req) {
     const H = window.LFUI && LFUI.H, p = window.LFProgress && LFProgress.pro, ob = H && H.ob;
+    const mine = (req.mine || []).filter(Boolean);
     const deck = {}; for (const k of DECK) deck[k] = !!(ob && ob.own && ob.own[k]);
     const hand = (ob && ob.deck || []).filter(Boolean), levels = {}; for (const k of hand) levels[k] = (ob.lvl && ob.lvl[k]) || 1;   // the constructs in your slots, and their levels
-    return {name: (H && H.name) || 'Researcher', icon: p ? LFTester.mark(p.icon) : '', rp: req.rp | 0, lab: window.LFLabs ? LFLabs.of(req.rp).n : 1, level: p ? LFProgress.level().level : 1, levels, deck, hand, spec: (ob && ob.spec) || '',   // (spec: the class you specialize in)
+    return {name: (H && H.name) || 'Researcher', icon: p ? LFTester.mark(p.icon) : '', rp: req.rp | 0, lab: window.LFLabs ? LFLabs.of(req.rp).n : 1, level: req.level | 0 || (p ? LFProgress.level().level : 1), lv: mine.length ? Math.round(mine.reduce((t, v) => t + v, 0) / mine.length) : 0,   // (whom the server may pair you with: server/src/index.js, alike)
+      levels, deck, hand, spec: (ob && ob.spec) || '',   // (spec: the class you specialize in)
       cele: p ? p.cele : '',        // what your robot does if you win
       skin: p ? p.skin : '',        // and its colour
       card: p && p.look ? p.look.card : '', entrance: p && p.look ? p.look.entrance : '',   // its Title Card and entrance (js/present.js; '': the default)

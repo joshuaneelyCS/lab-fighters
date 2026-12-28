@@ -389,6 +389,7 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 .atile{--c:#7d8b93;position:relative;flex:none;display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:22%;background:linear-gradient(150deg,#fff 10%,color-mix(in srgb,var(--c) 20%,#fff));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 72%,#fff),inset 0 -3px 0 color-mix(in srgb,var(--c) 22%,transparent),0 3px 8px color-mix(in srgb,var(--c) 26%,transparent);color:color-mix(in srgb,var(--c) 78%,#000);font:900 clamp(14px,4.2vw,18px)/1 var(--num)}
 .atile s{position:absolute;top:10%;left:12%;font:700 7px/1 var(--text);text-decoration:none;opacity:.72}
 .atile.pic em:has(.cli){display:grid;place-items:center;box-sizing:border-box;width:42%;min-width:0;aspect-ratio:1;padding:6%}.atile em .cli{display:block;width:100%;height:100%}:is(.rwic,.od) .atile.pic em:has(.cli){display:none}   /* (small ones: the energy alone, its colour says which) */
+.atile.cat{background:none;box-shadow:none}.ab.cat{display:block}:is(.atile,.ab).cat img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 4px #0009)}
 .atile.fly{position:fixed;z-index:60;margin:0;pointer-events:none}
 .lab{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;margin:0 calc(-1 * max(16px,env(safe-area-inset-right))) 0 calc(-1 * max(16px,env(safe-area-inset-left)));padding:4px max(16px,env(safe-area-inset-right)) calc(var(--navsp) + 18px) max(16px,env(safe-area-inset-left));scrollbar-width:none}
 .lab::-webkit-scrollbar{display:none}
@@ -581,6 +582,18 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 .dpc b{display:block;padding:4px 4px 3px;background:linear-gradient(#8ef0d4,#4fcfae);clip-path:polygon(0 0,100% 0,100% 72%,0 100%);color:#123b33;font:800 12px/1 var(--text);letter-spacing:.08em;text-transform:uppercase}
 .dpc span{padding:5px 4px 6px;font:800 clamp(14px,4.2vw,17px)/1 var(--text);color:#e9d7ff;text-shadow:0 1.5px 0 #0b1220,1px 0 0 #0b1220,-1px 0 0 #0b1220}
 /* the pager: in action, statistics, atoms */
+.dp-cats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;margin-top:6px}
+.dp-cats[hidden]{display:none}
+.dp-cat{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:1px;min-width:0;height:46px;padding:3px 3px 4px 1px;border:0;border-radius:12px;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;background:radial-gradient(70% 90% at 26% 60%,rgba(var(--x),.5),rgba(var(--x),.1) 70%),linear-gradient(#4b3480,#261545);box-shadow:inset 0 0 0 1.5px rgba(var(--x),.6),inset 0 2px 0 #ffffff40,0 0 0 2px #07030f,0 3px 0 2px #07030f;transition:transform .08s}
+.dp-cat:active{transform:translateY(2px) scale(.97)}
+.dp-cat img{display:block;width:26px;height:38px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 3px #000a)}
+.dp-cat span{display:grid;justify-items:center;gap:3px;min-width:0}
+.dp-cat b{font:900 clamp(12px,3.5vw,14.5px)/1 var(--num);text-shadow:0 1.5px 0 #0b0618}
+.dp-cat small{font:900 12px/1 var(--num);color:#cdbcf5}
+.dp-cat.none{filter:saturate(.25) brightness(.72)}
+.dp-cat.nudge{animation:nudge .45s ease-in-out}
+.dp-cat:focus-visible{outline:3px solid #fff;outline-offset:1px}
+.dp-pour{position:fixed;z-index:70;object-fit:contain;pointer-events:none;filter:drop-shadow(0 4px 8px #000a)}
 .dp-pg{position:relative;flex:0 1 clamp(170px,32vh,290px);min-height:120px;display:grid;border-radius:18px;padding:5px;background:linear-gradient(#b9c8de,#8ea3c2);box-shadow:inset 0 2px 0 #e6eef8,0 0 0 2px #17202f,0 4px 10px #0006}
 .dp-pages{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none;border-radius:14px;height:100%;touch-action:pan-x}
 .dp-pages::-webkit-scrollbar{display:none}
@@ -745,7 +758,7 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 </style>
 <link rel="stylesheet" href="css/progression.css?v=26">
 <link rel="stylesheet" href="css/steel.css?v=11">
-<link rel="stylesheet" href="css/shop.css?v=21">
+<link rel="stylesheet" href="css/shop.css?v=22">
 <link rel="stylesheet" href="css/level.css?v=6">
 <link rel="stylesheet" href="css/playtest.css?v=4">
 <link rel="stylesheet" href="css/social.css?v=9">
@@ -770,7 +783,7 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 <link rel="stylesheet" href="css/pour.css?v=2">
 <link rel="stylesheet" href="css/passfill.css?v=2">
 <link rel="stylesheet" href="css/gift.css?v=4">
-<link rel="stylesheet" href="css/daily.css?v=5">
+<link rel="stylesheet" href="css/daily.css?v=6">
 <link rel="stylesheet" href="css/credits.css?v=3">
 <link rel="stylesheet" href="css/haul.css?v=1">
 <link rel="stylesheet" href="css/account.css?v=4">
@@ -778,7 +791,7 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 <link rel="stylesheet" href="css/type.css?v=6">
 <link rel="stylesheet" href="css/tester.css?v=1">
 <link rel="stylesheet" href="css/notes.css?v=3">
-<link rel="stylesheet" href="css/present.css?v=18">
+<link rel="stylesheet" href="css/present.css?v=19">
 <link rel="stylesheet" href="css/cine.css?v=11">
 <link rel="stylesheet" href="css/spec.css?v=1">
 <link rel="stylesheet" href="css/guide.css?v=8">
@@ -1320,7 +1333,7 @@ window.LOAD = (() => {
         <button id="dpX" class="dp-x" type="button" aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
         <div class="dp-head">
           <div class="dp-por"><div class="dp-art" id="dpArt"></div><div class="dp-prog" id="dpBar" hidden></div></div>
-          <div class="dp-id"><h2 id="dpName"></h2><p class="dp-lv" id="dpLv"></p><div class="dp-chips" id="dpChips"></div></div>
+          <div class="dp-id"><h2 id="dpName"></h2><p class="dp-lv" id="dpLv"></p><div class="dp-chips" id="dpChips"></div><div class="dp-cats" id="dpCats" role="group" aria-label="Catalysts" hidden></div></div>
         </div>
         <div class="dp-pg"><div class="dp-pages" id="dpSc"></div><div class="dp-dots" id="dpDots" role="tablist" aria-label="Pages"></div></div>
         <div class="dp-mk" id="dpMk"></div>
@@ -1684,20 +1697,20 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=112"></script>
+<script src="js/config.js?v=113"></script>
 <script src="js/core/classes.js?v=3"></script>
-<script src="js/balance.js?v=54"></script>
+<script src="js/balance.js?v=55"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=4"></script>
-<script src="js/core/mastery.js?v=1"></script>
+<script src="js/core/mastery.js?v=2"></script>
 <script src="js/core/level.js?v=10"></script>
 <script src="js/core/rarity.js?v=2"></script>
 <script src="js/core/rating.js?v=4"></script>
 <script src="js/core/cosmetics.js?v=11"></script>
 <script src="js/core/looks.js?v=3"></script>
 <script src="js/core/pass.js?v=12"></script>
-<script src="js/core/daily.js?v=3"></script>
+<script src="js/core/daily.js?v=4"></script>
 <script src="js/core/goals.js?v=2"></script>
 <script src="js/core/heap.js?v=1"></script>
 <script src="js/core/strokes-net.js?v=10"></script>
@@ -1707,15 +1720,15 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/back.js?v=3"></script>
 <script src="js/core/save.js?v=24"></script>
 <script src="js/core/carry.js?v=1"></script>
-<script src="js/core/inventory.js?v=8"></script>
-<script src="js/core/milestones.js?v=10"></script>
-<script src="js/core/rewards.js?v=7"></script>
+<script src="js/core/inventory.js?v=9"></script>
+<script src="js/core/milestones.js?v=11"></script>
+<script src="js/core/rewards.js?v=8"></script>
 <script src="js/core/deals.js?v=7"></script>
 <script src="js/core/racks.js?v=1"></script>
 <script src="js/core/botskill.js?v=6"></script>
-<script src="js/core/matchmaking.js?v=24"></script>
+<script src="js/core/matchmaking.js?v=25"></script>
 <script src="js/core/store.js?v=4"></script>
-<script src="js/net/online.js?v=32"></script>
+<script src="js/net/online.js?v=33"></script>
 <script src="js/core/friends.js?v=2"></script>
 <script src="js/core/tester.js?v=1"></script>
 <script src="js/core/gifts.js?v=7"></script>
@@ -1726,8 +1739,8 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/plays.js?v=8"></script>
 <script src="js/highlights.js?v=2"></script>
 <script src="js/sounds.js?v=3"></script>
-<script src="js/core/ranked.js?v=10"></script>
-<script src="js/progress.js?v=32"></script>
+<script src="js/core/ranked.js?v=11"></script>
+<script src="js/progress.js?v=33"></script>
 <script src="js/anim.js?v=5"></script>
 <script src="js/dances.js?v=3"></script>
 <script src="js/moves.js?v=24"></script>
@@ -1740,10 +1753,10 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/cine-props.js?v=1"></script>
 <script src="js/cine-wins.js?v=17"></script>
 <script src="js/ui/atoms.js?v=3"></script>
-<script src="js/ui/common.js?v=31"></script>
+<script src="js/ui/common.js?v=32"></script>
 <script src="js/ui/credits-gl.js?v=4"></script>
 <script src="js/ui/credits.js?v=7"></script>
-<script src="js/ui/haul.js?v=3"></script>
+<script src="js/ui/haul.js?v=4"></script>
 <script src="js/ui/level.js?v=4"></script>
 <script src="js/ui/hub.js?v=30"></script>
 <script src="js/ui/news.js?v=6"></script>
@@ -1754,14 +1767,14 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/crate.js?v=6"></script>
 <script src="js/ui/pour.js?v=11"></script>
 <script src="js/ui/passfill.js?v=1"></script>
-<script src="js/ui/exhibits.js?v=13"></script>
+<script src="js/ui/exhibits.js?v=14"></script>
 <script src="js/ui/gift.js?v=6"></script>
 <script src="js/ui/tube.js?v=11"></script>
 <script src="js/ui/launch.js?v=13"></script>
 <script src="js/ui/match.js?v=33"></script>
-<script src="js/ui/results.js?v=29"></script>
-<script src="js/ui/daily.js?v=11"></script>
-<script src="js/ui/shop.js?v=23"></script>
+<script src="js/ui/results.js?v=30"></script>
+<script src="js/ui/daily.js?v=12"></script>
+<script src="js/ui/shop.js?v=24"></script>
 <script src="js/ui/sandbox.js?v=10"></script>
 <script src="js/ui/social.js?v=11"></script>
 <script src="js/ui/send.js?v=8"></script>
@@ -1771,7 +1784,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/account.js?v=5"></script>
 <script src="js/ui/guide.js?v=10"></script>
 <script src="js/ui/spec.js?v=1"></script>
-<script src="js/ui/dev.js?v=17"></script>
+<script src="js/ui/dev.js?v=18"></script>
 <script src="js/ui/tide.js?v=1"></script>
 <script src="js/music.js?v=1" async onload="window.dispatchEvent(new Event('lf-music'))"></script>
 <script src="js/camera.js?v=1"></script>
@@ -1951,10 +1964,10 @@ let H = 640, S = 1, dpr = 1, floor = null, G = null, manual = false, botOn = tru
 let SB = null;                                          // the Sandbox's settings ({bot, cd, sk}: sandbox()) while its board is kept, in it or away on another tab; null once another battle takes the arena
 let rec = {w: 0, l: 0}, muted = false, myName = '';
 // your profile: where you are in the first run, the chest, materials (a card's copies are its atoms), levels and cards (saved in localStorage)
-// Alpha 2.0: deck: the card in each of your eight slots (LFClass.SLOTS); xp: each card's experience toward its next level; mats: your points of each class; own: the cards you have.
+// Alpha 2.0: deck: the card in each of your eight slots (LFClass.SLOTS); xp: each card's experience toward its next level; mats: your points of each class; cats: your Catalysts, by size (LF_CONFIG.catalysts); own: the cards you have.
 // spec: the class you specialize in (js/ui/spec.js), null until you have chosen: it gives you its four constructs to start with, and its aura
 // (step, won, opened and the rest are the training's of before: a new player starts past it)
-const ob0 = () => ({v: 10, spec: null, step: 'done', got: true, won: LAST, opened: LAST, chest: 0, mats: Object.fromEntries(Object.keys(MATS).map(k => [k, 0])), lvl: LFRarity.starts(CRAFT), own: Object.fromEntries(CRAFT.map(k => [k, LFClass.basic(k) || STARTERS.includes(k) ? 1 : 0])), xp: Object.fromEntries(CRAFT.map(k => [k, 0])), deck: LFClass.START.slice(), comb: [], bp: Object.fromEntries(CRAFT.map(k => [k, LFClass.basic(k) || STARTERS.includes(k) ? 1 : 0])), cards: Object.fromEntries(CRAFT.map(k => [k, 0])), old: false, cp: LAST, clr: 1, nine: 1, kits: 1, mk: 1, les: {}});
+const ob0 = () => ({v: 10, spec: null, step: 'done', got: true, won: LAST, opened: LAST, chest: 0, mats: Object.fromEntries(Object.keys(MATS).map(k => [k, 0])), cats: Object.fromEntries(Object.keys(LF_CONFIG.catalysts).map(k => [k, 0])), lvl: LFRarity.starts(CRAFT), own: Object.fromEntries(CRAFT.map(k => [k, LFClass.basic(k) || STARTERS.includes(k) ? 1 : 0])), xp: Object.fromEntries(CRAFT.map(k => [k, 0])), deck: LFClass.START.slice(), comb: [], bp: Object.fromEntries(CRAFT.map(k => [k, LFClass.basic(k) || STARTERS.includes(k) ? 1 : 0])), cards: Object.fromEntries(CRAFT.map(k => [k, 0])), old: false, cp: LAST, clr: 1, nine: 1, kits: 1, mk: 1, les: {}});
 let ob = ob0(), scr = 'arena';
 const T = {mode: null, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, botNext: 0, fire: 0, slow: 1, idle: 0, quiet: 0, hold: 0, endAct: null, thrown: false, replay: false};
 // The training (the owner, 2026-12-20 and 21: all nine starter constructs, each match won with a briefcase that holds what the next one needs):
@@ -1969,7 +1982,7 @@ const MAKE = Object.fromEntries(MAKES.map(m => [m[0], m]));
 const GIVES = {hand: ['hand']};      // ...and the one handed over as its lesson begins (tutGo). The rest you build (MAKES)
 // the lessons that can be played again from the Lab, for whoever trained before the training had them: the cards each needs (lesson), then a practice match
 const LESSONS = {hand: ['hand'], ball: ['ball'], laser: ['battery', 'laser', 'mirror'], bear: ['bear', 'battery']};
-const cnt = v => Math.max(0, Math.min(9999, Math.floor(+v || 0)));
+const cnt = v => Math.max(0, Math.min(9999, Math.floor(+v || 0))), XPMOST = 99999;   // XPMOST: the most XP a card can hold toward its next levels
 function wereOb(o) {             // a save from before the eight classes (2026-12-28): what each of the old seven had goes to the class that took its place (LFClass.now)
   const was = q => { if (!q || typeof q !== 'object') return q; const r = {}; for (const k in q) { const j = LFClass.now(k); r[j] = j === k ? Math.max(+q[k] || 0, +r[j] || 0) : (+r[j] || 0) || q[k]; } return r; }, list = d => Array.isArray(d) ? d.map(k => k && LFClass.now(k)) : d;
   return {...o, mats: was(o.mats), lvl: was(o.lvl), xp: was(o.xp), own: was(o.own), bp: was(o.bp), cards: was(o.cards), deck: list(o.deck), deck8: list(o.deck8), comb: list(o.comb)};
@@ -1978,8 +1991,9 @@ function loadOb(o) {             // only known cards and sane counts, so a damag
   const n = ob0(); if (!o || typeof o !== 'object') return n;
   o = wereOb(o); if (LFClass.cls(o.spec)) n.spec = o.spec;
   for (const k in n.mats) n.mats[k] = cnt(o.mats && o.mats[k]);
+  for (const k in n.cats) n.cats[k] = cnt(o.cats && o.cats[k]);
   for (const k of CRAFT) {
-    n.lvl[k] = LFRarity.fit(k, o.lvl && o.lvl[k]); n.xp[k] = cnt(o.xp && o.xp[k]);
+    n.lvl[k] = LFRarity.fit(k, o.lvl && o.lvl[k]); n.xp[k] = clamp(Math.floor(+(o.xp && o.xp[k]) || 0), 0, XPMOST);
     if (o.own && o.own[k]) n.own[k] = n.bp[k] = 1;
   }
   for (const k of ['spear', 'wall', 'mirror', 'beast', 'trap']) if (o.lvl && o.lvl[k] > 1) n.lvl[k] = LFRarity.fit(k, o.lvl[k]);   // (the four forms themselves are no cards; the tests give them levels)
@@ -9439,7 +9453,7 @@ function showOver() {
   if (T.mode === 'tut') return tutOver();
   if (RK) {                         // a ranked match: settled once (saved), then the results
     const m = RK, w = G.winner; RK = null;
-    const rec = LFProgress.endMatch(m.id, w === 'p' ? 'win' : w === 'b' ? 'loss' : 'draw', {left: G.p.hp / G.p.max, used: G.used});
+    const rec = LFProgress.endMatch(m.id, w === 'p' ? 'win' : w === 'b' ? 'loss' : 'draw', {left: G.p.hp / G.p.max, used: G.used, foe: foeLevel()});
     if (rec) { TALKON = {id: m.id, bot: !m.opp.live, live: !!m.opp.live, t: performance.now()}; LFUI.results.after(rec); }   // the winner's victory cinematic (js/cine.js), then the results
     else { if (m.opp.live) onlineLeave(1500); goHome(); }
     return;
@@ -17311,7 +17325,7 @@ function kitPop() {                // the burst of light out of the opening case
 // again, brighter and brighter, under the owner's Rare Reward Build Up, which stops as it lands: KQ.build s before the last of them, KQ.again before
 // any sooner. A tap lets it out at once.
 const KQ = {build: 1.9, again: 1.1, rise: 0.56, count: 0.5, hold: 0.55, holdCard: 0.85, holdAtoms: 1.05, holdBig: 1.5, holdLook: 2.8, exit: 0.3, gap: 0.04};
-const KLIGHT = {...Object.fromEntries(LFClass.CLASSES.map(c => [c.id, c.rgb])), Na: '255,226,170', Cl: '120,236,96', Si: '80,232,255', O: '90,168,255', H: '255,242,176', F: '210,244,70', C: '190,212,240', Ag: '226,234,246', Li: '255,92,124', coin: '255,172,140', bucks: '255,214,243', bp: '111,220,255', atoms: '120,214,255', card: '150,176,255', fresh: '255,206,96'};
+const KLIGHT = {...Object.fromEntries(LFClass.CLASSES.map(c => [c.id, c.rgb])), ...Object.fromEntries(Object.entries(LF_CONFIG.catalysts).map(([k, c]) => [k, c.rgb])), cats: '168,150,255', Na: '255,226,170', Cl: '120,236,96', Si: '80,232,255', O: '90,168,255', H: '255,242,176', F: '210,244,70', C: '190,212,240', Ag: '226,234,246', Li: '255,92,124', coin: '255,172,140', bucks: '255,214,243', bp: '111,220,255', atoms: '120,214,255', card: '150,176,255', fresh: '255,206,96'};
 function kitTint(rgb) {            // the light in a reward's own colour (a halo, rays, a ring, sparks), made once per colour
   if (KIT.tints[rgb]) return KIT.tints[rgb];
   const M = KIT.mk; let h = 7;
@@ -17334,7 +17348,7 @@ const KNEW = '<em class="kst-new"><span class="gfx">New!</span></em>';
 function kitStageEl(it) {          // a beat's picture on the stage, its amount, its name; a card's way to its next level
   const box = $('kitStage'), root = document.createElement('div'); root.className = 'kst k-' + it.kind;
   if (it.kind === 'atoms') {
-    root.innerHTML = it.list.map(([k, n]) => `<span class="kat"><span class="kat-in">${atomBall(k)}</span><b><span class="gfx">×${n}</span></b></span>`).join('') + `<span class="kst-nm"><span>${it.n} Atoms</span></span>`;
+    root.innerHTML = it.list.map(([k, n]) => `<span class="kat"><span class="kat-in">${atomBall(k)}</span><b><span class="gfx">×${n}</span></b></span>`).join('') + `<span class="kst-nm"><span>${it.n} ${it.cats ? it.n > 1 ? 'Catalysts' : 'Catalyst' : 'Atoms'}</span></span>`;
     box.appendChild(root); return {root, ats: [...root.querySelectorAll('.kat')].map(e => ({e, p: e.firstElementChild, q: e.lastElementChild, sp: (Math.random() < 0.5 ? -1 : 1) * fr(200, 420), on: false})), nm: root.lastElementChild};
   }
   if (it.kind === 'look') {          // (its picture was begun as its film began, or as the look before it landed: kitLive)
@@ -17366,7 +17380,7 @@ function kitNext() {               // the next beat, up out of the case
   const many = it.kind === 'atoms' ? it.list.length : 1;
   Object.assign(it, {shown: -1, punched: false, landed: false, home: false, P: 0, lit: 0, s: 1, t0: t, ta: t + (reduce ? 0.2 : KQ.rise + (many - 1) * KQ.gap), cd: it.kind !== 'atoms' && it.n > 1 && !reduce ? Math.min(KQ.count, 0.2 + it.n * 0.03) : 0, sway: fr(-1, 1)});
   it.hEnd = it.ta + it.cd + (it.kind === 'look' ? KQ.holdLook : it.big ? KQ.holdBig : it.kind === 'atoms' ? KQ.holdAtoms : it.kind === 'card' ? KQ.holdCard : KQ.hold);
-  it.rgb = it.kind === 'look' ? LFUI.looks.rgb(it.look) : it.kind === 'card' ? rarOf(it.k).rgb : KLIGHT[it.kind]; it.tint = kitTint(it.rgb);
+  it.rgb = it.kind === 'look' ? LFUI.looks.rgb(it.look) : it.kind === 'card' ? rarOf(it.k).rgb : KLIGHT[it.cats ? 'cats' : it.kind]; it.tint = kitTint(it.rgb);
   const m = kitMouth(); it.lx = m.x; it.ly = m.y; Object.assign(it, kitStageEl(it));
   if (it.live) KIT.seen = it;
   S.cur = it; S.fly.push(it); KIT.kicks.push(t); if (KIT.kicks.length > 4) KIT.kicks.shift();
@@ -17633,26 +17647,27 @@ function kitStep(sec, fps = 60) {  // tests: run the reveal forward by sec, fram
 }
 // What came out, in the order it is shown (beats), each with its tiles in the summary (L): credits, atoms, what there is to wear or do,
 // Platinum Credits, then the cards, the rarest last (the owner, 2026-12-19: ending on a dance let people down). rare: the case strains before it. ch: {mats: {O: 4}, cards: {spear: 3}, fresh: ['laser']
-// (cards of constructs you didn't have), bp: 'hand' or [...] (training's blueprints), coins, bucks, look: {kind, id} or looks: [...]}
+// (cards of constructs you didn't have), cats: {small: 2} (Catalysts, which show as the atoms do), bp: 'hand' or [...] (training's blueprints), coins, bucks, look: {kind, id} or looks: [...]}
 function kitBeats(ch, L) {
-  const B = [], bps = [].concat(ch.bp || []), fresh = ch.fresh || [], cards = Object.entries(ch.cards || {}).filter(c => c[1] > 0 && CARDS[c[0]]), atoms = Object.keys(MATS).filter(k => ch.mats && ch.mats[k]).map(k => [k, ch.mats[k]]);
-  const says = k => k === 'coin' ? 'Credits' : k === 'bucks' ? LF_CONFIG.premium : MATS[k] || CARDS[k].name, tile = (cls, k, html) => `<div class="loot ${cls}" data-k="${k}" title="${says(k)}">${html}</div>`, way = (k, n) => { const top = atTop(k), have = top ? 1 : upHave(k), need = top ? 1 : upCost(k); return {top, have, need, was: top ? 1 : Math.max(0, have - n), ok: !top && have >= need}; };
+  const B = [], bps = [].concat(ch.bp || []), fresh = ch.fresh || [], cards = Object.entries(ch.cards || {}).filter(c => c[1] > 0 && CARDS[c[0]]), atoms = Object.keys(MATS).filter(k => ch.mats && ch.mats[k]).map(k => [k, ch.mats[k]]), cats = Object.keys(LF_CONFIG.catalysts).filter(k => ch.cats && ch.cats[k]).map(k => [k, ch.cats[k]]);
+  const says = k => k === 'coin' ? 'Credits' : k === 'bucks' ? LF_CONFIG.premium : LF_CONFIG.catalysts[k] ? LF_CONFIG.catalysts[k].name : MATS[k] || CARDS[k].name, tile = (cls, k, html) => `<div class="loot ${cls}" data-k="${k}" title="${says(k)}">${html}</div>`, way = (k, n) => { const top = atTop(k), have = top ? 1 : upHave(k), need = top ? 1 : upCost(k); return {top, have, need, was: top ? 1 : Math.max(0, have - n), ok: !top && have >= need}; };
   const cardTile = (k, n, isNew) => tile('cd' + (isNew ? ' new' : ''), k, `<span class="kcd">${hexCard(k, 'own')}${isNew ? KNEW : ''}</span><span class="q gfx">×${n}</span>`);
   const top = [], low = [], wear = [], best = [...cards.map(([k, n]) => ({kind: 'card', k, n, fresh: fresh.includes(k)})), ...bps.map(k => ({kind: 'bp', k, n: 1, fresh: true}))].sort((a, b) => rarOf(a.k).rank - rarOf(b.k).rank || a.fresh - b.fresh || a.n - b.n);
   if (ch.coins) { B.push({kind: 'coin', k: 'coin', n: ch.coins, sign: '+'}); low.push(tile('coin', 'coin', `<span class="coin-ic"><span class="crspin rest"></span></span><span class="q gfx">+${LFUI.fmt(ch.coins)}</span>`)); }
   if (atoms.length) B.push({kind: 'atoms', k: 'atoms', list: atoms, n: atoms.reduce((s, a) => s + a[1], 0), sign: '×'});
+  if (cats.length) B.push({kind: 'atoms', cats: true, k: 'cats', list: cats, n: cats.reduce((s, a) => s + a[1], 0), sign: '×'});
   for (const l of ch.looks || (ch.look ? [ch.look] : [])) { const o = LFLooks.item(l); B.push({kind: 'look', k: 'look', look: l, n: 1, sign: '', big: true}); wear.push(`<div class="loot look" data-k="look" title="${o.name}: ${o.type}"><span class="lkxh">${KNEW}</span><span class="q">${o.name}</span></div>`); }
   if (ch.bucks) { B.push({kind: 'bucks', k: 'bucks', n: ch.bucks, sign: '+', big: true, rare: true}); low.push(tile('bucks rare', 'bucks', `<span class="coin-ic"><span class="crspin pt rest"></span></span><span class="q gfx">+${ch.bucks}</span>`)); }
   for (const {kind, k, n, fresh: neu} of best) {   // (the last thing out is the best card in it)
     if (kind === 'bp') { B.push({kind, k, n, sign: '', big: true, rare: true}); top.push(tile('bp', k, `<span class="kcd">${hexCard(k, 'bp')}</span><span class="q">Blueprint</span>`)); continue; }
     const big = neu || rarOf(k).rank > 1; B.push(Object.assign({kind, k, n, sign: '×', big, rare: big}, neu ? {fresh: true} : {way: way(k, n)})); top.push(cardTile(k, n, neu));
   }
-  const br = '<i class="kbr" aria-hidden="true"></i>', at = atoms.map(([k, n]) => tile('drop at-' + k, k, `<span class="spot">${atomBall(k)}</span><span class="q gfx">×${n}</span>`));
+  const br = '<i class="kbr" aria-hidden="true"></i>', at = [...atoms, ...cats].map(([k, n]) => tile('drop at-' + k, k, `<span class="spot">${atomBall(k)}</span><span class="q gfx">×${n}</span>`));
   top.push(...wear);
   L.innerHTML = [top, at, low].filter(a => a.length).map(a => a.join('')).join(br);
   L.classList.toggle('many', L.querySelectorAll('.loot').length > 9); L.style.setProperty('--nc', top.length <= 5 ? top.length || 1 : 4);
   const find = k => [...L.querySelectorAll('.loot')].find(c => c.dataset.k === k && !c.taken && (c.taken = true));
-  return B.map((b, i) => Object.assign(b, {i, cs: (b.kind === 'atoms' ? atoms.map(a => a[0]) : [b.k]).map(find).filter(Boolean)}));
+  return B.map((b, i) => Object.assign(b, {i, cs: (b.kind === 'atoms' ? b.list.map(a => a[0]) : [b.k]).map(find).filter(Boolean)}));
 }
 function kitPlay(ch, sub, done, o = {}) {  // the reveal of what a case held (ch, as kitBeats has it); done() once it is collected. o: {title, tier, more: another opens right after it}
   kitInit(); kitHush(); if (ch.coins) LFUI.credits.warm(); kitLetGo();
@@ -18209,8 +18224,9 @@ const BLURB = {                                          // a line or two each, 
   crayon: () => `It scribbles its way there and draws a line of fire. It goes on through what it hits, for less each time, and burns out on hit ${CARDS.crayon.hits}. If it hits nothing on the way, their robot takes all of it.${CARDS.crayon.douse ? ' Water puts it out.' : ''}`
 };
 // An element is drawn live wherever it shows (js/ui/atoms.js): in place of the tile, with its symbol on a little chip, and on its own out of a case.
-const atile = m => LFClass.cls(m) ? `<span class="atile pic at-${m}" style="--c:${LFClass.color(m)}" aria-hidden="true"><canvas class="apic" data-m="${m}" width="1" height="1"></canvas><em>${LFClass.icon(m)}</em></span>` : LFAtoms.has(m) ? `<span class="atile pic at-${m}" aria-hidden="true"><canvas class="apic" data-m="${m}" width="1" height="1"></canvas><em>${m}</em></span>` : `<span class="atile at-${m}" aria-hidden="true"><s>${ANUM[m]}</s>${m}</span>`;
-const atomBall = m => `<span class="ab${LFAtoms.has(m) ? ' pic' : ''} at-${m}" aria-hidden="true">${LFAtoms.has(m) ? `<canvas class="apic" data-m="${m}" width="1" height="1"></canvas>` : `<span class="atom at-${m}">${m}</span>`}</span>`;
+const catPic = m => `<img src="media/shop/xi-${m}.webp?v=1" alt="" draggable="false">`;   // a Catalyst (m: its size), wherever an atom would be
+const atile = m => LF_CONFIG.catalysts[m] ? `<span class="atile cat" aria-hidden="true">${catPic(m)}</span>` : LFClass.cls(m) ? `<span class="atile pic at-${m}" style="--c:${LFClass.color(m)}" aria-hidden="true"><canvas class="apic" data-m="${m}" width="1" height="1"></canvas><em>${LFClass.icon(m)}</em></span>` : LFAtoms.has(m) ? `<span class="atile pic at-${m}" aria-hidden="true"><canvas class="apic" data-m="${m}" width="1" height="1"></canvas><em>${m}</em></span>` : `<span class="atile at-${m}" aria-hidden="true"><s>${ANUM[m]}</s>${m}</span>`;
+const atomBall = m => LF_CONFIG.catalysts[m] ? `<span class="ab cat" aria-hidden="true">${catPic(m)}</span>` : `<span class="ab${LFAtoms.has(m) ? ' pic' : ''} at-${m}" aria-hidden="true">${LFAtoms.has(m) ? `<canvas class="apic" data-m="${m}" width="1" height="1"></canvas>` : `<span class="atom at-${m}">${m}</span>`}</span>`;
 const stOf = k => ob.own[k] ? 'own' : ob.bp[k] ? 'bp' : 'lock';
 const BPLINES = `<svg viewBox="0 0 100 115.47" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#e6fbff"><path d="${hexD(0.72)}" stroke-width=".8" stroke-dasharray="2.6 2"/><path d="M50 18V98M14 57.7H86" stroke-width=".5" stroke-dasharray="1.2 1.8" opacity=".8"/><circle cx="50" cy="57.7" r="16" stroke-width=".6" opacity=".75"/><path d="M24 92H44M24 89.5V94.5M44 89.5V94.5M80 30V50M77.5 30H82.5M77.5 50H82.5" stroke-width=".6" opacity=".85"/></g></svg>`;
 const rarKey = k => { const R = LFBalance.RARITIES, r = LFRarity.of(k); return (Object.keys(R).find(n => R[n] === r) || 'Standard').toLowerCase(); };   // its rarity's name in RARITIES: the frame's look (.hx.rar.r-prime...)
@@ -18610,6 +18626,7 @@ function renderPanel(o = {}) {
   $('dpChips').innerHTML = `<div class="dpc"><b>Class</b><span style="color:${LFClass.color(clsOf(k))}">${LFClass.cls(clsOf(k)).name}</span></div><div class="dpc"><b>${LFClass.basic(k) ? 'Type' : 'Rarity'}</b>${LFClass.basic(k) ? `<span>${LFClass.FORMS.find(q => q.id === cd.form).name}</span>` : `<span style="color:${rarOf(k).col}">${rarOf(k).name}</span>`}</div>`;
   const bar = $('dpBar'); bar.hidden = !own || max;
   if (!bar.hidden) { const [h, ok] = barHTML(k); bar.innerHTML = h; bar.classList.toggle('ready', ok); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', `Toward level ${upTo(k)}`); bar.setAttribute('aria-valuemin', 0); bar.setAttribute('aria-valuemax', upCost(k)); bar.setAttribute('aria-valuenow', Math.min(upHave(k), upCost(k))); }
+  $('dpCats').hidden = bar.hidden; if (!bar.hidden) catsUI();
   $('dpSc').innerHTML = pagesHTML(k);
   $('dpDots').innerHTML = dpgOf(k).map((t, i) => `<button type="button" role="tab" data-pg="${i}" aria-label="${t}"></button>`).join('');
   $('dpFoot').innerHTML = footHTML(k);
@@ -18679,6 +18696,24 @@ function tokens() {                 // the recipe's atoms, where they stand in t
   const b = ($('dpBar').hidden ? $('dpArt') : $('dpBar')).getBoundingClientRect(), ms = Object.keys(CARDS[k].need), z = 30;
   return ms.map((m, i) => { const t = document.createElement('div'); t.innerHTML = atile(m); return [t.firstElementChild, {left: b.left + b.width * (i + 1) / (ms.length + 1) - z / 2, top: b.bottom - z, width: z, height: z}]; });
 }
+// Your Catalysts, beside the card's bar: a tap pours one in, holding it down goes on pouring (the owner, 2026-12-28: items that give a card XP)
+function catsUI() { $('dpCats').innerHTML = Object.entries(LF_CONFIG.catalysts).map(([s, c]) => `<button type="button" class="dp-cat${ob.cats[s] ? '' : ' none'}" data-cat="${s}" style="--x:${c.rgb}" aria-label="${c.name}: ${LFUI.fmt(LFMastery.worth(s))} XP. You have ${ob.cats[s]}"><img src="media/shop/xi-${s}.webp?v=1" alt="" draggable="false"><span><b>+${LFMastery.worth(s)}</b><small>\u00d7${LFUI.fmt(ob.cats[s])}</small></span></button>`).join(''); }
+function doPour(size) {
+  const k = P.k; if (!k || P.busy) return false;
+  const b = $('dpCats').querySelector(`[data-cat="${size}"]`), was = Math.min(1, upHave(k) / upCost(k)), n = pour(k, size);
+  if (!n) { if (b) { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); } sfx('tick'); buzz(8); if (!ob.cats[size]) toast(`No ${LF_CONFIG.catalysts[size].name}s left`); return false; }
+  sfx('tick'); buzz(12); b.classList.toggle('none', !ob.cats[size]); b.querySelector('small').textContent = '\u00d7' + LFUI.fmt(ob.cats[size]);
+  const land = () => { if (P.k !== k || $('dpWrap').hidden) return; const [h, ok] = barHTML(k), bar = $('dpBar'); bar.innerHTML = h; bar.classList.toggle('ready', ok); bar.setAttribute('aria-valuenow', Math.min(upHave(k), upCost(k))); barFrom(was); $('dpFoot').innerHTML = footHTML(k); smpNamed('katoms', {vol: 0.7}); fxArt('absorb', '', `+${LFUI.fmt(n)} XP`); buildUI(); };
+  const im = b.querySelector('img'), r = im.getBoundingClientRect(), t = $('dpArt').getBoundingClientRect(); if (reduce || !r.width) { land(); return true; }
+  const f = im.cloneNode(); f.className = 'dp-pour'; f.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`; document.body.appendChild(f);   // it goes up over the card, tips, and pours
+  const x = t.left + t.width * 0.62 - r.left - r.width / 2, y = t.top + t.height * 0.24 - r.top - r.height / 2;
+  f.animate([{transform: 'none', easing: 'cubic-bezier(.3,.7,.3,1)'}, {transform: `translate(${x}px,${y}px) scale(1.5) rotate(-24deg)`, offset: 0.5, easing: 'ease-in'}, {transform: `translate(${x - 8}px,${y + 6}px) scale(1.4) rotate(-116deg)`, opacity: 1, offset: 0.8}, {transform: `translate(${x - 10}px,${y + 14}px) scale(1.1) rotate(-128deg)`, opacity: 0}], {duration: 520}).onfinish = () => f.remove();
+  setTimeout(land, 360); return true;
+}
+let catHold = 0, catHeld = false;   // a finger that stays on one
+const catStop = () => { clearTimeout(catHold); catHold = 0; };
+$('dpCats').addEventListener('pointerdown', e => { const b = e.target.closest('[data-cat]'); catStop(); catHeld = false; if (!b) return; const go = () => { catHeld = true; if (doPour(b.dataset.cat) && P.k) catHold = setTimeout(go, 170); }; catHold = setTimeout(go, 480); });
+for (const t of ['pointerup', 'pointercancel', 'pointerleave']) $('dpCats').addEventListener(t, catStop);
 function barFrom(was) {             // the progress bar grows (or drains) from where it was
   const i = $('dpBar') && $('dpBar').querySelector('i'); if (!i || reduce) return;
   const to = i.style.width; i.style.transition = 'none'; i.style.width = (was * 100).toFixed(1) + '%'; void i.offsetWidth; i.style.transition = ''; i.style.width = to;
@@ -18719,6 +18754,7 @@ $('dp').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled || !P.k || b.id === 'dpX') return;
   unlockAudio();
   if (b.dataset.pg) { sfx('tick'); buzz(5); return dpPage(+b.dataset.pg); }
+  if (b.dataset.cat) { catStop(); if (!catHeld) doPour(b.dataset.cat); catHeld = false; return; }
   if (b.id === 'dpUse') { const k = P.k; if (P.busy) return; sfx('tick'); panelClose(); return LFClass.FEW ? void putIn(k, LFClass.slotFor(k)) : pickSlot(k); }
   if (b.id === 'dpUp') doUpgrade();
 });
@@ -18732,9 +18768,14 @@ function upgrade(k) {               // spends the level's XP and points, in one 
   LFProgress.gainXp(rp);             // RP toward your level (js/core/level.js), saved with the rest
   save(); LFNotes.saw('upgrade', {k, lv: ob.lvl[k], matches: LFProgress.pro.stats.matches}); return true;
 }
-function gainUse(used) {            // a match is over: every card gets XP for each time it was used (the caller saves). {card: XP}
-  const out = {}; for (const k in used || {}) if (ob.own[k]) { const n = LFMastery.earned(used[k]); ob.xp[k] = Math.min(99999, ob.xp[k] + n); out[k] = n; }
+function gainUse(used, foe) {       // a match is over: every card gets XP for each time it was used, a little more if you beat somebody (foe: their level). {card: XP}; the caller saves
+  const out = {}; for (const k in used || {}) if (ob.own[k]) { const n = LFMastery.earned(used[k], foe); ob.xp[k] = Math.min(XPMOST, ob.xp[k] + n); out[k] = n; }
   return out;
+}
+function pour(k, size) {            // one Catalyst into a card: its XP, at once and saved; what is over its next level waits for the one after. The XP, or 0 if there is none to pour or no room for it
+  if (!LF_CONFIG.catalysts[size] || !(ob.cats[size] > 0) || !ob.own[k] || atTop(k)) return 0;
+  const n = LFMastery.worth(size); if (ob.xp[k] + n > XPMOST) return 0;
+  ob.cats[size]--; ob.xp[k] += n; save(); return n;
 }
 // What the loading screen waits for (LOAD.ready), in this order: what makes the page stand still longest comes first, behind the intro's clip.
 // Nothing may still be missing once it goes, whichever tab is tapped (the owner's fresh install, 2026-12-20: the Laboratory and the Shop
@@ -18918,7 +18959,7 @@ window.LF = {
   nap: {get on() { return NAP.on; }, get n() { return NAP.n; }, get mend() { return NAP.mend; }, sleep: () => arenaNap(), px: () => [cv, A3.fl, A3.cv, BL].map(c => c ? c.width * c.height : 0), words: () => [COUNT.art, ...Object.values(KO.art || {})].filter(Boolean).length, song: () => AUX.have},   // the arena asleep under a menu (arenaNap), and what else a match lets go (tests)
   pixels(x, y, w, h) { render(); const k = document.createElement('canvas'); k.width = w; k.height = h; const g = k.getContext('2d');   // what's on screen there (device pixels): the floor, the 3D scene over it, the 2D canvas over that
     if (ar3() && A3.fl) g.drawImage(A3.fl, -x, -y); if (ar3() && A3.cv) g.drawImage(A3.cv, -x, -y, cv.width, cv.height); g.drawImage(cv, -x, -y); return Array.from(g.getImageData(0, 0, w, h).data); },
-  upgrade, putIn, pickSlot, gainUse, canUp, upCost, upPts, evolve, upHave, goHome, openBuild, showScr, openSheet: openPanel, closeSheet: panelClose, openChest, awardChest, tutGo, coach, tutStart, lesson, lessonOf, toLearn, LESSONS, CHESTS, hintPaths, guide,
+  upgrade, putIn, pickSlot, gainUse, pour, canUp, upCost, upPts, evolve, upHave, goHome, openBuild, showScr, openSheet: openPanel, closeSheet: panelClose, openChest, awardChest, tutGo, coach, tutStart, lesson, lessonOf, toLearn, LESSONS, CHESTS, hintPaths, guide,
   get panel() { return {k: P.k, busy: P.busy}; }, get page() { return pgNow; },
   get drawing() { return drawing; }, get net() { return net; }, get ob() { return ob; }, get T() { return T; }, get scr() { return scr; }, get link() { return LK; }, onRoom: () => onRoom(), endDuel: m => endDuel(m),
   music: MUSIC, get ac() { return AC; }, get master() { return master; },

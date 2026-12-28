@@ -54,11 +54,13 @@ The owner tried a new design in a copy of its own from 2026-12-25 ("Alpha 2.0", 
 - **A bot has a class too** (`spec` in `js/core/matchmaking.js`), and mostly its four (Balance Lab, Match, "Constructs of their own class").
 - **A basic is a form and a class.** Models: `tools/arena3d/basics*.mjs`, then `node tools/arena3d/build.mjs`. Pictures: `node tools/cards/basics.mjs`, then `tools/cards/basics.py`.
 - **All other constructs are "specials"**: one class each, opened by Lab Clearances and yours at once.
-- **Levels come from playing** (the owner): a card earns XP each time it is used in a ranked match, and a level takes that XP and points of its class. No card copies, no credits. `js/core/mastery.js`, `gainUse` and `doUpgrade` in `index.html`.
+- **An opponent is at your level and in your clearance** (the owner, 2026-12-28): a bot has your level, each of its cards the level of yours in the same slot, give or take one, never an evolution you don't have, and Chemical X from inside your clearance. `near` and `even` in `js/core/matchmaking.js`; for real players, `alike` in `server/src/index.js` (not deployed yet: duels are off).
+- **Levels come from playing** (the owner): a card earns XP each time it is used in a ranked match, a little more if you win, by the level of who you beat, and a level takes that XP and points of its class. The results say what each card earned. No card copies, no credits. `js/core/mastery.js`, `gainUse` and `doUpgrade` in `index.html`.
+- **Catalysts** (the owner, 2026-12-28: "items that you can add to cards"; the name, the three sizes and the prices are mine) are XP you pour into any card, from its panel in the Lab: `catalysts` in `js/config.js`, `ob.cats`, `pour` in `index.html`, pictures from `tools/shop/catalysts.py`. Cases, gifts, the road and the Shop give them, more with each clearance, since levels cost more XP the higher they are.
 - **Three evolutions**, at levels 25, 50 and 75: a new name and look, and much stronger. Specials get the strength, not the look.
-- **Cases, gifts, deals, kits and the pass give class points**, not cards (`js/config.js`, `js/core/inventory.js`).
+- **Cases, gifts, deals, kits and the pass give class points** (and Catalysts), not cards (`js/config.js`, `js/core/inventory.js`).
 - **Off for now:** Dr. Sky's training, live duels, the Creation Lab and atoms.
-- **Tune the pace** with `node tools/progress-sim.mjs`; a ranked bot's level (`matchmaking.botLevels`) should stay near the player's.
+- **Tune the pace** with `node tools/progress-sim.mjs`: XP and points should each hold cards back part of the time, and Catalysts should count for more later on.
 - **Tests of what this design took out** are listed in `tests/ALPHA2.md`: they fail on purpose.
 - **Play it from this folder on a phone:** `npm run phone` (`tools/phone.mjs`), then the address it says, on the same Wi-Fi.
 

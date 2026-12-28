@@ -128,12 +128,16 @@ export default {
 const clean = s => String(s || '').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
 const int = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
 const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => (b % 36).toString(36)).join('');
+const NEAR = 2;                     // how far apart two players' levels, and their cards', may be for a match between them
+// Only somebody of your own kind (the owner, 2026-12-28: "someone at your level and in the same clearance as you"): the same Lab Clearance, about the same level, and cards of about the same
+// level. A phone too old to say its levels (0) is judged by its clearance alone. Nobody like that searching: the phones find bots, which are always at your level (js/core/matchmaking.js)
+const alike = (a, b) => a.lab === b.lab && ['level', 'lv'].every(k => !a[k] || !b[k] || Math.abs(a[k] - b[k]) <= NEAR);
 function profile(p) {               // what a phone may say about its player, and no more
   p = p && typeof p === 'object' ? p : {};
   const levels = {}, deck = {}, isCard = k => typeof k === 'string' && /^[a-z]{1,12}(_[a-z]{1,12})?$/.test(k);   // (a construct's id: 'bear', 'fluid_wall')
   if (p.levels && typeof p.levels === 'object') for (const [k, v] of Object.entries(p.levels).slice(0, 24)) if (isCard(k)) levels[k] = int(v, 1, 999, 1);
   if (p.deck && typeof p.deck === 'object') for (const [k, v] of Object.entries(p.deck).slice(0, 24)) if (isCard(k)) deck[k] = !!v;
-  return {name: clean(p.name) || 'Researcher', icon: /^[a-z0-9_-]{1,24}$/i.test(String(p.icon || '')) ? String(p.icon) : '', rp: int(p.rp, 0, 99999, 0), lab: int(p.lab, 1, 99, 1), level: int(p.level, 0, 999, 0), levels, deck,
+  return {name: clean(p.name) || 'Researcher', icon: /^[a-z0-9_-]{1,24}$/i.test(String(p.icon || '')) ? String(p.icon) : '', rp: int(p.rp, 0, 99999, 0), lab: int(p.lab, 1, 99, 1), level: int(p.level, 0, 999, 0), lv: int(p.lv, 0, 999, 0), levels, deck,   // level: their own; lv: their cards', on average (0: an older phone, which doesn't say)
     hand: Array.isArray(p.hand) ? p.hand.filter(isCard).slice(0, 8) : [],                 // the constructs in its slots, and the class it specializes in (Alpha 2.0)
     spec: /^[a-z]{1,16}$/.test(String(p.spec || '')) ? String(p.spec) : '',
     cele: /^[a-z]{1,16}$/.test(String(p.cele || '')) ? String(p.cele) : '',
@@ -311,13 +315,13 @@ export class Lobby extends DurableObject {
     if (a.st === 'match') return;
     this.dropAsks(ws, a);
     Object.assign(a, {st: 'search', since: Date.now(), prof: profile(m.prof)});
-    // the phone that has waited longest (never yourself on another screen, nor one that has gone quiet)
+    // the phone that has waited longest, of those like you (never yourself on another screen, nor one that has gone quiet)
     let best = null, ba = null;
     for (const o of this.open()) {
       if (o === ws) continue;
       const oa = this.att(o);
       if (oa.st === 'search' && !this.there(o, oa)) { this.put(o, idle(oa)); try { o.close(1001, 'quiet'); } catch (err) {} continue; }   // (if it is there after all, it reconnects and searches again)
-      if (oa.st === 'search' && oa.proto === PROTO && oa.cid !== a.cid && (!ba || oa.since < ba.since)) { best = o; ba = oa; }
+      if (oa.st === 'search' && oa.proto === PROTO && oa.cid !== a.cid && alike(oa.prof, a.prof) && (!ba || oa.since < ba.since)) { best = o; ba = oa; }
     }
     if (!best) { this.put(ws, a); this.send(ws, {t: 'queued'}); return this.bump(); }
     this.pair(best, ba, ws, a, false);

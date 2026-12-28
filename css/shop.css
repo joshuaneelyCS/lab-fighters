@@ -76,6 +76,7 @@
 .dusk .qs b:nth-child(1){left:34%}.dusk .qs b:nth-child(2){left:66%}
 .dusk .qs.n3 b{width:30%;margin-left:-15%}.dusk .qs.n3 b:nth-child(1){left:24%}.dusk .qs.n3 b:nth-child(2){left:50%}.dusk .qs.n3 b:nth-child(3){left:77%}
 .dusk .kt .nm{margin-top:0}
+.dusk .kcat .n{left:0;right:0;top:calc((100vw - 32px)/3*.89);text-align:center;font-size:clamp(15px,4.5vw,20px)}   /* a Catalyst's XP, under it and not over it */
 .dusk .kt.shut .pic{filter:saturate(.35) brightness(.5)}.dusk .kt.shut :is(.qs,.nm){opacity:.5}
 
 /* Platinum Credits by the pack: how many over the thing they come in, its name under it */
@@ -173,7 +174,7 @@
   .dusk .bay::before,.dusk :is(.ps-a,.kh,.rk,.sech)::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--pg),#0f091b00 14%,#0f091b00 86%,var(--pg));pointer-events:none}
   .dusk .sech::after{z-index:-1}.dusk .rk .gd{z-index:1}   /* (under what is written on them) */
   .dusk .kh::after{background:linear-gradient(90deg,var(--pg),#0f091b00 5%,#0f091b00 95%,var(--pg))}
-  .dusk .tl .n{top:calc(488px/3*.80)}
+  .dusk .tl .n{top:calc(488px/3*.80)}.dusk .kcat .n{top:calc(488px/3*.89)}
 }
 @media (max-height:620px){.dusk .stg{aspect-ratio:340/150}.sh.dusk .card{gap:8px}.sh.buy .od{--oh:50px;padding-bottom:3px}}
 @media (prefers-reduced-motion:reduce){.dusk .ho-l,.dusk .dl.free:not(.gone) .key::before{animation:none}.dusk .pic{transition:none}}

@@ -6,7 +6,7 @@ window.LFProgress = (() => {
   const subs = new Set();
   const CF = () => LF_CONFIG;
   const pro = () => LFSave.pro;
-  const inv = () => ({mats: H.ob.mats, spare: H.ob.cards, lvl: H.ob.lvl, bp: H.ob.bp, own: H.ob.own, deck: H.ob.deck, cards: H.CARDS, craft: H.CRAFT});
+  const inv = () => ({mats: H.ob.mats, cats: H.ob.cats, spare: H.ob.cards, lvl: H.ob.lvl, bp: H.ob.bp, own: H.ob.own, deck: H.ob.deck, cards: H.CARDS, craft: H.CRAFT});
   function save() { pro().deck = H.CRAFT.filter(k => H.ob.own[k]); H.save(); emit(); }
   const emit = () => { for (const f of subs) try { f(); } catch (err) { console.error(err); } };
 
@@ -50,11 +50,11 @@ window.LFProgress = (() => {
   // ---------- ranked ----------
   function findRequest(o = {}) {
     const p = pro(), d = H.devPick ? H.devPick() : {};
-    return {rp: p.rp, recent: p.recent, levels: Object.assign({}, H.ob.lvl), maxLv: H.MAXLV, matches: p.stats.matches, level: level().level,
+    return {rp: p.rp, recent: p.recent, levels: Object.assign({}, H.ob.lvl), mine: H.ob.deck.map(k => (k && H.ob.lvl[k]) || 0), maxLv: H.MAXLV, matches: p.stats.matches, level: level().level,
       personality: o.personality || d.personality || null, skillRp: o.skillRp != null ? o.skillRp : d.skillRp != null ? d.skillRp : null};
   }
   function startMatch(opp) { const id = LFRanked.begin(pro(), opp); LFGoals.start(); save(); return id; }
-  function endMatch(id, result, o = {}) { if (!pro().settled.includes(id)) LFGoals.end(pro(), mine(), result, o); const rec = LFRanked.settle(pro(), id, result, o), opened = openCards(); if (rec && !rec.abandoned && o.used) rec.xp = H.gainUse(o.used); if (rec && opened.length) { rec.cards = opened; const at = new Set(LF_CONFIG.labs.flatMap(l => l.cards)); pro().won.push(...opened.filter(k => !at.has(k))); } save(); if (rec && !rec.abandoned && window.LFNotes) LFNotes.saw('match', {r: result, bot: !!(rec.opp && rec.opp.ai), matches: pro().stats.matches}); return rec; }   // cards: what a clearance it reached opened
+  function endMatch(id, result, o = {}) { if (!pro().settled.includes(id)) LFGoals.end(pro(), mine(), result, o); const rec = LFRanked.settle(pro(), id, result, o), opened = openCards(); if (rec && !rec.abandoned && o.used) { const foe = result === 'win' ? o.foe || (rec.opp && rec.opp.level) || 0 : 0; rec.xp = H.gainUse(o.used, foe); if (foe && LFMastery.beat(foe) > 0) rec.beat = {level: foe, up: LFMastery.beat(foe)}; } if (rec && opened.length) { rec.cards = opened; const at = new Set(LF_CONFIG.labs.flatMap(l => l.cards)); pro().won.push(...opened.filter(k => !at.has(k))); } save(); if (rec && !rec.abandoned && window.LFNotes) LFNotes.saw('match', {r: result, bot: !!(rec.opp && rec.opp.ai), matches: pro().stats.matches}); return rec; }   // cards: what a clearance it reached opened
   // ---------- coins ----------
   const upgradeCoins = (k, lv) => !pro().tutorial && !CF().upgradeCoinsInTraining ? 0 : LFRarity.coins(k, lv);   // credits for card k's next upgrade from level lv (free while training only if upgradeCoinsInTraining is off)
   const pays = n => LFLevel.credits(n, pro().xp);   // what a reward of n credits comes to for you: they grow with your level
@@ -87,6 +87,7 @@ window.LFProgress = (() => {
     pro()[purse] -= price(it); pro().bought++;
     let out = {item: it};
     if (it.mats) { out.mats = kitMats(it); LFRewards.grant(pro(), inv(), {coins: 0, mats: out.mats, bp: []}); }
+    if (it.cats) { out.cats = Object.assign({}, it.cats); LFRewards.grant(pro(), inv(), {coins: 0, cats: out.cats}); }
     if (it.case) out.case = LFRewards.addCase(pro(), it.case, 'shop');
     save();
     return out;

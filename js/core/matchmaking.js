@@ -52,15 +52,28 @@ window.LFMatchmaking = (() => {
     const kinds = hand.map(k => (LFClass.basic(k) || {base: k}).base);
     return {hand, spec, deck: Object.fromEntries(LFBalance.ids().map(k => [k, kinds.includes(k)]))};
   }
-  // req: {rp, recent, matches: ranked matches played, personality?, skillRp?} (and, for a real player's phone: levels, level)
+  // Someone at your level (the owner, 2026-12-28: "make sure matchmaking is just someone at your level and in the same clearance as you"; until then a bot had the level players usually
+  // have at its clearance, so its cards could be nine levels above yours). Each of its cards has the level of the card in the same slot of yours, and it has your level, all give or
+  // take match.botGap, and never an evolution you don't have: that is a leap, not a level. match.botLv: so many levels above yours, for all of it.
+  // base: a level of yours. Returns the one of theirs
+  function near(base) {
+    const m = LFMastery.match(), at = Math.max(1, base + (m.botLv || 0)); let n = Math.max(1, at + Math.round((Math.random() * 2 - 1) * (m.botGap ?? 1)));
+    while (n > at && LFBalance.stage(m, n) > LFBalance.stage(m, at)) n--;
+    return n;
+  }
+  function even(req, hand) {           // {level, levels}: hand: its cards, slot by slot; req.mine: the levels of yours, the same way
+    const mine = req.mine.filter(n => n >= 1), avg = Math.round(mine.reduce((a, b) => a + b, 0) / mine.length), below = (k, lv) => { const n = LFRarity.fit(k, lv); return n > lv && n > LFRarity.of(k).start ? n - LFRarity.of(k).step : n; };   // (a rarer card has only some of the levels: the one under it, then)
+    return {level: Math.min(LFLevel.top, near(req.level || 1)), levels: Object.fromEntries(hand.map((k, i) => [k, below(k, near(req.mine[i] || avg))]))};
+  }
+  // req: {rp, recent, matches: ranked matches played, level: yours, mine: the levels of the cards in your slots, personality?, skillRp?} (and, for a real player's phone: levels)
   function makeOpponent(req) {
-    const rp = Math.max(0, Math.round(req.rp + (Math.random() * 2 - 1) * M().spread));
+    const lab = LFLabs.of(req.rp), nx = LFLabs.next(lab), rp = Math.max(lab.min, Math.min(nx ? nx.min - 1 : Infinity, Math.round(req.rp + (Math.random() * 2 - 1) * M().spread)));   // near you in Chemical X, and always in your clearance
     const most = Math.min(rp, req.rp), has = k => chance(k, most);   // (one just past you in Chemical X has no card yet that yours hasn't opened)
     const personality = req.personality || LFBotSkill.pickPersonality(has);
     const skillRp = req.skillRp != null ? req.skillRp : req.rp;   // how well it plays follows your rating
     const P = LF_CONFIG.difficulty.personalities[personality] || {deck: {}}, any = (P.any || []).filter(k => has(k) > 0), key = P.any ? any.length ? [pick(any)] : [] : P.key || [];
     const {hand, deck, spec} = cardsFor(rp, P.deck, most, key);
-    const level = LFLevel.botLevel(rp), levels = LFLevel.botCards(level, hand);   // both from its own clearance, never from yours
+    const same = LFMastery.match().botEven !== false && req.mine && req.mine.some(n => n >= 1), usual = same ? 0 : LFLevel.botLevel(rp), {level, levels} = same ? even(req, hand) : {level: usual, levels: LFLevel.botCards(usual, hand)};   // yours; or, with that off, what players usually have at its clearance
     return {
       id: 'o' + rid(), name: freshName(req.recent), icon: pick(LF_CONFIG.icons).id, rp, lab: LFLabs.of(rp).n,
       personality, tier: LFBotSkill.tierOf(skillRp), skill: LFBotSkill.forPlayer(skillRp, personality, req.matches),

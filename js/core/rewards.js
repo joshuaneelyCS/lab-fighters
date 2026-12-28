@@ -6,20 +6,23 @@ window.LFRewards = (() => {
   // a case's contents come from its id: the same case always holds the same thing. Its cards rarity by rarity (a rarity you have no
   // construct of yet is left out, and its odds say so: caseOdds). xp: your RP, which its credits grow with
   function rollCase(tier, inv, labN, seed, xp = 0) {
-    const K = CF().cases[tier], r = I.rng(seed), got = {coins: LFLevel.credits(I.between(r, K.coins), xp), cards: {}, mats: {}, bp: []}, many = n => LFLevel.cards(n, xp);
+    const K = CF().cases[tier], r = I.rng(seed), c = I.rng(seed + ':cats'), got = {coins: LFLevel.credits(I.between(r, K.coins), xp), cards: {}, mats: {}, bp: []}, many = n => LFLevel.cards(n, xp);
     for (const [rar, c] of Object.entries(K.cards)) {
       const hit = r() < (c.p ?? 1), n = I.between(r, c.n.map(many));
       if (hit) Object.assign(got.cards, I.rollCards(n, c.kinds || 1, inv, r, rar));
     }
     got.mats = I.rollElements(I.between(r, K.elements.map(many)), inv, labN, r);
     if (K.bucks && r() < K.bucks.p) got.bucks = I.between(r, K.bucks.n);   // rarely, Platinum Credits
+    if (K.cats) got.cats = Object.fromEntries(Object.entries(catsIn(K, labN)).map(([s, n]) => [s, I.between(c, n)]));   // Catalysts (with dice of their own: a case from before there were any still holds what it did)
     return got;
   }
+  // how many Catalysts a case holds in clearance labN: more in each, for levels cost more XP the higher they are (match.catGrow in js/balance.js)
+  const catsIn = (K, labN) => Object.fromEntries(Object.entries(K.cats || {}).map(([s, n]) => [s, n.map(v => Math.round(v * (1 + (LFMastery.match().catGrow || 0) / 100 * ((labN || 1) - 1))))]));
   // what a case can hold for you, and how likely: [{id: a rarity's id, 'elements', 'coins' or 'bucks', p, n: [from, to]}], drawn from the same numbers
-  function caseOdds(tier, inv, xp = 0) {
+  function caseOdds(tier, inv, xp = 0, labN = 1) {
     const K = CF().cases[tier], many = n => LFLevel.cards(n, xp);
     return [...Object.entries(K.cards).filter(([rar]) => I.ups(inv, rar).length).map(([rar, c]) => ({id: rar, p: c.p ?? 1, n: c.n.map(many)})),
-      {id: 'elements', p: 1, n: K.elements.map(many)}, {id: 'coins', p: 1, n: K.coins.map(c => LFLevel.credits(c, xp))}, ...(K.bucks ? [{id: 'bucks', p: K.bucks.p, n: K.bucks.n}] : [])];
+      {id: 'elements', p: 1, n: K.elements.map(many)}, ...Object.entries(catsIn(K, labN)).map(([s, n]) => ({id: 'cat-' + s, p: 1, n})), {id: 'coins', p: 1, n: K.coins.map(c => LFLevel.credits(c, xp))}, ...(K.bucks ? [{id: 'bucks', p: K.bucks.p, n: K.bucks.n}] : [])];
   }
   const atomsIn = (b, xp) => LFLevel.cards(CF().bundles[b] || CF().bundles.elements, xp);   // how many atoms a bundle comes to at your level
   function addCase(pro, tier, src) {
@@ -33,6 +36,7 @@ window.LFRewards = (() => {
     const rw = m.reward, rec = {t: Date.now()}, out = {m, reward: rw};
     if (rw.coins) { out.got = {coins: LFLevel.credits(rw.coins, pro.xp), mats: {}, bp: []}; rec.coins = out.got.coins; }
     else if (rw.bundle) { out.got = {coins: 0, mats: I.rollElements(atomsIn(rw.bundle, pro.xp), inv, labN, I.rng(pro.id + ':' + id)), bp: []}; rec.mats = out.got.mats; }
+    else if (rw.cats) { out.got = {coins: 0, mats: {}, cats: Object.assign({}, rw.cats), bp: []}; rec.cats = out.got.cats; }
     else if (rw.case) { out.case = addCase(pro, rw.case, id); rec.case = out.case.id; }
     if (out.got) I.grant(pro, inv, out.got);
     pro.claimed[id] = rec;
@@ -46,7 +50,7 @@ window.LFRewards = (() => {
     pro.cases.splice(i, 1);
     I.grant(pro, inv, got);
     if (look) { LFLooks.win(pro, look); got.look = look; }
-    pro.opened.unshift(Object.assign({id: c.id, tier: c.tier, t: Date.now(), coins: got.coins, cards: got.cards, mats: got.mats, bp: got.bp}, got.bucks ? {bucks: got.bucks} : {}, look ? {look: look.kind + ':' + look.id} : {}));
+    pro.opened.unshift(Object.assign({id: c.id, tier: c.tier, t: Date.now(), coins: got.coins, cards: got.cards, mats: got.mats, bp: got.bp}, got.cats ? {cats: got.cats} : {}, got.bucks ? {bucks: got.bucks} : {}, look ? {look: look.kind + ':' + look.id} : {}));
     pro.opened = pro.opened.slice(0, 20);
     return Object.assign({case: c}, got);
   }

@@ -48,15 +48,15 @@ const all = own(B.ids()), N = 4000, got = {};
 for (const t of ['small', 'large', 'advanced']) {
   const K = C.cases[t], G = Array.from({ length: N }, (_, i) => W.rollCase(t, all, 9, t + i)), n = (g, r) => sum(Object.entries(g.cards).filter(([k]) => B.of(k).rarity === r).map(c => c[1])), bad = [];
   got[t] = {};
-  for (const o of W.caseOdds(t, all)) {
-    const v = G.map(g => RR[o.id] ? n(g, o.id) : o.id === 'elements' ? sum(Object.values(g.mats)) : g[o.id] || 0), hit = v.filter(Boolean);
+  for (const o of W.caseOdds(t, all, 0, 9)) {
+    const v = G.map(g => RR[o.id] ? n(g, o.id) : o.id === 'elements' ? sum(Object.values(g.mats)) : o.id.startsWith('cat-') ? (g.cats || {})[o.id.slice(4)] || 0 : g[o.id] || 0), hit = v.filter(Boolean);
     if (Math.abs(hit.length / N - o.p) > 0.03 || hit.some(x => x < o.n[0] || x > o.n[1])) bad.push([o, hit.length / N, Math.min(...hit), Math.max(...hit)]);
     got[t][o.id] = sum(v) / N;
   }
   check(`${K.name}: what the odds say is what comes out, rarity by rarity`, !bad.length && G.every(g => Object.keys(g.cards).every(k => RR[B.of(k).rarity].rank < 4)), bad);
 }
 check('each case is a good deal better than the one before, in everything', ['Standard', 'Variant', 'Prime', 'Hyper', 'elements', 'coins', 'bucks'].every(x => got.large[x] > 1.9 * got.small[x] && got.advanced[x] > 1.9 * got.large[x]), got);
-check('a rarity you have nothing of is left out, and its odds aren\'t shown', JSON.stringify(W.caseOdds('advanced', own(['spear', 'wall'])).map(o => o.id)) === '["Standard","elements","coins","bucks"]' && Array.from({ length: 300 }, (_, i) => W.rollCase('advanced', own(['spear', 'wall']), 1, 'x' + i)).every(g => Object.keys(g.cards).every(k => k === 'spear' || k === 'wall')));
+check('a rarity you have nothing of is left out, and its odds aren\'t shown', JSON.stringify(W.caseOdds('advanced', own(['spear', 'wall'])).map(o => o.id)) === '["Standard","elements","cat-large","cat-advanced","coins","bucks"]' && Array.from({ length: 300 }, (_, i) => W.rollCase('advanced', own(['spear', 'wall']), 1, 'x' + i)).every(g => Object.keys(g.cards).every(k => k === 'spear' || k === 'wall')));
 
 // ---------- 3b. cards and atoms grow with your level, and what is shown is what is given ----------
 const many = (n, lv) => L.cards(n, xpAt(lv));
