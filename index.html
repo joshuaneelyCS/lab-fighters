@@ -9332,7 +9332,7 @@ function slotUI(force) {           // each card cooling: dark, its colour sweepi
       if (!force && e.key === key) return;
       e.key = key;
       e.sp.className = 'slot' + (me && k ? ' has' : '') + (o ? ' on ' + o.card : '') + (no ? ' no' : '') + (shut ? ' shut' : '');
-      if (k && e.card !== face) { e.art.innerHTML = e.dim.innerHTML = hexCard(k, 'own', f.lv[k] || 1); e.card = face; }   // the bright card, and a dark copy the sweep uncovers
+      if (k && e.card !== face) { e.art.innerHTML = e.dim.innerHTML = hexCard(k, 'own', f.lv[k] || 1); e.card = face; if (me) { const q = e.sc.querySelector('.tdo'); if (q) q.remove(); e.sc.insertAdjacentHTML('beforeend', tdoTag(k)); } }   // the bright card, and a dark copy the sweep uncovers
       setText(e.n, o ? sec : '');   // (no number on a Mimic Octopus's till it has copied something)
       e.sp.style.setProperty('--p', p);
       const say = k ? nameAt(k, f.lv[k]) + (!o ? '' : o.wait ? ': waiting to copy' : ': ' + sec + ' s') : me ? 'empty' : 'Open slot';
@@ -18049,7 +18049,7 @@ function cellHTML(k, slot = -1) {   // one hexagon: the card, its level and its 
   const st = stOf(k), lv = ob.lvl[k], up = canUp(k), off = st === 'own' && !cardOn(k), nm = nameAt(k, lv);
   const badge = off ? '<span class="hb lk"><b>Off</b></span>' : st === 'own' ? `<span class="hb own${up ? ' ready' : ''}"><span class="hr"><b>Lv ${lv}</b><i class="hbar${up ? ' ok' : ''}" style="--p:${prog(k).toFixed(3)}"></i></span></span>` : `<span class="hb lk"><b>${lockOf(k)}</b></span>`;
   const say = off ? `level ${lv}, switched off for now` : st === 'own' ? `level ${lv}, ${upHave(k)} of ${upCost(k)} XP${up ? ', ready for the next level' : ''}` : clrOf(k) ? `opens at Clearance ${clrOf(k)}` : wonAt(k) ? `opens at ${wonAt(k)} Chemical X` : 'locked';
-  return `<div class="hcell s-${st}${off ? ' off' : ''}" data-k="${k}"${where}><button class="hex" type="button" data-k="${k}" aria-label="${at >= 0 ? LFClass.SLOTS[at].name + ': ' : ''}${nm}, ${say}"><span class="hs">${hexCard(k, st)}</span>${badge}</button>${gs}</div>`;
+  return `<div class="hcell s-${st}${off ? ' off' : ''}" data-k="${k}"${where}><button class="hex" type="button" data-k="${k}" aria-label="${at >= 0 ? LFClass.SLOTS[at].name + ': ' : ''}${nm}, ${say}"><span class="hs">${hexCard(k, st)}${tdoTag(k)}</span>${badge}</button>${gs}</div>`;
 }
 // Putting a card in a slot: Use in its panel, then a tap on the slot; or hold it, here or in another slot, and carry it there. A card that was in another slot changes places with the one it takes over from
 let PICK = null;                     // the card a slot is being chosen for
@@ -18148,7 +18148,13 @@ function statList(k) {              // [label, value now, what the next level ad
   const cool = ['Cooldown', secs(cdAt(lv)), dc < -0.04 ? '−' + secs(-dc) : ''], cross = sp => ['Crosses in', secs(1 / sp), ''], hpRow = () => { const h = cd.hp[lv - 1]; return ['Health', h, nx == null || cd.hp[lx - 1] === h ? '' : '+' + (cd.hp[lx - 1] - h)]; };
   const up = list => { const a = list[lv - 1], b = nx == null ? a : list[lx - 1]; return [a, b === a ? '' : '+' + Math.round((b - a) * 10) / 10]; };
   const waits = cd.pOn ? [['Waits', secs(cd.pLife), '']] : [], lasts = cd.lifeOn ? [['Lasts', secs(cd.life), '']] : [];   // (six rows fit the smallest phone)
-  const kd = kindOf(k);
+  const kd = kindOf(k), own = LFClass.FEW && KITROW[k] ? [[...KITROW[k](cd, lv - 1), '']] : [];
+  if (LFClass.FEW && LFClass.basic(k)) {
+    const f = cd.form, sp = f === 'shot' ? kd === 'spear' ? cd.speed : C.shotSpeed * cd.speed : cd.speed, n = cd.parts || cd.many || 1, whole = f === 'shot' && cd.many ? ` × ${n}` : '';
+    if (f === 'wall') return [kd === 'tree' ? ['Full health', v, d] : cd.parts ? ['Health', `${cd.hp[lv - 1]} × ${n}`, hpRow()[2]] : hpRow(), ...own, cool, ...lasts, ['Width', Math.round((cd.w || cd.w1 || C.wallW) * C.W), '']];
+    if (f === 'trap') return [['Damage', v, d], hpRow(), ...own, cool, ...lasts];
+    return [['Damage', f === 'shot' ? v + whole : up(kd === 'crawler' ? cd.lv : cd.dmg)[0], f === 'shot' ? d : up(kd === 'crawler' ? cd.lv : cd.dmg)[1]], hpRow(), ...own, cool, ...waits, cross(sp)];
+  }
   if (kd === 'beast') return [['Damage', ...up(cd.dmg)], hpRow(), cool, ...waits, cross(cd.speed)];
   if (kd === 'trap') return [['Damage', v, d], hpRow(), cool, ...lasts, ['Bites every', secs(cd.every), '']];
   if (kd === 'spear') return [['Damage', v, d], hpRow(), cool, ...waits, cross(C.shotSpeed)];
@@ -18314,6 +18320,51 @@ function actSketch(box, k) {        // its gesture is drawn on a patch of lab fl
     st.animate([sa(cx + W * 0.22, -z, 0, 0), sa(cx + W * 0.22, -z, 0.44, 0), sa(cx + W * 0.22, -z * 0.5, 0.46), sa(cx, base - h * 0.6, 0.56), sa(cx - w * 0.3, base - h * 0.3, 0.6), sa(cx + w * 0.2, base - h * 0.75, 0.64), sa(cx - W * 0.3, -z * 0.5, 0.72), sa(cx - W * 0.3, -z, 0.74, 0), sa(cx - W * 0.3, -z, 1, 0)], it);
   }
 }
+const KITSAY = {                     // and what each class's own does that no other does (four types: the owner's list, 2026-12-28)
+  kinetic_wall: c => `Soaks up every hit. Broken, it throws ${times(c.burstK)} of it at everything near.`,
+  kinetic_shot: c => `Rolls on. Twice as strong${c.big > 1 ? ' and bigger' : ''} with every construct it breaks.`,
+  kinetic_trap: () => 'Springs: hurts the specimen on it and throws it back where it came from.',
+  kinetic_beast: c => `Faster and stronger the further it walks, up to ${times(c.top)}.${c.stall ? ' A wall takes all its speed at once.' : ''}`,
+  fluid_wall: c => `Half as wide again, in ${c.parts} thin sections. A hit hurts only the ones it touches.`,
+  fluid_shot: () => 'A wave as wide as a wall. What is stopped is gone; the rest rolls on.',
+  fluid_trap: () => 'Pulls in every specimen near it, then wears it down.',
+  fluid_beast: () => 'Bites through walls and leaves water where it walks.',
+  thermal_wall: () => 'Melts down every hit. Broken, it becomes a Molten Kangaroo with that much health.',
+  thermal_shot: () => 'Bounces off walls and sides. Every bounce wears it, and then it blows up.',
+  thermal_trap: c => `Erupts under a specimen once, and the floor burns for ${secs(c.floor)}. Slow to get ready again.`,
+  thermal_beast: () => 'Hops over traps. Everything where it lands is hurt.',
+  cryogenic_wall: c => `Everything of theirs that comes near it goes at ${times(c.slowK)}.`,
+  cryogenic_shot: c => `${c.many} small shards at once, each with its own damage.`,
+  cryogenic_trap: c => `Freezes a specimen for ${secs(c.hold)}. Projectiles then do ${times(c.coldK)} to it.`,
+  cryogenic_beast: () => 'Slides on its belly, and slows what is near it.',
+  biotic_wall: c => `A sapling that grows to full strength in ${secs(c.grow)}.`,
+  biotic_shot: c => `Grows as it flies, up to ${times(c.growMost)}. Throw it from far back.`,
+  biotic_trap: () => 'Grows with every specimen it eats, and heals.',
+  biotic_beast: c => 'Heals all the time.',
+  reactive_wall: c => `Broken, it spills acid that burns their things for ${secs(c.poolT)}.`,
+  reactive_shot: () => 'Whatever it hits loses its ability and is left with only health and damage.',
+  reactive_trap: () => 'Turns a specimen on its owner, with half of its health and half of the trap\u2019s.',
+  reactive_beast: () => 'Eats into walls and bursts into acid.',
+  charge_wall: c => `Walls near it get ${pct(c.linkUp)} more health, and so does it.`,
+  charge_shot: c => `The fastest. Arcs on to the ${c.arcs} nearest constructs.`,
+  charge_trap: c => `Charges while it waits: up to ${times(c.chargeK)} the first bite after ${secs(c.chargeT)}.`,
+  charge_beast: c => `Zaps the nearest construct of theirs every ${secs(c.zapT)}.`,
+  mineral_wall: () => 'The hardest wall. Nothing more to it.',
+  mineral_shot: () => 'Flies on through what it breaks until its health is used up.',
+  mineral_trap: c => `What it kills stands there as a stone wall for ${secs(c.stoneT)}.`,
+  mineral_beast: () => 'Its shell takes every hit first.'
+};
+const KITROW = {                     // and the numbers of that
+  kinetic_wall: c => ['Releases', times(c.burstK)], kinetic_shot: c => ['Each meal', times(c.grow)], kinetic_trap: c => ['Throws back', pct(c.toss)], kinetic_beast: c => ['Top speed', times(c.top)],
+  fluid_wall: c => ['Sections', c.parts], fluid_shot: c => ['Parts', c.parts], fluid_trap: c => ['Pulls from', c.pullR],
+  thermal_wall: c => ['Turns into health', pct(c.keepK)], thermal_shot: c => ['Each hit takes', pct(c.cost)], thermal_trap: (c, l) => ['Fire a second', c.burn[l]], thermal_beast: (c, l) => ['Landing', c.land[l]],
+  cryogenic_wall: c => ['Slows to', pct(c.slowK)], cryogenic_shot: c => ['Shards', c.many], cryogenic_trap: c => ['Freezes for', secs(c.hold)], cryogenic_beast: c => ['Slows to', pct(c.slowK)],
+  biotic_wall: c => ['Grown in', secs(c.grow)], biotic_shot: c => ['Grows a second', pct(c.grow)], biotic_trap: c => ['Each meal', '+' + pct(c.mealK)], biotic_beast: (c, l) => ['Heals a second', c.regen[l]],
+  reactive_wall: (c, l) => ['Acid a second', c.acid[l]], reactive_shot: c => ['Neutralizes for', c.nullT > 0 ? secs(c.nullT) : 'good'], reactive_trap: c => ['Turns it in', secs(c.hold)], reactive_beast: c => ['Acid lasts', Math.round(c.zoneMin * 10) / 10 + '–' + secs(c.zone)],
+  charge_wall: c => ['Adds to walls', '+' + pct(c.linkUp)], charge_shot: c => ['Arcs', `${c.arcs}, ${times(c.arcK)} each`], charge_trap: c => ['Full charge', times(c.chargeK)], charge_beast: (c, l) => ['Zap', c.zap[l]],
+  mineral_trap: c => ['Stone stands', secs(c.stoneT)], mineral_beast: (c, l) => ['Shell', c.shell[l]]
+};
+const tdoTag = k => LFClass.todo(k) ? '<i class="tdo">Missing</i>' : '';   // the owner hasn't designed this one yet: a stand-in
 const FORMSAY = {                    // the basics, by their type
   shot: () => 'Hold it, slide to aim, let go. It flies on through what it breaks until its health is used up.',
   wall: () => `Blocks what comes at it. Lasers do ${times(CARDS.wall.laserK)} to it.`,
@@ -18326,7 +18377,7 @@ function pagesHTML(k) {             // the pager: in action, a basic's evolution
   const own = stOf(k) === 'own', i = signOf(k), how = howTo(k), now = stageAt(k, ob.lvl[k]);
   const act = `<section class="dp-page dp-act" aria-label="In action">${i < 0 && !how ? '' : `<span class="dp-cast">${i < 0 ? '' : LFClass.glyph(i)}${how}</span>`}<div class="act"></div></section>`;
   const evo = LFClass.basic(k) ? `<section class="dp-page dp-ev" aria-label="Evolution"><div class="evs">${CARDS[k].names.map((n, s) => `<div class="ev${s === now ? ' on' : s > now ? ' next' : ''}">${hexCard(k, 'own', LVOF(s))}<b>Lv ${LVOF(s)}</b><small>${n}</small></div>`).join('')}</div></section>` : '';
-  const stats = `<section class="dp-page dp-st" aria-label="Statistics"><p class="dp-desc">${LFClass.basic(k) ? FORMSAY[CARDS[k].form]() : BLURB[k]()}</p><div class="sg">` +
+  const stats = `<section class="dp-page dp-st" aria-label="Statistics"><p class="dp-desc">${LFClass.basic(k) ? (LFClass.FEW && KITSAY[k] || FORMSAY[CARDS[k].form])(CARDS[k]) : BLURB[k]()}</p><div class="sg">` +
     statList(k).map(([l, v, d]) => `<div><span>${l}</span><b>${v}${own && d ? `<small>${d}</small>` : ''}</b></div>`).join('') + '</div></section>';
   return act + evo + stats;
 }
@@ -18345,7 +18396,7 @@ function barHTML(k) {               // under the card: progress to the next leve
 function renderPanel(o = {}) {
   const k = P.k; if (!k) return;
   const cd = CARDS[k], st = stOf(k), lv = ob.lvl[k], max = atTop(k), own = st === 'own';
-  if (!o.keepArt) $('dpArt').innerHTML = hexCard(k, st);
+  if (!o.keepArt) $('dpArt').innerHTML = hexCard(k, st) + tdoTag(k);
   $('dpHero').className = 'dp-hero st-' + st; $('dpHero').innerHTML = sprite(k);
   $('dpName').textContent = nameAt(k, lv);
   const L = $('dpLv'); L.className = 'dp-lv' + (own ? max ? ' max' : '' : st === 'bp' ? ' bp' : ' lk');

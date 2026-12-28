@@ -28,13 +28,13 @@
   const dirty = () => B.hash(S.cfg) !== (S.test ? S.test.hash : B.hash(SAVED)) || S.cfg.name !== SAVED.name;   // (its own word for what it holds: if the built-in numbers have changed since, it is saved again before it goes out)
 
   // Starting points: none of these has ever been in the game. Standard Balance is the owner's almanac, as built in; the others are first guesses to be tried and changed
-  const speeds = k => Object.fromEntries(B.CONSTRUCTS.flatMap(c => B.stats(c.id).filter(s => s.k === 'speed' && s.group === 'move').map(s => [c.id + '.speed', B.fit(s, s.def * k)])));
+  const speeds = k => Object.fromEntries(B.LIST.flatMap(c => B.stats(c.id).filter(s => s.k === 'speed' && s.group === 'move').map(s => [c.id + '.speed', B.fit(s, s.def * k)])));
   const STARTERS = [
     ['Standard Balance', 'The almanac, with cooldowns half as long again and the fast second half', {}],
     ['Faster Gameplay', 'Everything moves a quarter faster and cools down a quarter sooner', () => ({...speeds(1.25), 'match.cdAll': 0.56})],
     ['Experimental Physics', 'A heavier 8 Ball, harder knocks, livelier bounces', {'well.force': 0.045, 'well.heavyK': 0.4, 'well.heavyTop': 0.32, 'well.bend': 2, 'well.bounce': 0.7, 'ball.knock': 300, 'ball.speed': 1.35, 'hand.speed': 1.8}],
     ['Reduced Cooldowns', 'The almanac\u2019s cooldowns, not doubled', {'match.cdAll': 0.5}],
-    ['Tournament Balance', 'Levels change nothing: every card plays as level 1', () => Object.fromEntries(B.CONSTRUCTS.flatMap(c => B.stats(c.id).filter(s => s.up || ['costLd', 'eatLd', 'strengthUp', 'strengthLd'].includes(s.k)).map(s => [c.id + '.' + s.k, 0])))]
+    ['Tournament Balance', 'Levels change nothing: every card plays as level 1', () => Object.fromEntries(B.LIST.flatMap(c => B.stats(c.id).filter(s => s.up || ['costLd', 'eatLd', 'strengthUp', 'strengthLd'].includes(s.k)).map(s => [c.id + '.' + s.k, 0])))]
   ].map(([name, note, p]) => ({name, note, cfg: B.unpack(typeof p === 'function' ? p() : p, name)}));
 
   // ---------- the server ----------
@@ -139,7 +139,7 @@
     const q = S.q.trim().toLowerCase(), hit = c => !q || [c.name, c.short, c.also, c.formula, c.rarity, c.type].join(' ').toLowerCase().includes(q);
     const it = (id, name, sub, p, off) => { const n = changed(id); return `<button type="button" class="it${off ? ' off' : ''}" data-sel="${id}" aria-current="${S.sel === id}">${p}<span><b>${esc(name)}</b><small>${esc(sub)}</small></span>${n ? `<span class="n" title="Changed">${n}</span>` : ''}</button>`; };
     $('list').innerHTML = (!q || 'match cooldown clock'.includes(q) ? it('match', 'Match', 'Clock and cooldowns', '<span class="pic clk"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="8"/><path d="M12 13.5V9M9.5 2.5h5M12 2.5v3"/></svg></span>') : '')
-      + B.CONSTRUCTS.filter(hit).map(c => it(c.id, c.name, S.cfg.cards[c.id].on ? `${c.rarity} · ${c.type}` : 'Switched off', pic(c), !S.cfg.cards[c.id].on)).join('') || '<p class="say">Nothing found.</p>';
+      + B.LIST.filter(hit).map(c => it(c.id, c.name, S.cfg.cards[c.id].on ? `${c.rarity} · ${c.type}` : 'Switched off', pic(c), !S.cfg.cards[c.id].on)).join('') || '<p class="say">Nothing found.</p>';
   }
   $('find').addEventListener('input', e => { S.q = e.target.value; list(); });
   $('list').addEventListener('click', e => { const b = e.target.closest('[data-sel]'); if (!b) return; S.sel = b.dataset.sel; S.tab = 'edit'; draw(); page.scrollTop = 0; });
@@ -175,7 +175,7 @@
     const box = $('cools'); if (!box) return;
     const of = (cfg, id) => { const m = cfg.match, s = cfg.cards[id].cd * m.cdAll; return [s * m.cdEarly, s * (m.lateOn ? m.cdLate : m.cdEarly)].map(x => Math.round(x * 100) / 100); };
     const when = m => !m.lateOn ? 'Late: off' : m.late >= m.clock ? 'Late: all match' : `After ${num(m.clock - m.late)} s`;
-    box.innerHTML = `<table><thead><tr><th></th><th>At the start</th><th>${when(S.cfg.match)}</th><th>Players</th></tr></thead><tbody>${B.CONSTRUCTS.filter(c => S.cfg.cards[c.id].on).map(c => { const a = of(S.cfg, c.id), b = of(LIVE, c.id);
+    box.innerHTML = `<table><thead><tr><th></th><th>At the start</th><th>${when(S.cfg.match)}</th><th>Players</th></tr></thead><tbody>${B.LIST.filter(c => S.cfg.cards[c.id].on).map(c => { const a = of(S.cfg, c.id), b = of(LIVE, c.id);
       return `<tr><td>${esc(c.name)}</td><td class="${a[0] !== b[0] ? 'hi' : 'z'}">${num(a[0])} s</td><td class="${a[1] !== b[1] ? 'hi' : 'z'}">${num(a[1])} s</td><td class="a">${num(b[0])} → ${num(b[1])}</td></tr>`; }).join('')}</tbody></table>`;
   }
   function levels() {                  // what the growing numbers come to at a level, and what the level between two things does
@@ -271,7 +271,7 @@
   $('discard').addEventListener('click', () => ask('Discard every change?', '<p>The numbers go back to what players have.</p>', 'Discard', 'bad').then(y => { if (y) take(LIVE); }));
   $('publish').addEventListener('click', async () => {
     await send();
-    const d = B.diff(LIVE, S.cfg), off = B.CONSTRUCTS.filter(c => !S.cfg.cards[c.id].on).map(c => c.name);
+    const d = B.diff(LIVE, S.cfg), off = B.LIST.filter(c => !S.cfg.cards[c.id].on).map(c => c.name);
     const draw = () => {
       const a = !dirty(), b = played.has(B.hash(S.cfg)), n = $('nm') ? $('nm').value : S.cfg.name, o = $('nt') ? $('nt').value : '', y = !!($('sure') && $('sure').checked), h = !!($('onPhone') && $('onPhone').checked);
       dlg.innerHTML = `<form method="dialog"><h2>Publish to players</h2><p>${d.length} change${d.length === 1 ? '' : 's'}, for everyone, in ranked too, from their next match.${off.length ? ` Switched off: ${esc(off.join(', '))}.` : ''}</p>
@@ -295,7 +295,7 @@
   let game = null, at = '', from = 0, tuning = 0;   // at: the numbers it plays with (their hash); from: its clock when it got them
   window.BALANCE_LAB = {ready(api) {
     game = api; $('wait').hidden = true;
-    for (const c of B.CONSTRUCTS) { const a = api.art(c.id); if (a) ART[c.id] = a; }
+    for (const c of B.LIST) { const a = api.art(c.id); if (a) ART[c.id] = a; }
     list(); if (S.tab === 'edit') edit(); start();
   }};
   const lvl = v => Math.min(99, Math.max(1, Math.round(+v) || 1));
