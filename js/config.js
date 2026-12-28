@@ -146,15 +146,16 @@ window.LF_CONFIG = (() => {
   // price: in credits (at level 1: it grows with your level, player.costPerLevel), or with pay: 'bucks' in Platinum Credits. pic: a kit's picture (media/shop/a-*). for: the constructs it is for: it
   // goes on sale with the first of them your clearance opens
   const shop = [
-    {id: 'kit-thermal', name: 'Thermal', price: 1500, mats: {thermal: 15}, pic: 'p-thermal'},
+    {id: 'kit-kinetic', name: 'Kinetic', price: 1500, mats: {kinetic: 15}, pic: 'p-kinetic'},
     {id: 'kit-fluid', name: 'Fluid', price: 1500, mats: {fluid: 15}, pic: 'p-fluid'},
-    {id: 'kit-structural', name: 'Structural', price: 1500, mats: {structural: 15}, pic: 'p-structural'},
-    {id: 'kit-gas', name: 'Gas', price: 1500, mats: {gas: 15}, pic: 'p-gas'},
-    {id: 'kit-conductive', name: 'Conductive', price: 1500, mats: {conductive: 15}, pic: 'p-conductive'},
-    {id: 'kit-corrosive', name: 'Corrosive', price: 1500, mats: {corrosive: 15}, pic: 'p-corrosive'},
-    {id: 'kit-life', name: 'Life', price: 1500, mats: {life: 15}, pic: 'p-life'},
-    {id: 'kit-mix', name: 'Mixed', price: 2100, mats: {thermal: 3, fluid: 3, structural: 3, gas: 3, conductive: 3, corrosive: 3, life: 3}, pic: 'p-mix'},
-    {id: 'kit-mix-big', name: 'Big Mix', price: 6000, mats: {thermal: 10, fluid: 10, structural: 10, gas: 10, conductive: 10, corrosive: 10, life: 10}, pic: 'p-mix'},
+    {id: 'kit-thermal', name: 'Thermal', price: 1500, mats: {thermal: 15}, pic: 'p-thermal'},
+    {id: 'kit-cryogenic', name: 'Cryogenic', price: 1500, mats: {cryogenic: 15}, pic: 'p-cryogenic'},
+    {id: 'kit-biotic', name: 'Biotic', price: 1500, mats: {biotic: 15}, pic: 'p-biotic'},
+    {id: 'kit-reactive', name: 'Reactive', price: 1500, mats: {reactive: 15}, pic: 'p-reactive'},
+    {id: 'kit-charge', name: 'Charge', price: 1500, mats: {charge: 15}, pic: 'p-charge'},
+    {id: 'kit-mineral', name: 'Mineral', price: 1500, mats: {mineral: 15}, pic: 'p-mineral'},
+    {id: 'kit-mix', name: 'Mixed', price: 2400, mats: {kinetic: 3, fluid: 3, thermal: 3, cryogenic: 3, biotic: 3, reactive: 3, charge: 3, mineral: 3}, pic: 'p-mix'},
+    {id: 'kit-mix-big', name: 'Big Mix', price: 6800, mats: {kinetic: 10, fluid: 10, thermal: 10, cryogenic: 10, biotic: 10, reactive: 10, charge: 10, mineral: 10}, pic: 'p-mix'},
     {id: 'case-small', name: 'Small Specimen Case', price: 50, pay: 'bucks', case: 'small'},
     {id: 'case-large', name: 'Large Specimen Case', price: 125, pay: 'bucks', case: 'large'},
     {id: 'case-advanced', name: 'Advanced Specimen Case', price: 250, pay: 'bucks', case: 'advanced'}   // twice the toolbox (the owner, 2026-12-21)
@@ -313,6 +314,7 @@ window.LF_CONFIG = (() => {
   const matchmaking = {
     wait: [1, 3],             // seconds of "Finding Opponent..." before one turns up
     spread: 75,               // opponents within this much Chemical X of you
+    ownClass: 0.8,            // how likely each of a bot's four constructs is its own class's (the others: any class's)
     recent: 12,               // names not to meet again for this many matches
     versus: 5.4,              // seconds on the versus screen (js/present.js: the entrances, the panels slamming together, the
                               // details, whose arena it is and the record that will play, a hold, the cut into the arena); a tap goes straight in

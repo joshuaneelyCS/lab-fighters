@@ -23,7 +23,7 @@ const out = await page.evaluate(() => {
     return c.toDataURL('image/webp', 0.9);
   };
   ids.forEach((m, i) => { res[m] = one([[m, 180, 208, 92, 1.3 + i * 0.37]]); });
-  res.mix = one([['gas', 180, 150, 58, 1.1], ['fluid', 92, 196, 62, 2.2], ['corrosive', 268, 196, 62, 0.7], ['conductive', 132, 240, 0.1, 0], ['thermal', 180, 236, 70, 1.9]].filter(a => a[3] > 1));
+  res.mix = one([['kinetic', 180, 146, 56, 1.1], ['fluid', 88, 192, 58, 2.2], ['reactive', 272, 192, 58, 0.7], ['charge', 128, 244, 46, 0.4], ['cryogenic', 236, 246, 48, 1.4], ['thermal', 182, 214, 60, 1.9]]);
   return res;
 });
 for (const [k, u] of Object.entries(out)) fs.writeFileSync(path.join(root, 'media/shop', `p-${k}.webp`), Buffer.from(u.split(',')[1], 'base64'));

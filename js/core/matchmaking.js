@@ -41,15 +41,16 @@ window.LFMatchmaking = (() => {
       while (i < pool.length - 1 && q >= w(pool[i])) q -= w(pool[i++]);
       const k = pool.splice(i, 1)[0]; if (!hand.includes(k) && cost(k) <= n - hand.length) add(k);
     }
-    const cls = LFClass.CLASSES.map(c => ({id: c.id, w: Math.random() ** 3 + 0.04}));                          // a couple of favourites among the classes
-    if (LFClass.FEW) hand.length = 0;                                        // (four types: one of each, slot by slot)
-    const fill = LFClass.FEW ? LFClass.SLOTS.map(s => LFClass.FORMS.find(f => f.id === s.form).kind) : FILL;
+    const cls = LFClass.CLASSES.map(c => ({id: c.id, w: Math.random() ** 3 + 0.04})), spec = pick(LFClass.CLASSES).id;   // a couple of favourites among the classes; the one it specializes in
+    if (LFClass.FEW) hand.length = 0;                                        // (four types: one of each, slot by slot, most of them its own class's)
+    if (LFClass.FEW) for (const s of LFClass.SLOTS) hand.push((Math.random() < M().ownClass ? spec : pick(LFClass.CLASSES).id) + '_' + s.form);
+    const fill = FILL;
     for (let i = 0; hand.length < LFClass.SLOTS.length; i++) {
-      const kind = fill[i % fill.length], L = LFClass.BASICS.filter(b => b.kind === kind && !hand.includes(b.id)).map(b => ({id: b.id, w: cls.find(c => c.id === b.cls).w}));
+      const kind = fill[i % fill.length], L = LFClass.BASICS.filter(b => b.base === kind && !hand.includes(b.id)).map(b => ({id: b.id, w: cls.find(c => c.id === b.cls).w}));
       let q = Math.random() * L.reduce((t, b) => t + b.w, 0); hand.push((L.find(b => (q -= b.w) < 0) || L[L.length - 1]).id);
     }
-    const kinds = hand.map(k => (LFClass.basic(k) || {kind: k}).kind);
-    return {hand, deck: Object.fromEntries(LFBalance.ids().map(k => [k, kinds.includes(k)]))};
+    const kinds = hand.map(k => (LFClass.basic(k) || {base: k}).base);
+    return {hand, spec, deck: Object.fromEntries(LFBalance.ids().map(k => [k, kinds.includes(k)]))};
   }
   // req: {rp, recent, matches: ranked matches played, personality?, skillRp?} (and, for a real player's phone: levels, level)
   function makeOpponent(req) {
@@ -58,12 +59,12 @@ window.LFMatchmaking = (() => {
     const personality = req.personality || LFBotSkill.pickPersonality(has);
     const skillRp = req.skillRp != null ? req.skillRp : req.rp;   // how well it plays follows your rating
     const P = LF_CONFIG.difficulty.personalities[personality] || {deck: {}}, any = (P.any || []).filter(k => has(k) > 0), key = P.any ? any.length ? [pick(any)] : [] : P.key || [];
-    const {hand, deck} = cardsFor(rp, P.deck, most, key);
+    const {hand, deck, spec} = cardsFor(rp, P.deck, most, key);
     const level = LFLevel.botLevel(rp), levels = LFLevel.botCards(level, hand);   // both from its own clearance, never from yours
     return {
       id: 'o' + rid(), name: freshName(req.recent), icon: pick(LF_CONFIG.icons).id, rp, lab: LFLabs.of(rp).n,
       personality, tier: LFBotSkill.tierOf(skillRp), skill: LFBotSkill.forPlayer(skillRp, personality, req.matches),
-      hand, deck, levels, level, ai: true,   // level: its health
+      hand, deck, spec, levels, level, ai: true,   // level: its health
       cele: pick(LF_CONFIG.celebrations || [{id: 'flex'}]).id,     // what it does if it wins
       card: pick((LF_CONFIG.present && LF_CONFIG.present.botCards) || ['concrete']),            // its Title Card (js/present-cards.js) and how it
       entrance: pick((LF_CONFIG.present && LF_CONFIG.present.botEntrances) || ['point']),  // enters on the versus screen (js/present.js)

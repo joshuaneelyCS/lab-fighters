@@ -182,7 +182,7 @@ window.LFUI = (() => {
     if (reward.case) return `<span class="rwic">${U.caseImg(reward.case)}</span>`;
     if (reward.coins && !reward.lab) return `<span class="rwic cr">${U.ic('coin')}</span>`;
     if (reward.bundle) {
-      const ms = got && got.mats ? Object.keys(got.mats).slice(0, 4) : ['thermal', 'fluid', 'gas', 'life'];
+      const ms = got && got.mats ? Object.keys(got.mats).slice(0, 4) : ['thermal', 'fluid', 'kinetic', 'biotic'];
       return `<span class="rwic atoms">${ms.map(m => U.H.atile(m)).join('')}</span>`;
     }
     if (reward.lab) return `<span class="rwic" style="color:${LFLabs.byN(reward.lab).tint}">${U.ic('lab')}</span>`;
