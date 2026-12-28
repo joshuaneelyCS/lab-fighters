@@ -1,4 +1,6 @@
-# Bad Chemistry Alpha 2.0: where changes go
+# Bad Chemistry Alpha 2.0: this copy is finished with
+
+**Since 2026-12-28 this is the main game: it is on `main` (`~/lab-fighters`), by the owner's decision. Work there, by its CLAUDE.md. Don't change anything here.** What follows is how this copy was kept until then.
 
 This folder (`~/bad-chemistry-alpha-2`, branch `alpha-2`) is a **separate copy** of Bad Chemistry, made on 2026-12-25 to try a new design. The live game, the one testers have on their phones, is `~/lab-fighters` on `main`.
 
