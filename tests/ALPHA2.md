@@ -5,9 +5,12 @@ They are kept, because most of what they check about a single construct will be 
 
 ## Run these: they describe Alpha 2.0
 
-- `alpha2.test.mjs`: the 35 basic cards, the four slots, the loop (who beats whom, by health and damage), evolutions, XP and points, bots' hands, the Lab, a real match to its results
+- `alpha2.test.mjs`: the 32 starters of the eight classes, the four slots, the loop (who beats whom, by health and damage), evolutions, XP and points, bots' hands, the Lab, a real match to its results
+- `kits.test.mjs`: the rule each of the 32 has of its own
+- `loop.test.mjs`: every class against every class, with the tables; run it after changing a number (about a minute)
+- `spec.test.mjs`: choosing your specialization
 - `eight-shapes.test.mjs` (with `?eight`): the eight shapes, drawn tidily, in a hurry and as a scrawl, each making its slot's card (takes the place of `read-strokes`)
-- `bot-styles.test.mjs`: the bots' six ways to play the four types
+- `bot-styles.test.mjs`: the bots' six ways to play the four types, with every class's four
 - `core.test.mjs` (with every construct, as `?eight`): saving, ranked, milestones, cases, daily deals, matchmaking, Lab Clearance
 - `shop-store.test.mjs`: the Shop, buying, case odds
 - `bot-defends.test.mjs`, and every test not named below
