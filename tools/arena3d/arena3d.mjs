@@ -57,6 +57,8 @@ import {
   WebGLRenderTarget, DepthTexture, DepthFormat, UnsignedIntType, LessEqualCompare, FramebufferTexture, RedFormat, AlwaysDepth, NoBlending, Euler
 } from 'three';
 import { BASICS } from './basics.mjs';
+import { auraModels } from './aura.mjs';
+import { makeWheel } from './wheel.mjs';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -149,6 +151,9 @@ function build() {
 // The lab's customizing screen (showroom.mjs): the same renderer, scene, room and light, seen through a camera the player moves.
 // While it is open the battle draws nothing (it owns the canvas); closing it hands the canvas back.
 const LAB = makeShowroom({ R: () => R, scene, eye, room: () => ROOM, draw: f => draw(f), set: (spec, o) => roomSet(spec, o), floor: () => floor, shade: () => shade, sunTarget: () => sun && sun.target });
+
+// The specialization wheel (wheel.mjs): eight robots in their classes' auras on a turning wheel, on this renderer too, its canvas borrowed while it is open.
+const WHEEL = makeWheel({ R: () => R, env: () => env, envK: () => scene.environmentIntensity, instance, pose: m => POSE[m], fig: () => FIG, nap: () => nap(), asleep: () => asleep, LIT, TIME, shadowMap, before() { lastDraw = performance.now(); while (pend.length) pend.shift()(); } });
 
 function b64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
 
@@ -789,6 +794,7 @@ const MADE = {
   octo: OCTO,                         // the Mimic Octopus: octo.mjs
   riftshard: SHARD,                   // the Dimension Rift's shard, and the panes round its hole: rift.mjs
   riftglass: GLASS,
+  ...auraModels(TIME),                // Alpha 2.0: the classes' auras: aura.mjs ('aura-<class>')
   ...BASICS,                          // Alpha 2.0: the 28 basics in their four looks: basics.mjs
   disco: { make: () => DISCO.make(tpl.disco && tpl.disco.root), pose: DISCO.pose },                       // the Disco Ball Refractor: disco.mjs
   tongue: {
@@ -1844,7 +1850,7 @@ function snapFrame(still, w, h) {     // each frame: the picture in use when it 
 // The arena out of sight under a menu: its canvas goes down to one clear pixel and the room's still picture is let go, so a phone has
 // that memory for what is on screen. The next draw sizes it again, and draws that picture again once it has settled.
 function nap() {
-  if (!R || LAB.isOpen()) return;
+  if (!R || WHEEL.isOpen || LAB.isOpen()) return;
   snapUse(false); SNAP.key.fill(NaN); SNAP.prev.fill(NaN);
   if (SNAP.tex) { SNAP.tex.dispose(); SNAP.rt.depthTexture.dispose(); SNAP.rt.dispose(); SNAP.tex = SNAP.rt = null; SNAP.mesh.material.uniforms.uC.value = SNAP.mesh.material.uniforms.uD.value = null; }
   asleep = true; dark();
@@ -1951,7 +1957,7 @@ function showBoard(f) {                // the board and the walls the show light
 function draw(f) {
   asleep = false;
   if (!ready || !back) return false;   // (back: its graphics are gone, and not made again yet: nothing is better than black)
-  if (LAB.isOpen() && !f.lab) return false;   // (the customizing screen has the canvas)
+  if (WHEEL.isOpen || LAB.isOpen() && !f.lab) return false;   // (the customizing screen has the canvas)
   const [w, h] = f.px;
   const cvs = R.domElement;
   if (cvs.width !== w || cvs.height !== h) R.setSize(w, h, false);
@@ -2105,7 +2111,7 @@ const RUBBER = () => rubber(new MeshStandardMaterial({ vertexColors: true, rough
 
 const TIDE = tideSettings(() => ROOM);   // Quantum Tide's settings on this device (js/ui/tide.js, the developer's panel)
 window.LFArena3D = { cases: CASES, tide: TIDE, kit: kitStage({ b64 }),   // (kit: a case opening, kit.mjs)
-  labPicture: backdrop, start, add, get warming() { return warming; }, roomReady, readyFor, draw, nap, restore, get lostN() { return lostN; }, get whole() { return back; }, get lost() { return !!R && R.getContext().isContextLost(); }, project, info, size, tip, has, lightMask, parts, legs, seen, ground: (x, y) => GROUND.at(x, y), bits, portrait, treeInfo, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, wear, mark, fx: true, lab: LAB,
+  labPicture: backdrop, start, add, get warming() { return warming; }, roomReady, readyFor, draw, nap, restore, get lostN() { return lostN; }, get whole() { return back; }, get lost() { return !!R && R.getContext().isContextLost(); }, project, info, size, tip, has, lightMask, parts, legs, seen, ground: (x, y) => GROUND.at(x, y), bits, portrait, treeInfo, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, wear, mark, fx: true, lab: LAB, wheel: WHEEL,
   room: { set: roomSet, show: roomShow, clear: roomClear, bake: roomBake, info: roomInfo, get on() { return roomOn; }, get built() { return !!(ROOM && ROOM.spec); }, get dbg() { return { ROOM, scene, hemi, sun, R, LIT }; } }, get ready() { return ready; }, get error() { return err; },
   get sunK() { return LIT.k.value; }, set sunK(k) { LIT.k.value = k; },   // how much the sunny patches brighten what's in them (0: not at all; the tests turn it off)
   set lite(on) { liteOn = !!on; }, get lite() { return !!(FIG && FIG.lite) && liteOn; },   // the matches' lighter robot (js/bot-lod.js): off only to test it

@@ -13470,7 +13470,7 @@ function modFloor() {              // the playfield's floor as the modular arena
 const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'graze', 'climb', 'feed', 'chew', 'gnaw', 'held', 'fly']);   // the crawler states it is seen in (a model in each)
 let engine = null;
 function engine3d() {              // the 3D engine and its models (window.LFArena3D, LFArenaModels): fetched once, for whoever asks first (the arena, the progression cases); asked again if it couldn't be
-  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=81'), loadJs('js/arena-models.js?v=18')]).catch(e => { engine = null; throw e; }));
+  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=82'), loadJs('js/arena-models.js?v=18')]).catch(e => { engine = null; throw e; }));
 }
 const deckModels = (deck, lvl) => deck.filter(k => k && LFClass.basic(k)).map(k => `${k}-${stageAt(k, lvl[k] || 1)}`);   // the basics' models a deck needs
 function deck3d(opp) { if (A3.on && LFArena3D.readyFor) LFArena3D.readyFor(deckModels(ob.deck, ob.lvl).concat(opp && opp.hand ? deckModels(opp.hand, opp.levels || {}) : [])); }   // the cards of a match to come, got ready while its poster is up (and yours as you change them)
