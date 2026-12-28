@@ -125,7 +125,8 @@ LFUI.add('spec', (() => {
 
   // ---------- each frame ----------
   function frame() {
-    if (!W) return; W.raf = requestAnimationFrame(frame);
+    if (!W) return; if (!W.el.isConnected) return end(W);      // (taken off the page by somebody else)
+    W.raf = requestAnimationFrame(frame);
     const ms = performance.now(), dt = Math.min(0.04, (ms - (W.ms || ms)) / 1000), now = ms / 1000, was = W.at; gone = ms - (W.ms || ms); W.ms = ms;
     for (let i = 0, n = Math.max(1, Math.ceil(dt / 0.008)); i < n; i++) step(dt / n);
     const i = near(); if (i !== was) { W.at = i; say(i); if (was != null) { U.H.sfx('mirror-tick'); U.H.buzz(5); } }
@@ -180,11 +181,11 @@ LFUI.add('spec', (() => {
   }
   function close() {
     if (!W) return; const me = W, first = me.first, el = me.el; me.busy = true; el.classList.add('out');
-    const end = () => {
-      if (W !== me) return; W = null; cancelAnimationFrame(me.raf); removeEventListener('keydown', me.keys); me.ro.disconnect(); if (window.LFArena3D && LFArena3D.wheel) LFArena3D.wheel.close();
-      U.uncover(el); el.remove(); if (first) U.H.goHome();
-    };
-    setTimeout(end, U.reduce() ? 60 : 280);
+    setTimeout(() => { if (W !== me) return; end(me); if (first) U.H.goHome(); }, U.reduce() ? 60 : 280);
+  }
+  function end(me) {                  // everything given back
+    W = null; cancelAnimationFrame(me.raf); removeEventListener('keydown', me.keys); me.ro.disconnect(); if (window.LFArena3D && LFArena3D.wheel) LFArena3D.wheel.close();
+    U.uncover(me.el); me.el.remove();
   }
   // A new player: before anything else on Home. (Were the training on, it would be right here too: Dr. Sky's last word, js/ui/guide.js bye(), takes them Home, and Home asks for this.)
   let talked = false;
