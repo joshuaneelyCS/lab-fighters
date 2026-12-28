@@ -215,16 +215,15 @@ ok(LFBotSkill.forPlayer(0, 'balanced', 0).block < lo.block, 'first ranked matche
 {
   const P = LF_CONFIG.difficulty.personalities, ids = LFBalance.ids(), foes = (rp, n = 500) => Array.from({length: n}, () => LFMatchmaking.makeOpponent({rp, recent: [], matches: 30})), styles = a => new Set(a.map(o => o.personality));
   ok(Object.values(P).every(p => p.label && p.odds > 0 && p.focus > 0 && p.focus <= 1 && [].concat(p.key || [], p.any || [], Object.keys(p.play), Object.keys(p.deck)).every(k => ids.includes(k))), 'every way to play names cards there are');
-  const s = LFBotSkill.forPlayer(400, 'cannon', 99); ok(s.style === 'cannon' && s.play.laser > s.play.spear && !LFBotSkill.training(3).play, 'its way to play goes with its skill; training\'s bots have none');
+  const s = LFBotSkill.forPlayer(400, 'cannon', 99); ok(s.style === 'cannon' && s.play.laser > s.play.spear && !LFBotSkill.training().play, 'its way to play goes with its skill; the training\'s bot has none');
   const low = foes(100), top = foes(7000); ok(styles(low).size >= 7 && !['slimes', 'fungi', 'fire', 'theorist'].some(k => styles(low).has(k)) && !styles(foes(0)).has('frogs'), 'Clearance 1: many ways to play, none with cards from later on'); ok(styles(top).size === Object.keys(P).length, 'at the top, all of them');
   ok(low.concat(top).every(o => { const p = P[o.personality]; return (p.key || []).every(k => o.deck[k]) && (!p.any || p.any.some(k => o.deck[k])); }), 'it always brings the cards it is built round');
   ok(low.filter(o => o.personality === 'cannon').length < low.length * 0.15, 'cannoneers are rarer at first: a cannon is a Prime');
   ok(top.every((o, i) => !i || o.personality !== top[i - 1].personality), 'never the same twice in a row');
 }
 ok(LFBotSkill.forPlayer(400, 'chaotic', 99).odd > 0, 'chaotic plays odd moves');
-const tr = [1, 2, 3].map(n => LFBotSkill.training(n)), ez = [0, 1, 2, 3, 9].map(k => LFBotSkill.training(3, k));
-ok(ez.slice(1, 4).every((t, i) => t.gap0 > ez[i].gap0 && t.react0 > ez[i].react0 && t.aimErr > ez[i].aimErr && t.laser < ez[i].laser) && ez[4].gap0 === ez[3].gap0, 'a training match goes a little easier after each loss in a row, up to three');
-ok(tr.every((t, i) => !i || t.react0 < tr[i - 1].react0 && t.gap0 <= tr[i - 1].gap0 && t.block > tr[i - 1].block && t.aimErr < tr[i - 1].aimErr), 'training gets a little harder each match');
+const ez = [0, 1, 2, 3, 9].map(k => LFBotSkill.training(k));
+ok(ez.slice(1, 4).every((t, i) => t.gap0 > ez[i].gap0 && t.react0 > ez[i].react0 && t.aimErr > ez[i].aimErr && t.block < ez[i].block) && ez[4].gap0 === ez[3].gap0, 'the training\'s battle goes a little easier after each loss in a row, up to three');
 ok(!Object.keys(hi).some(k => /dmg|damage|hp|health|cool(?!$)|cd/i.test(k) && k !== 'ballCool'), 'no damage, health or cooldown knobs');
 
 setTimeout(() => { // ---------- the daily gift (js/core/daily.js) ----------
