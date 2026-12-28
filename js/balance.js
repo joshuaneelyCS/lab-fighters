@@ -597,14 +597,14 @@
     fluid_shot: [{hp: 55, dmg: 55, speed: 0.18, r: 9}, [
       st('ability', 'wide', 'Width', 100, 20, 300, 1, 'units', 'the arena is 400 wide'),
       st('ability', 'parts', 'Parts', 5, 1, 9, 1, '', 'its health and its damage are shared out over them; what is stopped is gone, the rest goes on', {type: 'int'})]],
-    fluid_trap: [{hp: 45, dmg: 9, snapK: 1}, [
+    fluid_trap: [{hp: 45, dmg: 16, snapK: 1}, [
       st('ability', 'pullR', 'Pulls from', 66, 10, 250, 1, 'units', 'of its middle'),
       st('ability', 'pull', 'Pulls at', 40, 0, 400, 1, 'units/s', 'at its edge; twice that near the middle')]],
     // thermal: molten
     thermal_wall: [{}, [
       st('ability', 'keepK', 'What it took becomes health', 0.55, 0, 5, 0.05, '×', 'broken, it is a Molten Kangaroo with that much health'),
       st('ability', 'keepMost', 'At most', 1.4, 0.1, 5, 0.05, '×', 'of the health a drawn one has')]],
-    thermal_trap: [{hp: 45, dmg: 44, snapK: 1, arm: 3.2}, [
+    thermal_trap: [{hp: 45, dmg: 62, snapK: 1, arm: 3.2}, [
       st('ability', 'hold', 'Holds it for', 0.35, 0.05, 5, 0.05, 's', 'while it erupts under it; then it is ready again in the time above'),
       st('ability', 'floor', 'The floor burns for', 3, 0, 30, 0.1, 's', '0: not at all'),
       st('ability', 'floorR', 'How wide', 26, 1, 100, 1, 'units'),
@@ -622,7 +622,7 @@
       st('ability', 'many', 'Shards', 6, 1, 12, 1, '', 'each with that health and damage', {type: 'int'}),
       st('ability', 'fan', 'Fan out by', 9, 0, 90, 0.5, '°', 'from one edge of the crowd to the other'),
       st('ability', 'loose', 'How loose the crowd is', 13, 2, 60, 0.5, 'units', 'between one and the next')]],
-    cryogenic_trap: [{hp: 45, dmg: 5, snapK: 1, arm: 3}, [
+    cryogenic_trap: [{hp: 45, dmg: 11, snapK: 1, arm: 3}, [
       st('ability', 'hold', 'Freezes it for', 3.5, 0.1, 20, 0.1, 's', 'it can\u2019t bite its way out'),
       st('ability', 'coldK', 'Projectiles hit it for', 2, 0.1, 10, 0.1, '×', 'while it is frozen')]],
     cryogenic_beast: [{hp: 70, dmg: 45, speed: 0.055}, [
@@ -638,7 +638,7 @@
       st('ability', 'mealK', 'Grows with every specimen it eats', 40, 0, 300, 1, '%', 'its health, its damage and its reach by half that, of what it starts with; a meal heals it', {pct: true}),
       st('ability', 'meals', 'Grows for this many', 4, 0, 20, 1, '', '', {type: 'int'})]],
     biotic_beast: [{hp: 70, dmg: 42}, [
-      ...grows('ability', 'regen', 'Heals every second', 6, 0, 500, 0.5, 'health', 'all the time, up to its full health', STEADY)]],
+      ...grows('ability', 'regen', 'Heals every second', 3, 0, 500, 0.5, 'health', 'all the time, up to its full health', STEADY)]],
     // reactive: changes what it touches
     reactive_wall: [{hp: 90}, [
       ...grows('ability', 'acid', 'Acid damage a second', 14, 0, 1000, 0.5, '', 'broken, it leaves a pool: to what stands or walks in it', STEADY),
@@ -674,8 +674,8 @@
       st('ability', 'stoneK', 'What it kills turns to stone', 0.7, 0, 5, 0.05, '× its health', 'a small wall of yours, with this much of the full health it had. 0: it is just gone'),
       st('ability', 'stoneW', 'As wide as', 0.12, 0.03, 0.6, 0.01, 'arena'),
       st('ability', 'stoneT', 'It stands for', 12, 0.5, 120, 0.5, 's')]],
-    mineral_beast: [{hp: 42, dmg: 45, speed: 0.06}, [
-      ...grows('basics', 'shell', 'Shell', 45, 0, 5000, 1, '', 'takes every hit until it is broken', STEADY)]]
+    mineral_beast: [{hp: 42, dmg: 42, speed: 0.06}, [
+      ...grows('basics', 'shell', 'Shell', 30, 0, 5000, 1, '', 'takes every hit until it is broken', STEADY)]]
   };
   const numOf0 = b => b.own ? b.id : b.kind;
   const own = (f, id) => { const [def, more] = KIT[id]; return [...f.stats.map(s => { const {c, ...q} = s; return s.k in def ? {...q, def: def[s.k]} : q; }), ...more]; };   // (c: what the form's own number fills in the fight's C is the form's)

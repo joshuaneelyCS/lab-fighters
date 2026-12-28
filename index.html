@@ -3177,8 +3177,12 @@ function beastFoe(b) {             // the other side's specimen it has walked in
   return walkersOf(b.own === 'p' ? 'b' : 'p').find(o => ['walk', 'idle', 'crawl'].includes(o.st) && o.trap == null && !inHop(o) && Math.hypot(o.x - b.x, o.y - b.y) <= K.size + (o.kind === 'crawler' ? CARDS.crawler : BK(o)).size) || null;
 }
 function beastFight(b, foe, dt) {  // it bites, every BITE seconds, for biteK of its damage
-  const cr = b.kind === 'crawler', kd = kindIn(b); b.foe = foe.id; if ((b.bite = (b.bite == null ? 0.25 : b.bite) - dt) > 0) return;
-  b.bite = BITE; b.biteT = G.t;
+  b.foe = foe.id; if ((b.bite = (b.bite == null ? 0.25 : b.bite) - dt) > 0) return;
+  const back = (foe.bite == null ? 0.25 : foe.bite) < 0.12 && beastFoe(foe) === b;   // two that bite within a blink of each other bite at once: whose side is moved first must not decide who lives
+  beastBite(b, foe); if (back) beastBite(foe, b);
+}
+function beastBite(b, foe) {
+  const cr = b.kind === 'crawler', kd = kindIn(b); b.foe = foe.id; b.bite = BITE; b.biteT = G.t;
   const by = {id: b.id, own: b.own, el: kd, x: b.x, y: b.y}, dmg = cr ? stat('crawler', levelOf(b, 'crawler')) * 0.6 : beastDmg(b) * BK(b).biteK, x = (foe.x + b.x) / 2, y = (foe.y + b.y) / 2 - 8; if (!(dmg > 0)) return;
   if (b.card === 'kinetic_beast') b.mom = 1;   // (all its speed went into it)
   scorch(kindIn(foe), foe, dmg, by); foe.hitT = G.t;
