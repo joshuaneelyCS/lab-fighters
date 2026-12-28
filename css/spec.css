@@ -7,7 +7,7 @@ body .sz-w canvas,body.scov .sz-w #cv3,body.mcov .sz-w #cv3{position:absolute!im
 .sz.sz-3d .sz-w canvas{opacity:1!important}
 /* until the wheel is ready, and where there is no 3D: the robot's portrait in the class's light */
 .sz-flat{position:absolute;inset:0 0 38%;display:grid;place-items:center;background:radial-gradient(60% 46% at 50% 56%,color-mix(in srgb,var(--sc) 62%,#0000),#0000 72%);transition:opacity .3s}
-.sz-flat img{width:min(58vw,34vh,320px);height:auto;filter:drop-shadow(0 0 34px color-mix(in srgb,var(--sc) 80%,#0000)) drop-shadow(0 16px 18px #000a)}
+.sz-flat img{width:min(58vw,34vh,320px);height:auto;-webkit-mask-image:linear-gradient(#000 74%,#0000 98%);mask-image:linear-gradient(#000 74%,#0000 98%);filter:drop-shadow(0 0 34px color-mix(in srgb,var(--sc) 80%,#0000)) drop-shadow(0 16px 18px #000a)}
 .sz.sz-3d .sz-flat{opacity:0}
 
 .sz-b{position:absolute;left:0;right:0;bottom:0;display:grid;justify-items:center;gap:0;padding:26px 14px max(16px,calc(env(safe-area-inset-bottom) + 8px));background:linear-gradient(#0b071800,#0b0718b8 22%,#0b0718ee 60%,#0b0718);pointer-events:none;transition:opacity .3s,transform .3s}

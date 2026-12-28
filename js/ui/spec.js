@@ -103,7 +103,7 @@ LFUI.add('spec', (() => {
     W.turn = d.turn - x / wide(); d.L.push([performance.now(), e.clientX]); while (d.L.length > 2 && d.L[d.L.length - 1][0] - d.L[0][0] > 90) d.L.shift();
   }
   function up(e) {
-    const d = W && W.drag; if (!d || e.pointerId !== d.id) return; W.drag = null;
+    const d = W && W.drag; if (!d || e.pointerId !== d.id) return; W.drag = null; W.tapAt = performance.now();
     if (d.far < 10 && e.type !== 'pointercancel') {      // a tap: on one at the side, that one comes; on the one in front, nothing moves
       W.turn = d.turn; const r = W.host.getBoundingClientRect(), x = (e.clientX - r.left) / r.width; W.to = Math.round(W.turn) + (x < 0.27 ? -1 : x > 0.73 ? 1 : 0); return;
     }
@@ -126,17 +126,18 @@ LFUI.add('spec', (() => {
   // ---------- each frame ----------
   function frame() {
     if (!W) return; W.raf = requestAnimationFrame(frame);
-    const ms = performance.now(), dt = Math.min(0.04, (ms - (W.ms || ms)) / 1000), now = ms / 1000, was = W.at; W.gap = W.gap ? W.gap * 0.95 + (ms - (W.ms || ms)) * 0.05 : 16; W.ms = ms;
+    const ms = performance.now(), dt = Math.min(0.04, (ms - (W.ms || ms)) / 1000), now = ms / 1000, was = W.at; gone = ms - (W.ms || ms); W.ms = ms;
     for (let i = 0, n = Math.max(1, Math.ceil(dt / 0.008)); i < n; i++) step(dt / n);
     const i = near(); if (i !== was) { W.at = i; say(i); if (was != null) { U.H.sfx('mirror-tick'); U.H.buzz(5); } }
     if (Math.abs(W.turn - Math.round(W.turn)) < 0.3 && Math.abs(W.vel) < 2.5) cards(i);
     if (!W.on3d) { W.el.querySelector('.sz-flat').style.transform = `translateX(${(-(W.turn - Math.round(W.turn)) * 60).toFixed(1)}%)`; return; }
-    if (W.got.size < W.all) W.n = 0; if (++W.n > 90 && W.gap > 24 && W.sharp > 1.5 && LFArena3D.wheel.sharp) { W.sharp = 1.5; LFArena3D.wheel.sharp(1.5); }      // (a phone that can't keep up: a little less sharp)
+    if (W.got.size === W.all) W.slow = Math.max(0, W.slow + (gone > 24 ? 1 : -0.5)); if (W.slow > 45 && W.sharp > 1.5 && LFArena3D.wheel.sharp) { W.sharp = 1.5; LFArena3D.wheel.sharp(1.5); }      // (a phone that can't keep up: a little less sharp)
     const p = W.picked, y = p ? now - p.at : 0;
     const ok = LFArena3D.wheel.draw({turn: W.turn, wide: 85, flare: p ? hit(y, 0.05, 2.2, 0.12) : 0, box: W.box, stands: k => stand(k, now)}); W.el.classList.toggle('sz-3d', !!ok);
   }
   function fit() { if (!W) return; const b = W.el.querySelector('.sz-b'), r = b.getBoundingClientRect(), H = W.el.clientHeight; W.box = {top: Math.min(64, H * 0.07) + (parseFloat(getComputedStyle(W.el).paddingTop) || 0), bottom: Math.max(0, H - r.top - 4)}; }
 
+  const pics = i => { const q = document.createElement('template'); q.innerHTML = LFClass.kitOf(L[i].id).map(id => U.H.hexCard(id, 'own')).join(''); for (const m of q.content.querySelectorAll('img')) new Image().src = m.src; };      // its cards' pictures, there before it is
   // the arena's renderer, borrowed as soon as it and the robot are there; first the three you can see, then the rest one by one
   async function stage() {
     const me = W; try { await U.H.arena3d(); } catch (e) { return; }
@@ -144,7 +145,7 @@ LFUI.add('spec', (() => {
     if (W !== me || !LFArena3D.wheel || !LFArena3D.has('bot')) return;
     if (!LFArena3D.wheel.open(me.host, {n: N, dpr: me.sharp})) return;
     const at = near(), order = [0, 1, -1, 2, -2, 3, -3, 4].map(d => mod(at + d, N));
-    for (const [j, i] of order.entries()) { for (const m of NEED(i)) { if (W !== me) return; if (LFArena3D.has(m)) await LFArena3D.wheel.ready([m]); me.got.add(m); } if (j === 2) { const t = performance.now() / 1000; me.T0 = me.T0.map((v, k) => k === near() ? t : v); me.on3d = true; } }
+    for (const [j, i] of order.entries()) { for (const m of NEED(i)) { if (W !== me) return; if (LFArena3D.has(m)) await LFArena3D.wheel.ready([m]); me.got.add(m); } if (j === 2) { const t = performance.now() / 1000; me.T0 = me.T0.map((v, k) => k === near() ? t : v); me.on3d = true; } if (j > 1) pics(i); }
   }
 
   // ---------- coming and going ----------
@@ -158,12 +159,12 @@ LFUI.add('spec', (() => {
       <div class="sz-b"><div class="sz-d" role="group" aria-label="Specializations">${L.map((c, i) => `<button type="button" data-i="${i}" aria-label="${U.esc(c.name)}" style="--cc:${c.main}">${LFClass.icon(c.id)}</button>`).join('')}</div>
         <h2 class="sz-n" aria-live="polite"></h2><p class="sz-l"></p><div class="sz-k"></div><button class="pbtn sz-go" type="button"><span>Choose</span></button></div></div>`);
     const now = performance.now() / 1000; document.body.appendChild(el);
-    W = {el, host: el.querySelector('.sz-w'), first, turn: at, vel: 0, to: at, drag: null, at: null, T0: L.map((_, i) => now - i * 1.7), got: new Set(), picked: null, on3d: false, n: 0, all: new Set(L.flatMap((_, i) => NEED(i))).size, sharp: Math.min(2, window.devicePixelRatio || 1), box: {top: 40, bottom: 300}, busy: false};
+    W = {el, host: el.querySelector('.sz-w'), first, turn: at, vel: 0, to: at, drag: null, at: null, T0: L.map((_, i) => now - i * 1.7), got: new Set(), picked: null, on3d: false, slow: 0, all: new Set(L.flatMap((_, i) => NEED(i))).size, sharp: Math.min(2, window.devicePixelRatio || 1), box: {top: 40, bottom: 300}, busy: false};
     el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     el.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b || !W || W.picked || W.busy) return; H.unlock();
       if (b.matches('.sz-go')) choose(); else if (b.matches('.sz-x')) close(); else if (b.dataset.i != null) { let d = mod(+b.dataset.i - Math.round(W.to), N); if (d > N / 2) d -= N; go(Math.round(W.to) + d); }
-      else if (e.detail === 0 && b.matches('.sz-s')) go(Math.round(W.to) + (b.matches('.l') ? -1 : 1));      // (from a keyboard or a screen reader: a finger's tap is heard by the wheel itself)
+      else if (e.detail === 0 && b.matches('.sz-s') && !(performance.now() - W.tapAt < 900)) go(Math.round(W.to) + (b.matches('.l') ? -1 : 1));      // (from a keyboard or a screen reader: a finger's tap is heard by the wheel itself, and index.html's tapActs() may press the arrow after it)
     });
     W.keys = e => { if (!W || W.busy || W.picked) return; if (e.key === 'ArrowLeft') go(Math.round(W.to) - 1); else if (e.key === 'ArrowRight') go(Math.round(W.to) + 1); else if (e.key === 'Escape' && !W.first) close(); };
     addEventListener('keydown', W.keys); W.ro = new ResizeObserver(fit); W.ro.observe(el); W.ro.observe(el.querySelector('.sz-b'));
@@ -201,6 +202,6 @@ LFUI.add('spec', (() => {
   // the key at the top of the Lab: your class, and the way back here
   const key = () => { const c = LFClass.cls(U.H.spec.mine); return !LFClass.FEW ? '' : `<button class="spkey" type="button" data-spec style="--cc:${c ? c.main : '#8a7bb4'}" aria-label="Specialization${c ? ': ' + U.esc(c.name) : ''}">${c ? LFClass.icon(c.id) : ''}<span>Specialization</span></button>`; };
   function init() { document.addEventListener('click', e => { const b = e.target.closest('[data-spec]'); if (!b || W) return; U.H.unlock(); U.H.buzz(8); open(); }); }
-  return {init, open, first, close, key, get on() { return !!W; }, get at() { return W ? L[near()].id : null; }, get state() { return W && {turn: W.turn, to: W.to, on3d: W.on3d, busy: W.busy, first: W.first, picked: !!W.picked, got: [...W.got], gap: W.gap}; }, SCENES,
+  return {init, open, first, close, key, get on() { return !!W; }, get at() { return W ? L[near()].id : null; }, get state() { return W && {turn: W.turn, to: W.to, on3d: W.on3d, busy: W.busy, first: W.first, picked: !!W.picked, got: [...W.got], sharp: W.sharp}; }, SCENES,
     show(id, t) { if (!W) return; const i = L.findIndex(c => c.id === id); W.turn = W.to = i; W.vel = 0; if (t != null) W.T0[i] = performance.now() / 1000 - t; }};      // (tests and pictures: that one in front, that far into its loop)
 })());
