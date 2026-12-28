@@ -45,7 +45,7 @@ const errors = [];
 async function open(q, save) {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), page = await ctx.newPage();
   page.on('pageerror', e => errors.push(String(e)));
-  if (save) await page.addInitScript(s => { if (!localStorage.getItem('badchem-alpha2')) localStorage.setItem('badchem-alpha2', JSON.stringify(s)); }, save);
+  if (save) await page.addInitScript(s => { if (!localStorage.getItem('labfighters')) localStorage.setItem('labfighters', JSON.stringify(s)); }, save);
   await page.goto(URL_ + q); await page.waitForFunction(() => window.LF && window.LFUI && LFUI.looks);
   return page;
 }

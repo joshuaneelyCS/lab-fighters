@@ -82,7 +82,7 @@ await call('forget', { token: T, id: pr.id }); ok(!(await call('all', { token: T
 
 // 10. back to what it was, and out
 await call('test', { token: T, base: (await call('all', { token: T })).test.rev, name: 'Standard Balance', ...made({}) });
-const z = await call('publish', { token: T, live: b.live.v, hash: made({}).hash }); ok(z.ok && !Object.keys(z.live.pack).length, 'the built-in numbers go out as an empty pack', z);
+const z = await call('publish', { token: T, live: b.live.v, hash: made({}).hash }); ok(z.ok && Object.keys(z.live.pack).join() === 'match.era', 'the built-in numbers go out as an empty pack, but for the mark of which game it is for', z);
 ok((await call('out', { token: T })).ok && (await call('all', { token: T })).status === 401, 'signed out: the token is dead');
 if (process.argv[2] !== 'nolimit') { let slow = 0; for (let i = 0; i < 40; i++) if ((await call('login', { key: 'guess' + i }, '?net=10.1.2.' + (n % 250))).status === 429) slow++; ok(slow > 5, 'guessing at the key is slowed down', slow); }
 

@@ -130,7 +130,7 @@ LFUI.add('match', (() => {
   // someone else is searching: a word about it to anyone on a menu, so the two of them meet. Busy just then (the opening, a
   // match, a present)? It keeps for as long as they go on searching, and comes once you're free
   function init() {
-    const O = window.LFOnline; if (!O) return;
+    const O = window.LFOnline; if (!O || !O.duels) return;
     let were = 0, due = false, last = -1e9, t = 0;   // (calm: the server's last count may still have had this phone's own search in it)
     const free = () => O.up && performance.now() >= calm && !document.hidden && !U.busy() && !H().busy() && H().scr !== 'arena' && H().scr !== 'lab' && performance.now() - last >= 60000;
     const tell = () => {

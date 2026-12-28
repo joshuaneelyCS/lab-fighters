@@ -147,15 +147,15 @@ for (const [tier, lo, hi] of ['small', 'large', 'advanced'].map(t => [t, LF_CONF
 
 // persistence: one write, read back the same
 LFSave.bind(() => ({ob: {v: 5}, rec: {w: 1, l: 0}}));
-LFSave.persist(); const saved = JSON.parse(mem['badchem-alpha2']);
-ok(saved.sv === 2 && saved.pro.rp === P.rp && saved.ob.v === 5, 'one document holds the record and the game');
+LFSave.persist(); const saved = JSON.parse(mem['labfighters']);
+ok(saved.sv === LF_CONFIG.save.version && saved.pro.rp === P.rp && saved.ob.v === 5, 'one document holds the record and the game');
 LFSave.load(); eq([LFSave.pro.rp, LFSave.pro.coins, LFSave.pro.settled.length], [P.rp, P.coins, P.settled.length], 'record survives a reload');
 // a damaged save can't hand out extras
-mem['badchem-alpha2'] = JSON.stringify({pro: {rp: -50, coins: 'lots', labMax: 9, cases: [{id: 'x', tier: 'mega'}], claimed: {'<script>': 1}}});
+mem['labfighters'] = JSON.stringify({pro: {rp: -50, coins: 'lots', labMax: 9, cases: [{id: 'x', tier: 'mega'}], claimed: {'<script>': 1}}});
 LFSave.load(); eq([LFSave.pro.rp, LFSave.pro.coins, LFSave.pro.labMax, LFSave.pro.cases.length, Object.keys(LFSave.pro.claimed).length], [0, 0, 9, 0, 0], 'damaged save cleaned');
 // Platinum Credits, the premium currency: none in a new save or an old one, kept across a reload, never anything but a whole number from 0
 eq(LFSave.fresh().bucks, 0, 'a new save has no bucks');
-const bucksOf = v => { mem['badchem-alpha2'] = JSON.stringify({pro: v === undefined ? {rp: 10} : {bucks: v}}); LFSave.load(); return LFSave.pro.bucks; };
+const bucksOf = v => { mem['labfighters'] = JSON.stringify({pro: v === undefined ? {rp: 10} : {bucks: v}}); LFSave.load(); return LFSave.pro.bucks; };
 eq([undefined, 260, -5, 'lots', null, 1.9, 1e12].map(bucksOf), [0, 260, 0, 0, 0, 1, 9999999], 'bucks: an old save, a reload, damaged values');
 
 // matchmaking: RP spread, no repeated names, decks

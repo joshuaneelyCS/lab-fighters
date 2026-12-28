@@ -8,14 +8,15 @@
 // The match itself is the link duel's (index.html, "live duels"): the phone that searched first hosts and runs it.
 // The same socket carries the Social tab (js/ui/social.js): your friend code, the players near you, your friends who
 // are online, and challenges between them, which the server turns into a friendly duel played the same way.
-// LF_CONFIG.online: {url, wait, alone}. No url: FIGHT only ever finds bots.
+// LF_CONFIG.online: {url, duels, wait, alone}. No url, or duels off: FIGHT only ever finds bots. With duels off this phone also tells the
+// others it is busy, so nobody (an older copy of the game, say) can challenge it.
 window.LFOnline = (() => {
   const PROTO = 3;                   // bump when an older copy of the game can no longer duel a newer one (3: the duel is in the host's arena)
   const CF = () => {                 // the config, and for testing a server of your own: localStorage 'lf.online.url'
     if (window.LF_LAB) return {url: null};   // (inside the Balance Lab: never online)
     const c = Object.assign({}, window.LF_CONFIG && LF_CONFIG.online);
     if (location.protocol === 'file:') c.url = null;   // the headless tests open the page as a file: never the real server unless they ask
-    try { const u = localStorage.getItem('lf.online.url'); if (u) c.url = u === 'off' ? null : u; } catch (err) {}
+    try { const u = localStorage.getItem('lf.online.url'); if (u) { c.url = u === 'off' ? null : u; c.duels = u !== 'off'; } } catch (err) {}   // (a server of your own: duels too)
     return c;
   };
   const log = (...a) => { if (CF().debug) console.log('[online]', ...a); };
@@ -198,7 +199,7 @@ window.LFOnline = (() => {
     // moment still comes first). cancel(): before that, and nothing is lost.
     find(req) {
       const cf = CF(), Bot = LFMatchmaking.BotService;
-      if (!cf.url || linkBusy()) return Bot.find(req);   // offline play, or already in a link duel's room
+      if (!cf.url || cf.duels === false || linkBusy()) return Bot.find(req);   // offline play, duels off, or already in a link duel's room
       if (room) room.close();         // (FIGHT is on Home: what is left is the match just finished, its last moment)
       const prof = profileOf(req), secs = r => Array.isArray(r) ? r[0] + Math.random() * (r[1] - r[0]) : r;
       const wait = secs(cf.wait || [7, 10]), alone = secs(cf.alone || [4, 6]);   // how long before a bot: with other players online, and with nobody (or no connection)
@@ -290,7 +291,7 @@ window.LFOnline = (() => {
   const Social = {
     get code() { return code; },
     get lists() { return lists; },    // null: not connected (or the server is older than the Social tab)
-    setMe(o) { me = o; sendMe(); },
+    setMe(o) { me = CF().duels === false ? Object.assign({}, o, {busy: true}) : o; sendMe(); },
     ask: to => { free(); return send({t: 'ask', to}); },
     unask: () => send({t: 'unask'}),
     reply: (to, yes) => { free(); return send({t: 'reply', to, yes: !!yes}); },
@@ -323,6 +324,7 @@ window.LFOnline = (() => {
   }
   return {
     start, connect, rejoin, PROTO, OnlineService, profileOf, social: Social,
+    get duels() { return CF().duels !== false; },
     get url() { return CF().url || null; },   // the server's address (js/net/account.js asks the same one)
     // is the server there? probe() asks it, and heard is when it last said anything at all (performance.now())
     probe: () => send('ping'), get heard() { return heard; },

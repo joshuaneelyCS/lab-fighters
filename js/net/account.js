@@ -51,7 +51,7 @@ window.LFAccount = (() => {
 
   // ---------- the game as it travels ----------
   const pro = () => LFSave.pro;
-  const blank = () => !pro().tutorial && !pro().stats.matches;        // still in training: nothing here to keep
+  const blank = () => !LFProgress.begun() && !pro().stats.matches;     // nobody has started here: nothing to keep
   const along = () => { const o = {}; for (const k of ALONG) o[k] = get(k); return o; };
   function pack() {
     const keys = along();

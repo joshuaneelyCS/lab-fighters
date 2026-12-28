@@ -42,9 +42,8 @@ async function phone(name, { net = 'home', trained = true, query = '' } = {}) {
   await page.evaluate(n => LF.prog.HOST.setName(n), name);
   const P = { page, context, errors, name, cdp: await context.newCDPSession(page) };
   if (trained) {
-    await page.evaluate(() => LF.prog.HOST.dev.skipTutorial());
-    await page.waitForSelector('#tdone [data-act="go"]');
-    await page.click('#tdone [data-act="go"]');
+    await page.evaluate(() => LFUI.H.spec.pick('kinetic'));
+
     await page.waitForFunction(() => !document.getElementById('tdone') && LF.scr === 'home');
   }
   return P;

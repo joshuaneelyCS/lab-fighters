@@ -52,7 +52,7 @@ async function phone(o = {}) {
     });
   };
   if (o.app) await native(o.app);
-  await context.addInitScript(([u, save]) => { if (localStorage.getItem('lf.online.url') == null) { localStorage.setItem('lf.online.url', u); if (save) localStorage.setItem('badchem-alpha2', save); } }, [o.url || WS, o.save || null]);
+  await context.addInitScript(([u, save]) => { if (localStorage.getItem('lf.online.url') == null) { localStorage.setItem('lf.online.url', u); if (save) localStorage.setItem('labfighters', save); } }, [o.url || WS, o.save || null]);
   const page = await context.newPage();
   page.on('pageerror', e => errors.push((e.stack || e.message).slice(0, 400)));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_|WebSocket|status of/.test(m.text())) errors.push(m.text()); });
@@ -61,15 +61,15 @@ async function phone(o = {}) {
   return P;
 }
 const up = P => P.page.waitForFunction(() => window.LF && LF.G && window.LFProgress && LFProgress.pro && window.LFAccount && LF.prog, null, { timeout: 20000 });
-async function trained(P, name) {     // past training, with a name
-  await P.page.evaluate(n => { LF.prog.HOST.setName(n); LF.prog.HOST.dev.skipTutorial(); }, name);
-  await P.page.click('#tdone [data-act="go"]'); await P.page.waitForFunction(() => !document.querySelector('.ov,.sh') && LF.scr === 'home');
+async function trained(P, name) {     // a name, and a specialization chosen: that is where a game begins
+  await P.page.evaluate(n => { LF.prog.HOST.setName(n); LFUI.H.spec.pick('kinetic'); }, name);
+  await P.page.waitForFunction(() => !document.querySelector('.ov,.sh') && LF.scr === 'home');
 }
 const info = P => P.page.evaluate(() => LFAccount.info);
 const saved = (P, ms = 15000) => P.page.waitForFunction(() => window.LF && LF.prog && window.LFAccount && LFAccount.info.state === 'saved' && (LFAccount.blank || LFAccount.print(LFAccount.pack()) === JSON.parse(localStorage.getItem('lf.account')).print), null, { timeout: ms }).then(() => true, () => false);
 const push = async P => { await P.page.evaluate(() => LFAccount.sync({ look: true })); return saved(P); };
 const key = P => P.page.evaluate(() => JSON.parse(localStorage.getItem('lf.account') || '{}').key || null);
-const game = P => P.page.evaluate(() => ({ name: LF.prog.HOST.name, coins: LFProgress.pro.coins, bucks: LFProgress.pro.bucks, rp: LFProgress.pro.rp, xp: LFProgress.pro.xp, cases: LFProgress.pro.cases.length, mats: JSON.stringify(LF.prog.HOST.ob.mats), home: localStorage.getItem('lf.arena.home'), cid: LFOnline.id, friends: LFFriends.codes().join(), trained: LFProgress.tutorialDone() }));
+const game = P => P.page.evaluate(() => ({ name: LF.prog.HOST.name, coins: LFProgress.pro.coins, bucks: LFProgress.pro.bucks, rp: LFProgress.pro.rp, xp: LFProgress.pro.xp, cases: LFProgress.pro.cases.length, mats: JSON.stringify(LF.prog.HOST.ob.mats), home: localStorage.getItem('lf.arena.home'), cid: LFOnline.id, friends: LFFriends.codes().join(), trained: LFProgress.begun() }));
 // what makes the page start again happens within f: wait for the new page
 async function reloads(P, f, ms = 20000) {
   await P.page.evaluate(() => { window.__old = true; }); await f();
@@ -84,14 +84,14 @@ const keep = async (P, which) => { await P.page.click(`.ac-g[data-g="${which}"]`
 try {
   // ---- 1. nobody is asked to sign up: an account comes by itself once training is done ----
   const A = await phone();
-  await A.page.waitForTimeout(700);
-  check('still in training: no account, and the way back in is offered', !(await info(A)).on && await A.page.isVisible('#acIn'));
+  await A.page.waitForTimeout(1500);
+  check('nothing chosen yet: no account, and the way back in is offered', !(await info(A)).on && await A.page.isVisible('#acIn'));
   await shot(A, 'first');
   await trained(A, 'Josh');
   check('trained: the game is in an account a few seconds later, by itself', await saved(A) && (await info(A)).on, await info(A));
   check('the way back in is gone', await A.page.evaluate(() => !document.getElementById('acIn')) || await A.page.waitForFunction(() => !document.getElementById('acIn'), null, { timeout: 2000 }).then(() => true, () => false));
   const ka = await key(A); let d = await call('load', { key: ka });
-  check('the server has all of it', d.doc.save.name === 'Josh' && d.doc.save.pro.tutorial === true && d.doc.save.ob.step === 'done' && d.doc.cid === (await game(A)).cid, d.rev);
+  check('the server has all of it', d.doc.save.name === 'Josh' && d.doc.save.pro.tutorial === true && d.doc.save.ob.spec === 'kinetic' && d.doc.cid === (await game(A)).cid, d.rev);
   await A.page.evaluate(() => { LFProgress.dev.addCoins(777); LFProgress.dev.addBucks(40); LFProgress.dev.addRp(130); LFFriends.add({ code: 'ABCD2345', name: 'Sam' }); LFMyLab.commit(Object.assign(LFArenaKit.home(), { floor: LFArenaKit.home().floor })); LFArenaKit.setEnabled(true); });
   const t0 = Date.now(); check('a change reaches it by itself within seconds', await saved(A) && (await call('load', { key: ka })).doc.save.pro.coins === (await game(A)).coins && Date.now() - t0 < 12000, Date.now() - t0);
   await A.page.evaluate(() => LFUI.profile.open()); await A.page.evaluate(() => document.querySelector('.pf-ac').scrollIntoView()); await shot(A, 'profile');
@@ -181,7 +181,7 @@ try {
   await A.page.evaluate(() => { LFProgress.pro.live = null; LFProgress.save(); }); await push(A); check('after it, it is', (await call('load', { key: ka })).rev === r0 + 1);
 
   // ---- 7. a player from before accounts: their game goes up as it is ----
-  const old = await A.page.evaluate(() => { const s = JSON.parse(localStorage.getItem('badchem-alpha2')); delete s.pro.buys; s.name = 'Veteran'; s.pro.coins = 4242; return JSON.stringify(s); });
+  const old = await A.page.evaluate(() => { const s = JSON.parse(localStorage.getItem('labfighters')); delete s.pro.buys; s.name = 'Veteran'; s.pro.coins = 4242; return JSON.stringify(s); });
   const V = await phone({ save: old });
   check('a game from before accounts is kept as it was', await saved(V) && (await game(V)).coins === 4242 && (await call('load', { key: await key(V) })).doc.save.name === 'Veteran');
   check('in an account of its own', (await info(V)).id !== (await info(A)).id);

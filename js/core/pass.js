@@ -27,7 +27,7 @@ window.LFPass = (() => {
   }
   // ---------- what a tier gives ----------
   const me = () => LFSave.pro, raw = (lane, n) => (C().tiers[n - 1] || [])[LANES[lane]] || null;
-  const total = (lane, kind, pro) => { const g = C()[lane === 'b' ? 'bad' : 'free'][kind]; return g ? g.n + (g.level || 0) * LFLevel.of(pro.xp).level : 0; };   // all its lane gives of it, at your level
+  const total = (lane, kind, pro) => { const g = C()[lane === 'b' ? 'bad' : 'free'][kind]; return g ? Math.round((g.n + (g.level || 0) * LFLevel.of(pro.xp).level) * (kind === 'bucks' ? 1 : LFMastery.match()[kind === 'coins' ? 'payK' : 'ptsK'] ?? 1)) : 0; };   // all its lane gives of it, at your level
   // {coins, exact: just that many, whatever your level} | {bucks} | {points: how many, cls: the class they are of} | what the config says
   function reward(lane, n, pro = me(), inv = null) {
     const t = raw(lane, n); if (!t || typeof t !== 'string') return t;

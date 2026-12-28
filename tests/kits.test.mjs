@@ -5,7 +5,7 @@ const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE 
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell') });
 try {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await ctx.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
-  await ctx.addInitScript(() => localStorage.setItem('badchem-alpha2', JSON.stringify({ sv: 2, rec: { w: 1, l: 0 }, muted: true, name: 'T', pro: { tutorial: true, tutorialPaid: true, looks: { v: 1, first: 9 } } })));
+  await ctx.addInitScript(() => localStorage.setItem('labfighters', JSON.stringify({ sv: 2, rec: { w: 1, l: 0 }, muted: true, name: 'T', pro: { tutorial: true, tutorialPaid: true, looks: { v: 1, first: 9 } } })));
   const page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' | ')));
   await page.goto(pathToFileURL(path.join(ROOT, 'index.html')).href); await page.waitForFunction(() => window.LF && LF.ob && LF.scr === 'home', null, { timeout: 40000 });
   await page.evaluate(() => {      // go(fn): a fresh board, still, with a few words for playing on it

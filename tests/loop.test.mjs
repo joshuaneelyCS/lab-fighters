@@ -5,7 +5,7 @@ const ROOT = new URL('..', import.meta.url).pathname, LV = +process.argv[2] || 1
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core')), errors = [];
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell') });
 const table = async part => { const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await ctx.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
-  await ctx.addInitScript(() => localStorage.setItem('badchem-alpha2', JSON.stringify({ sv: 2, rec: { w: 1, l: 0 }, muted: true, name: 'T', pro: { tutorial: true, tutorialPaid: true, looks: { v: 1, first: 9 } } })));
+  await ctx.addInitScript(() => localStorage.setItem('labfighters', JSON.stringify({ sv: 2, rec: { w: 1, l: 0 }, muted: true, name: 'T', pro: { tutorial: true, tutorialPaid: true, looks: { v: 1, first: 9 } } })));
   const page = await ctx.newPage(); page.on('pageerror', e => errors.push(e.message)); await page.goto(pathToFileURL(path.join(ROOT, 'index.html')).href); await page.waitForFunction(() => window.LF && LF.ob && LF.scr === 'home', null, { timeout: 30000 });
   return page.evaluate(({ LV, part }) => { LF.showScr('arena'); const H = LF.H, CL = LFClass.CLASSES.map(c => c.id);
     const go = (cards, f) => { LF.reset(7); LF.manual(true); LF.bot(false); const G = LF.G; G.gate = 0; G.wait = 0; G.phase = 'play'; G.clock = 1e4; for (const k of cards) G.p.lv[k] = G.b.lv[k] = LV; for (const q of [G.p, G.b]) q.hp = q.max = 1e6;

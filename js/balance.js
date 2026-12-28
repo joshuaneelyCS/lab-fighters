@@ -13,6 +13,7 @@
 //   LFBalance.build(cfg, CARDS, C)   writes a Config into the fight's tables, in place
 //   LFBalance.at(cfg, id, level)     what a construct's level-scaled stats come to at a level
 //   LFBalance.diff(a, b), pack(cfg), unpack(p), hash(cfg)   comparing, sending and naming Configs
+//   LFBalance.ours(p), heard({pack, name})   is a pack for this game, or from before the eight classes; what the server sent as a Config, whichever it is
 //
 // A new construct is one more entry in CONSTRUCTS: the Balance Lab shows it by itself.
 //
@@ -43,7 +44,7 @@
 (typeof window === 'undefined' ? globalThis : window).LFBalance = (() => {
   'use strict';
   const SCHEMA = 1, MAXLV = 999;
-  const GROUPS = {basics: 'Basics', life: 'Lifetimes', move: 'Movement', ability: 'Ability', react: 'Reactions', level: 'Level scaling', feel: 'Fine tuning'};
+  const GROUPS = {basics: 'Basics', life: 'Lifetimes', move: 'Movement', ability: 'Ability', react: 'Reactions', bots: 'Bots', pay: 'Rewards', level: 'Level scaling', feel: 'Fine tuning'};
 
   // ---- the rarities ----
   // Alpha 2.0: every construct starts at level 1 and goes up one level at a time, whatever its rarity (js/core/mastery.js), so start and step are 1 for all.
@@ -113,6 +114,8 @@
       ...grows('basics', 'boom', 'Damage when full', 60, 0, 5000, 1, '', 'at the far end, or bursting', [10, 20, 33.3333], {to: 'lv'}),
       st('basics', 'bite', 'Damage when empty, at least', 10, 0, 5000, 1, '', 'at the far end'),
       st('basics', 'emptyK', 'Damage when empty', 0.75, 0, 1, 0.05, '×', 'of what a full one does (with four types there is no battery to fill it)'),
+      st('ability', 'biteK', 'What it does to a specimen it meets', 0.6, 0, 5, 0.05, '× its damage', 'every bite'),
+      st('ability', 'trapK', 'What each bite does to a trap holding it', 0.2, 0, 5, 0.05, '× its damage', 'how hard it fights to get out'),
       cool(16), ...lives(5, -20),
       st('move', 'speed', 'Speed', 0.085, 0.01, 0.6, 0.005, 'arena/s'),
       st('move', 'climb', 'Climbing onto a wall', 0.45, 0.05, 5, 0.05, 's'),
@@ -203,7 +206,7 @@
       onoff('ability', 'fight', 'Specimens fight', true, 'two of opposite sides that meet hurt each other; what has health left walks on'),
       st('ability', 'biteK', 'What it does to one it meets', 0.8, 0, 5, 0.05, '× its damage'),
       onoff('ability', 'breaks', 'Breaks walls', true, 'it stops at the other side\u2019s wall and bites through it. Off: it climbs over, as the Water Bear does'),
-      st('ability', 'wallK', 'What each bite does to a wall', 0.6, 0, 5, 0.05, '× its damage', 'a bite every 0.7 s'),
+      st('ability', 'wallK', 'What each bite does to a wall', 0.6, 0, 5, 0.05, '× its damage', 'how often it bites: Match'),
       st('ability', 'trapK', 'What each bite does to a trap holding it', 0.2, 0, 5, 0.05, '× its damage', 'how hard it fights to get out'),
       st('feel', 'size', 'Hit radius', 13, 4, 40, 0.5, 'units')]},
 
@@ -216,7 +219,9 @@
       st('ability', 'snapK', 'The snap as it catches one', 1.5, 0, 10, 0.1, '× its damage'),
       onoff('ability', 'again', 'Opens again', true, 'once a specimen is gone, a trap with health left waits for another'),
       st('ability', 'arm', 'Ready again after', 0.5, 0, 20, 0.1, 's', 'opening; set down, it takes half a second at most'),
-      st('feel', 'reach', 'Catches within', 21, 4, 80, 1, 'units', 'of its middle; the arena is 400 wide')]},
+      st('feel', 'reach', 'Catches within', 21, 4, 80, 1, 'units', 'of its middle; the arena is 400 wide'),
+      st('feel', 'r', 'Hit radius', 15, 3, 60, 0.5, 'units', 'how easily a projectile hits it'),
+      st('feel', 'shut', 'Its jaws shut in', 0.13, 0.02, 2, 0.01, 's', 'only how it looks')]},
 
     {id: 'bear', name: 'Water Bear', short: 'Bear', also: 'Water Bear', formula: 'H₂O', need: {H: 2, O: 1}, stat: 'Trail', rarity: 'Standard', type: 'Specimen', stats: [
       ...health(74),
@@ -609,9 +614,11 @@
       st('ability', 'hold', 'Holds it for', 0.35, 0.05, 5, 0.05, 's', 'while it erupts under it; then it is ready again in the time above'),
       st('ability', 'floor', 'The floor burns for', 3, 0, 30, 0.1, 's', '0: not at all'),
       st('ability', 'floorR', 'How wide', 26, 1, 100, 1, 'units'),
-      ...grows('ability', 'burn', 'Fire damage a second', 6, 0, 1000, 0.5, '', 'to the other side\u2019s things in it', STEADY)]],
+      ...grows('ability', 'burn', 'Fire damage a second', 6, 0, 1000, 0.5, '', 'to the other side\u2019s things in it', STEADY),
+      st('ability', 'splash', 'Erupting, it does to things near it', 0.5, 0, 5, 0.05, '× its damage', 'as wide as the floor burns')]],
     thermal_beast: [{hp: 62, dmg: 48}, [
       st('ability', 'hop', 'A hop', 46, 8, 200, 1, 'units', 'each as long as the last'),
+      st('ability', 'air', 'In the air for', 62, 10, 95, 1, '%', 'of each hop: it goes over traps and other specimens there', {pct: true}),
       ...grows('ability', 'land', 'Landing damage', 12, 0, 1000, 0.5, '', 'to the other side\u2019s things where it lands', STEADY),
       st('ability', 'landR', 'That reaches', 30, 5, 150, 1, 'units')]],
     // cryogenic: slow
@@ -636,8 +643,9 @@
       st('ability', 'grow', 'Grows every second in flight', 35, 0, 300, 1, '%', 'its damage and its health, of what it starts with', {pct: true}),
       st('ability', 'growMost', 'Never bigger than', 2.8, 1, 10, 0.1, '×')]],
     biotic_trap: [{hp: 45, dmg: 13}, [
-      st('ability', 'mealK', 'Grows with every specimen it eats', 40, 0, 300, 1, '%', 'its health, its damage and its reach by half that, of what it starts with; a meal heals it', {pct: true}),
-      st('ability', 'meals', 'Grows for this many', 4, 0, 20, 1, '', '', {type: 'int'})]],
+      st('ability', 'mealK', 'Grows with every specimen it eats', 40, 0, 300, 1, '%', 'its health and its damage, of what it starts with; a meal heals it', {pct: true}),
+      st('ability', 'meals', 'Grows for this many', 4, 0, 20, 1, '', '', {type: 'int'}),
+      st('ability', 'reachK', 'Its reach grows by', 0.5, 0, 2, 0.05, '×', 'of what its health and damage do')]],
     biotic_beast: [{hp: 70, dmg: 42}, [
       ...grows('ability', 'regen', 'Heals every second', 3, 0, 500, 0.5, 'health', 'all the time, up to its full health', STEADY)]],
     // reactive: changes what it touches
@@ -708,13 +716,20 @@
     st('basics', 'cdLate', 'Late cooldowns', 0.5, 0.05, 10, 0.05, '×', 'on top of All cooldowns. 0.5: half as long'),
     st('basics', 'late', 'Late cooldowns start with', 60, 0, 900, 5, 's left'),
     st('basics', 'taps', 'Taps to remove a construct', 3, 2, 8, 1, '', 'your own: quick ones, in the same spot', {type: 'int'}),
+    st('basics', 'slots', 'Constructs cooling down at once', 3, 1, 8, 1, '', 'with that many cooling, the others wait, for both players', {type: 'int', c: 'slots'}),
+    st('react', 'bite', 'Specimens bite every', 0.7, 0.1, 5, 0.05, 's', 'each other, walls, and a trap that holds them', {c: 'bite'}),
     st('react', 'robot', 'A hit on the robot itself', 2, 0, 10, 0.1, '×', 'against the wall beside it'),
     st('react', 'sliver', 'Breaks with this much health left', 2, 0, 20, 0.5, '%', 'of its own, or a single point: no construct stands on next to nothing. 0: it stands to the very last', {pct: true}),
     onoff('feel', 'endCount', 'Count down the last five seconds', true, '5, 4, 3, 2, 1 over the arena, with the beep'),
-    onoff('feel', 'styles', 'Bots have play styles', true, 'each bot is built round a few cards and goes for those: bears, cannons, frogs, mycelium... Off: they all mix their cards alike'),
-    st('feel', 'styleK', 'How much they stick to it', 1, 0, 1.5, 0.05, '×', 'how often an attack is one of their own cards. 0: as if off'),
-    onoff('feel', 'botDefend', 'Bots mind their robot', true, 'they leave a drawing to block a shot, throw a star at one they can\u2019t block, or at your charging cannon (or wall its beam off), meet a crayon or a bunny with a water bear, and wall up once hurt. Off: they look at each shot once', {c: 'botDefend'}),
-    st('feel', 'botBlockK', 'How much bots block', 1, 0, 3, 0.05, '×', 'how likely they are to stop a shot they see coming, on top of their skill', {c: 'botBlockK'}),
+    st('feel', 'beastBig', 'Specimens look this big', 1.32, 0.5, 3, 0.02, '×', 'only how it looks', {c: 'beastBig'}),
+    onoff('bots', 'styles', 'Bots have play styles', true, 'each bot goes for one of the four types: projectiles, walls, traps, specimens. Off: they all mix their cards alike'),
+    st('bots', 'styleK', 'How much they stick to it', 1, 0, 1.5, 0.05, '×', 'how often an attack is one of their own cards. 0: as if off'),
+    onoff('bots', 'botDefend', 'Bots mind their robot', true, 'they leave a drawing to block a shot, throw a star at one they can\u2019t block, or at your charging cannon (or wall its beam off), meet a crayon or a bunny with a water bear, and wall up once hurt. Off: they look at each shot once', {c: 'botDefend'}),
+    st('bots', 'botBlockK', 'How much bots block', 1, 0, 3, 0.05, '×', 'how likely they are to stop a shot they see coming, on top of their skill', {c: 'botBlockK'}),
+    st('bots', 'botOwn', 'Constructs of their own class', 80, 0, 100, 5, '%', 'how likely each of a bot\u2019s four is; the others are of any class', {pct: true}),
+    st('bots', 'botLv', 'Levels above what is usual', 0, -60, 60, 1, 'levels', 'ranked bots are as strong as players usually are at your clearance. 5: five levels stronger than that', {type: 'int'}),
+    st('pay', 'payK', 'Credits', 1, 0, 10, 0.05, '×', 'for matches, gifts, goals, cases and clearances'),
+    st('pay', 'ptsK', 'Class points', 1, 0, 10, 0.05, '×', 'in cases, gifts, clearances and the Bad Pass. What the Shop sells costs what it did'),
     st('level', 'evo1', 'First evolution at level', 25, 2, 999, 1, '', 'a basic\u2019s: a new name, a new look and the buffs below', {type: 'int'}),
     st('level', 'evo2', 'Second evolution at level', 50, 2, 999, 1, '', '', {type: 'int'}),
     st('level', 'evo3', 'Third evolution at level', 75, 2, 999, 1, '', '', {type: 'int'}),
@@ -779,13 +794,20 @@
   const paths = () => [...MATCH.map(s => 'match.' + s.k), ...ALL.flatMap(c => [...STATS.get(c.id).keys()].map(k => c.id + '.' + k))];
   /** What differs between two Configs: [{path, from, to}] */
   const diff = (a, b) => paths().map(path => ({path, from: get(a, path), to: get(b, path)})).filter(d => d.from !== d.to);
-  /** A Config as only what differs from the defaults: {'spear.hp': 60} — small enough to send in a duel */
-  const pack = cfg => Object.fromEntries(diff(defaults(), cfg).map(d => [d.path, d.to]));
+  // As the server keeps a path it has no underscore in it ('kineticwall.hp'): it takes only letters and digits there. wire: a path so; unwire: back
+  const NOBAR = new Map(ALL.map(c => [c.id.replace(/_/g, ''), c.id])), wire = path => path.replace(/_/g, ''), unwire = path => { const i = path.indexOf('.'), id = NOBAR.get(path.slice(0, i)); return id ? id + path.slice(i) : path; };
+  // Which game a pack was made for. Everything published, saved or tried before the eight classes (2026-12-28) was for other constructs, and even what has the same name still was tuned against them:
+  // a pack without this mark, or with an older one, is not for this game (ours), and the numbers built in are played instead
+  const ERA = 2, ours = p => !!p && typeof p === 'object' && (p['match.era'] >= ERA || !Object.keys(p).length);
+  /** A Config as only what differs from the defaults: {'spear.hp': 60, 'match.era': 2} — small enough to send in a duel */
+  const pack = cfg => Object.fromEntries([...diff(defaults(), cfg).map(d => [wire(d.path), d.to]), ['match.era', ERA]]);
   function unpack(p, name) {
     const cfg = defaults(); if (name) cfg.name = name;
-    if (p && typeof p === 'object') for (const k of Object.keys(p)) set(cfg, k, p[k]);
+    if (p && typeof p === 'object') for (const k of Object.keys(p)) set(cfg, unwire(k), p[k]);
     return cfg;
   }
+  /** What came from the server ({pack, name}) as a Config: the numbers built in, if it was made for the game of before */
+  const heard = r => r && ours(r.pack) ? unpack(r.pack, r.name) : defaults();
   // A short name for what a Config holds (not for how it's called): the same numbers, the same name
   function hash(cfg) {
     let h = 0x811c9dc5;
@@ -840,5 +862,5 @@
     for (const s of MATCH) if (C) { const x = s.pct ? cfg.match[s.k] / 100 : cfg.match[s.k]; C[s.c || s.k] = x; }
     return CARDS;
   }
-  return {SCHEMA, MAXLV, GROUPS, RARITIES, rarityOf, CONSTRUCTS, BASICS, LIST, numOf, stage, MATCH, AVAIL, ids, of: id => BY.get(id), stats: id => id === 'match' ? MATCH : [...STATS.get(id).values()], statOf, fit, defaults, clean, get, set, paths, diff, pack, unpack, hash, at, RULES, gaps, build};
+  return {SCHEMA, MAXLV, GROUPS, RARITIES, rarityOf, CONSTRUCTS, BASICS, LIST, numOf, stage, MATCH, AVAIL, ids, of: id => BY.get(id), stats: id => id === 'match' ? MATCH : [...STATS.get(id).values()], statOf, fit, defaults, clean, get, set, paths, diff, wire, unwire, ERA, ours, heard, pack, unpack, hash, at, RULES, gaps, build};
 })();

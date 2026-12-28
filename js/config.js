@@ -314,7 +314,6 @@ window.LF_CONFIG = (() => {
   const matchmaking = {
     wait: [1, 3],             // seconds of "Finding Opponent..." before one turns up
     spread: 75,               // opponents within this much Chemical X of you
-    ownClass: 0.8,            // how likely each of a bot's four constructs is its own class's (the others: any class's)
     recent: 12,               // names not to meet again for this many matches
     versus: 5.4,              // seconds on the versus screen (js/present.js: the entrances, the panels slamming together, the
                               // details, whose arena it is and the record that will play, a hold, the cut into the arena); a tap goes straight in
@@ -342,16 +341,18 @@ window.LF_CONFIG = (() => {
 
   // ---------- playing people online ----------
   // FIGHT looks for a real player (js/net/online.js). url: the matchmaking server (server/, a Cloudflare Worker); null:
-  // bots only. (Alpha 2.0 has none: its constructs aren't the live game's, so the two could never play each other. It would need a server of its own.) Nobody found? A bot steps in by itself, and nothing says it is one: after wait seconds when someone else has the
+  // bots only. duels: false since the eight classes (2026-12-28): what two phones tell each other in a duel (index.html, "live duels") knows nothing yet of traps, specimens and the
+  // classes' own rules, so until it does nobody is paired and nobody can be challenged; the server still carries accounts, friends, gifts, counting and the Balance Lab.
+  // Turning them back on needs a new PROTO, here and on the server. Nobody found? A bot steps in by itself, and nothing says it is one: after wait seconds when someone else has the
   // game open (they are told you're looking, and may be about to join), after alone seconds when nobody does or the server
   // can't be reached. Both [from, to], another number every time.
-  const online = {url: null, wait: [7, 10], alone: [4, 6], debug: false};
+  const online = {url: 'wss://lab-fighters.lab-fighters.workers.dev/ws', duels: false, wait: [7, 10], alone: [4, 6], debug: false};
 
   // ---------- who comes back ----------
-  // on: the game tells our own server that it was opened today, that training was finished, and how many ranked matches were against
+  // on: the game tells our own server that it was opened today, that the start is done (the training was, now the specialization chosen), and how many ranked matches were against
   // people and against bots (js/net/count.js, server/src/count.js; npm run numbers reads it). Off: nothing is kept or sent.
   // The privacy policy (privacy.html) says so: change that first if this ever says more.
-  const count = {on: false};   // (Alpha 2.0 has no server)
+  const count = {on: true};
 
   // Founding Testers' flag and questions (js/core/notes.js, js/ui/notes.js; npm run notes reads what they say). Off: no flag, no question,
   // nothing kept or sent. It needs the server's part (server/src/notes.js) and the privacy policy's words, so those come first.
@@ -359,7 +360,7 @@ window.LF_CONFIG = (() => {
   //   just happened for the first time as a tester (match: a ranked match; case: a case opened; upgrade: a construct upgraded); hint: what the
   //   bubble over the flag says in their first match with it (\n: a new line, so that it breaks the same on every phone)
   const notes = {
-    on: false, perMatch: 3, words: 240, hint: 'Something feel\noff, or great?\nTap this.',
+    on: true, perMatch: 3, words: 240, hint: 'Something feel\noff, or great?\nTap this.',
     flag: [{id: 'confusing', text: 'Confusing'}, {id: 'unfair', text: 'Unfair'}, {id: 'broken', text: 'Broken'}, {id: 'loved', text: 'Loved it'}],
     ask: [
       {id: 'match', text: 'Did you know why you won or lost?', a: [{id: 'yes', text: 'Yes'}, {id: 'sort', text: 'Sort of'}, {id: 'no', text: 'No'}]},
@@ -480,7 +481,7 @@ window.LF_CONFIG = (() => {
 
   return {
     few, premium,
-    save: {key: 'badchem-alpha2', version: 2, history: 20, settled: 60},
+    save: {key: 'labfighters', version: 3, history: 20, settled: 60},
     labs, home, back, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, looks, bundles, milestones, crates, shop, deals, keepers, packs, exchange, chemical, pass, daily, goals, exhibits, matchmaking, online, count, notes, resume,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityAgain, training},
     names, icons,
@@ -609,7 +610,7 @@ window.LF_CONFIG = (() => {
     // the room your matches are fought in, your duels too (everyone who hasn't is in the classic lab, and duels in the club)
     lab: {devUnlockAll: false, inBattle: true},
     // developer tools: off unless the URL says ?dev=1 (remembered until ?dev=0), or the page is served from this computer
-    dev: {param: 'dev', hosts: ['localhost', '127.0.0.1'], key: 'badchem-alpha2.dev'}
+    dev: {param: 'dev', hosts: ['localhost', '127.0.0.1'], key: 'labfighters.dev'}
   };
 })();
 if (LF_CONFIG.few) {                 // what would have been a new construct is class points instead

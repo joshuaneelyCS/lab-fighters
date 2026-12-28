@@ -1,6 +1,6 @@
-# Bad Chemistry Alpha 2.0
+# Bad Chemistry
 
-**This branch is a separate copy of the game, for trying a new design:** eight slots with a shape each, seven classes of cards, three evolutions, and levels earned by playing. It has its own save and reaches nobody's phone. `CLAUDE.md` says what is different and where changes go. What follows is the live game's README; where it speaks of drawing gestures, card copies, atoms, training, duels or shipping from `main`, it means the live game.
+**Since 2026-12-28 the game is the design that was tried as "Alpha 2.0":** eight classes, four constructs each, in a loop of four types; three evolutions; levels earned by playing. `CLAUDE.md`, "The game since 2026-12-28", says how it works. Where this README speaks of drawing gestures, card copies, atoms, the training or live duels, it describes the game of before; that code is still here, and switched off.
 
 A one-thumb drawing duel for phones. Draw shapes to cast Glass, Metal and Acid: triangle, square and circle throw projectiles; a bracket, three lines and a dome raise walls. Metal smashes glass, glass blocks acid, acid corrodes metal.
 

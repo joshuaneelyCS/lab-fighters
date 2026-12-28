@@ -13,7 +13,7 @@ window.LFProgress = (() => {
   function init(host) {
     H = host;
     const p = pro();
-    if (H.ob.step === 'done' && !p.tutorial) {          // Alpha 2.0 has no training yet: a new player starts on Home, with the first clearance open
+    if (H.ob.step === 'done' && !p.tutorial) {          // there is no training for the eight classes yet: a new player starts on Home, with the first clearance open
       p.tutorial = true;
       if (!p.tutorialPaid) { p.tutorialPaid = true; p.coins += CF().coins.tutorial; }
     }
@@ -28,6 +28,8 @@ window.LFProgress = (() => {
   }
   // ---------- training ----------
   const tutorialDone = () => pro().tutorial;
+  // is there somebody playing here yet? With no training, `tutorial` says nothing about it: whoever has chosen a specialization, or has a match, a purchase or an older save behind them
+  const begun = () => { const p = pro(); return !!p.tutorial && (!LFClass.FEW || !!H.ob.spec || !!H.ob.was || p.stats.matches > 0 || p.iap.length > 0); };
   function finishTutorial() {           // once: the first clearance, no Chemical X yet, 100 coins (your looks you chose on the way: pickLook)
     const p = pro();
     if (p.tutorial) return false;
@@ -199,7 +201,7 @@ window.LFProgress = (() => {
   return {
     init, save, on: f => { subs.add(f); return () => subs.delete(f); }, emit,
     get pro() { return pro(); }, get host() { return H; },
-    tutorialDone, finishTutorial, pickLook, openCards, kitOpen, kitMats, findRequest, startMatch, endMatch, upgradeCoins, pays, price, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
+    tutorialDone, begun, finishTutorial, pickLook, openCards, kitOpen, kitMats, findRequest, startMatch, endMatch, upgradeCoins, pays, price, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
     labN, labMaxN, claim, openCase, grantCase, buy, racks, takeRack, deals, dealFree, takeDeal, grantPack, exchange, passReward, claimPass, buyPass, fillPass, dailyReady, claimDaily, mine, goals, goalsReady, claimGoal, popPromo, popWon, takeWelcome, setIcon, setCele, setLook, lookOffer, buyLook, hasSkin, setSkin, unlockSkin, maker, skinsAt, songs, setSong, unlockSong, inv, dev
   };
 })();

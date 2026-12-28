@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Bad Chemistry Alpha 2.0</title>
+<title>Bad Chemistry</title>
 <meta name="claude:search" content="A one-thumb lab duel for phones on a white laboratory floor: draw ^ to make a Salt Ninja Star, a spinning three-bladed star of salt crystal (NaCl), then hold it, slide to aim and let go to throw it at your opponent; draw an X for an Acid Crawler that eats a wall; swipe sideways to raise a Silica Wall (SiO2) that blocks stars until it breaks; draw a W for a Water Bear (H2O), a cub of living water you swipe to send walking over walls, leaving puddles; Every cast holds one of three shared cooldown slots. A short tutorial ends in a first chest of elements (sodium, chlorine, silicon, oxygen); craft card copies from them and spend copies to upgrade card levels in the Lab. Duel a bot, or a friend live from another phone. Arcade gesture-casting game, mobile canvas prototype.">
 <meta name="theme-color" content="#eef2f3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -54,6 +54,7 @@ body.pt .hpw{display:none}
 /* cooldown slots: each holds the card cooling in it, its hexagon dark, a clockwise sweep bringing the colour back; open: an empty socket */
 .slots{flex:none;display:flex;gap:11px}
 .slot{--w:54px;position:relative;flex:none;width:var(--w);height:calc(var(--w) * 1.1547);display:grid;place-items:center}
+.slot[hidden]{display:none}
 .slot::before,.slot::after{content:"";position:absolute;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
 .slot::before{inset:0;background:#ffffffe0}
 .slot::after{inset:2.5px;background:linear-gradient(#1a3a4c4d,#0d22305e)}
@@ -776,7 +777,7 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 <link rel="stylesheet" href="css/talk.css?v=3">
 <link rel="stylesheet" href="css/type.css?v=6">
 <link rel="stylesheet" href="css/tester.css?v=1">
-<link rel="stylesheet" href="css/notes.css?v=2">
+<link rel="stylesheet" href="css/notes.css?v=3">
 <link rel="stylesheet" href="css/present.css?v=18">
 <link rel="stylesheet" href="css/cine.css?v=11">
 <link rel="stylesheet" href="css/spec.css?v=1">
@@ -794,7 +795,7 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
       clear: function () { m.clear(); }, key: function (i) { return Array.from(m.keys())[i] || null; }, get length() { return m.size; }}});
   });
   sessionStorage.setItem('lf.intro', '1');
-  localStorage.setItem('badchem-alpha2', JSON.stringify({sv: 2, rec: {w: 0, l: 0}, muted: false, name: 'Lab', ob: {v: 9, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false}, pro: {tutorial: true, tutorialPaid: true}}));   // training done (labBoot makes every card yours)
+  localStorage.setItem('labfighters', JSON.stringify({sv: 2, rec: {w: 0, l: 0}, muted: false, name: 'Lab', ob: {v: 9, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false}, pro: {tutorial: true, tutorialPaid: true}}));   // training done (labBoot makes every card yours)
 })();</script>
 <script>(function () {   // on a computer, the game is shown at the size of an iPhone 17 Pro Max (phone.html), as it plays on the phone; ?frame=0 opts out
   if (window.Capacitor || window.top !== window || navigator.webdriver || /[?&]frame=0/.test(location.search)) return;   // (Capacitor: the iPhone app)
@@ -904,7 +905,7 @@ window.LFIntro = (() => {
     await frames(2);               // (that picture has gone out to the screen with the one before this)
   };
   let quiet = matchMedia('(prefers-reduced-motion: reduce)').matches, hush = false;
-  try { hush = !!JSON.parse(localStorage.getItem('badchem-alpha2') || '{}').muted; } catch (err) {}   // (the save: js/core/save.js)
+  try { hush = !!JSON.parse(localStorage.getItem('labfighters') || '{}').muted; } catch (err) {}   // (the save: js/core/save.js)
   const heard = hush ? Promise.resolve() : (async () => {
     const A = window.AudioContext || window.webkitAudioContext; ac = new A();
     const data = await (await fetch('media/intro/anyth.mp3?v=432d1a31')).arrayBuffer();
@@ -1683,19 +1684,19 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=111"></script>
+<script src="js/config.js?v=112"></script>
 <script src="js/core/classes.js?v=3"></script>
-<script src="js/balance.js?v=53"></script>
+<script src="js/balance.js?v=54"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=4"></script>
 <script src="js/core/mastery.js?v=1"></script>
-<script src="js/core/level.js?v=9"></script>
+<script src="js/core/level.js?v=10"></script>
 <script src="js/core/rarity.js?v=2"></script>
 <script src="js/core/rating.js?v=4"></script>
 <script src="js/core/cosmetics.js?v=11"></script>
 <script src="js/core/looks.js?v=3"></script>
-<script src="js/core/pass.js?v=11"></script>
+<script src="js/core/pass.js?v=12"></script>
 <script src="js/core/daily.js?v=3"></script>
 <script src="js/core/goals.js?v=2"></script>
 <script src="js/core/heap.js?v=1"></script>
@@ -1705,27 +1706,28 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/gl.js?v=4"></script>
 <script src="js/core/back.js?v=3"></script>
 <script src="js/core/save.js?v=24"></script>
+<script src="js/core/carry.js?v=1"></script>
 <script src="js/core/inventory.js?v=8"></script>
 <script src="js/core/milestones.js?v=10"></script>
 <script src="js/core/rewards.js?v=7"></script>
 <script src="js/core/deals.js?v=7"></script>
 <script src="js/core/racks.js?v=1"></script>
 <script src="js/core/botskill.js?v=6"></script>
-<script src="js/core/matchmaking.js?v=23"></script>
+<script src="js/core/matchmaking.js?v=24"></script>
 <script src="js/core/store.js?v=4"></script>
-<script src="js/net/online.js?v=31"></script>
+<script src="js/net/online.js?v=32"></script>
 <script src="js/core/friends.js?v=2"></script>
 <script src="js/core/tester.js?v=1"></script>
 <script src="js/core/gifts.js?v=7"></script>
-<script src="js/net/account.js?v=7"></script>
-<script src="js/net/count.js?v=1"></script>
+<script src="js/net/account.js?v=8"></script>
+<script src="js/net/count.js?v=2"></script>
 <script src="js/core/notes.js?v=3"></script>
-<script src="js/net/balance.js?v=4"></script>
+<script src="js/net/balance.js?v=5"></script>
 <script src="js/plays.js?v=8"></script>
 <script src="js/highlights.js?v=2"></script>
 <script src="js/sounds.js?v=3"></script>
 <script src="js/core/ranked.js?v=10"></script>
-<script src="js/progress.js?v=31"></script>
+<script src="js/progress.js?v=32"></script>
 <script src="js/anim.js?v=5"></script>
 <script src="js/dances.js?v=3"></script>
 <script src="js/moves.js?v=24"></script>
@@ -1756,17 +1758,17 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/gift.js?v=6"></script>
 <script src="js/ui/tube.js?v=11"></script>
 <script src="js/ui/launch.js?v=13"></script>
-<script src="js/ui/match.js?v=32"></script>
+<script src="js/ui/match.js?v=33"></script>
 <script src="js/ui/results.js?v=29"></script>
 <script src="js/ui/daily.js?v=11"></script>
 <script src="js/ui/shop.js?v=23"></script>
 <script src="js/ui/sandbox.js?v=10"></script>
-<script src="js/ui/social.js?v=10"></script>
-<script src="js/ui/send.js?v=7"></script>
+<script src="js/ui/social.js?v=11"></script>
+<script src="js/ui/send.js?v=8"></script>
 <script src="js/ui/notes.js?v=2"></script>
 <script src="js/ui/talk.js?v=2"></script>
 <script src="js/ui/profile.js?v=23"></script>
-<script src="js/ui/account.js?v=4"></script>
+<script src="js/ui/account.js?v=5"></script>
 <script src="js/ui/guide.js?v=10"></script>
 <script src="js/ui/spec.js?v=1"></script>
 <script src="js/ui/dev.js?v=17"></script>
@@ -1797,7 +1799,7 @@ let ctx = cv.getContext('2d');   // the canvas's own context; the tilted camera 
 // What decides a match (the star's speed and size, a wall's width, how long a match lasts...) comes from js/balance.js: useBalance fills it in
 const C = {
   W: 400, base: 22,                                   // each side's barrier sits 22 units in from its end
-  hp: 250, hpLv: 30, slots: 3,                         // health at level 1 and what each level adds (both the balance's), and the three shared cooldown slots each player has
+  hp: 250, hpLv: 30, slots: 3, bite: 0.7, beastBig: 1.32,                         // health at level 1 and what each level adds (both the balance's), and the three shared cooldown slots each player has
   curveMin: 0.12, curveFull: 0.3, curveScale: 10, curveTurn: 120, botCurve: 0.3,   // curve shots: how bent a swipe must be to curve the star at all, and to curve it fully (its widest gap from a straight line, against its length); the most it is scaled up; the most it may turn from the swipe's overall direction (degrees); how often the bot curls one round your walls
   starR: 13, spin: 18,                                 // Salt Ninja Star: drawn radius, spin in radians per second
   wallT: 12,                                           // a wall's thickness; one comes up out of the floor in time with its sound (WALLRISE)
@@ -1984,6 +1986,8 @@ function loadOb(o) {             // only known cards and sane counts, so a damag
   n.deck = LFClass.clean(LFClass.FEW ? o.deck : all8 || LFClass.START, k => !!n.own[k]);
   if (Array.isArray(o.comb)) n.comb = o.comb.slice(0, 99).map(k => CRAFT.includes(k) ? k : null);
   for (const k in LESSONS) n.les[k] = 1;
+  if (o.was && typeof o.was === 'object') n.was = o.was;   // (what a save from before the eight classes held, kept as it was: js/core/carry.js)
+  if (o.head && typeof o.head === 'object') n.head = {xp: clamp(+o.head.xp || 0, 0, 1e7), pts: cnt(o.head.pts)};
   return n;
 }
 // a live duel: the host's phone runs the game; the guest's phone sends what it draws and shows what the host sends back
@@ -1995,7 +1999,8 @@ try {
   const s = LFSave.load();          // the whole save document: the game's parts below, the progression record kept by LFSave
   if (s.rec && typeof s.rec === 'object') rec = {w: cnt(s.rec.w), l: cnt(s.rec.l)};
   muted = !!s.muted; if (typeof s.name === 'string') myName = s.name.slice(0, 16);
-  if (s.ob && typeof s.ob === 'object') ob = loadOb(s.ob); else if (rec.w || rec.l) ob.old = true;   // played before the first-run lessons existed
+  if (s.ob && typeof s.ob === 'object') { ob = loadOb(s.ob); if (LFClass.FEW && !(s.ob.v >= 10)) { for (const k in ob.lvl) { ob.lvl[k] = 1; ob.xp[k] = 0; } LFCarry.over(s.ob, ob, LFSave.pro); } }   // (a save from before the eight classes: js/core/carry.js)
+  else if (rec.w || rec.l) ob.old = true;   // played before the first-run lessons existed
   payChests();
 } catch (err) {}
 LFSave.bind(() => ({rec, muted, name: myName, ob}));
@@ -2004,6 +2009,10 @@ function specialize(id) {        // you choose your class: its four constructs g
   if (!LFClass.cls(id)) return false;
   ob.spec = id; for (const k of LFClass.kitOf(id)) if (CRAFT.includes(k)) ob.own[k] = ob.bp[k] = 1;
   if (LFClass.FEW) ob.deck = LFClass.clean(LFClass.kitOf(id), k => !!ob.own[k]);
+  if (ob.head) {                 // whoever played before there were classes: their four start as far on as they were
+    const up = LFCarry.lift(LFClass.kitOf(id), ob.head.xp); for (const k in up) ob.lvl[k] = Math.max(ob.lvl[k], up[k]);
+    ob.mats[id] = cnt(ob.mats[id] + ob.head.pts); delete ob.head;
+  }
   save(); return true;
 }
 
@@ -2228,6 +2237,7 @@ function reset(seed) {
   G.b.deck = botHand();
   G.p.max = G.p.hp = SB && !net.role ? sbHp('p') : myHp(); G.b.max = G.b.hp = foeHp();   // and so does your level's health
   HITS.list.length = 0; HITS.dirty = true; HITS.drawn = 0;     // (the Sandbox's list of hits starts empty)
+  if (LFClass.FEW && !SB && !RK && !net.role && !T.mode) { const m = ob.deck.filter(Boolean).map(k => G.p.lv[k] || 1), n = m.length ? Math.max(1, Math.round(m.reduce((a, b) => a + b, 0) / m.length)) : 1; for (const k in G.b.lv) G.b.lv[k] = Math.max(G.b.lv[k], n); }   // practice: a bot whose constructs are as high as yours, taken together (level 1 against a tester's 65 was no practice)
   if (SB) { G.bot.sk = SB.sk; G.p.lv = sbMine(); G.b.lv = sbCards(); }   // the Sandbox: the levels chosen for your cards and the bot's (which are the ones you have: botDeck)
   if (net.role && net.foeLv) G.b.lv = Object.assign({}, net.foeLv);
   if (LABLV) { Object.assign(G.p.lv, LABLV.p); Object.assign(G.b.lv, LABLV.b); }   // (the Balance Lab's)
@@ -2250,7 +2260,7 @@ const PRINT = {                   // each thing's footprint round its spot as it
   bear: (ux, uy) => [ux * 8, uy * 8, -ux * 8, -uy * 8, 12],      // nose to tail, the way it faces
   frog: () => [0, -4, 0, 4, 13],                                 // squat, round
   octo: () => [0, 0, 0, 0, OCTO.r],                              // its arms spread round it
-  trap: () => [0, 0, 0, 0, TRAP.r],                              // its jaws, lying open
+  trap: () => [0, 0, 0, 0, CARDS.trap.r],                              // its jaws, lying open
   rift: () => [0, 0, 0, 0, 13],                                  // a shard of glass, hovering
   fungus: () => [0, 0, 0, 0, 12],                                // its stalk and the caps over it
   puffs: (ux, uy) => [ux * 9, uy * 9, -ux * 11, -uy * 11, 12],   // the bag lying on its back, its mouth the way it faces
@@ -3173,19 +3183,18 @@ function beast(f, x, y) {
   log('beast', {own: f.side, id: b.id, card: b.card, x: +x.toFixed(1), y: +y.toFixed(1)});
   return true;
 }
-const BITE = 0.7;                  // seconds between two bites
 function beastFoe(b) {             // the other side's specimen it has walked into
   const cr = b.kind === 'crawler', K = cr ? CARDS.crawler : BK(b); if (!cr && !(b.beast || LFClass.FEW) || !cr && !K.fight || !['walk', 'idle', 'crawl'].includes(b.st) || inHop(b)) return null;
   return walkersOf(b.own === 'p' ? 'b' : 'p').find(o => ['walk', 'idle', 'crawl'].includes(o.st) && o.trap == null && !inHop(o) && Math.hypot(o.x - b.x, o.y - b.y) <= K.size + (o.kind === 'crawler' ? CARDS.crawler : BK(o)).size) || null;
 }
-function beastFight(b, foe, dt) {  // it bites, every BITE seconds, for biteK of its damage
+function beastFight(b, foe, dt) {  // it bites, every C.bite seconds, for biteK of its damage
   b.foe = foe.id; if ((b.bite = (b.bite == null ? 0.25 : b.bite) - dt) > 0) return;
   const back = (foe.bite == null ? 0.25 : foe.bite) < 0.12 && beastFoe(foe) === b;   // two that bite within a blink of each other bite at once: whose side is moved first must not decide who lives
   beastBite(b, foe); if (back) beastBite(foe, b);
 }
 function beastBite(b, foe) {
-  const cr = b.kind === 'crawler', kd = kindIn(b); b.foe = foe.id; b.bite = BITE; b.biteT = G.t;
-  const by = {id: b.id, own: b.own, el: kd, x: b.x, y: b.y}, dmg = cr ? stat('crawler', levelOf(b, 'crawler')) * 0.6 : beastDmg(b) * BK(b).biteK, x = (foe.x + b.x) / 2, y = (foe.y + b.y) / 2 - 8; if (!(dmg > 0)) return;
+  const cr = b.kind === 'crawler', kd = kindIn(b); b.foe = foe.id; b.bite = C.bite; b.biteT = G.t;
+  const by = {id: b.id, own: b.own, el: kd, x: b.x, y: b.y}, dmg = cr ? stat('crawler', levelOf(b, 'crawler')) * CARDS.crawler.biteK : beastDmg(b) * BK(b).biteK, x = (foe.x + b.x) / 2, y = (foe.y + b.y) / 2 - 8; if (!(dmg > 0)) return;
   if (b.card === 'kinetic_beast') b.mom = 1;   // (all its speed went into it)
   scorch(kindIn(foe), foe, dmg, by); foe.hitT = G.t;
   log('bite', {own: b.own, id: b.id, on: foe.id, dmg: Math.round(dmg), hp: Math.ceil(foe.hp)});
@@ -3195,9 +3204,9 @@ function wallFoe(b) {              // the other side's wall in its way
   const K = BK(b); if (!(b.beast || LFClass.FEW) || !K.breaks || b.st !== 'walk' || aloft(b)) return null;
   return G[b.own === 'p' ? 'b' : 'p'].walls.find(w => (!isTree(w) || LFClass.FEW) && b.x > w.x1 - K.size * 0.5 && b.x < w.x2 + K.size * 0.5 && Math.abs(b.y - w.y) <= C.wallT / 2 + K.size * 0.9 && (w.y - b.y) * b.uy > -4) || null;
 }
-function beastGnaw(b, w, dt) {     // it bites the wall, every BITE seconds, for wallK of its damage; what the wall has left is all that holds it up
+function beastGnaw(b, w, dt) {     // it bites the wall, every C.bite seconds, for wallK of its damage; what the wall has left is all that holds it up
   const K = BK(b), kd = kindIn(b); b.foe = w.id; if ((b.bite = (b.bite == null ? 0.25 : b.bite) - dt) > 0) return;
-  b.bite = BITE; b.biteT = G.t;
+  b.bite = C.bite; b.biteT = G.t;
   const f = G[w.own], x = clamp(b.x, w.x1 + 6, w.x2 - 6), by = {id: b.id, own: b.own, el: kd}, dmg = guard(w, beastDmg(b) * K.wallK, x, w.y, by); if (!(dmg > 0)) return;
   if (b.card === 'kinetic_beast' && K.stall) b.mom = 1;   // (that was all its speed: from here it winds up again)
   if (isTree(w)) { w.flash = 0.2; treeChips(w, x, w.y, 1); sfx('beast-hit'); log('gnaw', {own: b.own, id: b.id, wall: w.id, dmg: Math.round(dmg), wallHp: Math.ceil(w.hp - dmg)}); treeHurt(f, w, dmg, kd, b.own, 4); return; }
@@ -3219,10 +3228,10 @@ function fxGnaw(x, y, w, dmg, broke, push) {
 // their health that settles it: at equal levels the trap wins, worn; a much stronger specimen tears it apart and walks on. A trap that wins opens again and waits for the next (again). A projectile
 // takes its health off as it would anything's, and flies on through it with what it has left of its own. Your own things pass over it.
 // Its states: set (open, waiting), shut (on: the specimen it holds), gone. Not sent over a duel yet: the guest's phone would not show them ----------
-const TRAP = {r: 15, snap: 0.13, open: 0.45};   // how big it is to a projectile; seconds its jaws take to shut and to open
+const TRAP = {open: 0.45};           // seconds its jaws take to open
 const trapOf = b => b.trap == null ? null : G.traps.find(o => o.id === b.trap && o.st === 'shut' && o.on === b.id) || null;   // the trap that holds it
 function trapSet(f, x, y) {
-  const [lo, hi] = half(f), q = TRAP.r + 2, lv = f.lv.trap || 1, num = MAKING ? MAKING.card : 'trap', hp = hpAt(num, lv);
+  const num = MAKING ? MAKING.card : 'trap', [lo, hi] = half(f), q = CARDS[num].r + 2, lv = f.lv.trap || 1, hp = hpAt(num, lv);
   x = clamp(x, q, C.W - q); y = clamp(y, lo + q, hi - 8);
   ({x, y} = room(PRINT.trap(), x, y, [q, C.W - q, lo + q, hi - 8]));
   const o = {id: G.nid++, own: f.side, kind: 'trap', x, y, st: 'set', on: null, hp, max: hp, lv, born: G.t, armT: G.t + Math.min(0.5, CARDS[num].arm), caught: 0, seed: fr(0, 9), ...made()};
@@ -3240,7 +3249,7 @@ function trapStep(o, dt, live) {
     if (o.card === 'charge_trap') o.ch = Math.min(1, (o.ch || 0) + dt / K.chargeT);
     if (G.t < o.armT) return;
     const R = trapReach(o), b = walkersOf(o.own === 'p' ? 'b' : 'p').find(q => onFeet(q) && !(G.t - q.freeT < 0.6) && Math.hypot(q.x - o.x, q.y - o.y) <= R); if (!b) return;
-    const spent = o.ch || 0; o.st = 'shut'; o.on = b.id; o.shutT = G.t; o.next = K.every; o.caught++; b.trap = o.id; b.bite = BITE * 0.6; b.wallAt = b.wid = null;
+    const spent = o.ch || 0; o.st = 'shut'; o.on = b.id; o.shutT = G.t; o.next = K.every; o.caught++; b.trap = o.id; b.bite = C.bite * 0.6; b.wallAt = b.wid = null;
     log('caught', {own: o.own, id: o.id, beast: b.id, hp: Math.ceil(o.hp), of: Math.ceil(b.hp)});
     ring(o.x, o.y, elOf(o).main, R + 6, 10, 0.24, 4); say(o.x, o.y - 40, o.card === 'cryogenic_trap' ? 'Frozen!' : 'Caught!', elOf(o).dark, 18); sfx('trap-snap'); G.shake = Math.max(G.shake, 3);
     if (o.card === 'kinetic_trap' || o.card === 'thermal_trap') return;   // (what they do comes a moment later: trapHold)
@@ -3283,9 +3292,9 @@ function trapGone(o, how) {        // how: 0 broken; 2 done with
 function fxTrapHit(o, dmg) { const e = elOf(o); ring(o.x, o.y, e.main, 4, 28, 0.28, 3); if (o.card) hue(o.x, o.y, 5, 110, 5, o.card); say(o.x, o.y + (o.own === 'p' ? 34 : -34), '−' + Math.round(dmg), e.dark, 16); }
 function beastHeld(b, o, dt) {     // caught: drawn to the middle of the trap, where it bites at the jaws till one of the two is gone (its walk isn't counted)
   const cr = b.kind === 'crawler', k = Math.min(1, dt * 14); b.x += (o.x - b.x) * k; b.y += (o.y - b.y) * k; if (b.lift) b.lift += -b.lift * k; b.foe = o.id; b.go = null; b.hopZ = b.slide = 0;
-  if (gift(o, 'cryogenic_trap') || o.card === 'kinetic_trap' || o.card === 'thermal_trap') { b.bite = BITE; return; }   // (frozen stiff, or gone in a moment: it doesn't bite)
-  if ((b.bite = (b.bite == null ? BITE : b.bite) - dt) > 0) return;
-  b.bite += BITE; b.biteT = G.t; trapHurt(o, cr ? stat('crawler', levelOf(b, 'crawler')) * 0.2 : beastDmg(b) * BK(b).trapK, {id: b.id, own: b.own, el: kindIn(b)});
+  if (gift(o, 'cryogenic_trap') || o.card === 'kinetic_trap' || o.card === 'thermal_trap') { b.bite = C.bite; return; }   // (frozen stiff, or gone in a moment: it doesn't bite)
+  if ((b.bite = (b.bite == null ? C.bite : b.bite) - dt) > 0) return;
+  b.bite += C.bite; b.biteT = G.t; trapHurt(o, cr ? stat('crawler', levelOf(b, 'crawler')) * CARDS.crawler.trapK : beastDmg(b) * BK(b).trapK, {id: b.id, own: b.own, el: kindIn(b)});
 }
 // ---------- The eight classes' own rules (the owner, 2026-12-28: "8 types... each one comes with 4 basic starter kits"). A basic is a wall, a projectile, a trap or a specimen, played with its card's own
 // numbers (KOF), and what it alone does is here. Their words and numbers: KIT in js/balance.js. The ones marked todo in js/core/classes.js the owner has not designed yet: those are stand-ins.
@@ -3420,17 +3429,16 @@ function volley(d) {               // a Wave or an Ice Flurry leaves as many: ea
 }
 // ---- specimens ----
 const beastDmg = b => (b.beast ? stat(NUM(b, 'beast'), levelOf(b, 'beast')) : CARDS.bear.dmg[clamp(levelOf(b, 'bear'), 1, MAXLV) - 1]) * (b.ck || 1) * (b.mom || 1);   // what it hits with now
-const inHop = b => b.card === 'thermal_beast' && b.st === 'walk' && b.foe == null && b.hopU != null && b.hopU < HOPAIR;   // off the floor, over a trap
-const HOPAIR = 0.62;               // that much of a kangaroo's hop is in the air
+const inHop = b => b.card === 'thermal_beast' && b.st === 'walk' && b.foe == null && b.hopU != null && b.hopU < CARDS.thermal_beast.air;   // off the floor, over a trap
 function gait(b, dt) {             // how fast it goes just now, against its card's pace
   if (!b.card || isNul(b)) { b.slide = b.hopZ = 0; return 1; }
   const K = CARDS[b.card];
   if (b.card === 'kinetic_beast') return b.mom = Math.min(K.top, (b.mom || 1) + K.gain * dt);
   if (b.card === 'cryogenic_beast') { b.slT = ((b.slT || 0) + dt) % Math.max(0.01, 2 * K.slideT); const on = K.slideT > 0 && b.slT > K.slideT; b.slide = (b.slide || 0) + ((on ? 1 : 0) - (b.slide || 0)) * Math.min(1, dt * 9); return on ? K.slideK : 1; }
   if (b.card === 'thermal_beast') {
-    const was = b.hopU == null ? HOPAIR : b.hopU, u = was + dt * K.speed * H / K.hop; b.hopU = u % 1;
-    if (was < HOPAIR && u >= HOPAIR) rooLand(b);
-    const q = b.hopU / HOPAIR; b.hopZ = q < 1 ? 4 * q * (1 - q) : 0; return q < 1 ? 1.46 : 0.26;   // (as far as it would have walked, in all)
+    const A = K.air, was = b.hopU == null ? A : b.hopU, u = was + dt * K.speed * H / K.hop; b.hopU = u % 1;
+    if (was < A && u >= A) rooLand(b);
+    const q = b.hopU / A; b.hopZ = q < 1 ? 4 * q * (1 - q) : 0; return q < 1 ? (1 - 0.26 * (1 - A)) / A : 0.26;   // (as far as it would have walked, in all)
   }
   return 1;
 }
@@ -3452,7 +3460,7 @@ function beastLives(b, dt) {       // what some of them do all the time
   }
 }
 // ---- traps ----
-const trapBig = o => o.card === 'biotic_trap' ? 1 + CARDS.biotic_trap.mealK * (o.meals || 0) : 1, trapReach = o => KOF(o, 'trap').reach * (1 + (trapBig(o) - 1) / 2);
+const trapBig = o => o.card === 'biotic_trap' ? 1 + CARDS.biotic_trap.mealK * (o.meals || 0) : 1, trapReach = o => KOF(o, 'trap').reach * (1 + (trapBig(o) - 1) * CARDS.biotic_trap.reachK);
 const heldIn = o => o.on == null ? null : G.bears.find(q => q.id === o.on && q.st !== 'gone' && q.trap === o.id) || G.crawlers.find(q => q.id === o.on && q.st !== 'gone' && q.trap === o.id) || null;   // what it has caught
 const onFeet = q => q.trap == null && (q.kind === 'crawler' ? q.st === 'crawl' : q.st === 'walk' && !inHop(q));
 const walkersOf = own => G.bears.filter(b => b.own === own && (b.beast || LFClass.FEW)).concat(LFClass.FEW ? G.crawlers.filter(c => c.own === own) : []);   // a side's specimens (with four types, the Water Bear and the Acid Crawler are two of them)
@@ -3475,7 +3483,7 @@ function trapHold(o, b, dt) {      // the ones that do something of their own wi
     log('sprung', {own: o.own, id: o.id, on: b.id}); say(o.x, o.y - 40, 'Sprung!', EL[o.card].dark, 18); ring(o.x, o.y, EL[o.card].main, 8, 46, 0.3, 4); G.shake = Math.max(G.shake, 3); sfx('trap-spring');
   } else if (o.card === 'thermal_trap') {
     o.flingT = G.t; const lv = clamp(o.lv || 1, 1, MAXLV); log('erupt', {own: o.own, id: o.id, on: b.id}); trapBite(o, b, 1); if (b.st !== 'gone') trapLet(o, b); else if (o.st === 'shut') trapFree(o);
-    hurtRound(o.x, o.x, o.y, K.floorR, trapDmg(o) * 0.5, by, false, false, b);
+    hurtRound(o.x, o.x, o.y, K.floorR, trapDmg(o) * K.splash, by, false, false, b);
     if (K.floor > 0) G.blazes.push({id: G.nid++, fire: o.id, own: o.own, lv, dps: 0, vent: K.burn[lv - 1], x: o.x, y: o.y, r: K.floorR, t: K.floor, max: K.floor, age: 0, tick: 0, look: 1e9, seed: fr(0, 9)});
     ring(o.x, o.y, EL[o.card].main, 6, K.floorR + 16, 0.35, 5); lava(o.x, o.y, 22, 170, 6); spawn({kind: 'flash', x: o.x, y: o.y, size: 130, life: 0.24, el: o.card}); G.shake = Math.max(G.shake, 4); sfx('trap-erupt');
   } else if (o.card === 'cryogenic_trap') { hue(b.x, b.y - 6, 14, 130, 6, o.card); log('thawed', {own: o.own, id: o.id, on: b.id}); trapLet(o, b); sfx('trap-gone'); }
@@ -8936,7 +8944,7 @@ function fly(d, dt, live, on) {  // move one star or ball: the first thing in it
   }
   for (const q of G.traps) {      // the other side's trap, low on the floor
     if (q.own === d.own || q.st === 'gone' || waxHit(d, q)) continue;
-    const t = circIn(d.x, d.y, ex, ey, q.x, q.y, TRAP.r + R); if (t < tt) { tt = t; what = 'trap'; ht = q; }
+    const t = circIn(d.x, d.y, ex, ey, q.x, q.y, KOF(q, 'trap').r + R); if (t < tt) { tt = t; what = 'trap'; ht = q; }
   }
   for (const q of G.frogs) {      // the other side's croaker, on the floor (not one springing through the air)
     if (q.own === d.own || q.st === 'gone' || q.st === 'leap' || waxHit(d, q)) continue;
@@ -9319,7 +9327,7 @@ function ring(x, y, col, r0, r1, life, w) { if (SLIMY && col === EL.spear.main) 
 const hpEl = {p: $('hpYou'), b: $('hpBot')}, hpN = {p: $('hpYouN'), b: $('hpBotN')}, hpLv = {p: $('lvYou'), b: $('lvBot')};
 const slotEl = {p: [], b: []};
 // Yours: the eight places of your deck, each under its symbol (LFClass.SLOTS). Theirs: only what is cooling, C.slots at the most
-for (const [s, box] of [['p', $('slotsYou')], ['b', $('slotsBot')]]) for (let i = 0; i < (s === 'p' ? SHAPES.length : C.slots); i++) {
+for (const [s, box] of [['p', $('slotsYou')], ['b', $('slotsBot')]]) for (let i = 0; i < (s === 'p' ? SHAPES.length : 8); i++) {   // (theirs: as many as the balance may ever allow; those past C.slots stay away)
   const sp = document.createElement('span'); let sc = sp;
   sp.className = 'slot'; sp.innerHTML = '<span class="sl-art"></span><span class="sl-dim"><span class="sl-in"></span></span><b></b>';
   if (s === 'p') { sc = document.createElement('span'); sc.className = 'sc'; sc.setAttribute('role', 'img'); sc.innerHTML = `<span class="sy">${LFClass.glyph(i)}</span>`; sc.appendChild(sp); }
@@ -9334,9 +9342,9 @@ function slotUI(force) {           // each card cooling: dark, its colour sweepi
     slotEl[s].forEach((e, i) => {
       const o = me ? deck[i] && f.slots.find(q => q && q.card === deck[i]) : f.slots[i], k = me ? deck[i] : o && o.card, face = k ? k + '@' + stageAt(k, f.lv[k]) : null;
       const sec = !o ? 0 : o.wait ? '' : Math.max(1, Math.ceil(o.t)), p = o ? Math.round(clamp(1 - o.t / o.dur, 0, 1) * 120) / 120 : 1, no = !!o && o.no > G.t, shut = me && !!k && !o && (busy || !cardOn(k));
-      const key = (face || '') + (o ? sec + '|' + p + (no ? '!' : '') : shut ? '-' : '');
+      const key = (me || i < C.slots ? '' : '~') + (face || '') + (o ? sec + '|' + p + (no ? '!' : '') : shut ? '-' : '');
       if (!force && e.key === key) return;
-      e.key = key;
+      e.key = key; if (!me) e.sp.hidden = i >= C.slots;
       e.sp.className = 'slot' + (me && k ? ' has' : '') + (o ? ' on ' + o.card : '') + (no ? ' no' : '') + (shut ? ' shut' : '');
       if (k && e.card !== face) { e.art.innerHTML = e.dim.innerHTML = hexCard(k, 'own', f.lv[k] || 1); e.card = face; if (me) { const q = e.sc.querySelector('.tdo'); if (q) q.remove(); e.sp.insertAdjacentHTML('beforebegin', tdoTag(k)); } }   // the bright card, and a dark copy the sweep uncovers
       setText(e.n, o ? sec : '');   // (no number on a Mimic Octopus's till it has copied something)
@@ -12662,7 +12670,7 @@ const TOKEN = new Map();
 function basicPic(o) { const u = basicArt(o.card, o.lv || 1); let i = TOKEN.get(u); if (!i) { i = new Image(); i.src = u; TOKEN.set(u, i); } return i.complete && i.naturalWidth ? i : null; }
 function trapLook(o) {             // how it looks now: popping up, its jaws open or shut (shut: 0 to 1), shaking as it closes on what it holds
   const t = G.t - o.born, pop = t < 0.25 ? 0.45 + 0.55 * t / 0.25 + Math.sin(t / 0.25 * Math.PI) * 0.2 : 1, io = k => k * k * (3 - 2 * k), arm = clamp(t / Math.max(0.2, Math.min(0.5, KOF(o, 'trap').arm)), 0, 1);
-  const shut = o.st === 'shut' ? clamp((G.t - o.shutT) / TRAP.snap, 0, 1) ** 2 : o.openT != null ? 1 - io(clamp((G.t - o.openT) / TRAP.open, 0, 1)) : 1 - io(arm);
+  const shut = o.st === 'shut' ? clamp((G.t - o.shutT) / KOF(o, 'trap').shut, 0, 1) ** 2 : o.openT != null ? 1 - io(clamp((G.t - o.openT) / TRAP.open, 0, 1)) : 1 - io(arm);
   return {t, pop, shut, chew: o.biteT == null ? 0 : clamp(1 - (G.t - o.biteT) / 0.28, 0, 1), jolt: o.hitT == null ? 0 : clamp(1 - (G.t - o.hitT) / 0.25, 0, 1) * Math.sin((G.t - o.hitT) * 60)};
 }
 function drawTrap(o) {             // on the plain board: a ring of teeth on a token of its class's colour, closing in
@@ -14603,11 +14611,10 @@ function grown3(t) {
   else Object.assign(t, {s: t.s / 0.285, sc: t.sc ? t.sc.map(v => v / 0.285) : t.sc, pose: {t: G.t, seed: o.seed || 0, raw: p}});
   t.m = m;
 }
-const BEASTS = 1.32;               // how big a specimen of the eight classes stands: you should see at once which one it is
 function beast3(b, L) {           // a specimen: walking where it was sent, or standing up to another and biting
-  const ev = evoBig(b), foe = b.foe != null, held = trapOf(b), ice = held && gift(held, 'cryogenic_trap'), s = L.s * BEASTS * ev * (held ? 1 - 0.24 * trapLook(held).shut : 1), walks = b.st === 'walk' && !foe, K = CARDS[b.card];   // (in a trap's jaws: hunched up)
+  const ev = evoBig(b), foe = b.foe != null, held = trapOf(b), ice = held && gift(held, 'cryogenic_trap'), s = L.s * C.beastBig * ev * (held ? 1 - 0.24 * trapLook(held).shut : 1), walks = b.st === 'walk' && !foe, K = CARDS[b.card];   // (in a trap's jaws: hunched up)
   return {key: b, m: basicM(b), x: b.x, y: b.y, z: b.lift + (aloft(b) ? b.z || 0 : 0) + 15 * (b.hopZ || 0), yaw: L.yaw, roll: ice ? 0 : 0.04 * L.wob * (walks ? 0.6 : 1), s, pose: {t: ice ? held.shutT - b.born : L.t, seed: b.seed || 0, walk: walks ? b.walk : 0, go: walks ? 1 : 0, flash: flashK(b), bite: b.biteT == null ? 0 : Math.max(0, 1 - Math.abs((G.t - b.biteT) / 0.16 - 0.4)),
-    fast: b.card === 'kinetic_beast' ? clamp(((b.mom || 1) - 1) / Math.max(0.01, K.top - 1), 0, 1) : 0, hop: b.hopZ ? clamp(b.hopU / HOPAIR, 0, 1) : 0, slide: b.slide || 0, zap: b.zapAt == null ? 0 : clamp(1 - (G.t - b.zapAt) / 0.4, 0, 1), shell: b.shellMax ? clamp(b.shell / b.shellMax, 0, 1) : 1}};
+    fast: b.card === 'kinetic_beast' ? clamp(((b.mom || 1) - 1) / Math.max(0.01, K.top - 1), 0, 1) : 0, hop: b.hopZ ? clamp(b.hopU / CARDS.thermal_beast.air, 0, 1) : 0, slide: b.slide || 0, zap: b.zapAt == null ? 0 : clamp(1 - (G.t - b.zapAt) / 0.4, 0, 1), shell: b.shellMax ? clamp(b.shell / b.shellMax, 0, 1) : 1}};
 }
 function trap3(o) {               // a trap: its jaws lie open on the floor, and stand up round what it has caught
   const L = trapLook(o), hold = heldIn(o), K = KOF(o, 'trap'), big = o.card === 'biotic_trap' ? 1 + (trapBig(o) - 1) * 0.6 : 1;   // (round one, it stands taller than what it holds)
@@ -15678,7 +15685,7 @@ function resumeRec() {             // what was kept, if it can be taken up now (
   if (!r || r.v !== 1 || !(now < r.until) || !(now - r.t < (cf.within || 600) * 1000) || r.web !== appWeb() || (r.tries | 0) >= (cf.tries || 2) + (LFLight.on ? 2 : 0) || !r.s) r = null;
   else if (r.kind === 'practice' && !r.again) r = null;   // (kept by a game from before 2026-12-24)
   else if (r.rk && !(p && p.live && p.live.id === r.rk)) r = null;   // a ranked match already settled
-  else if (r.kind === 'live' && !(window.LFOnline && LFOnline.url)) r = null;
+  else if (r.kind === 'live' && !(window.LFOnline && LFOnline.url && LFOnline.duels)) r = null;
   return RESUME.rec = r;
 }
 const resumes = id => { const r = resumeRec(); return !!r && !!id && r.rk === id; };   // (js/progress.js: not a defeat yet)
@@ -18668,7 +18675,7 @@ function labBoot() {
       for (const fn of [launch, sendCrawler, sendBear, sendFrog, sendOcto, (q, x, y) => { const o = newestRift(q); return !!o && openRift(q, riftTo(o, x, y, H * 0.45), o); }, (q, x, y) => rollWell(q, x, y, H * 0.3), aimCannon]) for (let i = 0; i < 12; i++) { let on = false; try { on = fn(f, 0, a); } catch (err) {} if (!on) break; n++; }
       return n;
     },
-    art: k => ART[k] || null, get lf() { return window.LF; }
+    art: k => LFClass.basic(k) ? new URL(basicArt(k), location.href).href : ART[k] || null, get lf() { return window.LF; }
   };
   LF_LAB.ready(api);
 }

@@ -43,7 +43,7 @@ window.LFMatchmaking = (() => {
     }
     const cls = LFClass.CLASSES.map(c => ({id: c.id, w: Math.random() ** 3 + 0.04})), spec = pick(LFClass.CLASSES).id;   // a couple of favourites among the classes; the one it specializes in
     if (LFClass.FEW) hand.length = 0;                                        // (four types: one of each, slot by slot, most of them its own class's)
-    if (LFClass.FEW) for (const s of LFClass.SLOTS) hand.push((Math.random() < M().ownClass ? spec : pick(LFClass.CLASSES).id) + '_' + s.form);
+    if (LFClass.FEW) for (const s of LFClass.SLOTS) hand.push((Math.random() < (LFMastery.match().botOwn ?? 80) / 100 ? spec : pick(LFClass.CLASSES).id) + '_' + s.form);
     const fill = FILL;
     for (let i = 0; hand.length < LFClass.SLOTS.length; i++) {
       const kind = fill[i % fill.length], L = LFClass.BASICS.filter(b => b.base === kind && !hand.includes(b.id)).map(b => ({id: b.id, w: cls.find(c => c.id === b.cls).w}));

@@ -1,4 +1,4 @@
-// Alpha 2.0 on a phone: serves the game from this folder to anything on the same Wi-Fi, and says the address to open.
+// The game on a phone, before it is on `main`: serves the game from this folder to anything on the same Wi-Fi, and says the address to open.
 //   npm run phone        (or: node tools/phone.mjs [--port 8080])
 // It sends the game as it is in the folder now, so a change is there on the next reload. Only the game itself (index.html, js, css, media) is served.
 // Videos are sent in the pieces an iPhone asks for (Safari plays none without it, which is why python's http.server won't do). The page also gets what makes
@@ -14,7 +14,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), i
 const ICON = path.join(ROOT, 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png');
 const TYPES = {html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', mjs: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', svg: 'image/svg+xml', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg',
   mp4: 'video/mp4', webm: 'video/webm', mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', ogg: 'audio/ogg', woff2: 'font/woff2', wasm: 'application/wasm', glb: 'model/gltf-binary'};
-const HEAD = '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Alpha 2.0"><link rel="apple-touch-icon" href="/phone-icon.png">';
+const HEAD = '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Bad Chemistry"><link rel="apple-touch-icon" href="/phone-icon.png">';
 const zipped = new Map();              // file: {at, body}: packed once, again when it changes
 
 function send(req, res) {
@@ -40,5 +40,5 @@ function send(req, res) {
 }
 http.createServer(send).on('error', e => { console.error(e.code === 'EADDRINUSE' ? `Port ${PORT} is taken: node tools/phone.mjs --port ${PORT + 1}` : e.message); process.exit(1); }).listen(PORT, '0.0.0.0', () => {
   const ip = Object.values(os.networkInterfaces()).flat().filter(n => n.family === 'IPv4' && !n.internal).map(n => n.address);
-  console.log('Alpha 2.0, for a phone on the same Wi-Fi:\n' + ip.map(a => `  http://${a}:${PORT}`).join('\n') + '\n(it stops when this is closed, or the Mac sleeps)');
+  console.log('Bad Chemistry, for a phone on the same Wi-Fi:\n' + ip.map(a => `  http://${a}:${PORT}`).join('\n') + '\n(it stops when this is closed, or the Mac sleeps)');
 });

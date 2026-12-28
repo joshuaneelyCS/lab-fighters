@@ -1,11 +1,13 @@
-# Tests in Alpha 2.0
+# The tests since Alpha 2.0 became the main game (2026-12-28)
 
-Alpha 2.0 is a copy of the game with a new way to play, so many of the original's tests describe things it no longer does.
+The game has a new way to play, so many of the older tests describe things it no longer does.
 They are kept, because most of what they check about a single construct will be wanted again, but **they fail on purpose** until someone rewrites them.
 
-## Run these: they describe Alpha 2.0
+## Run these: they describe the game as it is
 
 - `alpha2.test.mjs`: the 32 starters of the eight classes, the four slots, the loop (who beats whom, by health and damage), evolutions, XP and points, bots' hands, the Lab, a real match to its results
+- `carry.test.mjs`: saves from the old game (`old-saves.json`, made with it) opened in this one: levels, credits, looks, records
+- `balance.test.mjs`, `balance-lab.test.mjs`: the Balance Lab's numbers and its page; with `npm run server:dev -- --port 8799 --var LF_TEST:1 --var LAB_KEY:local-balance-lab-key` running also `balance-live`, `balance-fight`, `balance-server`, `account-server`, `account`, `gift`, `notes`, `count`, `tester-badge`, `social-server`, `gift-server`, `server`
 - `kits.test.mjs`: the rule each of the 32 has of its own
 - `loop.test.mjs`: every class against every class, with the tables; run it after changing a number (about a minute)
 - `spec.test.mjs`: choosing your specialization
@@ -21,14 +23,14 @@ With only four types in play (`LF_CONFIG.few`), anything about another construct
 
 - **They draw a card's old gesture**, or press the old Lab: bouncy-bomb, bunny, cannon-build, crawler-battery, crayon, croaker, disco, drawn, duplicator, elytra, fire, fungus,
   gravity-well, hazard-puffs, interactions, laser-battery, lithium-battery, octo, read-strokes, rift, sandbox, silica-wall, slime, springtail, staged, summon-gestures, tree-wall, tap-acts
-- **Atoms, blueprints, card copies, the Creation Lab**: card-everywhere, card-plays, chest-reveal, collect, creation, forge, home-gift, lab-order, mirror-block, rarity, shop-keepers, unlocks, tap-sound, type, mirror-model, smooth (one check: it counts the Lab's cards in their old place)
-- **Training**, which is skipped: bad-pass, guide, tutorial, progression, home-after-leaving, home-bot, home-crate, looks (one check each), home-name, home-keys, lab-assistant
-- **Online play and duels**, which are off: arena-online, duel-smooth, friend-cards, friend-show, gift, nav-lab, online, resume-online, social, tester-badge, balance-duel
+- **Atoms, blueprints, card copies, the Creation Lab**: card-everywhere, card-plays, chest-reveal, pour (2 checks: the first win's construct), collect, creation, forge, home-gift, lab-order, mirror-block, rarity, shop-keepers, unlocks, tap-sound, type, mirror-model, smooth (one check: it counts the Lab's cards in their old place)
+- **Training**, which is skipped: robot-stand (2 checks), bad-pass, guide, tutorial, progression, home-after-leaving, home-bot, home-crate, looks (one check each), home-name, home-keys, lab-assistant
+- **Online play and duels**, which are off: arena-online, duel-smooth, friend-cards, friend-show, nav-lab, online, resume-online, social (5 checks: duels and the locked tab), balance-duel
 - **The old amounts** (credits are ten times what they were, levels and bots' levels are new, the Reflector is weaker and wears out): bad-pass-screen, credits-fall, daily-gift, level, rank-flask, sandbox-hits,
-  mirror, mirror-wear, last-sliver, worn-damage, balance
+  shop-sounds (1 check), mirror, mirror-wear, last-sliver, worn-damage
 - **Other, one by one:** content, match-timer, laser-sound, water-bearer, exhibits and camera-playtest stop at a step that uses one of the things above.
 
-## Fail in the original too
+## Fail in the old game too
 
-ball-inflate, graffiti, dev-suit, animation, home-plain, robot-lod, rubber-hand, skins, test-subject, home-keys and first-open (its 8 s check), on the Mac this was made on.
+no-crashes fails now and then on a busy Mac (the Customize station isn't made again once a match has begun). ball-inflate, graffiti, dev-suit, animation, home-plain, robot-lod, rubber-hand, skins, test-subject, home-keys and first-open (its 8 s check), on the Mac this was made on.
 The server's own tests need `ws` (`npm install` in `server/`).

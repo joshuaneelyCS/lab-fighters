@@ -20,7 +20,7 @@ const browser = await chromium.launch({ executablePath: EXE, headless: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 
-const OB = { v: 5, step: 'done', got: true, won: 5, opened: 5, chest: 0, old: false,
+const OB = { v: 10, spec: 'thermal', step: 'done', got: true, won: 5, opened: 5, chest: 0, old: false,
   mats: { Na: 24, Cl: 16, Si: 6, O: 12, H: 20, F: 4, C: 10, Ag: 4 },
   copies: { spear: 6, wall: 1, crawler: 2, hand: 2, ball: 0, laser: 0, mirror: 0 },
   lvl: { spear: 3, wall: 2, crawler: 2, hand: 1, ball: 1, laser: 1, mirror: 1 },
@@ -35,7 +35,7 @@ async function open({ viewport = { width: 390, height: 844 }, query = '', store,
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
-  await page.addInitScript(([ob, coins, bucks]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('badchem-alpha2', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins, bucks, claimed: { lab1: 1 } } })); } }, [OB, coins, bucks]);
+  await page.addInitScript(([ob, coins, bucks]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins, bucks, claimed: { lab1: 1 } } })); } }, [OB, coins, bucks]);
   if (store) await page.addInitScript(cfg => {
     // the fake App Store. Its setup survives reloads (sessionStorage), like a real App Store's unfinished purchases do
     const S = window.__store = { calls: [], finished: [], listeners: {}, n: 1000 };
@@ -46,7 +46,7 @@ async function open({ viewport = { width: 390, height: 844 }, query = '', store,
       products: async ({ ids }) => { S.calls.push(['products', ids]); return { products: (S.cfg.products || []).filter(p => ids.includes(p.id)) }; },
       buy: async ({ id }) => { S.calls.push(['buy', id]); await new Promise(r => setTimeout(r, 120)); const r = S.cfg.next || { status: 'ok', tx: String(++S.n), product: id }; return r; },
       finish: async ({ tx }) => {
-        const doc = JSON.parse(localStorage.getItem('badchem-alpha2'));
+        const doc = JSON.parse(localStorage.getItem('labfighters'));
         S.finished.push({ tx, saved: doc.pro.iap.includes(tx), cases: doc.pro.cases.length, bucks: doc.pro.bucks });
         S.cfg.pending = (S.cfg.pending || []).filter(t => t.tx !== tx); S.keep();
         return {};
@@ -177,7 +177,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   await shot(t.page, 'sheet-bundle');
   await t.page.click('.sh [data-v="1"]');
   await t.page.waitForFunction(() => LFProgress.pro.iap.length, null, { timeout: 4000 }); await sleep(150);
-  const fall = await E(t.page, () => ({ coins: LFProgress.pro.coins, chip: +document.querySelector('#resbar [data-coin] b').textContent.replace(/\D/g, ''), falling: !!document.querySelector('.ct'), cases: LFProgress.pro.cases.length, film: LF.kit.K.on, saved: JSON.parse(localStorage.getItem('badchem-alpha2')).pro.coins }));
+  const fall = await E(t.page, () => ({ coins: LFProgress.pro.coins, chip: +document.querySelector('#resbar [data-coin] b').textContent.replace(/\D/g, ''), falling: !!document.querySelector('.ct'), cases: LFProgress.pro.cases.length, film: LF.kit.K.on, saved: JSON.parse(localStorage.getItem('labfighters')).pro.coins }));
   check('the Trio\'s 20,000 credits come first: saved at once, and seen falling before your balance has them; its cases wait for that', fall.coins - fall.chip === 20000 && fall.saved === fall.coins && fall.falling && fall.cases === 3 && !fall.film, fall);
   await t.page.waitForFunction(() => LF.kit.K.on, null, { timeout: 20000 });
   const q = await pro(t.page);
