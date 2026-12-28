@@ -139,7 +139,8 @@ LFUI.add('exhibits', (() => {
     if (rw.coins) {                     // your balance looks in while they land on it
       const bal = me.el.querySelector('.xb-bal'); bal.hidden = false; clearTimeout(me.bye); U.chips();
       U.flyCoins(pt, bal.querySelector('[data-coin]'), out.got.coins, {n: 10, base: LFProgress.coins() - out.got.coins, done: () => { U.hold(0); U.chips(); clearTimeout(me.bye); me.bye = setTimeout(() => { bal.hidden = true; }, 1300); }});
-    } else if (rw.bundle) H.reveal({mats: out.got.mats, bp: [], coins: 0}, {title: LFMilestones.describe(rw).title}, () => { U.refresh(); H.navUI(); });
+    } else if (rw.cats) U.haul.deal(Object.entries(out.got.cats).map(([k, n]) => ({kind: 'atom', k, n})), () => { U.refresh(); H.navUI(); });
+    else if (rw.bundle) H.reveal({mats: out.got.mats, bp: [], coins: 0}, {title: LFMilestones.describe(rw).title}, () => { U.refresh(); H.navUI(); });
     else if (rw.case) U.openCase(out.case.id, () => H.navUI());     // (and U.refresh draws this page again)
   }
 
