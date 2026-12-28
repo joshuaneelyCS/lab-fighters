@@ -14589,11 +14589,25 @@ function waves3d(T) {             // the waves on their way: one model for all o
   }
   for (const q of all) T.push({key: q.key, m: basicM(q.d), x: q.x, y: q.y, z: 0, yaw: q.a + Math.PI / 2, s: K.wide / 100, pose: {t: G.t - q.d.born, seed: q.vol % 7, go: 1, mask: q.mask, off: q.off, flash: 0}});
 }
+// The five starters that are older constructs (the slime, the bomb, the bear, the tree, the crawler) are drawn by those constructs' own code, in their first look; evolved, the same place and pose go to the
+// evolved model of it (tools/arena3d/basics-own.mjs)
+const GREW = {slime: 'kinetic_shot', bomb: 'thermal_shot', bear: 'fluid_beast', tree: 'biotic_wall', crawler: 'reactive_beast'};
+function grown3(t) {
+  const card = GREW[t.m], o = t.key; if (!card || !o || typeof o !== 'object' || o.lv == null) return;
+  const st = stageAt(card, o.lv), m = card + '-' + st, p = t.pose || {}; if (!st || !LFArena3D.has(m) || t.fire > 0.02 || t.how >= 0 || p.burst != null) return;   // (burning, falling and blowing up are the old model's: there it knows how)
+  const big = evoBig({card, lv: o.lv}), went = p.track ? ((o.ro = (o.ro || 0) + Math.hypot(o.x - (o.rx == null ? o.x : o.rx), o.y - (o.ry == null ? o.y : o.ry)) / Math.max(4, t.s)), o.rx = o.x, o.ry = o.y, o.ro) : 0;   // how far it has rolled, in turns of itself
+  if (t.m === 'slime') t.pose = {...p, roll: undefined, spin: p.track ? went / 1.4 : (p.roll || 0) / 1.4};
+  else if (t.m === 'bomb') t.pose = {...p, roll: p.track ? went : p.roll, go: p.track ? 1 : 0};
+  else if (t.m === 'bear') Object.assign(t, {s: (t.sc ? t.sc[0] : t.s || 1) * 1.02 * big, sc: null, roll: 0, pose: {t: G.t, seed: o.seed || 0, walk: o.walk || 0, go: o.st === 'walk' && o.foe == null ? 1 : 0, bite: o.biteT == null ? 0 : Math.max(0, 1 - Math.abs((G.t - o.biteT) / 0.16 - 0.4)), flash: flashK(o)}});
+  else if (t.m === 'tree') { const z = t.w / 106; Object.assign(t, {s: z, pose: {t: G.t, seed: t.seed, grow: t.grow, tall: t.tall / z, k: t.k, up: t.up, flash: t.flash, bites: (t.bites || []).map(b => [(b[0] - t.x) / z, (b[1] - t.y) / z, b[2] / z])}}); }
+  else Object.assign(t, {s: t.s / 0.285, sc: t.sc ? t.sc.map(v => v / 0.285) : t.sc, pose: {t: G.t, seed: o.seed || 0, raw: p}});
+  t.m = m;
+}
 const BEASTS = 1.32;               // how big a specimen of the eight classes stands: you should see at once which one it is
 function beast3(b, L) {           // a specimen: walking where it was sent, or standing up to another and biting
   const ev = evoBig(b), foe = b.foe != null, held = trapOf(b), ice = held && gift(held, 'cryogenic_trap'), s = L.s * BEASTS * ev * (held ? 1 - 0.24 * trapLook(held).shut : 1), walks = b.st === 'walk' && !foe, K = CARDS[b.card];   // (in a trap's jaws: hunched up)
-  return {key: b, m: basicM(b), x: b.x, y: b.y, z: b.lift + (aloft(b) ? b.z || 0 : 0), yaw: L.yaw, roll: ice ? 0 : 0.04 * L.wob * (walks ? 0.6 : 1), s, pose: {t: ice ? held.shutT - b.born : L.t, seed: b.seed || 0, walk: walks ? b.walk : 0, go: walks ? 1 : 0, flash: flashK(b), bite: b.biteT == null ? 0 : Math.max(0, 1 - Math.abs((G.t - b.biteT) / 0.16 - 0.4)),
-    fast: b.card === 'kinetic_beast' ? clamp(((b.mom || 1) - 1) / Math.max(0.01, K.top - 1), 0, 1) : 0, hop: b.hopZ || 0, slide: b.slide || 0, zap: b.zapAt == null ? 0 : clamp(1 - (G.t - b.zapAt) / 0.4, 0, 1), shell: b.shellMax ? clamp(b.shell / b.shellMax, 0, 1) : 1}};
+  return {key: b, m: basicM(b), x: b.x, y: b.y, z: b.lift + (aloft(b) ? b.z || 0 : 0) + 15 * (b.hopZ || 0), yaw: L.yaw, roll: ice ? 0 : 0.04 * L.wob * (walks ? 0.6 : 1), s, pose: {t: ice ? held.shutT - b.born : L.t, seed: b.seed || 0, walk: walks ? b.walk : 0, go: walks ? 1 : 0, flash: flashK(b), bite: b.biteT == null ? 0 : Math.max(0, 1 - Math.abs((G.t - b.biteT) / 0.16 - 0.4)),
+    fast: b.card === 'kinetic_beast' ? clamp(((b.mom || 1) - 1) / Math.max(0.01, K.top - 1), 0, 1) : 0, hop: b.hopZ ? clamp(b.hopU / HOPAIR, 0, 1) : 0, slide: b.slide || 0, zap: b.zapAt == null ? 0 : clamp(1 - (G.t - b.zapAt) / 0.4, 0, 1), shell: b.shellMax ? clamp(b.shell / b.shellMax, 0, 1) : 1}};
 }
 function trap3(o) {               // a trap: its jaws lie open on the floor, and stand up round what it has caught
   const L = trapLook(o), hold = heldIn(o), K = KOF(o, 'trap'), big = o.card === 'biotic_trap' ? 1 + (trapBig(o) - 1) * 0.6 : 1;   // (round one, it stands taller than what it holds)
@@ -14704,6 +14718,7 @@ function things3d() {             // the models in the scene this frame
   for (const a of G.ashes) T.push(ashLook(a));
   octo3d(T); LAST3 = T.slice(); dimRift3d(T);
   if (gateUp() > 0) { const L = gateLook(); T.push({key: GATEKEY, m: 'gate', x: C.W / 2, y: H / 2 + C.gateT / 2, w: C.W, h: C.gateH, up: L.up, d: C.gateT, face: gateFace, top: gateTop, faceKey: 1, siren: L.siren, spin: L.spin, flash: L.beep}); }
+  if (LFClass.FEW) for (let i = 0; i < T.length; i++) grown3(T[i]);
   return T;
 }
 const SOOT = [0.022, 0.018, 0.016];   // charred: all but black
