@@ -2596,9 +2596,9 @@ function ballUp(t, seed = 0) {    // its shape t s after it was drawn: x, z acro
 }
 const ballSeed = d => d.x * 0.13 + d.y * 0.07;   // which way each one gives as it swells (from where it is: the same on both phones, and when a duel's host's copy takes over)
 function spear(f, x, y, el = 'spear') {   // the ^ makes a star (the O a ball) that waits, still, where it was drawn, for as long as you like: it hits nothing until you throw it
-  const [lo, hi] = half(f);
-  x = clamp(x, C.grab * 0.6, C.W - C.grab * 0.6); y = clamp(y, lo + 10, hi - 6);
-  ({x, y} = room([0, 0, 0, 0, C.starR - 1], x, y, [C.grab * 0.6, C.W - C.grab * 0.6, lo + 10, hi - 6], el === 'springtail' ? (px, py) => tailHome(f, px, py) : undefined));   // (making room, a springtail stays on the mycelium)
+  const [lo, hi] = half(f), wd = MAKING && MAKING.card === 'fluid_shot' ? CARDS.fluid_shot.wide / 2 : 0;   // (a wave needs its width)
+  x = clamp(x, Math.max(wd, C.grab * 0.6), C.W - Math.max(wd, C.grab * 0.6)); y = clamp(y, lo + 10, hi - 6);
+  ({x, y} = room([0, 0, 0, 0, C.starR - 1], x, y, [Math.max(wd, C.grab * 0.6), C.W - Math.max(wd, C.grab * 0.6), lo + 10, hi - 6], el === 'springtail' ? (px, py) => tailHome(f, px, py) : undefined));   // (making room, a springtail stays on the mycelium)
   const num = MAKING ? MAKING.card : el, dmg = stat(num, f.lv[el] || 1), d = {id: G.nid++, own: f.side, el, x, y, vx: 0, vy: 0, staged: true, born: G.t, emit: 0, seen: Infinity, noticed: false, dmg, base: dmg, lv: f.lv[el] || 1, hp: hpAt(num, f.lv[el]), max: hpAt(num, f.lv[el]), ...made()};   // its health: what breaking through things takes out of a star, and every hit out of a bomb
   if (el === 'ball') d.bnc = bncOf(d); else if (el === 'slime') d.ate = 0; else if (el === 'crayon') { d.hits = 0; d.full = dmg; } else if (el === 'bunny') hopFrom(d, 0); else if (el !== 'springtail' && !d.card) d.form = G.t;
   G.shots.push(d); if (el === 'bunny') hopRing(d);
@@ -3400,10 +3400,10 @@ function thornGrow(d, dt) {        // a Thorn Ball in the air: more damage, more
   const up = hpAt('biotic_shot', d.lv) * (k - was); d.grown = k; d.dmg = d.base * k; d.hp = (d.hp == null ? d.dmg : d.hp) + up; d.max += up;
 }
 function volley(d) {               // a Wave or an Ice Flurry leaves as many: each part a projectile of its own from here on, side by side (vol: which throw they are of; part: which of them)
-  const K = CARDS[d.card], wave = d.card === 'fluid_shot', n = wave ? K.parts : K.many, px = -d.uy, py = d.ux, x = d.x, y = d.y, a0 = Math.atan2(d.uy, d.ux), mid = (n - 1) / 2, was = {...d};
+  const K = CARDS[d.card], wave = d.card === 'fluid_shot', n = wave ? K.parts : K.many, px = -d.uy, py = d.ux, x = d.x, y = d.y, a0 = Math.atan2(d.uy, d.ux), mid = (n - 1) / 2, was = {...d}, vk = {};
   for (let i = 0; i < n; i++) {
     const u = i - mid, q = i === Math.floor(n / 2) ? d : {...was, id: G.nid++, noticed: true, cv: was.cv ? {...was.cv} : null}, sh = wave ? n : 1;
-    q.vol = d.id; q.part = i; q.parts = n; q.side0 = wave ? u * K.wide / n : u * K.loose; q.dmg = q.base = was.dmg / sh; q.hp = (was.hp == null ? was.dmg : was.hp) / sh; q.max = was.max / sh; if (wave) q.rr = K.wide / n * 0.48;
+    q.vol = d.id; q.vk = vk; q.part = i; q.parts = n; q.side0 = wave ? u * K.wide / n : u * K.loose; q.dmg = q.base = was.dmg / sh; q.hp = (was.hp == null ? was.dmg : was.hp) / sh; q.max = was.max / sh; if (wave) q.rr = K.wide / n * 0.48;
     const back = wave ? 0 : (i % 2 ? 1 : 0) * K.loose * 0.95 + 2 * Math.sin(i * 5.1);
     q.x = clamp(x + px * q.side0 - was.ux * back, 3, C.W - 3); q.y = y + py * q.side0 - was.uy * back;
     if (!wave && n > 1 && !q.cv) { const a = a0 + u / (n - 1) * K.fan * DEG; q.ux = Math.cos(a); q.uy = Math.sin(a); }
@@ -8853,6 +8853,7 @@ function update(dt, rdt) {
   if (G.phase === 'ko' && net.role !== 'guest') { G.ko -= rdt; if (G.ko <= 0) { G.phase = 'over'; showOver(); } }
 }
 function fxStep(dt) {              // the effects, rings, words and ink: they play on even while a lesson has stopped time
+  if (G.kfx.length) { for (const q of G.kfx) q.t += dt; G.kfx = G.kfx.filter(q => q.t < q.T); }
   eggStep(dt);
   for (const d of G.shots) if (d.form != null && !d.formed && G.t - d.form >= FORM) { d.formed = true; if (d.staged) fxFormed(d); }
   for (const h of G.hands) if (!h.popped && !h.gone && (G.t - h.born >= HANDPOP || handAtWork(h))) {   // a rubber hand pops out of its hole: in its time, or at once if it is already at work
@@ -12317,7 +12318,11 @@ function aimLine(c, legs, k, hw, fl, off, by, gen) {   // one line of it; off: i
 }
 const TAGS = [];
 const lvOf = (own, kind) => clamp(((G[own] && G[own].lv) || {})[kind] || 1, 1, MAXLV);
-function tag(o, x, y, kind, k = null, a = 1) { if (a > 0.02) TAGS.push({o, x, y, kind, k, a, m: standing() ? ctx.getTransform() : null}); }   // m: through the camera, where its thing stands (drawn later, on top)   // k: its health, 0..1 (null: it has none, so just its level)
+function tag(o, x, y, kind, k = null, a = 1) {
+  if (o.grp) { const up = G[o.own].walls.filter(q => q.grp === o.grp), w = o.x2 - o.x1; if (up[0] !== o) return; x = o.x1 + (o.parts / 2 - o.part) * w; k = clamp(up.reduce((n, q) => n + Math.max(0, q.hp), 0) / (o.max * o.parts), 0, 1); }   // one for a wall in sections,
+  if (o.vol != null) { const up = G.shots.filter(q => q.vol === o.vol && !q.dead); if (up[0] !== o) return; x = up.reduce((n, q) => n + q.x, 0) / up.length; y = Math.min(...up.map(q => q.y)) - (o.card === 'fluid_shot' ? 26 : 12); }   // and one for all that was thrown at once
+  if (a > 0.02) TAGS.push({o, x, y, kind, k, a, m: standing() ? ctx.getTransform() : null});
+}   // m: through the camera, where its thing stands (drawn later, on top)   // k: its health, 0..1 (null: it has none, so just its level)
 function flyTag(d, r) { tag(d, d.x, d.y - r * 1.32 - 10, 'spear'); }   // a thrown star keeps its level chip as it flies, just over it (clear of its health ring), r its size now (a bomb's chip has its health bar: drawBall)
 const TIMECOL = ['#f4fbff', '#ffb52e'];   // a thing's time bar: its lifetime pale, its placement time (waiting to be sent) amber
 const timeK = (o, kind) => { if (o.tl == null) return null; const f = o.stone ? CARDS.mineral_trap.stoneT : lifeFull(kind, o.tp, o); return f ? clamp(o.tl / f, 0, 1) : null; };   // the share of its time left on the clock it is on (null: no clock)
@@ -12768,7 +12773,7 @@ function drawBall(d) {            // in flight, rolling, and squashed for a mome
 }
 const SLIMEIMG = new Image(); if (SLIMESPR) SLIMEIMG.src = SLIMESPR;
 const hpOf = d => d.hpf != null ? d.hpf : d.max ? Math.round(clamp(d.hp / d.max, 0, 1) * 100) / 100 : d.hp != null && d.dmg ? Math.round(clamp(d.hp / d.dmg, 0, 1) * 100) / 100 : 1;   // the share of its health a star (or bomb) has left
-const hpK = o => o.max ? clamp(o.hp / o.max, 0, 1) : null;   // its health bar: the share it has left (none: no bar)
+const hpK = o => o.max ? clamp((o.hp + (o.shell || 0)) / (o.max + (o.shellMax || 0)), 0, 1) : null;   // its health bar: the share it has left (none: no bar)
 const handK = h => h.max ? clamp(h.hp / h.max, 0, 1) * (1 - handEat(h)) : null;   // a rubber hand's: going as a crawler eats it too
 const BUNNYIMG = new Image(); if (BUNNYSPR) BUNNYIMG.src = BUNNYSPR;
 function drawBunny(x, y, s) {      // a bunny where there is no 3D: its picture, standing at (x, y)
@@ -13888,7 +13893,7 @@ function roomPic(c, r, bw, bh) {   // the 3D arena's room round the board and th
 }
 function wallLook(w) {            // how a wall's rock stands now: risen, worn, flashing
   if (isTree(w)) { const L = treeLook(w); return {len: L.w, k: L.k, bar: L.bar, eat: 0, bit: ar3() && !!w.bites, up: L.up, glow: 0, hh: L.tall * 0.7, top: L.tall * 0.7 * L.up, jx: 0}; }
-  const len = w.x2 - w.x1, k = clamp(w.hp / (w.max || 100), 0, 1), bit = ar3() && !!w.bites, eat = bit ? 0 : wallEat(w), up = wallUp(w.age) * (1 - 0.45 * eat), hh = ridgeH(len), sh = wallShake(w.age);   // (bit: in 3D it is eaten bite by bite, not all at once)
+  const len = w.x2 - w.x1, k = clamp(w.hp / (w.max || 100), 0, 1), bit = ar3() && !!w.bites, eat = bit ? 0 : wallEat(w), up = wallUp(w.age) * (1 - 0.45 * eat), hh = ridgeH(w.parts ? 80 : len), sh = wallShake(w.age);   // (bit: in 3D it is eaten bite by bite, not all at once)
   const glow = w.age >= WALLCRACK ? 0.25 * (1 - clamp((w.age - WALLCRACK) / 0.45, 0, 1)) : 0;   // fresh from under the floor: a pale bloom
   return {len, k, eat, bit, up, glow, hh, top: hh * up, jx: sh ? Math.sin(w.age * 95 + w.seed * 7) * sh : eat ? Math.sin(G.t * 70 + w.seed) * 0.9 * eat : 0};
 }
@@ -14552,18 +14557,45 @@ function wear3d(suit) {             // what a suit needs beyond its colour (the 
 // Alpha 2.0: a basic in the arena: its class's own model, in the look its evolution gives it (tools/arena3d/basics.mjs)
 const stageOf = o => stageAt(o.card, o.lv || 1), basicM = o => `${o.card}-${stageOf(o)}`, evoBig = o => 1 + C.evoSize * stageOf(o), flashK = (o, T = 0.16) => o.hitT == null ? 0 : clamp(1 - (G.t - o.hitT) / T, 0, 1);
 const BASEMIR = {top: 0.68, box: [[-0.4, 0.58], [0.4, 0.58], [0.4, 0.08], [-0.4, 0.08]], round: [[-0.31, 0.51], [0.31, 0.51], [0.31, 0.15], [-0.31, 0.15]]};   // a basic reflector's glass, in shares of its width: [across, up]
-const wall3 = (key, w, len, x, hh, up, k, flash, bites) => { const s = len * 1.03 / 100, h = hh / 30 * evoBig(w); return {key, m: basicM(w), x, y: w.y, z: -Math.max(0, 1 - up) * hh * 1.15, sc: [s, h * Math.max(1, up), Math.min(1.25, h)], pose: {t: G.t, seed: w.seed || 0, k, flash, len, wx: x, bites}}; };
+const linkedW = w => gift(w, 'charge_wall') && G[w.own].walls.some(q => q !== w && Math.hypot(Math.max(0, w.x1 - q.x2, q.x1 - w.x2), w.y - q.y) <= CARDS.charge_wall.linkR);
+const fullW = w => w.card === 'kinetic_wall' || w.card === 'thermal_wall' ? isNul(w) ? 0 : clamp(((w.took || 0) + Math.max(0, (w.wasHp || w.hp) - w.hp)) / (w.max || 100), 0, 1) : 0;   // how much of what it can take it has in it
+const wall3 = (key, w, len, x, hh, up, k, flash, bites) => { const s = w.parts ? len / 30 : len * 1.03 / 100, h = hh / 30 * evoBig(w); return {key, m: basicM(w), x, y: w.y, z: -Math.max(0, 1 - up) * hh * 1.15, sc: [s, h * Math.max(1, up), Math.min(1.25, h)], pose: {t: G.t, seed: w.parts ? w.grp % 7 : w.seed || 0, k, flash, len, wx: x, bites, charge: fullW(w), link: linkedW(w) ? 1 : 0}}; };   // (a Tide Wall's model is one of its sections)
 function shot3(d, L) {            // a basic projectile: waiting it hangs over its spot and turns slowly; flying, it goes nose first with its tail behind it
-  const s = L.s * 0.94 * evoBig(d), held = d.staged || d.held != null, k = held ? 0 : clamp((G.t - (d.met || d.born)) / 0.2, 0, 1);
-  return {key: d, m: basicM(d), x: d.x, y: d.y, z: Math.max(L.z, s * 0.86), s, yaw: held ? 0 : Math.atan2(d.vx || 0, -(d.vy || 0)), pose: {t: G.t - d.born, seed: (+d.id || 0) % 7, go: k, spin: held ? 0 : G.t - d.born, flash: flashK(d)}};
+  const held = d.staged || d.held != null, k = held ? 0 : clamp((G.t - (d.met || d.born)) / 0.2, 0, 1), yaw = held ? 0 : Math.atan2(d.vx || 0, -(d.vy || 0));
+  if (d.card === 'fluid_shot' && d.vol == null) return {key: d, m: basicM(d), x: d.x, y: d.y, z: 0, yaw: d.own === 'p' ? 0 : Math.PI, s: CARDS.fluid_shot.wide / 100 * (0.3 + 0.7 * Math.min(1, L.pop)), pose: {t: G.t - d.born, seed: (+d.id || 0) % 7, go: 0, flash: flashK(d)}};   // a wave, waiting: all of it
+  const six = d.card === 'cryogenic_shot' && d.vol == null, s = L.s * 0.94 * evoBig(d) * (d.rr || KOF(d, 'spear').r) / C.shotR * (six ? 1.9 : 1), K = CARDS.biotic_shot;
+  return {key: d, m: basicM(d), x: d.x, y: d.y, z: Math.max(L.z, s * 0.86), s, yaw, pose: {t: G.t - d.born, seed: ((+d.id || 0) * 1.7) % 7, go: k, spin: held ? 0 : G.t - d.born, flash: flashK(d), six, grow: d.card === 'biotic_shot' ? clamp(((d.grown || 1) - 1) / Math.max(0.01, K.growMost - 1), 0, 1) : 0}};
+}
+function waves3d(T) {             // the waves on their way: one model for all of a wave that is still together, with only the parts of it that are left; a part that has got away from the rest (thrown on by a hand, held up) goes by itself
+  const all = [], used = new Set(), K = CARDS.fluid_shot;
+  for (const d of G.shots) {
+    if (d.card !== 'fluid_shot' || d.vol == null || d.dead) continue;
+    const held = d.held != null, a = held ? -Math.PI / 2 : Math.atan2(d.vy || 0, d.vx || 0), c = Math.cos(a), n = Math.sin(a), x = d.x + n * d.side0, y = d.y - c * d.side0;   // where the middle of its wave is
+    let q = held ? null : all.find(q => q.vol === d.vol && !q.held && !q.mask[d.part] && Math.abs(q.a - a) < 0.1 && Math.abs((x - q.x) * -n + (y - q.y) * c) < 5 && Math.abs((x - q.x) * c + (y - q.y) * n) < 45);
+    if (!q) { const key = d.vk && !used.has(d.vk) && !held ? d.vk : d; used.add(key); all.push(q = {vol: d.vol, held, a, x, y, d, key, mask: Array(d.parts).fill(false), off: Array(d.parts).fill(0)}); }
+    q.mask[d.part] = true; q.off[d.part] = -((x - q.x) * c + (y - q.y) * n) / (K.wide / 100);
+  }
+  for (const q of all) T.push({key: q.key, m: basicM(q.d), x: q.x, y: q.y, z: 0, yaw: q.a + Math.PI / 2, s: K.wide / 100, pose: {t: G.t - q.d.born, seed: q.vol % 7, go: 1, mask: q.mask, off: q.off, flash: 0}});
 }
 function beast3(b, L) {           // a specimen: walking where it was sent, or standing up to another and biting
-  const ev = evoBig(b), foe = b.foe != null, held = trapOf(b), s = L.s * 1.02 * ev * (held ? 1 - 0.24 * trapLook(held).shut : 1), walks = b.st === 'walk' && !foe;   // (in a trap's jaws: hunched up)
-  return {key: b, m: basicM(b), x: b.x, y: b.y, z: b.lift + (aloft(b) ? b.z || 0 : 0), yaw: L.yaw, roll: 0.04 * L.wob * (walks ? 0.6 : 1), s, pose: {t: L.t, seed: b.seed || 0, walk: walks ? b.walk : 0, go: walks ? 1 : 0, flash: flashK(b), bite: b.biteT == null ? 0 : Math.max(0, 1 - Math.abs((G.t - b.biteT) / 0.16 - 0.4))}};
+  const ev = evoBig(b), foe = b.foe != null, held = trapOf(b), ice = held && gift(held, 'cryogenic_trap'), s = L.s * 1.02 * ev * (held ? 1 - 0.24 * trapLook(held).shut : 1), walks = b.st === 'walk' && !foe, K = CARDS[b.card];   // (in a trap's jaws: hunched up)
+  return {key: b, m: basicM(b), x: b.x, y: b.y, z: b.lift + (aloft(b) ? b.z || 0 : 0), yaw: L.yaw, roll: ice ? 0 : 0.04 * L.wob * (walks ? 0.6 : 1), s, pose: {t: ice ? held.shutT - b.born : L.t, seed: b.seed || 0, walk: walks ? b.walk : 0, go: walks ? 1 : 0, flash: flashK(b), bite: b.biteT == null ? 0 : Math.max(0, 1 - Math.abs((G.t - b.biteT) / 0.16 - 0.4)),
+    fast: b.card === 'kinetic_beast' ? clamp(((b.mom || 1) - 1) / Math.max(0.01, K.top - 1), 0, 1) : 0, hop: b.hopZ || 0, slide: b.slide || 0, zap: b.zapAt == null ? 0 : clamp(1 - (G.t - b.zapAt) / 0.4, 0, 1), shell: b.shellMax ? clamp(b.shell / b.shellMax, 0, 1) : 1}};
 }
 function trap3(o) {               // a trap: its jaws lie open on the floor, and stand up round what it has caught
-  const L = trapLook(o), hold = o.on != null && G.bears.find(b => b.id === o.on);   // (round one, it stands taller than what it holds)
-  return {key: o, m: basicM(o), x: o.x + 1.2 * L.jolt, y: o.y, z: 0, yaw: o.own === 'p' ? 0 : Math.PI, s: L.pop * 1.05 * Math.max(evoBig(o), hold ? evoBig(hold) : 0) * (hold ? 1 + 0.42 * L.shut : 1), pose: {t: L.t, seed: o.seed || 0, shut: L.shut * (hold ? 0.86 : 1), chew: L.chew, flash: flashK(o)}};
+  const L = trapLook(o), hold = heldIn(o), K = KOF(o, 'trap'), big = o.card === 'biotic_trap' ? 1 + (trapBig(o) - 1) * 0.6 : 1;   // (round one, it stands taller than what it holds)
+  return {key: o, m: basicM(o), x: o.x + 1.2 * L.jolt, y: o.y, z: 0, yaw: o.own === 'p' ? 0 : Math.PI, s: L.pop * 1.05 * big * Math.max(evoBig(o), hold && hold.card ? evoBig(hold) : 0) * (hold ? 1 + 0.42 * L.shut : 1), pose: {t: L.t, seed: o.seed || 0, shut: L.shut * (hold ? 0.86 : 1), chew: L.chew, flash: flashK(o),
+    fling: o.flingT == null ? 0 : clamp(1 - (G.t - o.flingT) / 0.6, 0, 1), grow: o.card === 'biotic_trap' ? clamp((o.meals || 0) / Math.max(1, K.meals), 0, 1) : 0, charge: isNul(o) ? 0 : o.ch || 0}};
+}
+function kit3d(T) {               // the eight classes' looks on the floor: what plays once (kfx), the cold round a Frost Wall and a Penguin, and the dampers round what an Inhibitor has hit
+  const A = LFArena3D.has; if (!A) return;
+  for (const q of G.kfx) if (A(q.m)) T.push({key: q, m: q.m, x: q.x, y: q.y, z: 0, s: q.r, pose: {t: q.t, u: clamp(q.t / q.T, 0, 1), k: 1}});
+  if (A('kit_frost')) {
+    const R = CARDS.cryogenic_wall.slowR, P = CARDS.cryogenic_beast.slowR;
+    for (const f of [G.p, G.b]) for (const w of f.walls) if (gift(w, 'cryogenic_wall')) T.push({key: subKey(w, 'cold'), m: 'kit_frost', x: (w.x1 + w.x2) / 2, y: w.y, z: 0, sc: [R + (w.x2 - w.x1) / 2, R, R], pose: {t: G.t + w.seed, k: clamp(w.age / 0.8, 0, 1)}});
+    for (const b of G.bears) if (gift(b, 'cryogenic_beast') && b.st !== 'gone') T.push({key: subKey(b, 'cold'), m: 'kit_frost', x: b.x, y: b.y, z: 0, s: P, pose: {t: G.t + (b.seed || 0), k: clamp((G.t - b.born) / 0.8, 0, 1)}});
+  }
+  if (A('kit_null')) for (const [k, o] of levelled()) if (isNul(o) && o.st !== 'gone' && !o.dead) { const p = k === 'crawler' ? crawlPos(o) : null; T.push({key: subKey(o, 'nul'), m: 'kit_null', x: p ? p.x : o.x1 != null ? (o.x1 + o.x2) / 2 : o.x, y: p ? p.y : o.y, z: 0, s: o.x1 != null ? Math.max(24, (o.x2 - o.x1) * 0.42) : 26, pose: {t: G.t - (o.nulT || 0)}}); }
 }
 function things3d() {             // the models in the scene this frame
   const T = [], rs = LFArena3D.size('ridge');
@@ -14590,7 +14622,7 @@ function things3d() {             // the models in the scene this frame
       seam: 0.55 + 0.9 * L.ch + 1.5 * (L.wet || 0) + (L.pre ? 0.4 * Math.sin(c.age * 40) * L.pre : 0) + (volt ? 0.9 + 0.8 * fl : 0), seamCol: volt ? [0.45 + 0.45 * fl, 1, 0.7 + 0.3 * fl] : null});
   }
   for (const q of G.eggs) { const L = hatchLook(q); T.push({key: q, m: 'egg', x: q.x, y: q.y, yaw: q.yaw, sc: L.sc, pose: L.pose}); }
-  for (const d of G.shots) { const L = shotLook(d); if (L.s > 0) T.push(d.card && L.m === 'star' ? shot3(d, L) : {key: d, m: L.m, x: d.x, y: d.y, z: L.z, s: L.s, sc: L.sc, yaw: L.yaw || 0, pose: L.pose}); }   // (sc: a bomb blowing up, its size each way)
+  waves3d(T); for (const d of G.shots) { if (d.card === 'fluid_shot' && d.vol != null) continue; const L = shotLook(d); if (L.s > 0) T.push(d.card && L.m === 'star' ? shot3(d, L) : {key: d, m: L.m, x: d.x, y: d.y, z: L.z, s: L.s, sc: L.sc, yaw: L.yaw || 0, pose: L.pose}); }   // (sc: a bomb blowing up, its size each way)
   for (const q of G.fx) if (q.kind === 'boom') {   // a bomb going off: bursting, the same model as it rolled (boomLook)
     const L = boomLook(q); if (L.burst == null || !glfx() || q.puff) continue;
     const s = q.r * L.b, h = L.heat;
@@ -14609,6 +14641,7 @@ function things3d() {             // the models in the scene this frame
     T.push({key: b, m: 'bear', x: b.x, y: b.y, z: L.z, yaw: L.yaw, roll: L.wob * 0.09, sc: [L.s * (1 + q), L.s * (1 - q), L.s * (1 + q)], alpha: L.end, seam: 0.5 + 0.12 * Math.sin(L.t * 4) + (b.ion ? 0.5 : 0)});
   }
   for (const o of G.traps) if (o.st !== 'gone' && o.card) T.push(trap3(o));
+  kit3d(T);
   for (const o of G.frogs) {
     if (o.st === 'gone') continue;
     const L = frogLook(o), q = tongueOf(o, L);
@@ -14904,7 +14937,7 @@ function over3d() {               // over the scene: what has no model yet, stoo
     }
     if (!gl) { spr('spear', d.x, d.y, L.s * 3, 0.3); if (d.sol) spr('ion', d.x, d.y, L.s * 4, 0.5 * d.sol); }
     const hf = hpOf(d);
-    if (hf < 0.995) {             // worn by a wall it broke through: a ring of its health left, running down
+    if (hf < 0.995 && d.vol == null) {             // worn by a wall it broke through: a ring of its health left, running down
       const ro = L.s * 1.32;
       ctx.lineCap = 'round'; ctx.lineWidth = 3.2;
       ctx.globalAlpha = 0.5; ctx.strokeStyle = 'rgba(51,65,85,.55)'; ellPath(d.x, d.y, ro, ro); ctx.stroke();
@@ -16188,7 +16221,7 @@ function tutGo(step, fresh, again) {      // fresh: a match lost, tried again. a
   Object.assign(T, {gap: null, sent: false, handUp: null, flung: 0, mine: false, part: null, foeC: null, bankC: null, turnA: 0, ionAt: null, ionOk: false, used: {}, nudge: T.clock + 13, clr: 0, freeze: false, tried: false, bear: null, ionT: 0, open: false});
   if (tMatch()) return tutMatch(step, fresh);
   if (G.phase !== 'play') reset();  // (straight from a match that is over: the whole training played again)
-  G.p.slots = slots0(); G.b.slots = slots0(); G.p.walls = []; G.b.walls = []; G.shots = []; G.crawlers = []; G.hands = []; G.acids = []; G.melts = []; G.lasers = []; G.mirrors = []; G.discos = []; G.beams = []; G.downs = []; G.bears = []; G.traps = []; G.puds = []; G.cells = []; G.frogs = []; G.octos = []; G.rifts = []; G.bolts = []; G.wells = []; G.fungi = []; G.wilts = []; G.dies = []; G.husks = []; G.bags = []; G.dups = []; G.dupEnds = []; G.elys = []; G.elyEnds = []; G.puffs = []; G.blazes = []; G.mfires = []; G.flares = []; G.ashes = []; G.mycWait = []; G.mycLit = null; G.mycLitT = -1e9; G.myc = null; G.mycIn = G.mycWalls = null; G.xp = {p: null, b: null}; G.bot.pen = null; G.gate = 0; G.gdown = null;
+  G.p.slots = slots0(); G.b.slots = slots0(); G.p.walls = []; G.b.walls = []; G.shots = []; G.crawlers = []; G.hands = []; G.acids = []; G.melts = []; G.lasers = []; G.mirrors = []; G.discos = []; G.beams = []; G.downs = []; G.bears = []; G.traps = []; G.kfx = []; G.puds = []; G.cells = []; G.frogs = []; G.octos = []; G.rifts = []; G.bolts = []; G.wells = []; G.fungi = []; G.wilts = []; G.dies = []; G.husks = []; G.bags = []; G.dups = []; G.dupEnds = []; G.elys = []; G.elyEnds = []; G.puffs = []; G.blazes = []; G.mfires = []; G.flares = []; G.ashes = []; G.mycWait = []; G.mycLit = null; G.mycLitT = -1e9; G.myc = null; G.mycIn = G.mycWalls = null; G.xp = {p: null, b: null}; G.bot.pen = null; G.gate = 0; G.gdown = null;
   tutEven(); G.p.hp = G.p.max; G.b.hp = G.b.max;
   hud(); cheatUI();
   if (step === 'spear') { coach('Draw ^'); if (!again) sky([{say: 'The first rule of this lab: whatever you draw on your half of the floor comes to life.', pose: 'talk'}, {say: 'We’ll start with a classic, the Salt Ninja Star. Yes, actual salt. Don’t laugh, it hurts.', pose: 'cheer', card: 'spear'}]); tutSpear(); }
