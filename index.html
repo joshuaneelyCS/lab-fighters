@@ -1869,6 +1869,7 @@ const KINDS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'b
 const SPECIALS = ['crawler', 'hand', 'ball', 'laser', 'battery', 'bear', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift'];   // Alpha 2.0: the constructs that are one of a kind. Six are yours from the start, the rest come with your lab clearance
 const CRAFT = LFClass.BASICS.map(b => b.id).concat(SPECIALS);   // every card you can own and put in a slot: the 28 basics (four for each class: js/core/classes.js) and the specials
 const STARTERS = ['crawler', 'hand', 'ball', 'laser', 'battery', 'bear'];
+const NUM = (o, k) => o && o.card && CARDS[o.card] ? o.card : k, KOF = (o, k) => CARDS[NUM(o, k)];   // whose numbers a thing of kind k is played with: its card's own, if it is a basic (js/balance.js, KIT)
 const kindOf = k => CARDS[k] && CARDS[k].form ? CARDS[k].kind : k;   // what a card is in the fight: a basic is a star, a wall, a mirror, a beast or a trap (BASICS in js/core/classes.js)
 const clsOf = k => CARDS[k] && CARDS[k].cls || null;
 const stageAt = (card, lv) => CARDS[card] && CARDS[card].form ? LFBalance.stage(C, lv || 1) : 0;   // how often a card of that level has evolved (only basics do)
@@ -2148,7 +2149,7 @@ function balanceSet(kind, b) {    // kind: 'live' or 'test'; b: {cfg, src} (test
 // Balance Lab, and the next try has it). What stands keeps the share it had of its health, its time and its cooldown; how long a match lasts waits for the next one
 const CARRY = {                   // the numbers a thing carries with it from the moment it is drawn, besides its health: one already drawn gets the new ones too (unless something has changed its own since)
   octo: lv => ({r: stat('octo', lv)}),
-  beast: () => ({}), trap: () => ({}), spear: lv => ({dmg: stat('spear', lv), base: stat('spear', lv)}), ball: lv => ({dmg: stat('ball', lv), base: stat('ball', lv)}), laser: lv => ({dmg: stat('laser', lv)}),
+  beast: () => ({}), trap: () => ({}), spear: (lv, o) => { const v = stat(NUM(o, 'spear'), lv); return {dmg: v, base: v}; }, ball: lv => ({dmg: stat('ball', lv), base: stat('ball', lv)}), laser: lv => ({dmg: stat('laser', lv)}),
   crawler: lv => ({boom: stat('crawler', lv)}), bear: lv => ({wet: stat('bear', lv)}), hand: lv => ({r: stat('hand', lv)}), mirror: () => ({}), disco: () => ({}), rift: lv => ({r: stat('rift', lv)}), wall: () => ({}), tree: () => ({}),
   battery: lv => ({r: CARDS.battery.radius, cap: stat('battery', lv), dmg: stat('battery', lv), pow: stat('battery', lv)}),
   frog: lv => ({dmg: CARDS.frog.smash[lv - 1], gut: stat('frog', lv), gutMax: stat('frog', lv)}),
@@ -2164,12 +2165,12 @@ const CARRY = {                   // the numbers a thing carries with it from th
 };
 function tuneNow() {
   const b = balWant(), was = BAL.cfg; if (b.cfg === was) return;
-  const d = LFBalance.diff(was, b.cfg), lvIn = o => clamp((o.lv || 1) | 0, 1, MAXLV), had = d.length ? levelled().map(([k, o]) => [k, o, hpAt(k, o.lv), lifeFull(k, o.tp), CARRY[k](lvIn(o))]) : [], name = labTag();
+  const d = LFBalance.diff(was, b.cfg), lvIn = o => clamp((o.lv || 1) | 0, 1, MAXLV), had = d.length ? levelled().map(([k, o]) => [k, o, hpAt(NUM(o, k), o.lv), lifeFull(k, o.tp, o), CARRY[k](lvIn(o), o)]) : [], name = labTag();
   useBalance(b.cfg, b.src);
   if (labTag() !== name) foeName((SB ? 'Bot' : 'Practice Bot') + labTag());
   if (!d.length) return;
   for (const [k, o, hp, secs, own] of had) {
-    const h = hpAt(k, o.lv), s = lifeFull(k, o.tp), now = CARRY[k](lvIn(o));
+    const h = hpAt(NUM(o, k), o.lv), s = lifeFull(k, o.tp, o), now = CARRY[k](lvIn(o), o);
     for (const q in now) if (o[q] === own[q]) o[q] = now[q];
     if (h !== hp && o.max === hp) { o.hp *= h / hp; o.max = h; }
     if (o.tl != null && s && secs && s !== secs) o.tl *= s / secs;
@@ -2213,7 +2214,7 @@ function baTake(foe) {            // the guest
 function reset(seed) {
   takeBalance();
   rs = seed == null ? (Math.random() * 2 ** 31) | 0 : seed | 0;
-  G = {t: 0, phase: 'play', winner: null, ko: 0, p: side('p'), b: side('b'), shots: [], eggs: [], acids: [], melts: [], crawlers: [], hands: [], lasers: [], mirrors: [], discos: [], beams: [], downs: [], bears: [], traps: [], puds: [], cells: [], frogs: [], octos: [], rifts: [], bolts: [], wells: [], fungi: [], myc: null, wilts: [], dies: [], husks: [], bags: [], dups: [], dupEnds: [], elys: [], elyEnds: [], puffs: [], blazes: [], mfires: [], flares: [], ashes: [], mycWait: [], mycLit: null, mycLitT: -1e9, xp: {p: null, b: null}, fx: [], rings: [], texts: [], inks: [],
+  G = {t: 0, phase: 'play', winner: null, ko: 0, p: side('p'), b: side('b'), shots: [], eggs: [], acids: [], melts: [], crawlers: [], hands: [], lasers: [], mirrors: [], discos: [], beams: [], downs: [], bears: [], traps: [], kfx: [], puds: [], cells: [], frogs: [], octos: [], rifts: [], bolts: [], wells: [], fungi: [], myc: null, wilts: [], dies: [], husks: [], bags: [], dups: [], dupEnds: [], elys: [], elyEnds: [], puffs: [], blazes: [], mfires: [], flares: [], ashes: [], mycWait: [], mycLit: null, mycLitT: -1e9, xp: {p: null, b: null}, fx: [], rings: [], texts: [], inks: [],
     shake: 0, stop: 0, nid: 1, used: {}, bot: {next: 1.4 + rr(0, 0.5), pen: null, lastX: null, easy: false, deck: botDeck()}, log: []};   // the bot uses the battery only to power its cannons
   if (PR) G.bot.sk = PR;                       // practice keeps its bot through rematches
   G.gate = SB || T.mode && !tMatch() ? 0 : C.gate; G.gup = 0; G.gdown = null;   // every match starts behind the striped wall (the lessons don't): seconds left, since it rose, since it dropped
@@ -2355,7 +2356,7 @@ function nearStar(f, p, reach = C.grab) {   // the waiting star nearest p, if on
 // The Sentient Slime (the 'slime' card; the owner, 2026-12-21): thrown like a star, but it rolls. It hits for less than a star and has less health; every construct of theirs it breaks,
 // however little that had left, it eats: it doubles (CARDS.slime.grow), in damage and in health, grows, and rolls on. d.ate: how many it has eaten
 const slimeBig = n => Math.min(CARDS.slime.big, 1 + CARDS.slime.swell * (n || 0));   // how much bigger it is for that
-const shotR = d => d.el === 'ball' ? CARDS.ball.r : d.el === 'slime' ? CARDS.slime.r * slimeBig(d.ate) : d.el === 'crayon' ? CARDS.crayon.r : d.el === 'springtail' ? CARDS.springtail.r : d.el === 'bunny' ? CARDS.bunny.r : C.shotR;   // how far from its middle a star, a bomb or a slime hits
+const shotR = d => d.el === 'ball' ? CARDS.ball.r : d.el === 'slime' ? CARDS.slime.r * slimeBig(d.ate) : d.el === 'crayon' ? CARDS.crayon.r : d.el === 'springtail' ? CARDS.springtail.r : d.el === 'bunny' ? CARDS.bunny.r : d.rr || KOF(d, 'spear').r * (1 + ((d.grown || 1) - 1) * 0.4);   // how far from its middle a star, a bomb or a slime hits
 // The Molten Bunny (the 'bunny' card; the owner, 2026-12-22): "it has a hopping pattern... do bounces like hop, jump, and cause fire. And then if you hold, like if you drag up, it changes, and down,
 // it changes the hopping location. So the same distance hop every time, but just where the hop starts, so players can strategize where they want each hop to land." So: every hop is hopLen long. How
 // far you slide is how far it scampers along the floor before the first (d.off, up to one hop): every landing moves on by as much. In the air it is over everything (hopUp); where it comes down it
@@ -2480,7 +2481,7 @@ function noMyc(f, x, y, by) {      // drawn where there is none: no springtail, 
   return false;
 }
 function slimeEat(d) {            // it broke something of theirs: it takes that in and doubles
-  const K = CARDS.slime; if (K.meals > 0 && (d.ate || 0) >= K.meals) { if (K.heal) d.hp = d.max; return; }
+  const K = CARDS.slime; if (isNul(d)) return; if (K.meals > 0 && (d.ate || 0) >= K.meals) { if (K.heal) d.hp = d.max; return; }
   d.ate = (d.ate || 0) + 1; d.ateT = G.t; d.dmg = Math.round(d.dmg * K.grow); d.base = Math.round((d.base || d.dmg) * K.grow); d.max = (d.max || d.hp) * K.grow; d.hp = K.heal ? d.max : d.hp * K.grow;
   log('slurp', {own: d.own, id: d.id, ate: d.ate, dmg: d.dmg, hp: Math.round(d.hp), max: Math.round(d.max), x: +d.x.toFixed(1), y: +d.y.toFixed(1)}); netEv('Se', d.own, r1(d.x), r1(d.y), d.ate, d.dmg);
   fxSlurp(d.x, d.y, d.ate);
@@ -2546,7 +2547,7 @@ function goesOn(d, broke, had) {   // a star, bomb or slime d hit something that
   if (on && d.el === 'slime') slimeEat(d);
   return on;
 }
-const shotV = d => C.shotSpeed * H * (d.slow || 1) * (d.fast || 1) * (d.el === 'ball' ? CARDS.ball.speed : d.el === 'slime' ? CARDS.slime.speed : d.el === 'crayon' ? CARDS.crayon.speed : d.el === 'springtail' ? CARDS.springtail.speed : d.el === 'bunny' ? CARDS.bunny.speed : 1);   // a star's or bomb's own speed
+const shotV = d => (d.el === 'spear' ? KOF(d, 'spear').speed : C.shotSpeed) * H * (d.slow || 1) * (d.fast || 1) * (d.el === 'ball' ? CARDS.ball.speed : d.el === 'slime' ? CARDS.slime.speed : d.el === 'crayon' ? CARDS.crayon.speed : d.el === 'springtail' ? CARDS.springtail.speed : d.el === 'bunny' ? CARDS.bunny.speed : 1);   // a star's or bomb's own speed
 const setVel = d => { const v = shotV(d) * (d.gk || 1); d.vx = d.ux * v; d.vy = d.uy * v; };   // gk: what an 8 Ball's pull has made of it (gravShot)
 const r3 = v => Math.round(v * 1000) / 1000;
 function cast(f, card, x, y, by = f) {   // by: whose slots pay for it (in the Sandbox, yours for what you draw on their half)
@@ -2598,7 +2599,7 @@ function spear(f, x, y, el = 'spear') {   // the ^ makes a star (the O a ball) t
   const [lo, hi] = half(f);
   x = clamp(x, C.grab * 0.6, C.W - C.grab * 0.6); y = clamp(y, lo + 10, hi - 6);
   ({x, y} = room([0, 0, 0, 0, C.starR - 1], x, y, [C.grab * 0.6, C.W - C.grab * 0.6, lo + 10, hi - 6], el === 'springtail' ? (px, py) => tailHome(f, px, py) : undefined));   // (making room, a springtail stays on the mycelium)
-  const dmg = stat(el, f.lv[el] || 1), d = {id: G.nid++, own: f.side, el, x, y, vx: 0, vy: 0, staged: true, born: G.t, emit: 0, seen: Infinity, noticed: false, dmg, base: dmg, lv: f.lv[el] || 1, hp: hpAt(el, f.lv[el]), max: hpAt(el, f.lv[el]), ...made()};   // its health: what breaking through things takes out of a star, and every hit out of a bomb
+  const num = MAKING ? MAKING.card : el, dmg = stat(num, f.lv[el] || 1), d = {id: G.nid++, own: f.side, el, x, y, vx: 0, vy: 0, staged: true, born: G.t, emit: 0, seen: Infinity, noticed: false, dmg, base: dmg, lv: f.lv[el] || 1, hp: hpAt(num, f.lv[el]), max: hpAt(num, f.lv[el]), ...made()};   // its health: what breaking through things takes out of a star, and every hit out of a bomb
   if (el === 'ball') d.bnc = bncOf(d); else if (el === 'slime') d.ate = 0; else if (el === 'crayon') { d.hits = 0; d.full = dmg; } else if (el === 'bunny') hopFrom(d, 0); else if (el !== 'springtail' && !d.card) d.form = G.t;
   G.shots.push(d); if (el === 'bunny') hopRing(d);
   fxStage(x, y, f.side, el);
@@ -2839,7 +2840,8 @@ function coverOf(o, x, y) {        // the shield that covers o, there (or at its
   for (const s of G.elys) if (s !== o && s.own === o.own && elyUp(s)) { if (s.on === o) return s; const [a, b] = x == null ? elyAt(o) : [x, y]; if (Math.hypot(a - s.x, b - s.y) <= CARDS.elytra.r) return s; }
   return null;
 }
-function guard(o, dmg, x, y, by) { // o is about to lose dmg of its health: how much of that gets past its side's shields
+function guard(o, dmg, x, y, by) { return o.shell > 0 ? shellTake(o, guard0(o, dmg, x, y, by)) : guard0(o, dmg, x, y, by); }   // (a Geode Beetle's own shell comes after its side's shield)
+function guard0(o, dmg, x, y, by) { // o is about to lose dmg of its health: how much of that gets past its side's shields
   if (!(dmg > 0) || !G.elys.length || net.role === 'guest') return dmg;
   for (let i = 0; i < 4 && dmg > 0; i++) { const s = coverOf(o, x, y); if (!s) break; const [a, b] = x == null ? elyAt(o) : [x, y]; dmg = elyHurt(s, dmg, a, b, by); }
   return dmg;
@@ -3109,8 +3111,9 @@ function posts(o, crawler) {      // what something walking steps round as it wo
   return out;
 }
 function walkers(o) {             // a Water Bear and an Acid Crawler, either side's, are solid to each other: neither hurts the other, each walks round the other's footprint (as posts). [.., .., .., .., r, the way it is walking, or null: it isn't]
-  if (o.kind === 'crawler') return G.bears.filter(b => b.st !== 'gone' && !aloft(b)).map(b => { const q = PRINT.bear(...bearFace(b)); return [b.x + q[0], b.y + q[1], b.x + q[2], b.y + q[3], PASS.bear, b.st === 'walk' ? [b.ux, b.uy] : null]; });
-  return G.crawlers.filter(c => c.st !== 'gone' && !aloft(c)).map(c => { const p = crawlPos(c); return [p.x, p.y, p.x, p.y, PASS.crawler, c.st === 'crawl' ? [c.ux || 0, c.uy == null ? c.dir : c.uy] : null]; });
+  const foe = q => LFClass.FEW && q.own !== o.own;   // (with four types the other side's is one to fight, not to walk round)
+  if (o.kind === 'crawler') return G.bears.filter(b => b.st !== 'gone' && !aloft(b) && !foe(b)).map(b => { const q = PRINT.bear(...bearFace(b)); return [b.x + q[0], b.y + q[1], b.x + q[2], b.y + q[3], PASS.bear, b.st === 'walk' ? [b.ux, b.uy] : null]; });
+  return G.crawlers.filter(c => c.st !== 'gone' && !aloft(c) && !foe(c)).map(c => { const p = crawlPos(c); return [p.x, p.y, p.x, p.y, PASS.crawler, c.st === 'crawl' ? [c.ux || 0, c.uy == null ? c.dir : c.uy] : null]; });
 }
 function capNear(x, y, p) {       // the nearest point to (x, y) on a footprint's middle line, how far, and the way out from it
   const dx = p[2] - p[0], dy = p[3] - p[1], L = dx * dx + dy * dy, t = L ? clamp(((x - p[0]) * dx + (y - p[1]) * dy) / L, 0, 1) : 0, px = p[0] + dx * t, py = p[1] + dy * t, ex = x - px, ey = y - py, d = Math.hypot(ex, ey);
@@ -3154,12 +3157,13 @@ function waterBear(f, x, y) {     // the W sets it down where it was drawn: it w
 // Alpha 2.0: a Specimen (the basic creature every class has; kind 'beast'): it walks where it is sent as the Water Bear does, so it lives among them (G.bears, b.beast), with
 // numbers of its own (CARDS.beast) and no water: no puddles, nothing it puts out. It hurts the player whose end it reaches. Two of opposite sides that meet stop and fight, till one is gone.
 // At the other side's wall it stops and bites through it (the owner, 2026-12-26: specimens destroy walls; CARDS.beast.breaks off: it climbs over, as the bear does), and a trap can catch it (trapStep)
-const BK = b => b.beast ? CARDS.beast : CARDS.bear, bkd = b => b.beast ? 'beast' : 'bear';
+const BK = b => b.beast ? KOF(b, 'beast') : CARDS.bear, bkd = b => b.beast ? 'beast' : 'bear';
 function beast(f, x, y) {
-  const [lo, hi] = half(f), lv = f.lv.beast || 1, hp = hpAt('beast', lv);
+  const [lo, hi] = half(f), lv = f.lv.beast || 1, num = MAKING ? MAKING.card : 'beast', hp = hpAt(num, lv);
   x = clamp(x, 18, C.W - 18); y = clamp(y, lo + 12, hi - 8);
   ({x, y} = room(PRINT.bear(0, 1), x, y, [18, C.W - 18, lo + 12, hi - 8]));
   const b = {id: G.nid++, own: f.side, kind: 'bear', beast: true, x, y, st: 'idle', staged: true, t: 0, ux: 0, uy: f.side === 'p' ? -1 : 1, born: G.t, walk: 0, drip: 0, lift: 0, lv, wet: 0, hp, max: hp, seed: fr(0, 9), ...made()};
+  if (CARDS[num].shell) b.shell = b.shellMax = CARDS[num].shell[lv - 1];
   G.bears.push(b);
   castAct(f.side, 'bear', x, y); if (b.card) fxPop(x, y, f.side, b.card, 34); sfx('beast-deploy');
   log('beast', {own: f.side, id: b.id, card: b.card, x: +x.toFixed(1), y: +y.toFixed(1)});
@@ -3167,27 +3171,29 @@ function beast(f, x, y) {
 }
 const BITE = 0.7;                  // seconds between two bites
 function beastFoe(b) {             // the other side's specimen it has walked into
-  const K = CARDS.beast; if (!b.beast || !K.fight || b.st !== 'walk' && b.st !== 'idle') return null;
-  return G.bears.find(o => o.beast && o.own !== b.own && (o.st === 'walk' || o.st === 'idle') && !aloft(o) && Math.hypot(o.x - b.x, o.y - b.y) <= K.size * 2) || null;
+  const cr = b.kind === 'crawler', K = cr ? CARDS.crawler : BK(b); if (!cr && !(b.beast || LFClass.FEW) || !cr && !K.fight || !['walk', 'idle', 'crawl'].includes(b.st) || inHop(b)) return null;
+  return walkersOf(b.own === 'p' ? 'b' : 'p').find(o => ['walk', 'idle', 'crawl'].includes(o.st) && o.trap == null && !inHop(o) && Math.hypot(o.x - b.x, o.y - b.y) <= K.size + (o.kind === 'crawler' ? CARDS.crawler : BK(o)).size) || null;
 }
 function beastFight(b, foe, dt) {  // it bites, every BITE seconds, for biteK of its damage
-  const K = CARDS.beast; b.foe = foe.id; if ((b.bite = (b.bite == null ? 0.25 : b.bite) - dt) > 0) return;
+  const cr = b.kind === 'crawler', kd = kindIn(b); b.foe = foe.id; if ((b.bite = (b.bite == null ? 0.25 : b.bite) - dt) > 0) return;
   b.bite = BITE; b.biteT = G.t;
-  const by = {id: b.id, own: b.own, el: 'beast'}, dmg = guard(foe, stat('beast', levelOf(b, 'beast')) * K.biteK * (b.ck || 1), null, null, by), x = (foe.x + b.x) / 2, y = (foe.y + b.y) / 2 - 8; if (!(dmg > 0)) return;
-  foe.hp = rest(foe, foe.hp - dmg); foe.hitT = G.t; hitNote('beast', b.own, 'beast', foe.id, dmg, foe.x, foe.y);
+  const by = {id: b.id, own: b.own, el: kd, x: b.x, y: b.y}, dmg = cr ? stat('crawler', levelOf(b, 'crawler')) * 0.6 : beastDmg(b) * BK(b).biteK, x = (foe.x + b.x) / 2, y = (foe.y + b.y) / 2 - 8; if (!(dmg > 0)) return;
+  if (b.card === 'kinetic_beast') b.mom = 1;   // (all its speed went into it)
+  scorch(kindIn(foe), foe, dmg, by); foe.hitT = G.t;
   log('bite', {own: b.own, id: b.id, on: foe.id, dmg: Math.round(dmg), hp: Math.ceil(foe.hp)});
   if (foe.card) hue(x, y, 8, 120, 6, foe.card); ring(x, y, '#ffffff', 3, 20, 0.2, 2.5); sfx('beast-hit');
-  if (foe.hp <= 0) bearGone(foe, 0, by);
 }
 function wallFoe(b) {              // the other side's wall in its way
-  const K = CARDS.beast; if (!b.beast || !K.breaks || b.st !== 'walk' || aloft(b)) return null;
-  return G[b.own === 'p' ? 'b' : 'p'].walls.find(w => !isTree(w) && b.x > w.x1 - K.size * 0.5 && b.x < w.x2 + K.size * 0.5 && Math.abs(b.y - w.y) <= C.wallT / 2 + K.size * 0.9 && (w.y - b.y) * b.uy > -4) || null;
+  const K = BK(b); if (!(b.beast || LFClass.FEW) || !K.breaks || b.st !== 'walk' || aloft(b)) return null;
+  return G[b.own === 'p' ? 'b' : 'p'].walls.find(w => (!isTree(w) || LFClass.FEW) && b.x > w.x1 - K.size * 0.5 && b.x < w.x2 + K.size * 0.5 && Math.abs(b.y - w.y) <= C.wallT / 2 + K.size * 0.9 && (w.y - b.y) * b.uy > -4) || null;
 }
 function beastGnaw(b, w, dt) {     // it bites the wall, every BITE seconds, for wallK of its damage; what the wall has left is all that holds it up
-  const K = CARDS.beast; b.foe = w.id; if ((b.bite = (b.bite == null ? 0.25 : b.bite) - dt) > 0) return;
+  const K = BK(b), kd = kindIn(b); b.foe = w.id; if ((b.bite = (b.bite == null ? 0.25 : b.bite) - dt) > 0) return;
   b.bite = BITE; b.biteT = G.t;
-  const f = G[w.own], x = clamp(b.x, w.x1 + 6, w.x2 - 6), by = {id: b.id, own: b.own, el: 'beast'}, dmg = guard(w, stat('beast', levelOf(b, 'beast')) * K.wallK * (b.ck || 1), x, w.y, by); if (!(dmg > 0)) return;
-  w.hp = rest(w, w.hp - dmg); hitNote('beast', b.own, w.el, w.id, dmg, x, w.y); const broke = w.hp <= 0;
+  const f = G[w.own], x = clamp(b.x, w.x1 + 6, w.x2 - 6), by = {id: b.id, own: b.own, el: kd}, dmg = guard(w, beastDmg(b) * K.wallK, x, w.y, by); if (!(dmg > 0)) return;
+  if (b.card === 'kinetic_beast' && K.stall) b.mom = 1;   // (that was all its speed: from here it winds up again)
+  if (isTree(w)) { w.flash = 0.2; treeChips(w, x, w.y, 1); sfx('beast-hit'); log('gnaw', {own: b.own, id: b.id, wall: w.id, dmg: Math.round(dmg), wallHp: Math.ceil(w.hp - dmg)}); treeHurt(f, w, dmg, kd, b.own, 4); return; }
+  w.hp = rest(w, w.hp - dmg); hitNote(kd, b.own, w.el, w.id, dmg, x, w.y); const broke = w.hp <= 0;
   if (broke) f.walls = f.walls.filter(o => o !== w);
   log('gnaw', {own: b.own, id: b.id, wall: w.id, dmg: Math.round(dmg), wallHp: Math.ceil(w.hp), broke});
   fxGnaw(x, w.y, w, dmg, broke, b.uy > 0 ? 1 : -1);
@@ -3208,10 +3214,10 @@ function fxGnaw(x, y, w, dmg, broke, push) {
 const TRAP = {r: 15, snap: 0.13, open: 0.45};   // how big it is to a projectile; seconds its jaws take to shut and to open
 const trapOf = b => b.trap == null ? null : G.traps.find(o => o.id === b.trap && o.st === 'shut' && o.on === b.id) || null;   // the trap that holds it
 function trapSet(f, x, y) {
-  const [lo, hi] = half(f), q = TRAP.r + 2, lv = f.lv.trap || 1, hp = hpAt('trap', lv);
+  const [lo, hi] = half(f), q = TRAP.r + 2, lv = f.lv.trap || 1, num = MAKING ? MAKING.card : 'trap', hp = hpAt(num, lv);
   x = clamp(x, q, C.W - q); y = clamp(y, lo + q, hi - 8);
   ({x, y} = room(PRINT.trap(), x, y, [q, C.W - q, lo + q, hi - 8]));
-  const o = {id: G.nid++, own: f.side, kind: 'trap', x, y, st: 'set', on: null, hp, max: hp, lv, born: G.t, armT: G.t + CARDS.trap.arm, caught: 0, seed: fr(0, 9), ...made()};
+  const o = {id: G.nid++, own: f.side, kind: 'trap', x, y, st: 'set', on: null, hp, max: hp, lv, born: G.t, armT: G.t + Math.min(0.5, CARDS[num].arm), caught: 0, seed: fr(0, 9), ...made()};
   G.traps.push(o);
   castAct(f.side, 'battery', x, y); if (o.card) fxPop(x, y, f.side, o.card, 34); sfx('trap-deploy');
   log('trap', {own: f.side, id: o.id, card: o.card, x: +x.toFixed(1), y: +y.toFixed(1), hp});
@@ -3219,29 +3225,35 @@ function trapSet(f, x, y) {
 }
 function trapStep(o, dt, live) {
   if (o.st === 'gone' || !live || net.role === 'guest') return;
-  const K = CARDS.trap;
+  const K = KOF(o, 'trap'), nul = isNul(o);
+  if (o.card === 'fluid_trap' && !nul) trapPull(o, dt);
   if (o.st === 'set') {
+    if (nul) return;               // (neutralized: it just lies there)
+    if (o.card === 'charge_trap') o.ch = Math.min(1, (o.ch || 0) + dt / K.chargeT);
     if (G.t < o.armT) return;
-    const b = G.bears.find(q => q.beast && q.own !== o.own && q.st === 'walk' && q.trap == null && Math.hypot(q.x - o.x, q.y - o.y) <= K.reach); if (!b) return;
-    o.st = 'shut'; o.on = b.id; o.shutT = G.t; o.next = K.every; o.caught++; b.trap = o.id; b.bite = BITE * 0.6; b.wallAt = null;
+    const R = trapReach(o), b = walkersOf(o.own === 'p' ? 'b' : 'p').find(q => onFeet(q) && !(G.t - q.freeT < 0.6) && Math.hypot(q.x - o.x, q.y - o.y) <= R); if (!b) return;
+    const spent = o.ch || 0; o.st = 'shut'; o.on = b.id; o.shutT = G.t; o.next = K.every; o.caught++; b.trap = o.id; b.bite = BITE * 0.6; b.wallAt = b.wid = null;
     log('caught', {own: o.own, id: o.id, beast: b.id, hp: Math.ceil(o.hp), of: Math.ceil(b.hp)});
-    ring(o.x, o.y, elOf(o).main, K.reach + 6, 10, 0.24, 4); say(o.x, o.y - 40, 'Caught!', elOf(o).dark, 18); sfx('trap-snap'); G.shake = Math.max(G.shake, 3);
+    ring(o.x, o.y, elOf(o).main, R + 6, 10, 0.24, 4); say(o.x, o.y - 40, o.card === 'cryogenic_trap' ? 'Frozen!' : 'Caught!', elOf(o).dark, 18); sfx('trap-snap'); G.shake = Math.max(G.shake, 3);
+    if (o.card === 'kinetic_trap' || o.card === 'thermal_trap') return;   // (what they do comes a moment later: trapHold)
+    if (o.card === 'charge_trap') { o.ch = 0; const k = 1 + (K.chargeK - 1) * spent; if (spent > 0.3) { for (let i = 0; i < 4; i++) bolt(o.x + fr(-14, 14), o.y + fr(-14, 14), b.x, b.y - 4, i * 0.05, 3.4, 4, 18); fxShock(b.x, b.y, 'shot'); say(o.x, o.y - 58, 'Discharged!', EL[o.card].dark, 18); sfx('arc'); } return trapBite(o, b, Math.max(K.snapK, k)); }
     return trapBite(o, b, K.snapK);
   }
-  const b = G.bears.find(q => q.id === o.on && q.st !== 'gone' && q.trap === o.id);
+  const b = heldIn(o);
   if (!b) return trapFree(o);
+  if (trapHold(o, b, dt)) return;
   if ((o.next -= dt) <= 0) { o.next += K.every; trapBite(o, b, 1); }
 }
 function trapBite(o, b, k) {       // its jaws close on what it holds
-  const by = {id: o.id, own: o.own, el: 'trap'}, dmg = guard(b, stat('trap', levelOf(o, 'trap')) * k, null, null, by), x = b.x, y = b.y - 8; o.biteT = G.t; if (!(dmg > 0)) return;
-  b.hp = rest(b, b.hp - dmg); b.hitT = G.t; hitNote('trap', o.own, 'beast', b.id, dmg, x, y);
+  const by = {id: o.id, own: o.own, el: 'trap', x: o.x, y: o.y}, dmg = trapDmg(o) * k, x = b.x, y = b.y - 8; o.biteT = G.t; if (!(dmg > 0)) return;
+  const died = scorch(kindIn(b), b, dmg, by); b.hitT = G.t;
   log('trapbite', {own: o.own, id: o.id, on: b.id, dmg: Math.round(dmg), hp: Math.ceil(b.hp)});
   if (o.card) hue(x, y, 7, 110, 6, o.card); ring(x, y, '#ffffff', 3, 18, 0.18, 2.5); if (k === 1) sfx('trap-bite');
-  if (b.hp <= 0) { bearGone(b, 0, by); trapFree(o); }
+  if (died) { trapAte(o, b); trapFree(o); }
 }
 function trapFree(o) {             // what it held is gone: it opens again, or its work is done
-  o.on = null; if (!CARDS.trap.again) return trapGone(o, 2);
-  o.st = 'set'; o.openT = G.t; o.armT = G.t + Math.max(TRAP.open, CARDS.trap.arm);
+  o.on = null; if (o.st === 'gone') return; if (!KOF(o, 'trap').again) return trapGone(o, 2);
+  o.st = 'set'; o.openT = G.t; o.armT = G.t + Math.max(TRAP.open, KOF(o, 'trap').arm);
 }
 function trapHurt(o, dmg, d) {     // it loses that much health; at none it breaks (true), and lets go of what it held
   dmg = guard(o, dmg, null, null, d); o.hp = rest(o, o.hp - dmg); o.hitT = G.t; hitNote(d.el, d.own, 'trap', o.id, dmg, o.x, o.y - 6);
@@ -3262,9 +3274,231 @@ function trapGone(o, how) {        // how: 0 broken; 2 done with
 }
 function fxTrapHit(o, dmg) { const e = elOf(o); ring(o.x, o.y, e.main, 4, 28, 0.28, 3); if (o.card) hue(o.x, o.y, 5, 110, 5, o.card); say(o.x, o.y + (o.own === 'p' ? 34 : -34), '−' + Math.round(dmg), e.dark, 16); }
 function beastHeld(b, o, dt) {     // caught: drawn to the middle of the trap, where it bites at the jaws till one of the two is gone (its walk isn't counted)
-  const K = CARDS.beast, k = Math.min(1, dt * 14); b.x += (o.x - b.x) * k; b.y += (o.y - b.y) * k; b.lift += -b.lift * k; b.foe = o.id; b.go = null;
+  const cr = b.kind === 'crawler', k = Math.min(1, dt * 14); b.x += (o.x - b.x) * k; b.y += (o.y - b.y) * k; if (b.lift) b.lift += -b.lift * k; b.foe = o.id; b.go = null; b.hopZ = b.slide = 0;
+  if (gift(o, 'cryogenic_trap') || o.card === 'kinetic_trap' || o.card === 'thermal_trap') { b.bite = BITE; return; }   // (frozen stiff, or gone in a moment: it doesn't bite)
   if ((b.bite = (b.bite == null ? BITE : b.bite) - dt) > 0) return;
-  b.bite += BITE; b.biteT = G.t; trapHurt(o, stat('beast', levelOf(b, 'beast')) * K.trapK * (b.ck || 1), {id: b.id, own: b.own, el: 'beast'});
+  b.bite += BITE; b.biteT = G.t; trapHurt(o, cr ? stat('crawler', levelOf(b, 'crawler')) * 0.2 : beastDmg(b) * BK(b).trapK, {id: b.id, own: b.own, el: kindIn(b)});
+}
+// ---------- The eight classes' own rules (the owner, 2026-12-28: "8 types... each one comes with 4 basic starter kits"). A basic is a wall, a projectile, a trap or a specimen, played with its card's own
+// numbers (KOF), and what it alone does is here. Their words and numbers: KIT in js/balance.js. The ones marked todo in js/core/classes.js the owner has not designed yet: those are stand-ins.
+//   Kinetic    wall: broken, it releases all it took. Trap: throws a specimen back. Specimen: faster the further it walks
+//   Fluid      wall: in sections. Projectile: a wave in parts, each going on by itself. Trap: draws specimens in
+//   Thermal    wall: broken, it is a specimen, as strong as what it took. Trap: erupts. Specimen: hops, and hurts where it lands
+//   Cryogenic  wall and specimen: slow what comes near. Projectile: a crowd. Trap: freezes
+//   Biotic     projectile: grows as it flies. Trap: grows as it eats. Specimen: heals
+//   Reactive   wall: broken, a pool of acid. Projectile: neutralizes. Trap: turns a specimen
+//   Charge     wall: adds to the walls near it. Projectile: arcs on to the next things. Trap: charges while it waits. Specimen: zaps
+//   Mineral    wall and projectile: plain and hard. Trap: turns a specimen to stone. Specimen: a shell
+// Not sent over a duel yet (traps aren't either) ----------
+const isNul = o => o.nul > G.t;    // hit by an Inhibitor: just its health and its damage, nothing it alone can do
+const gift = (o, card) => !!o && o.card === card && !isNul(o);
+const kindIn = o => o.kind === 'crawler' ? 'crawler' : o.beast ? 'beast' : o.kind === 'bear' ? 'bear' : o.kind === 'trap' ? 'trap' : o.el || o.kind;   // its card of the fight
+function neutral(o, d) {           // an Inhibitor touches it
+  const T = KOF(d, 'spear').nullT, was = isNul(o); o.nul = T > 0 ? G.t + T : Infinity; if (was) return;
+  const x = o.x1 != null ? clamp(d.x, o.x1, o.x2) : o.x; o.mom = 1; o.nulT = G.t;
+  log('neutral', {own: o.own, id: o.id, by: d.id, what: kindIn(o)});
+  say(x, o.y + (o.own === 'p' ? 48 : -48), 'Neutralized', EL.reactive_shot.dark, 16); ring(x, o.y, EL.reactive_shot.main, 34, 8, 0.4, 3); hue(x, o.y, 10, 90, 8, 'reactive_shot');
+  if (o.kind === 'trap' && o.on != null) { const b = heldIn(o); if (b) trapLet(o, b); }
+}
+function hurtOne(k, o, dmg, by, quiet) {   // dmg to one construct (k: its card of the fight), from by: {id, own, el, x, y}. True: that broke it
+  if (!(dmg > 0)) return false;
+  const c = k === 'crawler' ? crawlPos(o) : null, x = o.x1 != null ? clamp(by.x, o.x1, o.x2) : c ? c.x : o.x, y = c ? c.y : o.y;
+  if (!quiet) say(x + fr(-4, 4), y + (o.own === 'p' ? 26 : -26), '−' + Math.round(dmg), elOf({card: by.card, el: 'spear'}).dark, 15);
+  if (THROWN[k] && !o.staged) {    // one in flight
+    if (o.hp == null) o.hp = o.dmg; hitNote(by.el, by.own, k, o.id, Math.min(dmg, o.hp), x, y); o.hp -= dmg; if (o.hp >= 1) return false;
+    o.hp = 0; o.dead = true; if (k === 'ball') boom(o, 'shot'); else crack(o, 'shot'); return true;
+  }
+  return scorch(k, o, dmg, by);
+}
+function hurtRound(x1, x2, y, r, dmg, by, both, quiet, skip) {   // everything within r of the line from (x1, y) to (x2, y): the other side's things, or with both, all but what does it. How many it reached
+  const p = [x1, y, x2, y, 0], hit = targets().filter(q => q.o !== skip && q.o.id !== by.id && (both || q.o.own !== by.own) && segGap(p, q.p).gap <= r);
+  for (const d of G.shots) if (!d.staged && !d.dead && d.held == null && d !== skip && d.id !== by.id && (both || d.own !== by.own) && Math.hypot(d.x - clamp(d.x, x1, x2), d.y - y) <= r + shotR(d)) hit.push({k: d.el, o: d});
+  for (const q of hit) hurtOne(q.k, q.o, dmg, {x: (x1 + x2) / 2, y, ...by}, quiet);
+  return hit.length;
+}
+function kfx(m, x, y, T, r, more) { G.kfx.push({m, x, y, t: 0, T, r, id: G.nid++, ...more}); }   // a look that plays once where it was started (kit_shock, kit_frost, kit_null: tools/arena3d)
+// ---- walls ----
+// What a wall has taken, whatever took it, is what it lost: looked at once a step, so a hit, a bite, a fire and a beam all count
+function wallWatch() {
+  for (const f of [G.p, G.b]) {
+    const was = f.wasW || [], now = f.walls;
+    for (const w of now) { if (w.wasHp > w.hp) w.took = (w.took || 0) + w.wasHp - w.hp; w.wasHp = w.hp; }
+    if (was.length) for (const w of was) if (!now.includes(w) && !w.spent && (w.hp <= 0 || w.melted)) { w.took = (w.took || 0) + Math.max(0, w.wasHp - Math.max(0, w.hp)) + (w.melted ? Math.max(0, w.hp) : 0); wallOut(f, w); }
+    f.wasW = f.walls.slice();
+  }
+}
+function wallOut(f, w) {           // it was broken (not taken away, and its time wasn't up)
+  if (!w.card || isNul(w)) return;
+  const K = CARDS[w.card], x = (w.x1 + w.x2) / 2, by = {id: w.id, own: w.own, card: w.card, x, y: w.y};
+  if (w.card === 'kinetic_wall') {
+    const e = Math.round(w.took * K.burstK); if (e < 1) return;
+    const n = hurtRound(w.x1, w.x2, w.y, K.burstR, e, {...by, el: 'burst'}, K.burstAll);
+    log('release', {own: w.own, id: w.id, dmg: e, took: Math.round(w.took), hit: n}); fxRelease(x, w.y, K.burstR + (w.x2 - w.x1) / 2, e, w);
+  } else if (w.card === 'thermal_wall') {
+    const lv = w.lv || 1, full = hpAt('thermal_beast', lv), hp = Math.round(clamp(w.took * K.keepK, 8, full * K.keepMost)), was = f.lv.thermal_beast, n = G.bears.length;
+    f.lv.thermal_beast = lv; try { makeOne(f, 'thermal_beast', x, w.y); } finally { f.lv.thermal_beast = was; }
+    const b = G.bears[n]; if (!b) return; b.hp = hp; b.max = Math.max(b.max, hp); sendBear(f, 0, f.side === 'p' ? -1 : 1, b);
+    log('smelted', {own: w.own, id: w.id, beast: b.id, hp}); say(x, w.y + (w.own === 'p' ? 44 : -44), 'It lives!', EL[w.card].dark, 18); hue(x, w.y, 20, 170, 8, w.card);
+  } else if (w.card === 'reactive_wall') {
+    acidPool(w.own, x, w.y, K.poolR, K.poolT, K.acid[clamp(w.lv || 1, 1, MAXLV) - 1], K.acidAll, w.id);
+    log('spill', {own: w.own, id: w.id, x: r1(x), y: r1(w.y)}); sfx('acid-burst');
+  }
+}
+function fxRelease(x, y, r, e, w) {
+  kfx('kit_shock', x, y, 0.55, r, {col: EL[w.card].main}); ring(x, y, EL[w.card].main, 10, r, 0.42, 6); ring(x, y, '#ffffff', 6, r * 0.8, 0.3, 3);
+  spawn({kind: 'flash', x, y, size: r * 1.9, life: 0.22, el: w.card}); hue(x, y, 26, 240, 8, w.card); G.shake = Math.max(G.shake, 7); buzz(40);
+  say(x, y + (w.own === 'p' ? 46 : -46), 'Released ' + e, EL[w.card].dark, 20); sfx('kinetic-release');
+}
+// A pool of acid that hurts (not the Acid Crawler's, that everything in it melts in): mild is its damage a second. Things can stand and be built in it
+function acidPool(own, x, y, r, T, dps, all, from) { G.acids.push({id: G.nid++, own, x, y, sx: x, sy: y, t: 0, fly: 0, zone: T, r, landed: true, crawl: true, mild: dps, all: !!all, from, tick: 0}); }
+function poolStep(dt) {            // and the floor a Magma Vent leaves burning (vent, the same)
+  for (const a of G.acids) if (a.mild && a.t < a.fly + a.zone && (a.tick += dt) >= 0.25) { a.tick -= 0.25; hurtRound(a.x, a.x, a.y, a.r, a.mild * 0.25, {id: a.id, own: a.own, card: 'reactive_wall', el: 'acid'}, a.all, true); }
+  for (const b of G.blazes) if (b.vent && b.t > 0 && (b.tick += dt) >= 0.25) { b.tick -= 0.25; hurtRound(b.x, b.x, b.y, b.r, b.vent * 0.25, {id: b.id, own: b.own, card: 'thermal_trap', el: 'fire'}, false, true); }
+}
+function wallLink(f, made) {       // walls just raised: a Copper Wall adds to the walls near it, and one raised near a Copper Wall gets as much from that
+  const K = CARDS.charge_wall; if (!K || !(K.linkUp > 0)) return;
+  const got = new Set(), mid = w => (w.x1 + w.x2) / 2;
+  for (const a of made) for (const w of f.walls) {
+    if (made.includes(w) || !(a.card === 'charge_wall' || gift(w, 'charge_wall'))) continue;
+    if (Math.hypot(Math.max(0, a.x1 - w.x2, w.x1 - a.x2), a.y - w.y) > K.linkR) continue;
+    for (const o of [a, w]) if (!got.has(o)) { got.add(o); wallBoost(o); }
+    a.linkT = w.linkT = G.t; const [xa, xw] = a.x1 > w.x2 ? [a.x1, w.x2] : w.x1 > a.x2 ? [a.x2, w.x1] : [mid(a), mid(w)];
+    for (let i = 0; i < 3; i++) bolt(xa, a.y, xw, w.y, i * 0.12, 3, 16, 16);
+  }
+}
+function wallBoost(w) {
+  const K = CARDS.charge_wall, full = isTree(w) ? w.max : hpAt(NUM(w, 'wall'), w.lv), had = w.hp, add = full * K.linkUp;
+  w.hp = Math.max(had, Math.min(full * (isTree(w) ? 1 : K.linkMost), had + add)); w.max = Math.max(w.max, w.hp); w.wasHp = w.hp; w.flash = 0.2;
+  log('link', {own: w.own, id: w.id, add: Math.round(w.hp - had), hp: Math.ceil(w.hp)});
+  if (w.hp > had) say((w.x1 + w.x2) / 2, w.y + (w.own === 'p' ? 30 : -30), '+' + Math.round(w.hp - had), EL.charge_wall.dark, 17); hue((w.x1 + w.x2) / 2, w.y, 8, 90, 8, 'charge_wall');
+}
+function chillAt(own, x, y) {      // how fast something of own's goes there, for the cold of a Frost Wall or a Penguin
+  let k = 1; const W = CARDS.cryogenic_wall, B = CARDS.cryogenic_beast; if (!W) return k;
+  for (const f of [G.p, G.b]) if (f.side !== own || W.slowAll) for (const w of f.walls) if (w.card === 'cryogenic_wall' && !isNul(w) && Math.hypot(Math.max(0, w.x1 - x, x - w.x2), y - w.y) <= W.slowR) k = Math.min(k, W.slowK);
+  for (const b of G.bears) if (b.card === 'cryogenic_beast' && b.own !== own && b.st !== 'gone' && !isNul(b) && Math.hypot(b.x - x, b.y - y) <= B.slowR) k = Math.min(k, B.slowK);
+  return k;
+}
+const coldNote = (o, k, dt) => { if (k < 1) { o.coldT = G.t; if (Math.random() < dt * 9) spawn({kind: 'frost', x: o.x + fr(-8, 8), y: o.y + fr(-8, 4), vx: fr(-8, 8), vy: fr(-14, 2), drag: 2, life: fr(0.4, 0.8), size: fr(5, 9)}); } return k; };
+// ---- projectiles ----
+function shotTouch(d, o, x, y) {   // d is about to hit o (a construct): what an Inhibitor and an Arc Bolt do besides
+  if (!o || !d.card || isNul(d)) return;
+  if (d.card === 'reactive_shot') neutral(o, d); else if (d.card === 'charge_shot') arcOn(d, o, x, y);
+}
+function arcOn(d, o, x, y) {       // the arc jumps on to the nearest thing of theirs, and from that to the next
+  const K = CARDS.charge_shot, been = new Set([o.id]); let dmg = d.dmg * K.arcK, at = {x, y}, n = 0;
+  for (; n < K.arcs && dmg >= 1; n++, dmg *= K.arcK) {
+    let best = null, bd = K.arcR;
+    for (const q of targets()) if (q.o.own !== d.own && !been.has(q.o.id)) { const g = segGap(q.p, [at.x, at.y, at.x, at.y, 0]).gap; if (g < bd) { bd = g; best = {k: q.k, o: q.o, x: q.o.x1 != null ? clamp(at.x, q.o.x1, q.o.x2) : midOf(q.p)[0], y: midOf(q.p)[1]}; } }
+    if (!best) break;
+    for (let i = 0; i < 2; i++) bolt(at.x, at.y, best.x, best.y, n * 0.05 + i * 0.05, 3.2, 12, 12);
+    fxShock(best.x, best.y, 'shot'); been.add(best.o.id); hurtOne(best.k, best.o, dmg, {id: d.id, own: d.own, card: d.card, el: 'arc', x: at.x, y: at.y}); at = best;
+  }
+  if (n) { log('arc', {own: d.own, id: d.id, n}); sfx('arc'); }
+}
+function thornGrow(d, dt) {        // a Thorn Ball in the air: more damage, more health, bigger
+  if (isNul(d)) return; const K = CARDS.biotic_shot, was = d.grown || 1, k = Math.min(K.growMost, was + K.grow * dt); if (!(k > was)) return;
+  const up = hpAt('biotic_shot', d.lv) * (k - was); d.grown = k; d.dmg = d.base * k; d.hp = (d.hp == null ? d.dmg : d.hp) + up; d.max += up;
+}
+function volley(d) {               // a Wave or an Ice Flurry leaves as many: each part a projectile of its own from here on, side by side (vol: which throw they are of; part: which of them)
+  const K = CARDS[d.card], wave = d.card === 'fluid_shot', n = wave ? K.parts : K.many, px = -d.uy, py = d.ux, x = d.x, y = d.y, a0 = Math.atan2(d.uy, d.ux), mid = (n - 1) / 2, was = {...d};
+  for (let i = 0; i < n; i++) {
+    const u = i - mid, q = i === Math.floor(n / 2) ? d : {...was, id: G.nid++, noticed: true, cv: was.cv ? {...was.cv} : null}, sh = wave ? n : 1;
+    q.vol = d.id; q.part = i; q.parts = n; q.side0 = wave ? u * K.wide / n : u * K.loose; q.dmg = q.base = was.dmg / sh; q.hp = (was.hp == null ? was.dmg : was.hp) / sh; q.max = was.max / sh; if (wave) q.rr = K.wide / n * 0.48;
+    const back = wave ? 0 : (i % 2 ? 1 : 0) * K.loose * 0.95 + 2 * Math.sin(i * 5.1);
+    q.x = clamp(x + px * q.side0 - was.ux * back, 3, C.W - 3); q.y = y + py * q.side0 - was.uy * back;
+    if (!wave && n > 1 && !q.cv) { const a = a0 + u / (n - 1) * K.fan * DEG; q.ux = Math.cos(a); q.uy = Math.sin(a); }
+    setVel(q); if (q !== d) G.shots.push(q);
+  }
+}
+// ---- specimens ----
+const beastDmg = b => (b.beast ? stat(NUM(b, 'beast'), levelOf(b, 'beast')) : CARDS.bear.dmg[clamp(levelOf(b, 'bear'), 1, MAXLV) - 1]) * (b.ck || 1) * (b.mom || 1);   // what it hits with now
+const inHop = b => b.card === 'thermal_beast' && b.st === 'walk' && b.foe == null && b.hopU != null && b.hopU < HOPAIR;   // off the floor, over a trap
+const HOPAIR = 0.62;               // that much of a kangaroo's hop is in the air
+function gait(b, dt) {             // how fast it goes just now, against its card's pace
+  if (!b.card || isNul(b)) { b.slide = b.hopZ = 0; return 1; }
+  const K = CARDS[b.card];
+  if (b.card === 'kinetic_beast') return b.mom = Math.min(K.top, (b.mom || 1) + K.gain * dt);
+  if (b.card === 'cryogenic_beast') { b.slT = ((b.slT || 0) + dt) % Math.max(0.01, 2 * K.slideT); const on = K.slideT > 0 && b.slT > K.slideT; b.slide = (b.slide || 0) + ((on ? 1 : 0) - (b.slide || 0)) * Math.min(1, dt * 9); return on ? K.slideK : 1; }
+  if (b.card === 'thermal_beast') {
+    const was = b.hopU == null ? HOPAIR : b.hopU, u = was + dt * K.speed * H / K.hop; b.hopU = u % 1;
+    if (was < HOPAIR && u >= HOPAIR) rooLand(b);
+    const q = b.hopU / HOPAIR; b.hopZ = q < 1 ? 4 * q * (1 - q) : 0; return q < 1 ? 1.46 : 0.26;   // (as far as it would have walked, in all)
+  }
+  return 1;
+}
+function rooLand(b) {
+  b.landT = G.t; if (net.role === 'guest' || G.phase !== 'play') return;
+  const K = CARDS.thermal_beast, n = hurtRound(b.x, b.x, b.y, K.landR, K.land[clamp(b.lv || 1, 1, MAXLV) - 1], {id: b.id, own: b.own, card: b.card, el: 'land'});
+  ring(b.x, b.y, EL.thermal_beast.main, 6, K.landR, 0.3, n ? 4 : 2.5); lava(b.x, b.y, n ? 10 : 5, 70, 4); if (n) { log('landed', {own: b.own, id: b.id, hit: n}); G.shake = Math.max(G.shake, 2); }
+}
+function beastLives(b, dt) {       // what some of them do all the time
+  if (isNul(b) || b.st === 'held' || b.st === 'fly') return;
+  if (b.card === 'biotic_beast') { const up = Math.min(b.max - b.hp, CARDS.biotic_beast.regen[clamp(b.lv || 1, 1, MAXLV) - 1] * dt); if (up > 0) { b.hp += up; if (Math.random() < dt * 5) spawn({kind: 'drop', col: '#7dffb0', x: b.x + fr(-9, 9), y: b.y + fr(-10, 2), vx: 0, vy: fr(-26, -12), drag: 1, life: fr(0.5, 0.9), size: fr(1.6, 2.8)}); } }
+  else if (b.card === 'charge_beast' && b.st === 'walk') {
+    const K = CARDS.charge_beast; if ((b.zapT = (b.zapT == null ? K.zapT * 0.5 : b.zapT) - dt) > 0) return;
+    let best = null, bd = K.zapR; for (const q of targets()) if (q.o.own !== b.own) { const g = segGap(q.p, [b.x, b.y, b.x, b.y, 0]).gap; if (g < bd) { bd = g; best = q; } }
+    if (!best) { b.zapT = 0.1; return; }
+    b.zapT = K.zapT; b.zapAt = G.t; const [mx, my] = midOf(best.p), tx = best.o.x1 != null ? clamp(b.x, best.o.x1, best.o.x2) : mx;
+    for (let i = 0; i < 2; i++) bolt(b.x, b.y, tx, my, i * 0.05, 2.6, 26, 10);
+    log('zap', {own: b.own, id: b.id, on: best.o.id}); hurtOne(best.k, best.o, K.zap[clamp(b.lv || 1, 1, MAXLV) - 1], {id: b.id, own: b.own, card: b.card, el: 'zap', x: b.x, y: b.y}); sfx('zap');
+  }
+}
+// ---- traps ----
+const trapBig = o => o.card === 'biotic_trap' ? 1 + CARDS.biotic_trap.mealK * (o.meals || 0) : 1, trapReach = o => KOF(o, 'trap').reach * (1 + (trapBig(o) - 1) / 2);
+const heldIn = o => o.on == null ? null : G.bears.find(q => q.id === o.on && q.st !== 'gone' && q.trap === o.id) || G.crawlers.find(q => q.id === o.on && q.st !== 'gone' && q.trap === o.id) || null;   // what it has caught
+const onFeet = q => q.trap == null && (q.kind === 'crawler' ? q.st === 'crawl' : q.st === 'walk' && !inHop(q));
+const walkersOf = own => G.bears.filter(b => b.own === own && (b.beast || LFClass.FEW)).concat(LFClass.FEW ? G.crawlers.filter(c => c.own === own) : []);   // a side's specimens (with four types, the Water Bear and the Acid Crawler are two of them)
+const trapDmg = o => stat(NUM(o, 'trap'), levelOf(o, 'trap')) * trapBig(o);
+function trapPull(o, dt) {         // a Whirlpool draws them in
+  const K = CARDS.fluid_trap; for (const q of walkersOf(o.own === 'p' ? 'b' : 'p')) {
+    if (!onFeet(q)) continue; const dx = o.x - q.x, dy = o.y - q.y, d = Math.hypot(dx, dy); if (d > K.pullR || d < 2) continue;
+    const v = Math.min(d, K.pull * (2 - d / K.pullR) * dt); q.x += dx / d * v; q.y += dy / d * v;
+  }
+}
+function trapLet(o, b) { b.trap = b.foe = b.bite = null; b.freeT = G.t; trapFree(o); }   // it lets go of it
+function trapHold(o, b, dt) {      // the ones that do something of their own with what they hold. True: it has been seen to
+  const K = CARDS[o.card], t = G.t - o.shutT; if (!K || K.hold == null || isNul(o)) return false;
+  if (t < K.hold) { if (o.card === 'cryogenic_trap' || o.card === 'reactive_trap') return false; return true; }
+  const foe = o.own === 'p' ? 'b' : 'p', by = {id: o.id, own: o.own, card: o.card, el: 'trap', x: o.x, y: o.y};
+  if (o.card === 'kinetic_trap') {
+    o.flingT = G.t; trapBite(o, b, 1); if (b.st === 'gone') return true;
+    const ux = b.ux || 0, uy = b.uy == null ? b.dir : b.uy, D = K.toss * H; b.trap = b.foe = b.bite = null; b.mom = 1; b.freeT = G.t;
+    b.air = {x0: b.x, y0: b.y, x1: clamp(b.x - ux * D, 20, C.W - 20), y1: clamp(b.y - uy * D, C.base + 26, H - C.base - 26), z0: 0, t: 0, T: 0.55}; b.st = 'fly'; b.flung = 1; trapFree(o);
+    log('sprung', {own: o.own, id: o.id, on: b.id}); say(o.x, o.y - 40, 'Sprung!', EL[o.card].dark, 18); ring(o.x, o.y, EL[o.card].main, 8, 46, 0.3, 4); G.shake = Math.max(G.shake, 3); sfx('trap-spring');
+  } else if (o.card === 'thermal_trap') {
+    o.flingT = G.t; const lv = clamp(o.lv || 1, 1, MAXLV); log('erupt', {own: o.own, id: o.id, on: b.id}); trapBite(o, b, 1); if (b.st !== 'gone') trapLet(o, b); else if (o.st === 'shut') trapFree(o);
+    hurtRound(o.x, o.x, o.y, K.floorR, trapDmg(o) * 0.5, by, false, false, b);
+    if (K.floor > 0) G.blazes.push({id: G.nid++, fire: o.id, own: o.own, lv, dps: 0, vent: K.burn[lv - 1], x: o.x, y: o.y, r: K.floorR, t: K.floor, max: K.floor, age: 0, tick: 0, look: 1e9, seed: fr(0, 9)});
+    ring(o.x, o.y, EL[o.card].main, 6, K.floorR + 16, 0.35, 5); lava(o.x, o.y, 22, 170, 6); spawn({kind: 'flash', x: o.x, y: o.y, size: 130, life: 0.24, el: o.card}); G.shake = Math.max(G.shake, 4); sfx('trap-erupt');
+  } else if (o.card === 'cryogenic_trap') { hue(b.x, b.y - 6, 14, 130, 6, o.card); log('thawed', {own: o.own, id: o.id, on: b.id}); trapLet(o, b); sfx('trap-gone'); }
+  else if (o.card === 'reactive_trap') {
+    const hp = Math.max(1, Math.round(o.hp * K.mineK + b.hp * K.preyK)); b.own = o.own; b.hp = hp; b.max = Math.max(b.max || hp, hp); b.trap = b.foe = b.bite = null; b.aim = null; b.turnedT = G.t; b.freeT = G.t; b.botAt = null;
+    const s = o.own === 'p' ? -1 : 1; b.ux = 0; b.uy = s; if (b.kind === 'crawler') { b.dir = s; b.seen = o.own === 'p' ? G.t + botReact() : Infinity; }
+    if (b.st === 'walk') b.t = Math.min(b.t, 1); o.on = null; log('turned', {own: o.own, id: o.id, on: b.id, hp}); say(o.x, o.y - 40, 'Turned!', EL[o.card].dark, 20);
+    ring(b.x, b.y, SIDE[o.own].main, 6, 44, 0.4, 5); hue(b.x, b.y, 22, 160, 8, o.card); sfx('trap-turn'); trapGone(o, 2);
+  }
+  return true;
+}
+function trapAte(o, b) {           // it killed what it held
+  if (isNul(o)) return;
+  if (o.card === 'biotic_trap' && (o.meals || 0) < CARDS.biotic_trap.meals) {
+    o.meals = (o.meals || 0) + 1; o.max = hpAt(o.card, o.lv) * trapBig(o); o.hp = o.max; o.ateT = G.t; log('grew', {own: o.own, id: o.id, meals: o.meals, hp: Math.round(o.hp)});
+    say(o.x, o.y - 44, 'It grows!', EL[o.card].dark, 18); ring(o.x, o.y, EL[o.card].main, 8, trapReach(o) + 14, 0.4, 4); hue(o.x, o.y, 14, 120, 8, o.card);
+  } else if (o.card === 'mineral_trap' && CARDS.mineral_trap.stoneK > 0) {
+    const K = CARDS.mineral_trap, f = G[o.own], w = K.stoneW * C.W, hp = Math.max(1, Math.round((b.max || 50) * K.stoneK)), x = clamp(o.x, w / 2, C.W - w / 2);
+    f.walls.push({id: G.nid++, own: o.own, el: 'wall', card: 'mineral_wall', cls: 'mineral', stone: b.card || kindIn(b), x1: x - w / 2, x2: x + w / 2, y: o.y + (o.own === 'p' ? -18 : 18), age: 0, hp, max: hp, lv: o.lv, flash: 0, hits: [], seed: fr(0, 9), tl: K.stoneT, tp: 0});
+    log('stone', {own: o.own, id: o.id, from: b.id, hp}); say(o.x, o.y - 44, 'Turned to stone!', EL[o.card].dark, 18); hue(o.x, o.y, 18, 130, 8, o.card);
+  }
+}
+function shellTake(o, dmg) {       // a Geode Beetle's shell takes it first; what is left over goes on to the beetle
+  if (!(o.shell > 0) || !(dmg > 0) || isNul(o)) return dmg;
+  const t = Math.min(o.shell, dmg); o.shell -= t; o.hitT = G.t; hue(o.x, o.y - 8, 6, 120, 6, o.card); if (o.shell < 0.5) { o.shell = 0; log('shellgone', {own: o.own, id: o.id}); say(o.x, o.y - 34, 'Shell broken', EL[o.card].dark, 16); hue(o.x, o.y - 8, 16, 170, 6, o.card); sfx('shell-break'); }
+  return dmg - t;
+}
+const coldHit = b => { const o = b.trap == null ? null : trapOf(b); return o && gift(o, 'cryogenic_trap') ? CARDS.cryogenic_trap.coldK : 1; };   // frozen, a projectile hits it harder
+function classStep(dt) {           // once a step, after all that moves has moved
+  wallWatch(); poolStep(dt);
+  for (const b of G.bears) if (b.st !== 'gone') beastLives(b, dt);
 }
 const newestBear = f => G.bears.reduce((m, b) => b.own === f.side && b.st === 'idle' && (!m || b.born >= m.born) ? b : m, null);
 function sendBear(f, ux, uy, b = newestBear(f)) {   // a swipe from it: off it walks that way, any way at all
@@ -3302,7 +3536,7 @@ function bearStep(b, dt, live) {  // it walks on (up and over walls, off the sid
   if (wf) { b.go = [b.ux, b.uy]; if (live && net.role !== 'guest') beastGnaw(b, wf, dt); return; }   // (it stands at the wall and bites through it)
   b.foe = b.bite = null;
   if (b.st === 'walk') {
-    let v = K.speed * H * dt * (w ? K.climb : 1) * mycSlow(b.own, b.x, b.y) * (T.mode && !tMatch() ? TUTBEAR : 1);   // (the other side's mycelium holds it back; in its lesson it hurries)
+    let v = K.speed * H * dt * (w ? K.climb : 1) * coldNote(b, mycSlow(b.own, b.x, b.y), dt) * gait(b, dt) * (T.mode && !tMatch() ? TUTBEAR : 1);   // (the other side's mycelium holds it back; in its lesson it hurries)
     if (net.role === 'guest') v *= netPace(b, b.ux * v / dt, b.uy * v / dt, dt);   // (what it is off by, worked off as it walks)
     const g = gateCut(b.own, b.y, b.uy * v, K.size * 0.6);
     if (g < 1) { v *= g; b.t -= dt * (1 - g); }   // at the striped wall it waits (its walk not counted) until the wall drops
@@ -3311,7 +3545,7 @@ function bearStep(b, dt, live) {  // it walks on (up and over walls, off the sid
     b.x = q.x; b.y = q.y; b.walk += v;
     gravWalk(b, dt, K.speed * H, K.size * 0.8);   // an 8 Ball's field pulls it off its way as it walks
     if (b.x < K.size && b.ux < 0 || b.x > C.W - K.size && b.ux > 0) { b.ux = -b.ux; b.x = clamp(b.x, K.size, C.W - K.size); }   // the arena's side: it turns back
-    if (!b.beast && !w && (b.drip += v) >= K.drip) { b.drip = 0; splashPud(b.x + fr(-1.5, 1.5), b.y + fr(-1, 1), b.own, b.wet * K.trail * fr(0.85, 1.15), b); }   // a puddle on the floor behind it
+    if (!b.beast && !isNul(b) && !w && (b.drip += v) >= K.drip) { b.drip = 0; splashPud(b.x + fr(-1.5, 1.5), b.y + fr(-1, 1), b.own, b.wet * K.trail * fr(0.85, 1.15), b); }   // a puddle on the floor behind it
   }
   b.lift += ((w ? ridgeLift(w) : 0) - b.lift) * Math.min(1, dt * 12);   // up onto a wall and down the other side (drawn only)
   if (net.role === 'guest' || !live) return;
@@ -3319,7 +3553,7 @@ function bearStep(b, dt, live) {  // it walks on (up and over walls, off the sid
   if (b.st !== 'walk') return;
   if (CARDS.puffs.soak && !b.beast) for (const o of G.bags) if (o.own !== b.own && o.st !== 'gone' && segGap(printAt(PRINT.puffs(...bagFace(o)), o.x, o.y), [b.x, b.y, b.x, b.y, 0]).gap <= K.size * 0.4) bagGone(o, 'doused', b);   // over the other side's bag of Hazard Puffs: it puts it out, for good (the owner, 2026-12-20)
   if (b.y < C.base + 6 || b.y > H - C.base - 6) {   // it walked into an end: at theirs it crashes over that player for its damage (the owner's almanac, 2026-12-18), and either way it melts into the trail it made
-    const foe = b.own === 'p' ? G.b : G.p, dmg = K.dmg[clamp(levelOf(b, bkd(b)), 1, MAXLV) - 1] * (b.ck || 1);
+    const foe = b.own === 'p' ? G.b : G.p, dmg = beastDmg(b);
     bearGone(b, 1);
     if (dmg > 0 && (foe.side === 'b') === (b.y < H / 2)) { HUE = b.card || ''; hurt(foe, dmg, b.x, {own: b.own, id: b.id, by: bkd(b)}); HUE = ''; }
     return;
@@ -3332,7 +3566,7 @@ function wetStep(dt) {            // the puddles dry up after a while (on each p
   if (G.puds.some(q => q.t >= pudT(q))) G.puds = G.puds.filter(q => q.t < pudT(q));
 }
 function bearTake(b, d, k = 1) {  // a star or bomb meets a water bear: it hurts it as it would a crawler (crawlTake), k of its damage (a star only waiting there does half). A star's salt goes into the bear and all its water: a bear that stands it walks on, hurt and ionized. If that breaks it, the star loses the health the bear had left, and if it has any still it goes on (true); if not, it shatters on it. A bomb goes off on it (boom, the caller's)
-  let dmg = starHit(d) * k; const ball = d.el === 'ball', had = b.hp != null ? b.hp : hpAt(bkd(b), 1), x = b.x, y = b.y - 6 - b.lift;
+  let dmg = starHit(d) * k * coldHit(b); const ball = d.el === 'ball', had = b.hp != null ? b.hp : hpAt(bkd(b), 1), x = b.x, y = b.y - 6 - b.lift;
   if (d.hp == null) d.hp = d.dmg;
   dmg = guard(b, dmg, null, null, d); b.hp = rest(b, had - dmg);
   hitNote(d.el, d.own, bkd(b), b.id, dmg, x, y);
@@ -4678,6 +4912,7 @@ function blazeStep(dt, live) {     // floors that burn: whatever stands or walks
     if (!glfx() && Math.random() < dt * (b.line ? 14 : 40)) { const a = fr(0, 6.28), d = b.r * 0.8 * Math.sqrt(Math.random()); spawn({kind: 'drop', col: CRUMBS[(Math.random() * 4) | 0], x: b.x + Math.cos(a) * d, y: b.y + Math.sin(a) * d, vx: fr(-8, 8), vy: fr(-46, -18), drag: 1, life: fr(0.3, 0.6), size: fr(2, 4.5)}); }   // (in 3D it is light: blaze3d)
     if (!host) continue;
     if (pudHit(b.x, b.y) || wetAt(b.x, b.y, b.r * 0.5)) { b.t = 0; fxDouse(b.x, b.y); continue; }
+    if (b.vent) continue;   // (it hurts what is in it: poolStep)
     if ((b.look -= dt) <= 0) { b.look = 0.1; for (const q of all) if (!q.o.flame && q.o.hp !== 0 && ((b.line ? CARDS.crayon.both : b.bun ? CARDS.bunny.both : K.both) || q.o.own !== b.own) && segGap(q.p, [b.x, b.y, b.x, b.y, 0]).gap <= b.r && dryTo(b.x, b.y, q.p)) ignite(q, {id: b.fire, own: b.own, lv: b.lv, dps: b.dps}); }
     if ((b.tick += s) >= PFIRE) { b.tick = 0; mycFire([[b.x, b.y]], b.r, {id: b.fire, own: b.own, lv: b.lv, dps: b.dps, only: !!b.line && !CARDS.crayon.both || !!b.bun && !CARDS.bunny.both}); }
   }
@@ -5269,13 +5504,15 @@ function launch(f, ux, uy, d = newestStar(f), cv = null, off = 0) {   // a flick
   d.staged = false; d.touch = 0; d.last = null; d.ux = ux; d.uy = uy; d.born = G.t; d.formed = true; setVel(d);
   d.cv = d.el !== 'ball' && d.el !== 'crayon' && d.el !== 'bunny' && cv ? cv : null; if (d.el === 'crayon') d.wig = d.lay = 0; if (d.el === 'bunny') hopFrom(d, off);   // a bent swipe: it curves the same way (off: how far a bunny scampers before it hops)
   if (f.side === 'p') d.seen = G.t + botReact();   // when the bot "sees" it
+  if (d.card === 'fluid_shot' || d.card === 'cryogenic_shot') volley(d);
   fxShot(d.x, d.y, f.side, ux, uy, d.el, d);
   log(d.el === 'ball' ? 'ball' : 'spear', Object.assign({own: f.side, id: d.id, x: +d.x.toFixed(1), y: +d.y.toFixed(1), ux: r3(ux), uy: r3(uy), dmg: d.dmg}, d.cv ? {curve: +((d.cv.h[d.cv.h.length - 1] - d.cv.h[0]) / DEG).toFixed(1), len: Math.round(d.cv.len)} : {})); netEv('l', f.side, r1(d.x), r1(d.y), Math.round(ux * 1000), Math.round(uy * 1000), ELN.indexOf(d.el));
   if (T.mode) { if (f.side === 'b') tutFoeShot(d); else tutCast(d.el === 'ball' ? 'ball' : 'spear', d); }
   return true;
 }
 function wall(f, cx, y) {
-  const w = C.wallW * C.W, hp = stat('wall', f.lv.wall);
+  const card = MAKING ? MAKING.card : 'wall', K = CARDS[card], n = Math.max(1, K.parts || 1), w = K.w * C.W, hp = stat(card, f.lv.wall);
+  if (n > 1) return wallParts(f, cx, y, w, hp, n);
   cx = clamp(cx, w / 2, C.W - w / 2);                    // fixed size, centred on the swipe
   const [lo, hi] = half(f);
   y = clamp(y, lo + 6, hi - 6);
@@ -5287,12 +5524,24 @@ function wall(f, cx, y) {
     if (T.mode) tutMelt(o);
     return true;
   }
-  f.walls.push(o);
+  f.walls.push(o); wallLink(f, [o]);
   fxWall(cx, y, w, f.side);
   log('wall', {own: f.side, id: o.id, x1: +o.x1.toFixed(1), x2: +o.x2.toFixed(1), y: +y.toFixed(1), hp}); netEv('w', f.side, r1(cx), r1(y), hp);
   if (T.mode && f.side === 'p') tutCast('wall', o);
   return true;
 }
+function wallParts(f, cx, y, w, hp, n) {   // a Tide Wall: n sections side by side, each a wall of its own with its own health (grp: which wall they are of)
+  cx = clamp(cx, w / 2, C.W - w / 2); const [lo, hi] = half(f), grp = G.nid++, up = [], s = w / n; y = clamp(y, lo + 6, hi - 6);
+  for (let i = 0; i < n; i++) {
+    const x = cx - w / 2 + i * s, o = {id: G.nid++, own: f.side, el: 'wall', x1: x, x2: x + s, y, age: 0, hp, max: hp, lv: f.lv.wall || 1, flash: 0, hits: [], seed: (i * 1.7) % 9, grp, part: i, parts: n, ...made()};
+    if (acidOn(o)) { dissolve(f, o, true); continue; }
+    f.walls.push(o); up.push(o);
+  }
+  wallLink(f, up); fxWall(cx, y, w, f.side);
+  log('wall', {own: f.side, id: up.length ? up[0].id : 0, parts: up.length, x1: +(cx - w / 2).toFixed(1), x2: +(cx + w / 2).toFixed(1), y: +y.toFixed(1), hp});
+  return true;
+}
+const partsAt = (f, w, x, R) => w.grp ? f.walls.filter(o => o !== w && o.grp === w.grp && o.x1 < x + R && o.x2 > x - R) : [];   // the other sections of w that something R wide touches at x
 // ---------- Foxfire Fungus (the owner's, 2026-12-18): the spiral sets a small glowing mushroom down, and its mycelium creeps out over the floor from it, by itself, for as long as it is left
 // alone. It never strikes: it makes the arena theirs. Infestation: what the other side has standing in it loses a little health all the time (rot; two patches over a wall are no worse than one).
 // Entanglement: whatever of theirs moves through it is slowed, and once it has grown round their platform their researcher's cooldowns are too. Parasitism: what is destroyed in it feeds it, and it
@@ -5339,7 +5588,8 @@ function mushroom(own, x, y, lv, from, col) {   // from: the one it was cut off 
   return m;
 }
 const MYCROUND = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-function mycSlow(own, x, y, r = 0) {   // how fast something of own's goes there. r: a crawler eats the floor clear round it as it goes, so it is what grows this far to its sides that holds it back
+const mycSlow = (own, x, y, r) => mycSlow0(own, x, y, r) * chillAt(own, x, y);   // (and the cold of a Frost Wall or a Penguin)
+function mycSlow0(own, x, y, r = 0) {   // how fast something of own's goes there. r: a crawler eats the floor clear round it as it goes, so it is what grows this far to its sides that holds it back
   const g = G.myc, q = foeI(own); if (!g || !g.n[q]) return 1;
   return LFMyc.at(g, x, y) === q || r && MYCROUND.some(([a, b]) => LFMyc.at(g, x + a * r, y + b * r) === q) ? CARDS.fungus.slow : 1;
 }
@@ -5788,7 +6038,7 @@ function treeStep(f, w, dt, live) {
     if (treeHurt(f, w, K.burn * w.max * t, 'fire', w.fireBy, 2)) return;
   }
   if (sour && treeHurt(f, w, K.acid * w.max * dt, 'acid', sour.own, 0)) return;
-  if (w.fire > 0 || eaten) return;   // burning, or being eaten: no growing, no healing
+  if (w.fire > 0 || eaten || isNul(w)) return;   // burning, being eaten or neutralized: no growing, no healing
   const young = w.grow < 1; w.grow = Math.min(1, w.grow + dt / K.grow * (water ? K.wetK : 1) * (w.soak > 0 ? K.soakK : 1));
   const mx = treeMax(w); if (mx >= w.max) w.hp += mx - w.max; else w.hp *= mx / w.max; w.max = mx;   // the health it puts on as it grows
   treeSpread(w, dt);
@@ -6036,6 +6286,8 @@ function crawlSeen(c) {           // how it looks (crawlLook), where the 3D aren
 function crawlStep(c, dt, live) {
   if (c.st === 'gone') return;    // squashed, popped or burst: cleared away below
   const K = CARDS.crawler, foe = c.own === 'p' ? G.b : G.p;
+  if (c.trap != null) { const o = trapOf(c); if (o) { c.go = null; c.age += dt; if (live && net.role !== 'guest') beastHeld(c, o, dt); return; } c.trap = c.foe = c.bite = null; }   // in a trap
+  if (LFClass.FEW && c.st === 'crawl' && net.role !== 'guest') { const q = beastFoe(c); if (q) { c.go = null; c.age += dt; if (live) beastFight(c, q, dt); return; } if (c.foe != null) c.foe = c.bite = null; }   // it fights a specimen it meets
   c.t += dt; c.age += dt; mealStep(c, dt);
   if (c.st === 'feed') {          // munching: bits of quartz fly off (in 3D, where its jaws close: bite)
     const w = wallById(c), L = w ? latchPt(c, w) : c;
@@ -6248,7 +6500,7 @@ function devour(c, w) {           // full: it explodes on top of the wall, the w
   if (!left) dissolve(foe, w, false, true);
   c.st = 'gone';
   const a = {id: G.nid++, own: c.own, x, y, sx: x, sy: y, t: 0, fly: 0, zone: K.zone, r: K.radius, landed: true, crawl: true};
-  G.acids.push(a); acidMelt(a);
+  if (!isNul(c)) { G.acids.push(a); acidMelt(a); }
   log('burst', {own: c.own, id: c.id, wall: c.wid, eaten: true, x: +x.toFixed(1), y: +y.toFixed(1), zone: a.id}); netEv('u', c.own, r1(x), r1(y), K.radius, 0);
   fxBurst(x, y, K.radius, isTree(w) ? (left ? '' : 'Tree eaten!') : 'Wall eaten!');
   if (T.mode && c.own === 'p') tutBurst(x);
@@ -6260,7 +6512,7 @@ function arrive(c) {              // it reached the far end: it bursts there, as
   const r = K.radius * (0.45 + 0.55 * am), ay = y + c.dir * -0.4 * r;   // (its acid runs back over the floor from their end, most of it on the board)
   c.st = 'gone'; c.spent = true;
   const a = {id: G.nid++, own: c.own, x: c.x, y: ay, sx: c.x, sy: ay, t: 0, fly: 0, zone: zoneOf(c), r, landed: true, crawl: true};
-  G.acids.push(a); acidMelt(a);
+  if (!isNul(c)) { G.acids.push(a); acidMelt(a); }
   log('arrive', {own: c.own, id: c.id, charge: r3(ch), dmg, x: +c.x.toFixed(1), volt: !!c.volt, zone: a.id});
   if (c.volt) { netEv('K', c.own, r1(c.x), r1(y)); fxShort(c.x, y, 'Short circuit!'); }
   netEv('u', c.own, r1(c.x), r1(ay), Math.round(r), 2); fxBurst(c.x, ay, r, '');
@@ -6277,7 +6529,7 @@ function poisonStep(dt) {         // acid touching a player's end wall or their 
   }
 }
 function crawlTake(c, d, k = 1) {  // a star or bomb meets a crawler (a bomb only does its damage, and goes off: boom, the caller's) (the owner, 2026-12-15: "kind of like the walls"): the crawler takes the star's damage, k of it (a star only waiting there does half, as in clash). If that breaks it, the star loses the health the crawler had left, and if it has any still it goes on (true); if not, the star shatters on it and the crawler walks on, hurt
-  const p = crawlPos(c), ball = d.el === 'ball', dmg = guard(c, starHit(d) * k, null, null, d), had = c.hp != null ? c.hp : hpAt('crawler', 1);
+  const p = crawlPos(c), ball = d.el === 'ball', dmg = guard(c, starHit(d) * k * coldHit(c), null, null, d), had = c.hp != null ? c.hp : hpAt('crawler', 1);
   if (d.hp == null) d.hp = d.dmg;
   c.hp = rest(c, had - dmg);
   hitNote(d.el, d.own, 'crawler', c.id, dmg, p.x, p.y);
@@ -6302,7 +6554,8 @@ function squash(c, d) {           // a star or bomb broke it: it bursts where it
   if (c.volt) { netEv('K', c.own, r1(p.x), r1(p.y), 1); fxShort(p.x, p.y, ''); }   // the battery in it fizzles out where it falls: no shock
   const r = K.radius * (0.45 + 0.55 * am), a = {id: G.nid++, own: c.own, x: p.x, y: p.y, sx: p.x, sy: p.y, t: 0, fly: 0, zone: zoneOf(c), r, landed: true, crawl: true};
   const tr = c.wid != null && wallById(c); if (isTree(tr)) a.spare = tr.id;   // killed on the tree it was eating: its acid spares that tree, which can start growing back at once (the owner, 2026-12-18)
-  G.acids.push(a); acidMelt(a);
+  if (c.trap != null) a.spare = c.trap;   // (nor the trap that killed it)
+  if (!isNul(c)) { G.acids.push(a); acidMelt(a); }
   log('pop', {own: c.own, id: c.id, shot: d.id, charge: r3(eatOf(c)), x: +p.x.toFixed(1), y: +p.y.toFixed(1), zone: a.id}); netEv('u', c.own, r1(p.x), r1(p.y), Math.round(r), ball ? 4 : 1);
   fxBurst(p.x, p.y, r, 'Popped!', ball ? 'ball' : 'star');
 }
@@ -6645,17 +6898,18 @@ function things() {               // every construct on the board: [its card, it
   return out;
 }
 const levelled = () => things().concat(G.rifts.filter(o => o.st === 'idle').map(o => ['rift', o]));   // ...and the Dimension Rifts that wait (not among the things: nothing hits them): all that takes a new level or a new number at once. One thrown keeps the size it was aimed with
-function lifeFull(k, p) { const K = CARDS[k]; return lifeOff() ? 0 : p ? (K.pOn ? K.pLife : 0) : K.lifeOn ? K.life : 0; }   // seconds a thing of card k has, waiting (p) or at work (0: for as long as it likes)
+function lifeFull(k, p, o) { const K = KOF(o, k); return lifeOff() ? 0 : p ? (K.pOn ? K.pLife : 0) : K.lifeOn ? K.life : 0; }   // seconds a thing of card k has, waiting (p) or at work (0: for as long as it likes)
 const ONSPOT = {trap: 1, wall: 1, tree: 1, mirror: 1, disco: 1, battery: 1, hand: 1, well: 1, fungus: 1, duplicator: 1, elytra: 1};   // these work from the moment they are set down
 function lifeStep(dt, live) {     // o.tl: the seconds it has left on the clock it is on, o.tp: is that its placement time (1) or its lifetime (0)
   const guest = net.role === 'guest';
   for (const [k, o] of things()) {
     let p = !ONSPOT[k] && waiting(k, o) ? 1 : 0;
     if (k === 'laser' && p && !CARDS.laser.pOn) p = 0;   // (with no placement time, a cannon's lifetime runs from when it was set down)
-    const full = lifeFull(k, p);
+    const full = lifeFull(k, p, o);
     if (!full) { o.tl = null; continue; }
     if (k === 'well') { o.tl = Math.max(0, Math.min(full, wellLeft(o))); o.tp = 0; continue; }   // (its own clock: wellStep)
     if ((k === 'bear' || k === 'beast') && !p) { o.tl = Math.max(0, full - o.t); o.tp = 0; continue; }   // (and a water bear's, as it walks: bearStep)
+    if (o.kind === 'crawler' && o.trap != null || o.trap != null && o.tl > 0) continue;   // (held in a trap, its time stands still)
     if (guest && (o.tl == null || o.tp !== p)) { o.tl = null; continue; }   // (the host starts every clock)
     if (o.tl == null || o.tp !== p) { o.tl = full; o.tp = p; }   // set down, or just sent
     if (aloft(o) || o.held != null || !live || k === 'puffs' && p && G.gate > 0) continue;   // (a bag can't fire over the striped wall: its wait starts as that drops)
@@ -6712,7 +6966,7 @@ function knockIn(o, q, i) {       // a guest: a knock the host sent (their down 
 function boom(d, on, w) {         // the bomb goes off where it is: on its third hit, at the far end, or on a crawler or bear. A wall it goes off on, either side's, takes its damage
   const f = w ? [G.p, G.b].find(o => o.walls.includes(w)) : null;
   let broke = false;
-  if (f) { w.hp = rest(w, w.hp - (d.own === w.own ? d.dmg : guard(w, d.dmg, d.x, w.y, d))); hitNote('ball', d.own, w.el, w.id, d.dmg, d.x, w.y); broke = w.hp <= 0; if (broke) f.walls = f.walls.filter(o => o !== w); }
+  if (f) { w.hp = rest(w, w.hp - (d.own === w.own ? d.dmg : guard(w, d.dmg, d.x, w.y, d))); hitNote('ball', d.own, w.el, w.id, d.dmg, d.x, w.y); broke = w.hp <= 0; if (broke) f.walls = f.walls.filter(o => o !== w); for (const o of partsAt(f, w, d.x, shotR(d) + 5)) hurtOne('wall', o, d.dmg, {id: d.id, own: d.own, el: 'ball', x: d.x, y: d.y}, true); }
   else if (w && G.mirrors.includes(w)) { const gone = mirrorHurt(w, d.dmg, d); fxMirrorHit(d.x, w.y, gone); }   // a mirror it goes off on takes its damage too
   else if (w && G.discos.includes(w)) { if (!discoHurt(w, d.dmg, d)) fxMirrorHit(d.x, w.y, false); }   // and a disco ball
   else if (w && G.wells.includes(w) && w.st !== 'gone') wellHurt(w, d.dmg, d);   // and an 8 Ball
@@ -7291,7 +7545,7 @@ function touches(a, w) {         // does a circle (a splash) reach a wall's foot
   const nx = clamp(a.x, w.x1, w.x2), ny = clamp(a.y, w.y - C.wallT / 2, w.y + C.wallT / 2);
   return Math.hypot(a.x - nx, a.y - ny) < a.r;
 }
-const acidLive = a => a.landed && a.t < a.fly + a.zone;
+const acidLive = a => a.landed && !a.mild && a.t < a.fly + a.zone;   // (a mild one only hurts: poolStep)
 const acidOn = w => G.acids.some(a => acidLive(a) && touches(a, w));
 function acidMelt(a) {            // a crawler's blast: every wall its acid touches, either side's, melts where it stands (a tree it only burns, as long as it lies there: treeStep)
   for (const f of [G.p, G.b]) for (const w of f.walls.filter(o => !isTree(o) && touches(a, o))) if (!acidSpares(a, w)) dissolve(f, w, false, false);
@@ -7338,7 +7592,7 @@ function fxAcidTake(x, y) {        // it fizzes away: bubbles, a splash of green
 }
 function dissolve(f, w, rising, eaten) {  // its collision goes at once; the quartz clouds over and crumbles where it stood
   if (isTree(w)) return treeGone(f, w, eaten ? 1 : 0);
-  f.walls = f.walls.filter(o => o !== w);
+  f.walls = f.walls.filter(o => o !== w); w.melted = true;
   meltOf(w, f.side, rising, eaten);
   log('dissolve', {own: f.side, wall: w.id, rising: !!rising, eaten: !!eaten});
   netEv('d', f.side, r1(w.x1), r1(w.y), rising ? 1 : eaten ? 2 : 0);
@@ -7530,7 +7784,7 @@ function scrapMine(e) {             // your three taps: on the guest's phone the
   scrap(e);
 }
 function takeAway(e) {              // a construct comes off the board, setting nothing off
-  const o = e.o, k = e.kind, own = o.own; o.spent = true;   // (it isn't destroyed: it feeds no mycelium)
+  const o = e.o, k = e.kind, own = o.own; o.spent = true; if (o.grp && !e.part) for (const q of G[own].walls.filter(w => w !== o && w.grp === o.grp)) takeAway({kind: 'wall', o: q, x: (q.x1 + q.x2) / 2, y: q.y, part: 1});   // (it isn't destroyed: it feeds no mycelium)
   if (k === 'wall' || k === 'tree') { const f = G[own]; f.walls = f.walls.filter(w => w !== o); if (k === 'wall') wallSndEnd(e.x, o.y); }
   else if (k === 'mirror') G.mirrors = G.mirrors.filter(q => q !== o);
   else if (k === 'disco') G.discos = G.discos.filter(q => q !== o);
@@ -7655,7 +7909,7 @@ function say(x, y, s, color, size = 16) {
 // colour of the side that dealt it, and the last few hits are listed down the side (#sbHits): what hit what, for how much. A steady
 // burn (a laser's beam, a crawler eating a wall) adds up into one number while it lasts. Only there: in a match the numbers stay off
 // the screen (drawTexts). by, what: card keys (or 'p' / 'b' for a side's own health); own: whose by is; dmg: the hit's damage.
-const HITN = {trap: 'Trap', rift: 'Rift', bunny: 'Bunny', elytra: 'Shield', duplicator: 'Duplicator', octo: 'Octopus', fungus: 'Fungus', tree: 'Tree', puffs: 'Puffs', slime: 'Slime', crayon: 'Crayon', springtail: 'Springtail', fire: 'Fire', well: '8 Ball', spear: 'Star', ball: 'Bomb', wall: 'Wall', crawler: 'Crawler', acid: 'Acid', hand: 'Hand', laser: 'Laser', mirror: 'Mirror', disco: 'Disco Ball', beast: 'Specimen', bear: 'Bear', frog: 'Croaker', battery: 'Battery', cell: 'Battery', cannon: 'Cannon', p: 'You', b: 'Bot'};
+const HITN = {burst: 'Release', arc: 'Arc', zap: 'Zap', land: 'Landing', trap: 'Trap', rift: 'Rift', bunny: 'Bunny', elytra: 'Shield', duplicator: 'Duplicator', octo: 'Octopus', fungus: 'Fungus', tree: 'Tree', puffs: 'Puffs', slime: 'Slime', crayon: 'Crayon', springtail: 'Springtail', fire: 'Fire', well: '8 Ball', spear: 'Star', ball: 'Bomb', wall: 'Wall', crawler: 'Crawler', acid: 'Acid', hand: 'Hand', laser: 'Laser', mirror: 'Mirror', disco: 'Disco Ball', beast: 'Specimen', bear: 'Bear', frog: 'Croaker', battery: 'Battery', cell: 'Battery', cannon: 'Cannon', p: 'You', b: 'Bot'};
 const HITS = {list: [], keep: 5, glue: 0.5};
 const hitAmt = v => v >= 9.95 ? String(Math.round(v)) : String(Math.round(v * 10) / 10);
 function hitNote(by, own, what, id, dmg, x, y, x2) {   // x2: a hit on a robot (double damage)
@@ -8568,7 +8822,7 @@ function update(dt, rdt) {
   for (const d of G.shots) {
     if (d.dead) continue;         // broken by a star that flew into it, earlier in this step
     if (d.staged) { if (live && net.role !== 'guest') { SLIMY = GOOEY[d.el] || ''; HUE = d.card || ''; stagedTouch(d); SLIMY = HUE = ''; } continue; }   // waiting to be flicked: it moves nowhere, but whatever reaches it still meets it
-    const my = d.held == null ? mycShot(d) : 1, x0 = d.x, y0 = d.y;   // the other side's mycelium drags at what flies over it
+    const my = d.held == null ? mycShot(d) * coldNote(d, chillAt(d.own, d.x, d.y), dt) : 1, x0 = d.x, y0 = d.y; if (d.card === 'biotic_shot' && d.held == null) thornGrow(d, dt);   // the other side's mycelium drags at what flies over it
     let gd = net.role === 'guest' && d.held == null ? dt * my * gateCut(d.own, d.y, (d.vy || 0) * dt, shotR(d)) : dt;   // on the guest's phone too the striped wall holds it
     if (net.role === 'guest' && d.held == null && gd === dt * my && !(d.rest > 0)) { gd *= netPace(d, d.vx || 0, d.vy || 0, dt); d.wk = (d.wk || 0) + dt * my - gd; }   // what it is off by, worked off as it flies
     if (net.role === 'guest' && d.held == null) gravShot(d, gd);   // an 8 Ball's pull bends it here too, between the host's words
@@ -8590,6 +8844,7 @@ function update(dt, rdt) {
   G.shots = G.shots.filter(d => !d.dead);
   dupStep(dt, live); G.dupEnds = G.dupEnds.filter(o => G.t - o.goneT < DUP.out); elyStep(dt, live);   // what has gone through a Duplicator is two
   cellStep(dt, live);              // after the stars move: a battery that ionized water reaches discharges
+  if (live && net.role !== 'guest') classStep(dt);   // the eight classes' own rules
   G.hands = G.hands.filter(h => !h.gone);
   if (T.mode) { tutTick(dt); if (live) { if (tMatch()) { if (botOn) bot(dt); } else tutBot(dt); } }
   else if (live && botOn && !net.role && !(SB && SB.bot === 'off')) bot(dt);   // a Sandbox bot can be switched off: a target that stands still
@@ -8723,6 +8978,7 @@ function fly(d, dt, live, on) {  // move one star or ball: the first thing in it
   const he = G.elys.length ? elyMeet(d, ex, ey, R, tt) : null; if (he) { tt = he.t; what = 'elytra'; }   // a shield's bubble, before what it covers
   if (!what) { d.x += ex; d.y += ey; return null; }
   d.x += ex * tt; d.y += ey * tt;
+  if (d.card && what !== 'elytra' && what !== 'hand' && what !== 'end') shotTouch(d, hc || hb || ht || hf || ho || hm || hg || hw || hq || (what === 'edge' || what === 'gate' || what === 'home' ? null : s.w), d.x, d.y);
   if (what === 'elytra') { const on = elyTake(d, he); return on === true ? (tt < 1 ? fly(d, dt * (1 - tt), live, true) : null) : on; }
   if (what === 'hand') { if (ball && lastHit(d, bombGap(d, 'hand', hh))) { handBlast(d, hh); return what; } grab(d, hh); return null; }   // a bomb with one hit left in it goes off in the hand that catches it
   if (d.el === 'crayon') { const o = hc || hb || ht || hf || ho || hm || hg || hw || hq || s.w; d.at = null; if (o && WAXY[what]) waxMeet(d, o); }   // (what it goes through it only hits once)
@@ -8824,12 +9080,13 @@ function meet(d, q) {             // d, flying, meets q, the other side's star o
   return dOn;
 }
 function goFx() { if (G.gate > 0) { say(C.W / 2, H * 0.62, 'Set up!', SIDE.p.text, 28); sfx('notch'); return; } say(C.W / 2, H * 0.62, 'Go!', SIDE.p.text, 32); sfx('wall'); }   // a duel starts: behind the striped wall (its drop says Go!)
-function starHit(d) { return CARDS.spear.full || d.el !== 'spear' || d.hp == null || d.max && d.hp >= d.max ? d.dmg : Math.min(d.dmg, d.hp); }   // what a star hits with: its full damage, however little health it has left (the owner, 2026-12-20: one that broke through a wall hit for less). Its health only decides how much it can break through. With the setting off, the health it has left once worn (as from 2026-12-18 to 12-20). A bomb always hits with its damage
+function starHit(d) { return KOF(d, 'spear').full || d.el !== 'spear' || d.hp == null || d.max && d.hp >= d.max ? d.dmg : Math.min(d.dmg, d.hp); }   // what a star hits with: its full damage, however little health it has left (the owner, 2026-12-20: one that broke through a wall hit for less). Its health only decides how much it can break through. With the setting off, the health it has left once worn (as from 2026-12-18 to 12-20). A bomb always hits with its damage
 function block(d, f, w) {         // a star meets one of f's walls: the wall takes what the star hits with (starHit). If that breaks it, the star loses the health the wall had left, and if it has any still it flies on (true)
-  const x = d.x, dmg = guard(w, starHit(d), d.x, w.y, d), had = w.hp;
+  const x = d.x, also = partsAt(f, w, d.x, shotR(d)), dmg = guard(w, starHit(d), d.x, w.y, d); let had = w.hp, stop = false;
   if (d.hp == null) d.hp = dmg;
+  for (const o of also) { const h = o.hp; o.hp = rest(o, h - guard(o, starHit(d), d.x, o.y, d)); if (o.hp <= 0) { had = Math.max(had, h); f.walls = f.walls.filter(q => q !== o); wallBreak(o, f.side === 'p' ? 1 : -1); } else { stop = true; o.flash = 0.2; o.hits.push({x: clamp(x, o.x1 + 3, o.x2 - 3), seed: fr(0, 9)}); } }   // the sections beside it that it touches are hit as well, and it goes on only if none of them is left
   w.hp = rest(w, w.hp - dmg); hitNote(d.el, d.own, w.el, w.id, dmg, x, w.y);
-  const broke = w.hp <= 0, through = goesOn(d, broke, had);   // walls show their health rounded up: a star gets through one only if it has more health than the wall shows
+  const broke = w.hp <= 0, through = goesOn(d, broke && !stop, had);   // walls show their health rounded up: a star gets through one only if it has more health than the wall shows
  
   if (broke) f.walls = f.walls.filter(o => o !== w);
   log('block', {own: f.side, id: d.id, wall: w.id, x: +x.toFixed(1), dmg, wallHp: Math.ceil(w.hp), broke, through, starHp: Math.round(d.hp)});
@@ -11587,11 +11844,11 @@ function bombSnd(k) {              // a bomb's recorded sound (SMP.bounce: comin
 // and picked (js/sounds.js, tools/sfx/README.md). Nothing is made up in code any more (beeps, chirps, whooshes: the owner had them all taken
 // out, 2026-12-18), so a moment with neither is silent. Each sfx('name') in the game is still the place for that sound.
 // A name with no sound is no sound of a button's own either: the button's click plays instead (tapSoon).
-const SFXREC = {'trap-deploy': 'thrown-landing', 'trap-snap': 'mirror-lock', 'trap-bite': 'bear-hit', 'trap-gone': 'construct-removed', 'beast-deploy': 'thrown-landing', 'beast-send': 'bear-send', 'beast-hit': 'bear-hit', 'beast-gone': 'construct-removed', bad: 'not-allowed', up: 'card-upgrade', craft: 'card-create', kitRise: 'forge-rise', kitPop: 'forge-burst', promo: 'level-up', scan: 'clearance-scan', versus: 'clearance-slam',
+const SFXREC = {'kinetic-release': 'forge-burst', 'arc': 'battery-discharge', 'zap': 'laser-burn', 'trap-spring': 'frog-spring', 'trap-erupt': 'forge-burst', 'trap-turn': 'frog-gulp', 'shell-break': 'mirror-shatter', 'acid-burst': 'frog-splat', 'trap-deploy': 'thrown-landing', 'trap-snap': 'mirror-lock', 'trap-bite': 'bear-hit', 'trap-gone': 'construct-removed', 'beast-deploy': 'thrown-landing', 'beast-send': 'bear-send', 'beast-hit': 'bear-hit', 'beast-gone': 'construct-removed', bad: 'not-allowed', up: 'card-upgrade', craft: 'card-create', kitRise: 'forge-rise', kitPop: 'forge-burst', promo: 'level-up', scan: 'clearance-scan', versus: 'clearance-slam',
   pxThud: 'defeat-thud', pxWhoosh: 'panel-whoosh', pxReward: 'reward-pop', kitCount: 'reward-count', pxToBattle: 'into-arena',
   cxIn: 'barrel-in', cxFly: 'barrel-fly', cxCap: 'flask-cap', cxPop: 'barrel-pop', cxPour: 'chemx-pour', cxDrops: 'pass-drops', cxFill: 'pass-fill', cxTier: 'pass-tier'};   // older names for some of them (a sound's own name works too)
 // how some are played, by the number sfx is given: r its speed, k its loudness (of its own), at: from so far into it (under 0), T cut to this many seconds, gap: no sooner than this after the last (s)
-const SFXHOW = {'ball8-knock': v => ({k: 0.35 + 0.65 * v, r: 1.04 - 0.08 * v}), pxWhoosh: v => ({r: 1 + 0.04 * Math.min(v, 5)}), pxReward: v => ({r: 2 ** (Math.min(v, 7) * 1.5 / 12)}),
+const SFXHOW = {arc: () => ({k: 0.5, T: 0.8}), zap: () => ({k: 0.35, T: 0.35, gap: 0.2}), 'ball8-knock': v => ({k: 0.35 + 0.65 * v, r: 1.04 - 0.08 * v}), pxWhoosh: v => ({r: 1 + 0.04 * Math.min(v, 5)}), pxReward: v => ({r: 2 ** (Math.min(v, 7) * 1.5 / 12)}),
   kitCount: v => ({r: 2 ** (9 * v / 12), gap: 0.05}), cxPour: v => ({T: v || 3.2}), cxFill: v => ({T: v || 1.9}), 'mirror-tick': () => ({gap: 0.04, r: 0.97 + Math.random() * 0.06}),
   'fungus-die': v => v > 1 ? {at: -0.45, k: 0.6, T: v > 2 ? 0.9 : 0} : v ? {T: 0.8, k: 0.85, r: 1.05 + Math.random() * 0.08} : {gap: 0}};   // the whole colony: all of it; a mushroom while others live (1): the burst; its time up (2): no burst, the crackle; one tapped away (3): a little of that
 function sfx(n, v = 0) {
@@ -12063,7 +12320,7 @@ const lvOf = (own, kind) => clamp(((G[own] && G[own].lv) || {})[kind] || 1, 1, M
 function tag(o, x, y, kind, k = null, a = 1) { if (a > 0.02) TAGS.push({o, x, y, kind, k, a, m: standing() ? ctx.getTransform() : null}); }   // m: through the camera, where its thing stands (drawn later, on top)   // k: its health, 0..1 (null: it has none, so just its level)
 function flyTag(d, r) { tag(d, d.x, d.y - r * 1.32 - 10, 'spear'); }   // a thrown star keeps its level chip as it flies, just over it (clear of its health ring), r its size now (a bomb's chip has its health bar: drawBall)
 const TIMECOL = ['#f4fbff', '#ffb52e'];   // a thing's time bar: its lifetime pale, its placement time (waiting to be sent) amber
-const timeK = (o, kind) => { if (o.tl == null) return null; const f = lifeFull(kind, o.tp); return f ? clamp(o.tl / f, 0, 1) : null; };   // the share of its time left on the clock it is on (null: no clock)
+const timeK = (o, kind) => { if (o.tl == null) return null; const f = o.stone ? CARDS.mineral_trap.stoneT : lifeFull(kind, o.tp, o); return f ? clamp(o.tl / f, 0, 1) : null; };   // the share of its time left on the clock it is on (null: no clock)
 function drawTags() {             // a level chip in its owner's colour, and beside it a short, thick health bar, over a thin one for the time it has left (lifeStep); a battery's charge, the room left in a Croaker's stomach, or how far a tree has grown up, between them
   const CH = 15, BW = 34, BH = 6, GAP = 2, TH = 3.6;
   ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = "900 12px Exo, 'Barlow Condensed', system-ui, sans-serif";
@@ -12389,7 +12646,7 @@ function drawCrawlPath(c, ux, uy) {   // sending it: the way it will walk, off t
 const TOKEN = new Map();
 function basicPic(o) { const u = basicArt(o.card, o.lv || 1); let i = TOKEN.get(u); if (!i) { i = new Image(); i.src = u; TOKEN.set(u, i); } return i.complete && i.naturalWidth ? i : null; }
 function trapLook(o) {             // how it looks now: popping up, its jaws open or shut (shut: 0 to 1), shaking as it closes on what it holds
-  const t = G.t - o.born, pop = t < 0.25 ? 0.45 + 0.55 * t / 0.25 + Math.sin(t / 0.25 * Math.PI) * 0.2 : 1, io = k => k * k * (3 - 2 * k), arm = clamp(t / Math.max(0.2, CARDS.trap.arm), 0, 1);
+  const t = G.t - o.born, pop = t < 0.25 ? 0.45 + 0.55 * t / 0.25 + Math.sin(t / 0.25 * Math.PI) * 0.2 : 1, io = k => k * k * (3 - 2 * k), arm = clamp(t / Math.max(0.2, Math.min(0.5, KOF(o, 'trap').arm)), 0, 1);
   const shut = o.st === 'shut' ? clamp((G.t - o.shutT) / TRAP.snap, 0, 1) ** 2 : o.openT != null ? 1 - io(clamp((G.t - o.openT) / TRAP.open, 0, 1)) : 1 - io(arm);
   return {t, pop, shut, chew: o.biteT == null ? 0 : clamp(1 - (G.t - o.biteT) / 0.28, 0, 1), jolt: o.hitT == null ? 0 : clamp(1 - (G.t - o.hitT) / 0.25, 0, 1) * Math.sin((G.t - o.hitT) * 60)};
 }
@@ -14502,7 +14759,7 @@ function floor3d() {              // what of the models lies on the floor: whose
     if (c.st === 'idle' && c.own === 'p') { if (!(drawing && drawing.star === c)) chevron(c.x, L.my - 12 - Math.sin(L.t * 5) * 2.5); }
   }
   for (const m of G.discos) ring(m.x, m.y, 18 * clamp((G.t - m.born) / 0.2, 0, 1), SIDE[m.own]);   // whose a disco ball is
-  for (const o of G.traps) if (o.st !== 'gone') ring(o.x, o.y, CARDS.trap.reach * clamp((G.t - o.born) / 0.25, 0, 1), SIDE[o.own], 0.9, 0.85);   // whose a trap is, and how near is too near
+  for (const o of G.traps) if (o.st !== 'gone') ring(o.x, o.y, trapReach(o) * clamp((G.t - o.born) / 0.25, 0, 1), SIDE[o.own], 0.9, 0.85);   // whose a trap is, and how near is too near
   for (const m of G.mirrors) {    // whose it is, round its feet; turning it, the circle it turns on (its handles are drawn over the scene, in over3d)
     const L = mirrorLook(m), a = m.a || 0, ux = Math.cos(a), uy = Math.sin(a), turning = drawing && drawing.turn === m, r = Math.max(9, 0.21 * m.w);
     ctx.save(); ctx.translate(m.x, m.y);
@@ -18306,7 +18563,7 @@ function labBoot() {
 
 // Test hooks (used by the automated checks; harmless in play)
 window.LF = {
-  C, CARDS, BAL, BALS, balanceSet, useBalance, cardOn, cdOf, tuneNow, late, levelOf, levelGap, shareCost, wellStrength, wellLeft, lifeFull, timeK, things, heavies, scorch, puffLand, rest, eatSecs, zoneOf, statList, EL, gesture, parts: {resample, botSpear, botSwipe, botBolt, botC, place}, get taps() { return SMP.tap.n; }, get clicks() { return SMP.click.n; }, get smpN() { return Object.fromEntries(Object.entries(SMP).map(([k, S]) => [k, S.n])); }, get fights() { return SMP.fight.n; }, get labs() { return SMP.lab.n; }, get shops() { return SMP.shop.n; }, get sands() { return SMP.sand.n; }, get sandOn() { return !!SMP.sand.last; }, get gos() { return SMP.go.n; }, get salts() { return {summon: SMP.summon.n, throw: SMP.throw.n, hit: SMP.hit.n}; }, get handSnds() { return {up: SMP.handup.n, catch: SMP.catch.n, swing: SMP.swing.n, upAt: SMP.handup.at0, swingAt: SMP.swing.at0}; }, HANDPOP, HANDTHROW,
+  takeAway, isNul, C, CARDS, BAL, BALS, balanceSet, useBalance, cardOn, cdOf, tuneNow, late, levelOf, levelGap, shareCost, wellStrength, wellLeft, lifeFull, timeK, things, heavies, scorch, puffLand, rest, eatSecs, zoneOf, statList, EL, gesture, parts: {resample, botSpear, botSwipe, botBolt, botC, place}, get taps() { return SMP.tap.n; }, get clicks() { return SMP.click.n; }, get smpN() { return Object.fromEntries(Object.entries(SMP).map(([k, S]) => [k, S.n])); }, get fights() { return SMP.fight.n; }, get labs() { return SMP.lab.n; }, get shops() { return SMP.shop.n; }, get sands() { return SMP.sand.n; }, get sandOn() { return !!SMP.sand.last; }, get gos() { return SMP.go.n; }, get salts() { return {summon: SMP.summon.n, throw: SMP.throw.n, hit: SMP.hit.n}; }, get handSnds() { return {up: SMP.handup.n, catch: SMP.catch.n, swing: SMP.swing.n, upAt: SMP.handup.at0, swingAt: SMP.swing.at0}; }, HANDPOP, HANDTHROW,
   get laserSnds() { const k = w => [...LASERSND.keys()].filter(id => id.endsWith(w)).length; return {n: SMP.charge.n, at: SMP.charge.at0, playing: k('c'), cut: SMP.charge.cut, len: SMP.charge.buf ? SMP.charge.buf.duration : 0, shots: SMP.shot.n, shotAt: SMP.shot.at0, firing: k('f'), shotCut: SMP.shot.cut, shotLen: SMP.shot.buf ? SMP.shot.buf.duration : 0, downs: SMP.down.n, downLen: SMP.down.buf ? SMP.down.buf.duration : 0}; },
   get wallSnds() { return {up: SMP.wallup.n, smash: SMP.smash.n, upAt: SMP.wallup.at0, playing: WALLSND.length}; }, WALL: {CRACK: WALLCRACK, SET: WALLSET, THUMP: WALLTHUMP, LURCH: WALLLURCH, LAND: WALLLAND}, wallLook: w => wallLook(w), handLook: h => handLook(h), cannonLook: c => { const b = cannonAge(c); return {b, build: cannonBuild(b), yaw: cannonYaw(c), pop: cannonPop(b)}; }, cannonBuild: b => cannonBuild(b),
   CANNON: {SET: CANNONSET, LOCK: CANNONLOCK, POWER: CANNONPOWER, STEP: CANNONSTEP, LIT: CANNONLIT, RUSH: CANNONRUSH, UP: CANNONUP, PARTS: CANNONPARTS, HATCH: CANNONHATCH},
