@@ -6516,7 +6516,7 @@ function devour(c, w) {           // full: it explodes on top of the wall, the w
 }
 function arrive(c) {              // it reached the far end: it bursts there, as hard as it is full, and leaves its acid by them (the owner, 2026-12-15), as big as what is in it, as anywhere it breaks (squash)
   const K = CARDS.crawler, foe = c.own === 'p' ? G.b : G.p, ch = eatOf(c), am = acidOf(c), y = barrierY(foe), fed = ch >= 0.05;
-  const dmg = c.volt ? c.boom || K.lv[0] : fed ? Math.max(K.bite, Math.round((c.boom || K.lv[0]) * ch)) : K.bite;   // a charged one shorts out into it, as hard as a full one explodes
+  const dmg = c.volt ? c.boom || K.lv[0] : fed ? Math.max(K.bite, Math.round((c.boom || K.lv[0]) * ch)) : Math.max(K.bite, Math.round((c.boom || K.lv[0]) * (K.emptyK || 0)));   // a charged one shorts out into it, as hard as a full one explodes
   const r = K.radius * (0.45 + 0.55 * am), ay = y + c.dir * -0.4 * r;   // (its acid runs back over the floor from their end, most of it on the board)
   c.st = 'gone'; c.spent = true;
   const a = {id: G.nid++, own: c.own, x: c.x, y: ay, sx: c.x, sy: ay, t: 0, fly: 0, zone: zoneOf(c), r, landed: true, crawl: true};
@@ -18177,7 +18177,7 @@ function statList(k) {              // [label, value now, what the next level ad
     const f = cd.form, sp = f === 'shot' ? kd === 'spear' ? cd.speed : C.shotSpeed * cd.speed : cd.speed, n = cd.parts || cd.many || 1, whole = f === 'shot' && cd.many ? ` × ${n}` : '';
     if (f === 'wall') return [kd === 'tree' ? ['Full health', v, d] : cd.parts ? ['Health', `${cd.hp[lv - 1]} × ${n}`, hpRow()[2]] : hpRow(), ...own, cool, ...lasts, ['Width', Math.round((cd.w || cd.w1 || C.wallW) * C.W), '']];
     if (f === 'trap') return [['Damage', v, d], hpRow(), ...own, cool, ...lasts];
-    return [['Damage', f === 'shot' ? v + whole : up(kd === 'crawler' ? cd.lv : cd.dmg)[0], f === 'shot' ? d : up(kd === 'crawler' ? cd.lv : cd.dmg)[1]], hpRow(), ...own, cool, ...waits, cross(sp)];
+    const hits = kd === 'crawler' ? cd.lv.map(q => Math.round(q * cd.emptyK)) : cd.dmg; return [['Damage', f === 'shot' ? v + whole : up(hits)[0], f === 'shot' ? d : up(hits)[1]], hpRow(), ...own, cool, ...waits, cross(sp)];
   }
   if (kd === 'beast') return [['Damage', ...up(cd.dmg)], hpRow(), cool, ...waits, cross(cd.speed)];
   if (kd === 'trap') return [['Damage', v, d], hpRow(), cool, ...lasts, ['Bites every', secs(cd.every), '']];

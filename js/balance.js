@@ -111,8 +111,9 @@
     {id: 'crawler', name: 'Acid Crawler', short: 'Crawler', also: 'Crawler', formula: 'HF', need: {H: 1, F: 1}, stat: 'Blast', rarity: 'Standard', type: 'Specimen', stats: [
       ...health(50),
       ...grows('basics', 'boom', 'Damage when full', 60, 0, 5000, 1, '', 'at the far end, or bursting', [10, 20, 33.3333], {to: 'lv'}),
-      st('basics', 'bite', 'Damage when empty', 10, 0, 5000, 1, '', 'at the far end'),
-      cool(20), ...lives(5, -20),
+      st('basics', 'bite', 'Damage when empty, at least', 10, 0, 5000, 1, '', 'at the far end'),
+      st('basics', 'emptyK', 'Damage when empty', 0.75, 0, 1, 0.05, '×', 'of what a full one does (with four types there is no battery to fill it)'),
+      cool(16), ...lives(5, -20),
       st('move', 'speed', 'Speed', 0.085, 0.01, 0.6, 0.005, 'arena/s'),
       st('move', 'climb', 'Climbing onto a wall', 0.45, 0.05, 5, 0.05, 's'),
       st('ability', 'feed', 'Eating a wall', 3, 0.5, 20, 0.1, 's', 'when both are the same level'),
@@ -153,8 +154,8 @@
 
     {id: 'ball', name: 'Bouncy Bomb', short: 'Bomb', also: 'Bouncy Bomb', formula: 'C₄H₆', need: {C: 4, H: 6}, stat: 'Damage', rarity: 'Standard', type: 'Projectile', stats: [
       ...health(50, 'every hit takes a share of it; at none it goes off'),
-      ...grows('basics', 'dmg', 'Damage', 24, 0, 5000, 1, '', '', STEADY, {to: 'lv'}),
-      cool(9), ...lives(10, -20),
+      ...grows('basics', 'dmg', 'Damage', 27, 0, 5000, 1, '', '', STEADY, {to: 'lv'}),
+      cool(8), ...lives(10, -20),
       st('move', 'speed', 'Speed', 1.1, 0.1, 5, 0.05, '× star'),
       st('ability', 'cost', 'Health a hit takes', 33, 1, 100, 0.5, '%', 'on a thing of its own level, or the arena\u2019s edge', {pct: true}),
       st('ability', 'costLd', 'Per level of difference', 3.5, 0, 50, 0.1, '%', 'more off a higher level thing, less off a lower', {pct: true}),
@@ -218,7 +219,7 @@
       st('feel', 'reach', 'Catches within', 21, 4, 80, 1, 'units', 'of its middle; the arena is 400 wide')]},
 
     {id: 'bear', name: 'Water Bear', short: 'Bear', also: 'Water Bear', formula: 'H₂O', need: {H: 2, O: 1}, stat: 'Trail', rarity: 'Standard', type: 'Specimen', stats: [
-      ...health(65),
+      ...health(74),
       ...grows('basics', 'dmg', 'Damage', 50, 0, 5000, 1, '', 'when it walks into the other player\u2019s end', STEADY),
       cool(18), ...lives(12, 14, 'how long it walks (blank in the almanac: as before)'),
       st('move', 'speed', 'Speed', 0.075, 0.01, 0.6, 0.005, 'arena/s'),
@@ -452,8 +453,8 @@
     // The slime: weaker than a star till it eats (the owner, 2026-12-21: less damage and a little less health; each construct it breaks, even a wall at 1%, makes it twice as strong)
     {id: 'slime', name: 'Sentient Slime', short: 'Slime', also: 'Slime', formula: 'C₃H₃NaO₂', need: {C: 3, H: 3, Na: 1, O: 2}, stat: 'Damage', rarity: 'Standard', type: 'Projectile', stats: [
       ...health(42, 'before it has eaten'),
-      ...grows('basics', 'dmg', 'Damage', 38, 0, 5000, 1, '', 'before it has eaten', STEADY, {to: 'lv'}),
-      cool(13), ...lives(10, -20),
+      ...grows('basics', 'dmg', 'Damage', 34, 0, 5000, 1, '', 'before it has eaten', STEADY, {to: 'lv'}),
+      cool(14), ...lives(10, -20),
       st('ability', 'grow', 'Stronger with each meal', 2, 1, 10, 0.05, '×', 'its damage and its health, for every construct of theirs it breaks, however little that had left'),
       st('ability', 'meals', 'Grows for this many meals', 0, 0, 50, 1, '', '0: there is no end to it', {type: 'int'}),
       onoff('ability', 'heal', 'A meal fills its health', true, 'off: it goes on with what the fight left it, times its growth'),
@@ -587,14 +588,14 @@
     kinetic_trap: [{dmg: 24, snapK: 1, arm: 1.6}, [
       st('ability', 'hold', 'Springs after', 0.45, 0.05, 5, 0.05, 's', 'it catches it, and then throws it'),
       st('ability', 'toss', 'Throws it back', 0.3, 0.02, 0.9, 0.01, 'arena', 'toward where it came from; it walks on from there')]],
-    kinetic_beast: [{hp: 60, dmg: 40, speed: 0.055}, [
-      st('ability', 'gain', 'Faster every second', 22, 0, 200, 1, '%', 'of the speed it starts with. Its damage grows with it', {pct: true}),
-      st('ability', 'top', 'Never faster than', 2.6, 1, 8, 0.1, '×', 'the speed it starts with'),
+    kinetic_beast: [{hp: 60, dmg: 31, speed: 0.055}, [
+      st('ability', 'gain', 'Faster every second', 18, 0, 200, 1, '%', 'of the speed it starts with. Its damage grows with it', {pct: true}),
+      st('ability', 'top', 'Never faster than', 2.3, 1, 8, 0.1, '×', 'the speed it starts with'),
       onoff('ability', 'stall', 'A wall stops it', true, 'its first bite has all its speed in it, and then it starts slow again. Off: it keeps it')]],
     // fluid: in parts
     fluid_wall: [{hp: 26, w: 0.3}, [
       st('ability', 'parts', 'Sections', 4, 1, 8, 1, '', 'each with that health; a hit hurts only the ones it touches', {type: 'int'})]],
-    fluid_shot: [{hp: 55, dmg: 55, speed: 0.18, r: 9}, [
+    fluid_shot: [{hp: 60, dmg: 55, speed: 0.18, r: 9}, [
       st('ability', 'wide', 'Width', 100, 20, 300, 1, 'units', 'the arena is 400 wide'),
       st('ability', 'parts', 'Parts', 5, 1, 9, 1, '', 'its health and its damage are shared out over them; what is stopped is gone, the rest goes on', {type: 'int'})]],
     fluid_trap: [{hp: 45, dmg: 16, snapK: 1}, [
@@ -609,16 +610,16 @@
       st('ability', 'floor', 'The floor burns for', 3, 0, 30, 0.1, 's', '0: not at all'),
       st('ability', 'floorR', 'How wide', 26, 1, 100, 1, 'units'),
       ...grows('ability', 'burn', 'Fire damage a second', 6, 0, 1000, 0.5, '', 'to the other side\u2019s things in it', STEADY)]],
-    thermal_beast: [{hp: 60, dmg: 45}, [
+    thermal_beast: [{hp: 62, dmg: 48}, [
       st('ability', 'hop', 'A hop', 46, 8, 200, 1, 'units', 'each as long as the last'),
-      ...grows('ability', 'land', 'Landing damage', 9, 0, 1000, 0.5, '', 'to the other side\u2019s things where it lands', STEADY),
+      ...grows('ability', 'land', 'Landing damage', 12, 0, 1000, 0.5, '', 'to the other side\u2019s things where it lands', STEADY),
       st('ability', 'landR', 'That reaches', 30, 5, 150, 1, 'units')]],
     // cryogenic: slow
     cryogenic_wall: [{hp: 90}, [
       st('ability', 'slowR', 'Cold reaches', 78, 5, 250, 1, 'units', 'round the wall'),
       st('ability', 'slowK', 'Things in it go at', 0.5, 0.05, 1, 0.05, '×', 'the other side\u2019s, thrown or walking'),
       onoff('react', 'slowAll', 'Slows your own too', false)]],
-    cryogenic_shot: [{hp: 10, dmg: 10, speed: 0.24, r: 4, cd: 12}, [
+    cryogenic_shot: [{hp: 11, dmg: 11, speed: 0.24, r: 4, cd: 12}, [
       st('ability', 'many', 'Shards', 6, 1, 12, 1, '', 'each with that health and damage', {type: 'int'}),
       st('ability', 'fan', 'Fan out by', 9, 0, 90, 0.5, '°', 'from one edge of the crowd to the other'),
       st('ability', 'loose', 'How loose the crowd is', 13, 2, 60, 0.5, 'units', 'between one and the next')]],
@@ -631,40 +632,40 @@
       st('ability', 'slideK', 'Slides at', 2.2, 1, 6, 0.1, '×', 'its walking pace'),
       st('ability', 'slideT', 'A slide lasts', 1.1, 0, 10, 0.1, 's', 'then it walks as long')]],
     // biotic: grows
-    biotic_shot: [{hp: 26, dmg: 26, r: 8}, [
+    biotic_shot: [{hp: 25, dmg: 24, r: 8}, [
       st('ability', 'grow', 'Grows every second in flight', 35, 0, 300, 1, '%', 'its damage and its health, of what it starts with', {pct: true}),
-      st('ability', 'growMost', 'Never bigger than', 3, 1, 10, 0.1, '×')]],
+      st('ability', 'growMost', 'Never bigger than', 2.8, 1, 10, 0.1, '×')]],
     biotic_trap: [{hp: 45, dmg: 13}, [
       st('ability', 'mealK', 'Grows with every specimen it eats', 40, 0, 300, 1, '%', 'its health, its damage and its reach by half that, of what it starts with; a meal heals it', {pct: true}),
       st('ability', 'meals', 'Grows for this many', 4, 0, 20, 1, '', '', {type: 'int'})]],
     biotic_beast: [{hp: 70, dmg: 42}, [
       ...grows('ability', 'regen', 'Heals every second', 3, 0, 500, 0.5, 'health', 'all the time, up to its full health', STEADY)]],
     // reactive: changes what it touches
-    reactive_wall: [{hp: 90}, [
-      ...grows('ability', 'acid', 'Acid damage a second', 14, 0, 1000, 0.5, '', 'broken, it leaves a pool: to what stands or walks in it', STEADY),
+    reactive_wall: [{hp: 100}, [
+      ...grows('ability', 'acid', 'Acid damage a second', 20, 0, 1000, 0.5, '', 'broken, it leaves a pool: to what stands or walks in it', STEADY),
       st('ability', 'poolR', 'The pool reaches', 58, 5, 200, 1, 'units'),
       st('ability', 'poolT', 'The pool lasts', 4.5, 0.2, 60, 0.1, 's'),
       both('acidAll')]],
-    reactive_shot: [{hp: 45, dmg: 36}, [
+    reactive_shot: [{hp: 48, dmg: 44}, [
       st('ability', 'nullT', 'Neutralizes for', 0, 0, 120, 0.5, 's', 'whatever it hits is just its health and its damage: nothing it alone can do. 0: for good')]],
-    reactive_trap: [{hp: 60, dmg: 5, snapK: 1}, [
-      st('ability', 'hold', 'Turns it in', 1.6, 0.1, 20, 0.1, 's', 'it can bite its way out until then'),
+    reactive_trap: [{hp: 60, dmg: 5, cd: 12, snapK: 1}, [
+      st('ability', 'hold', 'Turns it in', 1.2, 0.1, 20, 0.1, 's', 'it can bite its way out until then'),
       st('ability', 'mineK', 'The trap gives', 0.5, 0, 3, 0.05, '× its health', 'to the specimen it turned; the trap is gone then'),
       st('ability', 'preyK', 'The specimen keeps', 0.5, 0, 3, 0.05, '× its health')]],
     // charge: links
-    charge_wall: [{hp: 95}, [
+    charge_wall: [{hp: 100}, [
       st('ability', 'linkUp', 'Adds to a wall near it', 12, 0, 200, 1, '%', 'of that wall\u2019s full health, both ways, as it comes up; it may go over full', {pct: true}),
       st('ability', 'linkR', 'Near is', 70, 5, 300, 1, 'units', 'from the edge of one to the edge of the other'),
       st('ability', 'linkMost', 'No wall over', 1.6, 1, 5, 0.05, '×', 'its full health')]],
-    charge_shot: [{hp: 40, dmg: 38, speed: 0.36, cd: 11}, [
+    charge_shot: [{hp: 42, dmg: 43, speed: 0.36, cd: 11}, [
       st('ability', 'arcK', 'An arc does', 0.5, 0, 3, 0.05, '× its damage', 'to the nearest thing of theirs, and from that to the next, each with this much of the last'),
       st('ability', 'arcR', 'An arc jumps', 85, 5, 300, 1, 'units'),
       st('ability', 'arcs', 'Arcs', 3, 0, 12, 1, '', '', {type: 'int'})]],
     charge_trap: [{hp: 45, dmg: 10, snapK: 1.5}, [
       st('ability', 'chargeT', 'Fully charged in', 9, 0.5, 60, 0.5, 's', 'standing there with nothing in it'),
       st('ability', 'chargeK', 'Fully charged, it snaps for', 6, 1, 30, 0.1, '×', 'then it is empty again')]],
-    charge_beast: [{hp: 62, dmg: 44}, [
-      ...grows('ability', 'zap', 'Zap damage', 8, 0, 1000, 0.5, '', 'to the nearest thing of theirs', STEADY),
+    charge_beast: [{hp: 64, dmg: 47}, [
+      ...grows('ability', 'zap', 'Zap damage', 10, 0, 1000, 0.5, '', 'to the nearest thing of theirs', STEADY),
       st('ability', 'zapT', 'Zaps every', 1.1, 0.1, 20, 0.1, 's'),
       st('ability', 'zapR', 'Zaps as far as', 82, 5, 300, 1, 'units')]],
     // mineral: hard
