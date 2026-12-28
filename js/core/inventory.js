@@ -45,8 +45,9 @@ window.LFInventory = (() => {
     for (const k of out) inv.own[k] = inv.bp[k] = 1;
     return out;
   }
-  function grant(pro, inv, got) {      // coins, Platinum Credits, construct cards, atoms and blueprints into what you own
+  function grant(pro, inv, got) {      // coins, Platinum Credits, Catalysts, construct cards, atoms and blueprints into what you own
     pro.coins += got.coins || 0;
+    for (const s in got.cats || {}) if (inv.cats && LF_CONFIG.catalysts[s] && got.cats[s] > 0) inv.cats[s] = Math.min(9999, (inv.cats[s] || 0) + got.cats[s]);
     if (got.bucks > 0) pro.bucks = Math.min(9999999, (pro.bucks || 0) + got.bucks);
     for (const m in got.mats || {}) inv.mats[m] = (inv.mats[m] || 0) + got.mats[m];
     for (const k of got.bp || []) inv.bp[k] = 1;

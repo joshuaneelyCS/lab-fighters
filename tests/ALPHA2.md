@@ -8,6 +8,7 @@ They are kept, because most of what they check about a single construct will be 
 - `alpha2.test.mjs`: the 32 starters of the eight classes, the four slots, the loop (who beats whom, by health and damage), evolutions, XP and points, bots' hands, the Lab, a real match to its results
 - `carry.test.mjs`: saves from the old game (`old-saves.json`, made with it) opened in this one: levels, credits, looks, records
 - `balance.test.mjs`, `balance-lab.test.mjs`: the Balance Lab's numbers and its page; with `npm run server:dev -- --port 8799 --var LF_TEST:1 --var LAB_KEY:local-balance-lab-key` running also `balance-live`, `balance-fight`, `balance-server`, `account-server`, `account`, `gift`, `notes`, `count`, `tester-badge`, `social-server`, `gift-server`, `server`
+- `xp.test.mjs`: opponents at your level and in your clearance, what a match teaches your cards, Catalysts everywhere they come from and go, and whom the server would pair
 - `kits.test.mjs`: the rule each of the 32 has of its own
 - `loop.test.mjs`: every class against every class, with the tables; run it after changing a number (about a minute)
 - `guide.test.mjs`: a new player's whole way in, by real touches on three sizes of screen: Dr. Sky, FIGHT, the five lessons, the battle, the film, three classes to meet, the wheel, Home

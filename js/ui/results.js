@@ -18,11 +18,13 @@ LFUI.add('results', (() => {
     const theirs = Object.assign(pl.foe, {name: opp.name || 'Opponent', win: rec.result === 'loss'}, o.foe || {});
     return {mine, theirs};
   }
-  // Alpha 2.0: the cards you used and the XP each of them earned (rec.xp: index.html gainUse), its bar filling up from where it was; green once it is ready for its next level
+  // The cards you used and the XP each of them earned (rec.xp: index.html gainUse), plain to read (the owner, 2026-12-28: "a clear thing about how much XP was gained"): how much,
+  // and its bar filling up from where it was, with what it has and needs; green once it can go up a level. Over them, whose beating made it more (rec.beat)
   function used(rec) {
-    const H = U.H, L = Object.entries(rec.xp || {}).filter(([k]) => H.CARDS[k]).sort((a, b) => b[1] - a[1]); if (!L.length) return '';
-    return `<div class="px-xp">${L.map(([k, n], i) => { const need = H.upCost(k), have = H.upHave(k), at = v => (need ? Math.max(0, Math.min(1, v / need)) : 1).toFixed(3);
-      return `<span style="--i:${i};--a:${at(have - n)};--b:${at(have)}"${H.canUp(k) ? ' class="up"' : ''} role="img" aria-label="${U.esc(H.nameAt(k, H.ob.lvl[k]))}: ${n} XP"><i>${H.hexCard(k, 'own')}</i><u></u><b>+${n}</b></span>`; }).join('')}</div>`;
+    const H = U.H, L = Object.entries(rec.xp || {}).filter(([k, n]) => H.CARDS[k] && n > 0).sort((a, b) => b[1] - a[1]); if (!L.length) return '';
+    const B = rec.beat && rec.beat.up > 0 ? `<p class="px-beat">Beat Lv ${rec.beat.level}<b>+${rec.beat.up}% XP</b></p>` : '';
+    return `<div class="px-xp">${B}<div class="px-cards">${L.map(([k, n], i) => { const need = H.upCost(k), have = H.upHave(k), up = H.canUp(k), at = v => (need ? Math.max(0, Math.min(1, v / need)) : 1).toFixed(3);
+      return `<span style="--i:${i};--a:${at(have - n)};--b:${at(have)}"${up ? ' class="up"' : ''} role="img" aria-label="${U.esc(H.nameAt(k, H.ob.lvl[k]))}, level ${H.ob.lvl[k]}: ${n} XP${need ? `, ${have} of ${need}` : ''}${up ? ', ready for its next level' : ''}"><i>${H.hexCard(k, 'own')}</i><b>+${U.fmt(n)}<em>XP</em></b><u><s>${up ? 'Level up' : need ? `${U.fmt(have)}/${U.fmt(need)}` : 'Max'}</s></u></span>`; }).join('')}</div></div>`;
   }
   // o (developer tools): {you, foe} changes to each player (victory, defeat, card...), preview: nothing about the save shown
   function show(rec, o = {}) {

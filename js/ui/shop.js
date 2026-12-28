@@ -87,6 +87,11 @@ LFUI.add('shop', (() => {
         return `<button class="kt tl${shut ? ' shut' : c < LFProgress.price(it) ? ' poor' : ''}" type="button" data-item="${it.id}" aria-label="${U.esc(it.name)}: ${U.esc(U.matsLine(LFProgress.kitMats(it)))}, ${shut ? 'opens at Clearance ' + n : U.fmt(LFProgress.price(it)) + ' credits'}">
           ${img(it.pic)}<b class="n">×${U.fmt(Object.values(it.mats).reduce((a, n) => a + n, 0))}</b><b class="nm">${U.esc(it.name)}</b>${shut ? U.key('d', `${U.ic('lock')}<b>Clr ${n}</b>`, 'price') : U.key('v', U.price('coins', LFProgress.price(it)), 'price')}</button>`; }));
     },
+    cats() {                             // Catalysts: XP to pour into a card, in the Laboratory
+      const c = P().coins;
+      return head('Catalysts') + shelf('r3', C.shop.filter(i => i.cats).map(it => { const s = Object.keys(it.cats)[0], xp = U.fmt(LFMastery.worth(s)); return `<button class="kt kcat tl${c < LFProgress.price(it) ? ' poor' : ''}" type="button" data-item="${it.id}" aria-label="${U.esc(C.catalysts[s].name)}: ${xp} XP for a card, ${U.fmt(LFProgress.price(it))} credits">
+          ${img(it.pic)}<b class="n">+${xp} XP</b><b class="nm">${U.esc(it.name)}</b>${U.key('v', U.price('coins', LFProgress.price(it)), 'price')}</button>`; }));
+    },
     credits() {
       const b = P().bucks;
       return head('Credits') + shelf('r3', C.exchange.map(it => `<button class="cx tl${b < it.bucks ? ' poor' : ''}" type="button" data-cx="${it.id}" aria-label="${gets(it)} credits: ${U.fmt(it.bucks)} ${C.premium}">
@@ -105,7 +110,7 @@ LFUI.add('shop', (() => {
         ${good(g)}<b class="nm${g.name.length > 16 ? ' xs' : g.name.length > 12 ? ' sm' : ''}">${U.esc(g.name)}</b>${g.own ? U.key('d', `${U.ic('check')}<b>Owned</b>`, 'got') : U.key('p', U.price('bucks', g.price), 'price')}</button>`).join('')}</div>`).join('');
   };
   const kindOf = g => LFRacks.LAB.includes(g.kind) ? LFCosmetics.GROUPS[g.kind] || 'Arena' : LFLooks.name(g.kind);
-  const ORDER = ['pass', 'packs', 'deals', ...C.keepers.shops.map(k => k.id), 'cases', 'atoms', 'credits', 'bucks'];
+  const ORDER = ['pass', 'packs', 'deals', ...C.keepers.shops.map(k => k.id), 'cases', 'atoms', 'cats', 'credits', 'bucks'];
   const slim = matchMedia('(max-width:359px)'); slim.addEventListener('change', () => refresh());   // too narrow for three packs side by side
   const IDS = {credits: 'shopCredits', bucks: 'shopBucks', deals: 'shopDeals'};
   function render() {
@@ -206,14 +211,14 @@ LFUI.add('shop', (() => {
     const plat = it.pay === 'bucks', has = plat ? P().bucks : P().coins, cost = LFProgress.price(it);
     if (has < cost) return (plat ? poorB : poor)(cost - has);
     if (it.case) H.warmCase();
-    const yes = await sheet({art: it.case ? casePic(it.case) : it.pic, title: it.mats ? `${it.name}: ${U.fmt(Object.values(it.mats).reduce((a, n) => a + n, 0))} points` : it.name, yes: U.price(plat ? 'bucks' : 'coins', cost), tone: plat ? 'p' : 'v', cases: it.case && {[it.case]: 1}});
+    const yes = await sheet({art: it.case ? casePic(it.case) : it.pic, n: it.cats && `+${U.fmt(LFMastery.worth(Object.keys(it.cats)[0]))} XP`, title: it.cats ? `${C.catalysts[Object.keys(it.cats)[0]].name}: ${U.fmt(LFMastery.worth(Object.keys(it.cats)[0]))} XP` : it.mats ? `${it.name}: ${U.fmt(Object.values(it.mats).reduce((a, n) => a + n, 0))} points` : it.name, yes: U.price(plat ? 'bucks' : 'coins', cost), tone: plat ? 'p' : 'v', cases: it.case && {[it.case]: 1}});
     if (!yes) return;
     const at = cardPoint(`[data-item="${id}"]`), out = LFProgress.buy(id);
     if (!out) { H.sfx('tick'); return; }
     paid(); H.buzz(15); render(); H.navUI();
     if (out.case) return opened([out.case]);
     gold(at, plat ? U.BUCKS : U.CREDIT);
-    if (out.mats) U.haul.deal(atoms(out.mats));
+    if (out.mats || out.cats) U.haul.deal(atoms(out.mats || out.cats));
   }
 
   // something off a keeper's shelf: yours at once, and seen going where it is kept (js/ui/haul.js)

@@ -168,7 +168,7 @@ for (let i = 0; i < 300; i++) {
   if (!o.ai || !o.skill || !o.personality || !o.tier) { ok(false, 'opponent missing fields'); break; }
 }
 ok(true, 'matchmaking loop');
-// a bot's level and its cards' come from its clearance, whatever yours are: they climb with Chemical X and stay in the clearance's range
+// with "Opponents are at your level" off (match.botEven; on, they have yours: tests/xp.test.mjs), a bot's level and its cards' come from its clearance, whatever yours are: they climb with Chemical X and stay in the clearance's range
 {
   const R = LF_CONFIG.matchmaking.botLevels, upg = o => LFLevel.fromCards(o.levels), avg = a => a.reduce((x, y) => x + y, 0) / a.length;
   ok(LF_CONFIG.labs.every(l => R[l.n] && R[l.n][0] <= R[l.n][1] && (l.n === 1 || R[l.n][0] >= R[l.n - 1][1])), 'every clearance has a range, each starting where the last one ended');
@@ -230,7 +230,7 @@ ok(!Object.keys(hi).some(k => /dmg|damage|hp|health|cool(?!$)|cd/i.test(k) && k 
 setTimeout(() => { // ---------- the daily gift (js/core/daily.js) ----------
 {
   const D = LFDaily, G = LF_CONFIG.daily.gifts, zone = process.env.TZ, at = (...a) => new Date(...a), you = () => Object.assign(LFSave.fresh(), {tutorial: true});
-  ok(G.length === 9 && G.every(g => g.coins > 0 || g.bucks > 0 || LF_CONFIG.bundles[g.bundle] || LF_CONFIG.cases[g.case]), 'nine gifts, each something that can be given');
+  ok(G.length === 9 && G.every(g => g.coins > 0 || g.bucks > 0 || LF_CONFIG.bundles[g.bundle] || LF_CONFIG.cases[g.case] || Object.keys(g.cats || {}).some(s => LF_CONFIG.catalysts[s])), 'nine gifts, each something that can be given');
   for (const tz of ['America/Phoenix', 'America/New_York', 'Pacific/Auckland', 'Asia/Kolkata', 'UTC']) {
     process.env.TZ = tz;
     const p = you(), t0 = at(2026, 11, 15, 0, 5), c0 = p.coins;

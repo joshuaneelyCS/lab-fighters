@@ -78,7 +78,7 @@ window.LF_CONFIG = (() => {
 
   // ---------- your level: Research Points (RP on screen, pro.xp in the save) from upgrading cards, and the health it gives you ----------
   // Every card upgrade earns RP (more for the higher levels); enough RP raises your level, and each level adds health in
-  // every battle. Everyone starts at level 1. A ranked bot has the level a player usually has at its clearance (matchmaking.botLevels);
+  // every battle. Everyone starts at level 1. A ranked bot has yours (js/core/matchmaking.js);
   // a real player online brings their own. js/core/level.js turns these numbers into levels and health.
   const player = {
     upgradeXp: [10, 20],                                     // RP for each level a card goes up, by the level it reaches (index 0: level 2); past the
@@ -119,27 +119,37 @@ window.LF_CONFIG = (() => {
   // An upgrade takes a construct's own cards. Atoms make more of them in the Creation Lab, worth recipes for each (the owner, 2026-12-22; until then they stood in by themselves).
   // Each tier is its own case: small the briefcase, large the toolbox, advanced the crate (the biggest, with the most in it).
   // Alpha 2.0: no cards in them any more, but class points (elements): what a card takes to level up besides its own XP (js/core/mastery.js)
+  // cats: Catalysts (below), how many of each size [min, max]: every case has some
   const cases = {
-    small: {name: 'Small Specimen Case', short: 'Small Case', coins: [600, 900], elements: [18, 24], bucks: {p: 0.08, n: [5, 10]}, tint: '#9fe8ff', cards: {}},
-    large: {name: 'Large Specimen Case', short: 'Large Case', coins: [1800, 2700], elements: [55, 70], bucks: {p: 0.15, n: [10, 25]}, tint: '#ffd88a', cards: {}},
-    advanced: {name: 'Advanced Specimen Case', short: 'Advanced Case', coins: [5000, 7000], elements: [150, 190], bucks: {p: 0.35, n: [20, 50]}, tint: '#d6b8ff', cards: {}}
+    small: {name: 'Small Specimen Case', short: 'Small Case', coins: [600, 900], elements: [18, 24], cats: {small: [2, 3]}, bucks: {p: 0.08, n: [5, 10]}, tint: '#9fe8ff', cards: {}},
+    large: {name: 'Large Specimen Case', short: 'Large Case', coins: [1800, 2700], elements: [55, 70], cats: {small: [2, 4], large: [1, 1]}, bucks: {p: 0.15, n: [10, 25]}, tint: '#ffd88a', cards: {}},
+    advanced: {name: 'Advanced Specimen Case', short: 'Advanced Case', coins: [5000, 7000], elements: [150, 190], cats: {large: [2, 3], advanced: [1, 1]}, bucks: {p: 0.35, n: [20, 50]}, tint: '#d6b8ff', cards: {}}
+  };
+  // ---------- Catalysts: XP for a construct of your choice ----------
+  // What speeds a reaction up. You pour one into any construct in the Lab (index.html, pour) and it has that much more XP (js/balance.js, Levels: catSmall, catLarge, catAdvanced), so one you are
+  // fond of can run ahead, and a high level doesn't hang on matches alone (the owner, 2026-12-28: "items that you can add to cards to make it gain experience as well, especially later down the
+  // line"). They come in cases, among the daily gifts and on the road, and from the Shop for credits. Yours are ob.cats. pic: media/shop (tools/shop/catalysts.py). A reward: {cats: {size: n}}
+  const catalysts = {
+    small: {name: 'Small Catalyst', pic: 'x-small', rgb: '84,220,255'},
+    large: {name: 'Large Catalyst', pic: 'x-large', rgb: '255,186,72'},
+    advanced: {name: 'Advanced Catalyst', pic: 'x-advanced', rgb: '206,120,255'}
   };
   const bundles = {elements: 24, big: 40, small: 12};         // bundles of class points: how many each holds (small: the daily gift's)
 
   // ---------- the research road: milestones in each clearance ----------
-  // [Chemical X, reward]. Rewards: {coins: n}, {case: tier}, {bundle: 'elements' | 'big'}, {construct: id}: a new construct, yours the moment you
+  // [Chemical X, reward]. Rewards: {coins: n}, {case: tier}, {bundle: 'elements' | 'big'}, {cats: {size: n}} (Catalysts), {construct: id}: a new construct, yours the moment you
   // reach it, with nothing to claim (its blueprint and atoms, as a clearance gives its cards). Each one's last step (reaching the next clearance)
   // is added for you: the promotion itself, with coins.promotion. A milestone, once reached, stays claimable even if you drop below it.
   const milestones = {
     1: [[30, {construct: 'bunny'}], [50, {coins: 500}], [75, {construct: 'frog'}], [100, {case: 'small'}], [150, {bundle: 'elements'}], [175, {construct: 'duplicator'}], [200, {coins: 1000}]],   // (a win is 30: the first one brings the first new construct)
-    2: [[350, {coins: 600}], [400, {case: 'small'}], [450, {bundle: 'elements'}], [500, {coins: 1000}], [550, {case: 'large'}], [600, {bundle: 'big'}]],
-    3: [[775, {coins: 800}], [850, {case: 'small'}], [925, {bundle: 'big'}], [1000, {coins: 1200}], [1075, {case: 'large'}]],
-    4: [[1275, {coins: 1000}], [1350, {case: 'large'}], [1450, {bundle: 'big'}], [1550, {coins: 1500}], [1650, {case: 'large'}]],
-    5: [[1900, {coins: 1500}], [2000, {case: 'large'}], [2100, {bundle: 'big'}], [2200, {case: 'advanced'}], [2300, {coins: 2500}]],
-    6: [[2600, {coins: 1500}], [2725, {case: 'large'}], [2850, {bundle: 'big'}], [2975, {coins: 2500}]],
-    7: [[3325, {coins: 2000}], [3450, {case: 'large'}], [3600, {bundle: 'big'}], [3750, {coins: 3000}]],
-    8: [[4150, {coins: 2500}], [4300, {case: 'large'}], [4500, {bundle: 'big'}], [4700, {coins: 3500}]],
-    9: [[5150, {coins: 3000}], [5300, {case: 'large'}], [5500, {case: 'advanced'}], [5700, {coins: 4000}]]
+    2: [[350, {coins: 600}], [400, {case: 'small'}], [450, {bundle: 'elements'}], [500, {cats: {large: 1}}], [550, {case: 'large'}], [600, {bundle: 'big'}]],
+    3: [[775, {coins: 800}], [850, {case: 'small'}], [925, {bundle: 'big'}], [1000, {cats: {large: 1}}], [1075, {case: 'large'}]],
+    4: [[1275, {coins: 1000}], [1350, {case: 'large'}], [1450, {bundle: 'big'}], [1550, {cats: {large: 2}}], [1650, {case: 'large'}]],
+    5: [[1900, {coins: 1500}], [2000, {case: 'large'}], [2100, {bundle: 'big'}], [2200, {case: 'advanced'}], [2300, {cats: {advanced: 1}}]],
+    6: [[2600, {coins: 1500}], [2725, {case: 'large'}], [2850, {bundle: 'big'}], [2975, {cats: {advanced: 1}}]],
+    7: [[3325, {coins: 2000}], [3450, {case: 'large'}], [3600, {bundle: 'big'}], [3750, {cats: {advanced: 1}}]],
+    8: [[4150, {coins: 2500}], [4300, {case: 'large'}], [4500, {bundle: 'big'}], [4700, {cats: {advanced: 2}}]],
+    9: [[5150, {coins: 3000}], [5300, {case: 'large'}], [5500, {case: 'advanced'}], [5700, {cats: {advanced: 2}}]]
   };
   // ---------- the mystery crates: the locked crate on Home, js/ui/crate.js ----------
   // One for each clearance. Chemical X is its key: reach the next clearance and its lock is full, and what is in it is yours. It never says beforehand what that is.
@@ -162,6 +172,9 @@ window.LF_CONFIG = (() => {
     {id: 'kit-mineral', name: 'Mineral', price: 1500, mats: {mineral: 15}, pic: 'p-mineral'},
     {id: 'kit-mix', name: 'Mixed', price: 2400, mats: {kinetic: 3, fluid: 3, thermal: 3, cryogenic: 3, biotic: 3, reactive: 3, charge: 3, mineral: 3}, pic: 'p-mix'},
     {id: 'kit-mix-big', name: 'Big Mix', price: 6800, mats: {kinetic: 10, fluid: 10, thermal: 10, cryogenic: 10, biotic: 10, reactive: 10, charge: 10, mineral: 10}, pic: 'p-mix'},
+    {id: 'cat-small', name: 'Small', price: 300, cats: {small: 1}, pic: 'x-small'},          // (Catalysts: per XP a little cheaper the larger they are, and always dearer than playing for it)
+    {id: 'cat-large', name: 'Large', price: 1400, cats: {large: 1}, pic: 'x-large'},
+    {id: 'cat-advanced', name: 'Advanced', price: 5200, cats: {advanced: 1}, pic: 'x-advanced'},
     {id: 'case-small', name: 'Small Specimen Case', price: 50, pay: 'bucks', case: 'small'},
     {id: 'case-large', name: 'Large Specimen Case', price: 125, pay: 'bucks', case: 'large'},
     {id: 'case-advanced', name: 'Advanced Specimen Case', price: 250, pay: 'bucks', case: 'advanced'}   // twice the toolbox (the owner, 2026-12-21)
@@ -284,8 +297,8 @@ window.LF_CONFIG = (() => {
 
   // ---------- the daily gift: the present on Home. js/core/daily.js, shown by js/ui/daily.js ----------
   // One gift a day, in this order, then from the start again: small ones first, the big one last. A missed day costs nothing: the next one
-  // waits. Nine, as the box has nine pockets (tools/gift/box.py). Gifts: {coins}, {bucks}, {bundle} and {case: tier}.
-  const daily = {gifts: [{coins: 400}, {bundle: 'small'}, {coins: 600}, {bundle: 'elements'}, {coins: 800}, {bundle: 'big'}, {coins: 1200}, {case: 'small'}, {case: 'advanced'}]};
+  // waits. Nine, as the box has nine pockets (tools/gift/box.py). Gifts: {coins}, {bucks}, {bundle}, {cats} and {case: tier}.
+  const daily = {gifts: [{coins: 400}, {bundle: 'small'}, {cats: {small: 3}}, {bundle: 'elements'}, {coins: 800}, {bundle: 'big'}, {cats: {large: 1}}, {case: 'small'}, {case: 'advanced'}]};
 
   // ---------- the daily goals: three a day, under the gifts in the same box. js/core/goals.js ----------
   // One of each slot, picked for the day. k: draw (a construct of yours, n times), fight (n matches), win (n of them), block (n shots with your walls), mix (n different
@@ -326,7 +339,7 @@ window.LF_CONFIG = (() => {
     // a ranked bot that outranks you brings its own arena: one of these themes from the arena kit (js/arena-kit.js THEMES), the
     // same one for the same bot (picked by its name; index.html botArena). It is built while the versus screen is up
     botArenas: ['night-shift', 'lab'],
-    // a bot's level, by its own clearance (never by yours: the owner, 2026-12-17): [as the clearance opens, as the next one does]. It
+    // a bot's level when "Opponents are at your level" is off in the Balance Lab (match.botEven; the owner turned it on, 2026-12-28), by its own clearance: [as the clearance opens, as the next one does]. It
     // climbs from one to the other with the bot's Chemical X, give or take botLevelVary (picked at random), and never leaves the
     // two. In the last clearance it gets to the second number at botTop of Chemical X. They are between what players who win 55% and 62% of the
     // time, claim every reward and spend every credit have by then (tools/progress-sim.mjs): run it again when the rewards or the prices
@@ -485,7 +498,7 @@ window.LF_CONFIG = (() => {
   return {
     few, premium,
     save: {key: 'labfighters', version: 3, history: 20, settled: 60},
-    labs, school, home, back, rating, coins, upgradeCoins, upgradeCoinsStep, player, cases, looks, bundles, milestones, crates, shop, deals, keepers, packs, exchange, chemical, pass, daily, goals, exhibits, matchmaking, online, count, notes, resume,
+    labs, school, home, back, rating, catalysts, coins, upgradeCoins, upgradeCoinsStep, player, cases, looks, bundles, milestones, crates, shop, deals, keepers, packs, exchange, chemical, pass, daily, goals, exhibits, matchmaking, online, count, notes, resume,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityAgain, training},
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random
@@ -588,6 +601,7 @@ window.LF_CONFIG = (() => {
     // ('pass', 'shop', 'social', or 'create', the Creation Lab), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
     news: [
       ...(few ? [{id: 'eight-classes', tag: 'new', name: 'Eight specializations', pic: 'media/shop/p-mix.webp?v=2', to: 'build'}, {id: 'four-types', tag: 'new', name: 'Four types, one loop', pic: 'media/shop/p-mix.webp?v=2', to: 'build'}] : [{id: 'eight-slots', tag: 'new', name: 'Eight slots, eight classes', pic: 'media/shop/p-mix.webp?v=2', to: 'build'}]),
+      {id: 'catalysts', tag: 'new', name: 'Catalysts', pic: 'media/shop/x-large.webp?v=1', to: 'shop'},
       {id: 'daily-goals', tag: 'new', name: 'Daily goals', pic: 'media/shop/cr-m.webp', to: 'gifts'},
       {id: 'records-4', tag: 'new', name: 'Eleven new records', pic: 'media/station/tab-music.webp', look: 'music'},
       {id: 'elytra-shield', tag: 'new', name: 'Elytra Shield', card: 'elytra'},

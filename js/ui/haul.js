@@ -8,7 +8,7 @@
 //                                      o.over: the menu's bar is out of sight (another case is about to open over it); o.quiet: not a sound
 //       What deal() shows is bought or claimed, and those have their one sound already (the purchase, or the button's click: the owner, 2026-12-17), so
 //       it is only felt. send() sounds like the case it came out of: a tick for each, a landing.
-//       things: {kind: 'card', k: a construct, n, bp: still a blueprint} | {kind: 'atom', k: an element, n} | {kind: 'look', pic: its picture, to: 'style' | 'arena'}
+//       things: {kind: 'card', k: a construct, n, bp: still a blueprint} | {kind: 'atom', k: a class or a Catalyst's size, n} | {kind: 'look', pic: its picture, to: 'style' | 'arena'}
 //       done(): they are in (at once on a phone set to less motion)
 //   LFUI.haul.snap(el)                 a picture of el as it is now (its canvases and images), for a look
 //   LFUI.haul.purse('coin' | 'bucks', o)   the balance in sight, to fly to: {chip, bye()}; one of its own comes in at the top if there is none
@@ -67,6 +67,7 @@ LFUI.add('haul', (() => {
     x.restore(); return c;
   }
   function atom(m, w) {                                        // the atom itself, alive (js/ui/atoms.js): drawn again every frame (alive, below)
+    if (LF_CONFIG.catalysts[m]) { const c = canvas(w * LFAtoms.REACH, w * LFAtoms.REACH), z = w * 1.15; load(`media/shop/xi-${m}.webp?v=1`).then(i => { if (i && c.width > 1) c.getContext('2d').drawImage(i, (c.width - z) / 2, (c.height - z) / 2, z, z); }); return c; }   // (a Catalyst: its picture)
     const c = canvas(w * LFAtoms.REACH, w * LFAtoms.REACH); c.__m = m; c.__s = Math.random(); aliveOne(c); return c;
   }
   function aliveOne(c) { const x = c.getContext('2d'), w = c.width; x.clearRect(0, 0, w, w); LFAtoms.draw(x, w / 2, w / 2, w / 2 / LFAtoms.REACH, c.__m, performance.now() / 1000, {seed: c.__s, px: Math.min(3, devicePixelRatio || 1)}); }
@@ -119,7 +120,7 @@ LFUI.add('haul', (() => {
     const room = things.reduce((a, t) => a + (t.n || 1), 0);
     C.piles = things.map((t, j) => ({t, j, kind: t.kind, n: t.n || 1, m: t.kind === 'look' ? 1 : Math.min(t.n || 1, room <= MOST ? MOST : Math.max(3, Math.round((t.n || 1) / room * MOST)))}));
     lay(C);
-    for (const p of C.piles) { const D = p.D = place(C, p.kind === 'look' ? p.t.to || 'style' : 'lab'); D.n += p.m; if (p.kind !== 'look') { const g = D.groups[p.kind] || (D.groups[p.kind] = {k: p.t.k, bp: p.t.bp, got: 0}); if (p.kind === 'card' && LFRarity.of(p.t.k).rank > LFRarity.of(g.k).rank) g.k = p.t.k; p.g = g; } }
+    for (const p of C.piles) { const D = p.D = place(C, p.kind === 'look' ? p.t.to || 'style' : 'lab'); D.n += p.m; if (p.kind !== 'look') { const gk = LF_CONFIG.catalysts[p.t.k] ? 'cat' : p.kind, g = D.groups[gk] || (D.groups[gk] = {k: p.t.k, bp: p.t.bp, got: 0}); if (p.kind === 'card' && LFRarity.of(p.t.k).rank > LFRarity.of(g.k).rank) g.k = p.t.k; p.g = g; } }
     settle(C); schedule(C);
     if (mode === 'deal') el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); hurry(C); });
     el.addEventListener('click', e => e.stopPropagation()); requestAnimationFrame(() => el.classList.add('on'));
