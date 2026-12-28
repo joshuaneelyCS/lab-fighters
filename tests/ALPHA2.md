@@ -31,7 +31,7 @@ With only four types in play (`LF_CONFIG.few`), anything about another construct
 - **Duels**: friend-cards draws the older cards' gestures in a duel (duel-kits takes its place)
 - **The old amounts** (credits are ten times what they were, levels and bots' levels are new, the Reflector is weaker and wears out): bad-pass-screen, credits-fall, daily-gift, level, rank-flask, sandbox-hits,
   shop-sounds (1 check), mirror, mirror-wear, last-sliver, worn-damage
-- **Other, one by one:** content, match-timer, laser-sound, water-bearer, exhibits and camera-playtest stop at a step that uses one of the things above.
+- **Other, one by one:** content, match-timer, nav-lab, laser-sound, water-bearer, exhibits and camera-playtest stop at a step that uses one of the things above.
 
 ## Fail in the old game too
 
