@@ -13,7 +13,7 @@ void main() {
   float r = length(vP), a = atan(vP.y, vP.x), edge = 0.17 * (ns(vec2(a * 2.2 + 9.0, 3.0)) - 0.5) + 0.12 * (ns(vP * 7.0) - 0.5), body = 1.0 - smoothstep(0.42, 1.02, r + edge);
   vec2 q = vP * 9.0 + 0.8 * vec2(ns(vP * 4.0), ns(vP * 4.0 + 7.0)); float fern = pow(1.0 - abs(2.0 * ns(q + vec2(ns(q * 1.7) * 2.0, 0.0)) - 1.0), 5.0), glint = pow(ns(vP * 34.0 + 2.0), 9.0) * (0.5 + 0.5 * sin(uT * 3.0 + 30.0 * h2(floor(vP * 17.0))));
   float mist = ns(vP * 2.6 + vec2(uT * 0.23, -uT * 0.17)) * ns(vP * 3.3 - vec2(uT * 0.2, uT * 0.12) + 5.0) * 2.0;
-  vec3 c = mix(vec3(0.36, 0.76, 0.96), vec3(0.95, 0.99, 1.0), clamp(0.35 + 0.65 * fern + 0.35 * mist, 0.0, 1.0)); float o = body * (0.30 + 0.34 * fern + 0.30 * mist) + body * glint * 1.6;
+  vec3 c = mix(vec3(0.22, 0.68, 0.96), vec3(0.95, 0.99, 1.0), clamp(0.35 + 0.65 * fern + 0.35 * mist, 0.0, 1.0)); float o = body * (0.40 + 0.34 * fern + 0.30 * mist) + body * glint * 1.6;
   gl_FragColor = vec4(c + glint, clamp(o, 0.0, 0.92) * uK);
   #include <colorspace_fragment>
 }`;
@@ -26,7 +26,7 @@ void main() { float r = length(vP), front = exp(-pow((r - 0.94) * 9.0, 2.0)) , w
 const SHELL = /* glsl */`
 uniform vec3 uC;
 void main() { float nv = abs(dot(normalize(vN), normalize(vV))), rim = pow(1.0 - nv, 2.0);
-  gl_FragColor = vec4(mix(uC, vec3(1.0), rim * 0.6), (0.10 + 0.9 * rim) * uK);
+  gl_FragColor = vec4(mix(uC, vec3(1.0), rim * 0.6), (0.20 + 1.0 * rim) * uK);
   #include <colorspace_fragment>
 }`;
 let NULL = null;
@@ -52,6 +52,6 @@ export const EFFECTS = {
       const g = new Group(), U = { uT: { value: 0 }, uK: { value: 1 }, uU: { value: 0 }, uC: { value: new Color('#8f5bff') } }, a = new Mesh(disc(), soft(U, RING, { blending: AdditiveBlending })), b = new Mesh(dome(), soft(U, SHELL, { blending: AdditiveBlending }));
       for (const o of [a, b]) { o.frustumCulled = false; o.userData.noshadow = true; o.renderOrder = 3; g.add(o); } a.position.y = 0.14; g.userData = { U, a, b }; return g;
     },
-    pose(I, t) { const p = t.pose || t, D = I.root.userData, u = clamp(p.u || 0, 0, 1), k = 1 - (1 - u) ** 3; place(I, t); I.root.scale.setScalar(Math.max(0.02, k)); D.U.uT.value = p.t || 0; D.U.uU.value = u; D.U.uK.value = (1 - u) ** 1.3 * (p.k == null ? 1 : p.k); D.b.scale.set(0.95, 0.52, 0.95); if (p.tint) D.U.uC.value.setRGB(...p.tint); else D.U.uC.value.set('#8f5bff'); }
+    pose(I, t) { const p = t.pose || t, D = I.root.userData, u = clamp(p.u || 0, 0, 1), k = 1 - (1 - u) ** 3; place(I, t); I.root.scale.setScalar(Math.max(0.02, k)); D.U.uT.value = p.t || 0; D.U.uU.value = u; D.U.uK.value = (1 - u) ** 1.3 * (p.k == null ? 1 : p.k); D.b.scale.set(0.95, 0.72, 0.95); if (p.tint) D.U.uC.value.setRGB(...p.tint); else D.U.uC.value.set('#8f5bff'); }
   }
 };

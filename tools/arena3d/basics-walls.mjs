@@ -20,7 +20,7 @@ export const WALLS = {
   // ------------------------------------------------ kinetic: two long bumpers held apart by springs, and what it has been hit with glowing between them
   kinetic: {
     make(K, s) {
-      const paint = ['#8f5bff', '#7a48f0', '#3a2a6e', '#2a2140'][s], pale = ['#c4a8ff', '#c9b4ff', '#a37bff', '#ffcf5a'][s], steel = (x, y) => mix('#8d92ac', '#f2f4ff', y + 0.5), dark = '#262a3d', q = s > 1 ? 'metal' : 'gloss';
+      const paint = ['#6c34e6', '#5a28cc', '#33235f', '#241a38'][s], pale = ['#b594ff', '#b89cff', '#9a70ff', '#ffcf5a'][s], steel = (x, y) => mix('#8d92ac', '#f2f4ff', y + 0.5), dark = '#262a3d', q = s > 1 ? 'metal' : 'gloss';
       for (let i = 0; i < N; i++) {
         const p = K.part('seg' + i).at(WX(i), 0, 0), H = 24 + s * 1.6, even = i % 2 === 0;
         p.add(chip(14.2, 3, 14, 0.2), 'metal', dark, [0, 1.5, 0]);
@@ -29,21 +29,21 @@ export const WALLS = {
           p.add(chip(14.35, 4.4, 4.2, 0.34), q, (x, y) => mix(paint, pale, 0.35 + 0.5 * y / 2.2), [0, H - 0.6, z * 6.6]);                                    // the top rail, the one seen from above
           for (const x of [-3.6, 3.6]) p.add(chip(2.6, 4.9, 4.8, 0.2), 'matte', s === 3 ? '#1a1526' : '#ffffff', [x + z * 0.6, H - 0.6, z * 6.6], 1, [0, z * 0.5, 0]);   // striped, as a crash barrier is
           p.add(cyl(10), 'metal', steel, [even ? -7 : 7, 12, z * 5.4], [1.3, 24, 1.3]);
-          if (s >= 1) { p.add(ball(2), 'metal', s === 3 ? '#ffcf5a' : '#dfe3f2', [0, 12.4, z * 8.6], [3.1, 3.1, 2.4]); p.add(ring(0.2, TAU, 20), 'metal', dark, [0, 12.4, z * 8], 3.3); }
+          if (s >= 1) { p.add(ball(2), 'metal', s === 3 ? '#ffcf5a' : '#dfe3f2', [0, 12.4, z * 8.6], [3.1, 3.1, 2.4]); p.add(ring(0.2, TAU, 14), 'metal', dark, [0, 12.4, z * 8], 3.3); }
           if (s >= 2) p.add(box(), 'glow', s === 3 ? '#ffd98a' : '#c08cff', [0, H - 3.4, z * 8.3], [14.3, 0.8, 0.5]);
           if (s === 3) p.add(cone(4), 'metal', '#ffcf5a', [0, H, z * 7.6], [2, 6.4, 2], [z * 0.9, 0, 0]);
         });
         const S = s ? [-3.6, 3.6] : [0], w = s ? 2.7 : 3.8;                                                                                              // the springs that take the blow, lying across it
-        for (const x of S) { p.add(coil(w, w, 10.4, 3.5, s ? 0.72 : 0.95, 12, 6), 'metal', s === 3 ? '#ffd98a' : '#e9ecfa', [x, H - 1.6, -5.2], 1, [R90, 0, 0]); p.add(cyl(10), 'metal', '#59607e', [x, H - 1.6, 0], [w * 0.36, 11, w * 0.36], [R90, 0, 0]); }
+        for (const x of S) { p.add(coil(w, w, 10.4, 3.5, s ? 0.72 : 0.95, s ? 9 : 12, s ? 5 : 6), 'metal', s === 3 ? '#ffd98a' : '#e9ecfa', [x, H - 1.6, -5.2], 1, [R90, 0, 0]); p.add(cyl(10), 'metal', '#59607e', [x, H - 1.6, 0], [w * 0.36, 11, w * 0.36], [R90, 0, 0]); }
         if (s >= 2 && even) { p.add(cyl(14, 0.8), 'metal', '#3a3f58', [0, H + 1, 0], [3.2, 4.4, 3.2]); p.add(ball(2), 'glow', s === 3 ? '#fff0c0' : '#d9b8ff', [0, H + 3.6, 0], 2.3); }
-        const c = K.part('core' + i, p).at(0, 14, 0); c.add(chip(14.3, 9, 5, 0.4), 'glow', (x, y) => ramp(['#5a1fe0', '#a066ff', '#f0dcff'], 0.5 + y / 9)); K.part('burst' + i, p).at(0, H - 2, 0).add(ball(2), 'haze', '#b07aff', [0, 0, 0], [10, 8, 9]);
+        const c = K.part('core' + i, p).at(0, 8, 0); c.add(chip(14.3, 9, 8.6, 0.3), 'glow', (x, y) => ramp(['#5a1fe0', '#a066ff', '#f6e6ff'], y / 9), [0, 4.5, 0]); const l = K.part('lamp' + i, p).at(0, 12.4, 0); both(z => l.add(box(), 'glow', '#d2a8ff', [0, 0, z * 7.3], [14.4, 2.5, 0.5]));     // what it has soaked up: rising between its rails, and running along the gap down each side K.part('burst' + i, p).at(0, H - 2, 0).add(ball(2), 'haze', '#b07aff', [0, 0, 0], [10, 8, 9]);
       }
       if (s === 3) { const p = K.part('ringA').at(0, 31, 0); p.add(ring(0.1, TAU, 40), 'metal', '#ffcf5a', [0, 0, 0], 9, [R90, 0, 0]); p.add(ring(0.05, TAU, 40), 'glow', '#d9b8ff', [0, 0, 0], 10.4, [R90, 0, 0]); for (let j = 0; j < 4; j++) p.add(cone(4), 'metal', '#ffcf5a', [cos(j * R90) * 9, 0, sin(j * R90) * 9], [1.4, 5, 1.4], [0, -j * R90, -R90]); }
     },
     move(P, c, p, D) {
       bitten(P, p); const k = clamp(p.charge || 0, 0, 1), beat = 1 + 0.10 * k * sin(c * (6 + 16 * k));
-      for (let i = 0; i < N; i++) { const o = P['core' + i], b = P['burst' + i], w = beat * (1 + 0.05 * sin(c * 9 + i * 2)); o.scale.set(1, (0.35 + 1.15 * k) * w, (0.7 + 1.0 * k) * w); swell(b, (k > 0.03 ? 0.35 + 0.95 * k : 0) * w); }
-      if (D.mat.glow) D.mat.glow.uniforms.uGain.value = 0.5 + 1.0 * k; if (P.ringA) { P.ringA.rotation.y = c * (0.8 + 4 * k); P.ringA.position.y = 31 + sin(c * 2) + 2 * k; }
+      for (let i = 0; i < N; i++) { const o = P['core' + i], b = P['burst' + i], w = beat * (1 + 0.05 * sin(c * 9 + i * 2)); o.scale.set(1, (0.5 + 1.2 * k) * w, 1); const l = P['lamp' + i], f = clamp(k * (N + 1) / 2 - Math.abs(i - 3), 0, 1); l.visible = f > 0.02; l.scale.set(1, 0.4 + 0.6 * f, 1); swell(b, (k > 0.03 ? 0.35 + 0.95 * k : 0) * w); }
+      if (D.mat.glow) D.mat.glow.uniforms.uGain.value = 0.55 + 1.25 * k; if (P.ringA) { P.ringA.rotation.y = c * (0.8 + 4 * k); P.ringA.position.y = 31 + sin(c * 2) + 2 * k; }
     }
   },
 
@@ -77,10 +77,10 @@ export const WALLS = {
           for (let j = 0; j < 3; j++) p.add(cone(8), 'flame', (x, y) => fire(0.04 + 0.9 * y), [lerp(-2, 2, R()), h - 3, lerp(-2, 2, R())], [2.6, lerp(8, 14, R()), 2.6]);
           const m = K.part('melt' + i, p).at(0, h - 4, 0); m.add(cyl(14), 'glow', (x, y, z) => fire(0.02 + 0.4 * Math.hypot(x, z)), [0, 0, 0], [4.3, 1.4, 4.3]); m.o.userData.lo = h - 5; m.o.userData.hi = h - 0.3;
         } else {
-          if (s === 0) { for (let r = 0; r < 4; r++) for (let b = 0; b < 2; b++) both(z => p.add(chip(1, 1, 1, 0.1), 'matte', mix('#8a3a20', '#cf6c40', R()), [(b - 0.5) * 7.3 + (r % 2 ? 1.7 : -1.7) * 0.8, 2.8 + r * 5.5, z * 5.9], [6.7, 4.9, 3.6])); p.add(box(), 'matte', '#5a2a1c', [0, 9, 0], [14.2, 18, 9]); }
+          if (s === 0) { for (let r = 0; r < 4; r++) for (let b = 0; b < 2; b++) both(z => p.add(chip(1, 1, 1, 0.1), 'matte', mix('#5a2214', '#a84c2a', R()), [(b - 0.5) * 7.3 + (r % 2 ? 1.7 : -1.7) * 0.8, 2.8 + r * 5.5, z * 5.9], [6.7, 4.9, 3.6])); p.add(box(), 'matte', '#5a2a1c', [0, 9, 0], [14.2, 18, 9]); }
           else { p.add(chip(14.2, H - 3, 13, 0.1), 'metal', (x, y) => mix(iron, '#7a7482', 0.3 + y / H), [0, H / 2 - 1, 0]); both(z => { for (const x of [-5.8, 5.8]) for (const y of [2.6, 9.4, 16.4]) p.add(ball(1), 'metal', s === 2 ? '#ffc060' : '#b9b2c4', [x, y, z * 6.6], 0.95); }); }
           both(z => { p.add(chip(14.35, 4.6, 3.4, 0.28), 'metal', s === 2 ? '#c98a3a' : iron, [0, H - 0.4, z * 6]);                                                  // the trough's two iron lips
-            const a = s === 0 ? !even : true; if (a) { p.add(cyl(18), 'metal', s === 2 ? '#c98a3a' : '#2f2b36', [0, 9.6, z * 7], [5.6, 2.2, 6.6], [R90, 0, 0]); p.add(cyl(18), 'glow', (x, y, z2) => fire(0.05 + 0.62 * Math.hypot(x, z2)), [0, 9.6, z * 7.6], [4.2, 1.8, 5.1], [R90, 0, 0]); if (s >= 1) for (const x of [-2, 0.2, 2.4]) p.add(box(), 'metal', '#1d1a22', [x, 9.6, z * 8.7], [0.7, 9.4, 0.7]); } });   // its glowing mouths
+            const a = s === 0 ? !even : true; if (a) { p.add(cyl(18), 'metal', s === 2 ? '#c98a3a' : '#2f2b36', [0, 9.6, z * 7], [5.6, 2.2, 6.6], [R90, 0, 0]); p.add(cyl(18), 'glow', (x, y, z2) => fire(0.20 + 0.55 * Math.hypot(x, z2)), [0, 9.6, z * 7.6], [4.2, 1.8, 5.1], [R90, 0, 0]); if (s >= 1) for (const x of [-2, 0.2, 2.4]) p.add(box(), 'metal', '#1d1a22', [x, 9.6, z * 8.7], [0.7, 9.4, 0.7]); } });   // its glowing mouths
           if (s === 1 && even) { p.add(cyl(12, 0.8), 'metal', '#3c3843', [0, H + 3.4, 0], [3.6, 8, 3.6]); p.add(ring(0.24, TAU, 18), 'metal', '#b06a3a', [0, H + 7, 0], 3.1, [R90, 0, 0]); p.add(cone(8), 'flame', (x, y) => fire(0.04 + 0.9 * y), [0, H + 6.4, 0], [2.5, 8.5, 2.5]); }
           if (s === 2 && even) { p.add(lathe([[2.4, 0], [4.8, 1.6], [6, 6], [6.3, 9], [5.4, 9], [5, 6]], 20), 'metal', (x, y) => mix('#5a5560', '#d8a060', y / 9), [0, H - 2, 0]); p.add(cyl(18), 'glow', (x, y, z) => fire(0.02 + 0.45 * Math.hypot(x, z)), [0, H + 5.6, 0], [5.3, 1, 5.3]); p.add(cone(8), 'flame', (x, y) => fire(0.04 + 0.9 * y), [0, H + 5, 0], [2.6, 7, 2.6]); }
           if (s === 2) both(z => p.add(tube([[2, H + 1, z * 6], [2.2, H - 1, z * 8.4], [2.4, 9, z * 8.8], [2.2, 1, z * 8.6]], 1.15, 14, 6), 'glow', (x, y) => fire(0.08 + 0.4 * (1 - y / H))));   // poured over the side
@@ -90,7 +90,7 @@ export const WALLS = {
         const d = K.part('spill' + i, p); both(z => { for (let j = 0; j < 2; j++) { const x = lerp(-5, 5, R()), y0 = s === 3 ? H + 1 - 2.2 * Math.abs(i - 3) : H + 1.2, l = lerp(7, 15, R()), zz = s === 3 ? 6 : 8.1; d.add(tube([[x, y0, z * (s === 3 ? 3.5 : 5.6)], [x, y0 - 1.2, z * zz * (s === 3 ? 0.8 : 1)], [x + 0.4, y0 - l, z * (zz + (s === 3 ? 1 : 0))]], 1.1, 10, 6, u => 0.8 + 0.5 * u), 'glow', (a, y) => fire(0.05 + 0.03 * (y0 - y))); } });
       }
     },
-    move(P, c, p, D) { bitten(P, p); const k = clamp(p.charge || 0, 0, 1); for (let i = 0; i < N; i++) { const o = P['melt' + i], u = o.userData; o.position.y = lerp(u.lo, u.hi, k) + 0.25 * sin(c * 2.2 + i * 1.7); const d = P['spill' + i]; d.visible = k > 0.8; } if (D.mat.glow) D.mat.glow.uniforms.uGain.value = 0.9 + 0.35 * k + 0.05 * sin(c * 7); if (D.mat.lava) D.mat.lava.userData.U.uA.value = 0.35 + 0.6 * k; }
+    move(P, c, p, D) { bitten(P, p); const k = clamp(p.charge || 0, 0, 1); for (let i = 0; i < N; i++) { const o = P['melt' + i], u = o.userData; o.position.y = lerp(u.lo, u.hi, k) + 0.25 * sin(c * 2.2 + i * 1.7); const d = P['spill' + i]; d.visible = k > 0.8; } if (D.mat.glow) D.mat.glow.uniforms.uGain.value = 0.9 + 0.35 * k + 0.05 * sin(c * 7); if (D.mat.lava) D.mat.lava.userData.U.uA.value = 0.15 + 0.5 * k; }
   },
 
   // ------------------------------------------------ cryogenic: blocks of ice, frost on their tops
@@ -121,17 +121,17 @@ export const WALLS = {
         p.add(chip(14.3, 5, 13.4, 0.16), q, metal, [0, 2.5, 0]);
         p.add(cyl(20), 'glass', '#e6ffc0', [0, H * 0.52, 0], [6.5, H * 0.78, 6.5]); p.add(cyl(20), 'glow', (x, y) => ramp(goo, 0.45 + 0.5 * y), [0, H * 0.46, 0], [5.6, H * 0.66, 5.6]);
         p.add(cyl(18), 'glow', (x, y, z) => ramp([goo[2], goo[1]], Math.hypot(x, z)), [0, H * 0.80, 0], [5.7, 0.8, 5.7]);                                                  // open at the top: a pool of it, seen from above
-        p.add(ring(0.17, TAU, 24), q, metal, [0, H * 0.93, 0], [6.7, 6.7, 9], [R90, 0, 0]); p.add(ring(0.13, TAU, 24), q, metal, [0, H * 0.5, 0], [6.7, 6.7, 7], [R90, 0, 0]);
-        for (const x of [-7.1]) both(z => { p.add(chip(2.6, H * 0.96, 2.6, 0.2), q, metal, [x, H * 0.48, z * 5.6]); p.add(ball(1), 'metal', s > 1 ? '#c8d0a0' : '#c89058', [x, H * 0.9, z * 7], 0.9); });
-        const y = H * 0.9; both(z => { if (s || z > 0) p.add(tube([[-7.2, y - 2, z * 5.2], [-3, y + 2, z * 6.8], [3, y + 2, z * 6.8], [7.2, y - 2, z * 5.2]], 1.25, 14, 8), 'metal', s === 3 ? '#8f86c0' : '#7f9a5a'); });                    // pipes from tank to tank
-        for (let j = 0; j < 5; j++) p.add(ball(1), 'glow', '#fbffc0', [lerp(-3, 3, R()), lerp(7, H * 0.7, R()), 5.4 * (j % 2 ? 1 : -1)], lerp(0.5, 1.1, R()));
-        for (let j = 0; j < 2 + s; j++) { const a = R() * TAU, l = lerp(5, 13, R()), x = cos(a) * 6.9, z = sin(a) * 6.9; p.add(ball(1), 'gloss', goo[1], [x, H * 0.92, z], [2, 1.5, 2]); p.add(ball(1), 'gloss', goo[1], [x, H * 0.92 - l / 2, z * 1.04], [0.95, l / 2, 0.95]); p.add(ball(1), 'gloss', goo[2], [x, H * 0.92 - l, z * 1.04], [1.35, 1.7, 1.35]); }   // running over
-        both(z => p.add(ball(1), 'gloss', goo[1], [lerp(-3, 3, R()), 0.4, z * 7.2], [4.4, 0.9, 3]));
-        if (s >= 2 && i % 2) both(z => { p.add(cyl(3), 'matte', '#ffd21f', [0, 9.6, z * 7.2], [4.4, 0.7, 4.4], [R90, z > 0 ? PI : 0, 0]); p.add(ball(1), 'matte', '#1c2128', [0, 9.4, z * 7.6], [1.1, 1.5, 0.5]); });
+        p.add(ring(0.17, TAU, 20), q, metal, [0, H * 0.93, 0], [6.7, 6.7, 9], [R90, 0, 0]); p.add(ring(0.13, TAU, 20), q, metal, [0, H * 0.5, 0], [6.7, 6.7, 7], [R90, 0, 0]);
+        for (const x of [-7.1]) both(z => { p.add(chip(2.6, H * 0.96, 2.6, 0.2), q, metal, [x, H * 0.48, z * 5.6]); p.add(ball(0), 'metal', s > 1 ? '#c8d0a0' : '#c89058', [x, H * 0.9, z * 7], 0.9); });
+        const y = H * 0.9; both(z => { if (s || z > 0) p.add(tube([[-7.2, y - 2, z * 5.2], [-3, y + 2, z * 6.8], [3, y + 2, z * 6.8], [7.2, y - 2, z * 5.2]], 1.25, 9, 6), 'metal', s === 3 ? '#8f86c0' : '#7f9a5a'); });                    // pipes from tank to tank
+        for (let j = 0; j < 5; j++) p.add(ball(0), 'glow', '#fbffc0', [lerp(-3, 3, R()), lerp(7, H * 0.7, R()), 5.4 * (j % 2 ? 1 : -1)], lerp(0.5, 1.1, R()));
+        for (let j = 0; j < 2 + s; j++) { const a = R() * TAU, l = lerp(5, 13, R()), x = cos(a) * 6.9, z = sin(a) * 6.9; p.add(ball(0), 'gloss', goo[1], [x, H * 0.92, z], [2, 1.5, 2]); p.add(ball(0), 'gloss', goo[1], [x, H * 0.92 - l / 2, z * 1.04], [0.95, l / 2, 0.95]); p.add(ball(0), 'gloss', goo[2], [x, H * 0.92 - l, z * 1.04], [1.35, 1.7, 1.35]); }   // running over
+        both(z => p.add(ball(0), 'gloss', goo[1], [lerp(-3, 3, R()), 0.4, z * 7.2], [4.4, 0.9, 3]));
+        if (s >= 2 && i % 2) both(z => { p.add(cyl(3), 'matte', '#ffd21f', [0, 9.6, z * 7.2], [4.4, 0.7, 4.4], [R90, z > 0 ? PI : 0, 0]); p.add(ball(0), 'matte', '#1c2128', [0, 9.4, z * 7.6], [1.1, 1.5, 0.5]); });
         if (s >= 1 && i % 2 === 0) { p.add(ring(0.16, TAU, 18), 'metal', s === 3 ? '#ffcf5a' : '#c8402a', [7.1, H * 0.7, 8], 2.4); for (let j = 0; j < 2; j++) p.add(box(), 'metal', '#c8402a', [7.1, H * 0.7, 8], [4.6, 0.6, 0.6], [0, 0, j * R90]); }
         if (s === 3) { p.add(ball(2), 'haze', '#c8ff4a', [0, H + 3, 0], [6, 5, 6]); for (let j = 0; j < 3; j++) { const a = j / 3 * TAU + i; p.add(xtal(5, 0.55), 'gem', (x, y2) => ramp(['#3f8a06', '#b8ff2a', '#fbffd0'], y2), [cos(a) * 6.8, H * 0.92, sin(a) * 6.8], [1.5, 8, 1.5], [sin(a) * 0.4, 0, -cos(a) * 0.4]); } }
       }
-      const b = K.part('bubbles').at(0, 0, 0); for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) b.add(ball(1), 'glass', '#f6ffc8', [WX(i) + lerp(-3.4, 3.4, R()), (24 + s * 1.4) * 0.83, lerp(-3.4, 3.4, R())], lerp(0.9, 1.8, R()));
+      const b = K.part('bubbles').at(0, 0, 0); for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) b.add(ball(0), 'glass', '#f6ffc8', [WX(i) + lerp(-3.4, 3.4, R()), (24 + s * 1.4) * 0.83, lerp(-3.4, 3.4, R())], lerp(0.9, 1.8, R()));
     },
     move(P, c, p) { bitten(P, p); P.bubbles.position.y = 0.5 * sin(c * 3.1); P.bubbles.visible = !(p.bites && p.bites.length) && (p.k == null || p.k > 0.6); }
   },

@@ -40,14 +40,14 @@ export const TRAPS = {
   // ------------------------------------------------ thermal: a vent in the ground. shut: it erupts
   thermal: {
     make(K, s) {
-      const b = K.part('base'), R = rnd(17 + s), H = 5 + s * 0.7, big = 17 + s; b.add(skew(lathe([[big, 0], [big * 0.93, 1.2], [big * 0.72, H * 0.62], [11, H], [9.8, H * 0.96], [9, H * 0.5], [8.6, 0.6]], 36), (x, y, z) => { const a = Math.atan2(x, z), k = 1 + 0.10 * sin(a * 5 + s) + 0.06 * sin(a * 9); return [x * k, y * (1 + 0.16 * sin(a * 4 + 1)), z * k]; }), 'lava', (x, y, z) => hot(0.55 * sm(0.55, 1, y / H) * (Math.hypot(x, z) < 13 ? 1 : 0) + 0.04, 0.5 + 0.5 * wob(x, y, z, 0.4, s)));
-      round(9 + s, big * 0.92, (x, z, a, i) => b.add(lump(1, 0.3, 3, i, true), 'lava', hot(0.03, 0.2 + 0.6 * R()), [x, 0.8, z], [lerp(1.8, 3.4, R()), lerp(1.4, 2.8, R()), lerp(1.8, 3.2, R())], [0, a, 0]));
+      const b = K.part('base'), R = rnd(17 + s), H = 5 + s * 0.7, big = 17 + s; b.add(skew(lathe([[big, 0], [big * 0.93, 1.2], [big * 0.72, H * 0.62], [11, H], [9.8, H * 0.96], [9, H * 0.5], [8.6, 0.6]], 36), (x, y, z) => { const a = Math.atan2(x, z), k = 1 + 0.10 * sin(a * 5 + s) + 0.06 * sin(a * 9); return [x * k, y * (1 + 0.16 * sin(a * 4 + 1)), z * k]; }), 'lava', (x, y, z) => hot(0.55 * sm(0.55, 1, y / H) * (Math.hypot(x, z) < 13 ? 1 : 0) + 0.04, 0.12 + 0.3 * wob(x, y, z, 0.4, s)));
+      round(9 + s, big * 0.92, (x, z, a, i) => b.add(lump(1, 0.3, 3, i, true), 'lava', hot(0.02, 0.05 + 0.4 * R()), [x, 0.8, z], [lerp(1.8, 3.4, R()), lerp(1.4, 2.8, R()), lerp(1.8, 3.2, R())], [0, a, 0]));
       if (s >= 1) round(5 + s, 11.6, (x, z, a, i) => b.add(cone(5), 'lava', (x2, y) => hot(0.7 * y ** 3, 0.3), [x, H * 0.7, z], [1.9, 5 + s * 1.3 + (i % 2) * 1.6, 1.9], [0.42 * cos(a), 0, -0.42 * sin(a)]));                                                    // fangs of rock round its mouth
       const q = K.part('pool').at(0, 2, 0); q.add(cyl(26), 'glow', (x, y, z) => fire(0.02 + 0.62 * Math.hypot(x, z) + 0.10 * sin(x * 7 + z * 5)), [0, 0, 0], [9.3, 1, 9.3]); round(6, 5.4, (x, z, a, i) => q.add(ball(1), 'glow', fire(0.04 + 0.08 * (i % 3)), [x, 0.5, z], [lerp(1, 2, R()), 0.7, lerp(1, 2, R())]));
       round(5, 6, (x, z, a, i) => q.add(cone(8), 'flame', (x2, y) => fire(0.05 + 0.88 * y), [x, 0.2, z], [1.8, 5 + (i % 2) * 2 + s, 1.8]));
       const e = K.part('erupt').at(0, 2, 0); round(9, 8.4, (x, z, a, i) => { e.add(cone(8), 'flame', (x2, y) => fire(0.02 + 0.85 * y), [x, 0, z], [3, 17 + (i % 3) * 3 + s, 3], [0.16 * cos(a), 0, -0.16 * sin(a)]); e.add(tube([[x * 0.9, 0, z * 0.9], [x * 1.05, 11 + (i % 3) * 2, z * 1.05], [x * 1.55, 14 + (i % 3) * 2, z * 1.55], [x * 1.9, 7, z * 1.9]], 1.15, 14, 6, u => 1.25 - 0.7 * u), 'glow', (x2, y) => fire(0.05 + 0.35 * Math.hypot(x2, z) / 20)); });
       for (let i = 0; i < 12 + s * 3; i++) { const a = i * 2.4, r = lerp(7, 17, R()); e.add(lump(1, 0.25, 3, i, true), i % 2 ? 'glow' : 'lava', i % 2 ? fire(0.2 + 0.2 * R()) : hot(0.5, 0.4), [cos(a) * r, lerp(9, 22, R()), sin(a) * r], lerp(0.8, 1.7, R())); }
-      if (s === 3) b.add(ball(2), 'aura', '#ff8a2a', [0, 4, 0], [23, 11, 23]);
+      if (s === 3) round(7, 19, (x, z, a, i) => { b.add(cone(5), 'lava', (x2, y) => hot(0.9 * y ** 2, 0.2), [x, 0.4, z], [2.4, 11 + (i % 2) * 4, 2.4], [0.5 * cos(a), 0, -0.5 * sin(a)]); }, 0.25);     // and a crown of peaks round it all
     },
     move(P, c, p, D) { const k = p.shut || 0; P.pool.position.y = 2 + 0.3 * sin(c * 2.6) + 1.2 * k; P.pool.rotation.y = c * 0.5; P.erupt.visible = k > 0.03; P.erupt.scale.set(0.7 + 0.3 * k, Math.max(0.03, k * (1 + 0.10 * sin(c * 13))), 0.7 + 0.3 * k); P.erupt.rotation.y = c * 0.9; if (D.mat.lava) D.mat.lava.userData.U.uA.value = 0.4 + 0.6 * k; }
   },
@@ -71,7 +71,7 @@ export const TRAPS = {
   biotic: {
     make(K, s) {
       const leaf = ['#6cd04e', '#48b84a', '#2f9c46', '#1f8a52'][s], pale = '#d8ff9a', inn = ['#ff5f8a', '#ff3f74', '#e81c50', '#c80f7a'][s], b = K.part('base'), tooth = s === 3 ? '#ffd86a' : '#f6ffd8';
-      const blade = (p, a, r, l, w, y, col) => p.add(sheet((u, v) => { const x = (v - 0.5) * 2 * w * sin(Math.min(1, u * 1.08) * PI) ** 0.7, z = r + l * u; return [x * cos(a) + z * sin(a), y + 2.6 * sin(u * PI) - 1.6 * u + 0.8 * Math.abs(v - 0.5) * 2, -x * sin(a) + z * cos(a)]; }, 8, 4), 'gloss', (x, y2, z) => mix(col, pale, 0.12 + 0.55 * (1 - Math.min(1, Math.hypot(x, z) / 26))));
+      const blade = (p, a, r, l, w, y, col) => p.add(sheet((u, v) => { const x = (v - 0.5) * 2 * w * sin(Math.min(1, u * 1.08) * PI) ** 0.7, z = r + l * u; return [x * cos(a) + z * sin(a), y + 1.1 * sin(u * PI) - 0.6 * u + 0.5 * Math.abs(v - 0.5) * 2, -x * sin(a) + z * cos(a)]; }, 8, 4), 'gloss', (x, y2, z) => mix(col, pale, 0.12 + 0.55 * (1 - Math.min(1, Math.hypot(x, z) / 26))));
       for (let i = 0; i < 9 + s; i++) blade(b, i / (9 + s) * TAU + 0.2, 4, 15.5 + (i % 2) * 4, 3.6 + (i % 2), 0.4 + (i % 3) * 0.35, i % 2 ? leaf : mix(leaf, '#1f6a2a', 0.35)); b.add(ball(2), 'gloss', leaf, [0, 1.4, 0], [4.6, 2.2, 4.6]);
       const head = (host, R, tag, nt, y0) => jawsIn(K, host, tag, y0, 1.08, 0.13, j => {
         const lobe = (z, k) => sheet((u, v) => { const a = lerp(0.05, PI - 0.05, u), r = v * R * k * (1 + 0.05 * sin(a * 2 - R90)); return [cos(a) * r, sin(a) * r * 0.98, z * R / 13 + R * 0.28 * sin(v * PI * 0.70)]; }, 20, 7);
@@ -80,7 +80,7 @@ export const TRAPS = {
         for (let i = 0; i < 3; i++) j.add(cone(5), 'gloss', '#fff0f6', [(i - 1) * R * 0.3, R * (0.42 + (i === 1 ? 0.18 : 0)), R * 0.17], [R * 0.035, R * 0.22, R * 0.035], [-R90, 0, 0]);
         if (s >= 2) for (let i = 0; i < 5; i++) j.add(ball(1), 'glow', s === 3 ? '#fff0a0' : '#ffb0e0', [(i - 2) * R * 0.26, R * (0.70 - Math.abs(i - 2) * 0.13), R * 0.2], R * 0.05);
       });
-      head(null, 13 + s * 0.7, '', 9 + s, 2.6);
+      head(null, 13 + s * 0.7, '', 9 + s, 5.2); b.add(tube([[0, 0, 0], [0, 3, 0], [0, 5.6, 0]], 2.8, 6, 10), 'gloss', leaf);
       const more = [[15.5, 0.6], [-14.5, 2.5], [12, -2.2], [-15, -0.75], [3, 3.1]]; more.slice(0, 3 + (s > 1) + (s > 2)).forEach(([r, a], i) => {   // the heads it grows
         const x = sin(a) * Math.abs(r), z = cos(a) * Math.abs(r), g = K.part('more' + i); g.add(tube([[0, 1, 0], [x * 0.5, 7, z * 0.5], [x * 0.95, 5.4, z * 0.95]], 1.3, 14, 7), 'gloss', leaf); const h = K.part('mh' + i, g).at(x, 5, z); h.o.rotation.y = a + 0.6; head(h, 6.4, 'm' + i + '_', 6, 0);
       });

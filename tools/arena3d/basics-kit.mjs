@@ -1,7 +1,7 @@
 // Alpha 2.0's basic constructs (basics.mjs): what they are put together with. Materials, shapes, and the Kit that joins them: painted by their corners (vertex colours) and joined into one mesh for
 // each of a handful of materials, so a whole model is few things to draw and all of them share the same few shaders.
 import { Group, Mesh, Object3D, BufferGeometry, BufferAttribute, Float32BufferAttribute, IcosahedronGeometry, SphereGeometry, CylinderGeometry, ConeGeometry, TorusGeometry, BoxGeometry, TubeGeometry, LatheGeometry, ExtrudeGeometry, Shape, Vector2, CatmullRomCurve3,
-  MeshStandardMaterial, MeshPhysicalMaterial, ShaderMaterial, Color, Vector3, Matrix4, Quaternion, Euler, DoubleSide } from 'three';
+  MeshStandardMaterial, MeshPhysicalMaterial, ShaderMaterial, Color, Vector3, Matrix4, Quaternion, Euler, DoubleSide, BackSide } from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export const MIRH = 62;               // how tall a reflector stands, for 100 of width
@@ -38,7 +38,8 @@ const MK = {
   glow: () => shade(1, 0, 1.08, 0, true),              // lit from inside: its own colour, whatever the light
   flame: () => shade(0.92, 0.35, 1.12, 0.055),           // tongues of fire: they wave, more the higher up
   haze: () => shade(0.62, 1.6, 1.02),                  // gas: thick in the middle, gone at its edge
-  aura: () => shade(0.34, 2.2, 1.1)
+  aura: () => shade(0.34, 2.2, 1.1),                   // light standing over a thing,
+  halo: () => { const m = shade(0.60, 3.2, 1.1); m.side = BackSide; return m; }     // and round it: only behind it, so that it never veils it
 };
 // Standing and rolling water, cooling lava, clear ice and cut crystal: the phone's own lit material with a little more in its shader. Each is one shader for every model that has it.
 // uT: its clock; uK: how big the model is in its own units (so that ripples, cracks and frost are the same size on a card and in a fight, whatever the model's units)
@@ -67,10 +68,10 @@ vec3 lq = vObj / uK * 6.2 / uB, rq = lq + 0.20 * sin(lq.yzx * 2.0 + 1.0) + 0.07 
 diffuseColor.rgb = mix(vec3(0.017, 0.008, 0.007), vec3(0.16, 0.055, 0.026), vColor.g) * (0.7 + 0.9 * who);
 ${BUMP('ht', '0.09 * uK * uB')}`, `{ float flow = 0.5 + 0.5 * sin(lq.x * 1.5 - uT * 2.1 + 2.0 * sin(lq.y * 1.1 + uT * 1.3) + lq.z * 1.1);
   float riv = smoothstep(-0.55, 0.95, sin(lq.x * 0.9 + 1.9 * sin(lq.z * 0.8 + 0.7)) * sin(lq.y * 1.1 + 1.1 * sin(lq.x * 0.6)) + 0.25 * sin(lq.z * 2.0 + lq.x));
-  float wd = (0.03 + 0.17 * riv * (0.7 + 0.4 * flow) + 0.42 * hot) * (0.7 + 0.6 * uA), k = 1.0 - smoothstep(0.0, wd, crk), core = 1.0 - smoothstep(0.0, wd * 0.42, crk), halo = 1.0 - smoothstep(wd * 0.6, wd * 2.4, crk);
+  float wd = (0.03 + 0.12 * riv * (0.7 + 0.4 * flow) + 0.40 * hot) * (0.6 + 0.6 * uA), k = 1.0 - smoothstep(0.0, wd, crk), core = 1.0 - smoothstep(0.0, wd * 0.42, crk), halo = 1.0 - smoothstep(wd * 0.6, wd * 2.4, crk);
   float nv = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
-  vec3 melt = vec3(1.0, 0.13, 0.008) * k * (1.15 + 0.5 * flow) + vec3(1.0, 0.55, 0.10) * core * (0.6 + 1.1 * riv + hot) + vec3(0.42, 0.025, 0.0) * halo * (0.25 + 0.6 * riv + hot) + vec3(0.9, 0.16, 0.01) * hot * 0.38;
-  totalEmissiveRadiance += melt * (0.75 + 0.6 * uA) + vec3(0.75, 0.10, 0.01) * pow(1.0 - nv, 2.5) * (0.25 + 0.6 * uA); diffuseColor.rgb *= 1.0 - 0.8 * k; }`);
+  vec3 melt = vec3(1.0, 0.13, 0.008) * k * (1.15 + 0.5 * flow) + vec3(1.0, 0.55, 0.10) * core * (0.6 + 1.1 * riv + hot) + vec3(0.30, 0.016, 0.0) * halo * (0.15 + 0.5 * riv + hot) + vec3(0.9, 0.16, 0.01) * hot * 0.38;
+  totalEmissiveRadiance += melt * (0.75 + 0.6 * uA) + vec3(0.75, 0.10, 0.01) * pow(1.0 - nv, 3.0) * (0.10 + 0.4 * uA); diffuseColor.rgb *= 1.0 - 0.8 * k; }`);
 // ice: clear and blue in the thick of it, white cracks inside, frost lying on whatever faces up. uA: how much frost
 MK.ice = () => { const m = wet(new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.08, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.5, transparent: true, opacity: 0.86 }), UN(0.75, 1), 'b-ice', '', CELLS, `
 vec3 iq = vObj / uK * 3.4 / uB; float iw, icr = crackAt(iq + 0.15 * sin(iq.yzx * 3.0), iw), vein = 1.0 - smoothstep(0.0, 0.055, icr), grain = 0.5 + 0.5 * sin(iq.x * 19.0 + 3.0 * sin(iq.z * 13.0)) * sin(iq.z * 17.0 + 2.0 * sin(iq.y * 15.0));
@@ -80,7 +81,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb * (0.75 + 0.5 * iw), vec3(0.93, 0.98, 1.
 // gem: cut crystal, flat faces that each catch the light on their own and glow a little with their own colour
 MK.gem = () => wet(new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.05, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.7, flatShading: true }), UN(), 'b-gem', '', '', '', `{ float nv = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), band = 0.5 + 0.5 * sin(vObj.y / uK * 9.0 + vObj.x / uK * 5.0);
   totalEmissiveRadiance += vColor.rgb * (0.16 + 0.24 * band * nv) + mix(vColor.rgb, vec3(1.0), 0.6) * pow(1.0 - nv, 3.0) * 0.7 + vec3(1.0) * pow(max(0.0, sin(uT * 2.3 + vObj.x * 3.1 + vObj.z * 2.3)), 40.0) * pow(nv, 12.0) * 0.6; }`);
-const NOSHADOW = new Set(['glass', 'glow', 'flame', 'haze', 'aura']);
+const NOSHADOW = new Set(['glass', 'glow', 'flame', 'haze', 'aura', 'halo']);
 // one of the game's own models in another stuff: how light or dark each point of it is drawn chooses its colour, dark to light through U.a, U.b and U.c (uGrade: how much of it is, 0-1)
 export function regrade(m, a, b, c, k = 1) {
   const U = m.userData.grade = { uGa: { value: new Color(a) }, uGb: { value: new Color(b) }, uGc: { value: new Color(c) }, uGrade: { value: k } }, prev = m.onBeforeCompile, key = m.customProgramCacheKey();
@@ -93,16 +94,19 @@ const hot = (h, brown = 0.35) => new Color(clamp(h, 0, 1), clamp(brown, 0, 1), 0
 
 // ---------------------------------------------------------------- shapes
 const G = new Map(), geo = (k, f) => { if (!G.has(k)) G.set(k, f()); return G.get(k); };
-const ball = (d = 2) => geo('ball' + d, () => new SphereGeometry(1, 8 + d * 6, 6 + d * 4));
+const ball = (d = 2) => geo('ball' + d, () => new SphereGeometry(1, 8 + d * 4 - (d === 1 ? 2 : 0), 5 + d * 3 - (d === 1 ? 2 : 0)));
 const ico = d => geo('ico' + d, () => new IcosahedronGeometry(1, d));
 const cyl = (n = 14, top = 1) => geo('cyl' + n + '/' + top, () => new CylinderGeometry(top, 1, 1, n));
 const cone = (n = 10) => geo('cone' + n, () => { const g = new ConeGeometry(1, 1, n, 4); g.translate(0, 0.5, 0); return g; });   // its foot at 0, its point at 1
 const box = () => geo('box', () => new BoxGeometry(1, 1, 1));
-const ring = (t = 0.12, arc = TAU, n = 40) => geo(`ring${t}/${arc}/${n}`, () => new TorusGeometry(1, t, 8, n, arc));
-const chip = (w, h, d, c = 0.12) => geo(`chip${w}/${h}/${d}/${c}`, () => {   // a block with its corners cut off
-  const g = new BoxGeometry(w, h, d, 3, 3, 3), P = g.attributes.position, v = new Vector3(), H = [w / 2, h / 2, d / 2], m = Math.min(w, h, d) * c;
-  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const q = [v.x, v.y, v.z].map((a, j) => clamp(a, -H[j] + m, H[j] - m)), e = new Vector3(v.x - q[0], v.y - q[1], v.z - q[2]); if (e.length() > 1e-6) e.setLength(m); P.setXYZ(i, q[0] + e.x, q[1] + e.y, q[2] + e.z); }
-  g.computeVertexNormals(); return g;
+const ring = (t = 0.12, arc = TAU, n = 40) => geo(`ring${t}/${arc}/${n}`, () => new TorusGeometry(1, t, 6, n, arc));
+const chip = (w, h, d, c = 0.12) => geo(`chip${w}/${h}/${d}/${c}`, () => {   // a block with its edges and corners cut off, each cut flat: 44 triangles
+  const m = Math.min(w, h, d) * c, H = [w / 2, h / 2, d / 2], P = [], q = (s, a) => s.map((k, i) => k * (i === a ? H[i] : H[i] - m)), S = [-1, 1], up = (n, ...L) => { const [a, b, e] = L, x = (b[1] - a[1]) * (e[2] - a[2]) - (b[2] - a[2]) * (e[1] - a[1]), y = (b[2] - a[2]) * (e[0] - a[0]) - (b[0] - a[0]) * (e[2] - a[2]), z = (b[0] - a[0]) * (e[1] - a[1]) - (b[1] - a[1]) * (e[0] - a[0]); if (x * n[0] + y * n[1] + z * n[2] < 0) L.reverse(); for (let i = 2; i < L.length; i++) P.push(...L[0], ...L[i - 1], ...L[i]); };
+  for (let a = 0; a < 3; a++) { const b = (a + 1) % 3, e = (a + 2) % 3, v = (i, j, k) => { const o = [0, 0, 0]; o[a] = i; o[b] = j; o[e] = k; return o; };
+    for (const i of S) up(v(i, 0, 0), q(v(i, -1, -1), a), q(v(i, 1, -1), a), q(v(i, 1, 1), a), q(v(i, -1, 1), a));                                 // its six sides,
+    for (const i of S) for (const j of S) up(v(i, j, 0), q(v(i, j, -1), a), q(v(i, j, 1), a), q(v(i, j, 1), b), q(v(i, j, -1), b)); }                   // twelve edges
+  for (const i of S) for (const j of S) for (const k of S) up([i, j, k], q([i, j, k], 0), q([i, j, k], 1), q([i, j, k], 2));                                 // and eight corners
+  const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g;
 });
 function lump(d, amp, f, seed, flat = false) {   // a ball with an uneven skin (flat: faceted, like broken rock)
   return geo(`lump${d}/${amp}/${f}/${seed}/${flat}`, () => {
@@ -167,7 +171,7 @@ export class Part {
     (this.bag[mat] = this.bag[mat] || []).push(q); return this;
   }
   done() {
-    for (const k in this.bag) { const m = new Mesh(mergeGeometries(this.bag[k]), undefined); m.userData.mat = k; m.castShadow = !NOSHADOW.has(k); m.receiveShadow = m.castShadow; m.frustumCulled = false; m.renderOrder = k === 'glass' ? 2 : k === 'haze' || k === 'aura' || k === 'flame' ? 3 : 0; this.o.add(m); }
+    for (const k in this.bag) { const m = new Mesh(mergeGeometries(this.bag[k]), undefined); m.userData.mat = k; m.castShadow = !NOSHADOW.has(k); m.receiveShadow = m.castShadow; m.frustumCulled = false; m.renderOrder = k === 'glass' ? 2 : k === 'haze' || k === 'aura' || k === 'halo' || k === 'flame' ? 3 : 0; this.o.add(m); }
     this.bag = {}; return this.o;
   }
 }
@@ -179,7 +183,7 @@ export class Kit {
 const spread = (n, r = 1, turn = 0) => Array.from({ length: n }, (_, i) => { const y = 1 - (i + 0.5) / n * 2, a = i * 2.39996 + turn, k = Math.sqrt(1 - y * y); return [cos(a) * k * r, y * r, sin(a) * k * r]; });   // n points evenly over a ball
 const out = p => { const v = new Vector3(...p).normalize(); const e = new Euler().setFromQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), v)); return [e.x, e.y, e.z]; };   // turned so that up points out from the middle
 const FIRE = ['#fff6c0', '#ffd23f', '#ff8a1e', '#f0400c', '#a31606'], fire = k => ramp(FIRE, k);
-export const eye2 = (p, x, y, z, r, iris = '#1a1020', white = '#ffffff') => { for (const q of [-1, 1]) { p.add(ball(2), 'gloss', white, [q * x, y, z], r); p.add(ball(1), 'gloss', iris, [q * x * 1.06, y + r * 0.22, z - r * 0.55], r * 0.68); p.add(ball(1), 'glow', '#ffffff', [q * x * 1.06 - r * 0.2, y + r * 0.72, z - r * 0.92], r * 0.2); } };   // two eyes, looking along -z
+export const eye2 = (p, x, y, z, r, iris = '#1a1020', white = '#ffffff') => { for (const q of [-1, 1]) { p.add(ball(2), 'gloss', white, [q * x, y, z], r); p.add(ball(2), 'gloss', iris, [q * x * 1.06, y + r * 0.22, z - r * 0.55], r * 0.68); p.add(ball(1), 'glow', '#ffffff', [q * x * 1.06 - r * 0.2, y + r * 0.72, z - r * 0.92], r * 0.2); } };   // two eyes, looking along -z
 const round = (n, r, f, turn = 0) => { for (let i = 0; i < n; i++) { const a = turn + i / n * TAU; f(sin(a) * r, cos(a) * r, a, i); } };   // n places round a middle
 // ---------------------------------------------------------------- a copy of one in the arena: its own materials (so that it can flash alone), its parts by name, and what every one of them does
 export const flick = (t, j, n = 3, f = 14) => Math.floor(t * f + j * 2) % n === j;                    // one of a few bolts at a time

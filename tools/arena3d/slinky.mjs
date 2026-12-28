@@ -37,8 +37,8 @@ export const SLINKY = s => ({
     }
     D.rings.instanceMatrix.needsUpdate = true;
     // its eyes: on the end that goes first, until that is over the top and going down; then on the other end, as it comes up
-    const front = u < 0.60, eye = (o, f, on) => { const [z, y, a] = at(f, u, h, long, high, wide), k = o === P.front ? a : PI - a, sg = o === P.front ? 1 : -1; o.visible = on > 0.02; if (!o.visible) return; const nf = sin(k) * sg, nu = cos(k), up = o === P.front ? 1 - 0.8 * sin(Math.min(PI / 2, k)) : 1;
-      o.position.set(0, y + nu * 1.6 + 1.2, -(z + nf * 1.8 + up * L.r * 0.60)); o.rotation.x = 0.35 * nu - 0.5 * nf; o.scale.setScalar(on * (sin(c * 0.9 + s) > 0.985 ? 0.8 : 1)); };
-    eye(P.front, 0, front ? clamp((0.60 - u) * 8, 0, 1) : 0); eye(P.back, 1, front ? 0 : clamp((u - 0.60) * 8, 0, 1));
+    const front = u < 0.64, eye = (o, f, on) => { const [z, y, a] = at(f, u, h, long, high, wide), k = o === P.front ? a : PI - a, sg = o === P.front ? 1 : -1; o.visible = on > 0.02; if (!o.visible) return; const nf = sin(k) * sg, nu = cos(k), up = lerp(0.60, 1.06, clamp(k / 2.4, 0, 1)), tall = lerp(1.2, 3.4, clamp((k - 1.6) / 1.4, 0, 1));
+      o.position.set(0, y + Math.max(0, nu) * 1.6 + tall, -(z + nf * 1.8 + up * L.r)); o.rotation.x = 0.35 * nu - 0.5 * nf; o.scale.setScalar(on * (sin(c * 0.9 + s) > 0.985 ? 0.8 : 1)); };
+    eye(P.front, 0, front ? clamp((0.64 - u) * 10, 0, 1) : 0); eye(P.back, 1, front ? 0 : clamp((u - 0.64) * 8, 0, 1));
   }
 });

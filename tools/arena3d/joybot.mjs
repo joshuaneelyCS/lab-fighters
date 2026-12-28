@@ -6,7 +6,7 @@ import { Group, Mesh, BufferGeometry, BufferAttribute, MeshPhysicalMaterial, Col
 import { JOYMESH } from './joybot-mesh.mjs';
 import { Kit, MK, sheet, tube, ring, ball, cone, coil, zig, cyl, PI, TAU, sin, cos, clamp, lerp, mix, ramp, dress, live } from './basics-kit.mjs';
 
-const SIZE = 10.4, V = JOYMESH.visor, bytes = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
+const SIZE = 12.2, V = JOYMESH.visor, bytes = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
 let GEO = null;
 function geo() {
   if (GEO) return GEO; const p = new Int16Array(bytes(JOYMESH.pos)), n = new Int8Array(bytes(JOYMESH.nor)), c = new Uint8Array(bytes(JOYMESH.col)), g = GEO = new BufferGeometry();
@@ -31,8 +31,8 @@ function build(s) {
   face('joy', ARC); face('wink', LINE); face('wow', RING, OH, 0.034); face('smile', null, SMILE);
   const fl = K.part('flame').at(0, -0.93, 0); for (const [r, h, c] of [[0.27, 1.0, ['#ffffff', '#6fe8ff', '#1f7cff']], [0.17, 0.74, ['#ffffff', '#ffffff', '#a8f4ff']]]) fl.add(cone(14), 'flame', (x, y) => ramp(s === 3 ? ['#ffffff', '#c79aff', '#6a2bff'] : c, y), [0, 0, 0], [r, h, r], [PI, 0, 0]);
   if (s >= 1) for (const q of [-1, 1]) { for (let i = 0; i < 3 + s; i++) bot.add(ring(0.16, TAU, 22), 'metal', s === 3 ? '#ffd86a' : '#ff9a5a', [q * (0.86 - i * 0.048), -0.28, 0.0], 0.27 + i * 0.012, [0, PI / 2, 0]); bot.add(ball(2), 'glow', bolt, [q * 0.80, 0.99, 0.02], 0.055 + 0.015 * s); }     // wound with copper at its ears
-  if (s >= 2) { const r = K.part('ringA', bot).at(0, -0.30, 0); r.add(ring(0.045, TAU, 56), 'metal', s === 3 ? '#ffd86a' : '#ffb27a', [0, 0, 0], 1.16, [PI / 2, 0, 0]); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; r.add(ball(2), i % 2 ? 'glow' : 'metal', i % 2 ? bolt : '#eef2fa', [cos(a) * 1.16, 0, sin(a) * 1.16], 0.11); } }
-  if (s === 3) { bot.add(ball(2), 'aura', '#9a6aff', [0, -0.05, 0], 1.45); for (let i = 0; i < 5; i++) { const b = (i - 2) * 0.42; bot.add(cone(4), 'metal', '#ffd86a', [sin(b) * 0.52, 0.52 + 0.10 * cos(b), -0.10], [0.075, 0.36 - Math.abs(i - 2) * 0.05, 0.075], [-0.15, 0, -b * 0.8]); } }
+  if (s >= 2) { const r = K.part('ringA', bot).at(0, -0.86, 0); r.add(ring(0.045, TAU, 56), 'metal', s === 3 ? '#ffd86a' : '#ffb27a', [0, 0, 0], 1.16, [PI / 2, 0, 0]); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; r.add(ball(2), i % 2 ? 'glow' : 'metal', i % 2 ? bolt : '#eef2fa', [cos(a) * 1.16, 0, sin(a) * 1.16], 0.11); } }
+  if (s === 3) { bot.add(ball(2), 'halo', '#9a6aff', [0, 0.1, 0], [1.6, 1.3, 1.6]); for (let i = 0; i < 5; i++) { const b = (i - 2) * 0.42; bot.add(cone(4), 'metal', '#ffd86a', [sin(b) * 0.52, 0.52 + 0.10 * cos(b), -0.10], [0.075, 0.36 - Math.abs(i - 2) * 0.05, 0.075], [-0.15, 0, -b * 0.8]); } }
   for (let j = 0; j < 3; j++) { const z = K.part('zap' + j, bot), n = 3 + s; for (let i = 0; i < n; i++) { const a = lerp(-0.5, 0.5, i / (n - 1)); z.add(zig([-0.80, 0.94, 0], [0.80, 0.94, 0], i * 7 + j * 3, 0.030, 9, 0.11), 'glow', i % 2 ? '#ffffff' : bolt, [0, 0, a * 0.5]); for (const q of [-1, 1]) z.add(zig([q * 0.9, -0.28, 0], [q * lerp(1.25, 1.6, i / n), -0.28 + sin(i * 2.4 + j) * 0.7, cos(i * 2.4 + j) * 0.7], i * 5 + j * 11 + q, 0.030, 6, 0.16), 'glow', i % 2 ? '#ffffff' : bolt); } if (s) K.part('arc' + j, bot).add(zig([-0.80, 0.98, 0], [0.80, 0.98, 0], j * 13 + 5, 0.020, 9, 0.07), 'glow', bolt); }
   return K.done();
 }
@@ -45,9 +45,9 @@ export const JOYBOT = s => ({
   },
   pose(I, t) {
     const D = I.root.userData, p = t.pose || t, c = (p.t || 0) + (p.seed || 0), P = D.P, z = clamp(p.zap || 0, 0, 1), go = p.go || 0, b = p.bite || 0, w = p.walk == null ? c * 12 : p.walk; live(I, t, D, c, p);
-    D.all.position.set(0, 13.6 + (s >= 2 ? 0.6 : 0) + 0.7 * sin(c * 2.6) + 1.2 * z, -b * 5.5); P.bot.rotation.set(0.30 - 0.42 * go * (1 - z) - 0.5 * b, 0.10 * sin(c * 1.1) * (1 - go), 0.10 * go * sin(w * 0.16) + 0.05 * sin(c * 1.7)); P.bot.scale.setScalar(1 + 0.05 * z * sin(c * 47));
+    D.all.position.set(0, 15.4 + (s >= 2 ? 0.6 : 0) + 0.7 * sin(c * 2.6) + 1.2 * z, -b * 5.5); P.bot.rotation.set(0.30 - 0.42 * go * (1 - z) - 0.5 * b, 0.10 * sin(c * 1.1) * (1 - go), 0.10 * go * sin(w * 0.16) + 0.05 * sin(c * 1.7)); P.bot.scale.setScalar(1 + 0.05 * z * sin(c * 47));
     P.flame.scale.set(1 + 0.08 * sin(c * 31), (0.85 + 0.35 * go + 0.5 * z) * (1 + 0.12 * sin(c * 23)), 1 + 0.08 * sin(c * 29)); P.flame.rotation.x = -0.35 * go;
-    const wow = z > 0.25 || b > 0.4, shut = !wow && sin(c * 0.9) > 0.985; P.wow.visible = wow; P.joy.visible = !wow && !shut; P.wink.visible = shut; P.smile.visible = !wow; if (P.ringA) { P.ringA.rotation.set(0.22 * sin(c * 1.3), c * (1.4 + 5 * z), 0.2 * cos(c * 1.1)); }
+    const wow = z > 0.25 || b > 0.4, shut = !wow && sin(c * 0.9) > 0.985; P.wow.visible = wow; P.joy.visible = !wow && !shut; P.wink.visible = shut; P.smile.visible = !wow; if (P.ringA) { P.ringA.rotation.set(0.10 * sin(c * 1.3), c * (1.4 + 5 * z), 0.10 * cos(c * 1.1)); }
     const f = Math.floor(c * 18); for (let i = 0; i < 3; i++) P['zap' + i].visible = z > 0.08 && f % 3 === i; D.skin.userData.zap.uZap.value = z * (0.7 + 0.3 * sin(c * 37)) + 0.1 * sin(c * 3);
   }
 });
