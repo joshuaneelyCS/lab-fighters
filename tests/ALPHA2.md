@@ -15,6 +15,8 @@ They are kept, because most of what they check about a single construct will be 
 - `eight-shapes.test.mjs` (with `?eight`): the eight shapes, drawn tidily, in a hurry and as a scrawl, each making its slot's card (takes the place of `read-strokes`)
 - `bot-styles.test.mjs`: the bots' six ways to play the four types, with every class's four
 - `core.test.mjs` (with every construct, as `?eight`): saving, ranked, milestones, cases, daily deals, matchmaking, Lab Clearance
+- **Live duels** (switched off for players, on in these): `duel-kits` (what each of the 32 does, the same on both phones, and played on when one leaves; no server) and `duel-takeover` (the older constructs), and against a local server
+  (`npm run server:dev`) `online`, `duel-online` (every class, at levels 1 to 140), `duel-smooth`, `resume-online`, `balance-duel`, `arena-online`, `friend-show`, `social`. `player.mjs` is the player they use: past the opening, with its class
 - `shop-store.test.mjs`: the Shop, buying, case odds
 - `bot-defends.test.mjs`, and every test not named below
 
@@ -26,7 +28,7 @@ With only four types in play (`LF_CONFIG.few`), anything about another construct
   gravity-well, hazard-puffs, interactions, laser-battery, lithium-battery, octo, read-strokes, rift, sandbox, silica-wall, slime, springtail, staged, summon-gestures, tree-wall, tap-acts
 - **Atoms, blueprints, card copies, the Creation Lab**: card-everywhere, card-plays, chest-reveal, pour (2 checks: the first win's construct), collect, creation, forge, home-gift, lab-order, mirror-block, rarity, shop-keepers, unlocks, tap-sound, type, mirror-model, smooth (one check: it counts the Lab's cards in their old place)
 - **Training**, which is skipped: robot-stand (2 checks), bad-pass, guide, tutorial, progression, home-after-leaving, home-bot, home-crate, looks (one check each), home-name, home-keys, lab-assistant
-- **Online play and duels**, which are off: arena-online, duel-smooth, friend-cards, friend-show, nav-lab, online, resume-online, social (5 checks: duels and the locked tab), balance-duel
+- **Duels**, which are off: nav-lab (its duel page). friend-cards draws the older cards' gestures in a duel (duel-kits takes its place)
 - **The old amounts** (credits are ten times what they were, levels and bots' levels are new, the Reflector is weaker and wears out): bad-pass-screen, credits-fall, daily-gift, level, rank-flask, sandbox-hits,
   shop-sounds (1 check), mirror, mirror-wear, last-sliver, worn-damage
 - **Other, one by one:** content, match-timer, laser-sound, water-bearer, exhibits and camera-playtest stop at a step that uses one of the things above.
