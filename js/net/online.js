@@ -16,7 +16,7 @@ window.LFOnline = (() => {
     if (window.LF_LAB) return {url: null};   // (inside the Balance Lab: never online)
     const c = Object.assign({}, window.LF_CONFIG && LF_CONFIG.online);
     if (location.protocol === 'file:') c.url = null;   // the headless tests open the page as a file: never the real server unless they ask
-    try { const u = localStorage.getItem('lf.online.url'); if (u) { c.url = u === 'off' ? null : u; c.duels = u !== 'off'; } } catch (err) {}   // (a server of your own: duels too)
+    try { const u = localStorage.getItem('lf.online.url'); if (u) { c.url = u === 'off' ? null : u; if (u !== 'off') c.duels = true; } } catch (err) {}   // (a server of your own: duels too)
     return c;
   };
   const log = (...a) => { if (CF().debug) console.log('[online]', ...a); };

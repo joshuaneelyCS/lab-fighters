@@ -9,6 +9,7 @@ import path from 'path';
 import os from 'os';
 import fs from 'fs';
 import { needServer } from './need-server.mjs';
+import { player, ready } from './player.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core'));
@@ -34,18 +35,15 @@ async function phone(name, url = WS, setup = { wait: PATIENT }) {
     window.__lfSetup = s;
     const WS0 = window.WebSocket; window.__ws = []; window.WebSocket = class extends WS0 { constructor(...a) { super(...a); window.__ws.push(this); } };   // (its connections, to cut one)
   }, [url, setup]);
+  await context.addInitScript(player, { name, spec: { Alice: 'thermal', Bob: 'fluid' }[name] || 'mineral' });   // (each a class of their own)
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', e => { errors.push(e.message); allErrors.push(name + ': ' + e.message); });
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_CONNECTION_REFUSED|WebSocket|ERR_UNSAFE_PORT|status of 409/.test(m.text())) { errors.push(m.text()); allErrors.push(name + ': ' + m.text()); } });   // (409: the account's save had arrived just before the reload; the port: Cara's server that isn't there)
   await page.goto(URL_);
-  await page.waitForFunction(() => window.LF && window.LF.G && window.LFProgress && LFProgress.pro);
+  await ready(page);
   await page.evaluate(n => { LF.prog.HOST.setName(n); if (window.__lfSetup.wait) Object.assign(LF_CONFIG.online, window.__lfSetup.wait); }, name);   // (setup.wait: how long before a bot)
-  // past training, onto the Battle hub
-  await page.evaluate(() => LF.prog.HOST.dev.skipTutorial());
-  await page.waitForSelector('#tdone [data-act="go"]');
-  await page.click('#tdone [data-act="go"]');
-  await page.waitForFunction(() => !document.getElementById('tdone') && LF.scr === 'home');
+  await page.waitForFunction(() => LF.scr === 'home');
   return { page, context, errors, name };
 }
 const idle = page => page.waitForFunction(() => LF.scr === 'home' && !document.querySelector('.ov,.sh') && !LF.kit.K.on && !LFUI.match.busy, null, { timeout: 8000 });
@@ -77,8 +75,8 @@ try {
   const A = await phone('Alice'), B = await phone('Bob');
   await A.page.waitForFunction(() => LFOnline.up && LFOnline.stat.online >= 2, null, { timeout: 5000 });
   check('both phones are online, each sees the other', await A.page.evaluate(() => LFOnline.stat.online) >= 2);
-  await A.page.evaluate(() => { LFLooks.all(LFProgress.pro); LFProgress.pro.xp = 100; LFProgress.setCele('wiggle'); LFProgress.setLook('card', 'comic'); LFProgress.setLook('entrance', 'beckon'); if (window.LFCine) LFCine.wear(['punk']); LFProgress.save(); });   // Alice level 3 (310 health), Bob level 2 (280); her wins play the Punk
-  await B.page.evaluate(() => { LFLooks.all(LFProgress.pro); LFProgress.pro.xp = 20; LFProgress.setCele('dance'); LFProgress.setLook('card', 'manga'); LFProgress.save(); });
+  await A.page.evaluate(() => { LFLooks.all(LFProgress.pro); LFProgress.pro.xp = LFLevel.need(1) + LFLevel.need(2); LFProgress.setCele('wiggle'); LFProgress.setLook('card', 'comic'); LFProgress.setLook('entrance', 'beckon'); if (window.LFCine) LFCine.wear(['punk']); LFProgress.save(); });   // Alice level 3 (310 health), Bob level 2 (280); her wins play the Punk
+  await B.page.evaluate(() => { LFLooks.all(LFProgress.pro); LFProgress.pro.xp = LFLevel.need(1); LFProgress.setCele('dance'); LFProgress.setLook('card', 'manga'); LFProgress.save(); });
   await battle(A);
   await shot(A.page, 'o01-search');
   check('a phone on a menu is told someone is looking for a fight', await B.page.waitForFunction(() => /looking for a fight/.test(document.getElementById('toast').textContent) && document.getElementById('toast').classList.contains('on'), null, { timeout: 5000 }).then(() => true, () => false));
@@ -116,7 +114,7 @@ try {
 
   // the guest casts a wall: it shows on the host's board
   const before = await A.page.evaluate(() => LF.G.b.walls.length);
-  await B.page.evaluate(() => LF.cast('p', 'wall', 195, LF.G.p ? 600 : 600));
+  await B.page.evaluate(() => LF.cast('p', 'fluid_wall', 195, 600));
   await A.page.waitForFunction(n => LF.G.b.walls.length > n, before, { timeout: 4000 }).then(() => check('the guest\'s wall reaches the host', true), () => check('the guest\'s wall reaches the host', false));
 
   // the host knocks the guest out: Alice wins, Bob loses, on both phones
@@ -142,7 +140,7 @@ try {
     await P.page.waitForFunction(() => !LFOnline.up, null, { timeout: 3000, polling: 20 }).catch(() => {});
     await P.page.waitForFunction(() => LFOnline.up && LFOnline.room && !LFOnline.room.over && document.getElementById('netWait').hidden && !LF.net.back && !LF.net.fresh, null, { timeout: 8000 }).catch(() => {});   // (nothing can be drawn till it is back in it)
     const w = await O.page.evaluate(() => LF.G.b.walls.length);
-    await P.page.evaluate(() => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.cast('p', 'wall', 120 + Math.random() * 150, 600); });
+    await P.page.evaluate(() => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.cast('p', LF.ob.spec + '_wall', 120 + Math.random() * 150, 600); });
     check(`${P.name}'s connection drops mid-match and comes back: the match goes on`, await O.page.waitForFunction(n => LF.net.role && LF.G.phase === 'play' && LF.G.b.walls.length > n, w, { timeout: 6000 }).then(() => true, () => false), JSON.stringify(await state(O)));
   }
   await B.page.click('#duel');      // in a live match the Leave button takes Home's place: tap, then tap again to be sure

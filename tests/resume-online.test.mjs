@@ -12,6 +12,7 @@ import { pathToFileURL, fileURLToPath } from 'url';
 import path from 'path';
 import os from 'os';
 import { needServer } from './need-server.mjs';
+import { player, ready } from './player.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core'));
@@ -26,7 +27,7 @@ let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const browser = await chromium.launch({ executablePath: EXE, headless: true });
-const allErrors = [];
+const allErrors = [], SPEC = { Alice: 'charge', Bob: 'fluid' };
 
 // a phone: a fresh browser on this run's network; store: the storage of one that was lost, as it was at that moment
 async function phone(name, store = null, motion = 'reduce') {
@@ -46,19 +47,17 @@ async function phone(name, store = null, motion = 'reduce') {
     window.WebSocket = Object.assign(function (u, p) { if (window.__cut) throw new Error('cut off'); const s = p === undefined ? new W(u) : new W(u, p); window.__ws.push(s); return s; }, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 });
     window.WebSocket.prototype = W.prototype;
   }, [`${WS}?net=${run}-home`, store]);
+  await context.addInitScript(player, { name, spec: SPEC[name] || 'mineral' });   // (one that was lost keeps its own save)
   const page = await context.newPage();
   page.on('pageerror', e => allErrors.push(name + ': ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_CONNECTION_REFUSED|ERR_FAILED|net::|WebSocket|status of 409/.test(m.text())) allErrors.push(name + ': ' + m.text()); });
   await page.goto(URL_);
-  await page.waitForFunction(() => window.LF && LF.G && window.LFProgress && LFProgress.pro, null, { polling: 'raf' });
+  await ready(page);
   await page.evaluate(() => Object.assign(LF_CONFIG.online, window.__lfWait));
   const P = { page, context, name };
   if (!store) {
     await page.evaluate(n => LF.prog.HOST.setName(n), name);
-    await page.evaluate(() => LF.prog.HOST.dev.skipTutorial());
-    await page.waitForSelector('#tdone [data-act="go"]');
-    await page.click('#tdone [data-act="go"]');
-    await page.waitForFunction(() => !document.getElementById('tdone') && LF.scr === 'home');
+    await page.waitForFunction(() => LF.scr === 'home');
   }
   return P;
 }
@@ -81,7 +80,10 @@ const st = P => P.page.evaluate(() => ({ scr: LF.scr, role: LF.net.role, mode: L
 const last = P => P.page.evaluate(() => { const h = LFProgress.pro.history[0]; return h && { id: h.id, res: h.res, ab: !!h.ab, n: LFProgress.pro.history.length }; });
 async function home(P) { await P.page.evaluate(() => LFUI.results.skip()); await P.page.click('#res [data-act="home"]'); await P.page.waitForFunction(() => !document.getElementById('res') && LF.scr === 'home'); }
 const stars = (P, own) => P.page.evaluate(o => LF.G.shots.filter(d => d.own === o).length, own);
-const fire = (P, f) => P.page.waitForFunction(x => LF.shoot('p', LF.C.W * x, LF.H * 0.75, 0, -1), f, { timeout: 14000, polling: 200 }).then(() => true, () => false);   // a star, once the card is ready
+const fire = (P, f) => P.page.waitForFunction(x => { const G = LF.G, n = q => G.shots.filter(d => d.own === 'p' && !d.staged === q).length; if (!n(false)) { LF.cast('p', LF.ob.spec + '_shot', LF.C.W * x, LF.H * 0.75); return false; } const was = n(true); LF.net.role === 'guest' ? LF.netThrow(0, -1) : LF.launch('p', 0, -1); return n(true) > was; }, f, { timeout: 14000, polling: 200 }).then(() => true, () => false);   // its class's projectile, once the card is ready
+// one of each of a class's other three, a trap with nothing in it and a specimen on its way; and what stands there, as both phones should have it: each thing's card, whose, health, level
+const stand = P => P.page.evaluate(async () => { const c = LF.ob.spec, y = LF.H; for (const [f, x, q] of [['wall', .25, .66], ['trap', .8, .7], ['beast', .5, .8]]) { LF.G.p.slots.fill(null); LF.cast('p', c + '_' + f, LF.C.W * x, y * q); await new Promise(r => setTimeout(r, 250)); } });
+const board = (P, flip) => P.page.evaluate(flip => LF.things().filter(([k]) => k !== 'spear').map(([k, o]) => [o.card || k, (o.own === 'p') !== flip ? 'Alice' : 'Bob', Math.round(o.hp / 4), o.lv || 1].join(' ')).sort().join(), flip);
 
 const wait = (P, f, a, ms = 15000) => P.page.waitForFunction(f, a, { timeout: ms }).then(() => true, () => false);
 async function matched() {           // two phones, matched: Alice searched first, so hers runs the match
@@ -105,7 +107,8 @@ async function part1() {
   check('no words over the arena: the fight screen has said who it is', await A.page.evaluate(() => !document.getElementById('banner') && !/You vs/.test(document.getElementById('arena').textContent)));
   const kb = await B.page.evaluate(() => JSON.parse(localStorage.getItem('lf.resume') || 'null'));
   check('the live match is kept on both phones as it goes', kb && kb.kind === 'live' && kb.rk === id.B && await A.page.evaluate(() => !!localStorage.getItem('lf.resume')), kb && kb.kind);
-  await A.page.evaluate(() => LF.shoot('p', LF.C.W / 2, LF.H * 0.75, 0, -1));
+  for (const P of [A, B]) await A.page.evaluate(() => { for (const s of ['p', 'b']) LF.G[s].slots.fill(null); }), await stand(P);
+  await fire(A, 0.5);
   const sB = await crash(B);
   await wait(A, () => LFOnline.room && LFOnline.room.away, null, 5000);
   check('Bob gone: Alice\'s match goes on, nothing said', await goesOn(A) && (await st(A)).away && (await st(A)).role === 'host', await st(A));
@@ -116,17 +119,20 @@ async function part1() {
   await wait(B, () => !LF.resume.hold && !LF.net.fresh, null, 10000); await sleep(400);
   const [a3, b3] = [await st(A), await st(B)], cl = [await A.page.evaluate(() => LF.G.clock), await B.page.evaluate(() => LF.G.clock)];
   check('...as it is by now: the same health and the same clock, both going on', !a3.away && same(a3, b3) && Math.abs(cl[0] - cl[1]) < 1 && await goesOn(A) && await goesOn(B), [a3.hp, b3.hp, cl]);
+  const q3 = [await board(A, false), await board(B, true)]; check('...and everything that stands there, both classes\' walls, traps and specimens', q3[0] === q3[1] && /charge_trap Alice/.test(q3[0]) && /fluid_trap Bob/.test(q3[0]) && /bear Bob/.test(q3[0]), q3);
   check('...and what he plays reaches her match', await reach(B, A, 0.4));
 
   const sA = await crash(A);
   const took = await wait(B, () => LF.net.role === 'host', null, 6000);
   check('Alice gone, whose phone ran it: Bob\'s phone runs it on, nothing said', took && await goesOn(B) && (await st(B)).rk === id.B, await st(B));
   await B.page.evaluate(() => LF.prog.hurt('p', 40));
+  const qB = await board(B, true); check('...with everything that stood there still there', /fluid_trap Bob/.test(qB) && /fluid_wall Bob/.test(qB) && /charge_(trap|wall) Alice/.test(qB), qB);
   A = await phone('Alice', sA);
   await wait(A, () => LF.scr === 'arena' && LF.net.role === 'guest' && !LF.resume.wait);
   await wait(A, () => !LF.resume.hold && !LF.net.fresh, null, 10000); await sleep(400);
   const [a4, b4] = [await st(A), await st(B)];
   check('Alice\'s next start: back in the same match as Bob has it now, the damage done meanwhile and all', a4.scr === 'arena' && a4.role === 'guest' && a4.rk === id.A && a4.n === a0.n && same(a4, b4) && b4.hp[0] <= b3.hp[0] - 40 + 1 && await goesOn(A) && await goesOn(B), [a4, b4]);
+  const q4 = [await board(A, false), await board(B, true)]; check('...and everything that stands there', q4[0] === q4[1] && q4[0].length > 0, q4);
   check('...and what she plays reaches his phone', await reach(A, B, 0.6));
 
   await B.page.evaluate(() => { window.__cut = true; window.__ws.at(-1).close(); });

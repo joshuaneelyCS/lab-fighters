@@ -16,6 +16,7 @@ import path from 'path';
 import os from 'os';
 import fs from 'fs';
 import { needServer } from './need-server.mjs';
+import { player, ready } from './player.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core'));
@@ -25,6 +26,7 @@ const URL_ = pathToFileURL(path.join(here, '..', 'index.html')).href + '?a3';
 const WS = process.argv[2] || 'ws://127.0.0.1:8799/ws';
 await needServer(WS);
 const SHOTS = process.argv[3] || null;
+const PROTO = +/const PROTO = (\d+)/.exec(fs.readFileSync(path.join(here, '..', 'server/src/index.js'), 'utf8'))[1];
 const SLOW = 90000;   // ms: how long a step may take
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
@@ -48,17 +50,15 @@ async function phone(name, arena) {
     localStorage.setItem('lf.online.url', u);
     if (a) { localStorage.setItem('lf.arena.modular', 'true'); localStorage.setItem('lf.arena.home', JSON.stringify(a)); }
   }, [WS, arena || null]);
+  await context.addInitScript(player, { name, spec: name === 'Alice' ? 'kinetic' : 'mineral' });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', e => { errors.push(e.message); allErrors.push(name + ': ' + e.message); });
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_CONNECTION_REFUSED|ERR_FAILED|WebSocket|net::|GPU stall/.test(m.text())) { errors.push(m.text()); allErrors.push(name + ': ' + m.text()); } });
   await page.goto(URL_);
-  await page.waitForFunction(() => window.LF && window.LF.G && window.LFProgress && LFProgress.pro);
+  await ready(page);
   await page.evaluate(n => { LF.prog.HOST.setName(n); Object.assign(LF_CONFIG.online, { wait: 120, alone: 120, connect: 30 }); }, name);   // (the search's own length is tests/online.test.mjs's business)
-  await page.evaluate(() => LF.prog.HOST.dev.skipTutorial());
-  await page.waitForSelector('#tdone [data-act="go"]');
-  await page.click('#tdone [data-act="go"]');
-  await page.waitForFunction(() => !document.getElementById('tdone') && LF.scr === 'home');
+  await page.waitForFunction(() => LF.scr === 'home');
   await page.evaluate(() => LF.prog.practice());   // the 3D arena built once beforehand, so the duel's start isn't held up by it (the game gives the other phone 15 s to turn up)
   await page.waitForFunction(() => LF.arenaKit().on && !LF.arenaKit().busy, null, { timeout: SLOW });
   await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));   // (drawn, too)
@@ -88,7 +88,7 @@ try {
   const A = await phone('Alice', ALICE), B = await phone('Bob', null);
   await A.page.waitForFunction(() => LFOnline.up && LFOnline.stat.online >= 2, null, { timeout: SLOW });
   await B.page.waitForFunction(() => LFOnline.up, null, { timeout: SLOW });
-  check('both phones speak the same duel protocol (3: the host\'s arena)', await A.E(() => LFOnline.PROTO) === 3 && await B.E(() => LFOnline.PROTO) === 3);
+  check('both phones speak the server\'s duel protocol', await A.E(() => LFOnline.PROTO) === PROTO && await B.E(() => LFOnline.PROTO) === PROTO, PROTO);
 
   // ---- 1. Alice outranks Bob, and hosts: both phones in her arena, Bob on Aux ----
   await ranks(A, 150, B, 40);
@@ -110,7 +110,7 @@ try {
   await shot(A, 'a01-host'); await shot(B, 'a02-guest');
   // the duel itself is the same: the guest's wall reaches the host, a hit on the guest shows on its phone
   const walls = await A.E(() => LF.G.b.walls.length);
-  await B.E(() => LF.cast('p', 'wall', 195, 600));
+  await B.E(() => LF.cast('p', LF.ob.spec + '_wall', 195, 600));
   const lvs = await Promise.all([A, B].map(P => P.E(() => ['lvYou', 'lvBot'].map(i => { const e = document.getElementById(i); return e.hidden ? '' : e.textContent; }))));
   check('both levels stand on the health bars, on both phones', lvs.flat().every(t => /^LV \d+$/.test(t)) && lvs[0][0] === lvs[1][1] && lvs[0][1] === lvs[1][0], lvs);
   await A.page.waitForFunction(n => LF.G.b.walls.length > n, walls, { timeout: 30000 }).then(() => check('the duel plays as before: the guest\'s wall reaches the host', true), () => check('the duel plays as before: the guest\'s wall reaches the host', false));
@@ -141,7 +141,7 @@ try {
   check('...taken out of her presence once Bob\'s phone has it', h2.arIn && h2.arIn === (a2.arOut && a2.arOut.k) && a2.arOut.on === false && !h2.arOut, { arIn: h2.arIn, arOut: a2.arOut });
   check('...and Bob is on Aux again, hosting or not', h2.aux.who === 'p' && a2.aux.who === 'b' && a2.aux.id === h2.aux.id && h2.aux.id === h2.myAu, { a: a2.aux, b: h2.aux });
   const w2 = await B.E(() => LF.G.b.walls.length);
-  await A.E(() => LF.cast('p', 'wall', 195, 600));
+  await A.E(() => LF.cast('p', LF.ob.spec + '_wall', 195, 600));
   await B.page.waitForFunction(n => LF.G.b.walls.length > n, w2, { timeout: 30000 }).then(() => check('the duel plays as ever: her wall reaches the host', true), () => check('the duel plays as ever: her wall reaches the host', false));
   await shot(A, 'a05-guest-at-home'); await shot(B, 'a06-host-away');
   await B.E(() => LF.prog.hurt('p', 999));
