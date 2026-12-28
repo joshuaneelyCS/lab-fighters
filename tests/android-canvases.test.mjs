@@ -26,7 +26,7 @@ async function open() {
   // as on a phone, not under test: the FIGHT tube, the arena and the rest are got ready by themselves (but no intro)
   await page.addInitScript(() => {
     Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); sessionStorage.setItem('lf.intro', '1');
-    if (!localStorage.getItem('badchem-alpha2')) localStorage.setItem('badchem-alpha2', JSON.stringify({ sv: 2, spec: 'kinetic' }));   // (who has chosen a specialization: the wheel, js/ui/spec.js, comes to a person who hasn't)
+    if (!localStorage.getItem('badchem-alpha2')) localStorage.setItem('badchem-alpha2', JSON.stringify({ sv: 2, ob: { v: 10, step: 'done', spec: 'kinetic' } }));   // (who has chosen a specialization: the wheel, js/ui/spec.js, comes to a person who hasn't)
     window.__gl = []; const g0 = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { const g = g0.call(this, t, ...a); if (/webgl/.test(t) && g && !__gl.includes(g)) __gl.push(g); return g; };
   });
   await page.goto(URL_); await page.waitForFunction(() => window.LF && LF.G && typeof HOMEBOT !== 'undefined', null, { timeout: 40000 });
