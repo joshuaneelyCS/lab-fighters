@@ -56,7 +56,7 @@ import {
   ShaderMaterial, MeshDepthMaterial, ConeGeometry, CustomBlending, AddEquation, OneFactor, OneMinusSrcAlphaFactor, OrthographicCamera,
   WebGLRenderTarget, DepthTexture, DepthFormat, UnsignedIntType, LessEqualCompare, FramebufferTexture, RedFormat, AlwaysDepth, NoBlending, Euler
 } from 'three';
-import { BASICS } from './basics.mjs';
+import { makeBasics } from './basics.mjs';
 import { auraModels } from './aura.mjs';
 import { makeWheel } from './wheel.mjs';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -795,7 +795,7 @@ const MADE = {
   riftshard: SHARD,                   // the Dimension Rift's shard, and the panes round its hole: rift.mjs
   riftglass: GLASS,
   ...auraModels(TIME),                // Alpha 2.0: the classes' auras: aura.mjs ('aura-<class>')
-  ...BASICS,                          // Alpha 2.0: the 28 basics in their four looks: basics.mjs
+  ...makeBasics({ inst: n => instance(n, false), pose: POSE, eat: (I, t) => { for (const q of I.mats) if (q.m.userData.eat) setEat(q.m.userData.eat, t, stoneTop()); } }),   // Alpha 2.0: the 32 basics in their four looks, and their three effects: basics.mjs
   disco: { make: () => DISCO.make(tpl.disco && tpl.disco.root), pose: DISCO.pose },                       // the Disco Ball Refractor: disco.mjs
   tongue: {
     make() {                        // a tube from its mouth to the tip, and the sticky blob on the end
