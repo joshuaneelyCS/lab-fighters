@@ -14581,8 +14581,9 @@ function waves3d(T) {             // the waves on their way: one model for all o
   }
   for (const q of all) T.push({key: q.key, m: basicM(q.d), x: q.x, y: q.y, z: 0, yaw: q.a + Math.PI / 2, s: K.wide / 100, pose: {t: G.t - q.d.born, seed: q.vol % 7, go: 1, mask: q.mask, off: q.off, flash: 0}});
 }
+const BEASTS = 1.32;               // how big a specimen of the eight classes stands: you should see at once which one it is
 function beast3(b, L) {           // a specimen: walking where it was sent, or standing up to another and biting
-  const ev = evoBig(b), foe = b.foe != null, held = trapOf(b), ice = held && gift(held, 'cryogenic_trap'), s = L.s * 1.02 * ev * (held ? 1 - 0.24 * trapLook(held).shut : 1), walks = b.st === 'walk' && !foe, K = CARDS[b.card];   // (in a trap's jaws: hunched up)
+  const ev = evoBig(b), foe = b.foe != null, held = trapOf(b), ice = held && gift(held, 'cryogenic_trap'), s = L.s * BEASTS * ev * (held ? 1 - 0.24 * trapLook(held).shut : 1), walks = b.st === 'walk' && !foe, K = CARDS[b.card];   // (in a trap's jaws: hunched up)
   return {key: b, m: basicM(b), x: b.x, y: b.y, z: b.lift + (aloft(b) ? b.z || 0 : 0), yaw: L.yaw, roll: ice ? 0 : 0.04 * L.wob * (walks ? 0.6 : 1), s, pose: {t: ice ? held.shutT - b.born : L.t, seed: b.seed || 0, walk: walks ? b.walk : 0, go: walks ? 1 : 0, flash: flashK(b), bite: b.biteT == null ? 0 : Math.max(0, 1 - Math.abs((G.t - b.biteT) / 0.16 - 0.4)),
     fast: b.card === 'kinetic_beast' ? clamp(((b.mom || 1) - 1) / Math.max(0.01, K.top - 1), 0, 1) : 0, hop: b.hopZ || 0, slide: b.slide || 0, zap: b.zapAt == null ? 0 : clamp(1 - (G.t - b.zapAt) / 0.4, 0, 1), shell: b.shellMax ? clamp(b.shell / b.shellMax, 0, 1) : 1}};
 }
@@ -14884,7 +14885,7 @@ function over3d() {               // over the scene: what has no model yet, stoo
     if (b.st === 'gone') continue;
     const L = bearLook(b);
     if (b.ion && !gl) { at(b.x, b.y, L.z + 14 * L.s); spr('ion', b.x, b.y, 62 * L.s, (0.45 + 0.2 * Math.sin(L.t * 17)) * L.end); }
-    at(b.x, b.y, L.z + F.bear.height * L.s + (b.beast ? 14 : 6)); tag(b, b.x, b.y, bkd(b), hpK(b), clamp(L.pop * 2 - 1, 0, 1) * L.end);
+    const over = b.beast || LFClass.FEW ? 24 * (b.beast ? evoBig(b) : 1) : 0; at(b.x, b.y - over, L.z + F.bear.height * L.s + 6); tag(b, b.x, b.y - over, bkd(b), hpK(b), clamp(L.pop * 2 - 1, 0, 1) * L.end);
   }
   for (const o of G.octos) if (o.st !== 'gone') { const L = octoLook(o); at(o.x, o.y - 16, 30 * L.pop); tag(o, o.x, o.y - 40, 'octo', hpK(o), clamp(L.pop * 2 - 1, 0, 1)); }
   for (const o of G.rifts) { if (o.st === 'idle') { at(o.x, o.y, 6); tag(o, o.x, o.y - 38, 'rift', null, clamp((G.t - o.born - 0.1) / 0.2, 0, 1)); } else if (gl && o.st === 'hold') { at(o.tx, o.ty, 0); riftClock(o, o.tx, o.ty); } }   // a shard's level and time; the seconds left on a closed hole
