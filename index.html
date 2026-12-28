@@ -1946,8 +1946,9 @@ let SB = null;                                          // the Sandbox's setting
 let rec = {w: 0, l: 0}, muted = false, myName = '';
 // your profile: where you are in the first run, the chest, materials (a card's copies are its atoms), levels and cards (saved in localStorage)
 // Alpha 2.0: deck: the card in each of your eight slots (LFClass.SLOTS); xp: each card's experience toward its next level; mats: your points of each class; own: the cards you have.
+// spec: the class you specialize in (js/ui/spec.js), null until you have chosen: it gives you its four constructs to start with, and its aura
 // (step, won, opened and the rest are the training's of before: a new player starts past it)
-const ob0 = () => ({v: 10, step: 'done', got: true, won: LAST, opened: LAST, chest: 0, mats: Object.fromEntries(Object.keys(MATS).map(k => [k, 0])), lvl: LFRarity.starts(CRAFT), own: Object.fromEntries(CRAFT.map(k => [k, LFClass.basic(k) || STARTERS.includes(k) ? 1 : 0])), xp: Object.fromEntries(CRAFT.map(k => [k, 0])), deck: LFClass.START.slice(), comb: [], bp: Object.fromEntries(CRAFT.map(k => [k, LFClass.basic(k) || STARTERS.includes(k) ? 1 : 0])), cards: Object.fromEntries(CRAFT.map(k => [k, 0])), old: false, cp: LAST, clr: 1, nine: 1, kits: 1, mk: 1, les: {}});
+const ob0 = () => ({v: 10, spec: null, step: 'done', got: true, won: LAST, opened: LAST, chest: 0, mats: Object.fromEntries(Object.keys(MATS).map(k => [k, 0])), lvl: LFRarity.starts(CRAFT), own: Object.fromEntries(CRAFT.map(k => [k, LFClass.basic(k) || STARTERS.includes(k) ? 1 : 0])), xp: Object.fromEntries(CRAFT.map(k => [k, 0])), deck: LFClass.START.slice(), comb: [], bp: Object.fromEntries(CRAFT.map(k => [k, LFClass.basic(k) || STARTERS.includes(k) ? 1 : 0])), cards: Object.fromEntries(CRAFT.map(k => [k, 0])), old: false, cp: LAST, clr: 1, nine: 1, kits: 1, mk: 1, les: {}});
 let ob = ob0(), scr = 'arena';
 const T = {mode: null, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, botNext: 0, fire: 0, slow: 1, idle: 0, quiet: 0, hold: 0, endAct: null, thrown: false, replay: false};
 // The training (the owner, 2026-12-20 and 21: all nine starter constructs, each match won with a briefcase that holds what the next one needs):
@@ -1963,8 +1964,13 @@ const GIVES = {hand: ['hand']};      // ...and the one handed over as its lesson
 // the lessons that can be played again from the Lab, for whoever trained before the training had them: the cards each needs (lesson), then a practice match
 const LESSONS = {hand: ['hand'], ball: ['ball'], laser: ['battery', 'laser', 'mirror'], bear: ['bear', 'battery']};
 const cnt = v => Math.max(0, Math.min(9999, Math.floor(+v || 0)));
+function wereOb(o) {             // a save from before the eight classes (2026-12-28): what each of the old seven had goes to the class that took its place (LFClass.now)
+  const was = q => { if (!q || typeof q !== 'object') return q; const r = {}; for (const k in q) { const j = LFClass.now(k); r[j] = j === k ? Math.max(+q[k] || 0, +r[j] || 0) : (+r[j] || 0) || q[k]; } return r; }, list = d => Array.isArray(d) ? d.map(k => k && LFClass.now(k)) : d;
+  return {...o, mats: was(o.mats), lvl: was(o.lvl), xp: was(o.xp), own: was(o.own), bp: was(o.bp), cards: was(o.cards), deck: list(o.deck), deck8: list(o.deck8), comb: list(o.comb)};
+}
 function loadOb(o) {             // only known cards and sane counts, so a damaged save can't hand out extra points
   const n = ob0(); if (!o || typeof o !== 'object') return n;
+  o = wereOb(o); if (LFClass.cls(o.spec)) n.spec = o.spec;
   for (const k in n.mats) n.mats[k] = cnt(o.mats && o.mats[k]);
   for (const k of CRAFT) {
     n.lvl[k] = LFRarity.fit(k, o.lvl && o.lvl[k]); n.xp[k] = cnt(o.xp && o.xp[k]);
@@ -1991,6 +1997,12 @@ try {
 } catch (err) {}
 LFSave.bind(() => ({rec, muted, name: myName, ob}));
 const save = () => { LFSave.persist(); };   // everything (the game and the progression record) in one write
+function specialize(id) {        // you choose your class: its four constructs go in your slots, its aura is yours
+  if (!LFClass.cls(id)) return false;
+  ob.spec = id; for (const k of LFClass.kitOf(id)) if (CRAFT.includes(k)) ob.own[k] = ob.bp[k] = 1;
+  if (LFClass.FEW) ob.deck = LFClass.clean(LFClass.kitOf(id), k => !!ob.own[k]);
+  save(); return true;
+}
 
 // ---------- geometry ----------
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -18384,6 +18396,7 @@ const HOST = {
   light: m => KLIGHT[m] || KLIGHT.atoms,   // the colour of an atom's light, 'r,g,b' (js/ui/haul.js)
   reveal: (ch, o, done) => kitPlay(ch, o.sub, done, o), warmCase: kitWarm,
   startRanked, arenaFor, practice, sandbox, page: n => showScr(n), wake: n => artWake(n), goHome, renderHome, navUI, relab: () => { if (scr === 'build') buildUI(); },
+  spec: {get mine() { return ob.spec; }, get due() { return !!LFClass.FEW && !ob.spec; }, pick(id) { const ok = specialize(id); if (ok) { slotUI(true); if (scr === 'build') buildUI(); } return ok; }},   // your specialization (js/ui/spec.js): a class's id or null; due: you have still to choose; pick(id)
   friendly: (room, foe) => startFriendly(room, foe), busy: socBusy, site: () => (window.LF_APP && LF_APP.site) || location.origin + location.pathname,
   resumes,                         // a ranked match left in the save that the game is going back into (not a defeat yet: js/progress.js)
   openCreate() { showScr('build'); },
