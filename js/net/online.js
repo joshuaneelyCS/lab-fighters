@@ -169,7 +169,8 @@ window.LFOnline = (() => {
   function profileOf(req) {
     const H = window.LFUI && LFUI.H, p = window.LFProgress && LFProgress.pro, ob = H && H.ob;
     const deck = {}; for (const k of DECK) deck[k] = !!(ob && ob.own && ob.own[k]);
-    return {name: (H && H.name) || 'Researcher', icon: p ? LFTester.mark(p.icon) : '', rp: req.rp | 0, lab: window.LFLabs ? LFLabs.of(req.rp).n : 1, levels: Object.assign({}, req.levels || {}), deck,
+    const hand = (ob && ob.deck || []).filter(Boolean), levels = {}; for (const k of hand) levels[k] = (ob.lvl && ob.lvl[k]) || 1;   // the constructs in your slots, and their levels
+    return {name: (H && H.name) || 'Researcher', icon: p ? LFTester.mark(p.icon) : '', rp: req.rp | 0, lab: window.LFLabs ? LFLabs.of(req.rp).n : 1, level: p ? LFProgress.level().level : 1, levels, deck, hand, spec: (ob && ob.spec) || '',   // (spec: the class you specialize in)
       cele: p ? p.cele : '',        // what your robot does if you win
       skin: p ? p.skin : '',        // and its colour
       card: p && p.look ? p.look.card : '', entrance: p && p.look ? p.look.entrance : '',   // its Title Card and entrance (js/present.js; '': the default)
@@ -185,11 +186,11 @@ window.LFOnline = (() => {
   // their robot's colour: the one they wear (an older app, or a colour this app doesn't have: the robot's own white)
   const skinOf = f => (LF_CONFIG.skins || []).some(s => s.id === f.skin) ? f.skin : 'classic';
   function opponentOf(m, prof) {
-    const f = m.foe || {}, lv = {};
-    for (const k of ['spear', 'wall'].concat(DECK)) lv[k] = LFRarity.fit(k, f.levels && f.levels[k]);
+    const f = m.foe || {}, lv = {}, hand = (Array.isArray(f.hand) ? f.hand : []).filter(k => LFClass.basic(k) || DECK.includes(k)).slice(0, 8);
+    for (const k of ['spear', 'wall'].concat(DECK, hand)) lv[k] = LFRarity.fit(k, f.levels && f.levels[k]);
     room = matchRoom(m, prof);
     return {id: 'h' + m.mid, name: f.name || 'Researcher', icon: f.icon || 'Na', rp: f.rp | 0, lab: f.lab || 1, personality: null, tier: null, skill: null,
-      deck: Object.assign({}, f.deck), levels: lv, ai: false, live: {room, mid: m.mid, me: m.me, peer: m.peer}, cele: celeOf(f), skin: skinOf(f),
+      deck: Object.assign({}, f.deck), hand, spec: LFClass.cls(f.spec) ? f.spec : null, levels: lv, level: f.level > 0 ? f.level | 0 : undefined, ai: false, live: {room, mid: m.mid, me: m.me, peer: m.peer}, cele: celeOf(f), skin: skinOf(f),
       card: f.card || '', entrance: f.entrance || '', vic: f.vic || ''};   // (unknown or missing: js/present.js's defaults; vic: js/cine.js picks by name)
   }
   const linkBusy = () => { try { const n = window.LF && LF.net; return !!(n && n.room && n.mode !== 'online' && n.mode !== 'friend'); } catch (err) { return false; } };

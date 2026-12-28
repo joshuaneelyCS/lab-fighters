@@ -130,10 +130,12 @@ const int = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.i
 const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => (b % 36).toString(36)).join('');
 function profile(p) {               // what a phone may say about its player, and no more
   p = p && typeof p === 'object' ? p : {};
-  const levels = {}, deck = {};
-  if (p.levels && typeof p.levels === 'object') for (const [k, v] of Object.entries(p.levels).slice(0, 16)) if (/^[a-z]{1,12}$/.test(k)) levels[k] = int(v, 1, 999, 1);
-  if (p.deck && typeof p.deck === 'object') for (const [k, v] of Object.entries(p.deck).slice(0, 16)) if (/^[a-z]{1,12}$/.test(k)) deck[k] = !!v;
-  return {name: clean(p.name) || 'Researcher', icon: /^[a-z0-9_-]{1,24}$/i.test(String(p.icon || '')) ? String(p.icon) : '', rp: int(p.rp, 0, 99999, 0), lab: int(p.lab, 1, 99, 1), levels, deck,
+  const levels = {}, deck = {}, isCard = k => typeof k === 'string' && /^[a-z]{1,12}(_[a-z]{1,12})?$/.test(k);   // (a construct's id: 'bear', 'fluid_wall')
+  if (p.levels && typeof p.levels === 'object') for (const [k, v] of Object.entries(p.levels).slice(0, 24)) if (isCard(k)) levels[k] = int(v, 1, 999, 1);
+  if (p.deck && typeof p.deck === 'object') for (const [k, v] of Object.entries(p.deck).slice(0, 24)) if (isCard(k)) deck[k] = !!v;
+  return {name: clean(p.name) || 'Researcher', icon: /^[a-z0-9_-]{1,24}$/i.test(String(p.icon || '')) ? String(p.icon) : '', rp: int(p.rp, 0, 99999, 0), lab: int(p.lab, 1, 99, 1), level: int(p.level, 0, 999, 0), levels, deck,
+    hand: Array.isArray(p.hand) ? p.hand.filter(isCard).slice(0, 8) : [],                 // the constructs in its slots, and the class it specializes in (Alpha 2.0)
+    spec: /^[a-z]{1,16}$/.test(String(p.spec || '')) ? String(p.spec) : '',
     cele: /^[a-z]{1,16}$/.test(String(p.cele || '')) ? String(p.cele) : '',
     skin: /^[a-z]{1,16}$/.test(String(p.skin || '')) ? String(p.skin) : '',
     card: /^[a-z0-9-]{1,24}$/.test(String(p.card || '')) ? String(p.card) : '',          // their Title Card and entrance on the
@@ -430,7 +432,7 @@ export class Lobby extends DurableObject {
     const t = this.find1(m.to);
     if (!t || t.a.cid === a.cid || !this.here(t)) return this.send(ws, {t: 'err', e: 'gone', to: m.to});
     if (!(this.near(a, t.a) >= 0 || this.mutual(a, t.a))) return this.send(ws, {t: 'err', e: 'gone', to: m.to});
-    if (this.busy(t.a) || this.busy(a)) return this.send(ws, {t: 'err', e: 'busy', to: m.to});
+    if (this.busy(t.a) || this.busy(a) || t.a.proto !== a.proto) return this.send(ws, {t: 'err', e: 'busy', to: m.to});   // (nor one whose game can't duel this one's: PROTO)
     if (a.ask && a.ask !== t.a.code) this.unask(ws, a);
     if (t.a.ask === a.code) return this.duel(t.ws, t.a, ws, a);   // they had asked you too: straight into the duel
     a.ask = t.a.code; this.put(ws, a);
