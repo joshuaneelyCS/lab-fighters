@@ -583,7 +583,7 @@ window.LF_CONFIG = (() => {
     // seen). tag: new, event or offer. card: the construct it shows, whose page it opens; or pic, its picture, and to, the page it opens
     // ('pass', 'shop', 'social', or 'create', the Creation Lab), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
     news: [
-      ...(few ? [{id: 'eight-classes', tag: 'new', name: 'Eight specializations', pic: 'media/shop/p-mix.webp?v=2', to: 'build'}, {id: 'four-types', tag: 'new', name: 'Four types, one loop', pic: 'media/shop/p-mix.webp?v=2', to: 'build'}] : [{id: 'eight-slots', tag: 'new', name: 'Eight slots, eight classes', pic: 'media/shop/p-mix.webp?v=1', to: 'build'}]),
+      ...(few ? [{id: 'eight-classes', tag: 'new', name: 'Eight specializations', pic: 'media/shop/p-mix.webp?v=2', to: 'build'}, {id: 'four-types', tag: 'new', name: 'Four types, one loop', pic: 'media/shop/p-mix.webp?v=2', to: 'build'}] : [{id: 'eight-slots', tag: 'new', name: 'Eight slots, eight classes', pic: 'media/shop/p-mix.webp?v=2', to: 'build'}]),
       {id: 'daily-goals', tag: 'new', name: 'Daily goals', pic: 'media/shop/cr-m.webp', to: 'gifts'},
       {id: 'records-4', tag: 'new', name: 'Eleven new records', pic: 'media/station/tab-music.webp', look: 'music'},
       {id: 'elytra-shield', tag: 'new', name: 'Elytra Shield', card: 'elytra'},

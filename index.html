@@ -1683,9 +1683,9 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=110"></script>
-<script src="js/core/classes.js?v=2"></script>
-<script src="js/balance.js?v=52"></script>
+<script src="js/config.js?v=111"></script>
+<script src="js/core/classes.js?v=3"></script>
+<script src="js/balance.js?v=53"></script>
 <script src="js/mycelium.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=4"></script>
@@ -1695,7 +1695,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/rating.js?v=4"></script>
 <script src="js/core/cosmetics.js?v=11"></script>
 <script src="js/core/looks.js?v=3"></script>
-<script src="js/core/pass.js?v=10"></script>
+<script src="js/core/pass.js?v=11"></script>
 <script src="js/core/daily.js?v=3"></script>
 <script src="js/core/goals.js?v=2"></script>
 <script src="js/core/heap.js?v=1"></script>
@@ -1705,13 +1705,13 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/gl.js?v=4"></script>
 <script src="js/core/back.js?v=3"></script>
 <script src="js/core/save.js?v=24"></script>
-<script src="js/core/inventory.js?v=7"></script>
+<script src="js/core/inventory.js?v=8"></script>
 <script src="js/core/milestones.js?v=10"></script>
 <script src="js/core/rewards.js?v=7"></script>
 <script src="js/core/deals.js?v=7"></script>
 <script src="js/core/racks.js?v=1"></script>
 <script src="js/core/botskill.js?v=6"></script>
-<script src="js/core/matchmaking.js?v=22"></script>
+<script src="js/core/matchmaking.js?v=23"></script>
 <script src="js/core/store.js?v=4"></script>
 <script src="js/net/online.js?v=31"></script>
 <script src="js/core/friends.js?v=2"></script>
@@ -1737,8 +1737,8 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/cine.js?v=22"></script>
 <script src="js/cine-props.js?v=1"></script>
 <script src="js/cine-wins.js?v=17"></script>
-<script src="js/ui/atoms.js?v=2"></script>
-<script src="js/ui/common.js?v=30"></script>
+<script src="js/ui/atoms.js?v=3"></script>
+<script src="js/ui/common.js?v=31"></script>
 <script src="js/ui/credits-gl.js?v=4"></script>
 <script src="js/ui/credits.js?v=7"></script>
 <script src="js/ui/haul.js?v=3"></script>
@@ -17992,7 +17992,7 @@ function hexSVG(k) {                // one hexagonal card face; ids are unique p
     <path d="${hexD(0.87)}" fill="none" stroke="#e4f3ff" stroke-opacity=".45" stroke-width=".9"/></svg>`;
 }
 const ART = {rift: RIFTPIC, bunny: BUNNYPIC, octo: OCTOPIC, spear: STARPIC, wall: WALLPIC, crawler: CRAWLPIC, hand: HANDPIC, ball: BALLPIC, laser: LASERPIC, mirror: MIRRORPIC, bear: BEARPIC, battery: BATTERYPIC, frog: FROGPIC, well: WELLPIC, fungus: FUNGUSPIC, tree: TREEPIC, puffs: PUFFPIC, slime: SLIMEPIC, crayon: CRAYONPIC, springtail: SPRINGTAILPIC, duplicator: DUPPIC, elytra: ELYPIC, disco: DISCOPIC};   // card faces, each in the owner's hex frame behind glass (tools/cards/make.py); a card without one draws a stand-in (frame, scene, sprite)
-const CARDV = 1;                     // bump it when the basics' pictures are made again (tools/cards/basics.mjs, basics.py)
+const CARDV = 2;                     // bump it when the basics' pictures are made again (tools/cards/basics.mjs, basics.py)
 const basicArt = (k, lv = 1) => `media/cards/${k}-${stageAt(k, lv)}.webp?v=${CARDV}`;   // a basic's card, as it looks at that level (drawn from its own 3D model)
 ART.beast = basicArt('mineral_beast'); ART.trap = basicArt('mineral_trap');   // (the Specimen and the Trap cast as themselves: only the tests do)
 const hexFace = (k, lv) => LFClass.basic(k) ? `<img class="hx-pic" src="${basicArt(k, lv)}" alt="" draggable="false">` : ART[k] ? `<img class="hx-pic" src="${ART[k]}" alt="">` : `${hexSVG(k)}<span class="hx-art">${CARDS[k] ? cardArt(k) : ''}</span>`;   // art only: no names on the cards
