@@ -25,7 +25,7 @@ async function open(o = {}) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: o.reduce ? 'reduce' : 'no-preference' });
   await context.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   const page = await context.newPage(), errors = []; page.setDefaultTimeout(40000); page.on('pageerror', e => errors.push(String(e.stack || e.message).slice(0, 300)));
-  await page.addInitScript(ob => { if (!localStorage.getItem('labfighters')) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 5, rp: 1900, best: 1900, coins: 5000, bucks: 900 } })); }, OB);
+  await page.addInitScript(ob => { if (!localStorage.getItem('badchem-alpha2')) localStorage.setItem('badchem-alpha2', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 5, rp: 1900, best: 1900, coins: 5000, bucks: 900 } })); }, OB);
   await page.goto(URL_ + (o.q || '')); await page.waitForFunction(() => window.LF && LF.G && LFProgress.pro && LFUI.H);
   await page.evaluate(() => { document.querySelectorAll('body > .ov').forEach(e => e.remove()); LFUI.haul.hold = true;
     // what is on screen: how many cards are still to land or to go in, the numbers, and where they go
@@ -45,7 +45,7 @@ const errs = [];
     await E(page, () => [...document.querySelectorAll('[data-deal]')].find(b => /Bouncy Bomb/.test(b.getAttribute('aria-label'))).click()); await sleep(400);
     const was = await E(page, () => [LF.ob.cards.ball || 0, LFProgress.coins()]); await E(page, () => document.querySelector('.sh [data-buy]').click()); await up(page); return was;
   };
-  const was = await buy(40), a = await E(page, () => ({ h: HL(), n: LF.ob.cards.ball, c: LFProgress.coins(), saved: JSON.parse(localStorage.getItem('labfighters')).ob.cards.ball }));
+  const was = await buy(40), a = await E(page, () => ({ h: HL(), n: LF.ob.cards.ball, c: LFProgress.coins(), saved: JSON.parse(localStorage.getItem('badchem-alpha2')).ob.cards.ball }));
   check('forty Bouncy Bombs: they are yours at once, whatever happens to the show', a.n === was[0] + 40 && a.c === was[1] - 100 && a.saved === a.n, [was, a]);
   check('...forty cards, one for each', a.h.phase === 'deal' && a.h.kinds.join() === 'card,ball,40,40', a.h);
   const mid = await E(page, () => { const t = till(C => C.piles[0].in >= 20); return [t, HL()]; }); await shot(page, '1-pour');

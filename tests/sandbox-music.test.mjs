@@ -28,7 +28,7 @@ async function open(o = {}) {
   const page = await context.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
-  await page.addInitScript(([own, muted]) => localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted, name: '', sv: 2,
+  await page.addInitScript(([own, muted]) => localStorage.setItem('badchem-alpha2', JSON.stringify({ rec: { w: 3, l: 1 }, muted, name: '', sv: 2,
     ob: { v: 7, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false, mats: {}, copies: {}, lvl: {}, own, bp: own },
     pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins: 5000, songs: [] } })), [ALL, !!o.muted]);
   await page.goto(URL_ + '?frame=0');

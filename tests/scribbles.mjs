@@ -8,6 +8,8 @@ import { rng } from './strokes.mjs';
 
 const D = Math.PI / 180, lerp = (a, b, t) => a + (b - a) * t;
 export const CARDS = ['spear', 'wall', 'ball', 'crawler', 'bear', 'laser', 'mirror', 'battery', 'frog', 'tree', 'hand', 'fungus', 'well', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift'];
+// Alpha 2.0: the eight slots' shapes (LFClass.SLOTS), and which of these scribbles each is: seven of them were a construct's of its own before
+export const EIGHT = {dash: 'wall', tick: 'tick', ell: 'laser', cup: 'hand', two: 'duplicator', aitch: 'aitch', cross: 'crawler', bolt: 'battery'};
 export const JUNK = ['tail', 'squiggle'];   // and drawings that are nothing
 
 export function crowd(n, seed = 1, mess = 1) {
@@ -138,6 +140,16 @@ const SHAPE = {
     return {q: poly(c), w: r.u(0.9, 1.2), h: r.u(0.85, 1.1), t: 0.7};
   },
   zed(p, r, s) { return {q: poly(bump(r, s, [[0, 0], [1, 0], [0, 1], [1, 1]], 0.05)), w: r.u(0.6, 1), h: r.u(0.8, 1.1), t: 0.4}; },
+  tick(p, r, s) {                  // a tick: a short way down, a long way up; one in five of them makes it in two strokes
+    const k = r.u(0.24, 0.4), a = r.u(0.4, 0.68), c = bump(r, s, [[0, a], [k, 1], [1, r.u(-0.05, 0.1)]], 0.05), w = r.u(0.75, 1.15), h = r.u(0.7, 1);
+    if (p.id % 5 === 4) return {two: [line(c[0], c[1], 16), line([c[1][0] + r.g() * 0.02, c[1][1]], c[2], 30)], w, h, t: 0.18};
+    return {q: poly(c), w, h, t: 0.3};
+  },
+  aitch(p, r, s) {                 // an H: its two sides and its bar, one after the other, or all in one line without lifting
+    const b = 0.5 + r.g() * 0.06, c = bump(r, s, [[0, 0], [0, 1], [1, 0], [1, 1], [0, b], [1, b + r.g() * 0.04]], 0.035), w = r.u(0.6, 0.95), h = r.u(0.9, 1.2);
+    if (p.id % 4 === 3) return {q: poly([c[0], c[1], c[4], c[5], c[2], c[3]]), w, h, t: 0.55};   // down, back up to the middle, across, up and down
+    const L = line(c[0], c[1]), R = line(c[2], c[3]), B = line([c[4][0] - 0.04, c[4][1]], [c[5][0] + 0.04, c[5][1]]); return {two: p.id % 4 === 1 ? [L, B, R] : [L, R, B], w, h, t: 0.18};
+  },
   tail(p, r) { return {q: line([0.5, 0], [0.5 + r.g() * 0.06, 1], 30), w: 0.8, h: r.u(0.6, 1.1), t: 0.2}; },   // a lone upright line: half of something at most
   squiggle(p, r) { let x = 0.5, y = 0.5, a = r.u(0, 6.28), v = 0; const q = []; for (let i = 0; i < 90; i++) { v += r.g() * 0.06; v *= 0.97; a += v; x += Math.cos(a) * 0.03; y += Math.sin(a) * 0.03; q.push([x, y]); } return {q, w: 1, h: 1, t: 0.5}; }
 };

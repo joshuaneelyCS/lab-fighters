@@ -3,6 +3,10 @@
 //
 //   LFBalance.CONSTRUCTS   the constructs, in the order they are shown. Each: {id, name, rarity, type, ..., stats: [Stat]}
 //   LFBalance.RARITIES     the rarities: the level a card starts at, how many levels an upgrade gives, how rare it is
+//   LFBalance.BASICS       Alpha 2.0's 32 basics (js/core/classes.js). Each has numbers and rules of its own (KIT), but for the five that are an older construct (numOf(id): 'slime', 'ball', 'tree', 'bear', 'crawler')
+//                          and the reflectors, which share one list ('mirror')
+//   LFBalance.LIST         what the Balance Lab shows: the 32 by class, then the rest
+//   LFBalance.stage(match, lv)   how often a basic of that level has evolved: 0 to 3
 //   LFBalance.MATCH        the match's own settings: [Stat]
 //   LFBalance.defaults()   a whole Config with the values below
 //   LFBalance.clean(x)     any object -> {cfg, problems}: a whole Config with only known keys, the right types and values inside their limits
@@ -42,6 +46,7 @@
   const GROUPS = {basics: 'Basics', life: 'Lifetimes', move: 'Movement', ability: 'Ability', react: 'Reactions', level: 'Level scaling', feel: 'Fine tuning'};
 
   // ---- the rarities ----
+  // Alpha 2.0: every construct starts at level 1 and goes up one level at a time, whatever its rarity (js/core/mastery.js), so start and step are 1 for all.
   // The owner's (2026-12-18), from the commonest to the rarest. start: the level its cards come at; step: the levels one upgrade gives. So a Prime goes
   // 7, 12, 17... and a level is worth the same on any card: a level 12 Laser Cannon grew as much as a level 12 wall, so the same level is the almanac's balance.
   // worth: how many Standard cards one of its cards stands for: how much rarer it is in a specimen case (LF_CONFIG.cases), what it costs in the daily
@@ -54,10 +59,10 @@
   const NEED = [2, 4, 10, 20];
   const RARITIES = {
     Standard: {name: 'Standard', rank: 0, start: 1, step: 1, worth: 1, need: NEED, col: '#f3f6ff', rgb: '226,236,255'},
-    Variant: {name: 'Variant', rank: 1, start: 3, step: 3, worth: 6, need: NEED, col: '#1fa8ff', rgb: '48,172,255'},
-    Prime: {name: 'Prime', rank: 2, start: 7, step: 5, worth: 25, need: NEED, col: '#ffd21f', rgb: '255,212,48'},
-    Hyper: {name: 'Hyper', rank: 3, start: 10, step: 10, worth: 100, need: NEED, col: '#ff4fb5', rgb: '255,84,186'},
-    Secret: {name: '???', rank: 4, start: 10, step: 10, worth: 100, need: NEED, col: '#b06bff', rgb: '176,107,255', secret: true}
+    Variant: {name: 'Variant', rank: 1, start: 1, step: 1, worth: 6, need: NEED, col: '#1fa8ff', rgb: '48,172,255'},
+    Prime: {name: 'Prime', rank: 2, start: 1, step: 1, worth: 25, need: NEED, col: '#ffd21f', rgb: '255,212,48'},
+    Hyper: {name: 'Hyper', rank: 3, start: 1, step: 1, worth: 100, need: NEED, col: '#ff4fb5', rgb: '255,84,186'},
+    Secret: {name: '???', rank: 4, start: 1, step: 1, worth: 100, need: NEED, col: '#b06bff', rgb: '176,107,255', secret: true}
   };
   const rarityOf = id => { const c = BY.get(id); return RARITIES[c && c.rarity] || RARITIES.Standard; };
 
@@ -83,9 +88,11 @@
 
   // ---- the constructs ----
   // The numbers are the owner's almanac (2026-12-18), its cooldowns doubled (then a quarter off them all: match.cdAll); what it leaves blank is as it was.
+  const LCF = ((typeof window === 'undefined' ? globalThis : window).LFClass || {}).FEW;
   /** @type {Construct[]} */
   const CONSTRUCTS = [
-    {id: 'spear', name: 'Salt Ninja Star', short: 'Salt Star', also: 'Salt Shuriken', formula: 'NaCl', need: {Na: 1, Cl: 1}, stat: 'Damage', rarity: 'Standard', type: 'Projectile', stats: [
+    // the four forms. Alpha 2.0's basics (js/core/classes.js) are played as these: one of each for every class, all with these numbers for now
+    {id: 'spear', name: 'Projectile', short: 'Projectile', also: 'Projectile', formula: '', need: {Na: 1, Cl: 1}, stat: 'Damage', rarity: 'Standard', type: 'Projectile', stats: [
       ...health(50, 'what a wall or crawler can take off it before it shatters'),
       ...grows('basics', 'dmg', 'Damage', 50, 0, 5000, 1, '', '', STEADY, {to: 'lv'}),
       cool(12), ...lives(10, -20),
@@ -94,7 +101,7 @@
       st('move', 'speed', 'Speed', 0.21, 0.02, 1.5, 0.005, 'arena/s', 'arena heights a second', {c: 'shotSpeed'}),
       st('feel', 'r', 'Hit radius', 7, 2, 40, 0.5, 'units', 'the arena is 400 wide', {c: 'shotR'})]},
 
-    {id: 'wall', name: 'Silica Wall', short: 'Wall', also: 'Silica Wall', formula: 'SiO₂', need: {Si: 1, O: 2}, stat: 'Health', rarity: 'Standard', type: 'Structure', stats: [
+    {id: 'wall', name: 'Wall', short: 'Wall', also: 'Wall', formula: '', need: {Si: 1, O: 2}, stat: 'Health', rarity: 'Standard', type: 'Structure', stats: [
       ...grows('basics', 'hp', 'Health', 100, 1, 5000, 1, '', '', [15, 30, 50], {also: 'lv'}),
       cool(14), ...lives(null, 14),
       burns(false),
@@ -104,8 +111,9 @@
     {id: 'crawler', name: 'Acid Crawler', short: 'Crawler', also: 'Crawler', formula: 'HF', need: {H: 1, F: 1}, stat: 'Blast', rarity: 'Standard', type: 'Specimen', stats: [
       ...health(50),
       ...grows('basics', 'boom', 'Damage when full', 60, 0, 5000, 1, '', 'at the far end, or bursting', [10, 20, 33.3333], {to: 'lv'}),
-      st('basics', 'bite', 'Damage when empty', 10, 0, 5000, 1, '', 'at the far end'),
-      cool(20), ...lives(5, -20),
+      st('basics', 'bite', 'Damage when empty, at least', 10, 0, 5000, 1, '', 'at the far end'),
+      st('basics', 'emptyK', 'Damage when empty', 0.75, 0, 1, 0.05, '×', 'of what a full one does (with four types there is no battery to fill it)'),
+      cool(16), ...lives(5, -20),
       st('move', 'speed', 'Speed', 0.085, 0.01, 0.6, 0.005, 'arena/s'),
       st('move', 'climb', 'Climbing onto a wall', 0.45, 0.05, 5, 0.05, 's'),
       st('ability', 'feed', 'Eating a wall', 3, 0.5, 20, 0.1, 's', 'when both are the same level'),
@@ -146,7 +154,7 @@
 
     {id: 'ball', name: 'Bouncy Bomb', short: 'Bomb', also: 'Bouncy Bomb', formula: 'C₄H₆', need: {C: 4, H: 6}, stat: 'Damage', rarity: 'Standard', type: 'Projectile', stats: [
       ...health(50, 'every hit takes a share of it; at none it goes off'),
-      ...grows('basics', 'dmg', 'Damage', 20, 0, 5000, 1, '', '', STEADY, {to: 'lv'}),
+      ...grows('basics', 'dmg', 'Damage', 27, 0, 5000, 1, '', '', STEADY, {to: 'lv'}),
       cool(8), ...lives(10, -20),
       st('move', 'speed', 'Speed', 1.1, 0.1, 5, 0.05, '× star'),
       st('ability', 'cost', 'Health a hit takes', 33, 1, 100, 0.5, '%', 'on a thing of its own level, or the arena\u2019s edge', {pct: true}),
@@ -173,22 +181,54 @@
       st('feel', 'width', 'Beam width', 14, 2, 80, 1, 'units'),
       st('feel', 'legs', 'Most mirrors it turns off', 24, 1, 40, 1, '', '', {type: 'int'})]},
 
-    {id: 'mirror', name: 'Mirror', short: 'Mirror', also: 'Mirror', formula: 'Ag', need: {Ag: 1}, stat: 'Width', rarity: 'Standard', type: 'Object', stats: [
+    {id: 'mirror', name: 'Reflector', short: 'Reflector', also: 'Reflector', formula: '', need: {Ag: 1}, stat: 'Width', rarity: 'Standard', type: 'Reflector', stats: [
       ...health(65),
       cool(12), ...lives(null, 5),
       burns(false),
       ...grows('ability', 'width', 'Width', 70, 15, 300, 1, 'units', '', [8.5714, 17.1429, 28.5714], {to: 'lv'}),
       st('level', 'most', 'Width stops growing at', 120, 15, 360, 1, 'units'),
       st('ability', 'turn', 'Turns either way', 90, 0, 90, 1, '°'),
+      onoff('ability', 'shots', 'Reflects projectiles', true, 'one thrown at it flies back, now yours. Off: it shatters on it, as on a wall'),
+      st('ability', 'wearK', 'What reflecting one costs', 0.5, 0, 3, 0.05, '× its damage', 'off the reflector\u2019s health; one that breaks it isn\u2019t reflected'),
       onoff('ability', 'lock', 'A beam locks it', true, 'once a beam has turned off it, it can\u2019t be turned any more. Off: it still can, if you haven\u2019t turned it yet'),
       st('react', 'laserK', 'Light damage taken', 0.3, 0, 5, 0.05, '×', 'of what the beam does to a player, for a whole beam')]},
 
-    {id: 'bear', name: 'Water Bear', short: 'Bear', also: 'Water Bear', formula: 'H₂O', need: {H: 2, O: 1}, stat: 'Trail', rarity: 'Standard', type: 'Specimen', stats: [
+    {id: 'beast', name: 'Specimen', short: 'Specimen', also: 'Specimen', formula: '', need: {}, stat: 'Damage', rarity: 'Standard', type: 'Specimen', stats: [
       ...health(65),
+      ...grows('basics', 'dmg', 'Damage', 50, 0, 5000, 1, '', 'when it walks into the other player\u2019s end', STEADY, {also: 'lv'}),
+      cool(16), ...lives(12, 14, 'how long it walks'),
+      burns(false),
+      st('move', 'speed', 'Speed', 0.08, 0.01, 0.6, 0.005, 'arena/s'),
+      st('move', 'climb', 'Speed over a wall', 0.4, 0.05, 2, 0.05, '×'),
+      onoff('ability', 'fight', 'Specimens fight', true, 'two of opposite sides that meet hurt each other; what has health left walks on'),
+      st('ability', 'biteK', 'What it does to one it meets', 0.8, 0, 5, 0.05, '× its damage'),
+      onoff('ability', 'breaks', 'Breaks walls', true, 'it stops at the other side\u2019s wall and bites through it. Off: it climbs over, as the Water Bear does'),
+      st('ability', 'wallK', 'What each bite does to a wall', 0.6, 0, 5, 0.05, '× its damage', 'a bite every 0.7 s'),
+      st('ability', 'trapK', 'What each bite does to a trap holding it', 0.2, 0, 5, 0.05, '× its damage', 'how hard it fights to get out'),
+      st('feel', 'size', 'Hit radius', 13, 4, 40, 0.5, 'units')]},
+
+    {id: 'trap', name: 'Trap', short: 'Trap', also: 'Trap', formula: '', need: {}, stat: 'Damage', rarity: 'Standard', type: 'Trap', stats: [
+      ...health(45, 'a projectile goes on through it with what health it has left'),
+      ...grows('basics', 'dmg', 'Damage', 15, 0, 5000, 1, '', 'each time it closes on a specimen', STEADY, {to: 'lv'}),
+      cool(14), ...lives(-10, 18),
+      burns(false),
+      st('ability', 'every', 'Closes on it every', 0.6, 0.1, 5, 0.05, 's', 'while it holds one'),
+      st('ability', 'snapK', 'The snap as it catches one', 1.5, 0, 10, 0.1, '× its damage'),
+      onoff('ability', 'again', 'Opens again', true, 'once a specimen is gone, a trap with health left waits for another'),
+      st('ability', 'arm', 'Ready again after', 0.5, 0, 20, 0.1, 's', 'opening; set down, it takes half a second at most'),
+      st('feel', 'reach', 'Catches within', 21, 4, 80, 1, 'units', 'of its middle; the arena is 400 wide')]},
+
+    {id: 'bear', name: 'Water Bear', short: 'Bear', also: 'Water Bear', formula: 'H₂O', need: {H: 2, O: 1}, stat: 'Trail', rarity: 'Standard', type: 'Specimen', stats: [
+      ...health(74),
       ...grows('basics', 'dmg', 'Damage', 50, 0, 5000, 1, '', 'when it walks into the other player\u2019s end', STEADY),
       cool(18), ...lives(12, 14, 'how long it walks (blank in the almanac: as before)'),
       st('move', 'speed', 'Speed', 0.075, 0.01, 0.6, 0.005, 'arena/s'),
       st('move', 'climb', 'Speed over a wall', 0.55, 0.05, 2, 0.05, '×'),
+      onoff('ability', 'fight', 'Specimens fight', true, 'it fights a specimen of theirs it meets. Off: they walk round each other'),
+      st('ability', 'biteK', 'What it does to one it meets', 0.8, 0, 5, 0.05, '× its damage'),
+      onoff('ability', 'breaks', 'Breaks walls', !!LCF, 'it stops at the other side\u2019s wall and wears through it. Off: it climbs over'),
+      st('ability', 'wallK', 'What each hit does to a wall', 0.55, 0, 5, 0.05, '× its damage', 'one every 0.7 s'),
+      st('ability', 'trapK', 'What each hit does to a trap holding it', 0.2, 0, 5, 0.05, '× its damage', 'how hard it fights to get out'),
       ...grows('ability', 'wet', 'Puddle radius', 10, 2, 60, 0.5, 'units', '', [10, 20, 30], {to: 'lv'}),
       st('level', 'most', 'Puddles stop growing at', 16, 2, 80, 0.5, 'units'),
       st('ability', 'trail', 'Trail size', 1, 0.2, 5, 0.05, '×', 'the trail\u2019s puddles, against the puddle radius'),
@@ -358,15 +398,15 @@
       st('feel', 'wither', 'Withers over', 2.5, 0.1, 20, 0.1, 's'),
       st('feel', 'size', 'Hit radius', 13, 4, 40, 0.5, 'units')]},
 
-    {id: 'tree', name: 'Tree Wall', short: 'Tree', also: 'Living wall', formula: 'C₆H₁₀O₅', need: {C: 6, H: 10, O: 5}, stat: 'Health', rarity: 'Hyper', type: 'Structure', stats: [
-      ...grows('basics', 'hp', 'Health, mature', 240, 1, 9000, 1, '', 'once it is fully grown', [15, 30, 50], {also: 'lv'}),
-      st('basics', 'young', 'Health as a sapling', 25, 1, 100, 1, '%', 'of that: it gets the rest as it grows', {pct: true}),
-      cool(40), ...lives(null, 75, 'then it withers'),
+    {id: 'tree', name: 'Tree Wall', short: 'Tree', also: 'Living wall', formula: 'C₆H₁₀O₅', need: {C: 6, H: 10, O: 5}, stat: 'Health', rarity: 'Standard', type: 'Structure', stats: [
+      ...grows('basics', 'hp', 'Health, mature', 165, 1, 9000, 1, '', 'once it is fully grown', [15, 30, 50], {also: 'lv'}),
+      st('basics', 'young', 'Health as a sapling', 32, 1, 100, 1, '%', 'of that: it gets the rest as it grows', {pct: true}),
+      cool(16), ...lives(null, 26, 'then it withers'),
       onoff('basics', 'many', 'Several at once', true, 'off: one a side at a time'),
-      st('ability', 'grow', 'Grows up in', 18, 0.5, 120, 0.5, 's', 'left alone, with no water'),
+      st('ability', 'grow', 'Grows up in', 12, 0.5, 120, 0.5, 's', 'left alone, with no water'),
       ...grows('ability', 'regen', 'Regeneration, mature', 2, 0, 500, 0.1, 'health/s', 'it never stops', [15, 30, 50]),
-      st('ability', 'w0', 'Width as a sapling', 0.14, 0.05, 1, 0.01, 'arena', 'a Silica Wall is 0.2'),
-      st('ability', 'w1', 'Width, mature', 0.36, 0.05, 1, 0.01, 'arena'),
+      st('ability', 'w0', 'Width as a sapling', 0.15, 0.05, 1, 0.01, 'arena', 'a Silica Wall is 0.2'),
+      st('ability', 'w1', 'Width, mature', 0.26, 0.05, 1, 0.01, 'arena'),
       st('react', 'wetK', 'With water on it, it grows', 2.5, 1, 20, 0.1, '×', 'anyone\u2019s: a puddle touching it, or a water bear'),
       st('react', 'wetRegen', 'With water on it, it heals', 2, 1, 20, 0.1, '×'),
       onoff('react', 'soakOn', 'An enemy water bear feeds it', true, 'one that walks into it or stands by it'),
@@ -411,10 +451,10 @@
       st('feel', 'ash', 'What burns away crumbles to ash over', 1.4, 0.1, 6, 0.1, 's', 'looks only: a mushroom, the bag, a crawler, charred black, falls in on itself'),
       st('react', 'pull', 'Their 8 Ball drags a puff down', 1, 0, 5, 0.05, '×', 'out of the air, onto the ball. 0: not at all')]},
     // The slime: weaker than a star till it eats (the owner, 2026-12-21: less damage and a little less health; each construct it breaks, even a wall at 1%, makes it twice as strong)
-    {id: 'slime', name: 'Sentient Slime', short: 'Slime', also: 'Slime', formula: 'C₃H₃NaO₂', need: {C: 3, H: 3, Na: 1, O: 2}, stat: 'Damage', rarity: 'Variant', type: 'Projectile', stats: [
+    {id: 'slime', name: 'Sentient Slime', short: 'Slime', also: 'Slime', formula: 'C₃H₃NaO₂', need: {C: 3, H: 3, Na: 1, O: 2}, stat: 'Damage', rarity: 'Standard', type: 'Projectile', stats: [
       ...health(42, 'before it has eaten'),
-      ...grows('basics', 'dmg', 'Damage', 38, 0, 5000, 1, '', 'before it has eaten', STEADY, {to: 'lv'}),
-      cool(16), ...lives(10, -20),
+      ...grows('basics', 'dmg', 'Damage', 34, 0, 5000, 1, '', 'before it has eaten', STEADY, {to: 'lv'}),
+      cool(14), ...lives(10, -20),
       st('ability', 'grow', 'Stronger with each meal', 2, 1, 10, 0.05, '×', 'its damage and its health, for every construct of theirs it breaks, however little that had left'),
       st('ability', 'meals', 'Grows for this many meals', 0, 0, 50, 1, '', '0: there is no end to it', {type: 'int'}),
       onoff('ability', 'heal', 'A meal fills its health', true, 'off: it goes on with what the fight left it, times its growth'),
@@ -530,6 +570,121 @@
       burns(false),
       st('feel', 'r', 'Hit radius', 13, 3, 40, 0.5, 'units')]}
   ];
+  // ---- Alpha 2.0: the classes ----
+  // Every construct is of a class; levelling it takes that class's points (need: which, js/core/mastery.js). The basics are of all seven
+  const CLS = {crawler: 'reactive', hand: 'kinetic', ball: 'thermal', laser: 'charge', battery: 'charge', bear: 'fluid', frog: 'reactive', well: 'kinetic', fungus: 'biotic', tree: 'biotic', puffs: 'thermal', slime: 'kinetic',
+    crayon: 'thermal', springtail: 'biotic', duplicator: 'charge', elytra: 'mineral', bunny: 'thermal', octo: 'fluid', disco: 'cryogenic', rift: 'cryogenic'};
+  for (const c of CONSTRUCTS) { c.cls = CLS[c.id] || null; c.need = c.cls ? {[c.cls]: 1} : {}; }
+  const LC = (typeof window === 'undefined' ? globalThis : window).LFClass;
+  // Each of the 32 (the owner, 2026-12-28) is its form with numbers of its own (KIT[id][0]: what differs from the form's) and what it alone does (KIT[id][1]). The ones without an entry are an older construct,
+  // with that one's numbers and rules. The owner's own words say what each does; the numbers, and all of the ones marked todo in js/core/classes.js, are first guesses.
+  const both = (k, note) => onoff('react', k, 'Hurts either side\u2019s things', false, note || 'off: only the other side\u2019s');
+  const KIT = {
+    // kinetic: what goes in comes out again
+    kinetic_wall: [{}, [
+      st('ability', 'burstK', 'Lets go of what it took', 0.6, 0, 5, 0.05, '×', 'broken, it releases all the damage it ever took, times this, on everything round it'),
+      st('ability', 'burstR', 'That reaches', 72, 10, 250, 1, 'units', 'round the wall; the arena is 400 wide'),
+      both('burstAll')]],
+    kinetic_trap: [{dmg: 24, snapK: 1, arm: 1.6}, [
+      st('ability', 'hold', 'Springs after', 0.45, 0.05, 5, 0.05, 's', 'it catches it, and then throws it'),
+      st('ability', 'toss', 'Throws it back', 0.3, 0.02, 0.9, 0.01, 'arena', 'toward where it came from; it walks on from there')]],
+    kinetic_beast: [{hp: 60, dmg: 31, speed: 0.055}, [
+      st('ability', 'gain', 'Faster every second', 18, 0, 200, 1, '%', 'of the speed it starts with. Its damage grows with it', {pct: true}),
+      st('ability', 'top', 'Never faster than', 2.3, 1, 8, 0.1, '×', 'the speed it starts with'),
+      onoff('ability', 'stall', 'A wall stops it', true, 'its first bite has all its speed in it, and then it starts slow again. Off: it keeps it')]],
+    // fluid: in parts
+    fluid_wall: [{hp: 26, w: 0.3}, [
+      st('ability', 'parts', 'Sections', 4, 1, 8, 1, '', 'each with that health; a hit hurts only the ones it touches', {type: 'int'})]],
+    fluid_shot: [{hp: 60, dmg: 55, speed: 0.18, r: 9}, [
+      st('ability', 'wide', 'Width', 100, 20, 300, 1, 'units', 'the arena is 400 wide'),
+      st('ability', 'parts', 'Parts', 5, 1, 9, 1, '', 'its health and its damage are shared out over them; what is stopped is gone, the rest goes on', {type: 'int'})]],
+    fluid_trap: [{hp: 45, dmg: 16, snapK: 1}, [
+      st('ability', 'pullR', 'Pulls from', 66, 10, 250, 1, 'units', 'of its middle'),
+      st('ability', 'pull', 'Pulls at', 40, 0, 400, 1, 'units/s', 'at its edge; twice that near the middle')]],
+    // thermal: molten
+    thermal_wall: [{}, [
+      st('ability', 'keepK', 'What it took becomes health', 0.55, 0, 5, 0.05, '×', 'broken, it is a Molten Kangaroo with that much health'),
+      st('ability', 'keepMost', 'At most', 1.4, 0.1, 5, 0.05, '×', 'of the health a drawn one has')]],
+    thermal_trap: [{hp: 45, dmg: 62, snapK: 1, arm: 3.2}, [
+      st('ability', 'hold', 'Holds it for', 0.35, 0.05, 5, 0.05, 's', 'while it erupts under it; then it is ready again in the time above'),
+      st('ability', 'floor', 'The floor burns for', 3, 0, 30, 0.1, 's', '0: not at all'),
+      st('ability', 'floorR', 'How wide', 26, 1, 100, 1, 'units'),
+      ...grows('ability', 'burn', 'Fire damage a second', 6, 0, 1000, 0.5, '', 'to the other side\u2019s things in it', STEADY)]],
+    thermal_beast: [{hp: 62, dmg: 48}, [
+      st('ability', 'hop', 'A hop', 46, 8, 200, 1, 'units', 'each as long as the last'),
+      ...grows('ability', 'land', 'Landing damage', 12, 0, 1000, 0.5, '', 'to the other side\u2019s things where it lands', STEADY),
+      st('ability', 'landR', 'That reaches', 30, 5, 150, 1, 'units')]],
+    // cryogenic: slow
+    cryogenic_wall: [{hp: 90}, [
+      st('ability', 'slowR', 'Cold reaches', 78, 5, 250, 1, 'units', 'round the wall'),
+      st('ability', 'slowK', 'Things in it go at', 0.5, 0.05, 1, 0.05, '×', 'the other side\u2019s, thrown or walking'),
+      onoff('react', 'slowAll', 'Slows your own too', false)]],
+    cryogenic_shot: [{hp: 11, dmg: 11, speed: 0.24, r: 4, cd: 12}, [
+      st('ability', 'many', 'Shards', 6, 1, 12, 1, '', 'each with that health and damage', {type: 'int'}),
+      st('ability', 'fan', 'Fan out by', 9, 0, 90, 0.5, '°', 'from one edge of the crowd to the other'),
+      st('ability', 'loose', 'How loose the crowd is', 13, 2, 60, 0.5, 'units', 'between one and the next')]],
+    cryogenic_trap: [{hp: 45, dmg: 11, snapK: 1, arm: 3}, [
+      st('ability', 'hold', 'Freezes it for', 3.5, 0.1, 20, 0.1, 's', 'it can\u2019t bite its way out'),
+      st('ability', 'coldK', 'Projectiles hit it for', 2, 0.1, 10, 0.1, '×', 'while it is frozen')]],
+    cryogenic_beast: [{hp: 70, dmg: 45, speed: 0.055}, [
+      st('ability', 'slowR', 'Cold reaches', 48, 5, 250, 1, 'units', 'round it'),
+      st('ability', 'slowK', 'Things in it go at', 0.6, 0.05, 1, 0.05, '×', 'the other side\u2019s, thrown or walking'),
+      st('ability', 'slideK', 'Slides at', 2.2, 1, 6, 0.1, '×', 'its walking pace'),
+      st('ability', 'slideT', 'A slide lasts', 1.1, 0, 10, 0.1, 's', 'then it walks as long')]],
+    // biotic: grows
+    biotic_shot: [{hp: 25, dmg: 24, r: 8}, [
+      st('ability', 'grow', 'Grows every second in flight', 35, 0, 300, 1, '%', 'its damage and its health, of what it starts with', {pct: true}),
+      st('ability', 'growMost', 'Never bigger than', 2.8, 1, 10, 0.1, '×')]],
+    biotic_trap: [{hp: 45, dmg: 13}, [
+      st('ability', 'mealK', 'Grows with every specimen it eats', 40, 0, 300, 1, '%', 'its health, its damage and its reach by half that, of what it starts with; a meal heals it', {pct: true}),
+      st('ability', 'meals', 'Grows for this many', 4, 0, 20, 1, '', '', {type: 'int'})]],
+    biotic_beast: [{hp: 70, dmg: 42}, [
+      ...grows('ability', 'regen', 'Heals every second', 3, 0, 500, 0.5, 'health', 'all the time, up to its full health', STEADY)]],
+    // reactive: changes what it touches
+    reactive_wall: [{hp: 100}, [
+      ...grows('ability', 'acid', 'Acid damage a second', 20, 0, 1000, 0.5, '', 'broken, it leaves a pool: to what stands or walks in it', STEADY),
+      st('ability', 'poolR', 'The pool reaches', 58, 5, 200, 1, 'units'),
+      st('ability', 'poolT', 'The pool lasts', 4.5, 0.2, 60, 0.1, 's'),
+      both('acidAll')]],
+    reactive_shot: [{hp: 48, dmg: 44}, [
+      st('ability', 'nullT', 'Neutralizes for', 0, 0, 120, 0.5, 's', 'whatever it hits is just its health and its damage: nothing it alone can do. 0: for good')]],
+    reactive_trap: [{hp: 60, dmg: 5, cd: 12, snapK: 1}, [
+      st('ability', 'hold', 'Turns it in', 1.2, 0.1, 20, 0.1, 's', 'it can bite its way out until then'),
+      st('ability', 'mineK', 'The trap gives', 0.5, 0, 3, 0.05, '× its health', 'to the specimen it turned; the trap is gone then'),
+      st('ability', 'preyK', 'The specimen keeps', 0.5, 0, 3, 0.05, '× its health')]],
+    // charge: links
+    charge_wall: [{hp: 100}, [
+      st('ability', 'linkUp', 'Adds to a wall near it', 12, 0, 200, 1, '%', 'of that wall\u2019s full health, both ways, as it comes up; it may go over full', {pct: true}),
+      st('ability', 'linkR', 'Near is', 70, 5, 300, 1, 'units', 'from the edge of one to the edge of the other'),
+      st('ability', 'linkMost', 'No wall over', 1.6, 1, 5, 0.05, '×', 'its full health')]],
+    charge_shot: [{hp: 42, dmg: 43, speed: 0.36, cd: 11}, [
+      st('ability', 'arcK', 'An arc does', 0.5, 0, 3, 0.05, '× its damage', 'to the nearest thing of theirs, and from that to the next, each with this much of the last'),
+      st('ability', 'arcR', 'An arc jumps', 85, 5, 300, 1, 'units'),
+      st('ability', 'arcs', 'Arcs', 3, 0, 12, 1, '', '', {type: 'int'})]],
+    charge_trap: [{hp: 45, dmg: 10, snapK: 1.5}, [
+      st('ability', 'chargeT', 'Fully charged in', 9, 0.5, 60, 0.5, 's', 'standing there with nothing in it'),
+      st('ability', 'chargeK', 'Fully charged, it snaps for', 6, 1, 30, 0.1, '×', 'then it is empty again')]],
+    charge_beast: [{hp: 64, dmg: 47}, [
+      ...grows('ability', 'zap', 'Zap damage', 10, 0, 1000, 0.5, '', 'to the nearest thing of theirs', STEADY),
+      st('ability', 'zapT', 'Zaps every', 1.1, 0.1, 20, 0.1, 's'),
+      st('ability', 'zapR', 'Zaps as far as', 82, 5, 300, 1, 'units')]],
+    // mineral: hard
+    mineral_wall: [{hp: 125}, []],
+    mineral_shot: [{}, []],
+    mineral_trap: [{hp: 50, dmg: 15}, [
+      st('ability', 'stoneK', 'What it kills turns to stone', 0.7, 0, 5, 0.05, '× its health', 'a small wall of yours, with this much of the full health it had. 0: it is just gone'),
+      st('ability', 'stoneW', 'As wide as', 0.12, 0.03, 0.6, 0.01, 'arena'),
+      st('ability', 'stoneT', 'It stands for', 12, 0.5, 120, 0.5, 's')]],
+    mineral_beast: [{hp: 42, dmg: 42, speed: 0.06}, [
+      ...grows('basics', 'shell', 'Shell', 30, 0, 5000, 1, '', 'takes every hit until it is broken', STEADY)]]
+  };
+  const numOf0 = b => b.own ? b.id : b.kind;
+  const own = (f, id) => { const [def, more] = KIT[id]; return [...f.stats.map(s => { const {c, ...q} = s; return s.k in def ? {...q, def: def[s.k]} : q; }), ...more]; };   // (c: what the form's own number fills in the fight's C is the form's)
+  const BASICS = !LC ? [] : LC.BASICS.map(b => { const f = CONSTRUCTS.find(c => c.id === b.kind); return {id: b.id, name: b.names[0], short: b.names[0], also: b.names[0], formula: '', need: {[b.cls]: 1}, stat: f.stat, rarity: 'Standard', type: f.type, cls: b.cls, form: b.form, kind: b.kind, names: b.names, own: !!KIT[b.id], todo: b.todo, stats: KIT[b.id] ? own(f, b.id) : f.stats}; });
+  const OWN = BASICS.filter(b => b.own), ALL = CONSTRUCTS.concat(OWN);   // everything that has numbers
+  const FORMS = ['spear', 'wall', 'beast', 'trap'];   // (what they are made from: no card is played with these any more)
+  const LIST = !LC ? CONSTRUCTS : [...BASICS.filter(b => b.form !== 'mirror').map(b => b.own ? b : {...CONSTRUCTS.find(c => c.id === b.kind), name: b.names[0], cls: b.cls, basic: b.id}), ...CONSTRUCTS.filter(c => !FORMS.includes(c.id) && !BASICS.some(b => b.kind === c.id && b.form !== 'mirror') && !(LC.FEW && c.id === 'mirror'))];
+  const FORMK = {spear: 1, wall: 1, mirror: 1, beast: 1, trap: 1}; for (const b of BASICS) FORMK[numOf0(b)] = 1;   // what evolves: every basic
   // What the fight needs of a construct that is no balance: drawing, set sizes, the timing of its moves
   const FIXED = {
     ball: {},
@@ -560,15 +715,28 @@
     st('feel', 'styleK', 'How much they stick to it', 1, 0, 1.5, 0.05, '×', 'how often an attack is one of their own cards. 0: as if off'),
     onoff('feel', 'botDefend', 'Bots mind their robot', true, 'they leave a drawing to block a shot, throw a star at one they can\u2019t block, or at your charging cannon (or wall its beam off), meet a crayon or a bunny with a water bear, and wall up once hurt. Off: they look at each shot once', {c: 'botDefend'}),
     st('feel', 'botBlockK', 'How much bots block', 1, 0, 3, 0.05, '×', 'how likely they are to stop a shot they see coming, on top of their skill', {c: 'botBlockK'}),
+    st('level', 'evo1', 'First evolution at level', 25, 2, 999, 1, '', 'a basic\u2019s: a new name, a new look and the buffs below', {type: 'int'}),
+    st('level', 'evo2', 'Second evolution at level', 50, 2, 999, 1, '', '', {type: 'int'}),
+    st('level', 'evo3', 'Third evolution at level', 75, 2, 999, 1, '', '', {type: 'int'}),
+    st('level', 'evoUp', 'Each evolution adds', 40, 0, 400, 1, '%', 'to a basic\u2019s damage and health, on top of what its levels give', {pct: true}),
+    st('level', 'evoCd', 'Each evolution cuts the cooldown by', 10, 0, 30, 1, '%', 'of what it was at level 1', {pct: true}),
+    st('level', 'evoSize', 'Each evolution grows it by', 9, 0, 50, 1, '%', 'only how big it looks', {pct: true}),
+    onoff('level', 'evoAll', 'Special constructs get the buffs too', true, 'their damage and health, at the same levels, so that they keep up with the basics; no new name or look'),
+    onoff('level', 'evoHp', 'Players\u2019 health evolves too', true, 'at the same levels and by as much, so that a fight stays as long as it was'),
+    st('level', 'xpUse', 'XP a card gets each time it is used', 10, 0, 1000, 1, '', 'in a match against an opponent', {type: 'int'}),
+    st('level', 'xpFirst', 'XP for its second level', 20, 1, 9999, 1, '', '', {type: 'int'}),
+    st('level', 'xpMore', 'And more for each one after', 5, 0, 999, 0.5),
+    st('level', 'ptFirst', 'Class points for its second level', 2, 1, 999, 1, '', '', {type: 'int'}),
+    st('level', 'ptMore', 'And more for each one after', 0.3, 0, 99, 0.05),
     st('level', 'costMin', 'Least health a hit or throw takes', 5, 1, 100, 1, '%', 'however much lower the other\u2019s level is', {pct: true}),
     st('level', 'eatMin', 'Shortest meal', 0.5, 0.1, 10, 0.1, 's', 'however much lower the food\u2019s level is')
   ];
 
   // ---- reading the list ----
   const AVAIL = {k: 'on', label: 'In the game', type: 'bool', def: true, group: 'basics', note: 'off: nobody can play it'};
-  const BY = new Map(CONSTRUCTS.map(c => [c.id, c]));
-  const STATS = new Map(CONSTRUCTS.map(c => [c.id, new Map([AVAIL, ...c.stats].map(s => [s.k, s]))])), MSTATS = new Map(MATCH.map(s => [s.k, s]));
-  const ids = () => CONSTRUCTS.map(c => c.id);
+  const BY = new Map(CONSTRUCTS.concat(BASICS).map(c => [c.id, c])), numOf = id => { const c = BY.get(id); return c && c.form ? numOf0(c) : id; };   // whose numbers a construct is played with
+  const STATS = new Map(ALL.map(c => [c.id, new Map([AVAIL, ...c.stats].map(s => [s.k, s]))])), MSTATS = new Map(MATCH.map(s => [s.k, s]));
+  const ids = () => ALL.map(c => c.id);
   const statOf = path => { const i = path.indexOf('.'), a = path.slice(0, i), k = path.slice(i + 1); return a === 'match' ? MSTATS.get(k) : STATS.get(a)?.get(k); };
   const tidy = v => Math.round(v * 1e6) / 1e6;         // no 0.30000000000000004 in a Config
   function fit(s, v) {                 // a value as its stat allows it, or undefined: not a value for it at all
@@ -608,7 +776,7 @@
   }
   const get = (cfg, path) => { const i = path.indexOf('.'), a = path.slice(0, i), k = path.slice(i + 1); return a === 'match' ? cfg.match[k] : cfg.cards[a] && cfg.cards[a][k]; };
   const set = (cfg, path, v) => { const i = path.indexOf('.'), a = path.slice(0, i), k = path.slice(i + 1), s = statOf(path), x = s && fit(s, v); if (x === undefined) return false; (a === 'match' ? cfg.match : cfg.cards[a])[k] = x; return true; };
-  const paths = () => [...MATCH.map(s => 'match.' + s.k), ...CONSTRUCTS.flatMap(c => [...STATS.get(c.id).keys()].map(k => c.id + '.' + k))];
+  const paths = () => [...MATCH.map(s => 'match.' + s.k), ...ALL.flatMap(c => [...STATS.get(c.id).keys()].map(k => c.id + '.' + k))];
   /** What differs between two Configs: [{path, from, to}] */
   const diff = (a, b) => paths().map(path => ({path, from: get(a, path), to: get(b, path)})).filter(d => d.from !== d.to);
   /** A Config as only what differs from the defaults: {'spear.hp': 60} — small enough to send in a duel */
@@ -628,12 +796,14 @@
   // ---- levels ----
   // A card has no top level: past 4 each level adds what level 4 did. most: a size stops growing there.
   const curve = (u, lv) => lv <= 1 ? 1 : lv <= 4 ? 1 + u[lv - 2] / 100 : 1 + (u[2] + (lv - 4) * (u[2] - u[1])) / 100;
+  const stage = (m, lv) => (lv >= m.evo1 ? 1 : 0) + (lv >= m.evo2 ? 1 : 0) + (lv >= m.evo3 ? 1 : 0);   // how often a basic of this level has evolved (m: a Config's match, or the fight's C)
+  const evolved = (cfg, id, s, lv) => (FORMK[numOf(id)] ? !(s.to === 'lv' && s.k === 'width') : cfg.match.evoAll && !['units', 'arena', '%'].includes(s.unit)) ? 1 + stage(cfg.match, lv) * cfg.match.evoUp / 100 : 1;   // what that makes of its damage and its health (not of how wide a reflector is)
   const upsOf = (v, k) => [v[k + 'Up2'], v[k + 'Up3'], v[k + 'Up4']];
   // Whole numbers grow to whole numbers; one given with decimals keeps two of them.
   // A size (what has a most) grows from the level its card starts at: an 8 Ball comes as wide as it is written here, not seven levels wider.
-  const grown = (v, s, lv, start = 1) => { const size = s.to === 'lv' && v.most != null, q = Number.isInteger(v[s.k]) ? 1 : 100, x = Math.max(0, Math.round(v[s.k] * curve(upsOf(v, s.k), size ? lv - start + 1 : lv) * q) / q), top = size ? v.most : Infinity; return Math.min(x, Math.max(top, v[s.k])); };
+  const grown = (v, s, lv, start = 1, evo = 1) => { const size = s.to === 'lv' && v.most != null, q = Number.isInteger(v[s.k]) ? 1 : 100, x = Math.max(0, Math.round(v[s.k] * curve(upsOf(v, s.k), size ? lv - start + 1 : lv) * evo * q) / q), top = size ? v.most : Infinity; return Math.min(x, Math.max(top, v[s.k])); };
   /** What a construct's growing stats come to at a level: [{k, label, unit, base, value}] */
-  const at = (cfg, id, lv) => BY.get(id).stats.filter(s => s.grows).map(s => ({k: s.k, label: s.label, unit: s.unit, base: cfg.cards[id][s.k], value: grown(cfg.cards[id], s, lv, rarityOf(id).start)}));
+  const at = (cfg, id, lv) => { const v = cfg.cards[numOf(id)]; return BY.get(id).stats.filter(s => s.grows).map(s => ({k: s.k, label: s.label, unit: s.unit, base: v[s.k], value: grown(v, s, lv, rarityOf(id).start, evolved(cfg, id, s, lv))})); };
 
   // ---- between levels ----
   // The formulas that go by the difference between two levels (gap: how many levels the other thing is above this one; below it, the gap is less than
@@ -655,19 +825,20 @@
   // ---- into the fight ----
   // CARDS and C are changed where they stand: the fight holds on to them. A growing stat is a list with every level in it (CARDS.spear.lv[0]: level 1).
   function build(cfg, CARDS, C) {
-    for (const c of CONSTRUCTS) {
+    for (const c of ALL) {
       const v = cfg.cards[c.id], K = CARDS[c.id] || (CARDS[c.id] = {}), {stats, ...who} = c;
       Object.assign(K, who, FIXED[c.id] || {}, {on: v.on !== false, start: rarityOf(c.id).start});
       for (const s of c.stats) {
         if (s.up) continue;
         const x = s.pct ? v[s.k] / 100 : v[s.k];
-        if (s.grows) { const list = Array.from({length: MAXLV}, (_, i) => grown(v, s, i + 1, K.start)); K[s.to || s.k] = list; if (s.also) K[s.also] = list; if (s.to && s.to !== s.k) K[s.k] = x; }
+        if (s.grows) { const list = Array.from({length: MAXLV}, (_, i) => grown(v, s, i + 1, K.start, evolved(cfg, c.id, s, i + 1))); K[s.to || s.k] = list; if (s.also) K[s.also] = list; if (s.to && s.to !== s.k) K[s.k] = x; }
         else K[s.to || s.k] = x;
         if (s.c && C) C[s.c] = x;
       }
     }
+    for (const b of BASICS) if (!b.own) { const {stats, ...who} = b, F = CARDS[b.kind]; CARDS[b.id] = Object.assign(CARDS[b.id] || {}, F, who); }   // one that is an older construct: that one's numbers, its own name and class
     for (const s of MATCH) if (C) { const x = s.pct ? cfg.match[s.k] / 100 : cfg.match[s.k]; C[s.c || s.k] = x; }
     return CARDS;
   }
-  return {SCHEMA, MAXLV, GROUPS, RARITIES, rarityOf, CONSTRUCTS, MATCH, AVAIL, ids, of: id => BY.get(id), stats: id => id === 'match' ? MATCH : [...STATS.get(id).values()], statOf, fit, defaults, clean, get, set, paths, diff, pack, unpack, hash, at, RULES, gaps, build};
+  return {SCHEMA, MAXLV, GROUPS, RARITIES, rarityOf, CONSTRUCTS, BASICS, LIST, numOf, stage, MATCH, AVAIL, ids, of: id => BY.get(id), stats: id => id === 'match' ? MATCH : [...STATS.get(id).values()], statOf, fit, defaults, clean, get, set, paths, diff, pack, unpack, hash, at, RULES, gaps, build};
 })();

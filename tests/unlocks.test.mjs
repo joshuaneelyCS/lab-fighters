@@ -19,7 +19,7 @@ const up = page => page.waitForFunction(() => window.LF && window.LFProgress && 
 async function open(pro) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' }), page = await context.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.addInitScript(([own, pro]) => { if (!localStorage.getItem('labfighters')) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: 'T', sv: 2, ob: { v: 9, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false, mats: {}, copies: {}, lvl: {}, own, bp: own }, pro })); }, [nine, { tutorial: true, tutorialPaid: true, coins: 500, ...pro }]);
+  await page.addInitScript(([own, pro]) => { if (!localStorage.getItem('badchem-alpha2')) localStorage.setItem('badchem-alpha2', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: 'T', sv: 2, ob: { v: 9, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false, mats: {}, copies: {}, lvl: {}, own, bp: own }, pro })); }, [nine, { tutorial: true, tutorialPaid: true, coins: 500, ...pro }]);
   await page.goto(URL_); await up(page); return { context, page, errors };
 }
 const settle = (page, how) => page.evaluate(how => { const id = LFProgress.startMatch(LFMatchmaking.makeOpponent({ rp: LFProgress.pro.rp, recent: [], matches: 1 })), r = LFProgress.endMatch(id, how); return { cards: r.cards || [], rp: LFProgress.pro.rp, won: LFProgress.pro.won.slice() }; }, how);
@@ -58,7 +58,7 @@ async function everything() {           // every construct there is: opening the
   check('every construct has its place in a new save', await page.evaluate(() => LFLabs.constructs().every(k => k in LF.ob.own && (k in LF.ob.bp || k === 'spear' || k === 'wall'))));
   const a = await S(); await page.reload(); await up(page); const b = await S(); check('with all of them waiting, the game opened again gives no more atoms', a === b, a === b ? undefined : [a, b]);
   await page.evaluate(() => { for (const k in LF.ob.bp) LF.ob.own[k] = 1; LFProgress.save(); }); const c = await S(); await page.reload(); await up(page); const d = await S(); check('and with all of them made', c === d, c === d ? undefined : [c, d]);
-  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('labfighters')); delete s.ob.bp.disco; delete s.ob.bp.rift; localStorage.setItem('labfighters', JSON.stringify(s)); Storage.prototype.setItem = () => {}; });
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('badchem-alpha2')); delete s.ob.bp.disco; delete s.ob.bp.rift; localStorage.setItem('badchem-alpha2', JSON.stringify(s)); Storage.prototype.setItem = () => {}; });
   await page.reload(); await up(page); const e = await S(); check('a save from before 2026-12-23, without the last two in its list, keeps them', d === e, d === e ? undefined : [d, e]);
   check('no page errors (everything)', !errors.length, errors); await context.close();
 }

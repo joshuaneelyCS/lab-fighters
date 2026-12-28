@@ -22,7 +22,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // ---------- 1. the rules ----------
 {
   globalThis.window = globalThis;
-  for (const f of ['js/config.js', 'js/balance.js', 'js/core/labs.js', 'js/core/level.js', 'js/core/rarity.js', 'js/core/rating.js', 'js/core/looks.js', 'js/core/pass.js', 'js/core/save.js', 'js/core/inventory.js', 'js/core/milestones.js', 'js/core/rewards.js', 'js/core/ranked.js']) vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f });
+  for (const f of ['js/config.js', 'js/core/classes.js', 'js/balance.js', 'js/core/labs.js', 'js/core/mastery.js', 'js/core/level.js', 'js/core/rarity.js', 'js/core/rating.js', 'js/core/looks.js', 'js/core/pass.js', 'js/core/save.js', 'js/core/inventory.js', 'js/core/milestones.js', 'js/core/rewards.js', 'js/core/ranked.js']) vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f });
   const C = LF_CONFIG.pass, P = LFPass, inv = { mats: {}, bp: {}, own: {}, cards: {}, craft: [] };
   const known = r => ['coins', 'bucks'].includes(r) || !!LFBalance.RARITIES[r] || !!r && (r.coins > 0 || r.bucks > 0 || !!LF_CONFIG.bundles[r.bundle] || !!LF_CONFIG.cases[r.case] || LF_CONFIG.skins.some(s => s.id === r.skin && s.pass));
   check('every tier holds a free and a Bad reward the game knows', C.tiers.length === 30 && C.tiers.every(t => t.length === 2 && t.every(known)), C.tiers.filter(t => !t.every(known)));
@@ -93,7 +93,7 @@ async function open(viewport, o = {}) {
 const tap = async (page, q) => { const at = await page.evaluate(q => { const e = document.querySelector(q), r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, t = document.elementFromPoint(x, y); return [x, y, !!t && (t === e || e.contains(t))]; }, q); await page.touchscreen.tap(at[0], at[1]); return at[2]; };
 const into = async page => { await tap(page, '#passHand button'); await page.waitForFunction(() => LF.scr === 'pass' && LFUI.pass.state().at === 'pass', null, { timeout: 4000 }); await page.waitForFunction(() => { const s = LFUI.pass.state(); return s.shown && Math.abs(s.lift) < 0.09; }, null, { timeout: 4000 }); await sleep(700); };
 const pro = page => page.evaluate(() => JSON.parse(JSON.stringify(LFProgress.pro)));
-const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfighters')).pro);
+const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('badchem-alpha2')).pro);
 {
   const { context, page, errors } = await open({ width: 393, height: 852 }, { xp: 220, bucks: 400 });
   const b = await page.evaluate(() => { const n = document.querySelector('#passHand .ph-n'), r = n.getBoundingClientRect(), p = document.querySelector('#passHand button').getBoundingClientRect(); return { n: n.textContent, hid: n.hidden, on: r.left > p.left + p.width * 0.7 && r.right < p.right + 14 && r.top > p.top - 14 && r.bottom < p.top + p.height * 0.5, left: r.left }; });
@@ -122,7 +122,7 @@ const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfi
   await tap(page, '.bpc.f[data-n="1"]'); await sleep(60); check('tapped again, it gives nothing more', (await pro(page)).coins === p0.coins + FREE1);
   // ---- cards: a construct you have, shown before you claim it; they pour out in front of you and go to the Laboratory ----
   await page.evaluate(() => LFUI.badpass.go(2)); await sleep(120); const c0 = await page.evaluate(() => { const r = LFProgress.passReward('f', 2); return { k: r.card, n: r.n, has: LFProgress.inv().spare[r.card] || 0, own: !!LFProgress.inv().own[r.card], shown: document.querySelector('.bpc.f[data-n="2"] .q').textContent, card: !!document.querySelector('.bpc.f[data-n="2"] .cdi') }; });
-  await tap(page, '.bpc.f[data-n="2"]'); await sleep(300); const c1 = await page.evaluate(k => ({ n: JSON.parse(localStorage.getItem('labfighters')).ob.cards[k] || 0, now: LFProgress.inv().spare[k] || 0, seen: !!LFUI.haul.cur }), c0.k);
+  await tap(page, '.bpc.f[data-n="2"]'); await sleep(300); const c1 = await page.evaluate(k => ({ n: JSON.parse(localStorage.getItem('badchem-alpha2')).ob.cards[k] || 0, now: LFProgress.inv().spare[k] || 0, seen: !!LFUI.haul.cur }), c0.k);
   check('cards are of a construct you have, their number on them, and are yours at once', c0.own && c0.card && c0.k && c0.shown === '×' + c0.n && c1.now === c0.has + c0.n && c1.n === c1.now && c1.seen, { c0, c1 });
   await page.evaluate(() => { const C = LFUI.haul.cur; if (C) C.finish(); }); await page.waitForFunction(() => !LFUI.haul.cur, null, { timeout: 8000 }); await sleep(1300);
   check('and you are back on the pass', await page.evaluate(() => !LF.kit.K.on && LF.scr === 'pass' && LFUI.pass.state().shown));

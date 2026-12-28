@@ -6,7 +6,7 @@
 window.LFGoals = (() => {
   const C = () => LF_CONFIG.goals, KINDS = ['draw', 'fight', 'win', 'block', 'mix', 'strong'], int = (v, a, b) => Math.max(a, Math.min(b, Math.floor(+v || 0)));
   const fresh = () => ({day: 0, list: []});
-  const clean = o => o && typeof o === 'object' && Array.isArray(o.list) ? {day: int(o.day, 0, 1e7), list: o.list.filter(g => g && KINDS.includes(g.k) && (g.k !== 'draw' || typeof g.c === 'string' && /^[a-z]{2,16}$/.test(g.c))).slice(0, 3)
+  const clean = o => o && typeof o === 'object' && Array.isArray(o.list) ? {day: int(o.day, 0, 1e7), list: o.list.filter(g => g && KINDS.includes(g.k) && (g.k !== 'draw' || typeof g.c === 'string' && /^[a-z_]{2,24}$/.test(g.c))).slice(0, 3)
     .map(g => { const n = int(g.n, 1, 99); return Object.assign({k: g.k}, g.k === 'draw' ? {c: g.c} : {}, {n, at: int(g.at, 0, n), coins: int(g.coins, 0, 1000), paid: !!g.paid}); })} : fresh();
   const rec = pro => pro.goals || (pro.goals = fresh());
   const done = g => g.at >= g.n;

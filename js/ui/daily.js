@@ -11,7 +11,7 @@ LFUI.add('daily', (() => {
   const look = () => { const p = LFProgress.pro; return {at: LFDaily.at(p), ready: LFProgress.dailyReady()}; };
   const spot = i => { const r = Math.floor(i / 3), c = i % 3; return [r % 2 ? 2 - c : c, r]; };           // the path: along, down, back, down, along
   const name = r => r.bucks ? `${r.bucks} ${LF_CONFIG.premium}` : LFMilestones.describe(r).title;
-  const pic = r => r.case ? 'c-' + r.case : r.bundle ? 'a-mix' : r.bucks ? 'pc-stack' : r.coins < 50 ? 'cr-s' : 'cr-m';      // what it looks like: the Shop's picture of it, with its own shade and reflection
+  const pic = r => r.case ? 'c-' + r.case : r.bundle ? 'p-mix' : r.bucks ? 'pc-stack' : r.coins < 50 ? 'cr-s' : 'cr-m';      // what it looks like: the Shop's picture of it, with its own shade and reflection
   function left() {                                               // until the next one: hours, then minutes
     const m = Math.max(1, Math.ceil((LFDaily.next(LFProgress.pro) - Date.now()) / 6e4)), h = Math.floor(m / 60);
     return h ? {s: h + 'h', say: h === 1 ? '1 hour' : h + ' hours'} : {s: m + 'm', say: m === 1 ? '1 minute' : m + ' minutes'};
@@ -33,7 +33,7 @@ LFUI.add('daily', (() => {
   function draw() { if (S) S.in.innerHTML = inside(); goals(); }
 
   // ---------- today's goals, three under the gifts (js/core/goals.js) ----------
-  const SAY = {fight: () => 'Fight', win: () => 'Win', block: () => 'Block shots', mix: g => 'Different constructs in a match', strong: () => 'Win with half your health', draw: g => 'Draw ' + U.H.CARDS[g.c].name};
+  const SAY = {fight: () => 'Fight', win: () => 'Win', block: () => 'Block shots', mix: g => 'Different constructs in a match', strong: () => 'Win with half your health', draw: g => 'Draw ' + U.H.nameAt(g.c, U.H.ob.lvl[g.c])};
   function goal(g, i) {
     const done = LFGoals.done(g), say = U.esc(SAY[g.k](g)), pay = `<span class="gl-c"><img src="media/shop/cr-s.webp?v=2" alt="" draggable="false">${U.fmt(LFProgress.pays(g.coins))}</span>`;
     const in_ = `<b class="gl-t">${say}</b>${g.paid ? `<i>${U.ic('check')}</i>` : done ? `${pay}<span class="key g"><b>Claim</b></span>` : `${pay}<span class="gl-b"><u style="width:${Math.round(g.at / g.n * 100)}%"></u><em>${g.at}/${g.n}</em></span>`}`;

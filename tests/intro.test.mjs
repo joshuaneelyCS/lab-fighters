@@ -288,7 +288,7 @@ function listen() {
   };
   requestAnimationFrame(loop);
 }
-for (const [name, init] of [['a player', `localStorage.setItem('labfighters', ${JSON.stringify(JSON.stringify({ rec: { w: 3, l: 1 }, muted: false, name: '', ob: DONE, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins: 500, claimed: { lab1: 1 } } }))});`], ['a new player', '']]) {
+for (const [name, init] of [['a player', `localStorage.setItem('badchem-alpha2', ${JSON.stringify(JSON.stringify({ rec: { w: 3, l: 1 }, muted: false, name: '', ob: DONE, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins: 500, claimed: { lab1: 1 } } }))});`], ['a new player', '']]) {
   const { page, errors, close } = await open('?boot&intro', { init: `${init}(${listen})();` });
   await over(page);
   const up = await page.waitForFunction(() => HEARD.some(h => h.fade && h.game > 0.001), null, { timeout: 15000 }).then(() => true, () => false);

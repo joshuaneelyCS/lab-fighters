@@ -38,7 +38,7 @@ await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort(
 const page = await context.newPage(), errors = [], E = (f, a) => page.evaluate(f, a);
 page.on('pageerror', e => errors.push(e.message));
 await page.addInitScript(s => {
-  localStorage.setItem('labfighters', JSON.stringify(s));
+  localStorage.setItem('badchem-alpha2', JSON.stringify(s));
   // every transform an element is given or loses, from the first
   window.__tr = sel => { const e = typeof sel === 'string' ? document.querySelector(sel) : sel, seen = new Set(); const ob = new MutationObserver(() => seen.add(e.style.transform)); ob.observe(e, { attributes: true, attributeFilter: ['style'] }); return { seen, stop: () => { for (const m of ob.takeRecords()) seen.add(e.style.transform); ob.disconnect(); return [...seen]; } }; };
 }, SAVE);
@@ -82,7 +82,7 @@ const b = await E(async () => {
   for (const id of ['hpTop', 'hpBot', 'slotsYou', 'slotsBot']) if (document.getElementById(id)) hud.observe(document.getElementById(id), { childList: true, subtree: true });
   const G = LF.G; for (let i = 0; i < 3; i++) { G.shake = 6; G.b.hp -= 7; G.p.hp -= 3; for (let k = 0; k < 40; k++) { LF.step(1 / 60); await null; } }
   // three cards cooling
-  const C = { ...G.p.slots[0] }; void C; G.p.slots = G.p.slots.map((o, i) => i < 3 ? { card: 'spear', t: 4 + i, dur: 8 } : o); LF.step(1 / 60); await new Promise(r => setTimeout(r, 30)); wc.length = 0;
+  const C = { ...G.p.slots[0] }; void C; G.p.slots = G.p.slots.map((o, i) => i < 3 ? { card: LF.ob.deck[i], t: 4 + i, dur: 8 } : o); LF.step(1 / 60); await new Promise(r => setTimeout(r, 30)); wc.length = 0;
   for (let k = 0; k < 90; k++) { LF.step(1 / 60); if (k % 10 === 0) await new Promise(r => setTimeout(r, 0)); }
   await new Promise(r => setTimeout(r, 30)); hud.disconnect();
   const sl = document.querySelector('#slotsYou .slot.on'), cs = e => getComputedStyle(e), up = []; for (let e = sl.querySelector('.sl-dim'); e && e.id !== 'slotsYou'; e = e.parentElement) up.push(cs(e).filter);   // what the sweep changes, and all it is in

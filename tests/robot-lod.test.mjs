@@ -21,7 +21,7 @@ const context = await browser.newContext({ viewport: { width: 440, height: 956 }
 await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
 const page = await context.newPage(), errors = [];
 page.on('pageerror', e => errors.push(e.message));
-await page.addInitScript(own => localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', sv: 2,
+await page.addInitScript(own => localStorage.setItem('badchem-alpha2', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', sv: 2,
   ob: { v: 7, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false, mats: {}, copies: {}, lvl: {}, own, bp: own }, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins: 5000 } })), ALL);
 await page.goto(URL_ + '?frame=0&av&a3');
 await page.waitForFunction(() => window.LF && LF.G && LF.scr === 'home' && LF.arena3d().on && LFArena3D.has('bot'), null, { timeout: 90000 });

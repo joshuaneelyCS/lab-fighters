@@ -6,15 +6,15 @@ window.LFProgress = (() => {
   const subs = new Set();
   const CF = () => LF_CONFIG;
   const pro = () => LFSave.pro;
-  const inv = () => ({mats: H.ob.mats, spare: H.ob.cards, lvl: H.ob.lvl, bp: H.ob.bp, own: H.ob.own, cards: H.CARDS, craft: H.CRAFT});
+  const inv = () => ({mats: H.ob.mats, spare: H.ob.cards, lvl: H.ob.lvl, bp: H.ob.bp, own: H.ob.own, deck: H.ob.deck, cards: H.CARDS, craft: H.CRAFT});
   function save() { pro().deck = H.CRAFT.filter(k => H.ob.own[k]); H.save(); emit(); }
   const emit = () => { for (const f of subs) try { f(); } catch (err) { console.error(err); } };
 
   function init(host) {
     H = host;
     const p = pro();
-    if (H.ob.step === 'done' && !p.tutorial) {          // finished training before progression existed, or by the longer training there used to be
-      p.tutorial = true; p.welcome = true; LFLooks.all(p);
+    if (H.ob.step === 'done' && !p.tutorial) {          // Alpha 2.0 has no training yet: a new player starts on Home, with the first clearance open
+      p.tutorial = true;
       if (!p.tutorialPaid) { p.tutorialPaid = true; p.coins += CF().coins.tutorial; }
     }
     if (p.live && H.resumes && H.resumes(p.live.id)) {}   // the game was lost in the middle of it: it goes straight back in (index.html, "back into a match"), which settles it if it can't
@@ -52,7 +52,7 @@ window.LFProgress = (() => {
       personality: o.personality || d.personality || null, skillRp: o.skillRp != null ? o.skillRp : d.skillRp != null ? d.skillRp : null};
   }
   function startMatch(opp) { const id = LFRanked.begin(pro(), opp); LFGoals.start(); save(); return id; }
-  function endMatch(id, result, o = {}) { if (!pro().settled.includes(id)) LFGoals.end(pro(), mine(), result, o); const rec = LFRanked.settle(pro(), id, result, o), opened = openCards(); if (rec && opened.length) { rec.cards = opened; const at = new Set(LF_CONFIG.labs.flatMap(l => l.cards)); pro().won.push(...opened.filter(k => !at.has(k))); } save(); if (rec && !rec.abandoned && window.LFNotes) LFNotes.saw('match', {r: result, bot: !!(rec.opp && rec.opp.ai), matches: pro().stats.matches}); return rec; }   // cards: what a clearance it reached opened
+  function endMatch(id, result, o = {}) { if (!pro().settled.includes(id)) LFGoals.end(pro(), mine(), result, o); const rec = LFRanked.settle(pro(), id, result, o), opened = openCards(); if (rec && !rec.abandoned && o.used) rec.xp = H.gainUse(o.used); if (rec && opened.length) { rec.cards = opened; const at = new Set(LF_CONFIG.labs.flatMap(l => l.cards)); pro().won.push(...opened.filter(k => !at.has(k))); } save(); if (rec && !rec.abandoned && window.LFNotes) LFNotes.saw('match', {r: result, bot: !!(rec.opp && rec.opp.ai), matches: pro().stats.matches}); return rec; }   // cards: what a clearance it reached opened
   // ---------- coins ----------
   const upgradeCoins = (k, lv) => !pro().tutorial && !CF().upgradeCoinsInTraining ? 0 : LFRarity.coins(k, lv);   // credits for card k's next upgrade from level lv (free while training only if upgradeCoinsInTraining is off)
   const pays = n => LFLevel.credits(n, pro().xp);   // what a reward of n credits comes to for you: they grow with your level
@@ -125,7 +125,7 @@ window.LFProgress = (() => {
   const passReward = (lane, n) => LFPass.reward(lane, n, pro(), inv());   // what a tier of the pass gives you now: how much, and of which construct
   function claimPass(lane, n) { const out = LFPass.claim(pro(), inv(), lane, n, labMaxN()); if (out) save(); return out; }
   // the daily goals (js/core/goals.js), in the same box: today's three, how many wait to be claimed, and claiming one
-  const mine = () => Object.keys(H.ob.own).filter(k => H.ob.own[k] && H.CRAFT.includes(k));
+  const mine = () => H.ob.deck.filter(k => k && H.CRAFT.includes(k));   // (a goal asks for a card in one of your eight slots)
   function goals() { if (!pro().tutorial) return []; if (LFGoals.today(pro(), mine())) save(); return pro().goals.list; }
   const goalsReady = () => { goals(); return pro().tutorial ? LFGoals.ready(pro()) : 0; };
   function claimGoal(i) { const out = pro().tutorial ? LFGoals.claim(pro(), i) : null; if (out) save(); return out; }
@@ -135,7 +135,7 @@ window.LFProgress = (() => {
   function fillPass() { const out = pro().tutorial ? LFPass.fill(pro()) : null; if (out) save(); return out; }
   function buyPass() { const ok = pro().tutorial && LFPass.buy(pro()); if (ok) save(); return ok; }
   function popPromo() { const n = pro().promo.shift(); if (n) save(); return n || null; }
-  function popWon() { const w = pro().won.splice(0); if (w.length) save(); return w.filter(k => !H.ob.own[k]); }   // the constructs won on the way through a clearance and not shown yet (js/ui/results.js: won)
+  function popWon() { const w = pro().won.splice(0); if (w.length) save(); return w; }   // the constructs won on the way through a clearance and not shown yet (js/ui/results.js: won)
   function takeWelcome() { const w = pro().welcome; if (w) { pro().welcome = false; save(); } return w; }
   // ---------- developer tools (the dev menu only) ----------
   const dev = {

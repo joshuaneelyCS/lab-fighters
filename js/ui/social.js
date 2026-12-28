@@ -165,7 +165,7 @@ LFUI.add('social', (() => {
   const app = () => !!window.LF_APP;
   function duelSheet() {
     const s = S();
-    if (!(s && s.lists)) return app() || LFOnline.url ? U.H.toast('Offline') : U.H.page('duel');
+    if (!(s && s.lists)) return U.H.toast('Offline');   // (Alpha 2.0: no duels yet, neither through the server nor by link: the eight slots aren't in what two phones tell each other)
     if (!F().list().length) return addSheet();
     const sh = U.sheet(`<h2>Duel a friend</h2><ul class="plist"></ul><div class="ka2 one"><button class="key v" type="button" data-v="add">${U.ic('plus')}Add</button></div>`, {cls: 'shsh dusk soc-sh soc-duel', onClose: () => { if (dsh === me) dsh = null; }});
     const me = dsh = {close: sh.close, list: sh.el.querySelector('.plist'), html: ''};

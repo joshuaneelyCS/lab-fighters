@@ -52,7 +52,7 @@ async function phone(o = {}) {
     });
   };
   if (o.app) await native(o.app);
-  await context.addInitScript(([u, save]) => { if (localStorage.getItem('lf.online.url') == null) { localStorage.setItem('lf.online.url', u); if (save) localStorage.setItem('labfighters', save); } }, [o.url || WS, o.save || null]);
+  await context.addInitScript(([u, save]) => { if (localStorage.getItem('lf.online.url') == null) { localStorage.setItem('lf.online.url', u); if (save) localStorage.setItem('badchem-alpha2', save); } }, [o.url || WS, o.save || null]);
   const page = await context.newPage();
   page.on('pageerror', e => errors.push((e.stack || e.message).slice(0, 400)));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_|WebSocket|status of/.test(m.text())) errors.push(m.text()); });
@@ -181,7 +181,7 @@ try {
   await A.page.evaluate(() => { LFProgress.pro.live = null; LFProgress.save(); }); await push(A); check('after it, it is', (await call('load', { key: ka })).rev === r0 + 1);
 
   // ---- 7. a player from before accounts: their game goes up as it is ----
-  const old = await A.page.evaluate(() => { const s = JSON.parse(localStorage.getItem('labfighters')); delete s.pro.buys; s.name = 'Veteran'; s.pro.coins = 4242; return JSON.stringify(s); });
+  const old = await A.page.evaluate(() => { const s = JSON.parse(localStorage.getItem('badchem-alpha2')); delete s.pro.buys; s.name = 'Veteran'; s.pro.coins = 4242; return JSON.stringify(s); });
   const V = await phone({ save: old });
   check('a game from before accounts is kept as it was', await saved(V) && (await game(V)).coins === 4242 && (await call('load', { key: await key(V) })).doc.save.name === 'Veteran');
   check('in an account of its own', (await info(V)).id !== (await info(A)).id);

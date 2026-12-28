@@ -113,7 +113,7 @@ const page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.
 const KS = B.ids(), each = v => Object.fromEntries(KS.map(k => [k, v])), E = (f, a) => page.evaluate(f, a);
 // a save from before the rarities: every card at level 2, ten spare cards of each
 const ob = { v: 9, step: 'done', got: true, won: 2, opened: 2, chest: 0, old: false, clr: 1, mats: {}, lvl: each(2), cards: each(10), own: each(1), bp: each(1), les: { hand: 1, laser: 1, mirror: 1, battery: 1 } };
-await page.addInitScript(ob => { if (!localStorage.getItem('labfighters')) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 5, rp: 1500, best: 1500, coins: 90000, bucks: 500, xp: 110 } })); }, ob);
+await page.addInitScript(ob => { if (!localStorage.getItem('badchem-alpha2')) localStorage.setItem('badchem-alpha2', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 5, rp: 1500, best: 1500, coins: 90000, bucks: 500, xp: 110 } })); }, ob);
 await page.goto(pathToFileURL(FILE).href); await page.waitForFunction(() => window.LF && LF.G && LFProgress.pro);
 let r = await E(() => ({ lvl: LF.ob.lvl, cards: LF.ob.cards, xp: LFProgress.pro.xp }));
 check('an old save: every card at its rarity\'s next level, its spare cards and your RP kept', KS.every(k => r.lvl[k] === R.fit(k, 2) && r.cards[k] === 10) && r.xp === 110, r);

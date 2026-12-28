@@ -7,6 +7,7 @@ import { pathToFileURL } from 'url';
 import { levelOne } from './level-one.mjs';
 import path from 'path';
 import os from 'os';
+import '../js/core/classes.js';
 import '../js/balance.js';
 
 const require = createRequire(import.meta.url);
@@ -72,7 +73,7 @@ await ctx.addInitScript(levelOne);
 await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
 const page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(String(e.stack || e.message).slice(0, 300)));
 const ob = { v: 9, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false, clr: 1, mats: {}, lvl: all(1), own: all(1), bp: all(1) };
-await page.addInitScript(ob => { if (!localStorage.getItem('labfighters')) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 5, coins: 5000 } })); }, ob);
+await page.addInitScript(ob => { if (!localStorage.getItem('badchem-alpha2')) localStorage.setItem('badchem-alpha2', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 5, coins: 5000 } })); }, ob);
 await page.goto(pathToFileURL(FILE).href); await page.waitForFunction(() => window.LF && LF.G);
 const E = (f, a) => page.evaluate(f, a);
 await E(() => {

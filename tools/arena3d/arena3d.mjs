@@ -56,6 +56,10 @@ import {
   ShaderMaterial, MeshDepthMaterial, ConeGeometry, CustomBlending, AddEquation, OneFactor, OneMinusSrcAlphaFactor, OrthographicCamera,
   WebGLRenderTarget, DepthTexture, DepthFormat, UnsignedIntType, LessEqualCompare, FramebufferTexture, RedFormat, AlwaysDepth, NoBlending, Euler
 } from 'three';
+import { makeBasics } from './basics.mjs';
+import { auraModels } from './aura.mjs';
+import { makeWheel } from './wheel.mjs';
+import { specProps } from './spec-props.mjs';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -148,6 +152,9 @@ function build() {
 // The lab's customizing screen (showroom.mjs): the same renderer, scene, room and light, seen through a camera the player moves.
 // While it is open the battle draws nothing (it owns the canvas); closing it hands the canvas back.
 const LAB = makeShowroom({ R: () => R, scene, eye, room: () => ROOM, draw: f => draw(f), set: (spec, o) => roomSet(spec, o), floor: () => floor, shade: () => shade, sunTarget: () => sun && sun.target });
+
+// The specialization wheel (wheel.mjs): eight robots in their classes' auras on a turning wheel, on this renderer too, its canvas borrowed while it is open.
+const WHEEL = makeWheel({ R: () => R, env: () => env, envK: () => scene.environmentIntensity, instance, pose: m => POSE[m], fig: () => FIG, nap: () => nap(), asleep: () => asleep, LIT, TIME, shadowMap, before() { lastDraw = performance.now(); while (pend.length) pend.shift()(); } });
 
 function b64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
 
@@ -488,8 +495,14 @@ async function warmAll(names) {
 // first: the models wanted most (the player's own constructs), before the others. While the loading screen is up they go in groups, as fast
 // as they can; once it has gone, whatever is left is done one at a time with room between, so the menus and a match stay smooth
 const under = () => !!window.LOAD && LOAD.slow && !LOAD.done;
+// Alpha 2.0: the basics' models are made only when they are wanted (lazy). readyFor(names): these, one at a time with room between, so that none is built in the middle of a match
+let gotten = new Set(), queue = Promise.resolve();
+function readyFor(names) {
+  return queue = queue.then(() => warming).then(async () => { for (const n of names) if (MADE[n] && MADE[n].lazy && !gotten.has(n)) { gotten.add(n); await warmAll([n]); if (!under()) await wait(40); } }).catch(() => {});
+}
 async function warm() {
-  const top = warmFirst.filter(n => tpl[n] || MADE[n]), names = [...new Set([...top, ...Object.keys(tpl), ...Object.keys(MADE)])];
+  const top = warmFirst.filter(n => tpl[n] || MADE[n]); gotten = new Set(top);
+  const names = [...new Set([...top, ...Object.keys(tpl), ...Object.keys(MADE).filter(n => !MADE[n].lazy)])];
   while (names.length) { await warmAll(names.splice(0, under() ? 5 : 1)); if (!under()) await wait(60); }
   try { await pixelPass(keep); } catch (e) {}   // and all of them at once, as in a busy match (the shadow pass shares its materials between things)
   if (FX) await FX.warm(() => pixelPass([]));   // and the light effects' shaders
@@ -782,6 +795,8 @@ const MADE = {
   octo: OCTO,                         // the Mimic Octopus: octo.mjs
   riftshard: SHARD,                   // the Dimension Rift's shard, and the panes round its hole: rift.mjs
   riftglass: GLASS,
+  ...auraModels(TIME),                // Alpha 2.0: the classes' auras: aura.mjs ('aura-<class>')
+  ...makeBasics({ inst: n => instance(n, false), pose: POSE, eat: (I, t) => { for (const q of I.mats) if (q.m.userData.eat) setEat(q.m.userData.eat, t, stoneTop()); } }),   // Alpha 2.0: the 32 basics in their four looks, and their three effects: basics.mjs
   disco: { make: () => DISCO.make(tpl.disco && tpl.disco.root), pose: DISCO.pose },                       // the Disco Ball Refractor: disco.mjs
   tongue: {
     make() {                        // a tube from its mouth to the tip, and the sticky blob on the end
@@ -1082,6 +1097,7 @@ void main() {
   gl_Position = projectionMatrix * e;
 }`;
 const BOT_AXES = new Matrix4().set(-1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1);   // its x (its own left) to the scene's -x, its z up to y, its front (-y) up the board (-z)
+Object.assign(MADE, specProps(BOT_AXES));      // Alpha 2.0: what the specialization wheel's characters hold: spec-props.mjs
 const LITE_PX = 5;                    // the lighter robot is for one up to this big (canvas pixels to a model unit, 250 px tall; a match's are 135 to 205 on the sharpest iPhone). A bigger one is the full mesh
 let FIG = null, liteOn = true;
 function figure(F) {                 // F: {buf, off, verts, tris, lite: LFAvatar.lite's or null, q: {c, h}, skin: LFRig.SKIN, rest: a palette at rest, pics: LFAvatar.sheets', fs, wave: LFAvatar.WAVE, head: {c, r}, headBone}: the robot's mesh as js/avatar.js unpacks it
@@ -1836,7 +1852,7 @@ function snapFrame(still, w, h) {     // each frame: the picture in use when it 
 // The arena out of sight under a menu: its canvas goes down to one clear pixel and the room's still picture is let go, so a phone has
 // that memory for what is on screen. The next draw sizes it again, and draws that picture again once it has settled.
 function nap() {
-  if (!R || LAB.isOpen()) return;
+  if (!R || WHEEL.isOpen || LAB.isOpen()) return;
   snapUse(false); SNAP.key.fill(NaN); SNAP.prev.fill(NaN);
   if (SNAP.tex) { SNAP.tex.dispose(); SNAP.rt.depthTexture.dispose(); SNAP.rt.dispose(); SNAP.tex = SNAP.rt = null; SNAP.mesh.material.uniforms.uC.value = SNAP.mesh.material.uniforms.uD.value = null; }
   asleep = true; dark();
@@ -1943,7 +1959,7 @@ function showBoard(f) {                // the board and the walls the show light
 function draw(f) {
   asleep = false;
   if (!ready || !back) return false;   // (back: its graphics are gone, and not made again yet: nothing is better than black)
-  if (LAB.isOpen() && !f.lab) return false;   // (the customizing screen has the canvas)
+  if (WHEEL.isOpen || LAB.isOpen() && !f.lab) return false;   // (the customizing screen has the canvas)
   const [w, h] = f.px;
   const cvs = R.domElement;
   if (cvs.width !== w || cvs.height !== h) R.setSize(w, h, false);
@@ -2054,6 +2070,7 @@ function portrait(o) {
   const I = pInst[o.m] || (pInst[o.m] = instance(o.m, false));
   if (I.hold.parent !== pScene) pScene.add(I.hold);
   const more = (o.with || []).map(q => { const X = pInst[q.m] || (pInst[q.m] = instance(q.m, false)); pScene.add(X.hold); X.made.pose(X, q.t); X.hold.updateMatrixWorld(true); return X; });   // (with: something made here that belongs to it, the Duplicator's hologram)
+  for (const X of Object.values(pInst)) X.hold.visible = X === I || more.includes(X);   // (only it: the ones pictured before stay in the scene)
   I.cs = null;
   if (o.scale) I.hold.scale.setScalar(o.scale);
   if (POSE[o.m]) POSE[o.m](I, Object.assign({ snap: true, time: 0 }, o.pose || {}), null);
@@ -2096,7 +2113,7 @@ const RUBBER = () => rubber(new MeshStandardMaterial({ vertexColors: true, rough
 
 const TIDE = tideSettings(() => ROOM);   // Quantum Tide's settings on this device (js/ui/tide.js, the developer's panel)
 window.LFArena3D = { cases: CASES, tide: TIDE, kit: kitStage({ b64 }),   // (kit: a case opening, kit.mjs)
-  labPicture: backdrop, start, add, get warming() { return warming; }, roomReady, draw, nap, restore, get lostN() { return lostN; }, get whole() { return back; }, get lost() { return !!R && R.getContext().isContextLost(); }, project, info, size, tip, has, lightMask, parts, legs, seen, ground: (x, y) => GROUND.at(x, y), bits, portrait, treeInfo, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, wear, mark, fx: true, lab: LAB,
+  labPicture: backdrop, start, add, get warming() { return warming; }, roomReady, readyFor, draw, nap, restore, get lostN() { return lostN; }, get whole() { return back; }, get lost() { return !!R && R.getContext().isContextLost(); }, project, info, size, tip, has, lightMask, parts, legs, seen, ground: (x, y) => GROUND.at(x, y), bits, portrait, treeInfo, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, wear, mark, fx: true, lab: LAB, wheel: WHEEL,
   room: { set: roomSet, show: roomShow, clear: roomClear, bake: roomBake, info: roomInfo, get on() { return roomOn; }, get built() { return !!(ROOM && ROOM.spec); }, get dbg() { return { ROOM, scene, hemi, sun, R, LIT }; } }, get ready() { return ready; }, get error() { return err; },
   get sunK() { return LIT.k.value; }, set sunK(k) { LIT.k.value = k; },   // how much the sunny patches brighten what's in them (0: not at all; the tests turn it off)
   set lite(on) { liteOn = !!on; }, get lite() { return !!(FIG && FIG.lite) && liteOn; },   // the matches' lighter robot (js/bot-lod.js): off only to test it

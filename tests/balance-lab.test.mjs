@@ -35,7 +35,7 @@ const box = path_ => `.row[data-p="${path_}"] input[type=number]`;
 try {
   // 1. the door
   await p.goto(LAB); const n = Date.now() % 1000 + 100;
-  await E(() => { localStorage.setItem('labfighters', '{"mine":"as it was"}'); localStorage.setItem('lf.sandbox', '"mine"'); });   // (the player's own save on this site)
+  await E(() => { localStorage.setItem('badchem-alpha2', '{"mine":"as it was"}'); localStorage.setItem('lf.sandbox', '"mine"'); });   // (the player's own save on this site)
   check('without a key there is only the door: no numbers, no game', await p.isVisible('#gate') && !await p.isVisible('#list') && !await E(() => document.querySelectorAll('.it, .row').length) && !await E(() => document.getElementById('game').getAttribute('src')));
   await p.fill('#key', 'not the key at all'); await p.click('#gate button'); await p.waitForFunction(() => document.getElementById('gateSay').textContent);
   check('a wrong key is turned away', /isn/.test(await txt('#gateSay')) && await p.isVisible('#gate'));
@@ -107,7 +107,7 @@ try {
   }
   check('the same for every other construct', r.every(q => q[1] > 0 && q[2] === null), r);
 
-  check('the player\'s own game on this site isn\'t touched', await E(() => localStorage.getItem('labfighters') === '{"mine":"as it was"}' && localStorage.getItem('lf.sandbox') === '"mine"' && !localStorage.getItem('lf.online.id')));
+  check('the player\'s own game on this site isn\'t touched', await E(() => localStorage.getItem('badchem-alpha2') === '{"mine":"as it was"}' && localStorage.getItem('lf.sandbox') === '"mine"' && !localStorage.getItem('lf.online.id')));
 
   // 5. saved, but never live by itself
   await p.fill('#tName', 'Test run ' + n); await saved();

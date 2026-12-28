@@ -27,7 +27,7 @@ await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort(
 const page = await context.newPage(), errors = [], E = (fn, arg) => page.evaluate(fn, arg);
 page.on('pageerror', e => errors.push(e.message));
 page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
-await page.addInitScript(ob => localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins: 500, claimed: { lab1: 1 } } })), DONE);
+await page.addInitScript(ob => localStorage.setItem('badchem-alpha2', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins: 500, claimed: { lab1: 1 } } })), DONE);
 await page.goto(URL_);
 await page.waitForFunction(() => window.LF && LF.G && LF.scr === 'home', null, { timeout: 30000 });
 await E(() => document.querySelector('.nv[data-go="social"]').click()); await sleep(400);
@@ -72,7 +72,8 @@ const none = await E(() => {   // a laser beam, and reaching the end
   return o;
 });
 check('a laser still vaporizes it, with no acid left', none.beam.left === 0 && none.beam.acids === 0 && none.beam.how === 'zap', none.beam);
-check('reaching the far end empty, it does its 10 and leaves as little acid there as one that is broken', none.end.acids === 1 && none.end.dmg === K.bite && none.end.hurt === K.bite && Math.abs(none.end.r - e0.r) < 0.1 && Math.abs(none.end.zone - e0.zone) < 0.01, none.end);
+const EMPTY = Math.max(K.bite, Math.round(K.lv[0] * (K.emptyK || 0)));
+check('reaching the far end empty, it does a part of a full one’s damage (emptyK) and leaves as little acid there as one that is broken', none.end.acids === 1 && none.end.dmg === EMPTY && none.end.hurt === EMPTY && Math.abs(none.end.r - e0.r) < 0.1 && Math.abs(none.end.zone - e0.zone) < 0.01, none.end);
 
 // ---------- acid at an end, and what it does to a player it touches ----------
 await E(() => {

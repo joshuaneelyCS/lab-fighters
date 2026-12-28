@@ -30,7 +30,7 @@ async function open(muted = false, ranked = false) {   // a practice match (or r
   const page = await context.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
-  await page.addInitScript(s => localStorage.setItem('labfighters', JSON.stringify(s)), SAVE(muted));
+  await page.addInitScript(s => localStorage.setItem('badchem-alpha2', JSON.stringify(s)), SAVE(muted));
   await page.goto(URL_);
   await page.waitForFunction(() => window.LF && LF.G && LF.scr === 'home', null, { timeout: 15000 });
   await page.evaluate(async () => { LF.sounds(); for (let i = 0; i < 100 && !(LF.sounds().tap); i++) await new Promise(r => setTimeout(r, 50)); });

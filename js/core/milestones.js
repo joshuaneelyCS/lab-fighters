@@ -36,7 +36,7 @@ window.LFMilestones = (() => {
     }
     if (reward.construct) return {title: LFBalance.of(reward.construct).name, kind: 'construct', lines: []};
     if (reward.coins) return {title: `${pays(reward.coins)} credits`, kind: 'coins', lines: [`${pays(reward.coins)} credits for upgrades and the shop`]};
-    if (reward.bundle) { const n = LFRewards.atomsIn(reward.bundle, xp); return {title: `${n} atoms`, kind: 'bundle', lines: [`${n} atoms, mostly for the constructs you have`]}; }
+    if (reward.bundle) { const n = LFRewards.atomsIn(reward.bundle, xp); return {title: `${n} points`, kind: 'bundle', lines: [`${n} class points`]}; }
     if (reward.case) {
       const K = C.cases[reward.case], lines = [...Object.entries(K.cards).map(([rar, c]) => `${c.p < 1 ? `A ${Math.round(c.p * 100)}% chance of ` : ''}${[...new Set(c.n.map(many))].join('–')} ${LFBalance.RARITIES[rar].name} cards`), `${K.elements.map(many).join('–')} atoms`, `${pays(K.coins[0])}–${pays(K.coins[1])} credits`];
       if (K.bucks) lines.push(`A ${Math.round(K.bucks.p * 100)}% chance of ${K.bucks.n[0]}–${K.bucks.n[1]} ${LF_CONFIG.premium}`);

@@ -294,7 +294,7 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill', 'superhero', 'smooth', 'overl
     a.wearLocked = LFCine.wear(['punk']);
     a.grant = LFCine.grant('punk', 'shop'); a.lockAfter = LFCine.lock('punk');
     a.wear = LFCine.wear(['showoff', 'punk', 'nope']); a.worn = LFCine.worn();
-    a.saved = JSON.parse(localStorage.getItem('labfighters') || '{}');
+    a.saved = JSON.parse(localStorage.getItem('badchem-alpha2') || '{}');
     a.roll = [...Array(40)].map(() => LFCine.roll());
     a.mine = LFCine.forWinner({ you: true }); a.theirs = LFCine.forWinner({ name: 'Somebody' }); a.again = LFCine.forWinner({ name: 'Somebody' }); a.sent = LFCine.forWinner({ name: 'X', vic: 'eureka' }); a.unknown = LFCine.forWinner({ name: 'X', vic: 'zzz' });
     a.clean = LFSave.clean({ tutorial: true, look: { wins: ['showoff', 'BAD!', 'x'.repeat(40), 'showoff', 'chill'] } }).look.wins;

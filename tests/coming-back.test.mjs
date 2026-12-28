@@ -19,7 +19,7 @@ const nap = ms => new Promise(r => setTimeout(r, ms));
 
 // a player past training, on Home. The page's own word for being hidden, and its clock, are the test's to set: leave(), back(seconds)
 const head = app => `
-  if (!localStorage.getItem('labfighters')) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', sv: 2, ob: { v: 9, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false, mats: {}, lvl: {}, own: {}, bp: {} }, pro: { tutorial: true, tutorialPaid: true, labMax: 1, claimed: { lab1: 1 } } }));
+  if (!localStorage.getItem('badchem-alpha2')) localStorage.setItem('badchem-alpha2', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', sv: 2, ob: { v: 9, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false, mats: {}, lvl: {}, own: {}, bp: {} }, pro: { tutorial: true, tutorialPaid: true, labMax: 1, claimed: { lab1: 1 } } }));
   { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, o) { return get.call(this, k, /webgl/.test(k) ? { ...o, preserveDrawingBuffer: true } : o); }; }   // (so that a 3D canvas can be read at any time)
   localStorage.setItem('lf.online.url', 'off'); sessionStorage.setItem('loads', 1 + (+sessionStorage.getItem('loads') || 0));
   { let hid = false, plus = 0; const now = Date.now; Date.now = () => now.call(Date) + plus;

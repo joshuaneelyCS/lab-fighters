@@ -22,7 +22,7 @@ async function open(viewport = { width: 390, height: 844 }, ob = OB) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await context.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   const page = await context.newPage(), errors = []; page.on('pageerror', e => errors.push(String(e.stack || e.message).slice(0, 300)));
-  await page.addInitScript(ob => { if (!localStorage.getItem('labfighters')) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 2, rp: 400, best: 400, coins: 500, xp: 60 } })); }, ob);
+  await page.addInitScript(ob => { if (!localStorage.getItem('badchem-alpha2')) localStorage.setItem('badchem-alpha2', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 2, rp: 400, best: 400, coins: 500, xp: 60 } })); }, ob);
   await page.goto(URL_); await page.waitForFunction(() => window.LF && LF.G && LFProgress.pro);
   const lab = async () => { await page.evaluate(() => { document.querySelectorAll('body > .ov').forEach(e => e.remove()); LF.showScr('build'); }); await sleep(500); };
   await lab();
@@ -35,7 +35,7 @@ async function open(viewport = { width: 390, height: 844 }, ob = OB) {
     up: () => touch('touchEnd'),
     mid: i => page.evaluate(i => { const c = typeof i === 'number' ? document.querySelectorAll('#cardsL .hcell')[i] : document.querySelector(`.hcell[data-k="${i}"]`), r = c.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, i),
     order: () => page.evaluate(() => [...document.querySelectorAll('#cardsL .hcell')].map(c => c.dataset.k || null)),
-    saved: () => page.evaluate(() => JSON.parse(localStorage.getItem('labfighters')).ob.comb),
+    saved: () => page.evaluate(() => JSON.parse(localStorage.getItem('badchem-alpha2')).ob.comb),
     panel: () => page.evaluate(() => !document.getElementById('dpWrap').hidden),
     // every space where the honeycomb has it, in the list's order, and nothing left over from being carried
     tidy: () => page.evaluate(() => { const cs = [...document.querySelectorAll('#cardsL .hcell')], w = cs[0].offsetWidth, p = cs.map(c => [c.offsetLeft, c.offsetTop]); return !document.querySelector('.held,.slid') && cs.every(c => !c.style.transform) && p.every(([x, y], i) => !i || y > p[i - 1][1] + 1 || Math.abs(y - p[i - 1][1]) < 1 && x > p[i - 1][0] + w * 0.9); }),

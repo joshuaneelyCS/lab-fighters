@@ -35,15 +35,15 @@ LFUI.add('badpass', (() => {
   const prize = (lane, n) => LFProgress.passReward(lane, n), LOOKPIC = {song: 'media/vinyl/record.webp?v=1'};
   const qty = r => U.rwQty(r) || (r.skin ? U.esc(skin(r.skin).short || skin(r.skin).name) : r.look ? U.esc(LFLooks.item({kind: r.look, id: r.id}).name) : '');
   const icon = r => r.skin ? `<span class="bp-bot${r.arena ? ' ar' : ''}">${r.arena ? `<img class="bp-ar" src="${pic('arena-' + r.arena)}" alt="">` : ''}<img src="${pic('bot-' + r.skin)}" alt=""></span>` : r.look ? `<span class="rwic"><img src="${LOOKPIC[r.look] || `media/social/bot-${LFProgress.pro.skin}.webp?v=2`}" alt=""></span>` : r.bucks ? `<span class="rwic bk">${U.ic('bucks')}</span>` : U.rwIcon(r);
-  const title = r => r.skin ? `${skin(r.skin).name} robot${r.arena ? ' and arena' : ''}` : r.look ? LFLooks.item({kind: r.look, id: r.id}).name : r.cards ? `${r.n} ${LFBalance.of(r.card).name} card${r.n > 1 ? 's' : ''}` : r.bucks ? `${U.fmt(r.bucks)} ${LF_CONFIG.premium}` : r.coins ? `${U.rwQty(r)} credits` : LFMilestones.describe(r).title;
+  const title = r => r.skin ? `${skin(r.skin).name} robot${r.arena ? ' and arena' : ''}` : r.look ? LFLooks.item({kind: r.look, id: r.id}).name : r.points ? `${r.points} ${LFClass.cls(r.cls).name} points` : r.bucks ? `${U.fmt(r.bucks)} ${LF_CONFIG.premium}` : r.coins ? `${U.rwQty(r)} credits` : LFMilestones.describe(r).title;
   const SAY = {claimed: 'claimed', ready: 'ready to claim', shut: 'unlock the Bad Pass to claim', locked: 'not reached yet'};
-  const star = r => !!(r && (r.skin || r.look || r.cards === 'Hyper' || r.case === 'advanced'));                  // worth a burst of gold behind it
+  const star = r => !!(r && (r.skin || r.look || r.case === 'advanced'));                  // worth a burst of gold behind it
   const isBig = n => n % C().big === 0;
   const flask = (n, full, cls = '') => `<span class="or${full ? ' full' : ''}${cls}"><b>${n}</b></span>`;
   function cell(lane, n, pro, own) {
     const r = prize(lane, n); if (!r) return '<span></span>';
     const s = P().stateOf(pro, lane, n), q = qty(r), shut = lane === 'b' && !own;
-    return `<button class="bpc ${lane} ${s}${r.skin ? ' sk' : ''}${r.case ? ' cs' : ''}${r.cards ? ' cd' : ''}${star(r) ? ' star' : ''}${shut ? ' nopass' : ''}" type="button" data-lane="${lane}" data-n="${n}" aria-label="Tier ${n}, ${lane === 'b' ? 'Bad' : 'free'}: ${U.esc(title(r))}, ${SAY[s]}">` +
+    return `<button class="bpc ${lane} ${s}${r.skin ? ' sk' : ''}${r.case ? ' cs' : ''}${star(r) ? ' star' : ''}${shut ? ' nopass' : ''}" type="button" data-lane="${lane}" data-n="${n}" aria-label="Tier ${n}, ${lane === 'b' ? 'Bad' : 'free'}: ${U.esc(title(r))}, ${SAY[s]}">` +
       `${icon(r)}${q ? `<b class="q">${q}</b>` : ''}${s === 'ready' ? '<i class="cl">Claim</i>' : s === 'claimed' ? `<span class="st">${U.ic('check')}</span>` : shut ? '<span class="lk"></span>' : ''}</button>`;
   }
   function render(keep, o = {}) {      // keep: stay where you were scrolled (after a claim); otherwise open at where you are. o.from: how far the tube was filled, to rise from
@@ -116,7 +116,7 @@ LFUI.add('badpass', (() => {
       if (U.reduce()) { U.hold(0); U.chips(); }
     } else {
       render(true);
-      if (rw.cards) U.haul.deal([{kind: 'card', k: rw.card, n: rw.n}], () => { U.refresh(); H.navUI(); });
+      if (rw.points) U.haul.deal([{kind: 'atom', k: rw.cls, n: rw.points}], () => { U.refresh(); H.navUI(); });
       else if (rw.bundle) H.reveal({mats: out.got.mats, bp: [], coins: 0}, {title: LFMilestones.describe(rw).title}, () => { U.refresh(); H.navUI(); });
       else if (rw.case) U.openCase(out.case.id, () => { render(true); H.navUI(); });
       else if (rw.skin) fresh(out.skin, rw.arena);
@@ -169,7 +169,7 @@ LFUI.add('badpass', (() => {
     if (P().at(LFProgress.pro).own) return;
     const L = C().tiers.map(t => t[1]), g = P().gives('b', LFProgress.pro), top = L[0], n = {}; for (const r of g.more) if (r.case) n[r.case] = (n[r.case] || 0) + 1;
     const tile = (ic, q, name, cls = '') => `<span${cls ? ` class="${cls}"` : ''} role="img" aria-label="${q} ${name}">${ic}<b class="q">${q}</b></span>`;
-    const all = `<div class="bp-all">${g.coins ? tile(U.rwIcon({coins: 1}), U.fmt(g.coins), 'credits', 'w') : ''}${g.bucks ? tile(`<span class="rwic bk">${U.ic('bucks')}</span>`, U.fmt(g.bucks), 'platinum', 'w') : ''}${Object.keys(LFBalance.RARITIES).filter(k => g.cards[k]).map(k => tile(`<i class="hexq" style="--rc:${LFBalance.RARITIES[k].col}"></i>`, g.cards[k], `${LFBalance.RARITIES[k].name} cards`)).join('')}${Object.keys(n).map(k => tile(U.rwIcon({case: k}), '×' + n[k], 'specimen cases')).join('')}</div>`;
+    const all = `<div class="bp-all">${g.coins ? tile(U.rwIcon({coins: 1}), U.fmt(g.coins), 'credits', 'w') : ''}${g.bucks ? tile(`<span class="rwic bk">${U.ic('bucks')}</span>`, U.fmt(g.bucks), 'platinum', 'w') : ''}${g.points ? tile(U.rwIcon({bundle: 'big'}), '×' + U.fmt(g.points), 'class points', 'w') : ''}${Object.keys(n).map(k => tile(U.rwIcon({case: k}), '×' + n[k], 'specimen cases')).join('')}</div>`;
     if (!await offer('all', `<div class="bp-trio" aria-hidden="true"><i class="rays"></i>${top.arena ? `<span class="bp-ar"><img src="${pic('arena-' + top.arena)}" alt=""></span>` : ''}${top.skin ? `<img src="${pic('bot-' + top.skin)}" alt="">` : ''}</div><h2>Unlock the Bad Pass</h2>${all}`, C().price, 'Unlock the Bad Pass', L)) return;
     if (!LFProgress.buyPass()) { U.H.sfx('tick'); return render(true); }
     U.H.play('buy', {own: true}); U.H.buzz([30, 60, 30, 60, 50]);

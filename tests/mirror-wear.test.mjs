@@ -54,7 +54,7 @@ async function phone(query = '') {
   const page = await context.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
-  await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('labfighters', JSON.stringify(s)); } }, SAVE);
+  await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('badchem-alpha2', JSON.stringify(s)); } }, SAVE);
   await page.goto(URL_ + query);
   await page.waitForFunction(() => window.LF && LF.G, null, { timeout: 15000 }); await noClocks(page); await sleep(250);
   await page.evaluate(() => {

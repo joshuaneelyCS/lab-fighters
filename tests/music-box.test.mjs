@@ -14,7 +14,7 @@ async function open(mode) {
   const page = await c.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(mode => {
     localStorage.setItem('lf.online.url', 'off');
-    localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: false, name: '', sv: 2, ob: { v: 8, step: 'done', got: true, won: 5, opened: 5, mats: {}, lvl: { spear: 1, wall: 1 }, own: { spear: 1, wall: 1 }, bp: {} }, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins: 500, claimed: { lab1: 1 } } }));
+    localStorage.setItem('badchem-alpha2', JSON.stringify({ rec: { w: 3, l: 1 }, muted: false, name: '', sv: 2, ob: { v: 8, step: 'done', got: true, won: 5, opened: 5, mats: {}, lvl: { spear: 1, wall: 1 }, own: { spear: 1, wall: 1 }, bp: {} }, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins: 500, claimed: { lab1: 1 } } }));
     const L = window.__box = []; let kept = false; window.__mode = mode;
     const f = n => o => { L.push({ n, ...o, data: o && o.data && o.data.length }); if (window.__mode === 'broken' && n === 'play') return Promise.reject(new Error('no')); if (n === 'load') { if (o.data) kept = true; return Promise.resolve({ ready: kept, seconds: 80 }); } return Promise.resolve(); };
     window.LF_MUSICBOX = { load: f('load'), play: f('play'), stop: f('stop'), level: f('level') };

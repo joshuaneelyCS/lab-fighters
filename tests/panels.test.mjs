@@ -45,7 +45,7 @@ for (const [w, h] of [[375, 667], [430, 932]]) {
   good('which game', await look('.sh .card', '.ac-g span, .sh .pbtn')); await shut();
   await page.evaluate(() => { LFUI.confirm({ title: 'Leave this match?', text: 'Leaving counts as a defeat.', yes: 'Leave match', no: 'Keep playing' }); }); await sleep(300); await shot('confirm');
   good('a question', await look('.sh .card', '.sh .pbtn, .sh h2')); await shut();
-  await page.evaluate(() => { LF.showScr('build'); LF.openSheet('spear'); }); await sleep(400); await shot('card');
+  await page.evaluate(() => { LF.showScr('build'); LF.openSheet('thermal_shot'); }); await sleep(400); await shot('card');
   good('a card in the Lab', await look('.dp-box', '.dpc, .dp-go, .sg div')); check(`${at}: ...its second page too`, (await look('.dp-st')).lum < .3);
   await page.evaluate(() => LF.closeSheet()); await sleep(400);
   await page.evaluate(() => LFUI.results.promo(3, null, { preview: true })); await sleep(400); await shot('clearance');

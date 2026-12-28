@@ -1,0 +1,34 @@
+# Tests in Alpha 2.0
+
+Alpha 2.0 is a copy of the game with a new way to play, so many of the original's tests describe things it no longer does.
+They are kept, because most of what they check about a single construct will be wanted again, but **they fail on purpose** until someone rewrites them.
+
+## Run these: they describe Alpha 2.0
+
+- `alpha2.test.mjs`: the 32 starters of the eight classes, the four slots, the loop (who beats whom, by health and damage), evolutions, XP and points, bots' hands, the Lab, a real match to its results
+- `kits.test.mjs`: the rule each of the 32 has of its own
+- `loop.test.mjs`: every class against every class, with the tables; run it after changing a number (about a minute)
+- `spec.test.mjs`: choosing your specialization
+- `eight-shapes.test.mjs` (with `?eight`): the eight shapes, drawn tidily, in a hurry and as a scrawl, each making its slot's card (takes the place of `read-strokes`)
+- `bot-styles.test.mjs`: the bots' six ways to play the four types, with every class's four
+- `core.test.mjs` (with every construct, as `?eight`): saving, ranked, milestones, cases, daily deals, matchmaking, Lab Clearance
+- `shop-store.test.mjs`: the Shop, buying, case odds
+- `bot-defends.test.mjs`, and every test not named below
+
+## Fail on purpose
+
+With only four types in play (`LF_CONFIG.few`), anything about another construct in the Lab, a slot or a reward fails too; add `?eight` to the test's address to try it as it was.
+
+- **They draw a card's old gesture**, or press the old Lab: bouncy-bomb, bunny, cannon-build, crawler-battery, crayon, croaker, disco, drawn, duplicator, elytra, fire, fungus,
+  gravity-well, hazard-puffs, interactions, laser-battery, lithium-battery, octo, read-strokes, rift, sandbox, silica-wall, slime, springtail, staged, summon-gestures, tree-wall, tap-acts
+- **Atoms, blueprints, card copies, the Creation Lab**: card-everywhere, card-plays, chest-reveal, collect, creation, forge, home-gift, lab-order, mirror-block, rarity, shop-keepers, unlocks, tap-sound, type, mirror-model, smooth (one check: it counts the Lab's cards in their old place)
+- **Training**, which is skipped: bad-pass, guide, tutorial, progression, home-after-leaving, home-bot, home-crate, looks (one check each), home-name, home-keys, lab-assistant
+- **Online play and duels**, which are off: arena-online, duel-smooth, friend-cards, friend-show, gift, nav-lab, online, resume-online, social, tester-badge, balance-duel
+- **The old amounts** (credits are ten times what they were, levels and bots' levels are new, the Reflector is weaker and wears out): bad-pass-screen, credits-fall, daily-gift, level, rank-flask, sandbox-hits,
+  mirror, mirror-wear, last-sliver, worn-damage, balance
+- **Other, one by one:** content, match-timer, laser-sound, water-bearer, exhibits and camera-playtest stop at a step that uses one of the things above.
+
+## Fail in the original too
+
+ball-inflate, graffiti, dev-suit, animation, home-plain, robot-lod, rubber-hand, skins, test-subject, home-keys and first-open (its 8 s check), on the Mac this was made on.
+The server's own tests need `ws` (`npm install` in `server/`).

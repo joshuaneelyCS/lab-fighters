@@ -38,7 +38,7 @@ if (!APP) {
   const mine = path.join(TMP, 'App.app'), page = path.join(mine, 'public/index.html');
   fs.cpSync(APP, mine, { recursive: true }); APP = mine;
   const html = fs.readFileSync(page, 'utf8'), at = html.indexOf('<script>window.LF_APP=');
-  fs.writeFileSync(page, html.slice(0, at) + `<script>if(!localStorage.getItem('labfighters'))localStorage.setItem('labfighters',JSON.stringify({rec:{w:3,l:1},muted:true,name:'',ob:{v:5,step:'done',got:true,won:5,opened:5,chest:0,old:false,mats:{Na:24,Cl:16,Si:6,O:12,H:20,F:4,C:10,Ag:4},copies:{spear:6,wall:1,crawler:2,hand:2},lvl:{spear:3,wall:2,crawler:2,hand:1},own:{spear:1,wall:1,crawler:1,hand:1},bp:{}},sv:2,pro:{tutorial:true,tutorialPaid:true,labMax:1,coins:260,claimed:{lab1:1}}}));</script>\n` + html.slice(at));
+  fs.writeFileSync(page, html.slice(0, at) + `<script>if(!localStorage.getItem('badchem-alpha2'))localStorage.setItem('badchem-alpha2',JSON.stringify({rec:{w:3,l:1},muted:true,name:'',ob:{v:5,step:'done',got:true,won:5,opened:5,chest:0,old:false,mats:{Na:24,Cl:16,Si:6,O:12,H:20,F:4,C:10,Ag:4},copies:{spear:6,wall:1,crawler:2,hand:2},lvl:{spear:3,wall:2,crawler:2,hand:1},own:{spear:1,wall:1,crawler:1,hand:1},bp:{}},sv:2,pro:{tutorial:true,tutorialPaid:true,labMax:1,coins:260,claimed:{lab1:1}}}));</script>\n` + html.slice(at));
   sh('codesign', ['-f', '-s', '-', mine]);
 }
 
