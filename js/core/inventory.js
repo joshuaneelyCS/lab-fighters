@@ -12,11 +12,11 @@ window.LFInventory = (() => {
   }
   const between = (r, [a, b]) => a + Math.floor(r() * (b - a + 1));
   const labCards = (labN, best = 0) => new Set(CF().labs.filter(l => l.n <= labN).flatMap(l => LFLabs.opens(l).filter(o => l.n < labN || o.at <= Math.max(best, l.min)).map(o => o.k)));   // best: the most Chemical X you have had
-  // n points of the classes (inv.mats), leaning toward those of the eight cards you play with (inv.deck): a few classes at a time, so that each comes to something
+  // n points of the classes (inv.mats), leaning toward those of the cards you play with (inv.deck), strongly, since they can all be of one class: a few classes at a time, so that each comes to something
   function rollElements(n, inv, labN, r) {
     const pool = Object.keys(inv.mats), w = {}, out = {}, pick = [], many = n < 15 ? 2 : n < 40 ? 3 : n < 100 ? 5 : pool.length;
     for (const m of pool) w[m] = 1;
-    for (const k of inv.deck || []) if (k && inv.cards[k] && inv.cards[k].cls in w) w[inv.cards[k].cls] += 1.5;
+    for (const k of inv.deck || []) if (k && inv.cards[k] && inv.cards[k].cls in w) w[inv.cards[k].cls] += 4;
     const draw = L => { let x = r() * L.reduce((t, m) => t + w[m], 0); for (const m of L) { if (x < w[m]) return m; x -= w[m]; } return L[L.length - 1]; };
     while (pick.length < Math.min(many, n) && pick.length < pool.length) pick.push(draw(pool.filter(m => !pick.includes(m))));
     for (const m of pick) out[m] = 1;

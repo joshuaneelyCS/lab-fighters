@@ -103,7 +103,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   const t = await open({ viewport: vp, query: '?dev=1' });
   await toShop(t.page);
   const bad = await layout(t.page);
-  check(`${vp.width}×${vp.height}: every tile's picture, words and price are whole, and nothing overlaps`, bad.out.length === 0 && bad.n === 48 && !bad.imgs.length, { out: bad.out, n: bad.n, imgs: bad.imgs });
+  check(`${vp.width}×${vp.height}: every tile's picture, words and price are whole, and nothing overlaps`, bad.out.length === 0 && bad.n === 49 && !bad.imgs.length, { out: bad.out, n: bad.n, imgs: bad.imgs });
   if (vp.width === 390) check('the Shop, from the top: the Bad Pass, the crate bundles, the daily deals, the three keepers, cases, atoms, credits and Platinum Credits', bad.heads.join() === 'Bad Pass,Daily Deals,Beau\'s Boutique,Dizzy\'s DJ Shop,Brick \'Em and Sons,Cases,Class points,Credits,Platinum Credits', bad.heads);
   await shot(t.page, `shop-${vp.width}`);
   check(`${vp.width}×${vp.height}: no errors`, t.errors.length === 0, t.errors.join(' | '));
@@ -157,7 +157,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   check('a case can\'t be had for credits, however many you have: it says how many Platinum Credits are missing, and goes to them', no.cases.length === 0 && no.coins === 99999 && no.bucks === 10 && /115 more Platinum Credits needed/.test(await toastText(t.page)) && at && !(await E(t.page, () => !!document.querySelector('.sh'))), { toast: await toastText(t.page), at });
   check('every case in the Shop is priced in Platinum Credits or money; the daily deals hold none', await E(t.page, () => [...document.querySelectorAll('#shopS .s-cases .key')].every(k => !k.querySelector('.cr')) && LFProgress.deals().every(d => !d.deal.case)));
   await E(t.page, () => { LFProgress.pro.coins = 10; LFProgress.save(); LFUI.refresh(); });
-  await t.page.click('[data-item="kit-life"]');
+  await t.page.click('[data-item="kit-biotic"]');
   await sleep(250);
   check('without enough coins the shop says so and sells nothing', (await pro(t.page)).coins === 10 && /more credits/.test(await toastText(t.page)) && !(await E(t.page, () => !!document.querySelector('.sh'))));
   check('website: no errors', t.errors.length === 0, t.errors.join(' | '));

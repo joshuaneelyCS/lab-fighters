@@ -26,7 +26,7 @@ async function open() {
   await page.evaluate(() => { LF.showScr('arena'); LF.manual(true);
     // n matches against one kind: what it cast, as shares. You stand there with walls going up now and then and a star coming, so that every card has something to do
     window.fights = (style, rp, n, off) => { const c = {}; let T = 0; for (let i = 0; i < n; i++) {
-      const o = LFMatchmaking.makeOpponent({ rp, recent: [], matches: 99, personality: style }); LF.reset(100 + i, false); LF.manual(true); LF.bot(true); const G = LF.G; G.wait = 0; G.phase = 'play'; G.gate = 0;
+      const o = LFMatchmaking.makeOpponent({ rp, recent: [], matches: 99, personality: style }); LF.reset(100 + i, false); LF.manual(true); LF.bot(true); const G = LF.G; G.b.deck = LFClass.kitOf(LFClass.CLASSES[i % 8].id); G.wait = 0; G.phase = 'play'; G.gate = 0;
       G.bot.sk = o.skill; if (off) delete G.bot.sk.play; Object.assign(G.bot.deck, o.deck); Object.assign(G.b.lv, o.levels); G.p.hp = G.p.max = G.b.hp = G.b.max = 1e5;
       const push = G.log.push; G.log.push = function (e) { if (e.type === 'botcast') { const k = { guard: 'wall', ready: 'spear', hunt: 'spear', weed: 'spear' }[e.kind] || e.kind; if (LFBalance.ids().includes(k)) { c[k] = (c[k] || 0) + 1; T++; } } return push.call(this, e); };
       for (let t = 0, k = 0; t < 60; t += 1 / 30) { if (t >= k * 3) { G.p.slots = G.p.slots.map(() => null); if (k++ % 2) LF.castWall('p', 'wall', 80 + (k * 67) % 240, LF.H * 0.72); else LF.shoot('p', 60 + (k * 53) % 280, LF.H * 0.7); } LF.step(1 / 30); } }

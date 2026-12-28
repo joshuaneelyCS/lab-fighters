@@ -30,6 +30,6 @@ const play = deck => page.evaluate(([drawn, deck, SHAPES]) => {
 }, [drawn, deck, SHAPES]);
 const all = r => Object.values(r).every(([, n]) => n >= 7);
 { const a = await play(null); check('in a fight, each shape makes the card in its slot', all(a) && new Set(Object.values(a).map(x => x[0])).size === 8, a); }
-{ const a = await play(['crawler', 'gas_shot', 'laser', 'life_wall', 'fluid_mirror', 'hand', 'thermal_beast', 'bear']); check('...and whatever other card is put there', all(a), a); }
-{ const a = await play([null, 'gas_shot', 'laser', 'life_wall', 'fluid_mirror', 'hand', 'thermal_beast', 'bear']); check('an empty slot makes nothing', a.dash[0] === null && a.dash[1] === 8, a.dash); }
+{ const a = await play(['crawler', 'cryogenic_shot', 'laser', 'biotic_wall', 'fluid_mirror', 'hand', 'thermal_beast', 'bear']); check('...and whatever other card is put there', all(a), a); }
+{ const a = await play([null, 'cryogenic_shot', 'laser', 'biotic_wall', 'fluid_mirror', 'hand', 'thermal_beast', 'bear']); check('an empty slot makes nothing', a.dash[0] === null && a.dash[1] === 8, a.dash); }
 check('no page errors', !errors.length, errors.slice(0, 3)); await browser.close(); console.log(fail ? `${fail} failed` : 'all passed'); process.exit(fail ? 1 : 0);

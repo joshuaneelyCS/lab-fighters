@@ -32,7 +32,7 @@ await page.evaluate(() => { LF.showScr('arena'); LF.manual(true);
     c.in = +(c.in / done).toFixed(3); return c; };
   window.lab = (k, v) => { const cfg = LFBalance.defaults(); LFBalance.set(cfg, 'match.' + k, v); LF.balanceSet('live', { cfg, src: 'a test' }); }; });
 const r = await page.evaluate(() => { const sk = LFBotSkill.forPlayer(1700, 'balanced', 99), low = LFBotSkill.forPlayer(100, 'balanced', 99), keen = Object.assign({}, sk, { wits: 1, block: 1 }), out = { keen: shots(keen), on: shots(sk), low: shots(low), train: shots(LFBotSkill.training(3)) };
-  out.bare = shots(keen, 200, ['thermal_wall', 'thermal_shot', 'fluid_shot', 'gas_shot']);   // (Alpha 2.0: one wall and no reflector. With the usual eight it always has something left to block with)
+  out.bare = shots(keen, 200, ['mineral_wall', 'mineral_shot', 'charge_shot', 'biotic_shot']);   // (Alpha 2.0: one wall and no reflector. With the usual eight it always has something left to block with)
   lab('botDefend', false); out.off = shots(keen); lab('botBlockK', 0); out.none = shots(sk); lab('botBlockK', 1); return out; });
 // caught in the middle of a drawing: a star already on its way that it has just seen
 const d = await page.evaluate(() => { const sk = Object.assign({}, LFBotSkill.forPlayer(1700, 'balanced', 99), { block: 1, react0: 0.05, react1: 0.06, think: 0, guard: 0, fumble: 0 }), one = wits => { let drop = 0, n = 0;

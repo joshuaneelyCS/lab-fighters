@@ -9338,7 +9338,7 @@ function slotUI(force) {           // each card cooling: dark, its colour sweepi
       if (!force && e.key === key) return;
       e.key = key;
       e.sp.className = 'slot' + (me && k ? ' has' : '') + (o ? ' on ' + o.card : '') + (no ? ' no' : '') + (shut ? ' shut' : '');
-      if (k && e.card !== face) { e.art.innerHTML = e.dim.innerHTML = hexCard(k, 'own', f.lv[k] || 1); e.card = face; if (me) { const q = e.sc.querySelector('.tdo'); if (q) q.remove(); e.sc.insertAdjacentHTML('beforeend', tdoTag(k)); } }   // the bright card, and a dark copy the sweep uncovers
+      if (k && e.card !== face) { e.art.innerHTML = e.dim.innerHTML = hexCard(k, 'own', f.lv[k] || 1); e.card = face; if (me) { const q = e.sc.querySelector('.tdo'); if (q) q.remove(); e.sp.insertAdjacentHTML('beforebegin', tdoTag(k)); } }   // the bright card, and a dark copy the sweep uncovers
       setText(e.n, o ? sec : '');   // (no number on a Mimic Octopus's till it has copied something)
       e.sp.style.setProperty('--p', p);
       const say = k ? nameAt(k, f.lv[k]) + (!o ? '' : o.wait ? ': waiting to copy' : ': ' + sec + ' s') : me ? 'empty' : 'Open slot';
@@ -13745,7 +13745,7 @@ function engine3d() {              // the 3D engine and its models (window.LFAre
   return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=83'), loadJs('js/arena-models.js?v=18')]).catch(e => { engine = null; throw e; }));
 }
 const deckModels = (deck, lvl) => deck.filter(k => k && LFClass.basic(k)).map(k => `${k}-${stageAt(k, lvl[k] || 1)}`);   // the basics' models a deck needs
-function deck3d(opp) { if (A3.on && LFArena3D.readyFor) LFArena3D.readyFor(deckModels(ob.deck, ob.lvl).concat(opp && opp.hand ? deckModels(opp.hand, opp.levels || {}) : [])); }   // the cards of a match to come, got ready while its poster is up (and yours as you change them)
+function deck3d(opp) { if (A3.on && LFArena3D.readyFor) LFArena3D.readyFor(deckModels(ob.deck, ob.lvl).concat(opp && opp.hand ? deckModels(opp.hand, opp.levels || {}) : [], [ob.spec, opp && opp.spec].filter(c => LFClass.FEW && LFClass.cls(c)).map(c => 'aura-' + c))); }   // the cards of a match to come, got ready while its poster is up (and yours as you change them)
 const MODELS3 = {bunny: ['bunny'], octo: ['octo'], spear: ['star'], wall: ['ridge'], crawler: ['egg', 'crawler'], hand: ['hand', 'arm', 'socket', 'cap'], ball: ['bomb'], laser: ['cannon'], mirror: ['mirror'], bear: ['bear'], battery: ['battery'], frog: ['frog', 'tongue'], well: ['well'],
   fungus: ['fungus'], tree: ['tree'], puffs: ['puff', 'pufftop', 'puffs'], slime: ['slime'], crayon: ['crayon'], springtail: ['springtail'], duplicator: ['duplicator', 'duppane'], elytra: ['elytra', 'elydome'], disco: ['disco'], rift: ['riftshard', 'riftglass']};   // each construct's 3D models: those you own are got ready first (the rest of them right after)
 function arena3d() {              // fetch the 3D arena, once: the engine, then the models; it takes over as soon as they're ready. Resolves when it has, or can't
@@ -14469,6 +14469,7 @@ function robotPaint(s) {           // whose it is: yours in your colour (the pro
   if (s === 'p') return {suit: window.LFProgress && LFProgress.pro ? A.suit(LFProgress.pro.skin) : null, tint: null, rim: [0.5, 0.28, 0.1]};
   return {suit: A.suit(opp ? opp.skin : net.role ? net.foeSk : null), tint: opp && window.LFUI && LFUI.icon ? A.rgb(LFUI.icon(opp.icon).c) : rgb01(SIDE.b.main), rim: [0.31, 0.21, 0.5]};
 }
+const auraOf = s => { const c = s === 'p' ? ob.spec : RK && RK.opp && RK.opp.spec; return LFClass.FEW && LFClass.cls(c) ? 'aura-' + c : null; };   // Alpha 2.0: whose specialization's aura a robot stands in (tools/arena3d/aura.mjs)
 function robots3d(T) {             // each platform, and the robot on it (once the 3D arena has the robot)
   const on = robotOn(), now = performance.now() / 1000;
   for (const s of ['b', 'p']) {
@@ -14481,6 +14482,7 @@ function robots3d(T) {             // each platform, and the robot on it (once t
     if (L.fx > 0.01 && EL[L.card]) { const c = rgb01(ACTRIM[L.card] || EL[L.card].main), k = Math.min(1, L.fx); rim = rim.map((v, i) => v + (c[i] * 1.15 - v) * k); }   // its rim lit in the card's colour on the gesture's beats
     const ill = sickOf(s); let suit = P.suit;
     if (ill > 0.01) { rim = rim.map((v, i) => v + ([0.5, 1.5, 0.12][i] - v) * ill); suit = {col: (suit ? suit.col : [1, 1, 1]).map((v, i) => v + ([0.4, 0.95, 0.16][i] - v) * 0.9 * ill), fin: suit ? suit.fin : 0}; }   // standing in acid: a sickly green
+    const au = auraOf(s); if (au && LFArena3D.has(au)) T.push({key: AURAKEY[s], m: au, x: C.W / 2, y, z: 5 * STAND.pr / 20, s: STAND.tall / 50, k: AURA.k, big: AURA.big, flare: clamp(0.4 * L.fx + 0.35 * fl, 0, 0.6)});   // (it swells a little as its player casts)
     T.push({key: ROBOKEY[s], m: 'bot', x: C.W / 2, y, z: 5 * STAND.pr / 20, yaw: s === 'p' ? 0 : Math.PI, s: STAND.tall / 50, bones: L.bones, glow: L.glow, flash: Math.max(L.flash, 0.12 * L.fx), tint: P.tint, suit, rim, burst: suit && suit.fin === 4 ? (wear3d(suit), LFAvatar.wearing({tint: P.tint, wear: BURSTAT}, R.worn || (R.worn = now))) : suit && suit.fin === 5 ? LFAvatar.scanning({tint: P.tint, wear: BURSTAT}, R.worn || (R.worn = now)) : suit && suit.fin === 6 ? (wear3d(suit), LFAvatar.beating({tint: P.tint, wear: BURSTAT}, R.worn || (R.worn = now))) : null});
   }
 }
@@ -17977,7 +17979,7 @@ function hexSVG(k) {                // one hexagonal card face; ids are unique p
 const ART = {rift: RIFTPIC, bunny: BUNNYPIC, octo: OCTOPIC, spear: STARPIC, wall: WALLPIC, crawler: CRAWLPIC, hand: HANDPIC, ball: BALLPIC, laser: LASERPIC, mirror: MIRRORPIC, bear: BEARPIC, battery: BATTERYPIC, frog: FROGPIC, well: WELLPIC, fungus: FUNGUSPIC, tree: TREEPIC, puffs: PUFFPIC, slime: SLIMEPIC, crayon: CRAYONPIC, springtail: SPRINGTAILPIC, duplicator: DUPPIC, elytra: ELYPIC, disco: DISCOPIC};   // card faces, each in the owner's hex frame behind glass (tools/cards/make.py); a card without one draws a stand-in (frame, scene, sprite)
 const CARDV = 1;                     // bump it when the basics' pictures are made again (tools/cards/basics.mjs, basics.py)
 const basicArt = (k, lv = 1) => `media/cards/${k}-${stageAt(k, lv)}.webp?v=${CARDV}`;   // a basic's card, as it looks at that level (drawn from its own 3D model)
-ART.beast = basicArt('fluid_beast'); ART.trap = basicArt('structural_trap');   // (the Specimen and the Trap cast as themselves: only the tests do)
+ART.beast = basicArt('mineral_beast'); ART.trap = basicArt('mineral_trap');   // (the Specimen and the Trap cast as themselves: only the tests do)
 const hexFace = (k, lv) => LFClass.basic(k) ? `<img class="hx-pic" src="${basicArt(k, lv)}" alt="" draggable="false">` : ART[k] ? `<img class="hx-pic" src="${ART[k]}" alt="">` : `${hexSVG(k)}<span class="hx-art">${CARDS[k] ? cardArt(k) : ''}</span>`;   // art only: no names on the cards
 // The Lab: every construct in one honeycomb, locked, blueprint or built. Tapping one opens its panel: everything to discover,
 // manufacture, inspect, copy and upgrade it is there, so there is no separate crafting list.

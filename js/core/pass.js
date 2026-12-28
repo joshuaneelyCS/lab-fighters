@@ -34,7 +34,7 @@ window.LFPass = (() => {
     const on = C().tiers.map((r, i) => r[LANES[lane]] === t ? i + 1 : 0).filter(Boolean), i = on.indexOf(n), all = total(lane, t, pro), v = Math.round(all * (i + 1) / on.length) - Math.round(all * i / on.length);   // (the shares always add up to the whole)
     return t === 'coins' ? {coins: v, exact: true} : t === 'bucks' ? {bucks: v} : {points: v, cls: turn(on.indexOf(n) * 2 + (lane === 'b' ? 1 : 0), pro)};
   }
-  // which class a tier's points are of: the seven in turn, starting somewhere else for each player, so it can be shown before you claim it (nothing here is drawn at random)
+  // which class a tier's points are of: the eight in turn, starting somewhere else for each player, so it can be shown before you claim it (nothing here is drawn at random)
   function turn(i, pro) { const L = LFClass.CLASSES; let h = 0; for (const c of String(pro.id)) h = h * 31 + c.charCodeAt(0) >>> 0; return L[(h + i) % L.length].id; }
   // all a lane gives, added up, at your level: {coins, bucks, points, more: [the other rewards, as the config has them]}
   function gives(lane, pro = me()) {
