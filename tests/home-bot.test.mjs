@@ -31,9 +31,9 @@ async function open(viewport, opts = {}) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())) errors.push(m.text()); });
-  await page.goto(URL_);
+  await page.goto(URL_ + (opts.training ? '?train' : ''));
   await page.waitForFunction(() => window.LF && window.LF.G && typeof HOMEBOT !== 'undefined');
-  if (opts.training) await page.evaluate(() => { const o = LF.ob; o.step = 'match'; o.won = 0; o.opened = 0; o.chest = 0; o.old = false; LF.awardChest(1); LF.goHome(); });   // just won the first training game: its chest waits
+  if (opts.training) await page.evaluate(() => { LF.ob.step = 'match'; LF.goHome(); });   // in the training, closed at its battle and opened again
   else await page.evaluate(() => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove()); });
   // painting y (px) to screen y, as object-fit: cover places the painting
   await page.evaluate(() => { window.paintY = (...ys) => { const r = document.getElementById('hmBg').getBoundingClientRect(), s = Math.max(r.width / 941, r.height / 1672), oy = r.top + (r.height - 1672 * s) * 0.45; return ys.map(y => oy + y * s); }; });
@@ -108,13 +108,13 @@ const settle = async (page, aim, secs = 2.5) => { await page.evaluate(([a, s]) =
   await context.close();
 }
 
-// ---- 1b. in training: the bar of its battles stands clear between the platform and FIGHT, which is on the floor below, where it always is; nothing stands on the platform but your robot (a won briefcase opens from the win card) ----
+// ---- 1b. in training: FIGHT is on the floor below the platform, where it always is; nothing stands on the platform but your robot, and nothing between them ----
 for (const vp of [{ width: 390, height: 844 }, { width: 375, height: 667 }, { width: 320, height: 568 }]) {
   const { context, page, errors } = await open(vp, { training: true });
-  const r = await page.evaluate(() => { const R = q => document.querySelector(q).getBoundingClientRect(), y = paintY(610, 1226, 1080), b = R('#hub .trb'), g = R('#hub .hbattle'), n = R('#nav');
-    return { crate: !!document.getElementById('crate'), head: y[0], foot: y[1], bar: [b.top, b.bottom], go: [g.top, g.bottom], nav: n.top, says: document.querySelector('#hub .hbattle').textContent }; });
+  const r = await page.evaluate(() => { const R = q => document.querySelector(q).getBoundingClientRect(), y = paintY(610, 1226, 1080), g = R('#hub .hbattle'), n = R('#nav');
+    return { crate: !!document.getElementById('crate'), head: y[0], foot: y[1], bar: !!document.querySelector('#hub .trb'), go: [g.top, g.bottom], nav: n.top, says: document.querySelector('#hub .hbattle').textContent }; });
   const at = `${vp.width}x${vp.height}`;
-  check(`${at}: no chest on the platform; the training's bar stands clear over FIGHT, which says FIGHT`, !r.crate && r.bar[0] > r.head && r.bar[1] <= r.go[0] && r.go[1] < r.nav && r.says === 'FIGHT', r);
+  check(`${at}: in training nothing but your robot stands on the platform, and FIGHT, which says FIGHT, is where it always is`, !r.crate && !r.bar && r.go[0] > r.head && r.go[1] < r.nav && r.says === 'FIGHT', r);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `home-bot-training-${vp.width}.png`) });
   check('no errors', errors.length === 0, errors.join(' | '));
   await context.close();

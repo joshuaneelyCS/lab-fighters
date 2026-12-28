@@ -1,5 +1,5 @@
-// Headless checks for the progression loop: training reward, the Battle hub, matchmaking, ranked results, Research Points,
-// coins, promotion, Rewards (the research road, opened from your robot), specimen cases, coin upgrades, the Sandbox, the profile and the dev menu.
+// Headless checks for the progression loop: training and its reward, the Battle hub, matchmaking, ranked results, Research Points,
+// coins, promotion, Rewards (the research road, opened from your robot), specimen cases, the Sandbox, the profile and the dev menu.
 // Chrome's headless shell, no windows. Usage: node tests/progression.test.mjs [screenshotDir]
 //   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
 import { createRequire } from 'module';
@@ -40,12 +40,10 @@ const leaveLong = page => page.evaluate(() => { const old = () => { try { const 
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 const pro = page => page.evaluate(() => JSON.parse(JSON.stringify(LFProgress.pro)));
 const toastText = page => page.evaluate(() => { const t = document.getElementById('toast'); return t ? t.textContent : ''; });
-// past training, through the celebration, onto the Battle hub
+// past training, onto the Battle hub
 async function graduate(page) {
   await page.evaluate(() => LF.prog.HOST.dev.skipTutorial());
-  await page.waitForSelector('#tdone [data-act="go"]');
-  await page.click('#tdone [data-act="go"]');
-  await page.waitForFunction(() => !document.getElementById('tdone') && LF.scr === 'home');
+  await page.waitForFunction(() => LF.scr === 'home');
 }
 // BATTLE → matchmaking → versus → the arena, a ranked match running
 async function intoRanked(page) {
@@ -67,64 +65,55 @@ async function finish(page, how) {
   }, how);
   await page.waitForSelector('#res', { timeout: 8000 });
 }
-// a construct won on the way through a clearance is shown on Home first (tests/unlocks.test.mjs)
-async function takeNew(page) {
-  await page.waitForSelector('#promo.won', { timeout: 8000 }); await page.click('#promo [data-act="go"]');
-  await page.waitForFunction(() => !document.getElementById('promo') && LF.scr === 'build'); await page.evaluate(() => LF.goHome()); await page.waitForTimeout(200);
-}
 async function resultsHome(page) {
   await page.evaluate(() => LFUI.results.skip());
   await page.click('#res [data-act="home"]');
   await page.waitForFunction(() => !document.getElementById('res'));
 }
 
+// what everything is worth is read from js/config.js, so that a new number there changes nothing here
+const CF = page => page.evaluate(() => ({ coins: LF_CONFIG.coins, win: LF_CONFIG.rating.win, two: LFLabs.byN(2).min, bundles: LF_CONFIG.bundles, road: Object.fromEntries(LF_CONFIG.milestones[1].map(([at, r]) => [at, r])) }));
+
 // ---- 1. a first visit: training, with the progression locked away ----
 {
-  const { page, context, errors } = await open();
+  const { page, context, errors } = await open(PHONE, '?train');
   await page.waitForTimeout(300);
-  const st = await page.evaluate(() => ({ scr: LF.scr, mode: LF.T.mode, step: LF.ob.step, tut: LFProgress.tutorialDone(), coins: LFProgress.pro.coins, dev: !!document.getElementById('devBtn') }));
-  check('a first visit starts on Home, in training', st.scr === 'home' && st.step === 'spear' && !st.tut, JSON.stringify(st));
-  check('no coins before training is done', st.coins === 0);
+  const st = await page.evaluate(() => ({ scr: LF.scr, mode: LF.T.mode, step: LF.ob.step, tut: LFProgress.tutorialDone(), coins: LFProgress.pro.coins, dev: !!document.getElementById('devBtn') })), cf = await CF(page);
+  check('a first visit starts on Home, in training', st.scr === 'home' && st.step === 'shot' && !st.tut, JSON.stringify(st));
+  check('no credits before training is done', st.coins === 0);
   check('the dev menu is hidden in production', !st.dev);
-  await page.evaluate(() => { LF.tutGo('match'); });
+  await page.evaluate(() => { LF.tutStart(); LF.tutGo('match'); });
   const sk = await page.evaluate(() => ({ g1: LF.prog.bk(), g5: LFBotSkill.training(4), std: LF.prog.SK0 }));
-  check('training game 1 plays with the gentlest bot', sk.g1.react0 >= sk.g5.react0 && sk.g1.block < sk.g5.block && sk.g1.pen > sk.g5.pen, `react ${sk.g1.react0} vs ${sk.g5.react0}, block ${sk.g1.block} vs ${sk.g5.block}`);
-  check('the last lesson\'s match is still easier than the standard bot', sk.g5.react0 >= sk.std.react0 && sk.g5.block <= sk.std.block);
+  check('its battle has a gentle bot, gentler each time you lose', sk.g5.react0 >= sk.g1.react0 && sk.g5.block <= sk.g1.block, `react ${sk.g1.react0} then ${sk.g5.react0}, block ${sk.g1.block} then ${sk.g5.block}`);
+  check('...and always an easier one than the standard bot', sk.g1.react0 > sk.std.react0 && sk.g1.block < sk.std.block);
   // the shell: the Sandbox and the Shop are locked during training (and Rewards, which open from the robot)
-  await page.evaluate(() => LF.goHome());
+  await page.evaluate(() => { LFUI.guide.skip(); LF.goHome(); });
   await page.waitForTimeout(200);
   const navs = await page.evaluate(() => [...document.querySelectorAll('.nv')].map(b => b.dataset.go + (b.classList.contains('lk') ? ':locked' : '')));
-  check('five sections on the bar, Sandbox, Shop and Social locked', navs.join() === 'sandbox:locked,build,home,shop:locked,social:locked', navs.join());
+  check('five sections on the bar, all but the Lab and Home locked', navs.join() === 'sandbox:locked,build,home,shop:locked,social:locked', navs.join());
   const pads = await page.evaluate(() => [...document.querySelectorAll('.nv')].filter(b => { const l = b.querySelector('.lkb'); return l && l.getBoundingClientRect().width > 0; }).map(b => b.dataset.go));
   check('each locked section shows its padlock', pads.join() === 'sandbox,shop,social', pads.join());
   check('no daily gifts during training', await page.evaluate(() => { LFUI.daily.open(); return !LFUI.daily.state().open; }));
   await page.evaluate(() => document.querySelector('.nv[data-go="shop"]').click());
   check('a locked section says why and stays shut', (await page.evaluate(() => LF.scr)) === 'home' && /Finish training/.test(await toastText(page)));
-  check('Home shows the training\'s bar over FIGHT', await page.evaluate(() => !document.getElementById('hub').hidden && document.querySelectorAll('#hub .trb li').length === 3 && document.querySelector('#hub .hbattle').textContent === 'FIGHT'));
-  // the last training chest, opened the real way
-  await page.evaluate(() => { const o = LF.ob; for (let i = o.won + 1; i < LF.CHESTS.length; i++) LF.awardChest(i); LF.openChest(); LF.openChest(); o.step = 'chest'; o.own.crawler = 1; LF.goHome(); });
-  await page.waitForTimeout(200);
-  await page.evaluate(() => LFUI.H.openTraining());
-  await page.waitForFunction(() => LF.kit.K.on && LF.kit.K.ready, null, { timeout: 5000 });
-  check('the last briefcase opened: Dr. Sky\'s goodbye is next, and training isn\'t over before it', await page.evaluate(() => LF.ob.step === 'bye' && !LFProgress.tutorialDone() && LFProgress.coins() === 300));
-  await page.evaluate(() => { LF.kit.close(); }); await page.waitForFunction(() => !LF.kit.K.on, null, { timeout: 5000 });
-  await page.evaluate(() => LFUI.H.farewell());                            // (her goodbye, line by line: tests/guide)
+  check('Home has nothing over FIGHT', await page.evaluate(() => !document.getElementById('hub').hidden && !document.querySelector('#hub .trb') && document.querySelector('#hub .hbattle').textContent === 'FIGHT'));
+  // the battle won, the real way: tests/guide.test.mjs plays all of it
+  await page.evaluate(() => { LF.tutStart(); LFUI.guide.skip(); LF.prog.hurt('b', 1e6); });
+  await page.waitForFunction(() => LFProgress.tutorialDone(), null, { timeout: 5000 });
   const mid = await pro(page);
-  check('her last word finishes training', mid.tutorial && mid.coins === 100 + 300 && mid.rp === 0 && mid.labMax === 1, JSON.stringify({ t: mid.tutorial, c: mid.coins, rp: mid.rp, lab: mid.labMax }));
-  await page.waitForSelector('#tdone', { timeout: 5000 }).catch(() => {});
-  check('training complete: the celebration', await page.evaluate(() => !!document.getElementById('tdone')));
-  await shot(page, 'p01-training-complete');
-  await page.click('#tdone [data-act="go"]');
-  await page.waitForTimeout(300);
-  check('then the Battle hub', await page.evaluate(() => LF.scr === 'home' && !document.getElementById('hub').hidden && !!document.querySelector('#hub [data-act="battle"]')));
+  check('its battle won finishes training: the first clearance, no Chemical X yet, the first credits', mid.tutorial && mid.coins === cf.coins.tutorial && mid.rp === 0 && mid.labMax === 1 && mid.stats.matches === 0, JSON.stringify({ t: mid.tutorial, c: mid.coins, rp: mid.rp, lab: mid.labMax }));
+  await page.waitForFunction(() => LF.scr === 'home' && LFUI.spec.on, null, { timeout: 40000 });
+  check('then Home, where your specialization is chosen', true); await shot(page, 'p01-specialization');
+  await page.evaluate(() => { LFUI.guide.skip(); LFUI.spec.show('kinetic'); }); await page.waitForTimeout(300); await page.click('.sz-go'); await page.waitForFunction(() => !LFUI.spec.on && LF.scr === 'home', null, { timeout: 20000 }); await page.waitForTimeout(300);
+  check('then the Battle hub', await page.evaluate(() => LF.scr === 'home' && !document.getElementById('hub').hidden && !!document.querySelector('#hub [data-act="battle"]') && LFProgress.begun()));
   const bk = await page.evaluate(() => { const t = () => document.querySelector('#resbar .tube.bk b').textContent, a = t(); LFProgress.dev.addBucks(12500); LFUI.refresh(); const b = t(), save = LFProgress.pro.bucks; LFProgress.dev.addBucks(-12500); LFUI.refresh();
     return { a, b, save, after: t(), icon: !!document.querySelector('#resbar .tube.bk use[href="#i-bucks"]'), shop: document.querySelector('#resbar .tube.bk').dataset.act }; });
-  check('your Platinum Credits have their own tube on the Battle page (short when big), with a way into the Shop', bk.a === '0' && bk.b === '12.5K' && bk.save === 12500 && bk.after === '0' && bk.icon && bk.shop === 'shop', bk);
-  check('Sandbox and Shop unlocked (no padlocks left)', await page.evaluate(() => ![...document.querySelectorAll('.nv')].some(b => b.classList.contains('lk') || b.querySelector('.lkb')?.getBoundingClientRect().width)));
+  check('your Platinum Credits have their own tube on the Battle page (short when big), with a way into the Shop', bk.a === '0' && bk.b === '12.5K' && bk.save === 12500 && bk.after === '0' && bk.icon && bk.shop === 'shop', JSON.stringify(bk));
+  check('everything unlocked (no padlocks left)', await page.evaluate(() => ![...document.querySelectorAll('.nv')].some(b => b.classList.contains('lk') || b.querySelector('.lkb')?.getBoundingClientRect().width)));
   await reload(page);
   const again = await pro(page);
-  check('after a reload: no second training reward, no second celebration', again.coins === 400 && !(await page.evaluate(() => !!document.getElementById('tdone'))) && (await page.evaluate(() => LF.scr)) === 'home');
-  check('training never repeats', await page.evaluate(() => LF.T.mode !== 'tut' && LF.scr === 'home'));
+  check('after a reload: no second training reward, and no wheel', again.coins === cf.coins.tutorial && await page.evaluate(() => !LFUI.spec.on && LF.scr === 'home'));
+  check('training never repeats', await page.evaluate(() => LF.T.mode !== 'tut' && LF.ob.step === 'done'));
   check('no page errors (training)', errors.length === 0, errors.join(' | '));
   await context.close();
 }
@@ -132,7 +121,7 @@ async function resultsHome(page) {
 // ---- 2. matchmaking, a ranked win, a loss, a draw ----
 {
   const { page, context, errors } = await open();
-  await graduate(page);
+  await graduate(page); const cf = await CF(page), c0 = cf.coins.tutorial, { win, loss, draw } = cf.coins, X = cf.win;
   await shot(page, 'p02-hub');
   // cancelling the search is not a defeat
   await page.click('#hub [data-act="battle"]');
@@ -151,39 +140,38 @@ async function resultsHome(page) {
   await shot(page, 'p04-versus');
   await page.waitForTimeout(600); await page.click('#vs');
   await page.waitForFunction(() => LF.scr === 'arena' && LF.prog.RK && LF.G.phase === 'play', null, { timeout: 6000 });
-  const ar = await page.evaluate(() => ({ bar: document.querySelector('#foeH .name').textContent.replace(document.getElementById('foeN').textContent, '').trim(), live: !!LFProgress.pro.live, sk: LF.prog.bk(), opp: LF.prog.RK.opp, mine: LF.G.p.lv, theirs: LF.G.b.lv, start: Object.fromEntries(Object.keys(LF.CARDS).map(k => [k, LFRarity.of(k).start])) }));
+  const ar = await page.evaluate(() => ({ bar: document.querySelector('#foeH .name').textContent.replace(document.getElementById('foeN').textContent, '').trim(), live: !!LFProgress.pro.live, sk: LF.prog.bk(), opp: LF.prog.RK.opp, theirs: LF.G.b.lv }));
   check('in the arena: their clearance and no word that it is a bot, and the match recorded as started', /^Clearance \d$/.test(ar.bar) && ar.live, ar.bar);
   check('the opponent plays at its tier (a very easy bot at 0 RP)', ar.opp.tier === 'veryEasy' || /very/i.test(ar.opp.tier), ar.opp.tier);
-  check('its cards are at a beginner\'s levels', Object.entries(ar.opp.levels).every(([k, l]) => l <= ar.start[k] + 2) && ar.theirs.spear === ar.opp.levels.spear, JSON.stringify(ar.opp.levels));
+  check('its constructs are at its own level, which is a beginner\'s', ar.opp.level <= 8 && Object.entries(ar.opp.levels).every(([k, l]) => Math.abs(l - ar.opp.level) <= 3 && ar.theirs[k] === l), JSON.stringify([ar.opp.level, ar.opp.levels]));
   await page.waitForTimeout(800);
   await shot(page, 'p05-arena');
   await finish(page, 'win');
   p = await pro(page);
-  check('a win: +30 RP, +30 coins', p.rp === 30 && p.coins === 130 && p.stats.wins === 1 && p.stats.matches === 1, `rp ${p.rp} coins ${p.coins}`);
+  check(`a win: +${X} Chemical X, +${win} credits`, p.rp === X && p.coins === c0 + win && p.stats.wins === 1 && p.stats.matches === 1, `rp ${p.rp} coins ${p.coins}`);
   await page.waitForTimeout(300);
   await shot(page, 'p06-results-win');
-  check('the results name the opponent and the change', await page.evaluate(() => /VICTORY/i.test(document.getElementById('res').textContent) && /\+30/.test(document.getElementById('res').textContent)));
+  check('the results name the opponent and the change', await page.evaluate(() => /VICTORY/i.test(document.getElementById('res').textContent) && new RegExp('\\+' + LF_CONFIG.rating.win).test(document.getElementById('res').textContent)));
   await reload(page);
   p = await pro(page);
-  check('a reload never settles a match twice', p.rp === 30 && p.coins === 130 && p.stats.matches === 1);
-  await takeNew(page); check('the construct the first win brought was still to be shown, and is, once', (await pro(page)).won.length === 0 && await page.evaluate(() => LF.ob.bp.bunny === 1));
+  check('a reload never settles a match twice', p.rp === X && p.coins === c0 + win && p.stats.matches === 1);
   // a loss takes what a win gives, from the first match on
   await page.evaluate(() => { LFProgress.pro.rp = 70; LFProgress.save(); });
   await intoRanked(page); await finish(page, 'loss');
   p = await pro(page);
-  check('a loss costs the 30 a win gives, in your first matches too; +10 coins', p.rp === 40 && p.coins === 140 && p.stats.losses === 1, `rp ${p.rp} coins ${p.coins}`);
+  check('a loss costs what a win gives, in your first matches too, and still pays something', p.rp === 70 - X && p.coins === c0 + win + loss && p.stats.losses === 1, `rp ${p.rp} coins ${p.coins}`);
   await shot(page, 'p07-results-loss');
   await resultsHome(page);
-  // a draw: 0 RP, 15 coins
+  // a draw: no Chemical X, some credits
   await intoRanked(page); await finish(page, 'draw');
   p = await pro(page);
-  check('a draw: no RP change, +15 coins', p.rp === 40 && p.coins === 155 && p.stats.draws === 1, `rp ${p.rp} coins ${p.coins}`);
+  check('a draw: no Chemical X won or lost, and its credits', p.rp === 70 - X && p.coins === c0 + win + loss + draw && p.stats.draws === 1, `rp ${p.rp} coins ${p.coins}`);
   await resultsHome(page);
   // after more matches it is the same, and never below 0
   await page.evaluate(() => { LFProgress.pro.stats.matches = 5; LFProgress.save(); });
   await intoRanked(page); await finish(page, 'loss');
   p = await pro(page);
-  check('after five matches a loss costs the same 30', p.rp === 10, 'rp ' + p.rp);
+  check('after five matches a loss costs the same', p.rp === 70 - 2 * X, 'rp ' + p.rp);
   await resultsHome(page);
   await intoRanked(page); await finish(page, 'loss');
   p = await pro(page);
@@ -234,7 +222,8 @@ async function resultsHome(page) {
   await page.evaluate(() => { const p = LFProgress.pro; p.rp = 290; p.best = 290; p.stats.matches = 9; LFProgress.dev.addRp(0); LF.goHome(); });
   await intoRanked(page); await finish(page, 'win');
   let p = await pro(page);
-  check('crossing 300 Chemical X: Clearance 2, +150 credits on top of the win', p.rp === 320 && p.labMax === 2 && p.coins === 100 + 30 + 150, `rp ${p.rp} lab ${p.labMax} coins ${p.coins}`);
+  const cf = await CF(page), had = cf.coins.tutorial + cf.coins.win + cf.coins.promotion;
+  check('crossing 300 Chemical X: Clearance 2, its credits on top of the win\'s', cf.two === 300 && p.rp === 290 + cf.win && p.labMax === 2 && p.coins === had, `rp ${p.rp} lab ${p.labMax} coins ${p.coins}`);
   await page.waitForTimeout(2600);
   await shot(page, 'p08-results-promotion');
   await page.evaluate(() => LFUI.results.skip());
@@ -243,18 +232,15 @@ async function resultsHome(page) {
   await page.waitForSelector('#promo', { timeout: 15000 });      // (once the barrel has poured it into the flask: js/ui/pour.js)
   await page.waitForTimeout(1600);
   await shot(page, 'p09-clearance');
-  const pm = await page.evaluate(() => { const e = document.getElementById('promo'); return { t: e.textContent.replace(/\s+/g, ' '), no: e.querySelector('#prNo').textContent, cards: [...e.querySelectorAll('.cd b')].map(b => b.textContent).join() }; });
-  check('the celebration: Lab Clearance 2, Chain Reaction, and the constructs it opens', /LAB CLEARANCE/.test(pm.t) && pm.no === '2' && /Chain Reaction/i.test(pm.t) && pm.cards === await page.evaluate(() => LFLabs.byN(2).cards.map(k => LF.CARDS[k].name).join()) && pm.cards.split(',').length >= 4, pm);
+  const pm = await page.evaluate(() => { const e = document.getElementById('promo'); return { t: e.textContent.replace(/\s+/g, ' '), no: e.querySelector('#prNo').textContent, cards: e.querySelectorAll('.cd b').length }; });
+  check('the celebration: Lab Clearance 2, Chain Reaction (it opens no constructs: with four types there are none to open)', /LAB CLEARANCE/.test(pm.t) && pm.no === '2' && /Chain Reaction/i.test(pm.t) && !pm.cards, JSON.stringify(pm));
   await page.click('#promo [data-act="go"]');
   await page.waitForFunction(() => !document.getElementById('promo'), null, { timeout: 5000 }).catch(() => {});
-  await page.evaluate(() => LF.goHome()); await page.tap('.nv[data-go="build"]'); await page.waitForTimeout(500);
-  const lab = await page.evaluate(() => ({ scr: LF.scr, hand: document.querySelector('.hcell[data-k="hand"]').className, bear: document.querySelector('.hcell[data-k="bear"]').className, springtail: document.querySelector('.hcell[data-k="springtail"]').textContent.trim(), tree: document.querySelector('.hcell[data-k="tree"]').textContent.trim() }));
-  check('...and the Laboratory: the starter cards are yours, the later ones say which clearance opens them', lab.scr === 'build' && /s-own/.test(lab.hand) && /s-own/.test(lab.bear) && /Clearance 3/.test(lab.springtail) && /Clearance 7/.test(lab.tree), lab);
   await page.evaluate(() => LF.goHome()); await page.waitForTimeout(300);
   check('Home keeps its plain picture at Clearance 2: no tint (tests/home-plain)', await page.evaluate(() => { const c = document.getElementById('pgHome').classList; return LFLabs.progress(LFProgress.pro.rp).lab.n === 2 && !c.contains('tint') && !c.contains('shade'); }));
   await reload(page);
   p = await pro(page);
-  check('promotion pays once, even after a reload', p.coins === 280 && !(await page.evaluate(() => !!document.getElementById('promo'))));
+  check('promotion pays once, even after a reload', p.coins === had && !(await page.evaluate(() => !!document.getElementById('promo'))));
   await intoRanked(page); await finish(page, 'loss');
   p = await pro(page);
   check('a loss can\'t take Clearance 2 away', p.rp === 300, 'rp ' + p.rp);
@@ -267,10 +253,11 @@ async function resultsHome(page) {
   await context.close();
 }
 
-// ---- 4. what Chemical X gives (at the flask), specimen cases, coin upgrades, the Sandbox, the profile ----
+// ---- 4. what Chemical X gives (at the flask), specimen cases, the Sandbox, the profile ----
 {
   const { page, context, errors } = await open();
   await graduate(page);
+  const cf = await CF(page), road = cf.road[50].coins, pts = cf.bundles[cf.road[150].bundle], all = () => page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0));   // (all: your class points, of every class)
   await page.evaluate(() => { const p = LFProgress.pro; p.rp = 260; p.best = 260; LFProgress.dev.addRp(0); LF.goHome(); });
   await page.waitForTimeout(200); await page.waitForFunction(() => LFUI.crate.state().shown, null, { timeout: 15000 });
   await page.waitForFunction(() => LFUI.gift.state().shown && !LFUI.gift.state().moving && LFUI.ranktube.state().shown);
@@ -284,41 +271,38 @@ async function resultsHome(page) {
   check('reached rewards claimable, later ones locked', states['l1:50'] === 'ready' && states['l1:200'] === 'ready' && !('l1:250' in states) && states['l2:350'] === 'locked' && Object.values(states).filter(x => x === 'ready').length === gift.ready, JSON.stringify(states).slice(0, 200));
   const words = await page.evaluate(() => [...document.querySelectorAll('.xb-rw')].map(e => e.innerText).join(' '));
   check('each reward is just its item: no descriptions', !/credits for|elements,|Specimen|chance|blueprint|to go|Claimed|rank/i.test(words), words.replace(/\s+/g, ' ').slice(0, 160));
-  // claim 50 coins: one tap, no sheet
+  // claim the first credits: one tap, no sheet
   let p = await pro(page);
   await page.click('button.xb-rw[data-m="l1:50"]');
   await page.waitForTimeout(1500);
   let q = await pro(page);
-  check('claiming 50 coins pays 50 coins, at once', q.coins === p.coins + 50 && q.claimed['l1:50'] && !(await page.evaluate(() => !!document.querySelector('.sh'))), `${p.coins} → ${q.coins}`);
+  check('claiming credits pays them at once', q.coins === p.coins + road && q.claimed['l1:50'] && !(await page.evaluate(() => !!document.querySelector('.sh'))), `${p.coins} → ${q.coins}`);
   check('and it shows as claimed', await page.evaluate(() => document.querySelector('.xb-rw[data-m="l1:50"]').classList.contains('claimed')));
   const twice = await page.evaluate(() => LFProgress.claim('l1:50'));
   check('a reward is claimed only once', !twice && (await pro(page)).coins === q.coins);
-  // the bundle: elements, shown in the reveal
-  const mats0 = await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0));
+  // the bundle: class points, shown in the reveal
+  const mats0 = await all();
   await page.click('button.xb-rw[data-m="l1:150"]');
   await page.waitForFunction(() => LF.kit.K.on, null, { timeout: 4000 });
-  const mats1 = await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0));
-  check('a bundle adds 20 atoms', mats1 - mats0 === 20, `${mats0} → ${mats1}`);
+  const mats1 = await all();
+  check(`a bundle adds its ${pts} class points`, mats1 - mats0 === pts, `${mats0} → ${mats1}`);
   await page.evaluate(() => LF.kit.skip());
   await page.waitForFunction(() => !document.getElementById('kitGo').hidden, null, { timeout: 6000 }).catch(() => {});
   await page.click('#kitGo'); await page.waitForTimeout(500);
   // a crate: Chemical X is its key. At the next clearance it opens, and it is a case (js/ui/crate.js)
   await page.click('.xb-back'); await page.waitForFunction(() => !LFUI.exhibits.on && LFUI.crate.state().shown); check('the mystery crate is locked until the next clearance', !(await page.evaluate(() => LFUI.crate.state())).ready);
   await page.evaluate(() => { const p = LFProgress.pro; p.rp = p.best = 300; p.labMax = 2; LFProgress.dev.addRp(0); LF.goHome(); }); await page.waitForFunction(() => { const s = LFUI.crate.state(); return s.ready && s.n === 1 && s.collect; }, null, { timeout: 8000 });
-  const owned = () => page.evaluate(() => Object.values(LF.ob.cards).reduce((a, b) => a + b, 0) + Object.values(LF.ob.own).filter(Boolean).length);   // (a new construct's first card is the construct itself)
-  const s0 = await owned();
-  const c0 = (await pro(page)).coins, m0 = await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0));
+  const c0 = (await pro(page)).coins, m0 = await all();
   await page.click('#homeCrate button', { position: { x: 40, y: 30 } });
   await page.waitForFunction(() => LF.kit.K.on, null, { timeout: 6000 });
   q = await pro(page);
-  const s1 = await owned();
-  const m1 = await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0));
-  const K = await page.evaluate(() => { const K = LF_CONFIG.cases.large; return { coins: K.coins.map(LFProgress.pays), atoms: K.elements, cards: [K.cards.Standard.n[0], Object.values(K.cards).reduce((a, c) => a + c.n[1], 0)] }; }), is = (n, [a, b]) => n >= a && n <= b;
-  check('COLLECT: the first crate is a Large Specimen Case, and it opens: its credits (at your level), cards and atoms, saved before the reveal plays', q.claimed['l1:250'] && q.cases.length === 0 && is(q.coins - c0, K.coins) && is(m1 - m0, K.atoms) && is(s1 - s0, K.cards), `+${q.coins - c0} credits, +${s1 - s0} cards, +${m1 - m0} atoms`);
+  const m1 = await all();
+  const K = await page.evaluate(() => { const K = LF_CONFIG.cases.large; return { coins: K.coins.map(LFProgress.pays), pts: K.elements }; }), is = (n, [a, b]) => n >= a && n <= b;
+  check('COLLECT: the first crate is a Large Specimen Case, and it opens: its credits and class points, saved before the reveal plays', q.claimed['l1:250'] && q.cases.length === 0 && is(q.coins - c0, K.coins) && is(m1 - m0, K.pts), `+${q.coins - c0} credits, +${m1 - m0} points`);
   await page.evaluate(() => { LF.kit.K.hold = true; LF.kit.step(3.4); });
   await shot(page, 'p11-case-open');
   const cl = await page.evaluate(() => { const c = document.querySelector('#kitLoot .loot.coin'); return c && { spin: !!c.querySelector('.crspin'), q: c.querySelector('.q').textContent }; });
-  check('the case\'s credits come out as the spinning credit, with how many', cl && cl.spin && cl.q === '+' + (q.coins - c0), JSON.stringify(cl));
+  check('the case\'s credits come out as the spinning credit, with how many', cl && cl.spin && cl.q === '+' + (q.coins - c0).toLocaleString('en-US'), JSON.stringify(cl));
   await reload(page);
   const r = await pro(page);
   check('a reload mid-reveal opens nothing twice', r.coins === q.coins && r.cases.length === 0 && r.claimed['l1:250'] && (await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0))) === m1);
@@ -331,18 +315,6 @@ async function resultsHome(page) {
   await page.waitForFunction(() => !document.getElementById('kitGo').hidden, null, { timeout: 6000 }).catch(() => {});
   await page.click('#kitGo'); await page.waitForTimeout(700);
   check('closed, you are on Battle', await page.evaluate(() => LF.scr === 'home' && !LF.kit.K.on && !LFUI.exhibits.on));
-  // coin upgrades
-  await page.evaluate(() => { LF.ob.mats.Na = 5; LF.ob.mats.Cl = 5; LF.ob.lvl.spear = 1; LF.ob.cards.spear = 1; LFProgress.pro.coins = 40; LFProgress.save(); });   // one star card, and atoms to create five more
-  const up = await page.evaluate(() => ({ cost: LF.prog.upCoins('spear'), can: LF.prog.HOST.canUp('spear') }));
-  check('upgrading Lv 1 → 2 costs 50 coins; with 40 you can\'t', up.cost === 50 && !up.can, JSON.stringify(up));
-  await page.evaluate(() => { LFProgress.pro.coins = 60; LFProgress.save(); LF.showScr('build'); LF.openSheet('spear'); });
-  await page.waitForTimeout(500);
-  await shot(page, 'p13-upgrade');
-  check('the upgrade button shows its coin cost', await page.evaluate(() => /50/.test((document.querySelector('#dpUp small') || {}).textContent || '')));
-  const did = await page.evaluate(() => !LF.upgrade('spear') && LF.create('spear', 1) && LF.upgrade('spear'));
-  const u = await page.evaluate(() => ({ lv: LF.ob.lvl.spear, na: LF.ob.mats.Na, cl: LF.ob.mats.Cl, cards: LF.ob.cards.spear, coins: LFProgress.pro.coins }));
-  check('one card short, there is no upgrade, whatever atoms you hold; the card created (1 Na + 1 Cl), it spends both cards and the credits', did && u.lv === 2 && u.na === 4 && u.cl === 4 && u.cards === 0 && u.coins === 10, JSON.stringify(u));
-  await page.evaluate(() => LF.closeSheet && LF.closeSheet());
   // the Sandbox: a ready arena with every card, and no knockouts
   await page.evaluate(() => LF.showScr('sandbox'));
   await page.waitForTimeout(300);
@@ -373,8 +345,6 @@ async function resultsHome(page) {
   const { page, context, errors } = await open(DESK, '?dev=1');
   check('?dev=1 shows the dev menu', await page.evaluate(() => !!document.getElementById('devBtn')));
   await page.evaluate(() => LF.prog.HOST.dev.skipTutorial());
-  await page.waitForSelector('#tdone [data-act="go"]');
-  await page.click('#tdone [data-act="go"]');
   await page.waitForTimeout(300);
   await shot(page, 'd01-hub-desktop');
   const lay = await page.evaluate(() => { const r = document.querySelector('#hub .hbattle').getBoundingClientRect(), n = document.getElementById('nav').getBoundingClientRect(); return { bw: r.width, bt: r.bottom, nt: n.top, sw: document.documentElement.scrollWidth, w: innerWidth }; });
@@ -389,7 +359,7 @@ async function resultsHome(page) {
   await page.click('.dev [data-a="sim:win"]');
   await page.waitForSelector('#res', { timeout: 4000 }).catch(() => {});
   const b1 = await pro(page);
-  check('dev: a simulated win settles like a real one', b1.rp === b0.rp + 30 && b1.stats.wins === b0.stats.wins + 1, `rp ${b0.rp} → ${b1.rp}`);
+  check('dev: a simulated win settles like a real one', b1.rp === b0.rp + await page.evaluate(() => LF_CONFIG.rating.win) && b1.stats.wins === b0.stats.wins + 1, `rp ${b0.rp} → ${b1.rp}`);
   check('no page errors (desktop, dev)', errors.length === 0, errors.join(' | '));
   await context.close();
 }

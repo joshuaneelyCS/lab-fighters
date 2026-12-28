@@ -4,7 +4,7 @@
 // if that Chemical X reached one. The credits only count up: none fall here (the owner, 2026-12-17: after every match it got
 // repetitive). Nothing else is said here either: what else it unlocked waits on Home. Two buttons, the owner's art: FIGHT AGAIN goes Home and straight into the next search, OKAY goes Home, where a barrel pours the Chemical X into your flask (js/ui/pour.js). Everything
 // was already saved when the match was settled; this only shows it, so a tap skips to the end with every reward shown. Also a new lab
-// clearance ("Clearance granted") and the end of training.
+// clearance ("Clearance granted"), the training's battle won (cheer) and your first credits (welcome).
 LFUI.add('results', (() => {
   const U = LFUI;
   let cur = null, fed = null;          // the results on screen: {el, sc (the scene), counters, done, rec}; the last match given to the flask
@@ -117,7 +117,7 @@ LFUI.add('results', (() => {
     if (!film) on();
     return film ? film.el : (cur && cur.el);
   }
-  // a training battle won: the Showoff, everyone's own film, with YOU WIN where the name goes, and then on to what comes next (the win card)
+  // a training battle won: the Showoff, everyone's own film, with YOU WIN where the name goes, and then on to what comes next (Home, and the wheel)
   function cheer(done) {
     const Cn = window.LFCine, p = LFProgress.pro || {}, L = window.LFPresent ? LFPresent.loadout({side: 'you', you: true}) : {};
     if (film) { film.stop(); film = null; }
@@ -182,42 +182,12 @@ LFUI.add('results', (() => {
     return el;
   }
 
-  // ---------- training complete: your first clearance, your first coins, and the progression unlocked ----------
-  function welcome(done) {
-    const H = U.H, L = LFLabs.byN(1);
-    if (document.getElementById('tdone')) return;
+  // ---------- the training is done and your specialization chosen: your first credits fall as you come Home ----------
+  function welcome() {
+    const H = U.H, n = LF_CONFIG.coins.tutorial, chip = document.querySelector('#resbar [data-coin]');
     if (U.credits) U.credits.warm();
-    // your first credits: they fall as you come into the lab
-    const first = () => {
-      const n = LF_CONFIG.coins.tutorial, chip = document.querySelector('#resbar [data-coin]'); if (!n || !chip || H.scr !== 'home' || !U.credits || !U.credits.likely() || LFProgress.coins() < n) return;
-      U.hold(n); U.chips(); setTimeout(() => U.flyCoins({x: innerWidth / 2, y: innerHeight * 0.6}, chip, n, {base: LFProgress.coins() - n, done: () => { U.hold(0); U.chips(); }}), 260);
-    };
-    const el = U.el(`<div class="ov in" id="tdone" role="dialog" aria-modal="true" aria-labelledby="tdH" style="${U.labVars(L)}">
-      <div class="grid"></div>
-      <div class="wrap">
-        <div class="mid">
-          <span class="tk">TRAINING COMPLETE</span>
-          <h1 id="tdH">${U.esc(H.name || 'Researcher')}</h1>
-          ${U.guide.bar(3)}
-          <div class="td-sky" aria-hidden="true"><img src="media/guide/arms.webp?v=1" alt="" draggable="false"></div>
-          <p class="td-say"><b class="gd-tag">Dr. Sky</b>You’ve got everything you need. Now go make some bad chemistry!</p>
-          <div class="gl">
-            <div>${U.ic('coin')}<b>+${LF_CONFIG.coins.tutorial}</b></div>
-            <div><i style="background-image:url(media/gift/present.webp?v=2)"></i><b>Rewards</b></div>
-            <div><svg aria-hidden="true"><use href="#n-sandbox"/></svg><b>Sandbox</b></div>
-            <div><svg aria-hidden="true"><use href="#n-shop"/></svg><b>Shop</b></div>
-          </div>
-        </div>
-        <div class="foot"><button class="pbtn orange" type="button" data-act="go">ENTER THE LAB</button></div>
-      </div></div>`);
-    document.body.appendChild(el);
-    H.sfx('promo'); setTimeout(() => U.confetti(), U.reduce() ? 0 : 300);
-    el.querySelector('[data-act="go"]').addEventListener('click', () => {
-      H.unlock();
-      el.classList.add('out'); setTimeout(() => el.remove(), 300);
-      U.refresh(); H.navUI(); first();
-      if (done) done();
-    });
+    if (!n || !chip || H.scr !== 'home' || !U.credits || !U.credits.likely() || LFProgress.coins() < n) return;
+    U.hold(n); U.chips(); setTimeout(() => U.flyCoins({x: innerWidth / 2, y: innerHeight * 0.6}, chip, n, {base: LFProgress.coins() - n, done: () => { U.hold(0); U.chips(); }}), 260);
   }
   return {show, after, cheer, skip, close, duelUI, promo, won, welcome, get open() { return !!cur; }, get scene() { return cur && cur.sc; }, get film() { return film; }};
 })());

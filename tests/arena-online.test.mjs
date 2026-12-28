@@ -56,9 +56,7 @@ async function phone(name, arena) {
   await page.waitForFunction(() => window.LF && window.LF.G && window.LFProgress && LFProgress.pro);
   await page.evaluate(n => { LF.prog.HOST.setName(n); Object.assign(LF_CONFIG.online, { wait: 120, alone: 120, connect: 30 }); }, name);   // (the search's own length is tests/online.test.mjs's business)
   await page.evaluate(() => LF.prog.HOST.dev.skipTutorial());
-  await page.waitForSelector('#tdone [data-act="go"]');
-  await page.click('#tdone [data-act="go"]');
-  await page.waitForFunction(() => !document.getElementById('tdone') && LF.scr === 'home');
+  await page.waitForFunction(() => LF.scr === 'home');
   await page.evaluate(() => LF.prog.practice());   // the 3D arena built once beforehand, so the duel's start isn't held up by it (the game gives the other phone 15 s to turn up)
   await page.waitForFunction(() => LF.arenaKit().on && !LF.arenaKit().busy, null, { timeout: SLOW });
   await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));   // (drawn, too)

@@ -82,7 +82,7 @@ LFUI.add('dev', (() => {
       H.sfx('tick');
       if (a === 'reset') { if (await U.confirm({title: 'Reset all progression?', text: 'Wipes this browser\'s save: training, cards, atoms, credits, Chemical X, RP and history. The page reloads.', yes: 'Reset', tone: 'orange'})) { s.close(); H.wipe(); } return; }
       if (a === 'replay') { s.close(); H.dev.replayTutorial(); return; }
-      if (a === 'tour') { s.close(); H.tour(); return; }   // the new training's lessons and matches, outside your save
+      if (a === 'tour') { s.close(); H.tour(); return; }   // the training's lessons and battle, outside your save
       if (a === 'camtest') { s.close(); LFUI.playtest.open(); return; }
       if (a === 'exhibits') { s.close(); LFUI.exhibits.open(); return; }   // your lab clearances (js/ui/exhibits.js)
       if (a === 'arenaUse') { const v = sel.value, cfg = v.startsWith('lib:') ? LFArenaKit.library().find(c => 'lib:' + c.id === v) : LFArenaKit.preset(v.slice(6)); if (cfg) H.arena.use(cfg); return; }

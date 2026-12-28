@@ -32,8 +32,7 @@ async function phone(name) {
   }, WS);
   const page = await context.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.goto(URL_); await page.waitForFunction(() => window.LF && LF.G && window.LFProgress && LFProgress.pro);
-  await page.evaluate(n => { LF.prog.HOST.setName(n); Object.assign(LF_CONFIG.online, { wait: 120, alone: 120 }); LF.prog.HOST.dev.skipTutorial(); LF.prog.HOST.dev.unlockCards(); }, name);
-  await page.click('#tdone [data-act="go"]'); await page.waitForFunction(() => !document.getElementById('tdone') && LF.scr === 'home' && LFOnline.up);
+  await page.evaluate(n => { LF.prog.HOST.setName(n); Object.assign(LF_CONFIG.online, { wait: 120, alone: 120 }); LF.prog.HOST.dev.skipTutorial(); LF.prog.HOST.dev.unlockCards(); }, name); await page.waitForFunction(() => LF.scr === 'home' && LFOnline.up);
   return { name, page, errors, E: (f, a) => page.evaluate(f, a) };
 }
 const battle = async P => { await P.page.waitForFunction(() => LF.scr === 'home' && !document.querySelector('.ov,.sh') && !LF.kit.K.on && !LFUI.match.busy); await P.page.click('#hub [data-act="battle"]'); await P.page.waitForSelector('#mm'); };

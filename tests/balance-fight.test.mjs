@@ -44,7 +44,7 @@ try {
   let asks = 0; page.on('request', r => { if (/balance\/live/.test(r.url())) asks++; });
   await page.goto(URL_); await till(() => window.LF && LF.G && window.LFProgress && LFProgress.pro);
   await E(() => { LF.prog.HOST.setName('Ana'); Object.assign(LF_CONFIG.online, { wait: 120, alone: 5 }); LF.prog.HOST.dev.skipTutorial(); LF.prog.HOST.dev.unlockCards(); });
-  if (await page.$('#tdone')) await page.click('#tdone [data-act="go"]'); await till(() => !document.getElementById('tdone') && LF.scr === 'home' && LFOnline.up);
+  await till(() => LF.scr === 'home' && LFOnline.up);
   await till(h => LF.BALS.live.cfg.cards.spear.hp === h, 100 + n);
   const hands = () => E(() => { const G = LF.G; G.p.lv.hand = 3; G.b.lv.hand = 6; return [LF.CARDS.hand.lv[2], LF.CARDS.hand.lv[5], LF.BAL.id]; });
   const home = () => till(() => LF.scr === 'home' && !document.querySelector('.ov,.sh') && !LF.kit.K.on && !LFUI.match.busy);

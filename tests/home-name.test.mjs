@@ -29,7 +29,7 @@ async function open(w = 393, h = 852, top = 59, o = {}) {
   await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
   const page = await context.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message));
   await (await context.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top, bottom: top > 24 ? 34 : 0 } });
-  await page.goto(URL_ + '?av=1'); await page.waitForFunction(() => window.LF && window.LF.G && typeof HOMEBOT !== 'undefined' && window.LFUI && LFUI.hub);
+  await page.goto(URL_ + (o.training ? '?av=1&train' : '?av=1')); await page.waitForFunction(() => window.LF && window.LF.G && typeof HOMEBOT !== 'undefined' && window.LFUI && LFUI.hub);
   if (o.training) return { context, page, errors };
   await E(page, () => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); LFProgress.pro.xp = 120; LFProgress.pro.rp = 140; LFUI.H.setName('SynthZed'); LF.goHome(); LFUI.refresh(); document.querySelectorAll('.ov').forEach(e => e.remove()); });
   await up(page); return { context, page, errors };

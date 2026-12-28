@@ -73,8 +73,8 @@ try {
   check('...which runs from there', await p.run(() => LF_APP.web) === v1 && copies().join() === v1, copies());
   const s = await p.run(() => ({ w: innerWidth, h: innerHeight, sw: screen.width, sh: screen.height, size: (() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;font:20px/1 monospace'; d.textContent = 'x'.repeat(20); document.body.append(d); const w = d.offsetWidth; d.style.fontSize = '10px'; const r = w / d.offsetWidth; d.remove(); return r; })(), gl: !!document.createElement('canvas').getContext('webgl2') }));
   check('the game has the whole screen, under any text size, and WebGL2', s.w === s.sw && s.h >= s.sh - 60 && Math.abs(s.size - 2) < 0.05 && s.gl, s);
-  await p.run(() => { LF.prog.HOST.dev.skipTutorial(); }); await p.until(() => document.querySelector('#tdone [data-act="go"]'), 8000);
-  await p.run(() => { document.querySelector('#tdone [data-act="go"]').click(); }); await p.until(() => LF.scr === 'home' && !document.getElementById('tdone'));
+  await p.run(() => { LF.prog.HOST.dev.skipTutorial(); }); 
+  await p.until(() => LF.scr === 'home');
 
   // ---- 2. an update while it is open ----
   serving = 'two'; start(); p = await T.page();

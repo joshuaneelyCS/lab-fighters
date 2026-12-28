@@ -118,11 +118,11 @@ async function pays(page, name, q, n, go, pic) {
   check('no errors', !errors.length, errors); await context.close();
 }
 
-// ---- 5. your first credits, on entering the lab ----
+// ---- 5. your first credits, once the training is done and a class is chosen ----
 {
-  const { context, page, errors } = await open(); await E(page, () => { LFProgress.pro.coins = 100; LFProgress.save(); LFUI.H.page('home'); LFUI.refresh(); LFUI.results.welcome(); }); await sleep(400);
-  await E(page, () => document.querySelector('#tdone [data-act="go"]').click()); const came = await until(page, () => LFUI.credits.cur, 3000), a = await now(page, '#resbar [data-coin]'); await on(page, 'rest'); await shot(page, 'first'); await on(page, 'none'); await sleep(400); const z = await now(page, '#resbar [data-coin]');
-  check('training done: your first 100 fall as you come in', came && a.n === 100 && a.chip === 0 && z.chip === 100 && !z.left, { a, z }); check('no errors', !errors.length, errors); await context.close();
+  const { context, page, errors } = await open(); const n = await E(page, () => { const n = LF_CONFIG.coins.tutorial; LFProgress.pro.coins = n; LFProgress.save(); LFUI.H.page('home'); LFUI.refresh(); LFUI.results.welcome(); return n; });
+  const came = await until(page, () => LFUI.credits.cur, 3000), a = await now(page, '#resbar [data-coin]'); await on(page, 'rest'); await shot(page, 'first'); await on(page, 'none'); await sleep(400); const z = await now(page, '#resbar [data-coin]');
+  check('training done: your first credits fall as you come in', came && a.n > 0 && a.n <= 100 && a.chip === 0 && z.chip === n && !z.left, { a, z }); check('no errors', !errors.length, errors); await context.close();
 }
 
 // ---- 6. taps, a hidden page, many at once, every size of screen ----

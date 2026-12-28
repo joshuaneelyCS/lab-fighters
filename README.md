@@ -1,6 +1,6 @@
 # Bad Chemistry
 
-**Since 2026-12-28 the game is the design that was tried as "Alpha 2.0":** eight classes, four constructs each, in a loop of four types; three evolutions; levels earned by playing. `CLAUDE.md`, "The game since 2026-12-28", says how it works. Where this README speaks of drawing gestures, card copies, atoms, the training or live duels, it describes the game of before; that code is still here, and switched off.
+**Since 2026-12-28 the game is the design that was tried as "Alpha 2.0":** eight classes, four constructs each, in a loop of four types; three evolutions; levels earned by playing. `CLAUDE.md`, "The game since 2026-12-28", says how it works. Where this README speaks of drawing gestures, card copies, atoms or live duels, it describes the game of before; that code is still here, and switched off.
 
 A one-thumb drawing duel for phones. Draw shapes to cast Glass, Metal and Acid: triangle, square and circle throw projectiles; a bracket, three lines and a dome raise walls. Metal smashes glass, glass blocks acid, acid corrodes metal.
 
@@ -215,32 +215,32 @@ The bar along the top is the same over Home, the Lab and the Shop: your level wi
 
 ## The training: Dr. Sky and the hand
 
-The first time the game opens, Dr. Sky slides in on Home and says what this world is: real players online, constructs to unlock, a science beyond human comprehension, and that you *draw* your fighters. From there to the end of training the player is led by the hand (`js/ui/guide.js`, `css/guide.css`). Rebuilt 2026-12-21 from the owner's notes after playing it:
+A new player's way in (rewritten 2026-12-28 for the eight classes; `git log` has the nine-lesson one before it): Dr. Sky says hello on Home, the hand points at FIGHT, five lessons, a battle, your robot's celebration, Home, three classes to meet, and *Now choose your specialization*. About two minutes. `js/ui/guide.js` and `css/guide.css` are her and the hand; the lessons are in `index.html`, under "Dr. Sky's training".
 
-- **She talks, then it is shown.** One line at a time, big, with a green button on it (Next, Got it, or what comes next). **Nothing moves on by itself**: a line stays until you press the button or tap anywhere. Then the screen goes dark but for the one thing to press, and a white hand presses it over and over. Nothing else takes a press.
-- **Who she is**: a cool scientist who has been out in the field for years, kind, a little snarky. She says *constructs*, never cards; *briefcase*, never chest.
-- **FIGHT always says FIGHT.** Over it stand the training's **three battles**, ticked off as they are won, and nothing else.
-- **The way through**: star, curve, wall, hand (and what a cooldown is: three slots, each construct's own seconds, not the same one twice), battle 1, its briefcase, the Laboratory (an upgrade, two blueprints built, the four rarities), the Acid Crawler and the Bouncy Bomb, battle 2, its briefcase, the Laboratory again (its four blueprints built), the laser, the mirror and the bear, battle 3, its briefcase, her goodbye. `STEPS`, `PART` and `AFTER` in `index.html`; the arena's lessons are in `tutGo`.
-- **What you make is seen first.** The star forms on the floor before she says a word about it.
-- **The laser's lesson** has four parts: a battery, for it runs on nothing else; fire; turn theirs back with a Mirror, into their own cannon; then turn a Mirror yourself and bank your beam round their wall (`tutBank`: it snaps to the angle that works, `T.turnA`).
-- **A wall built in acid melts**, theirs in the Acid Crawler's lesson or yours at any time in training. Once it is seen to go, Dr. Sky says why: they (or you) just tried to build a wall, and acid pools stop walls from being built (`tutMelt`). Yours she explains once.
-- **The bear's lesson is an experiment**: a trail of water, a battery beside it, and nothing happens: pure water doesn't conduct, it needs a solute. A star made of salt through the water, and everything stops while she says why it is ionized; then the shock.
-- **The cheat sheet**: from the first battle every symbol you have learnt stands on the right of the arena, a new one popping in as it is taught (`CHEAT`, `cheatUI`, `#cheat`). It is gone with the end of training, and she says so.
-- **Every battle won is celebrated first** (the owner, 2026-12-22): the Showoff, everyone's own victory film, with YOU WIN where the name goes (`LFUI.results.cheer`), then the win card. No results screen.
-- **The music** is the lab's own, the Sandbox's Lab Game Loop, from the first lesson to the last battle (`auxNew`); it fades at the knockout.
-- **A briefcase after every battle** (`CHESTS`). It falls onto the win card and lands there; a tap opens it at once, without going by Home. The first has the atoms and credits of an upgrade and the blueprints of the Acid Crawler and the Bouncy Bomb, the second the blueprints of the battery, the laser, the mirror and the bear and exactly the atoms they take (the owner, 2026-12-22: build them, don't hand them over; `create2`), the third atoms and credits. If the game is closed on that card, she brings the briefcase to Home.
-- **The Laboratory** (`cr1`, `cr3`, `up1`, `rar1`, `rar2` in `want`): levelling up takes more of the same construct; the ones you haven't had from a briefcase you make of atoms in the Creation Lab, by a recipe that never changes; then its bar is full, and up it goes. The four rarities side by side, with what each upgrade gives (+1, +3, +5, +10, out of `LF_CONFIG`, so a change there changes the picture).
-- **Who you are** (`PICK`, `offer`, `choose`; the owner, 2026-12-22): she holds out three to choose from, three times, so that everybody meets their first real player as somebody. A **colour** after the first battle, a **soundtrack** after the second, a **victory** after the third. The tiles are alive: a tap tries one on (a record plays), her button takes it, and it is on at once. Which three: `looks.picks` in `js/config.js` (colours and victories are a new draw every time; the soundtracks are named there). What has been chosen is in the save (`looks.picked`), so a training left halfway asks only for the rest.
-- **Your lab or your music** (`host1`, `host2`): right after the soundtrack she says how it works: the higher ranked player's lab, the other one's songs.
-- **Your lab** (`lab()`): after the last battle the hand goes to the Sandbox, Edit Lab, Mood, the other mood and Done, with your robot standing on its platform. Where the lab can't open she goes on without it.
-- **Her goodbye** (`bye()`, `farewell`) is the very last thing: that the cheat sheet is gone and the rest is up to you, your research name (it goes on the badge on Home), and the send-off with your name in it. Training is over with her last word.
-- **Throwing is hold, slide, let go**, never "flick": people flicked, and a finger that starts beside the star draws instead. The hand rests on the star while a ring fills (HOLD), slides (SLIDE) and lifts (LET GO), the words follow the finger while it is down (`tutGrab`), their robot lights up when you are lined up with it, and a miss says which part was missed (`tutMiss`).
-- **The battles** are at full health: the first has stars, walls and hands, the second hides behind walls, the third has every construct and opens with a laser at you. How good the bot is, and how much easier it gets after each loss: `training` in `js/config.js`. A match gives a tip when a throw is left waiting, when their laser charges, and for a construct you haven't tried (`trainNudge`).
+| | she has you draw | and you see |
+|---|---|---|
+| `shot` | a tick, a projectile: hold it, slide, let go | the robot hit: double damage |
+| `wall` | a line, a wall, in the way of theirs | walls block projectiles |
+| `beast` | an X, a specimen, sent at their wall | specimens break walls |
+| `trap` | a U, a trap, in the way of their specimen | traps catch specimens |
+| `break` | a tick again, at their trap | projectiles destroy traps; then the whole loop in one picture |
+| `match` | whatever you like | a battle at full health, against a gentle bot |
+
+- **She talks, then it is shown.** One line at a time, with a green button. **Nothing moves on by itself**: a line stays until you press the button or tap anywhere, and the battle waits meanwhile. On Home the screen goes dark but for the one thing to press; on the floor a white hand draws the move, over and over.
+- **Who she is**: a cool scientist who has been out in the field for years, kind, a little snarky. She says *constructs*, never cards. Few words: no line is longer than 90 letters.
+- **FIGHT always says FIGHT**, with nothing over it.
+- **What you make is seen first.** The projectile forms on the floor before she says a word about it.
+- **Time stops for you**: halfway down, their throw or their specimen stands still until what stops it is drawn. Drawn out of its way, it is taken back, and time goes on standing still.
+- **Only the lesson's shape makes anything**; any other says what to draw. A try that misses is taken back and tried again, with nothing said twice, and nobody is ever left waiting for a thing that is gone.
+- **Throwing is hold, slide, let go**, never "flick" (the owner, 2026-12-20): the hand rests on it while a ring fills (HOLD), slides (SLIDE) and lifts (LET GO), the words follow the finger while it is down (`tutGrab`), and their robot lights up when you are lined up with it.
+- **Both sides play the same four constructs**, at level 1 and full health, whatever is in the save. Which four, and the lessons' speeds: `school` in `js/config.js`. How good the battle's bot is, and how much easier it gets after each loss: `difficulty.training`. Left alone for a while, the battle says what would help (`tutNudge`).
+- **The battle won is saved at the knockout.** Then the Showoff, everyone's own victory film, with YOU WIN where the name goes (`LFUI.results.cheer`): no results screen. Lost: a hint, and *Try again*.
+- **Three classes to meet** (the owner, 2026-12-28), as the wheel comes up on Home: it turns to each as she says a line about it, then it is yours to turn. Which three: `school.meet`; what she says of each of the eight: `MEET` in `js/ui/spec.js`. The first credits fall once you have chosen.
+- **The music** is the lab's own, the Sandbox's Lab Game Loop, from the first lesson to the battle (`auxNew`).
+- **Who gets it**: new players only. Whoever has played a match, won a battle of the old training, bought something or finished it goes straight to the wheel, or Home. A save in which the old training was opened and nothing done is a new player (`unplayed` in `index.html`). Closed halfway, it goes on with the lesson it was at (`ob.step`). A test's browser has no training unless `?train` is in the address.
 - **To see it again** without touching your save: Developer tools, *Play the training*.
-- **In the arena** the battle waits while she talks over it (`LFUI.guide.say`), the hand draws the move, and a short line at the centre keeps it in sight (`coach` in `index.html`). That line is only words: her face is only ever at the bottom, where it covers nothing (the owner, 2026-12-20). The lessons played again from the Lab use her too.
-- **What comes next** is worked out from the save and the screen (`want` in `guide.js`), never from a script that runs along, so the game can be closed anywhere and carries on. A save from before 2026-12-21 is moved to the nearest step (`kits` in `loadOb`).
-- **Her pictures** (all four waist up, in one frame, since 2026-12-22) are in `media/guide/`, made from the owner's by `tools/dr_sky/` (the steps, and how to add a pose, are at the top of `lib.mjs`).
-- **Tests**: `node tests/guide.test.mjs` walks the whole training with real taps, on two phone sizes, and presses everything it shouldn't at every step; `tests/tutorial.test.mjs` has the battles, the lessons and the older saves.
+- **Her pictures** (all four waist up, in one frame) are in `media/guide/`, made from the owner's own drawings by `tools/dr_sky/` (the steps, and how to add a pose, are at the top of `lib.mjs`). Her sleeves, cuffs and gloves are only ever cut from those drawings, never painted (the owner, 2026-12-28).
+- **Tests**: `node tests/guide.test.mjs [folder for pictures]` walks all of it with real touches, from the first opening to Home with a class, on three sizes of screen; `node tests/tutorial.test.mjs` has every lesson's misses, the battle lost and won, closing it halfway, and who is not sent through it.
 
 ### Cannons and mirrors in the way (the owner, 2026-12-21)
 
@@ -273,9 +273,9 @@ The names, amounts, colours and rewards from 6 up are first guesses, made 2026-1
 - **On the way through a clearance**: a `{construct: 'bunny'}` among its `milestones` is won at that much Chemical X, with nothing to claim. It has a screen of its own after the match (**New construct**, `won` in `js/ui/results.js`), kept until it has been shown, and it stands over the pipe on the clearances screen like the other rewards. `LFLabs.opens`, `.constructs` and `.opensAt` say what comes when, both ways counted: ask them, not `labs[n].cards`.
 - **Reaching one** gives each of its cards' blueprints, and the atoms to make the first of it (`LFInventory.open`, through `openCards` in `js/progress.js`). A loss takes as much Chemical X as a win gives (30, `LF_CONFIG.rating.win`), from the first match on, but a clearance is never lost: it stops at that clearance's start. A card you already have stays yours whatever your clearance: players from before 2026-12-16 keep theirs.
 - **Before that**, a card in the Lab says which clearance, or how much Chemical X, opens it. A clearance with nothing to open yet shows the Lab's MORE SOON in its tank. Test: `node tests/unlocks.test.mjs`. Cases hold no blueprints, and a shop kit goes on sale with the first of its cards (`for`).
-- **Lessons**: training teaches all nine starter cards (above). Whoever trained before 2026-12-20 is given the blueprints and atoms of the ones they were missing, and once they are made, their panel in the Lab has a Learn button: the hand, the bomb, the battery, laser and mirror together, and the bear (`LESSONS` in `index.html`). The cards of later clearances have no lesson yet.
+- **Lessons**: training teaches the four types (above); no single construct has a lesson of its own.
 - **In the save**, Chemical X is still `pro.rp` and the clearance reached `pro.labMax` (and RP is `pro.xp`), so older saves and the matchmaking server carry on as they were.
-- **Tests**: `node tests/core.test.mjs` (the rules), `tests/tutorial.test.mjs` (training, the lessons, older saves), `tests/progression.test.mjs` (winning your way to one).
+- **Tests**: `node tests/core.test.mjs` (the rules), `tests/progression.test.mjs` (winning your way to one).
 
 ## Your flask of Chemical X on Home
 
@@ -497,7 +497,6 @@ The Laboratory's second tab, Create (the owner, 2026-12-22): where atoms become 
 - **A construct's panel there** shows what making it takes, −, + (held down, they run on) and Max, and Create. It starts at what the next upgrade is short of. What is made pours into the Laboratory (`LFUI.haul.deal`), and Upgrade beside it goes straight to its own panel, as Create there comes here.
 - **One card takes** one recipe of a Standard construct, or as many as the rarity's `worth`. It costs no credits. Atoms a blueprint is still waiting for are kept back and not counted (`freeMats`).
 - **A red dot** on the Laboratory's tile and on Create: your atoms can make what an upgrade is short of.
-- **Dr. Sky** teaches it in training, and shows whoever had trained before round it once (`ob.mk`).
 - In `index.html`: `labTab`, `makeUI`, `doCreate`, `create`. **Tests**: `node tests/creation.test.mjs`.
 
 ### Arranging the Lab
@@ -572,7 +571,7 @@ An atom is drawn live (`js/ui/atoms.js`, since 2026-12-22): a nucleus of its own
 
 Everyone starts with one of each: the white robot, the Flex, Noxinity, the Concrete Title Card, the Guard entrance and the Showoff victory. The other colours, dances, records, Title Cards, entrances and victories come out of cases, whichever way you got the case. (Not the colours of the clearances or the Bad Pass, nor Customize Lab.)
 
-- **The first three are certain**: you choose a colour from Dr. Sky in training (*The training*, above), and a new player's first two cases give a dance and a record. After that it is luck: 20% of small cases, 35% of large, 60% of advanced (first guesses). Never one you have, and a kind you have won nothing of yet comes before a second of another.
+- **The first three are certain**: a new player's first three cases give a colour, a dance and a record. After that it is luck: 20% of small cases, 35% of large, 60% of advanced (first guesses). Never one you have, and a kind you have won nothing of yet comes before a second of another.
 - **To change it**: `looks` in `js/config.js`: what everyone has (`base`), what cases give (`pool`), the first ones (`first`) and how often (`chance`). A new dance, song or colour needs its id in the pool, and that is all. The rules are `js/core/looks.js`.
 - **In the film** it comes after the atoms, before the cards: your own robot, live, in the new colour or doing the dance (`js/ui/looks.js`); a Title Card with your robot in front; or the record, turning, with the song playing until you collect.
 - **In Customize** what you haven't won is there with a padlock and a case on it. A tap tries it on, and Platinum Credits buy it (*Customize*, below: `looks.prices`). A number on the spray can, a dot on a tab and New! on the thing itself show what you won and haven't looked at yet.
@@ -726,7 +725,7 @@ Every player's game is kept on the phone first, as always, and in an account on 
 
 ## Who comes back
 
-The game can tell the owner's own server three things, and only these: that it was opened today, that training was finished, and how many ranked matches that day were against people and against bots. No name, network or place goes with it.
+The game can tell the owner's own server three things, and only these: that it was opened today, that training was finished (the moment a class is chosen, its last step), and how many ranked matches that day were against people and against bots. No name, network or place goes with it.
 
 - **Switch:** `LF_CONFIG.count.on` in `js/config.js`. Off, nothing is kept or sent. On since 2026-12-22, with the privacy policy (`privacy.html`) out: anything more it says goes into that first.
 - **Reading it:** `npm run numbers`: new players, training, Day 1, Day 7, matches against people. `-- --players` lists the new players, `-- --friend <id>` counts one apart from strangers, `-- --since 2027-01-18` starts later.

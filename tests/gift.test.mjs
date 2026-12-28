@@ -44,7 +44,7 @@ async function phone(name, { owner = false } = {}) {
   const P = { page, context, errors, name };
   await page.evaluate(() => LFUI.H.spec.pick('kinetic'));
 
-  await page.waitForFunction(() => !document.getElementById('tdone') && LF.scr === 'home');
+  await page.waitForFunction(() => LF.scr === 'home');
   return P;
 }
 async function tap(P, sel) {

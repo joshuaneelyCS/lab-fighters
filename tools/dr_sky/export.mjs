@@ -2,7 +2,7 @@
 // each, cut flat along the bottom, where her speech plate covers it), and the hand, as WebP
 import { run, data } from './lib.mjs'; import fs from 'fs';
 const [,, dir, out] = process.argv; fs.mkdirSync(out, { recursive: true });
-const BIG = { w: 1020, h: 1234, x: 60, y: 5, names: ['talk', 'arms'], body: ['cheer', 'shock'] };   // (the owner's picture's px; the fixed PNGs are 2x)
+const BIG = { w: 1020, h: 1234, x: 60, y: 5, names: ['talk'], body: ['arms', 'cheer', 'shock'] };   // (the owner's picture's px; the fixed PNGs are 2x)
 const r = await run(async ({ BIG, big, hand, body }) => {
   const load = async s => { const i = new Image(); i.src = s; await i.decode(); return i; };
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; return [c, g]; }, o = {};

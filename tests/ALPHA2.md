@@ -10,7 +10,11 @@ They are kept, because most of what they check about a single construct will be 
 - `balance.test.mjs`, `balance-lab.test.mjs`: the Balance Lab's numbers and its page; with `npm run server:dev -- --port 8799 --var LF_TEST:1 --var LAB_KEY:local-balance-lab-key` running also `balance-live`, `balance-fight`, `balance-server`, `account-server`, `account`, `gift`, `notes`, `count`, `tester-badge`, `social-server`, `gift-server`, `server`
 - `kits.test.mjs`: the rule each of the 32 has of its own
 - `loop.test.mjs`: every class against every class, with the tables; run it after changing a number (about a minute)
+- `guide.test.mjs`: a new player's whole way in, by real touches on three sizes of screen: Dr. Sky, FIGHT, the five lessons, the battle, the film, three classes to meet, the wheel, Home
+- `tutorial.test.mjs`: each lesson and its misses, the battle lost and won, closing it halfway, and who is not sent through the training. (In a test's browser there is no training unless `?train` is in the address)
 - `spec.test.mjs`: choosing your specialization
+- `progression.test.mjs`: training to Home, FIGHT, ranked wins, losses and draws, the second clearance, what Chemical X gives, cases, the Sandbox, the developer menu
+- `robot-stand`, `bad-pass`, `home-after-leaving`, `home-bot`, `home-crate`, `home-name`, `looks`, `lab-assistant`: Home and what stands on it, in training and after
 - `eight-shapes.test.mjs` (with `?eight`): the eight shapes, drawn tidily, in a hurry and as a scrawl, each making its slot's card (takes the place of `read-strokes`)
 - `bot-styles.test.mjs`: the bots' six ways to play the four types, with every class's four
 - `core.test.mjs` (with every construct, as `?eight`): saving, ranked, milestones, cases, daily deals, matchmaking, Lab Clearance
@@ -24,7 +28,6 @@ With only four types in play (`LF_CONFIG.few`), anything about another construct
 - **They draw a card's old gesture**, or press the old Lab: bouncy-bomb, bunny, cannon-build, crawler-battery, crayon, croaker, disco, drawn, duplicator, elytra, fire, fungus,
   gravity-well, hazard-puffs, interactions, laser-battery, lithium-battery, octo, read-strokes, rift, sandbox, silica-wall, slime, springtail, staged, summon-gestures, tree-wall, tap-acts
 - **Atoms, blueprints, card copies, the Creation Lab**: card-everywhere, card-plays, chest-reveal, pour (2 checks: the first win's construct), collect, creation, forge, home-gift, lab-order, mirror-block, rarity, shop-keepers, unlocks, tap-sound, type, mirror-model, smooth (one check: it counts the Lab's cards in their old place)
-- **Training**, which is skipped: robot-stand (2 checks), bad-pass, guide, tutorial, progression, home-after-leaving, home-bot, home-crate, looks (one check each), home-name, home-keys, lab-assistant
 - **Online play and duels**, which are off: arena-online, duel-smooth, friend-cards, friend-show, nav-lab, online, resume-online, social (5 checks: duels and the locked tab), balance-duel
 - **The old amounts** (credits are ten times what they were, levels and bots' levels are new, the Reflector is weaker and wears out): bad-pass-screen, credits-fall, daily-gift, level, rank-flask, sandbox-hits,
   shop-sounds (1 check), mirror, mirror-wear, last-sliver, worn-damage

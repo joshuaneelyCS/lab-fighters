@@ -28,7 +28,7 @@ async function open(w = 393, h = 852, top = 59, training = false) {
   await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
   const page = await context.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message));
   await (await context.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top, bottom: top > 24 ? 34 : 0 } });
-  await page.goto(URL_ + '?av=1'); await page.waitForFunction(() => window.LF && window.LF.G && typeof HOMEBOT !== 'undefined' && window.LFUI && LFUI.news);
+  await page.goto(URL_ + (training ? '?av=1&train' : '?av=1')); await page.waitForFunction(() => window.LF && window.LF.G && typeof HOMEBOT !== 'undefined' && window.LFUI && LFUI.news);
   if (training) return { context, page, errors };
   await page.evaluate(() => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); LFProgress.pro.rp = 140; LFUI.H.setName('MaximumMolecules'); LF.goHome(); LFUI.refresh(); document.querySelectorAll('.ov').forEach(e => e.remove()); });
   await until(page, () => { const s = LFUI.assistant.state(), p = LFUI.pass.state(); return s.out && p.shown && !p.away && Math.abs(p.slide) < .03 && document.fonts.status === 'loaded'; }, null, 15000); await sleep(1200);

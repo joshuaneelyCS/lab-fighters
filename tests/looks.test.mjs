@@ -51,7 +51,7 @@ async function open(q, save) {
 }
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 {
-  const page = await open('?av&a3&station=1'), E = (f, a) => page.evaluate(f, a);
+  const page = await open('?av&a3&station=1&train'), E = (f, a) => page.evaluate(f, a);
   check('a new save wears the first of each', await E(() => { const p = LFProgress.pro; return p.skin === 'classic' && p.cele === 'flex' && LFProgress.songs().join() === 'bass-house' && LFCine.worn().join() === 'showoff' && LFCine.lock('punk') === 'case'; }));
   check('what is locked can\'t be put on', await E(() => { const L = LFProgress; L.setSkin('red'); L.setCele('wave'); L.setLook('card', 'comic'); L.setLook('entrance', 'flex'); L.setSong('bass-battle'); L.setLook('wins', ['punk']); const p = L.pro; return p.skin === 'classic' && p.cele === 'flex' && !p.look.card && !p.look.entrance && !p.song && LFCine.worn().join() === 'showoff'; }), await E(() => { const p = LFProgress.pro; return { skin: p.skin, cele: p.cele, look: p.look, song: p.song, worn: LFCine.worn() }; }));
   // training: one of three, three times (Dr. Sky: js/ui/guide.js)

@@ -38,6 +38,8 @@ body .sz-w canvas,body.scov .sz-w #cv3,body.mcov .sz-w #cv3{position:absolute!im
 .sz-x svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
 
 /* chosen: everything but the two of them and the name steps aside */
+/* while Dr. Sky introduces some of them: only they are to be seen, and she says who they are */
+.sz-meet .sz-b,.sz-meet>.sz-s{opacity:0;pointer-events:none}.sz-meet .sz-b{transform:translateY(24px)}
 .sz-yes :is(.sz-d,.sz-l,.sz-k,.sz-go),.sz-yes>:is(.sz-s,.sz-x){opacity:0;pointer-events:none;transition:opacity .22s}
 .sz-yes .sz-n{animation:szYes .5s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes szYes{from{transform:none}to{transform:translateY(64px) scale(1.3)}}

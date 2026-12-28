@@ -39,9 +39,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function graduate(page) {
   await page.evaluate(() => LF.prog.HOST.dev.skipTutorial());
-  await page.waitForSelector('#tdone [data-act="go"]');
-  await page.click('#tdone [data-act="go"]');
-  await page.waitForFunction(() => !document.getElementById('tdone') && LF.scr === 'home');
+  await page.waitForFunction(() => LF.scr === 'home');
 }
 // upgrade a card the real way: in the Lab, its panel's Upgrade button (enough cards and coins first)
 async function labUpgrade(page, k) {
@@ -199,14 +197,14 @@ async function labUpgrade(page, k) {
   await context.close();
 }
 {
-  // training: you bring your level's health; its bots stay at level 1
+  // training: both at level 1, whatever is in the save (js/config.js, school)
   const { page, context, errors } = await open();
   await page.evaluate(() => { LFProgress.pro.xp = 100; LFProgress.save(); });
   await reload(page);
   await page.evaluate(() => { LF.tutStart(); LF.tutGo('match'); });
   await sleep(200);
   const t = await page.evaluate(() => ({ mode: LF.T.mode, p: LF.G.p.max, b: LF.G.b.max }));
-  check('training: you have your level\'s health (310), its bots the standard 250', t.mode === 'tut' && t.p === 310 && t.b === 250, t);
+  check('training: both sides have the standard 250', t.mode === 'tut' && t.p === 250 && t.b === 250, t);
   check('no page errors (training)', errors.length === 0, errors.join(' | '));
   await context.close();
 }

@@ -21,15 +21,14 @@
 
 /* ---------- keys: the Shop's glossy caps (violet: the way on · lime: go · dark: not now), each with its middle behind it so no line shows at
    the cuts (tools/plates.py) ---------- */
-:is(.sh .acts,#promo .foot,#tdone .foot) .pbtn,#rematch,:is(#invite,#over) .btn{--kh:56px;position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:var(--kh);min-height:0;padding:0 calc(var(--kh)*.3) calc(var(--kh)*.1);border:0 solid #120822;border-radius:calc(var(--kh)*.5);
+:is(.sh .acts,#promo .foot) .pbtn,#rematch,:is(#invite,#over) .btn{--kh:56px;position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:var(--kh);min-height:0;padding:0 calc(var(--kh)*.3) calc(var(--kh)*.1);border:0 solid #120822;border-radius:calc(var(--kh)*.5);
   background:url(../media/shop/cap-v-m.webp?v=1) 50%/calc(100% - var(--kh) + 5px) 100% no-repeat;border-image:url(../media/shop/cap-v.webp?v=1) 0 66 fill/0 calc(var(--kh)*.5);box-shadow:0 calc(var(--kh)*.3) 22px -8px #8b4bff8c;color:#fff;font:800 calc(var(--kh)*.42)/1 var(--spray);letter-spacing:.02em;white-space:nowrap;text-shadow:0 2px 0 var(--ol);transition:transform .12s,filter .2s}
-:is(.sh .acts,#promo .foot,#tdone .foot) .pbtn:is(::before,::after){content:none}
-:is(.sh .acts,#promo .foot,#tdone .foot) .pbtn::before,:is(.sh .acts,#promo .foot,#tdone .foot) .pbtn::after{content:none}
-:is(.sh .acts,#promo .foot,#tdone .foot) .pbtn.glass,:is(#invite,#over) .btn.ghost{border-image-source:url(../media/shop/cap-d.webp?v=1);background-image:url(../media/shop/cap-d-m.webp?v=1);box-shadow:none}
-:is(.sh .acts,#promo .foot,#tdone .foot) .pbtn:active:not(:disabled),#rematch:active,:is(#invite,#over) .btn:active:not(:disabled){transform:translateY(2px) scale(.98);box-shadow:0 calc(var(--kh)*.2) 16px -8px #8b4bff8c}
-:is(.sh .acts,#promo .foot,#tdone .foot) .pbtn:disabled,#rematch:disabled{filter:grayscale(.85) brightness(.7);opacity:1;box-shadow:none}
-:is(#promo,#tdone) .foot .pbtn{--kh:64px;font-size:26px}
-#tdone .foot .pbtn,#over.win #rematch{border-image-source:url(../media/shop/cap-g.webp?v=1);background-image:url(../media/shop/cap-g-m.webp?v=1);box-shadow:0 18px 24px -10px #7dff2b61}
+:is(.sh .acts,#promo .foot) .pbtn:is(::before,::after){content:none}
+:is(.sh .acts,#promo .foot) .pbtn::before,:is(.sh .acts,#promo .foot) .pbtn::after{content:none}
+:is(.sh .acts,#promo .foot) .pbtn.glass,:is(#invite,#over) .btn.ghost{border-image-source:url(../media/shop/cap-d.webp?v=1);background-image:url(../media/shop/cap-d-m.webp?v=1);box-shadow:none}
+:is(.sh .acts,#promo .foot) .pbtn:active:not(:disabled),#rematch:active,:is(#invite,#over) .btn:active:not(:disabled){transform:translateY(2px) scale(.98);box-shadow:0 calc(var(--kh)*.2) 16px -8px #8b4bff8c}
+:is(.sh .acts,#promo .foot) .pbtn:disabled,#rematch:disabled{filter:grayscale(.85) brightness(.7);opacity:1;box-shadow:none}
+#promo .foot .pbtn{--kh:64px;font-size:26px}
 
 /* ---------- a sheet ---------- */
 .sh{background:#07030fdb}
@@ -71,7 +70,7 @@
 /* ---------- a robot standing on the floor, at the top of a panel ---------- */
 .pf-hero{position:relative;display:grid;align-items:end;justify-items:center;height:218px;margin:-18px -18px 0;border-radius:28px 28px 0 0;background:url(../media/shop/stage.webp?v=1) 50% 0/100% 100%}
 .pf-hero img{display:block;width:168px;height:168px;margin-bottom:26px;pointer-events:none;filter:drop-shadow(0 0 26px #a63bff73)}
-:is(#tdone,.acsh) .pf-hero img{filter:none;-webkit-mask:linear-gradient(#000 70%,#0000 97%);mask:linear-gradient(#000 70%,#0000 97%)}
+.acsh .pf-hero img{filter:none;-webkit-mask:linear-gradient(#000 70%,#0000 97%);mask:linear-gradient(#000 70%,#0000 97%)}
 .pf-hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:52px;background:linear-gradient(#0f091b00,var(--pn) 74%);pointer-events:none}
 
 /* ---------- your profile ---------- */
@@ -198,9 +197,9 @@
 .dp-why .dp-sw{display:block;margin:7px 0 6px}
 
 /* ---------- a new lab clearance: its doors open onto its cards, standing on the floor ---------- */
-#promo,#tdone{background:var(--pn)}   /* (one flat colour: the floor's pictures go into exactly this at their edges) */
-:is(#promo,#tdone) .grid{display:none}
-#promo .plab .cl,#tdone .tk{color:#e9d4ff;letter-spacing:.16em;font-size:18px;text-shadow:0 2px 0 var(--ol)}
+#promo{background:var(--pn)}   /* (one flat colour: the floor's pictures go into exactly this at their edges) */
+#promo .grid{display:none}
+#promo .plab .cl{color:#e9d4ff;letter-spacing:.16em;font-size:18px;text-shadow:0 2px 0 var(--ol)}
 #promo .plab .nm{letter-spacing:.04em;text-shadow:0 3px 0 var(--ol)}
 #promo .plab .no{text-shadow:0 5px 0 var(--ol),0 0 44px color-mix(in srgb,var(--lg,#c98bff) 75%,transparent)}
 #promo .cds{width:min(100vw,520px);margin:2px -18px;padding:28px 12px 44px;background:url(../media/shop/row1.webp?v=2) 50% 0/100% 100%}
@@ -211,15 +210,6 @@
 #promo .gets svg{width:34px;height:20px}
 
 /* ---------- the end of training ---------- */
-#tdone .mid{gap:12px}
-#tdone .pf-hero{width:min(100vw,520px);height:min(290px,34vh);margin:0 -18px;border-radius:0}
-#tdone .pf-hero img{width:auto;height:78%;margin-bottom:20px}
-#tdone h1{margin:-10px 0 4px;background:none;color:#fff;font-size:clamp(38px,11.4vw,56px);filter:none;text-shadow:0 4px 0 var(--ol),0 0 34px #b14bffcc;text-wrap:balance}
-#tdone .gl{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:min(400px,100%)}
-#tdone .gl div{display:grid;justify-items:center;align-content:end;gap:8px;height:104px;padding:8px 2px 11px;border-radius:17px;background:var(--tile);box-shadow:var(--tilesh);text-align:center}
-#tdone .gl div b{font-size:clamp(14px,4.1vw,18px);white-space:nowrap;text-shadow:0 1.5px 0 var(--ol)}
-#tdone .gl :is(svg,i){flex:none;width:52px;height:52px;background:center/contain no-repeat;filter:drop-shadow(0 5px 8px #000a)}
-#tdone .gl i{background-size:auto 165%;background-position:48% 50%}
 
 /* ---------- a practice result ---------- */
 #over{background:url(../media/shop/stage.webp?v=1) 50% 50%/auto 62% no-repeat,var(--pn)}
@@ -246,5 +236,5 @@
 .lvrib .lvbar{height:10px;border-radius:5px;background:#07030f;box-shadow:0 0 0 1px #d9b8ff40}
 .lvrib.up{background:linear-gradient(120deg,#6b4310,#2a1a47 46%,#170e2b);box-shadow:inset 0 0 0 2px #ffd56a,0 0 0 3px #07030f,0 14px 34px #000b,0 0 46px -4px #ffb52e99}
 
-@media (max-height:700px){.pf-hero{height:188px}.pf-hero img{width:142px;height:142px}.acsh .pf-hero{height:160px}#tdone .gl div{height:92px}}
+@media (max-height:700px){.pf-hero{height:188px}.pf-hero img{width:142px;height:142px}.acsh .pf-hero{height:160px}}
 @media (prefers-reduced-motion:reduce){.donekey.ml-done.dirty::before{animation:none}.donekey{transition:none}}

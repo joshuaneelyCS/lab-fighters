@@ -34,8 +34,7 @@ async function phone(name) {         // each in a browser of its own, so neither
   await page.goto(URL_);
   await page.waitForFunction(() => window.LF && LF.G && window.LFProgress && LFProgress.pro);
   await page.evaluate(n => { LF.prog.HOST.setName(n); Object.assign(LF_CONFIG.online, { wait: 120, alone: 120 }); LF.prog.HOST.dev.skipTutorial(); }, name);
-  await page.click('#tdone [data-act="go"]');
-  await page.waitForFunction(() => !document.getElementById('tdone') && LF.scr === 'home' && LFOnline.up);
+  await page.waitForFunction(() => LF.scr === 'home' && LFOnline.up);
   return { name, page, errors, E: (f, a) => page.evaluate(f, a) };
 }
 const nap = ms => new Promise(r => setTimeout(r, ms));

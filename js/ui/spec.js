@@ -2,7 +2,8 @@
 // lab's own white robot in that class's aura, its specimen beside it, the two of them busy with something only they would do; under them its name, a line about it, the four
 // constructs it starts with (one the owner hasn't designed yet has a strip of tape across it: MISSING) and CHOOSE.
 //
-//   LFUI.spec.first()     a new player, who hasn't one yet: it comes up as the first thing on Home, Dr. Sky's line before it (js/ui/hub.js asks, each time Home is drawn). There is no
+//   LFUI.spec.first()     a new player, who hasn't one yet: it comes up as the first thing on Home. Dr. Sky introduces three of them (LF_CONFIG.school.meet), each coming round to the front as
+//                         she does, and says to choose (js/ui/hub.js asks, each time Home is drawn). There is no
 //                         way past it but choosing. In a test's browser only with ?spec in the address.
 //   LFUI.spec.open()      again later, from the Specialization key at the top of the Lab: with a way out
 //
@@ -15,6 +16,10 @@ LFUI.add('spec', (() => {
   const hit = (t, at, len, rise = 0.06) => t < at || t > at + len ? 0 : t < at + rise ? (t - at) / rise : (1 - (t - at - rise) / (len - rise)) ** 2;      // up at once, away over len
   const arc = (t, at, len, h) => t > at && t < at + len ? 4 * h * ((t - at) / len) * (1 - (t - at) / len) : 0;                                           // a hop h high
   const LINES = {kinetic: 'Hit first. Shrug later.', fluid: 'Go with the flow.', thermal: 'This is fine. Mostly.', cryogenic: 'Never breaks a sweat.', biotic: 'Be kind. Grow teeth.', reactive: 'What’s the worst that could happen?', charge: 'Eight coffees in.', mineral: 'Unmoved. Flawless.'};
+
+  // what Dr. Sky says of each, should she be the one to introduce it: what it does that the others don't ({kinetic}: its sign and name)
+  const MEET = {kinetic: '{kinetic} gives back every hit it takes.', fluid: '{fluid} is hard to stop. It flows on round you.', thermal: 'Break a {thermal} wall, and out hops a Molten Kangaroo.', cryogenic: '{cryogenic} slows them down, then freezes them.',
+    biotic: '{biotic} grows. Leave it alone and you’ll be sorry.', reactive: '{reactive} plays dirty. Acid, stolen powers, mutations...', charge: '{charge} is fast. Its bolts jump from one target to the next.', mineral: '{mineral} is the hardest of all to break.'};
 
   // ---------- what goes on round each of them: t is where its robot is in its clip ----------
   // pal: its specimen (x: to the right, y: toward you, z: up, on a round floor 26 across the radius; yaw π: facing you); aura: {k: how strong, flare}; things(t, hold): what it holds or has by it;
@@ -86,6 +91,7 @@ LFUI.add('spec', (() => {
 
   // ---------- the wheel under your finger ----------
   const near = () => mod(Math.round(W.turn), N), wide = () => Math.max(150, Math.min(W.el.clientWidth, 560) * 0.52);      // how far a finger goes for one stand
+  const turnTo = id => { if (!W) return; let d = mod(L.findIndex(c => c.id === id) - Math.round(W.to), N); if (d > N / 2) d -= N; W.to = Math.round(W.to) + d; };      // (the short way round)
   function go(n) { if (!W || W.picked || W.busy) return; W.to = n; W.vel = W.vel || 0; }
   function step(dt) {
     if (W.drag) return;
@@ -145,14 +151,14 @@ LFUI.add('spec', (() => {
     for (let i = 0; i < 100 && W === me; i++) { if (window.LFArena3D && LFArena3D.wheel && LFArena3D.has('bot')) break; if (!window.LFArena3D || !(window.LFAvatar && LFAvatar.ok)) return; await new Promise(r => setTimeout(r, 100)); }
     if (W !== me || !LFArena3D.wheel || !LFArena3D.has('bot')) return;
     if (!LFArena3D.wheel.open(me.host, {n: N, dpr: me.sharp})) return;
-    const at = near(), order = [0, 1, -1, 2, -2, 3, -3, 4].map(d => mod(at + d, N));
+    const at = near(), order = [...new Set([at, ...(me.first ? MET().map(id => L.findIndex(c => c.id === id)) : []), ...[1, -1, 2, -2, 3, -3, 4].map(d => mod(at + d, N))])];
     for (const [j, i] of order.entries()) { for (const m of NEED(i)) { if (W !== me) return; if (LFArena3D.has(m)) await LFArena3D.wheel.ready([m]); me.got.add(m); } if (j === 2) { const t = performance.now() / 1000; me.T0 = me.T0.map((v, k) => k === near() ? t : v); me.on3d = true; } if (j > 1) pics(i); }
   }
 
   // ---------- coming and going ----------
   function open(o = {}) {
     if (W || !N || !LFClass.FEW) return false;
-    const H = U.H, first = !!o.first, mine = H.spec.mine, at = Math.max(0, L.findIndex(c => c.id === mine));
+    const H = U.H, first = !!o.first, mine = H.spec.mine, at = Math.max(0, L.findIndex(c => c.id === (mine || o.at)));
     const el = U.el(`<div class="ov sz${o.first ? '' : ' in'}" id="spec" role="dialog" aria-modal="true" aria-label="Choose your specialization">
       <div class="sz-w"><div class="sz-flat" aria-hidden="true"><img src="media/social/bot-classic.webp?v=2" alt="" draggable="false"></div></div>
       <button class="sz-s l" type="button" aria-label="Previous"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15.5 4 7.5 12l8 8"/></svg></button><button class="sz-s r" type="button" aria-label="Next"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8.5 4 8 8-8 8"/></svg></button>
@@ -187,22 +193,23 @@ LFUI.add('spec', (() => {
     W = null; cancelAnimationFrame(me.raf); removeEventListener('keydown', me.keys); me.ro.disconnect(); if (window.LFArena3D && LFArena3D.wheel) LFArena3D.wheel.close();
     U.uncover(me.el); me.el.remove();
   }
-  // A new player: before anything else on Home. (Were the training on, it would be right here too: Dr. Sky's last word, js/ui/guide.js bye(), takes them Home, and Home asks for this.)
-  let talked = false;
+  // A new player: the end of the training (the owner, 2026-12-28: "now choose your specialization"). Its battle won, Home asks for this before anything else on it.
+  let talked = false; const MET = () => LF_CONFIG.school.meet.filter(id => MEET[id] && L.some(c => c.id === id));
   function first() {
     if (W) return true;
-    if (!N || !U.H.spec.due || navigator.webdriver && !/[?&]spec\b/.test(location.search)) return false;
-    if (!open({first: true})) return false; const me = W; me.busy = true;
+    if (!N || !U.H.spec.due || navigator.webdriver && !/[?&](spec|train)\b/.test(location.search)) return false;
+    const meet = MET(); if (!open({first: true, at: talked ? null : meet[0]})) return false; const me = W; me.busy = true;
     const talk = () => {
       if (W !== me) return; if (window.LFIntro && LFIntro.on || document.querySelector('#boot:not(.out)')) return setTimeout(talk, 120);
-      if (talked) { me.busy = false; return; } talked = true;
-      setTimeout(() => { if (W === me) U.guide.say([{say: 'Good work, researcher. Now choose your specialization.', pose: 'cheer', go: 'Let’s go'}], () => { me.busy = false; }); }, 350);
+      if (talked) { me.busy = false; return; } talked = true; me.el.classList.add('sz-meet');
+      setTimeout(() => { if (W === me) U.guide.say([{say: `Good work, researcher! We have ${['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][N] || N} specializations here. Meet ${meet.length === 3 ? 'three' : 'some'} of them.`, pose: 'cheer'},
+        ...meet.map((id, i) => ({say: MEET[id], pose: ['talk', 'shock', 'arms'][i % 3], on: () => turnTo(id)})), {say: 'Now choose your specialization.', pose: 'cheer', go: 'Let’s go'}].map(d => ({...d, wheel: true})), () => { me.busy = false; me.el.classList.remove('sz-meet'); }); }, 350);
     };
     talk(); return true;
   }
   // the key at the top of the Lab: your class, and the way back here
   const key = () => { const c = LFClass.cls(U.H.spec.mine); return !LFClass.FEW ? '' : `<button class="spkey" type="button" data-spec style="--cc:${c ? c.main : '#8a7bb4'}" aria-label="Specialization${c ? ': ' + U.esc(c.name) : ''}">${c ? LFClass.icon(c.id) : ''}<span>Specialization</span></button>`; };
   function init() { document.addEventListener('click', e => { const b = e.target.closest('[data-spec]'); if (!b || W) return; U.H.unlock(); U.H.buzz(8); open(); }); }
-  return {init, open, first, close, key, get on() { return !!W; }, get at() { return W ? L[near()].id : null; }, get state() { return W && {turn: W.turn, to: W.to, on3d: W.on3d, busy: W.busy, first: W.first, picked: !!W.picked, got: [...W.got], sharp: W.sharp}; }, SCENES,
+  return {init, open, first, close, key, says: id => MEET[id], get on() { return !!W; }, get at() { return W ? L[near()].id : null; }, get state() { return W && {turn: W.turn, to: W.to, on3d: W.on3d, busy: W.busy, first: W.first, picked: !!W.picked, got: [...W.got], sharp: W.sharp}; }, SCENES,
     show(id, t) { if (!W) return; const i = L.findIndex(c => c.id === id); W.turn = W.to = i; W.vel = 0; if (t != null) W.T0[i] = performance.now() / 1000 - t; }};      // (tests and pictures: that one in front, that far into its loop)
 })());

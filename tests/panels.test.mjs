@@ -50,8 +50,6 @@ for (const [w, h] of [[375, 667], [430, 932]]) {
   await page.evaluate(() => LF.closeSheet()); await sleep(400);
   await page.evaluate(() => LFUI.results.promo(3, null, { preview: true })); await sleep(400); await shot('clearance');
   good('a new clearance', await look('#promo', '#promo .foot .pbtn, #promo .gets span')); await shut();
-  await page.evaluate(() => LFUI.results.welcome()); await sleep(400); await shot('trained');
-  good('the end of training', await look('#tdone', '#tdone .gl div, #tdone .pbtn')); await shut();
 
   // every Done is the owner's picture, whole (its corners aren't cut) and the shape it was drawn
   const done = async (name, q) => check(`${at}: ${name}: the owner's DONE button, in its own shape`, await page.evaluate(async q => {

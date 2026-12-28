@@ -44,7 +44,7 @@ async function phone(name, { net = 'home', trained = true, query = '' } = {}) {
   if (trained) {
     await page.evaluate(() => LFUI.H.spec.pick('kinetic'));
 
-    await page.waitForFunction(() => !document.getElementById('tdone') && LF.scr === 'home');
+    await page.waitForFunction(() => LF.scr === 'home');
   }
   return P;
 }

@@ -13,7 +13,7 @@ window.LFProgress = (() => {
   function init(host) {
     H = host;
     const p = pro();
-    if (H.ob.step === 'done' && !p.tutorial) {          // there is no training for the eight classes yet: a new player starts on Home, with the first clearance open
+    if (H.ob.step === 'done' && !p.tutorial) {          // no training for this one (the eight slots, a test, someone who played long ago): on Home, with the first clearance open
       p.tutorial = true;
       if (!p.tutorialPaid) { p.tutorialPaid = true; p.coins += CF().coins.tutorial; }
     }
@@ -28,9 +28,9 @@ window.LFProgress = (() => {
   }
   // ---------- training ----------
   const tutorialDone = () => pro().tutorial;
-  // is there somebody playing here yet? With no training, `tutorial` says nothing about it: whoever has chosen a specialization, or has a match, a purchase or an older save behind them
-  const begun = () => { const p = pro(); return !!p.tutorial && (!LFClass.FEW || !!H.ob.spec || !!H.ob.was || p.stats.matches > 0 || p.iap.length > 0); };
-  function finishTutorial() {           // once: the first clearance, no Chemical X yet, 100 coins (your looks you chose on the way: pickLook)
+  // is there somebody playing here yet? The training done isn't it: whoever has chosen a specialization, the last of it, or has a match, a purchase or an older save behind them
+  const begun = () => { const p = pro(); return !!p.tutorial && (!LFClass.FEW || !!H.ob.spec || !!H.ob.was && !H.ob.was.fresh || p.stats.matches > 0 || p.iap.length > 0); };
+  function finishTutorial() {           // the training's battle is won (once): the first clearance, no Chemical X yet, the first credits
     const p = pro();
     if (p.tutorial) return false;
     p.tutorial = true; p.welcome = true; p.rp = 0; p.best = Math.max(p.best, 0); p.labMax = Math.max(1, p.labMax);
@@ -56,7 +56,7 @@ window.LFProgress = (() => {
   function startMatch(opp) { const id = LFRanked.begin(pro(), opp); LFGoals.start(); save(); return id; }
   function endMatch(id, result, o = {}) { if (!pro().settled.includes(id)) LFGoals.end(pro(), mine(), result, o); const rec = LFRanked.settle(pro(), id, result, o), opened = openCards(); if (rec && !rec.abandoned && o.used) rec.xp = H.gainUse(o.used); if (rec && opened.length) { rec.cards = opened; const at = new Set(LF_CONFIG.labs.flatMap(l => l.cards)); pro().won.push(...opened.filter(k => !at.has(k))); } save(); if (rec && !rec.abandoned && window.LFNotes) LFNotes.saw('match', {r: result, bot: !!(rec.opp && rec.opp.ai), matches: pro().stats.matches}); return rec; }   // cards: what a clearance it reached opened
   // ---------- coins ----------
-  const upgradeCoins = (k, lv) => !pro().tutorial && !CF().upgradeCoinsInTraining ? 0 : LFRarity.coins(k, lv);   // credits for card k's next upgrade from level lv (free while training only if upgradeCoinsInTraining is off)
+  const upgradeCoins = (k, lv) => LFRarity.coins(k, lv);   // credits for card k's next upgrade from level lv
   const pays = n => LFLevel.credits(n, pro().xp);   // what a reward of n credits comes to for you: they grow with your level
   const price = it => it.pay === 'bucks' ? it.price : LFLevel.price(it.price * LFLevel.sets(pro().xp), pro().xp);   // and what an item of the shop costs you: a kit's credits grow with your level too, or atoms would be next to free; Platinum prices stay
   const kitMats = it => Object.fromEntries(Object.entries(it.mats).map(([m, n]) => [m, n * LFLevel.sets(pro().xp)]));   // the atoms in a kit, for you: more of them at once as you go

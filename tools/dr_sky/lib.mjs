@@ -2,9 +2,9 @@
 // repaired and cut for the game. Run in this order, anywhere but in the repo's root; the steps write PNGs to the folder you are in:
 //   node fix.mjs      the character sheet (sheet.webp): no caution tape, one-piece gloves, the stray finger  -> full, cheer, shock.png
 //   node talk.mjs     the two she talks in (talk.webp, arms.webp): no tape, three even fingers               -> talk, arms.png
-//   node body.mjs     cheer and shock, only a bust on the sheet, given talk's body and belt                 -> cheer-body, shock-body.png
+//   node body.mjs     the other three made whole: folded arms, and cheer and shock, only a bust on the sheet    -> arms-body, cheer-body, shock-body.png
 //   node hand.mjs     the pointing hand (hand.webp), its finger a little shorter                              -> hand.png
-//   node export.mjs ./ <repo>/media/guide/   all of them as the WebPs the game loads (bump their ?v= in guide.js, guide.css, results.js)
+//   node export.mjs ./ <repo>/media/guide/   all of them as the WebPs the game loads (bump their ?v= in guide.js)
 // A new pose: the same crop as talk.webp (her head then stays put from one to the next), added to talk.mjs, to BIG in export.mjs, to
 // POSES in js/ui/guide.js and to the .is-/.p- rules in css/guide.css.
 import { createRequire } from 'module'; import fs from 'fs'; import path from 'path'; import os from 'os';

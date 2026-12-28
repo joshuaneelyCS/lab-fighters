@@ -38,8 +38,7 @@ async function phone(name, links) {   // links: what the app was opened with (js
   await page.goto(URL_);
   await page.waitForFunction(() => window.LF && window.LF.G && window.LFProgress && LFProgress.pro);
   await page.evaluate(() => LF.prog.HOST.dev.skipTutorial());
-  await page.waitForSelector('#tdone [data-act="go"]'); await page.click('#tdone [data-act="go"]');
-  await page.waitForFunction(() => !document.getElementById('tdone') && LF.scr === 'home');
+  await page.waitForFunction(() => LF.scr === 'home');
   await page.waitForFunction(() => LFOnline.social.code, null, { timeout: 8000 });
   return { page, context, name };
 }

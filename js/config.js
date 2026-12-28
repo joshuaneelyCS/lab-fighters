@@ -14,10 +14,17 @@ window.LF_CONFIG = (() => {
   // false: the eight slots, every card and what the clearances open are back (no traps). The page opened with ?eight has them too, to compare the two (and for the tests of the rest)
   const few = typeof location === 'undefined' || !/[?&]eight\b/.test(location.search);
   const premium = 'Platinum Credits';   // what the premium currency is called on screen, everywhere (the code, the save and the App Store's ids say bucks)
+  // ---------- Dr. Sky's training ----------
+  // Five short lessons and a battle, for new players only, then the specialization wheel (index.html: tutGo; js/ui/guide.js).
+  // hand: what both sides play it with, one of each type in the order of the slots: plain ones, and none of the owner's MISSING ones. walk: how much faster specimens walk in the lessons (nobody
+  // wants to watch one cross the whole floor). slow: how fast their projectile comes at you, of its own speed. stop: how far down the floor it, or their specimen, is when time stops for you, 0 to 1.
+  // wall: the most health their wall has in the lesson that breaks it. nudge: seconds with nothing drawn before the battle says what would help
+  // meet: the classes Dr. Sky introduces before you choose one of the eight (the owner, 2026-12-28); any of them, in this order (what she says of each: js/ui/spec.js, MEET)
+  const school = {meet: ['kinetic', 'reactive', 'charge'], hand: ['mineral_wall', 'mineral_shot', 'biotic_trap', 'kinetic_beast'], walk: 2.4, slow: 0.5, stop: 0.37, wall: 60, nudge: 6};
   // ---------- lab clearances ----------
   // min: the Chemical X it opens at (and, once open, the floor you can't drop below). cards: what it opens: their blueprints and the
-  // atoms for a first one of each, the moment you reach it (LFInventory.open); anything you already have stays yours. Training hands
-  // over the first clearance's, all nine starter cards (the owner, 2026-12-20; until then 2 to 4 opened six of them). The first new ones are won on the way through
+  // atoms for a first one of each, the moment you reach it (LFInventory.open); anything you already have stays yours. The first
+  // clearance's are yours from the start. The first new ones are won on the way through
   // the first clearance (milestones, below: {construct}), and the second opens a bunch at once (the owner, 2026-12-23: until then nothing new came before the fifth,
   // about 440 matches in). Every card's place: LFLabs.constructs, LFLabs.opensAt. elements: the atoms that turn up in rewards from then on (those of cards you have always do).
   // art: the home picture ('home' is the current lab painting; later ones reuse it until they have their own, in the clearance's
@@ -68,7 +75,6 @@ window.LF_CONFIG = (() => {
   // 1025 + 1300 + 1600 + 1925 + 2275). Cards have no top level: past the end of the list the price goes on climbing as it was, each rise
   // upgradeCoinsStep bigger than the one before (775, 1025, 1300...).
   const upgradeCoins = [50, 100, 200, 350, 550], upgradeCoinsStep = 25;
-  const upgradeCoinsInTraining = true;                       // training's upgrades cost coins too: each training chest holds coins to pay for them
 
   // ---------- your level: Research Points (RP on screen, pro.xp in the save) from upgrading cards, and the health it gives you ----------
   // Every card upgrade earns RP (more for the higher levels); enough RP raises your level, and each level adds health in
@@ -186,8 +192,8 @@ window.LF_CONFIG = (() => {
   // kind you have won nothing of yet comes before a second of another. What isn't listed here goes by its own rule: the colours of the
   // clearances (lab), the Bad Pass (pass) and the game's maker (dev). A new dance, song or colour: its id in the pool, and cases give it.
   // name: what it is called as it comes out of a case.
-  // first: what a new player's first ones are, in this order, every one for certain: Dr. Sky gives the first (picks, below), their first
-  // cases the rest. After that a case has one by chance (chance, by case). The small i on a case for sale shows that chance (U.odds).
+  // first: what a new player's first ones are, in this order, every one for certain, out of
+  // their first cases. After that a case has one by chance (chance, by case). The small i on a case for sale shows that chance (U.odds).
   const looks = {
     kinds: {
       skin: {name: 'Colour', base: 'classic', pool: ['red', 'blue', 'green', 'yellow', 'black']},
@@ -199,8 +205,8 @@ window.LF_CONFIG = (() => {
       victory: {name: 'Victory', base: 'showoff', pool: ['chill', 'eureka', 'punk', 'superhero', 'smooth', 'highlight', 'overload', 'ninja']}
     },
     first: ['skin', 'dance', 'song'],
-    // picks: what Dr. Sky lets a new player choose in training, one of three each, worn at once (the owner, 2026-12-22: "when players start playing they
-    // already have their own unique identity"). A colour after the first battle, a soundtrack after the second, a celebration after the third.
+    // picks: what Dr. Sky let a new player choose on the way through the old training, one of three each, worn at once (the owner, 2026-12-22: "when players start playing they
+    // already have their own unique identity"): a colour, a soundtrack, a celebration. The training since 2026-12-28 ends in the specialization instead, and nothing asks for these.
     // n: so many out of the kind's pool at random, others for everyone. ids: these very ones (the soundtracks: the owner's three for this, 2026-12-22)
     picks: {skin: {n: 3}, song: {ids: ['flashpoint', 'nightshade', 'catalyst']}, victory: {n: 3}},
     chance: {small: 0.2, large: 0.35, advanced: 0.6},
@@ -455,16 +461,13 @@ window.LF_CONFIG = (() => {
   };
   const personalityAgain = 3;      // no bot plays like any of the last few you met, while there are others it could be
 
-  // the bot in training's three matches (1 to 3), and in the practice match after a lesson played from the Lab (4). Both sides start at full
-  // health, so these are real matches (the owner, 2026-12-20: "it was too easy"): 1 throws and blocks now and then, 2 hides behind walls, 3 has
-  // every card and uses them. firstMove: seconds before it starts. ease: what each loss in a row takes off it (up to three), so nobody is stuck.
+  // the bot in the training's battle (index.html: tutMatch): it throws, blocks now and then, and sets a trap or sends a specimen once in a while. Both sides start at full health, so it is a real
+  // battle (the owner, 2026-12-20: "it was too easy"). firstMove: seconds before it starts. ease: what each loss in a row takes off it (up to three), so nobody is stuck.
+  // Measured headless (2026-12-28): someone slow who aims badly wins about 6 in 10 first tries, someone average 8 or 9 in 10, and doing nothing at all lasts about 50 seconds.
   //                       react0 react1 pen  block wallE aimE lane guard walls gap0 gap1 think fumb hunt mirr crawl hand ball bCool laser curve combo keep odd
   const training = {
-    1: Object.assign(sk([1.6, 2.2, 1.9, 0.1, 40, 66, 0.2, 0.15, 1, 5.3, 7.0, 0.55, 0.14, 0, 0, 0, 0.04, 0, 0, 0, 0, 0, 0, 0]), {firstMove: 1.8}),
-    2: Object.assign(sk([1.2, 1.8, 1.7, 0.22, 26, 50, 0.3, 0.6, 4, 4.2, 5.6, 0.45, 0.12, 0.1, 0, 0.1, 0.04, 0.06, 0.1, 0, 0, 0, 0, 0]), {firstMove: 1.6}),   // loves walls: your crawlers eat them, your bombs bounce round them
-    3: Object.assign(sk([1.1, 1.6, 1.65, 0.24, 26, 46, 0.35, 0.3, 2, 4.2, 5.6, 0.42, 0.1, 0.15, 0.2, 0.12, 0.05, 0.06, 0.12, 0.1, 0.04, 0.1, 0.2, 0]), {firstMove: 1.4}),
-    4: Object.assign(sk([1.2, 1.8, 1.7, 0.22, 26, 46, 0.35, 0.3, 2, 4.2, 5.6, 0.45, 0.12, 0.12, 0.15, 0.1, 0.05, 0.08, 0.2, 0.2, 0, 0, 0, 0]), {firstMove: 1.6}),
-    ease: {gap: 1.2, react: 1.15, aimErr: 1.25, block: 0.75, guard: 0.8, laser: 0.7, ball: 0.7, crawl: 0.7}
+    skill: Object.assign(sk([1.6, 2.2, 1.9, 0.12, 40, 90, 0.2, 0.2, 1, 7.4, 10, 0.55, 0.14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), {firstMove: 1.8}),
+    ease: {gap: 1.3, react: 1.15, aimErr: 1.25, block: 0.75, guard: 0.8}
   };
 
   // ---------- opponents' names and everyone's profile icons ----------
@@ -482,7 +485,7 @@ window.LF_CONFIG = (() => {
   return {
     few, premium,
     save: {key: 'labfighters', version: 3, history: 20, settled: 60},
-    labs, home, back, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, looks, bundles, milestones, crates, shop, deals, keepers, packs, exchange, chemical, pass, daily, goals, exhibits, matchmaking, online, count, notes, resume,
+    labs, school, home, back, rating, coins, upgradeCoins, upgradeCoinsStep, player, cases, looks, bundles, milestones, crates, shop, deals, keepers, packs, exchange, chemical, pass, daily, goals, exhibits, matchmaking, online, count, notes, resume,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityAgain, training},
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random

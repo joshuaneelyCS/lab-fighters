@@ -56,9 +56,7 @@ async function phone(name, store = null, motion = 'reduce') {
   if (!store) {
     await page.evaluate(n => LF.prog.HOST.setName(n), name);
     await page.evaluate(() => LF.prog.HOST.dev.skipTutorial());
-    await page.waitForSelector('#tdone [data-act="go"]');
-    await page.click('#tdone [data-act="go"]');
-    await page.waitForFunction(() => !document.getElementById('tdone') && LF.scr === 'home');
+      await page.waitForFunction(() => LF.scr === 'home');
   }
   return P;
 }
