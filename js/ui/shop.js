@@ -89,7 +89,7 @@ LFUI.add('shop', (() => {
     },
     cats() {                             // Catalysts: XP to pour into a card, in the Laboratory
       const c = P().coins;
-      return head('Catalysts') + shelf('r3', C.shop.filter(i => i.cats).map(it => { const s = Object.keys(it.cats)[0], xp = U.fmt(LFMastery.worth(s)); return `<button class="kt ct tl${c < LFProgress.price(it) ? ' poor' : ''}" type="button" data-item="${it.id}" aria-label="${U.esc(C.catalysts[s].name)}: ${xp} XP for a card, ${U.fmt(LFProgress.price(it))} credits">
+      return head('Catalysts') + shelf('r3', C.shop.filter(i => i.cats).map(it => { const s = Object.keys(it.cats)[0], xp = U.fmt(LFMastery.worth(s)); return `<button class="kt kcat tl${c < LFProgress.price(it) ? ' poor' : ''}" type="button" data-item="${it.id}" aria-label="${U.esc(C.catalysts[s].name)}: ${xp} XP for a card, ${U.fmt(LFProgress.price(it))} credits">
           ${img(it.pic)}<b class="n">+${xp} XP</b><b class="nm">${U.esc(it.name)}</b>${U.key('v', U.price('coins', LFProgress.price(it)), 'price')}</button>`; }));
     },
     credits() {
