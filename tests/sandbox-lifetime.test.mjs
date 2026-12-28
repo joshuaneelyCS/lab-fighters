@@ -31,16 +31,17 @@ const left = (t, sec, sets) => t.E(([sec, sets]) => {
   return out;
 }, [sec, sets]);
 
+const PARTS = k => / fluid_wall$/.test(k) ? 4 : 1;   // (a Tide Wall is four sections, each a wall of its own)
 const t = await open(), K = await t.E(() => LFBalance.ids());
 await t.E(() => { for (const k of LFBalance.ids()) for (const q of ['p', 'b']) if (LF.G[q].lv) LF.G[q].lv[k] = 1; });
 await menu(t); let r = await t.E(() => { const b = document.querySelector('#sbMenu [data-sbtog="life"]'); return [b.getAttribute('aria-checked'), b.closest('.sbrow').querySelector('b').textContent, [...document.querySelectorAll('#sbMenu .sbrow>b')].map(x => x.textContent).join()]; });
 check('the options have a Lifetime switch, on to begin with', r[0] === 'true' && r[1] === 'Lifetime', r);
 const longest = await t.E(() => Math.max(...LFBalance.ids().map(k => Math.max(LF.lifeFull(k, 1), LF.lifeFull(k, 0)))));
 await t.page.tap('#sbOpt');
-r = await left(t, longest + 2, K); check(`on: whatever is set down is gone by itself within ${longest} s, with its time shown`, Object.values(r).every(q => q[0] === 1 && q[1] === 0 && q[2]), r);
+r = await left(t, longest + 2, K); check(`on: whatever is set down is gone by itself within ${longest} s, with its time shown`, Object.entries(r).every(([k, q]) => q[0] === PARTS(k) && q[1] === 0 && q[2]), r);
 
 await life(t); r = await t.E(() => [LF.prog.SB.life, document.querySelector('#sbMenu [data-sbtog="life"]').getAttribute('aria-checked'), JSON.parse(localStorage.getItem('lf.sandbox')).life]); check('a tap switches it off, and it is kept', r[0] === false && r[1] === 'false' && r[2] === false, r);
-r = await left(t, longest * 3, K); check('off: every one of them still stands, on both halves, three times as long after, and shows no time', Object.values(r).every(q => q[0] === 1 && q[1] >= 1 && !q[2]), r);   // (a fungus puts up more mushrooms)
+r = await left(t, longest * 3, K); check('off: every one of them still stands, on both halves, three times as long after, and shows no time', Object.entries(r).every(([k, q]) => q[0] === PARTS(k) && q[1] >= PARTS(k) && !q[2]), r);   // (a fungus puts up more mushrooms)
 
 // the two that keep their own time
 const clear = () => t.E(() => { for (const a of ['shots', 'crawlers', 'hands', 'lasers', 'mirrors', 'bears', 'traps', 'cells', 'frogs', 'wells', 'fungi', 'bags', 'puffs', 'dups', 'elys', 'octos', 'discos', 'rifts']) LF.G[a].length = 0; LF.G.p.walls.length = LF.G.b.walls.length = 0; });
