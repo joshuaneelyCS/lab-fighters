@@ -6,14 +6,14 @@ window.LFRewards = (() => {
   // a case's contents come from its id: the same case always holds the same thing. Its cards rarity by rarity (a rarity you have no
   // construct of yet is left out, and its odds say so: caseOdds). xp: your RP, which its credits grow with
   function rollCase(tier, inv, labN, seed, xp = 0) {
-    const K = CF().cases[tier], r = I.rng(seed), got = {coins: LFLevel.credits(I.between(r, K.coins), xp), cards: {}, mats: {}, bp: []}, many = n => LFLevel.cards(n, xp);
+    const K = CF().cases[tier], r = I.rng(seed), c = I.rng(seed + ':cats'), got = {coins: LFLevel.credits(I.between(r, K.coins), xp), cards: {}, mats: {}, bp: []}, many = n => LFLevel.cards(n, xp);
     for (const [rar, c] of Object.entries(K.cards)) {
       const hit = r() < (c.p ?? 1), n = I.between(r, c.n.map(many));
       if (hit) Object.assign(got.cards, I.rollCards(n, c.kinds || 1, inv, r, rar));
     }
     got.mats = I.rollElements(I.between(r, K.elements.map(many)), inv, labN, r);
     if (K.bucks && r() < K.bucks.p) got.bucks = I.between(r, K.bucks.n);   // rarely, Platinum Credits
-    if (K.cats) got.cats = Object.fromEntries(Object.entries(catsIn(K, labN)).map(([s, n]) => [s, I.between(r, n)]));   // Catalysts (drawn last, so that a case from before there were any still holds what it did)
+    if (K.cats) got.cats = Object.fromEntries(Object.entries(catsIn(K, labN)).map(([s, n]) => [s, I.between(c, n)]));   // Catalysts (with dice of their own: a case from before there were any still holds what it did)
     return got;
   }
   // how many Catalysts a case holds in clearance labN: more in each, for levels cost more XP the higher they are (match.catGrow in js/balance.js)
