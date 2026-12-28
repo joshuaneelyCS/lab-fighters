@@ -35,7 +35,7 @@ float clear(float a, float y) { return 1.0 - smoothstep(0.35, 0.72, sin(a)) * sm
 float show(float i) { return smoothstep(i * 0.75, i * 0.75 + 0.25, uK); }      // a weaker aura has fewer of them
 `;
 const FS = /* glsl */`
-uniform float uT, uK, uF; uniform vec3 uC, uH;
+uniform float uT, uK, uF, uBig; uniform vec3 uC, uH;
 varying vec2 vU; varying vec4 vS; varying float vA; varying float vI; varying vec3 vN; varying vec3 vP;
 #define TAU 6.2831853
 float lfH(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -82,7 +82,7 @@ function many(base, n, seed) {                 // n of a shape, each with four n
 // ---------------------------------------------------------------- layers most of them have
 const FLOOR = body => ({                       // light (or frost, or a puddle) on the platform round its feet: vU from its middle, 1 at the edge
   shape: quad, n: 1, order: 1, vs: 'vU = position.xy; vA = 1.0; gl_Position = solid(vec3(position.x * R, 0.35, -position.y * R));'.replace(/R/g, '25.0'),
-  fs: `float d = length(vU); if (d > 1.0) discard; float edge = 1.0 - smoothstep(0.62, 1.0, d); vec4 o = vec4(0.0); ${body} gl_FragColor = o * uK;`
+  fs: `float d = length(vU); if (d > 1.0) discard; float edge = 1.0 - smoothstep(0.62, 1.0, d); vec4 o = vec4(0.0); ${body} o += vec4(uC * 0.62, 0.72) * (1.0 - smoothstep(0.5, 0.96, d)) * step(1.2, uBig) * max(0.0, 1.0 - o.a * 1.3); gl_FragColor = o * uK;`   // (small, on a match's pale platform: its colour lies under it too)
 });
 const SOLID = { side: DoubleSide, transparent: false, depthWrite: true };
 
@@ -93,7 +93,7 @@ const AURAS = {
       float g = exp(-d * 3.0) * 0.55 + cracks * (0.25 + 1.1 * exp(-pu * 5.0) + uF); o = vec4(mix(uC, uH, cracks * 0.6) * g, g * 0.35);`),
     { shape: shard, n: 20, order: 2, mat: { ...LIGHT, side: FrontSide, depthWrite: true },
       vs: `float pu = fract(uT / 2.0), hit = exp(-pu * 4.2) * smoothstep(0.0, 0.035, pu), a = aS.x * TAU + uT * 0.22, r = mix(17.0, 25.0, aS.y) + 5.5 * hit * (0.4 + aS.z) + uF * (8.0 + 14.0 * aS.w), y = mix(7.0, 52.0, aI) + 1.4 * sin(uT * 0.9 + aS.w * TAU);
-      vec3 p = position * mix(1.9, 4.6, aS.z * aS.z) * (1.0 + 0.25 * hit) * show(aI) * (1.0 - smoothstep(0.35, 0.65, sin(a))) * uBig; p.xy = rot(aS.w * TAU + uT * 0.3 * (aS.z - 0.5)) * p.xy; p.yz = rot(0.5 * (aS.y - 0.5) + hit * 0.9) * p.yz; p.xz = rot(a + 1.5708) * p.xz;
+      vec3 p = position * mix(1.9, 4.6, aS.z * aS.z) * (1.0 + 0.25 * hit) * show(aI) * (1.0 - smoothstep(0.35, 0.65, sin(a)) * step(uBig, 1.2)) * uBig; p.xy = rot(aS.w * TAU + uT * 0.3 * (aS.z - 0.5)) * p.xy; p.yz = rot(0.5 * (aS.y - 0.5) + hit * 0.9) * p.yz; p.xz = rot(a + 1.5708) * p.xz;
       vA = hit; gl_Position = solid(p + vec3(cos(a) * r, y, sin(a) * r));`,
       fs: `vec3 c = cut(uC * 1.3 + 0.06, uC * 0.5, 1.0) + uH * (0.08 + vA * 0.6); float e = pow(1.0 - abs(flat3().z), 1.5); float al = 0.72 + 0.28 * e; gl_FragColor = vec4(c * al, al);` },
     { shape: () => strip(22), n: 7, order: 3, mat: { side: DoubleSide },
