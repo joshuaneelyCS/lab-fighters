@@ -22,7 +22,7 @@ window.LFProgress = (() => {
       LFRanked.settle(p, p.live.id, 'loss', {abandoned: true});
     } else if (p.live) p.live = null;
     LFDaily.mend(p);
-    p.xp = Math.max(p.xp, LFLevel.fromCards(H.ob.lvl));   // upgrades made before levels existed still count
+    p.xp = Math.max(p.xp, LFLevel.fromCards(Object.fromEntries(Object.entries(H.ob.lvl).filter(([k]) => !LFClass.extra(k)))));   // upgrades made before levels existed still count (not an older card's: it was given its level)
     openCards();                       // (a clearance you already have may have been given a new card)
     save();
   }

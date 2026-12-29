@@ -28,8 +28,8 @@
   let LIVE = live(), SAVED = saved();           // (worked out once each time the server answers)
   const dirty = () => B.hash(S.cfg) !== (S.test ? S.test.hash : B.hash(SAVED)) || S.cfg.name !== SAVED.name;   // (its own word for what it holds: if the built-in numbers have changed since, it is saved again before it goes out)
 
-  // What is in play: a class's four constructs. Each is a basic (js/core/classes.js) with numbers of its own, or one of the older constructs' (basic: which it is then)
-  const cardOf = c => c.basic || c.id, formOf = c => (LFClass.basic(cardOf(c)) || {}).form, inPlay = c => !!formOf(c), missing = c => LFClass.todo(cardOf(c));
+  // What is in play: a class's four constructs, and the older cards of the extra slots (LF_CONFIG.olds; the mirrors of all eight classes have one set of numbers). Each of the four is a basic (js/core/classes.js) with numbers of its own, or one of the older constructs' (basic: which it is then)
+  const cardOf = c => c.basic || c.id, formOf = c => (LFClass.basic(cardOf(c)) || {}).form, inPlay = c => !!formOf(c) || LFClass.extra(c.id) || LFClass.MORE && c.id === 'mirror', missing = c => LFClass.todo(cardOf(c));
 
   // Starting points: none of these has ever been in the game. Standard Balance is the owner's almanac, as built in; the others are first guesses to be tried and changed
   const speeds = k => Object.fromEntries(B.LIST.flatMap(c => B.stats(c.id).filter(s => s.k === 'speed' && s.group === 'move').map(s => [c.id + '.speed', B.fit(s, s.def * k)])));
@@ -145,11 +145,12 @@
   function list() {
     const q = S.q.trim().toLowerCase(), was = $('list').querySelector('details'), open = was ? was.open : false, cls = c => (LFClass.cls(c.cls) || {}).name;
     const hit = c => !q || [c.name, ...((LFClass.basic(cardOf(c)) || {}).names || []), c.short, c.also, c.formula, c.rarity, c.type, cls(c), missing(c) ? 'missing' : ''].join(' ').toLowerCase().includes(q);
-    const one = c => it(c.id, c.name, !S.cfg.cards[c.id].on ? 'Switched off' : inPlay(c) ? (LFClass.FORMS.find(f => f.id === formOf(c)) || {}).name : `${c.rarity} · ${c.type}`, pic(c), !S.cfg.cards[c.id].on, missing(c));
+    const one = c => it(c.id, c.name, !S.cfg.cards[c.id].on ? 'Switched off' : formOf(c) ? (LFClass.FORMS.find(f => f.id === formOf(c)) || {}).name : `${c.rarity} · ${c.type}`, pic(c), !S.cfg.cards[c.id].on, missing(c));
     const L = B.LIST.filter(hit), old = L.filter(c => !inPlay(c));
     const it = (id, name, sub, p, off, miss) => { const n = changed(id); return `<button type="button" class="it${off ? ' off' : ''}" data-sel="${id}" aria-current="${S.sel === id}">${p}<span><b>${esc(name)}</b><small>${esc(sub)}${miss ? ' <i class="miss">Missing</i>' : ''}</small></span>${n ? `<span class="n" title="Changed">${n}</span>` : ''}</button>`; };
     $('list').innerHTML = (!q || 'match cooldown clock'.includes(q) ? it('match', 'Match', 'Clock and cooldowns', '<span class="pic clk"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="8"/><path d="M12 13.5V9M9.5 2.5h5M12 2.5v3"/></svg></span>') : '')
       + LFClass.CLASSES.map(k => { const l = L.filter(c => inPlay(c) && c.cls === k.id); return l.length ? `<h3 class="grp" style="--k:${k.main}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${k.icon}"/></svg>${esc(k.name)}</h3>${l.map(one).join('')}` : ''; }).join('')
+      + L.filter(c => inPlay(c) && !LFClass.cls(c.cls)).map((c, i) => (i ? '' : '<h3 class="grp">Every class</h3>') + one(c)).join('')
       + (old.length ? `<details${open || q || old.some(c => c.id === S.sel) ? ' open' : ''}><summary>Not in the game now</summary>${old.map(one).join('')}</details>` : '') || '<p class="say">Nothing found.</p>';
   }
   $('find').addEventListener('input', e => { S.q = e.target.value; list(); });

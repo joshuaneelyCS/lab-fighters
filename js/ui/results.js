@@ -23,7 +23,7 @@ LFUI.add('results', (() => {
   function used(rec) {
     const H = U.H, L = Object.entries(rec.xp || {}).filter(([k, n]) => H.CARDS[k] && n > 0).sort((a, b) => b[1] - a[1]); if (!L.length) return '';
     const B = rec.beat && rec.beat.up > 0 ? `<p class="px-beat">Beat Lv ${rec.beat.level}<b>+${rec.beat.up}% XP</b></p>` : '';
-    return `<div class="px-xp">${B}<div class="px-cards">${L.map(([k, n], i) => { const need = H.upCost(k), have = H.upHave(k), up = H.canUp(k), at = v => (need ? Math.max(0, Math.min(1, v / need)) : 1).toFixed(3);
+    return `<div class="px-xp">${B}<div class="px-cards${L.length > 4 ? ' many' : ''}" style="--c:${Math.ceil(L.length / 2)}">${L.map(([k, n], i) => { const need = H.upCost(k), have = H.upHave(k), up = H.canUp(k), at = v => (need ? Math.max(0, Math.min(1, v / need)) : 1).toFixed(3);
       return `<span style="--i:${i};--a:${at(have - n)};--b:${at(have)}"${up ? ' class="up"' : ''} role="img" aria-label="${U.esc(H.nameAt(k, H.ob.lvl[k]))}, level ${H.ob.lvl[k]}: ${n} XP${need ? `, ${have} of ${need}` : ''}${up ? ', ready for its next level' : ''}"><i>${H.hexCard(k, 'own')}</i><b>+${U.fmt(n)}<em>XP</em></b><u><s>${up ? 'Level up' : need ? `${U.fmt(have)}/${U.fmt(need)}` : 'Max'}</s></u></span>`; }).join('')}</div></div>`;
   }
   // o (developer tools): {you, foe} changes to each player (victory, defeat, card...), preview: nothing about the save shown

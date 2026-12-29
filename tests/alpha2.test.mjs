@@ -6,10 +6,10 @@ const ROOT = new URL('..', import.meta.url).pathname, OUT = process.argv[2]; let
 const w = rules(), { LF_CONFIG: C, LFClass: K, LFBalance: B, LFLevel: L, LFMastery: X, LFRewards, LFMatchmaking: MM } = w, cfg = B.defaults(), cards = {}; B.build(cfg, cards, {});
 
 // 1. the cards
-check('eight classes, each with a projectile, a wall, a specimen and a trap', K.CLASSES.length === 8 && K.BASICS.length === 32 && K.CLASSES.every(c => ['shot', 'wall', 'beast', 'trap'].every(f => K.BASICS.filter(b => b.cls === c.id && b.form === f).length === 1)));
+check('eight classes, each with a projectile, a wall, a specimen and a trap', K.CLASSES.length === 8 && K.BASICS.filter(b => b.form !== 'mirror').length === 32 && K.BASICS.filter(b => b.form === 'mirror').length === 8 && K.CLASSES.every(c => ['shot', 'wall', 'beast', 'trap'].every(f => K.BASICS.filter(b => b.cls === c.id && b.form === f).length === 1)));
 check('each with four names and four pictures, one for every stage', K.BASICS.every(b => b.names.length === 4 && new Set(b.names).size === 4 && [0, 1, 2, 3].every(n => fs.existsSync(path.join(ROOT, `media/cards/${b.id}-${n}.webp`)) && fs.existsSync(path.join(ROOT, `media/cards/s-${b.id}-${n}.webp`)))));
-check('no two of them called the same', new Set(K.BASICS.flatMap(b => b.names)).size === 128, new Set(K.BASICS.flatMap(b => b.names)).size);
-check('four slots, in the order of their loop, each for one type', K.SLOTS.map(s => s.id + ' ' + s.form).join() === 'dash wall,tick shot,cup trap,cross beast' && K.START.length === 4 && K.START.every((k, i) => K.fits(k, i)), [K.SLOTS.map(s => s.id), K.START]);
+check('no two of them called the same', new Set(K.BASICS.flatMap(b => b.names)).size === 160, new Set(K.BASICS.flatMap(b => b.names)).size);
+check('four slots, in the order of their loop, each for one type, then four for the older constructs (olds.test.mjs)', K.SLOTS.map(s => s.id + ' ' + s.form).join() === 'dash wall,tick shot,cup trap,cross beast,ell null,two null,aitch null,bolt null' && K.START.length === 8 && K.START.every((k, i) => K.fits(k, i)), [K.SLOTS.map(s => s.id), K.START]);
 check('every other construct has a class', B.ids().filter(k => !['spear', 'wall', 'mirror', 'beast', 'trap'].includes(k)).every(k => K.cls(B.of(k).cls)));
 
 // 2. levels
@@ -33,8 +33,8 @@ check('XP and points for a level go up steadily', [2, 10, 40, 90].every(lv => X.
   check('the Shop has points of every class', K.CLASSES.every(c => C.shop.some(s => s.mats && Object.keys(s.mats).length === 1 && s.mats[c.id])) && C.shop.filter(s => s.pic).every(s => fs.existsSync(path.join(ROOT, `media/shop/${s.pic}.webp`)))); }
 
 // 4. bots
-{ const bad = [], ways = {}; for (const [n, rp] of w.LF_CONFIG.labs.map(l => [l.n, l.min + 20])) for (let i = 0; i < 40; i++) { const o = MM.makeOpponent({ rp, recent: [], level: 1, stats: { matches: 50 } }), h = o.hand; ways[o.personality] = (ways[o.personality] || 0) + 1; if (!h || h.map(k => (K.basic(k) || {}).form).join() !== 'wall,shot,trap,beast' || h.some(k => !(o.levels[k] >= 1))) bad.push([n, h]); }
-  check('a bot brings one of each type', !bad.length, bad.slice(0, 2)); check('six ways to play', Object.keys(ways).sort().join() === 'balanced,chaotic,darts,fortress,tamer,trapper', ways); }
+{ const bad = [], ways = {}; for (const [n, rp] of w.LF_CONFIG.labs.map(l => [l.n, l.min + 20])) for (let i = 0; i < 40; i++) { const o = MM.makeOpponent({ rp, recent: [], level: 1, stats: { matches: 50 } }), h = o.hand; ways[o.personality] = (ways[o.personality] || 0) + 1; if (!h || h.slice(0, 4).map(k => (K.basic(k) || {}).form).join() !== 'wall,shot,trap,beast' || !h.slice(4).every(K.extra) || h.some(k => !(o.levels[k] >= 1))) bad.push([n, h]); }
+  check('a bot brings one of each type', !bad.length, bad.slice(0, 2)); check('eleven ways to play', Object.keys(ways).sort().join() === 'balanced,cannon,chaotic,darts,fire,fortress,frogs,fungi,tamer,theorist,trapper', ways); }
 
 // 5 and 6. in the game
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core'));
@@ -44,7 +44,7 @@ await ctx.addInitScript(() => { if (!localStorage.getItem('labfighters')) localS
 const page = await ctx.newPage(), errors = [], nap = ms => page.waitForTimeout(ms), E = (f, a) => page.evaluate(f, a), still = n => OUT && page.screenshot({ path: path.join(OUT, n + '.png') }); page.on('pageerror', e => errors.push(e.message));
 await page.goto(pathToFileURL(path.join(ROOT, 'index.html')).href); await page.waitForFunction(() => window.LF && LF.ob && LF.scr === 'home', null, { timeout: 30000 });
 await E(() => document.querySelector('.nv[data-go="build"]').click()); await nap(900);
-{ const r = await E(() => ({ slots: document.querySelectorAll('#deckL .hcell').length, shelves: document.querySelectorAll('#cardsL .shf').length, cells: document.querySelectorAll('#cardsL .hcell').length })); check('the Lab: four slots, a shelf for each class with one of each type', r.slots === 4 && r.shelves === 8 && r.cells === 32, r); await still('lab'); }
+{ const r = await E(() => ({ slots: document.querySelectorAll('#deckL .hcell').length, shelves: document.querySelectorAll('#cardsL .shf').length, cells: document.querySelectorAll('#cardsL .hcell').length })); check('the Lab: eight slots, a shelf for each class with one of each type, its mirror and the older ones of its kind', r.slots === 8 && r.shelves === 8 && r.cells === 32 + 8 + C.olds.length, r); await still('lab'); }
 { await E(() => document.querySelector('#cardsL .hcell[data-k="cryogenic_shot"] button').click()); await nap(500); await E(() => document.getElementById('dpUse').click()); await nap(600);
   const r = await E(() => [LF.ob.deck[1], JSON.parse(localStorage.getItem('labfighters')).ob.deck[1]]); check('Use puts a card straight into its type’s slot, and it is saved', r[0] === 'cryogenic_shot' && r[1] === 'cryogenic_shot', r); }
 { await E(() => { LF.ob.lvl.fluid_beast = 24; LF.ob.xp.fluid_beast = 1000; LF.ob.mats.fluid = 60; document.querySelector('#cardsL .hcell[data-k="fluid_beast"] button').click(); }); await nap(600); const was = await E(() => [LF.upCost('fluid_beast'), LF.upPts('fluid_beast')]); await E(() => document.getElementById('dpUp').click()); await nap(4200); await still('evolved');
@@ -60,15 +60,15 @@ await page.reload(); await page.waitForFunction(() => window.LF && LF.ob && LF.s
       const y = own === 'p' ? H * .62 : H * .38, s = own === 'p' ? 'b' : 'p'; free(); LF.cast(own, b.id, 200, y); for (let i = 0; i < 12; i++) LF.step(.05); const it = mine()[0][1];
       free(); LF.rift(s, 200, s === 'p' ? H * .72 : H * .28); free(); LF.step(.1); LF.riftAt(s, 200, y, G.rifts[0]); let low = 9, back = false; for (let i = 0; i < 60; i++) { LF.step(.1); low = Math.min(low, mine().length); } for (let i = 0; i < 180; i++) { LF.step(.1); if (mine().some(e => e[1] === it && (it.card || b.id) === b.id)) back = true; }
       if (low || !back) bad.push([b.id, own, low, back]); } catch (e) { bad.push([b.id, own, e.message]); } } LF.manual(false); return bad; }); check('every basic goes into a Dimension Rift and comes back out, on both sides', !bad.length, bad.slice(0, 4)); }
-{ const r = await E(async () => {   // along the bottom of a battle: the four constructs, each under its symbol
+{ const r = await E(async () => {   // along the bottom of a battle: the constructs, each under its symbol
     LF.showScr('arena'); LF.reset(7); LF.manual(true); LF.bot(false); const G = LF.G, H = LF.H, d = LF.ob.deck; G.wait = 0; G.phase = 'play'; G.gate = 0; for (const f of [G.p, G.b]) f.slots.fill(null);
     const cells = () => [...document.querySelectorAll('#slotsYou .sc')], now = () => { LF.step(.05); return cells().map(c => c.lastChild.className.split(' ').filter(q => /^(has|on|shut)$/.test(q)).join('+')); };
     const rest = now(), art = cells().map((c, i) => (c.querySelector('.sl-art img') || {}).src || ''), sym = cells().map(c => c.querySelector('.sy').innerHTML), put = [];
     G.p.slots[0] = { card: d[2], t: 6, dur: 8 }; put.push(now()); G.p.slots[1] = { card: d[0], t: 5, dur: 8 }; G.p.slots[2] = { card: d[3], t: 4, dur: 8 }; put.push(now()); const secs = cells().map(c => (c.getAttribute('aria-label').match(/: (\d+) s$/) || ['', ''])[1]); G.p.slots.fill(null); put.push(now());
     const box = e => e.getBoundingClientRect(), b = cells().map(c => box(c)); LF.manual(false);
     return { d, rest, art: art.every((u, i) => u.includes('/' + d[i] + '-') || !LFClass.basic(d[i])), sym: sym.every((q, i) => q.trim() && q.includes(new DOMParser().parseFromString(LFClass.glyph(i), 'text/html').querySelector('polyline').getAttribute('points'))), put, secs, fits: b.every((q, i) => q.left >= 0 && q.right <= innerWidth && q.bottom <= innerHeight && (!i || q.left >= b[i - 1].right)) }; });
-  check('in a battle all four constructs stand along the bottom, each under the symbol that makes it', r.rest.length === 4 && r.rest.every((q, i) => q === (r.d[i] ? 'has' : '')) && r.art && r.sym && r.fits, r);
-  check('...one cools down in its own place; with three cooling the rest go dark, and light up again after', r.put[0].join() === 'has,has,has+on,has' && r.put[1].join() === 'has+on,has+shut,has+on,has+on' && r.put[2].every(q => q === 'has') && r.secs.join() === '5,,6,4', [r.put, r.secs]); await still('battle'); }
+  check('in a battle all your constructs stand along the bottom, each under the symbol that makes it', r.rest.length === 8 && r.rest.every((q, i) => q === (r.d[i] ? 'has' : '')) && r.art && r.sym && r.fits, r);
+  check('...one cools down in its own place; with three cooling the rest go dark, and light up again after', r.put[0].join() === 'has,has,has+on,has,has,has,has,has' && r.put[1].join() === 'has+on,has+shut,has+on,has+on,has+shut,has+shut,has+shut,has+shut' && r.put[2].every(q => q === 'has') && r.secs.join() === '5,,6,4,,,,', [r.put, r.secs]); await still('battle'); }
 { const r = await E(() => { LF.showScr('arena'); const H = LF.H, F = ['wall', 'shot', 'trap', 'beast'], N = { wall: 'mineral_wall', shot: 'mineral_shot', trap: 'charge_trap', beast: 'cryogenic_beast' }, CB = LF.CARDS[N.beast], CT = LF.CARDS[N.trap], keep = { breaks: CB.breaks, again: CT.again };   // the loop, one meeting at a time: [your level, theirs]
 
     const go = (a, b, f) => { LF.reset(7); LF.manual(true); LF.bot(false); const G = LF.G; G.gate = 0; G.wait = 0; G.phase = 'play'; for (const k of F) { G.p.lv[N[k]] = a; G.b.lv[N[k]] = b; } G.log.length = 0; for (const q of [G.p, G.b]) q.hp = q.max = 1e6;

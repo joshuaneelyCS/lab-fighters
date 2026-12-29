@@ -175,7 +175,7 @@ LFUI.add('profile', (() => {
   }
   function open() {
     const H = U.H, p = LFProgress.pro, S = p.stats, lab = LFLabs.byN(LFLabs.of(p.rp).n), pct = S.matches ? Math.round(S.wins / S.matches * 100) : 0;
-    const own = H.CRAFT.filter(k => H.ob.own[k]).length;
+    const cards = H.CRAFT.filter(LFClass.inPlay), own = cards.filter(k => H.ob.own[k]).length;
     const hist = p.history.slice(0, 10).map(h => `<div class="h ${h.res}"><span class="r">${h.res === 'win' ? 'Win' : h.res === 'loss' ? 'Loss' : 'Draw'}</span><span class="o">${U.esc(h.opp)}<small>${U.clearance(h.oppRp)} · ${U.timeAgo(h.t)}${h.ab ? ' · left early' : ''}</small></span><span class="d">${h.d > 0 ? '+' : h.d < 0 ? '−' : '±'}${Math.abs(h.d)}</span></div>`).join('');
     const s = U.sheet(`<div class="pf-hero"><img src="media/social/bot-${U.bust()}.webp?v=2" alt="" draggable="false"><button type="button" class="pf-ic" data-act="icon" aria-label="Change your icon">${U.picon(p.icon, 'lg')}</button>
         <div class="pf-name"><input id="pfName" aria-label="Researcher name" maxlength="16" autocomplete="nickname" spellcheck="false" enterkeyhint="done" value="${U.esc(H.name)}" placeholder="Researcher"><svg aria-hidden="true"><use href="#i-edit"/></svg></div></div>
@@ -184,7 +184,7 @@ LFUI.add('profile', (() => {
       ${LFUI.level.card()}
       <div class="stats">
         <div><b>${S.matches}</b><span>Battles</span></div><div><b>${S.wins}</b><span>Wins</span></div><div><b>${S.losses}</b><span>Losses</span></div><div><b>${pct}%</b><span>Win rate</span></div>
-        <div><b>${S.draws}</b><span>Draws</span></div><div><b>${S.streak}</b><span>Win streak</span></div><div><b>${S.bestStreak}</b><span>Best streak</span></div><div><b>${own}/${H.CRAFT.length}</b><span>Cards</span></div>
+        <div><b>${S.draws}</b><span>Draws</span></div><div><b>${S.streak}</b><span>Win streak</span></div><div><b>${S.bestStreak}</b><span>Best streak</span></div><div><b>${own}/${cards.length}</b><span>Cards</span></div>
       </div>
       ${robotHtml()}
       ${LFUI.settings.sound()}

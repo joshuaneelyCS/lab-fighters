@@ -210,5 +210,5 @@
     for (const [t, to] of [[a[4], g.salt], [a[5], g.bare]]) for (const p of String(t || '').split(',')) { const [j, v] = p.split(':').map(Number); if (j >= 0 && j < N && v > 0) to[j] = v; }
     return g;
   }
-  return {NX, NY, N, RL, SLOWBACK, make, size, idx, at, mindAt, X, Y, disc, line, box, kill, open, shutBox, shutDisc, wetDisc, scar, wilt, fade, span, root, kindle, race, step, seed, parts, spots, heart, adopt, cover, minds, count, holds, row, unrow, save, load, noise, hash};
+  return {NX, NY, N, RL, SLOWBACK, make, size, idx, at, mindAt, X, Y, wipe, disc, line, box, kill, open, shutBox, shutDisc, wetDisc, scar, wilt, fade, span, root, kindle, race, step, seed, parts, spots, heart, adopt, cover, minds, count, holds, row, unrow, save, load, noise, hash};
 })();

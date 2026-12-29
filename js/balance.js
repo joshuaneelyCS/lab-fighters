@@ -179,6 +179,7 @@
       st('react', 'kObject', 'Damage to objects', 3, 0, 20, 0.1, '×', 'the 8 Ball (a mirror has its own; a beam passes over batteries)'),
       burns(false),
       st('react', 'kSpecimen', 'Damage to specimens', 3, 0, 20, 0.1, '×', 'crawlers, water bears, croakers'),
+      st('react', 'kTrap', 'Damage to traps', 3, 0, 20, 0.1, '×', '0: the beam passes over them'),
       st('react', 'kStructure', 'Damage to structures', 2, 0, 20, 0.1, '×', 'walls, cannons, rubber hands (a wall resists on top)'),
       st('react', 'kProjectile', 'Damage to projectiles', 4, 0, 20, 0.1, '×', 'not in the almanac: as before'),
       st('feel', 'width', 'Beam width', 14, 2, 80, 1, 'units'),
@@ -253,6 +254,7 @@
       st('ability', 'radius', 'Power radius', 70, 10, 250, 1, 'units', 'cannons inside it are powered'),
       st('react', 'reach', 'Discharge radius', 24, 2, 150, 1, 'units', 'how far the shock reaches out of ionized water'),
       st('react', 'chain', 'Chain jump', 52, 0, 250, 1, 'units', 'from each thing it destroys to the next'),
+      onoff('react', 'traps', 'Its shock breaks traps', true, 'as it does every other machine and specimen in reach'),
       st('react', 'shockK', 'Discharge damage', 1, 0, 5, 0.05, '× charge', 'to a player it reaches'),
       onoff('react', 'burns', 'Fire heats it until it explodes', true, 'water in time cools it. Off: it only burns a little, as metal does'),
       st('react', 'heat', 'It explodes after', 3, 0.2, 30, 0.1, 's', 'on fire'),
@@ -516,6 +518,7 @@
       st('ability', 'gens', 'A thing can be doubled', 3, 1, 6, 1, 'times', 'by as many Duplicators, one after the other: 3 makes 8 of it', {type: 'int'}),
       onoff('ability', 'both', 'Works for either side\u2019s things', true, 'off: only its own side\u2019s'),
       onoff('ability', 'shots', 'Copies what is thrown', true, 'stars, bombs, slimes, crayons, springtails, bunnies'),
+      onoff('ability', 'one', 'A wave or a flurry costs as one', true, 'each of its parts costs only its share of a copy. Off: every part costs a whole one'),
       onoff('ability', 'beams', 'Copies laser beams', true, 'a second beam beside the first, for as long as it burns. It costs as much as any copy, bit by bit'),
       onoff('ability', 'walkers', 'Copies what walks', true, 'crawlers and water bears'),
       onoff('ability', 'wells', 'Copies rolling 8 Balls', true),
@@ -655,7 +658,8 @@
       st('ability', 'poolT', 'The pool lasts', 4.5, 0.2, 60, 0.1, 's'),
       both('acidAll')]],
     reactive_shot: [{hp: 48, dmg: 44}, [
-      st('ability', 'nullT', 'Neutralizes for', 0, 0, 120, 0.5, 's', 'whatever it hits is just its health and its damage: nothing it alone can do. 0: for good')]],
+      st('ability', 'nullT', 'Neutralizes for', 0, 0, 120, 0.5, 's', 'whatever it hits is just its health and its damage: nothing it alone can do. 0: for good'),
+      onoff('ability', 'olds', 'Takes older cards\u2019 abilities too', true, 'a cannon it hits can\u2019t fire, a battery gives no power, a hand catches nothing, and so on')]],
     reactive_trap: [{hp: 60, dmg: 5, cd: 12, snapK: 1}, [
       st('ability', 'hold', 'Turns it in', 1.2, 0.1, 20, 0.1, 's', 'it can bite its way out until then'),
       st('ability', 'mineK', 'The trap gives', 0.5, 0, 3, 0.05, '× its health', 'to the specimen it turned; the trap is gone then'),
@@ -691,7 +695,7 @@
   const BASICS = !LC ? [] : LC.BASICS.map(b => { const f = CONSTRUCTS.find(c => c.id === b.kind); return {id: b.id, name: b.names[0], short: b.names[0], also: b.names[0], formula: '', need: {[b.cls]: 1}, stat: f.stat, rarity: 'Standard', type: f.type, cls: b.cls, form: b.form, kind: b.kind, names: b.names, own: !!KIT[b.id], todo: b.todo, stats: KIT[b.id] ? own(f, b.id) : f.stats}; });
   const OWN = BASICS.filter(b => b.own), ALL = CONSTRUCTS.concat(OWN);   // everything that has numbers
   const FORMS = ['spear', 'wall', 'beast', 'trap'];   // (what they are made from: no card is played with these any more)
-  const LIST = !LC ? CONSTRUCTS : [...BASICS.filter(b => b.form !== 'mirror').map(b => b.own ? b : {...CONSTRUCTS.find(c => c.id === b.kind), name: b.names[0], cls: b.cls, basic: b.id}), ...CONSTRUCTS.filter(c => !FORMS.includes(c.id) && !BASICS.some(b => b.kind === c.id && b.form !== 'mirror') && !(LC.FEW && c.id === 'mirror'))];
+  const LIST = !LC ? CONSTRUCTS : [...BASICS.filter(b => b.form !== 'mirror').map(b => b.own ? b : {...CONSTRUCTS.find(c => c.id === b.kind), name: b.names[0], cls: b.cls, basic: b.id}), ...CONSTRUCTS.filter(c => !FORMS.includes(c.id) && !BASICS.some(b => b.kind === c.id && b.form !== 'mirror') && !(LC.FEW && !LC.MORE && c.id === 'mirror'))];
   const FORMK = {spear: 1, wall: 1, mirror: 1, beast: 1, trap: 1}; for (const b of BASICS) FORMK[numOf0(b)] = 1;   // what evolves: every basic
   // What the fight needs of a construct that is no balance: drawing, set sizes, the timing of its moves
   const FIXED = {
@@ -727,6 +731,7 @@
     onoff('bots', 'botDefend', 'Bots mind their robot', true, 'they leave a drawing to block a shot, throw a star at one they can\u2019t block, or at your charging cannon (or wall its beam off), meet a crayon or a bunny with a water bear, and wall up once hurt. Off: they look at each shot once', {c: 'botDefend'}),
     st('bots', 'botBlockK', 'How much bots block', 1, 0, 3, 0.05, '×', 'how likely they are to stop a shot they see coming, on top of their skill', {c: 'botBlockK'}),
     st('bots', 'botOwn', 'Constructs of their own class', 80, 0, 100, 5, '%', 'how likely each of a bot\u2019s four is; the others are of any class', {pct: true}),
+    onoff('bots', 'botOlds', 'Bots bring older cards', true, 'in their extra slots, those their clearance has opened. Off: only their four types'),
     onoff('bots', 'botEven', 'Opponents are at your level', true, 'they have your level, and each of their constructs the level of yours of the same type. Off: the levels players usually have at your clearance'),
     st('bots', 'botGap', 'Give or take', 1, 0, 30, 1, 'levels', 'how far from yours each of those levels may be. Never an evolution ahead of yours', {type: 'int'}),
     st('bots', 'botLv', 'Levels stronger than that', 0, -60, 60, 1, 'levels', 'on top, for every ranked bot. 5: five levels above you', {type: 'int'}),
@@ -740,6 +745,7 @@
     st('level', 'evoSize', 'Each evolution grows it by', 9, 0, 50, 1, '%', 'only how big it looks', {pct: true}),
     onoff('level', 'evoAll', 'Special constructs get the buffs too', true, 'their damage and health, at the same levels, so that they keep up with the basics; no new name or look'),
     onoff('level', 'evoHp', 'Players\u2019 health evolves too', true, 'at the same levels and by as much, so that a fight stays as long as it was'),
+    onoff('level', 'oldsLv', 'Older cards join at your level', true, 'one you open has the average level of the constructs in your first four slots. Off: it starts at level 1'),
     st('level', 'xpUse', 'XP a card gets each time it is used', 10, 0, 1000, 1, '', 'in a match against an opponent', {type: 'int'}),
     st('level', 'xpFoe', 'More for each level of a player you beat', 2, 0, 50, 0.1, '%', 'beating level 30 with 2%: 60% more XP for every card you used', {pct: true}),
     st('level', 'xpFirst', 'XP for its second level', 20, 1, 9999, 1, '', '', {type: 'int'}),

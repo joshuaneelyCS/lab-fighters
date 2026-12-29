@@ -98,6 +98,10 @@ body.pt .hpw{display:none}
 .few #slotsYou .sy{width:32px;height:32px;border-radius:10px}
 .few #slotsYou .slot{margin-top:-10px}
 .few .eight,.few .shelf{grid-template-columns:repeat(4,minmax(0,1fr))}
+/* the four types, a little room, then the four extra slots */
+.more #slotsYou{grid-template-columns:repeat(4,minmax(0,1fr)) 3px repeat(4,minmax(0,1fr))}
+.more #slotsYou .sc:nth-child(5){grid-column:6}
+.more #slotsYou .tdo{left:-1%;right:-1%;top:68%}
 @media (max-width:350px){.few #slotsYou{--sg:5px;grid-template-columns:repeat(4,50px)}.few #slotsYou .sy{width:29px;height:29px}}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 #stage{position:relative;display:grid;place-items:center;min-height:0;overflow:hidden}
@@ -410,7 +414,8 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 .hcell.none .hex{pointer-events:auto}
 .hcell.none .hx{background:#ffffff0d;box-shadow:none}
 #build.pick .eight{box-shadow:inset 0 0 0 2px #ffd76a,0 0 26px #ffb52e66}
-#build.pick .eight .hs,.hcell.to .hs{animation:ready 1s ease-in-out infinite}
+#build.pick .eight .hcell:not(.nofit) .hs,.hcell.to .hs{animation:ready 1s ease-in-out infinite}
+#build.pick .eight .nofit{opacity:.3}
 #build.pick .shelves{opacity:.35;transition:opacity .2s}
 .hcell.to .hex{transform:scale(1.1)}
 .hcell.held .hex{opacity:.3}
@@ -791,7 +796,7 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 <link rel="stylesheet" href="css/type.css?v=6">
 <link rel="stylesheet" href="css/tester.css?v=1">
 <link rel="stylesheet" href="css/notes.css?v=3">
-<link rel="stylesheet" href="css/present.css?v=19">
+<link rel="stylesheet" href="css/present.css?v=20">
 <link rel="stylesheet" href="css/cine.css?v=11">
 <link rel="stylesheet" href="css/spec.css?v=2">
 <link rel="stylesheet" href="css/guide.css?v=10">
@@ -1695,10 +1700,10 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=116"></script>
-<script src="js/core/classes.js?v=3"></script>
-<script src="js/balance.js?v=55"></script>
-<script src="js/mycelium.js?v=4"></script>
+<script src="js/config.js?v=117"></script>
+<script src="js/core/classes.js?v=4"></script>
+<script src="js/balance.js?v=56"></script>
+<script src="js/mycelium.js?v=5"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=4"></script>
 <script src="js/core/mastery.js?v=2"></script>
@@ -1718,13 +1723,13 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/back.js?v=3"></script>
 <script src="js/core/save.js?v=24"></script>
 <script src="js/core/carry.js?v=1"></script>
-<script src="js/core/inventory.js?v=9"></script>
+<script src="js/core/inventory.js?v=10"></script>
 <script src="js/core/milestones.js?v=11"></script>
 <script src="js/core/rewards.js?v=8"></script>
 <script src="js/core/deals.js?v=7"></script>
 <script src="js/core/racks.js?v=1"></script>
 <script src="js/core/botskill.js?v=7"></script>
-<script src="js/core/matchmaking.js?v=25"></script>
+<script src="js/core/matchmaking.js?v=26"></script>
 <script src="js/core/store.js?v=4"></script>
 <script src="js/net/online.js?v=35"></script>
 <script src="js/core/friends.js?v=2"></script>
@@ -1738,7 +1743,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/highlights.js?v=2"></script>
 <script src="js/sounds.js?v=3"></script>
 <script src="js/core/ranked.js?v=11"></script>
-<script src="js/progress.js?v=34"></script>
+<script src="js/progress.js?v=35"></script>
 <script src="js/anim.js?v=5"></script>
 <script src="js/dances.js?v=3"></script>
 <script src="js/moves.js?v=24"></script>
@@ -1770,7 +1775,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/tube.js?v=11"></script>
 <script src="js/ui/launch.js?v=13"></script>
 <script src="js/ui/match.js?v=33"></script>
-<script src="js/ui/results.js?v=31"></script>
+<script src="js/ui/results.js?v=32"></script>
 <script src="js/ui/daily.js?v=12"></script>
 <script src="js/ui/shop.js?v=24"></script>
 <script src="js/ui/sandbox.js?v=10"></script>
@@ -1778,7 +1783,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/send.js?v=8"></script>
 <script src="js/ui/notes.js?v=2"></script>
 <script src="js/ui/talk.js?v=2"></script>
-<script src="js/ui/profile.js?v=23"></script>
+<script src="js/ui/profile.js?v=24"></script>
 <script src="js/ui/account.js?v=5"></script>
 <script src="js/ui/guide.js?v=13"></script>
 <script src="js/ui/spec.js?v=3"></script>
@@ -1951,12 +1956,12 @@ let H = 640, S = 1, dpr = 1, floor = null, G = null, manual = false, botOn = tru
 let SB = null;                                          // the Sandbox's settings ({bot, cd, sk}: sandbox()) while its board is kept, in it or away on another tab; null once another battle takes the arena
 let rec = {w: 0, l: 0}, muted = false, myName = '';
 // your profile: where you are in the first run, the chest, materials (a card's copies are its atoms), levels and cards (saved in localStorage)
-// Alpha 2.0: deck: the card in each of your eight slots (LFClass.SLOTS); xp: each card's experience toward its next level; mats: your points of each class; cats: your Catalysts, by size (LF_CONFIG.catalysts); own: the cards you have.
+// Alpha 2.0: deck: the card in each of your eight slots (LFClass.SLOTS: your four types, then the extra ones); olds: the older cards have joined (oldsIn); xp: each card's experience toward its next level; mats: your points of each class; cats: your Catalysts, by size (LF_CONFIG.catalysts); own: the cards you have.
 // spec: the class you specialize in (js/ui/spec.js), null until you have chosen: it gives you its four constructs to start with, and its aura
 // step: how far Dr. Sky's training has come (TUT), or 'done'. A new player starts at its first lesson; not in a test's browser, unless the address asks for it (?train)
 const TUT = ['shot', 'wall', 'beast', 'trap', 'break', 'match'];   // five lessons and a battle, in the order they are played (tutGo)
 const SCHOOL = LFClass.FEW && (!navigator.webdriver || /[?&]train\b/.test(location.search));
-const ob0 = () => ({v: 10, spec: null, step: SCHOOL ? TUT[0] : 'done', mats: Object.fromEntries(Object.keys(MATS).map(k => [k, 0])), cats: Object.fromEntries(Object.keys(LF_CONFIG.catalysts).map(k => [k, 0])), lvl: LFRarity.starts(CRAFT), own: Object.fromEntries(CRAFT.map(k => [k, LFClass.basic(k) || STARTERS.includes(k) ? 1 : 0])), xp: Object.fromEntries(CRAFT.map(k => [k, 0])), deck: LFClass.START.slice(), comb: [], bp: Object.fromEntries(CRAFT.map(k => [k, LFClass.basic(k) || STARTERS.includes(k) ? 1 : 0])), cards: Object.fromEntries(CRAFT.map(k => [k, 0]))});
+const ob0 = () => ({v: 10, spec: null, step: SCHOOL ? TUT[0] : 'done', mats: Object.fromEntries(Object.keys(MATS).map(k => [k, 0])), cats: Object.fromEntries(Object.keys(LF_CONFIG.catalysts).map(k => [k, 0])), lvl: LFRarity.starts(CRAFT), own: Object.fromEntries(CRAFT.map(k => [k, LFClass.basic(k) || STARTERS.includes(k) ? 1 : 0])), xp: Object.fromEntries(CRAFT.map(k => [k, 0])), deck: LFClass.START.slice(), olds: 1, comb: [], bp: Object.fromEntries(CRAFT.map(k => [k, LFClass.basic(k) || STARTERS.includes(k) ? 1 : 0])), cards: Object.fromEntries(CRAFT.map(k => [k, 0]))});
 let ob = ob0(), scr = 'arena';
 const T = {mode: null, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, slow: 1, idle: 0, quiet: 0, endAct: null, replay: false, part: '', saw: [], tries: 0, nudge: 0, clr: 0, freeze: false, told: false, toldLock: false};   // the training as it is played (tutGo)
 const cnt = v => Math.max(0, Math.min(9999, Math.floor(+v || 0))), XPMOST = 99999;   // XPMOST: the most XP a card can hold toward its next levels
@@ -1978,9 +1983,10 @@ function loadOb(o) {             // only known cards and sane counts, so a damag
     if (o.own && o.own[k]) n.own[k] = n.bp[k] = 1;
   }
   for (const k of ['spear', 'wall', 'mirror', 'beast', 'trap']) if (o.lvl && o.lvl[k] > 1) n.lvl[k] = LFRarity.fit(k, o.lvl[k]);   // (the four forms themselves are no cards; the tests give them levels)
-  const all8 = [o.deck, o.deck8].find(d => Array.isArray(d) && d.length === 8); if (LFClass.FEW && all8) n.deck8 = all8.slice();   // (with only four in play, what the eight slots held is kept for when they are back)
+  const all8 = [LFClass.MORE && o.olds ? null : o.deck, o.deck8].find(d => Array.isArray(d) && d.length === 8); if (LFClass.FEW && all8) n.deck8 = all8.slice();   // (with only four in play, what the eight slots held is kept for when they are back)
   n.deck = LFClass.clean(LFClass.FEW ? o.deck : all8 || LFClass.START, k => !!n.own[k]);
   if (Array.isArray(o.comb)) n.comb = o.comb.slice(0, 99).map(k => CRAFT.includes(k) ? k : null);
+  n.olds = o.olds ? 1 : 0;
   if (o.was && typeof o.was === 'object') n.was = o.was;   // (what a save from before the eight classes held, kept as it was: js/core/carry.js)
   if (o.head && typeof o.head === 'object') n.head = {xp: clamp(+o.head.xp || 0, 0, 1e7), pts: cnt(o.head.pts)};
   return n;
@@ -1999,14 +2005,22 @@ try {
 } catch (err) {}
 LFSave.bind(() => ({rec, muted, name: myName, ob}));
 const save = () => { LFSave.persist(); };   // everything (the game and the progression record) in one write
+// The older cards are back (2026-12-29): in a save from before that, those it already has join at the level of its own four, once
+function oldsIn() {
+  if (!LFClass.MORE || ob.olds || ob.head) return;   // (head: its four have no levels yet, until it has chosen its class)
+  ob.olds = 1; const n = LFInventory.joins(ob); for (const k of CRAFT) if (LFClass.extra(k) && ob.own[k]) ob.lvl[k] = LFRarity.fit(k, Math.max(ob.lvl[k], n));
+  for (let i = 4; i < ob.deck.length; i++) if (!ob.deck[i]) ob.deck[i] = SPECIALS.find(k => LFClass.extra(k) && ob.own[k] && !ob.deck.includes(k)) || null;
+}
+oldsIn();
 function specialize(id) {        // you choose your class: its four constructs go in your slots, its aura is yours
   if (!LFClass.cls(id)) return false;
   ob.spec = id; for (const k of LFClass.kitOf(id)) if (CRAFT.includes(k)) ob.own[k] = ob.bp[k] = 1;
-  if (LFClass.FEW) ob.deck = LFClass.clean(LFClass.kitOf(id), k => !!ob.own[k]);
+  if (LFClass.FEW) ob.deck = LFClass.clean(LFClass.kitOf(id).concat(ob.deck.slice(4).map(k => k && LFClass.basic(k) ? id + '_mirror' : k)), k => !!ob.own[k]);   // (what is in the extra slots stays there; a mirror becomes your class's)
   if (ob.head) {                 // whoever played before there were classes: their four start as far on as they were
     const up = LFCarry.lift(LFClass.kitOf(id), ob.head.xp); for (const k in up) ob.lvl[k] = Math.max(ob.lvl[k], up[k]);
     ob.mats[id] = cnt(ob.mats[id] + ob.head.pts); delete ob.head;
   }
+  oldsIn();
   save(); return true;
 }
 
@@ -2042,7 +2056,8 @@ function resample(pts, n) {      // n points evenly spaced along the stroke
 // Alpha 2.0: a drawing is one of eight shapes (LFClass.SLOTS), and makes whatever card is in that shape's slot. The shape decides where it goes, the card what it is
 const ROOMY = {cross: 1, aitch: 1, bolt: 1, two: 1, cup: 1};   // tall or long things to draw: these may take up more of the screen
 const SHAPES = LFClass.SLOTS.map(s => s.id), ONLYS = id => SHAPES.includes(id);
-document.documentElement.classList.toggle('few', LFClass.FEW);   // four types for now (LF_CONFIG.few)
+document.documentElement.classList.toggle('few', LFClass.SLOTS.length === 4);   // only four slots (LF_CONFIG.few, without the extra ones)
+document.documentElement.classList.toggle('more', LFClass.MORE);                 // four types, and four extra slots (LF_CONFIG.olds)
 const deckOf = s => G && G[s] && G[s].deck || (s === 'p' ? ob.deck : []);   // the eight cards a side plays with
 const slotCard = (s, shape) => deckOf(s)[SHAPES.indexOf(shape)] || null;
 const shapeOf = (s, card) => SHAPES[deckOf(s).indexOf(card)] || null;
@@ -2538,7 +2553,7 @@ function waxWet(d, x0, y0) {       // water puts it out (the owner, 2026-12-24):
 }
 const WAXLAY = 15;                 // it lays some fire every so many units
 function layFire(d, x0, y0) {      // the line of fire it draws from (x0, y0) to where it is now: a string of small fires on the floor (blazeStep), none on water. Each phone in a duel draws its own; the host's are the ones that burn
-  const K = CARDS.crayon, L = Math.hypot(d.x - x0, d.y - y0); if (!K.trail || !(L > 0) || L > 120) return;
+  const K = CARDS.crayon, L = Math.hypot(d.x - x0, d.y - y0); if (!K.trail || isNul(d) || !(L > 0) || L > 120) return;
   const f = waxFire(d); let s = WAXLAY - (d.lay || 0);
   for (; s <= L; s += WAXLAY) {
     const x = lerp(x0, d.x, s / L), y = lerp(y0, d.y, s / L); if (y < C.base || y > H - C.base || wetAt(x, y) || pudHit(x, y)) continue;
@@ -2689,7 +2704,7 @@ function duplicator(f, x, y) {    // the 2 stands it up
   log('duplicator', {own: f.side, id: o.id, x: +x.toFixed(1), y: +y.toFixed(1), hp}); netEv('Du', f.side, r1(x), r1(y));
   return true;
 }
-const dupUp = o => o.st !== 'gone' && G.t - o.born >= CARDS.duplicator.arm;   // its hologram is up: it copies
+const dupUp = o => o.st !== 'gone' && !isNul(o) && G.t - o.born >= CARDS.duplicator.arm;   // its hologram is up: it copies
 function dupMovers() {             // what is on the move: [its card, it, the list it is in, where it is, how high]
   const out = [];
   for (const d of G.shots) if (!d.dead && !d.staged && d.held == null) { const e = d.el === 'crayon' && !d.noWig && d.ux != null ? wigAt(d.wig || 0)[0] * (d.flip ? -1 : 1) : 0; out.push(['shot', d, G.shots, d.x + (d.uy || 0) * e, d.y - (d.ux || 0) * e, hopZ(d)]); }   // (a crayon by the middle of its scribble, which is wider than a Duplicator)
@@ -2701,7 +2716,7 @@ function dupMovers() {             // what is on the move: [its card, it, the li
 }
 const dupTakes = (o, k, d) => { const K = CARDS.duplicator; return (K.both || d.own === o.own) && (k === 'shot' ? K.shots : k === 'crawler' || k === 'bear' || k === 'beast' ? K.walkers : k === 'well' ? K.wells : K.puffs) && !(d.dupBy && d.dupBy.includes(o.id)) && (d.gen || 0) < K.gens; };
 const dupOver = (o, k, d) => CARDS.duplicator.over > 0 && levelGap(o, 'duplicator', d, k === 'shot' ? d.el : k) >= CARDS.duplicator.over;   // too many levels above it to be copied (the owner, 2026-12-21)
-const dupCost = (o, d, kind) => { const K = CARDS.duplicator, g = levelGap(o, 'duplicator', d, kind); return K.cost * (g > 0 ? 1 + K.costLd * g : Math.max(0.5, 1 + K.costLow * g)); };   // what a copy takes out of it: a lot more for each level the thing is above it
+const dupCost = (o, d, kind) => { const K = CARDS.duplicator, g = levelGap(o, 'duplicator', d, kind); return K.cost * (g > 0 ? 1 + K.costLd * g : Math.max(0.5, 1 + K.costLow * g)) / (K.one && d.vol != null && d.parts > 1 ? d.parts : 1); };   // what a copy takes out of it: a lot more for each level the thing is above it
 function dupStep(dt, live) {       // on the host, once everything has moved: what went through a hologram since the last step?
   if (net.role === 'guest') return;
   const tick = G.dupN = (G.dupN || 0) + 1;
@@ -2828,7 +2843,7 @@ function elytra(f, x, y) {         // the 3 sets it down
   log('elytra', {own: f.side, id: o.id, x: +x.toFixed(1), y: +y.toFixed(1), hp}); netEv('Eu', f.side, r1(x), r1(y));
   return true;
 }
-const elyUp = o => o.st !== 'gone' && G.t - o.born >= CARDS.elytra.arm;   // its bubble is up
+const elyUp = o => o.st !== 'gone' && !isNul(o) && G.t - o.born >= CARDS.elytra.arm;   // its bubble is up
 const elyKind = w => w.el || w.kind || (G.wells.includes(w) ? 'well' : G.bears.includes(w) ? 'bear' : G.crawlers.includes(w) ? 'crawler' : 'frog');
 const elyAt = w => w.x1 != null ? [(w.x1 + w.x2) / 2, w.y] : G.crawlers.includes(w) ? (p => [p.x, p.y])(crawlPos(w)) : [w.x, w.y];   // where a thing's middle is
 function coverOf(o, x, y) {        // the shield that covers o, there (or at its middle): its own side's, with o in its bubble; what wears it always is
@@ -2910,6 +2925,7 @@ function elyTake(d, e) {           // it hits the bubble: a star's damage comes 
   const o = e.o;
   if (d.el === 'ball') { const end = rebound(d, 'elytra', o, e.nx, e.ny, 'y' + o.id); if (end) elyHurt(o, d.dmg, d.x, d.y, d); else elyTouch(o, d.x, d.y, 0.12); return end; }
   if (d.hp == null) d.hp = d.dmg; if (d.el === 'crayon') { d.at = o; waxMeet(d, o); }
+  if (d.card === 'reactive_shot' && !isNul(d)) neutral(o, d);   // (an Inhibitor: the shield is off)
   const had = o.hp, dmg = starHit(d); elyHurt(o, dmg, d.x, d.y, d); if (goesOn(d, o.st === 'gone', had)) return true;
   crack(d, 'elytra'); return 'elytra';
 }
@@ -2994,7 +3010,7 @@ function discoHurt(m, dmg, d) {     // a star, a blast or a beam's light takes d
   m.hp = rest(m, m.hp - dmg); if (d.el !== 'laser') m.hitT = G.t;
   const broke = m.hp <= 0;
   if (broke || d.el !== 'laser') log('discohit', {own: m.own, id: m.id, shot: d.id, el: d.el, dmg, hp: Math.ceil(m.hp), broke, x: +m.x.toFixed(1), y: +m.y.toFixed(1)});
-  if (broke) { G.discos = G.discos.filter(q => q !== m); netEv('Dx', m.own, r1(m.x), r1(m.y), d.el === 'spear' ? 1 : 0); fxDiscoGone(m.x, m.y); }
+  if (broke) { G.discos = G.discos.filter(q => q !== m); netEv('Dd', m.own, r1(m.x), r1(m.y), d.el === 'spear' ? 1 : 0); fxDiscoGone(m.x, m.y); }
   return broke;
 }
 function discoTake(m, d) {          // a star meets the other side's ball: as a mirror does, it takes what the star hits with. If that breaks it, a star with health to spare flies on (true)
@@ -3016,7 +3032,7 @@ const beamReach = () => 2 * H + 2 * C.W;   // further than any one leg of a beam
 function beamPath(x, y, ux, uy, skip = null, self = null) {   // where a beam fired from (x, y) along (ux, uy) would go, as legs: off every mirror it meets until it leaves the arena, through anything else (that only holds it up until it breaks). For its aim line and the lesson; skip: the mirror it starts on; self: its own cannon
   const K = CARDS.laser, hw = K.width / 2, legs = [];
   for (let leg = 0, n = 0, gone = 0, out = 0; leg < K.legs && n < 400; n++) {
-    const far = bending(self) ? beamLeap(x, y, ux, uy, self) : beamReach(), tr = beamHits(x, y, ux, uy, far, hw, skip, selfFree(self, leg, out)), m = tr.hits.find(e => e.kind === 'mirror' || e.kind === 'disco' || e.o === self), tS = m ? m.t : tr.tEnd, x1 = x + ux * tS, y1 = y + uy * tS;
+    const far = bending(self) ? beamLeap(x, y, ux, uy, self) : beamReach(), tr = beamHits(x, y, ux, uy, far, hw, skip, selfFree(self, leg, out)), m = tr.hits.find(e => (e.kind === 'mirror' || e.kind === 'disco') && !isNul(e.o) || e.o === self), tS = m ? m.t : tr.tEnd, x1 = x + ux * tS, y1 = y + uy * tS;
     out += tS;
     if (m && m.kind === 'disco') { legs.push({x0: x, y0: y, x1: m.o.x, y1: m.o.y, ux, uy, m: null, end: null, disco: m.o}); break; }   // into a disco ball: from there it is a fan
     if (m && m.kind !== 'mirror') { legs.push({x0: x, y0: y, x1, y1, ux, uy, m: null, end: null, self: true}); break; }   // back into its own cannon: it ends there
@@ -3036,14 +3052,14 @@ function mirrorLock(m) {            // a beam has turned off it: it stays as it 
 }
 const MIRT = 5;                     // a mirror's half thickness, to what meets it on the floor or in the air (a beam is judged by its own width)
 function mirrorThrow(m, d, key) {   // Alpha 2.0: what is thrown at a reflector flies back off its face, the reflector's side's now. It costs the reflector wearK of what it would have hit with; one that would break it isn't turned (it breaks it, mirrorTake)
-  const K = CARDS.mirror, cost = Math.max(0, starHit(d) * K.wearK), L = Math.hypot(d.vx, d.vy); if (!K.shots || !L || m.hp - cost < 1) return false;
+  const K = CARDS.mirror, cost = Math.max(0, starHit(d) * K.wearK), L = Math.hypot(d.vx, d.vy); if (!K.shots || isNul(m) || !L || m.hp - cost < 1) return false;
   if (cost > 0) mirrorHurt(m, cost, d);
   const was = d.own, [ux, uy] = bounce(m, d.vx / L, d.vy / L);
   d.own = m.own; d.ux = ux; d.uy = uy; d.cv = null; d.sp = null; d.last = key; d.from = null; d.pass = null; d.met = null; d.will = d.wits = null; d.noticed = d.kept = false; d.seen = d.own === 'p' ? G.t + botReact() : Infinity;
   if (d.el === 'crayon') { d.met1 = []; d.wig = d.lay = 0; } if (d.el === 'bunny') hopFrom(d, 0);
   setVel(d);
   log('reflect', {own: m.own, id: m.id, shot: d.id, el: d.el, from: was, cost: Math.round(cost), hp: Math.ceil(m.hp), x: +d.x.toFixed(1), y: +d.y.toFixed(1)});
-  fxMirrorHit(d.x, m.y, false); say(d.x, m.y - 24, 'Reflected!', elOf(m).dark, 15);
+  kitFx('reflect', m.own, d.x, m.y, m.card || null, [m.id]);
   return true;
 }
 function mirrorTake(m, d) {         // a star meets a mirror: like a wall, it takes what the star hits with (starHit). If that breaks it, the star loses the health the mirror had left, and if it has any still it flies on (true)
@@ -3324,7 +3340,8 @@ const KITFX = {                    // what each looks and sounds like. own: whos
   turned(own, x, y, card, a, x2, y2) { say(x, y - 40, 'Turned!', EL[card].dark, 20); ring(x2, y2, SIDE[own].main, 6, 44, 0.4, 5); hue(x2, y2, 22, 160, 8, card); sfx('trap-turn'); },
   grew(own, x, y, card, a) { say(x, y - 44, 'It grows!', EL[card].dark, 18); ring(x, y, EL[card].main, 8, a[0] + 14, 0.4, 4); hue(x, y, 14, 120, 8, card); },
   stone(own, x, y, card) { say(x, y - 44, 'Turned to stone!', EL[card].dark, 18); hue(x, y, 18, 130, 8, card); },
-  shell(own, x, y, card) { say(x, y - 34, 'Shell broken', EL[card].dark, 16); hue(x, y - 8, 16, 170, 6, card); sfx('shell-break'); }
+  shell(own, x, y, card) { say(x, y - 34, 'Shell broken', EL[card].dark, 16); hue(x, y - 8, 16, 170, 6, card); sfx('shell-break'); },
+  reflect(own, x, y, card) { fxMirrorHit(x, y, false); say(x, y - 24, 'Reflected!', elOf({card, kind: 'mirror'}).dark, 15); }   // (new ones go last: a duel's phones number them)
 };
 const KITFXN = Object.keys(KITFX);   // (as a duel's phones number them)
 function kitFx(what, own, x, y, card, a = [], x2 = x, y2 = y) {
@@ -3338,9 +3355,11 @@ function hurtNote(x, y, own, dmg, card) {   // the number over something a class
   const q = [own === 'p' ? 0 : 1, r1(x), r1(y), Math.round(dmg)]; if (HURTS) HURTS.push(q); else netEv('Vn', own, 0, 0, WIRE.indexOf(card), [q]);
 }
 const isNul = o => o.nul > G.t;    // hit by an Inhibitor: just its health and its damage, nothing it alone can do
+const oldNul = ([k, o]) => LFClass.extra(k) && !THROWN[k] && isNul(o);
 const gift = (o, card) => !!o && o.card === card && !isNul(o);
 const kindIn = o => o.kind === 'crawler' ? 'crawler' : o.beast ? 'beast' : o.kind === 'bear' ? 'bear' : o.kind === 'trap' ? 'trap' : o.el || o.kind;   // its card of the fight
 function neutral(o, d) {           // an Inhibitor touches it
+  if (!KOF(d, 'spear').olds && LFClass.extra(o.card || kindIn(o))) return;   // (an older card, and it doesn't work on those: isNul stops each of them where its ability starts)
   const T = KOF(d, 'spear').nullT, was = isNul(o); o.nul = T > 0 ? G.t + T : Infinity; if (was) return;
   const x = o.x1 != null ? clamp(d.x, o.x1, o.x2) : o.x; o.mom = 1; o.nulT = G.t;
   log('neutral', {own: o.own, id: o.id, by: d.id, what: kindIn(o)});
@@ -3700,7 +3719,7 @@ function octoPick(o, ux, uy) {     // what a swipe that way picks: the thing in 
 const octoArm = o => Math.max(0.08, Math.hypot(o.tx - o.x, o.ty - o.y) / Math.max(1, CARDS.octo.arm * H));   // seconds its arm takes to get there
 function sendOcto(f, ux, uy, o = newestOcto(f)) {   // a swipe from it: its arm goes for what lies that way. Nothing there: it waits on (false)
   const L = Math.hypot(ux, uy);
-  if (!o || o.st !== 'idle' || !L || G.phase !== 'play') return false;
+  if (!o || o.st !== 'idle' || !L || G.phase !== 'play' || isNul(o)) return false;
   const e = octoPick(o, ux / L, uy / L); if (!e) return false;
   octoGo(o, e);
   log('reach', {own: o.own, id: o.id, what: e.k, on: e.q.id, x: +e.x.toFixed(1), y: +e.y.toFixed(1)}); netEv('Oa', o.own, r1(o.x), r1(o.y), r1(e.x), r1(e.y));
@@ -4209,7 +4228,7 @@ const mouthOf = o => ({x: o.x + o.ux * FROG.mouth, y: o.y + o.uy * FROG.mouth});
 const tipOfTongue = o => { const m = mouthOf(o); return {x: m.x + o.ux * o.len, y: m.y + o.uy * o.len}; };
 function sendFrog(f, ux, uy, o = newestFrog(f)) {   // a swipe from it: its tongue shoots out that way, any way at all
   const L = Math.hypot(ux, uy);
-  if (!o || o.st !== 'idle' || !L || G.phase !== 'play') return false;
+  if (!o || o.st !== 'idle' || !L || G.phase !== 'play' || isNul(o)) return false;
   o.ux = ux / L; o.uy = uy / L; o.st = 'lick'; o.staged = false; o.sent = true; o.t = 0; o.len = 0; o.at = null; o.prey = null;
   log('lick', {own: f.side, id: o.id, ux: r3(o.ux), uy: r3(o.uy)}); netEv('T', f.side, r1(o.x), r1(o.y), Math.round(o.ux * 1000), Math.round(o.uy * 1000));
   fxLick(o); throwAct(f.side, 'send', o.ux, o.uy, 'frog');
@@ -4435,7 +4454,7 @@ function wellShape(u) {           // its pull at u (how far from its middle, aga
   return g * e * e * (3 - 2 * e);
 }
 function wellOn(w) {              // how much of its pull it has now (0..1): it comes on over its ramp as it is set down, then all of it until it implodes
-  if (w.st === 'gone') return 0;
+  if (w.st === 'gone' || isNul(w)) return 0;
   const K = CARDS.well, a = w.t - K.arm;
   return a <= 0 ? 0 : clamp(Math.min(K.ramp > 0 ? a / K.ramp : 1, wellLeft(w) / 0.05 + 1), 0, 1);   // (on a guest's phone, a moment past its life: none, as on the host's)
 }
@@ -4808,7 +4827,7 @@ function puffArc(x0, y0, x1, y1) { // a flight from there to there: how long it 
   return {x0, y0, z0: BAG.mz, x1, y1, x: x0, y: y0, z: BAG.mz, t: 0, dur: Math.max(0.1, lerp(K.fly0, K.fly1, k)), top: lerp(BAG.low, BAG.high, k)};
 }
 const puffAt = (p, k) => ({x: lerp(p.x0, p.x1, k), y: lerp(p.y0, p.y1, k), z: (p.z0 == null ? BAG.mz : p.z0) * (1 - k) + 4 * p.top * k * (1 - k)});   // where it is, k of the way
-const bagReady = o => o.st === 'idle' && o.ammo > (o.next ? 1 : 0);   // it has a puff that isn't spoken for yet
+const bagReady = o => o.st === 'idle' && !isNul(o) && o.ammo > (o.next ? 1 : 0);   // it has a puff that isn't spoken for yet
 function firePuff(f, m, o = newestBag(f)) {   // a pull from bag o, let go: it charges up, then a puff flies to m (puffTo). One more pulled while it charges is next
   if (!o || !bagReady(o) || !m || !puffOk(o, m.ux, m.uy) || G.phase !== 'play' || G.gate > 0) return false;
   if (o.next) { o.then = m; return true; }
@@ -4836,6 +4855,7 @@ function bagStep(o, dt, live) {    // it charges up for its next puff, and goes 
   const K = CARDS.puffs, host = net.role !== 'guest';
   o.t += dt;
   if (!live || o.st !== 'idle') return;
+  if (o.next && isNul(o)) o.next = o.then = null;
   if (o.next) {
     o.chg = Math.min(K.charge, (o.chg || 0) + dt); const k = K.charge > 0 ? o.chg / K.charge : 1;
     if (Math.random() < dt * (10 + 34 * k)) { const a = Math.atan2(o.uy, o.ux) + fr(-1.1, 1.1), d = fr(20, 34), x = o.x + o.ux * BAG.mouth, y = o.y + o.uy * BAG.mouth; spawn({kind: 'drop', col: CRUMBS[(Math.random() * 4) | 0], x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, h: fr(3, 14), vx: -Math.cos(a) * d * 3.2, vy: -Math.sin(a) * d * 3.2, drag: 1, life: 0.28, size: fr(1.1, 2.2)}); }   // embers drawn into its mouth, more and more of them
@@ -5143,7 +5163,7 @@ function ionWater(c) {              // the ionized water a battery reaches: what
   for (const b of G.bears) if (b.ion && b.st !== 'gone' && Math.hypot(b.x - c.x, b.y - c.y) <= c.r + K.size) seeds.push({x: b.x, y: b.y, r: K.size, ion: true});   // the bear itself is ionized water
   return waterOf(seeds, true);
 }
-const ionReach = c => G.puds.some(q => q.ion && Math.hypot(q.x - c.x, q.y - c.y) <= c.r + q.r * 0.5) || G.bears.some(b => b.ion && b.st !== 'gone' && Math.hypot(b.x - c.x, b.y - c.y) <= c.r + CARDS.bear.size);
+const ionReach = c => !isNul(c) && (G.puds.some(q => q.ion && Math.hypot(q.x - c.x, q.y - c.y) <= c.r + q.r * 0.5) || G.bears.some(b => b.ion && b.st !== 'gone' && Math.hypot(b.x - c.x, b.y - c.y) <= c.r + CARDS.bear.size));
 function shockables() {             // everything a shock can destroy, where it is and how big: never a wall, never a battery (a charged crawler is one)
   const o = [];
   for (const c of G.crawlers) if (c.st !== 'gone' && !c.volt) { const p = crawlPos(c); o.push({kind: 'crawler', o: c, x: p.x, y: p.y, r: CARDS.crawler.size}); }
@@ -5159,6 +5179,7 @@ function shockables() {             // everything a shock can destroy, where it 
   for (const m of G.fungi) if (m.st !== 'gone') o.push({kind: 'fungus', o: m, x: m.x, y: m.y, r: CARDS.fungus.size});
   for (const b of G.bags) if (b.st !== 'gone') o.push({kind: 'puffs', o: b, x: b.x, y: b.y, r: BAG.size});
   for (const d of G.dups) if (d.st !== 'gone') o.push({kind: 'duplicator', o: d, x: d.x, y: d.y, r: d.w * 0.5});
+  if (CARDS.battery.traps) for (const q of G.traps) if (q.st !== 'gone') o.push({kind: 'trap', o: q, x: q.x, y: q.y, r: 14});
   for (const a of G.acids) if (!a.gone && acidLive(a)) o.push({kind: 'acid', o: a, x: a.x, y: a.y, r: a.r});
   return o;
 }
@@ -5169,12 +5190,13 @@ function shockOne(n, c) {           // a shock destroys it where it is
   else if (n.kind === 'hand') { if (!o.gone) snap(o); }
   else if (n.kind === 'laser') { o.st = 'gone'; G.lasers = G.lasers.filter(q => q !== o); }
   else if (n.kind === 'mirror') G.mirrors = G.mirrors.filter(q => q !== o);
-  else if (n.kind === 'disco') { G.discos = G.discos.filter(q => q !== o); netEv('Dx', o.own, r1(o.x), r1(o.y), 0); fxDiscoGone(o.x, o.y); }
+  else if (n.kind === 'disco') { G.discos = G.discos.filter(q => q !== o); netEv('Dd', o.own, r1(o.x), r1(o.y), 0); fxDiscoGone(o.x, o.y); }
   else if (n.kind === 'acid') { o.gone = true; G.acids = G.acids.filter(a => a !== o); }
   else if (n.kind === 'well') { if (o.st !== 'gone') wellGone(o, 'shock', c); }
   else if (n.kind === 'fungus') fungusGone(o, 'hit');
   else if (n.kind === 'puffs') { if (o.st !== 'gone') bagGone(o, 'shock', c); }
   else if (n.kind === 'duplicator') dupGone(o, 'shock', c);
+  else if (n.kind === 'trap') { if (o.st !== 'gone') trapGone(o, 0); }
   log('shock', {what: n.kind, el: o.el, id: o.id, own: o.own, x: +n.x.toFixed(1), y: +n.y.toFixed(1), by: c.id});
 }
 function discharge(c) {             // ionized water in reach: one shock, resolved at once, and the water it ran through is plain water again. It spends all the charge left
@@ -5208,7 +5230,7 @@ function discharge(c) {             // ionized water in reach: one shock, resolv
   return true;
 }
 function powerCell(c) {             // the battery a cannon draws on: the one it was set down by while it has charge and the cannon is in its ring, else the fullest of its side's it is in the ring of
-  const ok = b => b && b.own === c.own && b.pow > 1e-6 && Math.hypot(b.x - c.x, b.y - c.y) <= b.r;
+  const ok = b => b && b.own === c.own && b.pow > 1e-6 && !isNul(b) && Math.hypot(b.x - c.x, b.y - c.y) <= b.r;
   let b = G.cells.find(o => o.id === c.cell);
   if (!ok(b)) { b = null; for (const o of G.cells) if (ok(o) && (!b || o.pow > b.pow)) b = o; if (b) c.cell = b.id; }
   return b;
@@ -5216,7 +5238,7 @@ function powerCell(c) {             // the battery a cannon draws on: the one it
 function cellOut(b, how) {          // a battery is out of charge, or broken: it goes dark and is gone
   G.cells = G.cells.filter(o => o !== b); if (how !== 'hit') b.spent = true;
   log('cellout', {own: b.own, id: b.id, how, x: +b.x.toFixed(1), y: +b.y.toFixed(1)});
-  if (how !== 'discharge' && how !== 'eaten') { netEv('K', b.own, r1(b.x), r1(b.y), 1); fxShort(b.x, b.y, ''); sfx('battery-empty'); say(b.x, b.y - 30, how === 'hit' ? 'Broken' : 'Empty', EL.battery.dark, 15); }   // run dry, or hit till it breaks: a fizzle (a discharge has its own flash, and an eaten one is on the Croaker's tongue)
+  if (how !== 'discharge' && how !== 'eaten') { netEv('K', b.own, r1(b.x), r1(b.y), how === 'hit' ? 2 : 1); fxShort(b.x, b.y, ''); sfx('battery-empty'); say(b.x, b.y - 30, how === 'hit' ? 'Broken' : 'Empty', EL.battery.dark, 15); }   // run dry, or hit till it breaks: a fizzle (a discharge has its own flash, and an eaten one is on the Croaker's tongue)
 }
 function fxCellHot(b, dt, k) {      // a battery on fire: hissing sparks, more and more of them, till it explodes (k: how near it is). How it swells, shakes and glows: cellLook
   if (Math.random() < dt * (6 + 40 * k * k)) { const a = fr(0, 6.28), v = fr(40, 130) * (0.5 + k); spawn({kind: 'drop', col: Math.random() < 0.4 ? '#fff0b0' : EL.puffs.main, x: b.x + fr(-5, 5), y: b.y - fr(4, 16), h: 14, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, drag: 2, life: fr(0.2, 0.5), size: fr(1, 2.1)}); }
@@ -5266,7 +5288,7 @@ function cannonTake(c, d) {         // a star meets a cannon: as with a battery
   return through;
 }
 function drawPower(c, need) {       // a firing cannon takes need charge from its batteries (the host): what it got
-  let got = 0;
+  let got = 0; if (isNul(c)) return 0;   // (neutralized: its beam is over)
   for (let i = 0; i < 4 && got < need - 1e-9; i++) {
     const b = powerCell(c); if (!b) break;
     const t = Math.min(b.pow, need - got); b.pow -= t; got += t; b.dt = G.t;
@@ -5285,7 +5307,7 @@ function cellStep(dt, live) {       // lightning fades; ionized water crackles; 
 }
 function laserStep(c, dt, live) { // charging, only from a battery of its side's round it: when the charge is full the host fires it (not while a crawler is eating it); firing: its beam burns
   if (c.st === 'fire') return beamStep(c, dt, live);
-  if (c.st !== 'charge' || c.hold || gnawOf(c)) return;   // (hold: the laser's lesson, waiting for you to turn its mirror)
+  if (c.st !== 'charge' || c.hold || gnawOf(c) || isNul(c)) return;   // (hold: the laser's lesson, waiting for you to turn its mirror)
   if (!powerCell(c)) {              // nothing to charge from (set down away from a battery, or its battery gone): it holds what charge it has, until one of its side's batteries with charge is round it
     if (!c.dry) { c.dry = true; if (c.own === 'p') { say(c.x, c.y - 26, 'No power', '#d92f45', 15); for (const o of G.cells) if (o.own === c.own) ring(o.x, o.y, EL.battery.main, o.r - 8, o.r, 0.6, 2.5); } log('nopower', {own: c.own, id: c.id}); }
     if (Math.random() < dt * 3) spawn({kind: 'spark', x: c.x + fr(-8, 8), y: c.y - fr(4, 16), life: fr(0.1, 0.2), size: fr(3, 5), rot: fr(0, 6.28), col: '#8796a6'});
@@ -5309,6 +5331,7 @@ function beamHits(x0, y0, ux, uy, len, hw, skip, self, by) {   // everything a b
   for (const d of G.shots) if (!d.dead && !hopUp(d)) disc(d, 'shot', d.x, d.staged ? d.y - 13 : d.y, d.el === 'spear' ? C.starR * 0.8 : shotR(d));
   for (const c of G.crawlers) if (c.st !== 'gone' && !aloft(c)) { const p = crawlPos(c); disc(c, 'crawler', p.x, p.y, CARDS.crawler.size); }
   for (const h of G.hands) if (!h.gone) disc(h, 'hand', h.x, h.y, 16);
+  if (CARDS.laser.kTrap > 0) for (const q of G.traps) if (q.st !== 'gone') disc(q, 'trap', q.x, q.y, 14);
   for (const c of G.lasers) if (c.st !== 'gone' && c !== self) disc(c, 'laser', c.x, c.y, 13);
   for (const b of G.bears) if (b.st !== 'gone' && !aloft(b)) disc(b, 'bear', b.x, b.y - 6 - b.lift, BK(b).size);
   for (const q of G.frogs) if (q.st !== 'gone' && q.st !== 'leap') disc(q, 'frog', q.x, q.y - 6, CARDS.frog.size);
@@ -5354,6 +5377,7 @@ function zap(e, c) {              // the beam touches it: gone. A crawler is vap
   else if (e.kind === 'shot') { o.dead = true; G.shots = G.shots.filter(d => d !== o); if (o.staged) y -= 13; }
   else if (e.kind === 'crawler') { const p = crawlPos(o); x = p.x; y = p.y; o.st = 'gone'; }
   else if (e.kind === 'hand') { if (!o.gone) snap(o); }
+  else if (e.kind === 'trap') { if (o.st !== 'gone') trapGone(o, 0); }
   else if (e.kind === 'laser') { o.st = 'gone'; G.lasers = G.lasers.filter(q => q !== o); }
   else if (e.kind === 'bear') { o.st = 'gone'; y = o.y - 8 - o.lift; }
   else if (e.kind === 'frog') { o.st = 'gone'; y = o.y - 6; }
@@ -5387,8 +5411,8 @@ function beamRun(c, s) {          // one beam of cannon c from s on (jog: first 
       if (gone > 30) skip = null;   // (well clear of the mirror it last came off: bent round, it may meet it again)
       continue;
     }
-    if (e.kind === 'disco') { const L = segs[segs.length - 1]; L[2] = e.o.x; L[3] = e.o.y; return {segs, ms, end: null, leg, fan: fanTrace(c, e.o, ux, uy, leg)}; }   // into a disco ball: out of it comes a fan
-    if (e.kind !== 'mirror') return {segs, ms, hit: e, leg};   // it burns this until it breaks
+    if (e.kind === 'disco' && !isNul(e.o)) { const L = segs[segs.length - 1]; L[2] = e.o.x; L[3] = e.o.y; return {segs, ms, end: null, leg, fan: fanTrace(c, e.o, ux, uy, leg)}; }   // into a disco ball: out of it comes a fan
+    if (e.kind !== 'mirror' || isNul(e.o)) return {segs, ms, hit: e, leg};   // it burns this until it breaks
     x = x1; y = y1; [ux, uy] = bounce(e.o, ux, uy); skip = e.o; gone = 0; jog = null; leg++; ms.push([e.o, x, y]);   // off the mirror at the angle it came in, mirrored about its face
   }
   return {segs, ms, end: null, leg: K.legs};                // turned as often as a beam can be: it fades out there
@@ -5398,6 +5422,7 @@ const CARDOF = {cell: 'battery', cannon: 'laser'};   // the card a thing in the 
 const burnK = e => { const k = e.kind === 'shot' ? e.o.el : CARDOF[e.kind] || e.kind; return CARDS.laser['k' + CARDS[k].type] * (k === 'wall' ? CARDS[e.o && e.o.el === 'tree' ? 'tree' : 'wall'].laserK : 1); };   // what a beam does to a thing, times its damage: by its type, and a wall resists light on top of that (wood doesn't)
 function burn(e, dmg, c) {        // the beam pours dmg into what it is touching: that takes it until it breaks (a bomb goes off), burnK times over. What it had no room for carries on past it (returned, as the beam's own damage)
   const o = e.o, ball = e.kind === 'shot' && o.el === 'ball', hp = e.kind === 'shot' && !ball ? (o.hp != null ? o.hp : o.dmg) : o.hp != null ? o.hp : 0;
+  if (e.kind === 'mirror' || e.kind === 'disco') { const k = CARDS[e.kind].laserK, had = o.hp; return k > 0 && (e.kind === 'mirror' ? mirrorBurn : discoBurn)(o, dmg * k, c) ? Math.max(0, dmg - had / k) : 0; }   // (neutralized: it turns nothing, and burns)
   const x = burnK(e), hit = dmg * x;
   if (!(x > 0)) return 0;         // light does nothing to it: it stops there
   o.burnT = o.wornT = G.t;
@@ -5807,7 +5832,7 @@ function mycTick(dt) {              // on the host: one step of it all
   }
   // it creeps out
   const P = new Map();
-  for (const m of G.fungi) if (m.st !== 'gone' && !m.flame) {   // (on fire, it puts out nothing. A colony goes as fast as the fastest of its mushrooms: one fed, or one that stands in water, is enough)
+  for (const m of G.fungi) if (m.st !== 'gone' && !m.flame && !isNul(m)) {   // (neutralized or on fire, it puts out nothing. A colony goes as fast as the fastest of its mushrooms: one fed, or one that stands in water, is enough)
     const v = fungusPace(m) * (0.6 + 0.4 * clamp(m.t / Math.max(0.01, K.young), 0, 1)) * (m.fed > 0 ? K.feedK : 1) * (m.wet ? K.wetK : 1) * (m.soak > 0 ? K.soakK : 1), p = P.get(colOf(m));
     if (!p || v > p.v) P.set(colOf(m), {own: ownI(m.own), v, reach: fungusReach()});
     m.fed = Math.max(0, m.fed - dt); m.soak = Math.max(0, (m.soak || 0) - dt); LFMyc.seed(g, ownI(m.own), colOf(m), m.x, m.y, 10);
@@ -6756,7 +6781,7 @@ function sliverStep() {            // (o.wornT: when something last wore it down
 const CRUMB = 0.02;                // less than this share of its health left counts as none: at 33% a hit, the third is the last
 const usesLeft = (o, K) => Math.max(0, Math.ceil(((o.max ? o.hp / o.max : 1) - CRUMB) / shareCost(K) - 1e-6));   // how many more hits or throws it has in it, against things of its own level
 function spend(o, share) { const m = o.max || 1; o.hp = Math.max(0, o.hp - m * share); if (o.hp < CRUMB * m) o.hp = 0; }
-const handFree = h => !h.gone && h.hp > 0.01 && handEat(h) <= 0;      // a hand that can catch: not snapped, not being eaten
+const handFree = h => !h.gone && !isNul(h) && h.hp > 0.01 && handEat(h) <= 0;      // a hand that can catch: not snapped, not being eaten
 const heldBy = h => G.shots.find(q => q.held === h.id) || G.crawlers.find(c => c.held === h.id && c.st === 'held') || G.bears.find(b => b.held === h.id && b.st === 'held') || G.puffs.find(p => p.held === h.id);   // what a rubber hand has in its grip: a star or bomb, a crawler or a water bear, a Hazard Puff
 const handBusy = h => !!heldBy(h);
 const swingOut = o => o.st === 'held' && o.sw ? swingWire(o) : 0;
@@ -9574,7 +9599,7 @@ function trapsFrom(g, Hs) {        // the guest: traps, open or shut on what the
 }
 const shotKit = d => d.card || isNul(d) ? [...kitHead(d), ...(d.vol != null ? [d.vol, d.part, d.parts] : d.grown ? [-1, 0, 1] : []), ...(d.grown ? [Math.round(d.grown * 100)] : [])] : undefined;   // a projectile: which throw it is a part of, and which part; how far a Thorn Ball has grown
 function shotNums(d) {             // the guest: what a basic's projectile has in it, from its level and what it is a part of (the host sends the share it has left)
-  if (!d.card || d.el !== 'spear') return; const lv = clamp((d.lv || 1) | 0, 1, MAXLV), n = d.vol != null && d.card === 'fluid_shot' ? d.parts : 1, g = d.grown || 1;
+  if (!d.card || d.el !== 'spear') return; const lv = clamp((d.lv || 1) | 0, 1, MAXLV), n = d.vol != null && d.card === 'fluid_shot' ? d.parts : 1, g = (d.grown || 1) * (d.fast ? CARDS.hand.power : 1);   // (fast: a hand threw it, harder)
   d.base = stat(d.card, lv) / n; d.dmg = d.base * g; d.max = hpAt(d.card, lv) / n * g; d.hp = d.max * (d.hpf == null ? 1 : d.hpf);
 }
 function shotParts(d, q, vks) {    // the guest: one part of a Wave or an Ice Flurry. Side by side they stand as they do there, seen from the other end: the last is the first
@@ -9780,6 +9805,7 @@ function sendSnap(away) {         // host: the whole duel, as it is now. away: s
     pf: G.puffs.filter(p => !p.done).map(p => [p.id, p.own === 'p' ? 0 : 1, r1(p.x0), r1(p.y0), r1(p.x1), r1(p.y1), Math.round(p.t * 1000) / 1000, Math.round(p.dur * 1000) / 1000, levelOf(p, 'puffs'), p.passes, ...(p.bent || p.held != null ? [r1(p.z0 == null ? BAG.mz : p.z0), r1(p.top)] : []), ...(p.held != null && p.sw ? [swingWire(p)] : [])]),   // (z0, top: an 8 Ball has bent its way; last: in a rubber hand's grip, its swing. An older phone stops before it)
     bz: G.blazes.some(b => !b.line) ? G.blazes.filter(b => !b.line).map(b => [b.id, b.own === 'p' ? 0 : 1, r1(b.x), r1(b.y), Math.round(b.t * 10) / 10, b.max, b.r, ...(b.vent ? [Math.round(b.vent * 10) / 10] : [])]) : undefined,
     fr: things().filter(q => q[1].flame).map(([, o]) => [o.id, Math.round(o.flame.t * 10) / 10]),
+    nl: levelled().some(oldNul) ? levelled().filter(oldNul).map(([, o]) => [o.id, nulOut(o)]) : undefined,   // the older cards an Inhibitor has hit (what a class has says so itself: kitHead)
     sh: G.shots.map(d => [d.id, d.own === 'p' ? 0 : 1, r1(d.x), r1(d.y), d.staged ? 1 : 0, r1(waxWay(d) ? d.ux * shotV(d) * (d.gk || 1) : d.vx || 0), r1(waxWay(d) ? d.uy * shotV(d) * (d.gk || 1) : d.vy || 0), (d.touch ? 1 : 0) | (d.fast ? 2 : 0) | (d.el === 'ball' ? 4 : 0) | (d.el === 'slime' ? 8 : 0) | (d.el === 'crayon' ? 16 : 0) | (d.el === 'springtail' ? 32 : 0) | (d.copy ? 64 : 0) | (d.el === 'bunny' ? 128 : 0), d.held == null ? -1 : d.held, d.el === 'crayon' ? Math.min(9, d.hits || 0) + (waxWay(d) ? 10 * (1 + Math.round(d.wig || 0)) : 0) : d.el === 'slime' ? d.ate || 0 : d.el === 'bunny' ? [Math.round((d.off || 0) / H * 1000), Math.round((d.run || 0) / H * 1000), Math.round((d.rest || 0) * 1000), d.hits || 0] : d.bnc || 0, hpOf(d), Math.round((d.sol || 0) * 100) / 100, d.sw && d.held != null ? [Math.round(d.ht * 100) / 100, Math.round(d.sw.a0 * 1000), Math.round(d.sw.da * 1000), Math.round(d.sw.T * 1000), r1(d.sw.r0)] : 0, tlOut(d), levelOf(d, d.el), ...(shotKit(d) ? [shotKit(d)] : [])]), ev: net.evs.filter(o => G.t - o.t < 2).map(o => o.e), ack: net.ack, no: net.nos.length ? net.nos : undefined, ink: inkOf(), lv: myLv(), wt: holding()})});
 }
 const shotOut = o => o.next ? [Math.round(o.chg * 100) / 100, ...[o.next, o.then].filter(Boolean).flatMap(m => [Math.round(m.ux * 1000), Math.round(m.uy * 1000), Math.round(m.D / H * 1000)])] : 0;   // what a bag of puffs is charging for: how far along it is, where it will fire, and the one after it
@@ -10194,7 +10220,7 @@ function hostIn(g) {              // host: your friend's stroke, card levels and
 const nearFungus = (s, x, y) => G.fungi.filter(o => o.own === s && o.st !== 'gone' && Math.hypot(o.x - x, o.y - y) < 40).sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y))[0];
 const CASTEV = new Set(['s', 'w', 'k', 'e', 'y', 'Ts']);   // the words that something has been made: a basic's own colours, as makeOne has them
 function playEv(e, Hs) {          // guest: the host's hits and casts, as effects
-  const [ty, mk] = String(e[1]).split('~'), hc = mk == null ? null : cardIn(mk), had = MAKING; if (mk != null) { e = e.slice(); e[1] = ty; }
+  const [ty, mk] = String(e[1]).split('~'), hc = mk == null ? null : cardIn(+mk), had = MAKING; if (mk != null) { e = e.slice(); e[1] = ty; }
   if (hc) { HUE = hc; if (CASTEV.has(ty)) MAKING = {card: hc, cls: clsOf(hc)}; }
   const ex = clamp(num(e[3], C.W / 2), 0, C.W), ey = mapY(num(e[4], Hs / 2), Hs, H); SLIMY = !'cbGFhUHOx8h8xPhPx'.includes(e[1]) ? '' : slimeNear(ex, ey) ? 'slime' : waxNear(ex, ey) ? 'crayon' : tailNear(ex, ey) ? 'springtail' : bunNear(ex, ey) ? 'bunny' : '';
   try { playEv1(e, Hs); } finally { SLIMY = HUE = ''; MAKING = had; }
@@ -10246,7 +10272,7 @@ function playEv1(e, Hs) {
   }
   else if (e[1] === 'Y' && s === 'b') fxCell(X(3), Y(4), 'b');
   else if (e[1] === 'Ds' && s === 'b') fxDisco(X(3), Y(4), 'b');   // their disco ball: set down, shattered
-  else if (e[1] === 'Dx') { const x = X(3), y = Y(4); G.discos = G.discos.filter(o => Math.hypot(o.x - x, o.y - y) > 8); fxDiscoGone(x, y); if (e[5]) salt('hit'); }
+  else if (e[1] === 'Dd') { const x = X(3), y = Y(4); G.discos = G.discos.filter(o => Math.hypot(o.x - x, o.y - y) > 8); fxDiscoGone(x, y); if (e[5]) salt('hit'); }
   else if (e[1] === 'Ps' && s === 'b') fxBag(X(3), Y(4), 'b');   // their Hazard Puffs: set down, fired, landed, hurt, gone; a wall blown up
   else if (e[1] === 'Pc') { const x = X(3), y = Y(4), o = nearBag(x, y, s); if (s === 'b' || !o || !(G.t - o.cfx < 1)) fxPuffCharge(o || {own: s, x, y}, num(e[5], 0) / 1000, -num(e[6], 1000) / 1000); }   // (yours showed as you let go: netPuff)
   else if (e[1] === 'Pf') fxPuff({own: s, x: X(3), y: Y(4)}, num(e[5], 0) / 1000, -num(e[6], 1000) / 1000);
@@ -10275,7 +10301,7 @@ function playEv1(e, Hs) {
   else if (e[1] === 'Fd') fxHive(X(3), Y(4), s);
   else if (e[1] === 'Fb') fxHub(X(3), Y(4), s, X(5), Y(6));   // a colony got big: one more of its mushrooms
   else if (e[1] === 'C') fxCharged(X(3), Y(4), s);   // a crawler ate a battery
-  else if (e[1] === 'K') { fxShort(X(3), Y(4), e[5] ? '' : 'Short circuit!'); if (e[5] && G.cells.some(o => Math.hypot(o.x - X(3), o.y - Y(4)) < 30)) sfx('battery-empty'); }   // a charged crawler shorted out: into an end, or caught by a star
+  else if (e[1] === 'K') { fxShort(X(3), Y(4), e[5] ? '' : 'Short circuit!'); if (e[5] && G.cells.some(o => Math.hypot(o.x - X(3), o.y - Y(4)) < 30)) { sfx('battery-empty'); say(X(3), Y(4) - 30, e[5] === 2 ? 'Broken' : 'Empty', EL.battery.dark, 15); } }   // a charged crawler shorted out: into an end, or caught by a star
   else if (e[1] === 'I') { const W = ionize(X(3), Y(4), 24, e[5] == null ? null : num(e[5], -1)); if (e[5] != null) { salt('hit'); if (!W) fxIonize([], X(3), Y(4)); } }   // a star dissolved (or hit a bear): this phone's own copy of that water turns ionized
   else if (e[1] === 'G') { fxShatter(X(3), Y(4), -num(e[5], 0) / 1000, clamp(num(e[6], CARDS.mirror.lv[0]), 20, 200)); if (e[7]) salt('hit'); }   // a star through a mirror
   else if (e[1] === 'Z') {          // a battery discharged: the shock through this phone's ionized water, out to what the host says it destroyed
@@ -10409,7 +10435,7 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
         if (Math.abs((d.ht || 0) - t) > 0.12) d.ht = t;
       } else d.sw = null;
       if ((fl & 2) && !d.fast) d.born = G.t;   // just thrown by a hand
-      d.held = held; d.touch = fl & 1; d.fast = fl & 2 ? CARDS.hand.speed : 0;
+      d.held = held; d.touch = fl & 1; d.fast = fl & 2 ? CARDS.hand.speed : 0; if (d.fast) shotNums(d);
       if (held != null || d.fast || own !== 'p') d.cv = null;
       const vx = num(a[5], 0), vy = -clamp(num(a[6], 0), -4000, 4000) * kk;
       if (held != null) { if (d.sw) { const p = swingAt(d.sw, d.ht); d.x = p.x; d.y = p.y; } else { d.x = x; d.y = y; } d.vx = vx; d.vy = vy; d.ex = d.ey = 0; d.mine = false; }
@@ -10502,7 +10528,8 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     settle(m, clamp(num(q[2], C.W / 2), 0, C.W), mapY(num(q[3], Hs / 2), Hs, H)); tlIn(m, q[12]);
     Object.assign(m, {w: clamp(num(q[4], CARDS.mirror.lv[0]), 20, 200)}); knockIn(m, q, 9);
     if (m.a == null || !(drawing && drawing.turn === m) && !unheard(m, g)) turnMirror(m, -num(q[6], 0) / 1000);   // turned here a moment ago: the host hasn't heard yet
-    m.max = q.length > 8 ? clamp(num(q[8], 0), 0, 999) : 0; m.hp = clamp(num(q[7], m.max), 0, m.max);   // its health, after its turn (none from an older phone: no bar)
+    m.max = q.length > 8 ? clamp(num(q[8], 0), 0, 1e5) : 0; m.hp = clamp(num(q[7], m.max), 0, m.max);   // its health, after its turn (none from an older phone: no bar)
+    if (Array.isArray(q[13])) kitIn(m, q[13]);   // whose class's it is, its level, and whether an Inhibitor has hit it
     nextM.push(m);
   }
   G.mirrors = nextM;
@@ -10666,6 +10693,8 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
   }
   G.bags = nextG;
   puffsFrom(g, Hs);
+  const nl = new Map(arr(g.nl).slice(0, 80).filter(Array.isArray).map(q => [num(q[0], -1), num(q[1], 0)]));
+  for (const [k, o] of levelled()) if (LFClass.extra(k) && !THROWN[k]) { const n = nl.get(o.id) || 0, was = isNul(o); o.nul = n < 0 ? Infinity : n > 0 ? G.t + n : 0; if (isNul(o) && !was) o.nulT = net.fresh ? G.t - 9 : G.t; }
   const lit = new Map(arr(g.fr).slice(0, 80).filter(Array.isArray).map(q => [num(q[0], -1), clamp(num(q[1], 0), 0, 60)]));
   for (const [k, o] of things()) {   // what is on fire
     const t = lit.get(k === 'wall' ? +String(o.id).slice(1) : o.id);
@@ -16359,9 +16388,9 @@ function tutHand() {                // both sides as the training plays them
   for (const f of [G.p, G.b]) { f.deck = h.slice(); f.lv = LFRarity.starts(KINDS.concat(CRAFT)); f.max = f.hp = C.hp; f.slots = slots0(); }
   G.bot.deck = deckKinds(h); hud(); slotUI(true); tutSlots();
 }
-function tutSlots() {               // along the bottom: only what you have been shown so far
+function tutSlots() {               // along the bottom: only what you have been shown so far (the extra slots: never in training)
   const at = T.mode === 'tut' && !tMatch() ? TUT.indexOf(T.step) : 99;
-  slotEl.p.forEach((e, i) => e.sc.classList.toggle('yet', TUT.findIndex(t => SHAPE[t] === SHAPES[i]) > at));
+  slotEl.p.forEach((e, i) => e.sc.classList.toggle('yet', i >= 4 ? T.mode === 'tut' : TUT.findIndex(t => SHAPE[t] === SHAPES[i]) > at));
 }
 function tutGo(step, again = false) {   // again: this one once more (a try that missed, a battle lost): nothing is said twice
   if (!T.replay && TUT.includes(ob.step) && ob.step !== step) { ob.step = step; save(); }
@@ -17802,7 +17831,7 @@ function cellHTML(k, slot = -1) {   // one hexagon: the card, its level and its 
 }
 // Putting a card in a slot: Use in its panel, then a tap on the slot; or hold it, here or in another slot, and carry it there. A card that was in another slot changes places with the one it takes over from
 let PICK = null;                     // the card a slot is being chosen for
-const slotOf = k => ob.deck.indexOf(k), signOf = k => LFClass.FEW ? LFClass.slotFor(k) : slotOf(k);   // signOf: the slot whose shape makes it (with four types, whether or not it is in it)
+const slotOf = k => ob.deck.indexOf(k), signOf = k => LFClass.FEW && !LFClass.extra(k) ? LFClass.slotFor(k) : slotOf(k);   // signOf: the slot whose shape makes it (one of the four types: whether or not it is in it)
 function putIn(k, i) {
   const j = slotOf(k), was = ob.deck[i]; if (!ob.own[k] || !LFClass.fits(k, i) || i < 0 || i >= ob.deck.length || i === j) return false;
   ob.deck[i] = k; if (j >= 0) ob.deck[j] = was;
@@ -17814,7 +17843,7 @@ function putIn(k, i) {
   return true;
 }
 function pickSlot(k) {              // k: choose its slot now; null: never mind
-  PICK = k; $('build').classList.toggle('pick', !!k); $('bdT').textContent = k ? 'Pick a slot' : 'The Lab';
+  PICK = k; [...$('deckL').children].forEach((c, i) => c.classList.toggle('nofit', !!k && !LFClass.fits(k, i))); $('build').classList.toggle('pick', !!k); $('bdT').textContent = k ? 'Pick a slot' : 'The Lab';
 }
 const ARHOLD = 280, AR = {id: null, on: false, k: null, from: -1, to: -1, cell: null, ghost: null, at: [], x0: 0, y0: 0, x: 0, y: 0, t: 0, ate: -1e9};   // a card being carried: from, to: slots (-1: none); at: where the slots are; ate: when it was let go
 $('build').addEventListener('pointerdown', e => {
@@ -17855,7 +17884,7 @@ addEventListener('pointerup', arDrop); addEventListener('pointercancel', arDrop)
 $('build').addEventListener('click', e => {   // a tap: opens the card; or, when a slot is being chosen, puts the card there
   if (AR.on || performance.now() - AR.ate < 400) { e.stopPropagation(); e.preventDefault(); return; }
   const c = e.target.closest('.hcell');
-  if (PICK) { const k = PICK, i = c && c.dataset.slot != null ? +c.dataset.slot : -1; unlockAudio(); pickSlot(null); if (i >= 0) putIn(k, i); return; }
+  if (PICK) { const k = PICK, i = c && c.dataset.slot != null ? +c.dataset.slot : -1; if (i >= 0 && !LFClass.fits(k, i)) return; unlockAudio(); pickSlot(null); if (i >= 0) putIn(k, i); return; }
   const b = e.target.closest('button.hex'); if (!b || !b.dataset.k) return; unlockAudio(); openPanel(b.dataset.k);
 }, true);
 for (const n of ['contextmenu', 'dragstart']) $('build').addEventListener(n, e => e.preventDefault());   // a held finger means this, not the browser's own menu or drag
@@ -17879,7 +17908,7 @@ if (window.ResizeObserver) new ResizeObserver(labLay).observe($('deckL'));
 addEventListener('resize', labLay);
 function buildUI() {
   cardsUI();
-  const mine = CRAFT.filter(LFClass.inPlay); $('labCount').innerHTML = LFClass.FEW ? LFUI.spec.key() : `<b>${mine.filter(k => ob.own[k]).length}</b> / ${mine.length}`;   // (with four slots: your specialization, js/ui/spec.js)
+  const mine = CRAFT.filter(LFClass.inPlay); $('labCount').innerHTML = LFClass.FEW ? LFUI.spec.key() : `<b>${mine.filter(k => ob.own[k]).length}</b> / ${mine.length}`;   // (with four types: your specialization, js/ui/spec.js)
   navUI();
 }
 function openBuild() { if (scr !== 'build') showScr('build'); else buildUI(); }
@@ -17898,7 +17927,7 @@ function statList(k) {              // [label, value now, what the next level ad
   const up = list => { const a = list[lv - 1], b = nx == null ? a : list[lx - 1]; return [a, b === a ? '' : '+' + Math.round((b - a) * 10) / 10]; };
   const waits = cd.pOn ? [['Waits', secs(cd.pLife), '']] : [], lasts = cd.lifeOn ? [['Lasts', secs(cd.life), '']] : [];   // (six rows fit the smallest phone)
   const kd = kindOf(k), own = LFClass.FEW && KITROW[k] ? [[...KITROW[k](cd, lv - 1), '']] : [];
-  if (LFClass.FEW && LFClass.basic(k)) {
+  if (LFClass.FEW && LFClass.basic(k) && kd !== 'mirror') {
     const f = cd.form, sp = f === 'shot' ? kd === 'spear' ? cd.speed : C.shotSpeed * cd.speed : cd.speed, n = cd.parts || cd.many || 1, whole = f === 'shot' && cd.many ? ` × ${n}` : '';
     if (f === 'wall') return [kd === 'tree' ? ['Full health', v, d] : cd.parts ? ['Health', `${cd.hp[lv - 1]} × ${n}`, hpRow()[2]] : hpRow(), ...own, cool, ...lasts, ['Width', Math.round((cd.w || cd.w1 || C.wallW) * C.W), '']];
     if (f === 'trap') return [['Damage', v, d], hpRow(), ...own, cool, ...lasts];
@@ -18133,7 +18162,7 @@ function pagesHTML(k) {             // the pager: in action, a basic's evolution
 function footHTML(k) {              // the bottom of the panel: what you can do with it now
   const st = stOf(k), lv = ob.lvl[k];
   if (st === 'lock') { return `<p class="dp-why dp-clr">${clrOf(k) ? `Opens at Clearance ${clrOf(k)}<span><svg aria-hidden="true"><use href="#i-chemx"/></svg>${LFUI.fmt(LFLabs.byN(clrOf(k)).min)}</span>` : wonAt(k) ? `Opens at<span><svg aria-hidden="true"><use href="#i-chemx"/></svg>${wonAt(k)}</span>` : 'Its blueprint isn’t out yet.'}</p>`; }
-  const use = LFClass.FEW && slotOf(k) >= 0 ? '' : `<button id="dpUse" class="dp-go use" type="button">${slotOf(k) < 0 ? 'Use' : 'Move'}</button>`;   // (with four types each card has its own slot: nowhere to move it to)
+  const use = LFClass.FEW && !LFClass.extra(k) && slotOf(k) >= 0 ? '' : `<button id="dpUse" class="dp-go use" type="button">${slotOf(k) < 0 ? 'Use' : 'Move'}</button>`;   // (one of the four types has its own slot: nowhere to move it to)
   if (atTop(k)) return `${use}<p class="dp-max">At Max Level</p>`;
   const ok = canUp(k), q = upPts(k), have = ptsOf(k);
   return `${use}<button id="dpUp" class="dp-go up${ok ? ' ready' : ' off'}" type="button" aria-disabled="${!ok}" aria-label="Upgrade: ${have} of ${q} ${LFClass.cls(clsOf(k)).name} points">Upgrade<small class="${have < q ? 'short' : ''}">${LFClass.icon(clsOf(k))}${LFUI.fmt(have)}/${LFUI.fmt(q)}</small></button>`;
@@ -18282,7 +18311,7 @@ $('dp').addEventListener('click', e => {
   unlockAudio();
   if (b.dataset.pg) { sfx('tick'); buzz(5); return dpPage(+b.dataset.pg); }
   if (b.dataset.cat) { catStop(); if (!catHeld) doPour(b.dataset.cat); catHeld = false; return; }
-  if (b.id === 'dpUse') { const k = P.k; if (P.busy) return; sfx('tick'); panelClose(); return LFClass.FEW ? void putIn(k, LFClass.slotFor(k)) : pickSlot(k); }
+  if (b.id === 'dpUse') { const k = P.k; if (P.busy) return; sfx('tick'); panelClose(); const i = LFClass.extra(k) ? slotOf(k) < 0 ? ob.deck.indexOf(null) : -1 : LFClass.slotFor(k); return i >= 0 ? void putIn(k, i) : pickSlot(k); }   // (an older card: the first extra slot that is empty, or the one you pick)
   if (b.id === 'dpUp') doUpgrade();
 });
 $('dpX').addEventListener('click', () => panelClose());

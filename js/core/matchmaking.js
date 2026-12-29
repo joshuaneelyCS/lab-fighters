@@ -42,10 +42,14 @@ window.LFMatchmaking = (() => {
       const k = pool.splice(i, 1)[0]; if (!hand.includes(k) && cost(k) <= n - hand.length) add(k);
     }
     const cls = LFClass.CLASSES.map(c => ({id: c.id, w: Math.random() ** 3 + 0.04})), spec = pick(LFClass.CLASSES).id;   // a couple of favourites among the classes; the one it specializes in
-    if (LFClass.FEW) hand.length = 0;                                        // (four types: one of each, slot by slot, most of them its own class's)
-    if (LFClass.FEW) for (const s of LFClass.SLOTS) hand.push((Math.random() < (LFMastery.match().botOwn ?? 80) / 100 ? spec : pick(LFClass.CLASSES).id) + '_' + s.form);
+    if (LFClass.FEW) {                                                       // four types: one of each, slot by slot, most of them its own class's; then the older cards it brings, in the extra slots
+      const more = LFMastery.match().botOlds === false ? [] : hand.filter(LFClass.extra).slice(0, LFClass.SLOTS.length - 4), own = () => Math.random() < (LFMastery.match().botOwn ?? 80) / 100 ? spec : pick(LFClass.CLASSES).id;
+      hand.length = 0; for (const s of LFClass.SLOTS) if (s.form) hand.push(own() + '_' + s.form);
+      hand.push(...more);
+      if (LFClass.MORE && LFMastery.match().botOlds !== false && hand.length < LFClass.SLOTS.length && Math.random() < 0.3 * (likes.mirror || 1)) hand.push(own() + '_mirror');   // (and now and then a mirror, sooner one whose way of playing likes them)
+    }
     const fill = FILL;
-    for (let i = 0; hand.length < LFClass.SLOTS.length; i++) {
+    for (let i = 0; !LFClass.FEW && hand.length < LFClass.SLOTS.length; i++) {
       const kind = fill[i % fill.length], L = LFClass.BASICS.filter(b => b.base === kind && !hand.includes(b.id)).map(b => ({id: b.id, w: cls.find(c => c.id === b.cls).w}));
       let q = Math.random() * L.reduce((t, b) => t + b.w, 0); hand.push((L.find(b => (q -= b.w) < 0) || L[L.length - 1]).id);
     }

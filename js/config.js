@@ -13,6 +13,11 @@ window.LF_CONFIG = (() => {
   // order of the loop). No reflectors, no specials, for you or the bots; nothing on the way up hands any out. Whatever a save has of them stays in it.
   // false: the eight slots, every card and what the clearances open are back (no traps). The page opened with ?eight has them too, to compare the two (and for the tests of the rest)
   const few = typeof location === 'undefined' || !/[?&]eight\b/.test(location.search);
+  // ---------- four extra slots, for the older cards (the owner, 2026-12-29: "restore the other cards we had") ----------
+  // Beside those four: L, 2, H and the lightning bolt, each for any of these or a mirror of any class. The four above stay as they are, and always full; these may be empty. Six of the older ones are not
+  // among them, as they came back as constructs of a class (the Sentient Slime, the Bouncy Bomb, the Tree Wall, the Water Bear, the Acid Crawler, and the Molten Bunny as the Kangaroo).
+  // [] (or the page opened with ?four): only the four
+  const olds = !few || typeof location !== 'undefined' && /[?&]four\b/.test(location.search) ? [] : ['hand', 'battery', 'laser', 'frog', 'duplicator', 'elytra', 'disco', 'fungus', 'springtail', 'octo', 'crayon', 'rift', 'well', 'puffs'];
   const premium = 'Platinum Credits';   // what the premium currency is called on screen, everywhere (the code, the save and the App Store's ids say bucks)
   // ---------- Dr. Sky's training ----------
   // Five short lessons and a battle, for new players only, then the specialization wheel (index.html: tutGo; js/ui/guide.js).
@@ -495,7 +500,7 @@ window.LF_CONFIG = (() => {
   ];
 
   return {
-    few, premium,
+    few, olds, premium,
     save: {key: 'labfighters', version: 3, history: 20, settled: 60},
     labs, school, home, back, rating, catalysts, coins, upgradeCoins, upgradeCoinsStep, player, cases, looks, bundles, milestones, crates, shop, deals, keepers, packs, exchange, chemical, pass, daily, goals, exhibits, matchmaking, online, count, notes, resume,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityAgain, training},
@@ -599,7 +604,7 @@ window.LF_CONFIG = (() => {
     // seen). tag: new, event or offer. card: the construct it shows, whose page it opens; or pic, its picture, and to, the page it opens
     // ('pass', 'shop', 'social', or 'create', the Creation Lab), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
     news: [
-      ...(few ? [{id: 'eight-classes', tag: 'new', name: 'Eight specializations', pic: 'media/shop/p-mix.webp?v=2', to: 'build'}, {id: 'four-types', tag: 'new', name: 'Four types, one loop', pic: 'media/shop/p-mix.webp?v=2', to: 'build'}] : [{id: 'eight-slots', tag: 'new', name: 'Eight slots, eight classes', pic: 'media/shop/p-mix.webp?v=2', to: 'build'}]),
+      ...(few ? [{id: 'older-cards', tag: 'new', name: 'The older cards are back', card: 'laser'}, {id: 'eight-classes', tag: 'new', name: 'Eight specializations', pic: 'media/shop/p-mix.webp?v=2', to: 'build'}, {id: 'four-types', tag: 'new', name: 'Four types, one loop', pic: 'media/shop/p-mix.webp?v=2', to: 'build'}] : [{id: 'eight-slots', tag: 'new', name: 'Eight slots, eight classes', pic: 'media/shop/p-mix.webp?v=2', to: 'build'}]),
       {id: 'catalysts', tag: 'new', name: 'Catalysts', pic: 'media/shop/x-large.webp?v=1', to: 'shop'},
       {id: 'daily-goals', tag: 'new', name: 'Daily goals', pic: 'media/shop/cr-m.webp', to: 'gifts'},
       {id: 'records-4', tag: 'new', name: 'Eleven new records', pic: 'media/station/tab-music.webp', look: 'music'},
@@ -629,16 +634,18 @@ window.LF_CONFIG = (() => {
     dev: {param: 'dev', hosts: ['localhost', '127.0.0.1'], key: 'labfighters.dev'}
   };
 })();
-if (LF_CONFIG.few) {                 // what would have been a new construct is class points instead
-  const C = window.LF_CONFIG;
-  for (const l of C.labs) l.cards = l.n === 1 ? ['spear', 'wall'] : [];
-  for (const n in C.milestones) C.milestones[n] = C.milestones[n].map(([at, r]) => [at, r.construct ? {bundle: 'elements'} : r]);
-  C.news = C.news.filter(q => !q.card);
-  for (const q of C.exhibits.cases) if (q.exhibit === 'catch') delete q.exhibit;   // (the rubber hand and the bomb: not in play)
+if (LF_CONFIG.few) {                 // the clearances and the road open the older cards that are in play (olds), as they did; where one that isn't was, there are class points instead
+  const C = window.LF_CONFIG, has = k => C.olds.includes(k), forms = C.olds.length ? ['spear', 'wall', 'mirror'] : ['spear', 'wall'];
+  for (const l of C.labs) l.cards = l.cards.filter(k => forms.includes(k) || has(k));
+  for (const n in C.milestones) {    // (the first of them still comes with the first win: they move up)
+    const L = C.milestones[n].filter(m => has(m[1].construct)).map(m => m[1]); C.milestones[n] = C.milestones[n].map(([at, r]) => [at, r.construct ? L.shift() || {bundle: 'elements'} : r]);
+  }
+  C.news = C.news.filter(q => !q.card || has(q.card)); if (!C.olds.length) C.news = C.news.filter(q => q.id !== 'older-cards');
+  for (const q of C.exhibits.cases) if (q.exhibit === 'catch' && !has('hand')) delete q.exhibit;   // (the rubber hand)
   // with four cards to raise instead of eight, a player's level climbs sooner (tools/progress-sim.mjs), and so do the bots'
   C.matchmaking.botLevels = {1: [1, 20], 2: [20, 35], 3: [35, 47], 4: [47, 58], 5: [58, 70], 6: [70, 80], 7: [80, 88], 8: [88, 95], 9: [95, 98], 10: [98, 99]};
   // the bots' ways to play, of those four types: whoever is built round a card that isn't in play is out, and two are built round the new ones
-  const P = C.difficulty.personalities; for (const k in P) if (P[k].any || P[k].key.length) delete P[k];
+  const P = C.difficulty.personalities; for (const k in P) { if (P[k].any) P[k].any = P[k].any.filter(has); if (P[k].any ? !P[k].any.length : !P[k].key.every(has)) delete P[k]; }
   Object.assign(P.darts, {blurb: 'Projectiles, straight and curved', play: {spear: 3, beast: 0.6, trap: 0.4}});
   Object.assign(P.fortress, {blurb: 'Walls and traps first, then waits for openings', play: {wall: 3, trap: 1.6, spear: 2, beast: 0.6}});
   P.tamer = {label: 'Beast Tamer', blurb: 'Specimens, one after another', odds: 1.1, key: [], play: {beast: 3, spear: 1.4}, focus: 0.85, mul: {gap0: 0.95, gap1: 0.95, hunt: 1.3}, add: {keepFree: -0.2}, deck: {}};

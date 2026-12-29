@@ -2,9 +2,9 @@
 // does, once as the host's and once as the guest's (made and thrown on the guest's own phone), and with every word the guest hears, what it shows is what the host has: the same
 // things, whose, which card and level, their health, what holds them, what is neutralized. Nothing that moves is ever put back on the guest's screen. The same words are seen
 // on both ("Caught!"). Then the host is put away: the guest's phone plays the duel on with all of it as it was, and the first phone, back, shows that.
-// Usage: node tests/duel-kits.test.mjs [part/parts, such as 1/4] [a word of a scene's name]   (PLAYWRIGHT_CORE / CHROME_SHELL as in the other tests)
+// Usage: node tests/duel-kits.test.mjs [part/parts, such as 1/4] [a word of a scene's name, such as old]   (PLAYWRIGHT_CORE / CHROME_SHELL as in the other tests)
 import { pair, other as o } from './duel-pair.mjs';
-const [part, parts] = /^\d+\/\d+$/.test(process.argv[2] || '') ? process.argv[2].split('/').map(Number) : [1, 1], only = process.argv.slice(2).find(a => /^[a-z_]+$/.test(a));
+const [part, parts] = /^\d+\/\d+$/.test(process.argv[2] || '') ? process.argv[2].split('/').map(Number) : [1, 1], only = process.argv.slice(2).find(a => /^[a-z_ ]+$/.test(a));   // (or two words, in quotes)
 let pass = 0, fail = 0;
 const check = (name, ok, d) => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok || d === undefined ? '' : '  — ' + JSON.stringify(d).slice(0, 1500)}`); };
 
@@ -47,7 +47,22 @@ const SCENES = [
   ['mineral_wall', s => [['put', s, 'mineral_wall', .5, .62], ['wait', .4], ['hp', s, 'mineral_wall', 20], ...hit(o(s))], 1.5, 'block'],
   ['mineral_shot', s => [['put', s, 'mineral_shot', .7, .75], ['wait', .3], ['throw', s, -.5]], 1.2, 'spear'],
   ['mineral_trap', s => [['put', s, 'mineral_trap', .5, .62], ['wait', .5], ...walk(o(s), 'kinetic_beast'), ['wait', .3], ['hp', o(s), 'kinetic_beast', 5]], 4, 'stone'],
-  ['mineral_beast', s => [...walk(s, 'mineral_beast', .5, .56), ...hit(o(s)), ['wait', .6], ...hit(o(s))], 2.5, 'shellgone']
+  ['mineral_beast', s => [...walk(s, 'mineral_beast', .5, .56), ...hit(o(s)), ['wait', .6], ...hit(o(s))], 2.5, 'shellgone'],
+  // the older constructs beside them (LF_CONFIG.olds), with what a class has, and stopped by an Inhibitor (a hand catches it, and a Duplicator makes two of it)
+  ['old hand', s => [['put', s, 'hand', .5, .65], ['wait', .6], ...hit(o(s))], 3, 'grab'],
+  ['old frog', s => [['put', s, 'frog', .5, .58], ['put', o(s), 'mineral_beast', .5, .62], ['wait', .8], ['aim', s, 'frog']], 2, 'eat'],
+  ['old octo', s => [['put', o(s), 'mineral_wall', .5, .6], ['put', s, 'octo', .5, .6], ['wait', .8], ['aim', s, 'octo']], 5, 'octocopy'],
+  ['old rift', s => [['put', o(s), 'mineral_wall', .5, .6], ['put', s, 'rift', .5, .7], ['wait', .8], ['aim', s, 'rift', .5, .4]], 3, 'rifttake'],
+  ['old puffs', s => [['put', o(s), 'mineral_trap', .5, .6], ['put', s, 'puffs', .5, .7], ['wait', 2.6], ['aim', s, 'puffs', .5, .4]], 4, 'puffboom'],
+  ['old laser and a trap', s => [['put', s, 'battery', .36, .78], ['put', s, 'laser', .5, .75], ['put', o(s), 'mineral_trap', .5, .6], ['wait', .7], ['aim', s, 'laser']], 7.5, 'trapgone'],
+  ['old disco', s => [['put', s, 'battery', .36, .78], ['put', s, 'laser', .5, .75], ['put', s, 'disco', .5, .56], ['wait', .7], ['aim', s, 'laser']], 7.5, 'refract'],
+  ['old mirror', s => [['put', s, 'fluid_mirror', .5, .6], ['wait', .6], ...hit(o(s))], 2, 'reflect'],
+  ['old duplicator and a wave', s => [['put', s, 'duplicator', .5, .6], ['wait', 1], ['put', s, 'fluid_shot', .5, .8], ['wait', .4], ['throw', s]], 2, 'duplicate'],
+  ['old elytra', s => [['put', s, 'elytra', .5, .65], ['wait', 1], ...walk(s, 'mineral_beast', .5, .8)], 3, 'equip'],
+  ['old well', s => [['put', s, 'well', .5, .56], ['wait', 1], ...hit(o(s), .35)], 1.5, 'well'],
+  ['old crayon', s => [['put', o(s), 'mineral_wall', .5, .65], ['put', s, 'crayon', .5, .75], ['wait', .6], ['throw', s]], 2.5, 'wax'],
+  ['old fungus', s => [['put', s, 'fungus', .5, .6], ['wait', 4], ...walk(o(s), 'mineral_beast', .5, .56)], 3, 'fungus'],
+  ...['frog', 'octo', 'laser', 'battery', 'elytra', 'well', 'fungus', 'puffs', 'disco', 'mineral_mirror'].map(k => ['old ' + k + ' neutralized', s => [['put', o(s), k, .5, .62], ['wait', 1], ['put', s, 'reactive_shot', .5, .66], ['wait', .2], ['throw', s]], 2.4, 'neutral'])
 ];
 const all = SCENES.filter((q, i) => only ? q[0].includes(only) : i % parts === part - 1).flatMap(q => ['p', 'b'].map(s => [s, ...q]));
 const KIT = c => ['wall', 'shot', 'trap', 'beast'].map(f => c + '_' + f);

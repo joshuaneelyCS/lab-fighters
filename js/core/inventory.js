@@ -40,9 +40,14 @@ window.LFInventory = (() => {
     for (let i = pick.length; i < n; i++) out[pick[Math.floor(r() * pick.length)]]++;
     return out;
   }
+  // the level an older card (LFClass.extra) joins at: that of your own four, so that it stands up to what they stand up to (js/balance.js, match.oldsLv)
+  function joins(inv) {
+    if (LFMastery.match().oldsLv === false) return 1;
+    const L = (inv.deck || []).slice(0, 4).filter(k => LFClass.slotFor(k) >= 0).map(k => level(inv, k)); return L.length ? Math.max(1, Math.floor(L.reduce((a, b) => a + b, 0) / L.length)) : 1;
+  }
   function open(inv, labN, best = 0) { // the cards your clearances open, and those won on the way: yours at once (Alpha 2.0: nothing to build). Returns the new ones
     const open = labCards(labN, best), out = inv.craft.filter(k => open.has(k) && !inv.own[k]);
-    for (const k of out) inv.own[k] = inv.bp[k] = 1;
+    for (const k of out) { inv.own[k] = inv.bp[k] = 1; if (LFClass.extra(k) && inv.lvl) inv.lvl[k] = LFRarity.fit(k, Math.max(level(inv, k), joins(inv))); const i = LFClass.extra(k) && !(inv.deck || []).includes(k) ? (inv.deck || []).indexOf(null) : -1; if (i >= 0 && LFClass.fits(k, i)) inv.deck[i] = k; }   // (an older card goes straight into an extra slot, if one is empty)
     return out;
   }
   function grant(pro, inv, got) {      // coins, Platinum Credits, Catalysts, construct cards, atoms and blueprints into what you own
@@ -59,5 +64,5 @@ window.LFInventory = (() => {
   }
   const sum = o => Object.values(o || {}).reduce((a, b) => a + b, 0);
   const count = got => sum(got && got.mats), cardCount = got => sum(got && got.cards);
-  return {rng, between, labCards, rollElements, rollCards, ups, open, grant, count, cardCount};
+  return {rng, between, labCards, rollElements, rollCards, ups, joins, open, grant, count, cardCount};
 })();

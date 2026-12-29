@@ -8,8 +8,9 @@
 //   LFClass.kitOf(cls), now(id)     the four a class starts with; an id from before the eight classes as it is called now
 //   LFClass.basic(id), cls(id), color(cls)      one of them (undefined: not one)
 //   LFClass.SLOTS              the slots: [{id: the shape as js/core/strokes.js reads it, name, pts: how it is drawn, in a box of 1 by 1}]. Eight, or four with LF_CONFIG.few (FEW), each with
-//                              the form it takes; then slotFor(card) is its slot, fits(card, slot) and inPlay(card) say what may be used
-//   LFClass.clean(deck, own)   a deck as it may be: eight places, each a construct you own or null, none twice
+//                              the form it takes; then slotFor(card) is its slot, fits(card, slot) and inPlay(card) say what may be used. With LF_CONFIG.olds there are four more after those (MORE),
+//                              form null, for the older cards and the mirrors (extra(card)); they may be empty
+//   LFClass.clean(deck, own)   a deck as it may be: one place for each slot, each a construct you own or null, none twice. (With four types: the first four never empty)
 (typeof window === 'undefined' ? globalThis : window).LFClass = (() => {
   const CLASSES = [
     {id: 'kinetic', name: 'Kinetic', main: '#8f5bff', dark: '#4a22a8', rgb: '143,91,255', icon: 'M12.00 1.60L14.14 6.83L19.35 4.65L17.17 9.86L22.40 12.00L17.17 14.14L19.35 19.35L14.14 17.17L12.00 22.40L9.86 17.17L4.65 19.35L6.83 14.14L1.60 12.00L6.83 9.86L4.65 4.65L9.86 6.83z'},
@@ -22,11 +23,14 @@
     {id: 'mineral', name: 'Mineral', main: '#c9925a', dark: '#6b4318', rgb: '214,160,104', icon: 'M7.2 3.200h9.600L21.500 9 12 21.200 2.500 9z'}
   ];
   const FEW = typeof LF_CONFIG === 'undefined' || !!LF_CONFIG.few;   // (without the game's settings: as they are unless told otherwise)
+  const OLDS = FEW && typeof LF_CONFIG !== 'undefined' && LF_CONFIG.olds || [], MORE = OLDS.length > 0;   // the older cards in play beside the four types
+  const MIRROR = {id: 'mirror', kind: 'mirror', name: 'Reflector'};
   const FORMS = [
     {id: 'wall', kind: 'wall', name: 'Wall'},
     {id: 'shot', kind: 'spear', name: 'Projectile'},
-    ...(FEW ? [{id: 'trap', kind: 'trap', name: 'Trap'}] : [{id: 'mirror', kind: 'mirror', name: 'Reflector'}]),   // (traps only in the four-type game, reflectors only in the other)
-    {id: 'beast', kind: 'beast', name: 'Specimen'}
+    ...(FEW ? [{id: 'trap', kind: 'trap', name: 'Trap'}] : [MIRROR]),   // (traps only in the four-type game)
+    {id: 'beast', kind: 'beast', name: 'Specimen'},
+    ...(MORE ? [MIRROR] : [])         // (last, and no part of a class's own four: one of the older cards, a mirror for each class)
   ];
   // The owner's list (2026-12-28). kind: what the fight plays it as, when that isn't its form's own: one of the older constructs, with its rules (the Sentient Slime, the Bouncy Bomb, the Tree Wall, the Water Bear, the Acid Crawler).
   // todo: the owner hasn't designed this one yet. It is a stand-in of mine, so the class can be played, and everywhere it is shown it says so (MISSING): take the mark off once the owner has decided
@@ -51,7 +55,7 @@
   const MIRRORS = {kinetic: 'Chrome', fluid: 'Ripple', thermal: 'Heat', cryogenic: 'Ice', biotic: 'Shell', reactive: 'Etched', charge: 'Copper', mineral: 'Quartz'};
   for (const c in KITS) KITS[c].mirror = {names: ['Mirror', 'Prism', 'Reflector', 'Corona'].map(n => MIRRORS[c] + ' ' + n)};
   const BASICS = CLASSES.flatMap(c => FORMS.map(f => { const k = KITS[c.id][f.id]; return {id: c.id + '_' + f.id, cls: c.id, form: f.id, kind: k.kind || f.kind, base: f.kind, names: k.names, todo: !!k.todo}; }));
-  const kitOf = c => FORMS.map(f => c + '_' + f.id);   // the four constructs a class starts with: wall, projectile, trap, specimen
+  const kitOf = c => FORMS.slice(0, 4).map(f => c + '_' + f.id);   // the four constructs a class starts with: wall, projectile, trap, specimen
   // the seven classes of before 2026-12-28, for a save from then: its levels, XP and points go to the class that took each one's place
   const WERE = {structural: 'mineral', gas: 'kinetic', conductive: 'charge', corrosive: 'reactive', life: 'biotic'};
   const now = id => { const [c, f] = String(id).split('_'); return WERE[c] ? WERE[c] + (f ? '_' + f : '') : id; };
@@ -71,16 +75,22 @@
   ];
   // Only four of them for now (LF_CONFIG.few), each for one form: a slot then holds a card of its own form and no other, and is never empty. In this order each beats the next, and the last the first
   const ONLY = {dash: 'wall', tick: 'shot', cup: 'trap', cross: 'beast'};
-  const SLOTS = FEW ? EIGHT.filter(s => ONLY[s.id]).map(s => ({...s, form: ONLY[s.id]})) : EIGHT;
-  const START = FEW ? kitOf('kinetic') : ['thermal_wall', 'thermal_shot', 'charge_mirror', 'fluid_beast', 'mineral_shot', 'biotic_beast', 'reactive_shot', 'kinetic_wall'];   // what a new player's slots hold (with four types, until they have chosen their class)
-  const slotFor = k => FEW ? SLOTS.findIndex(s => BY.has(k) && BY.get(k).form === s.form) : -1;   // the one slot a card can go in (-1: any of them, or with four, none)
-  const fits = (k, i) => !FEW || slotFor(k) === i, inPlay = k => !FEW || slotFor(k) >= 0;
+  const SLOTS = FEW ? [...EIGHT.filter(s => ONLY[s.id]).map(s => ({...s, form: ONLY[s.id]})), ...(MORE ? EIGHT.filter(s => !ONLY[s.id]).map(s => ({...s, form: null})) : [])] : EIGHT;
+  const OWN4 = 4, extrasOf = c => MORE ? ['hand', 'battery', 'laser', c + '_mirror'] : [];   // what the extra slots hold until you change them: the older cards that are yours from the start
+  const START = FEW ? kitOf('kinetic').concat(extrasOf('kinetic')) : ['thermal_wall', 'thermal_shot', 'charge_mirror', 'fluid_beast', 'mineral_shot', 'biotic_beast', 'reactive_shot', 'kinetic_wall'];   // what a new player's slots hold (with four types, until they have chosen their class)
+  const slotFor = k => FEW ? SLOTS.findIndex(s => BY.has(k) && BY.get(k).form === s.form) : -1;   // the one slot a card can go in (-1: any of them, or with four types, an extra one or none)
+  const extra = k => MORE && (OLDS.includes(k) || BY.has(k) && BY.get(k).form === 'mirror');       // one for the extra slots
+  const fits = (k, i) => !FEW || (i < OWN4 ? slotFor(k) === i : extra(k)), inPlay = k => !FEW || slotFor(k) >= 0 || extra(k);
   function clean(deck, own) {
-    if (FEW) { const L = (Array.isArray(deck) ? deck : []).filter(k => BY.has(k) && (!own || own(k))); return SLOTS.map((_, i) => L.find(k => deck[i] === k && fits(k, i)) || L.find(k => fits(k, i)) || START[i]); }
+    if (FEW) {
+      const D = Array.isArray(deck) ? deck : [], mine = k => typeof k === 'string' && (!own || own(k)), L = D.filter(k => BY.has(k) && mine(k)), X = new Set();
+      const four = SLOTS.slice(0, OWN4).map((_, i) => L.find(k => D[i] === k && fits(k, i)) || L.find(k => fits(k, i)) || START[i]), more = D.length > OWN4 ? D : four.concat(extrasOf(BY.get(four[0]).cls));   // (a deck from before the extra slots gets the ones to start with)
+      return four.concat(SLOTS.slice(OWN4).map((_, i) => { const k = more[OWN4 + i]; return extra(k) && mine(k) && !X.has(k) && X.add(k) ? k : null; }));
+    }
     const seen = new Set(), ok = k => typeof k === 'string' && (!own || own(k)) && !seen.has(k) && (seen.add(k), true);
     return SLOTS.map((_, i) => Array.isArray(deck) && ok(deck[i]) ? deck[i] : null);
   }
   const glyph = (i, cls = '') => `<svg class="gly ${cls}" viewBox="0 0 1 1" aria-hidden="true">${SLOTS[i].pts.map(p => `<polyline points="${p.map(q => q.map(v => +v.toFixed(3)).join(',')).join(' ')}"/>`).join('')}</svg>`;
   const icon = c => `<svg class="cli" viewBox="0 0 24 24" style="--cc:${CB.get(c).main}" aria-hidden="true"><path d="${CB.get(c).icon}"/></svg>`;
-  return {CLASSES, FORMS, BASICS, kitOf, now, todo: id => !!(BY.get(id) || {}).todo, STAGES, SLOTS, START, basic: id => BY.get(id), cls: id => CB.get(id), color: id => (CB.get(id) || {}).main, FEW, slotFor, fits, inPlay, clean, glyph, icon};
+  return {CLASSES, FORMS, BASICS, kitOf, now, todo: id => !!(BY.get(id) || {}).todo, STAGES, SLOTS, START, basic: id => BY.get(id), cls: id => CB.get(id), color: id => (CB.get(id) || {}).main, FEW, MORE, slotFor, extra, fits, inPlay, clean, glyph, icon};
 })();

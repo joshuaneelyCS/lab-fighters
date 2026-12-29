@@ -78,7 +78,10 @@ const playing = P => P.page.waitForFunction(() => LF.G.phase === 'play' && LF.ne
 const st = P => P.page.evaluate(() => ({ scr: LF.scr, role: LF.net.role, mode: LF.net.mode, rk: LF.prog.RK && LF.prog.RK.id, live: LFProgress.pro.live && LFProgress.pro.live.id, n: LFProgress.pro.history.length,
   t: LF.G.t, hp: [LF.G.p.hp, LF.G.b.hp], away: !!(LFOnline.room && LFOnline.room.away), foe: document.getElementById('foeN').textContent, note: document.getElementById('netWait').hidden ? '' : document.getElementById('netWait').textContent }));
 const last = P => P.page.evaluate(() => { const h = LFProgress.pro.history[0]; return h && { id: h.id, res: h.res, ab: !!h.ab, n: LFProgress.pro.history.length }; });
-async function home(P) { await P.page.evaluate(() => LFUI.results.skip()); await P.page.click('#res [data-act="home"]'); await P.page.waitForFunction(() => !document.getElementById('res') && LF.scr === 'home'); }
+async function home(P) { await P.page.evaluate(() => LFUI.results.skip()); await P.page.click('#res [data-act="home"]'); 
+  await P.page.waitForFunction(() => !document.getElementById('res') && (LF.scr === 'home' || document.querySelector('#promo.won'))); await sleep(600);   // (a first win brings a card, the Croaker: it is taken first)
+  if (await P.page.evaluate(() => !!document.querySelector('#promo.won'))) { await P.page.click('#promo [data-act="go"]'); await P.page.waitForFunction(() => !document.getElementById('promo') && LF.scr === 'build'); await P.page.evaluate(() => LF.goHome()); }
+  await P.page.waitForFunction(() => LF.scr === 'home' && !document.querySelector('.ov,.sh')); }
 const stars = (P, own) => P.page.evaluate(o => LF.G.shots.filter(d => d.own === o).length, own);
 const fire = (P, f) => P.page.waitForFunction(x => { const G = LF.G, n = q => G.shots.filter(d => d.own === 'p' && !d.staged === q).length; if (!n(false)) { LF.cast('p', LF.ob.spec + '_shot', LF.C.W * x, LF.H * 0.75); return false; } const was = n(true); LF.net.role === 'guest' ? LF.netThrow(0, -1) : LF.launch('p', 0, -1); return n(true) > was; }, f, { timeout: 14000, polling: 200 }).then(() => true, () => false);   // its class's projectile, once the card is ready
 // one of each of a class's other three, a trap with nothing in it and a specimen on its way; and what stands there, as both phones should have it: each thing's card, whose, health, level

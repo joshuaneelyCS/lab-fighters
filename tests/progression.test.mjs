@@ -45,6 +45,11 @@ async function graduate(page) {
   await page.evaluate(() => LF.prog.HOST.dev.skipTutorial());
   await page.waitForFunction(() => LF.scr === 'home');
 }
+// a construct won on the way through a clearance is shown on Home first (tests/unlocks.test.mjs)
+async function takeNew(page) {
+  await page.waitForSelector('#promo.won', { timeout: 8000 }); await page.click('#promo [data-act="go"]');
+  await page.waitForFunction(() => !document.getElementById('promo') && LF.scr === 'build'); await page.evaluate(() => LF.goHome()); await page.waitForTimeout(200);
+}
 // BATTLE → matchmaking → versus → the arena, a ranked match running
 async function intoRanked(page) {
   await page.waitForFunction(() => LF.scr === 'home' && !document.querySelector('.ov,.sh') && !LF.kit.K.on && !LFUI.match.busy);
@@ -156,6 +161,7 @@ const CF = page => page.evaluate(() => ({ coins: LF_CONFIG.coins, win: LF_CONFIG
   await reload(page);
   p = await pro(page);
   check('a reload never settles a match twice', p.rp === X && p.coins === c0 + win && p.stats.matches === 1);
+  await takeNew(page); check('the construct the first win brought was still to be shown, and is, once: the Croaker, in the first of the extra slots that is empty', (await pro(page)).won.length === 0 && await page.evaluate(() => LF.ob.bp.frog === 1), await page.evaluate(() => LF.ob.deck.join()));
   // a loss takes what a win gives, from the first match on
   await page.evaluate(() => { LFProgress.pro.rp = 70; LFProgress.save(); });
   await intoRanked(page); await finish(page, 'loss');
@@ -233,8 +239,8 @@ const CF = page => page.evaluate(() => ({ coins: LF_CONFIG.coins, win: LF_CONFIG
   await page.waitForSelector('#promo', { timeout: 15000 });      // (once the barrel has poured it into the flask: js/ui/pour.js)
   await page.waitForTimeout(1600);
   await shot(page, 'p09-clearance');
-  const pm = await page.evaluate(() => { const e = document.getElementById('promo'); return { t: e.textContent.replace(/\s+/g, ' '), no: e.querySelector('#prNo').textContent, cards: e.querySelectorAll('.cd b').length }; });
-  check('the celebration: Lab Clearance 2, Chain Reaction (it opens no constructs: with four types there are none to open)', /LAB CLEARANCE/.test(pm.t) && pm.no === '2' && /Chain Reaction/i.test(pm.t) && !pm.cards, JSON.stringify(pm));
+  const pm = await page.evaluate(() => { const e = document.getElementById('promo'); return { t: e.textContent.replace(/\s+/g, ' '), no: e.querySelector('#prNo').textContent, cards: [...e.querySelectorAll('.cd b')].map(b => b.textContent).join() }; });
+  check('the celebration: Lab Clearance 2, Chain Reaction, and the older constructs it opens', /LAB CLEARANCE/.test(pm.t) && pm.no === '2' && /Chain Reaction/i.test(pm.t) && pm.cards === await page.evaluate(() => LFLabs.byN(2).cards.map(k => LF.CARDS[k].name).join()) && pm.cards.split(',').length === 3, JSON.stringify(pm));
   await page.click('#promo [data-act="go"]');
   await page.waitForFunction(() => !document.getElementById('promo'), null, { timeout: 5000 }).catch(() => {});
   await page.evaluate(() => LF.goHome()); await page.waitForTimeout(300);

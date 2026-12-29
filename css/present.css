@@ -189,6 +189,11 @@ body:has(>.px) #devBtn{visibility:hidden}
 .px-cards u s{position:absolute;inset:0;font:900 11.5px/17px var(--num);text-align:center;text-decoration:none;color:#fff;text-shadow:0 1px 0 #07030f,1px 0 0 #07030f,-1px 0 0 #07030f,0 -1px 0 #07030f}
 .px-cards .up u::before{background:linear-gradient(#a5f37a,#2fae2a)}
 .px-cards .up b{color:#a5f37a}.px-cards .up b em{color:inherit}
+.px-xp:has(.many) .px-beat{left:8px;bottom:calc(100% - 7px);transform:none;gap:5px;padding:3px 8px 4px;font-size:11px}.px-xp:has(.many) .px-beat b{font-size:12px}
+.px-cards.many{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));justify-items:center;gap:3px 9px;padding:8px 10px 5px}   /* more than four of them: two rows, no taller than one was */
+.px-cards.many>span{width:100%;gap:1px 4px;justify-content:center}
+.px-cards.many i{width:21px}.px-cards.many b{font-size:clamp(13px,4vw,17px);justify-items:start;grid-auto-flow:column;justify-content:start;align-items:baseline;gap:2px}
+.px-cards.many u{height:12px}.px-cards.many u s{font-size:10px;line-height:12px}
 .px-xp.on .px-cards b{animation:pxXp .42s cubic-bezier(.2,1.5,.4,1) calc(.15s + var(--i)*.08s) backwards}
 @keyframes pxXp{from{opacity:0;transform:scale(1.9)}}
 .px-beat{position:absolute;left:50%;bottom:calc(100% - 8px);z-index:1;display:flex;align-items:center;gap:7px;margin:0;padding:4px 10px 5px;border-radius:99px;transform:translateX(-50%);white-space:nowrap;font:800 13px/1 var(--text);color:#2a1200;background:linear-gradient(#ffe89a,#ffb52e);box-shadow:inset 0 1.5px 0 #fff9,0 0 0 2.5px #07030f,0 4px 10px #0009}

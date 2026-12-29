@@ -45,9 +45,9 @@ async function phone(browser, me, h, errors, save) {
     };
     const idOf = o => +String(o.id).replace('h', ''), r = v => Math.round(v * 10) / 10;
     // what stands and flies, all of it that both phones should agree on. on: what holds it, or what it holds
-    T.list = () => LF.things().filter(([, o]) => LF.net.role === 'host' || Number.isFinite(idOf(o))).map(([k, o]) => ({ k, id: idOf(o), own: o.own, card: o.card || null, lv: o.lv, nul: LF.isNul(o) ? 1 : 0, st: o.st || (o.staged ? 'staged' : ''),
+    T.list = () => LF.things().filter(([, o]) => LF.net.role === 'host' || Number.isFinite(idOf(o))).map(([k, o]) => ({ k, id: idOf(o), own: o.own, card: o.card || null, lv: o.lv || LF.levelOf(o, k), old: !o.card, nul: LF.isNul(o) ? 1 : 0, st: o.st || (o.staged ? 'staged' : ''),
       x: r(o.x1 != null ? (o.tx != null ? o.tx + (o.x2 - o.x1) / 2 : (o.x1 + o.x2) / 2) : o.tx != null ? o.tx : o.x + (o.ex || 0)), y: r(o.tx != null ? o.ty : o.y + (o.ey || 0)), w: o.x1 != null ? r(o.x2 - o.x1) : 0,
-      hp: r(o.hp), max: r(o.max), share: o.hpf == null ? null : o.hpf, dmg: o.card && o.el === 'spear' ? r(o.dmg) : 0, vol: o.vol != null ? 1 : 0, part: o.vol != null || o.parts ? o.part : -1, parts: o.parts || 0, grown: r(o.grown || 1), trap: o.trap == null ? -1 : o.trap, on: o.on == null || typeof o.on === 'object' ? -1 : o.on, meals: o.meals || 0, ch: r(o.ch || 0),
+      hp: r(o.hp), max: r(o.max), worn: o.on != null && k === 'elytra' || o.held != null ? 1 : 0, share: o.hpf == null ? null : o.hpf, dmg: o.card && o.el === 'spear' ? r(o.dmg) : 0, vol: o.vol != null ? 1 : 0, part: o.vol != null || o.parts ? o.part : -1, parts: o.parts || 0, grown: r(o.grown || 1), trap: o.trap == null ? -1 : o.trap, on: o.on == null || typeof o.on === 'object' ? -1 : o.on, meals: o.meals || 0, ch: r(o.ch || 0),
       foe: o.wfoe != null ? idOf({ id: o.wfoe }) : LF.net.role === 'host' && o.trap == null && o.foe != null ? idOf({ id: o.foe }) : -1, mom: o.mom && !LF.isNul(o) ? r(o.mom) : 1, shell: r(o.shell || 0), took: r(o.took || 0), wait: o.lt != null && (LF.G.t - o.lt < 1 || o.cn > LF.net.ack) && LF.net.role === 'guest' ? 1 : 0 }));
     // the guest, having just heard the host's word: where it differs from what the host had then (H: how tall that phone's board is)
     T.diff = (list, Hs, loose = 0) => {
@@ -61,8 +61,8 @@ async function phone(browser, me, h, errors, save) {
         if (m.wait) continue;
         if (q.st !== m.st && !(q.k === 'trap' && q.st === 'gone')) say('st', q.st, m.st);
         if (q.trap < 0 && q.foe !== m.foe) say('foe', q.foe, m.foe);
-        if (m.max) { near('hp', Math.max(1, q.max * 0.011)); near('max', Math.max(1, q.max * 0.011)); } else if (Math.abs(m.share - q.hp / q.max) > 0.011) say('health', q.hp / q.max, m.share); if (q.dmg) near('dmg', Math.max(1, q.dmg * 0.02)); near('w', q.k === 'tree' ? 4 : 0.6); near('grown', 0.11); near('mom', 0.35); near('shell', 0.2); if (q.k === 'wall') near('took', 1); near('ch', 0.11);
-        const far = loose || (q.st === 'fly' ? 40 : q.trap >= 0 ? 60 : q.card === 'thermal_shot' ? 3 : 1.5); if (Math.hypot(q.x - m.x, Y(q.y) - m.y) > far) say('at', [q.x, Math.round(Y(q.y))], [m.x, Math.round(m.y)]);
+        if (q.old && m.max) { if (Math.abs(m.hp / m.max - q.hp / q.max) > 0.02) say('health', q.hp / q.max, m.hp / m.max); } else if (m.max) { near('hp', Math.max(1, q.max * 0.011)); near('max', Math.max(1, q.max * 0.011)); } else if (Math.abs(m.share - q.hp / q.max) > 0.011) say('health', q.hp / q.max, m.share); if (q.dmg) near('dmg', Math.max(1, q.dmg * 0.02)); near('w', q.k === 'tree' ? 4 : 0.6); near('grown', 0.11); near('mom', 0.35); near('shell', 0.2); if (q.k === 'wall') near('took', 1); near('ch', 0.11);
+        const far = loose || (q.worn ? 18 : q.st === 'fly' ? 40 : q.trap >= 0 ? 60 : q.card === 'thermal_shot' ? 3 : 1.5); if (Math.hypot(q.x - m.x, Y(q.y) - m.y) > far) say('at', [q.x, Math.round(Y(q.y))], [m.x, Math.round(m.y)]);
       }
       for (const m of mine.values()) if (!m.wait) out.push(`${m.card || m.k} ${m.id} is only here`);
       return out;
@@ -71,7 +71,7 @@ async function phone(browser, me, h, errors, save) {
     T.watch = () => {
       const G = LF.G;
       for (const q of G.texts) T.texts.add(q.s);
-      for (const o of G.shots.concat(G.bears, G.crawlers)) {
+      for (const o of G.shots.concat(G.bears, G.crawlers)) { if (o.el === 'crayon') continue;   // (it scribbles: round and back again is its way)
         const w = T.at.get(o), held = o.trap != null || o.st === 'fly' || o.held != null || o.st === 'gone' || o.dead || o.kind === 'crawler' && o.st !== 'crawl' && o.st !== 'idle', ux = o.vx != null ? o.vx : o.ux || 0, uy = o.vy != null ? o.vy : o.uy || 0, L = Math.hypot(ux, uy) || 1;
         const now = { x: o.x, y: o.y, own: o.own, held, go: !o.staged && o.st !== 'idle', a: Math.atan2(uy, ux) };
         if (w && w.go && now.go && !w.held && !held && w.own === now.own && Math.abs(Math.sin((w.a - now.a) / 2)) < 0.1) {
@@ -84,9 +84,10 @@ async function phone(browser, me, h, errors, save) {
     T.go = secs => { const n = Math.round(secs * 60); for (let i = 0; i < n; i++) { LF.step(1 / 60); T.watch(); } };
     // what a player does, on whichever phone: f: 1 is its own end, .5 the middle
     T.act = (s, [what, , card, x, f, ux = 0]) => {
-      const C = LF.C, H = LF.H, y = s === 'p' ? H * f : H * (1 - f), fw = s === 'p' ? -1 : 1, L = Math.hypot(ux, 1); if (what !== 'send' && what !== 'throw') LF.G[s].slots = LF.G[s].slots.map(() => null);
+      const C = LF.C, H = LF.H, y = s === 'p' ? H * f : H * (1 - f), fw = s === 'p' ? -1 : 1, L = Math.hypot(ux, 1); if (what !== 'send' && what !== 'throw' && what !== 'aim') LF.G[s].slots = LF.G[s].slots.map(() => null);
       if (what === 'put') return !!LF.cast(s, card, C.W * x, y);
       if (what === 'throw') return !!(LF.net.role === 'guest' ? LF.netThrow((card || 0) / Math.hypot(card || 0, 1), fw / Math.hypot(card || 0, 1)) : LF.launch(s, (card || 0) / Math.hypot(card || 0, 1), fw / Math.hypot(card || 0, 1)));
+      if (what === 'aim') { const to = { rift: 'riftAt', puffs: 'puffAt' }[card], at = { frog: 'lick', octo: 'octoAim', laser: 'aim', well: 'roll' }[card]; return !!(to ? LF[to](s, C.W * x, y) : LF[at](s, ux / L, fw / L)); }   // an older construct's own flick: x, f: where to
       if (what === 'send') return LF.G.crawlers.some(c => c.own === s && c.st === 'idle') ? !!LF.sendCrawl(s, 0, fw) : !!LF.send(s, 0, fw);
       return null;
     };
