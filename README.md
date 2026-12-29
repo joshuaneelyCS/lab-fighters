@@ -1,6 +1,6 @@
 # Bad Chemistry
 
-**Since 2026-12-28 the game is the design that was tried as "Alpha 2.0":** eight classes, four constructs each, in a loop of four types; three evolutions; levels earned by playing. `CLAUDE.md`, "The game since 2026-12-28", says how it works. Where this README speaks of drawing gestures, card copies, atoms or live duels, it describes the game of before; that code is still here, and switched off.
+**Since 2026-12-28 the game is the design that was tried as "Alpha 2.0":** eight classes, four constructs each, in a loop of four types; three evolutions; levels earned by playing. `CLAUDE.md`, "The game since 2026-12-28", says how it works. Where this README speaks of drawing gestures, card copies or atoms, it describes the game of before; that code is still here, and switched off. Live duels are switched off too for now, but send the new constructs.
 
 A one-thumb drawing duel for phones. Draw shapes to cast Glass, Metal and Acid: triangle, square and circle throw projectiles; a bracket, three lines and a dome raise walls. Metal smashes glass, glass blocks acid, acid corrodes metal.
 
@@ -815,7 +815,7 @@ A Variant Specimen (2026-12-18, the owner's design), opened at Clearance 2. A sp
 
 - The matchmaking server is a Cloudflare Worker with one Durable Object (`server/`). It pairs searchers and relays the match between the two phones over a WebSocket. Deploy with `npm run server:deploy` (after `npx wrangler login`); run it locally with `npm run server:dev`.
 - The game finds it through `LF_CONFIG.online.url` in `js/config.js` (`null`: bots only). For testing against another server, set `localStorage['lf.online.url']`.
-- Tests: `node tests/server.test.mjs` (the server's protocol) and `node tests/online.test.mjs` (two headless phones matched, playing, dropping out and back, leaving; searching alone and offline), `node tests/resume-online.test.mjs` (leaving and coming back, the fight screen on both), `node tests/duel-takeover.test.mjs` (every construct through a takeover; no server) and `node tests/arena-online.test.mjs` (whose arena, who is on Aux), against `npm run server:dev`.
+- Tests: `node tests/server.test.mjs` (the server's protocol) and `node tests/online.test.mjs` (two headless phones matched, playing, dropping out and back, leaving; searching alone and offline), `node tests/resume-online.test.mjs` (leaving and coming back, the fight screen on both), `node tests/duel-takeover.test.mjs` (every older construct through a takeover; no server), `node tests/duel-kits.test.mjs` (what each of the eight classes' 32 does, on both phones, and through a takeover; no server), `node tests/duel-online.test.mjs` (all eight classes in matches the server finds and carries) and `node tests/arena-online.test.mjs` (whose arena, who is on Aux), against `npm run server:dev`.
 
 ### Phrases
 

@@ -1695,7 +1695,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=114"></script>
+<script src="js/config.js?v=115"></script>
 <script src="js/core/classes.js?v=3"></script>
 <script src="js/balance.js?v=55"></script>
 <script src="js/mycelium.js?v=4"></script>
@@ -1726,7 +1726,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/botskill.js?v=7"></script>
 <script src="js/core/matchmaking.js?v=25"></script>
 <script src="js/core/store.js?v=4"></script>
-<script src="js/net/online.js?v=33"></script>
+<script src="js/net/online.js?v=34"></script>
 <script src="js/core/friends.js?v=2"></script>
 <script src="js/core/tester.js?v=1"></script>
 <script src="js/core/gifts.js?v=7"></script>
@@ -1881,6 +1881,7 @@ const cardOn = k => !!CARDS[k] && CARDS[k].on;          // a card switched off i
 const hpAt = (k, lv) => CARDS[k].hp ? Math.max(1, CARDS[k].hp[clamp((lv || 1) | 0, 1, MAXLV) - 1]) : 0;   // (0: a Dimension Rift, which has no health. Any other never none: numbers being tried in the Balance Lab can come to 0 at a high level)
 const share = o => o.max ? Math.round(clamp(o.hp / o.max, 0, 1) * 100) : 100;   // the share of its health something has left, in hundredths (what a duel sends)
 const KINDS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'beast', 'trap'];   // every kind of construct the fight knows; the order is part of the duel protocol
+const WIRE = KINDS.concat(LFClass.CLASSES.flatMap(c => ['wall', 'shot', 'trap', 'mirror', 'beast'].map(f => c.id + '_' + f)));   // and every card, basics too, as a duel's phones number them (KINDS first, so a kind has the same number in both)
 const SPECIALS = ['crawler', 'hand', 'ball', 'laser', 'battery', 'bear', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift'];   // Alpha 2.0: the constructs that are one of a kind. Six are yours from the start, the rest come with your lab clearance
 const CRAFT = LFClass.BASICS.map(b => b.id).concat(SPECIALS);   // every card you can own and put in a slot: the 28 basics (four for each class: js/core/classes.js) and the specials
 const STARTERS = ['crawler', 'hand', 'ball', 'laser', 'battery', 'bear'];
@@ -2232,7 +2233,7 @@ function reset(seed) {
   HITS.list.length = 0; HITS.dirty = true; HITS.drawn = 0;     // (the Sandbox's list of hits starts empty)
   if (LFClass.FEW && !SB && !RK && !net.role && !T.mode) { const m = ob.deck.filter(Boolean).map(k => G.p.lv[k] || 1), n = m.length ? Math.max(1, Math.round(m.reduce((a, b) => a + b, 0) / m.length)) : 1; for (const k in G.b.lv) G.b.lv[k] = Math.max(G.b.lv[k], n); }   // practice: a bot whose constructs are as high as yours, taken together (level 1 against a tester's 65 was no practice)
   if (SB) { G.bot.sk = SB.sk; G.p.lv = sbMine(); G.b.lv = sbCards(); }   // the Sandbox: the levels chosen for your cards and the bot's (which are the ones you have: botDeck)
-  if (net.role && net.foeLv) G.b.lv = Object.assign({}, net.foeLv);
+  if (net.role && net.foeLv) { G.b.lv = Object.assign({}, net.foeLv); G.b.deck = net.foeDeck.slice(); }
   if (LABLV) { Object.assign(G.p.lv, LABLV.p); Object.assign(G.b.lv, LABLV.b); }   // (the Balance Lab's)
   auxNew();                                    // who's on Aux this match, and what they play
   drawing = null;
@@ -3158,7 +3159,7 @@ function beast(f, x, y) {
   const b = {id: G.nid++, own: f.side, kind: 'bear', beast: true, x, y, st: 'idle', staged: true, t: 0, ux: 0, uy: f.side === 'p' ? -1 : 1, born: G.t, walk: 0, drip: 0, lift: 0, lv, wet: 0, hp, max: hp, seed: fr(0, 9), ...made()};
   if (CARDS[num].shell) b.shell = b.shellMax = CARDS[num].shell[lv - 1];
   G.bears.push(b);
-  castAct(f.side, 'bear', x, y); if (b.card) fxPop(x, y, f.side, b.card, 34); sfx('beast-deploy');
+  kitFx('up', f.side, x, y, b.card || 'beast', [UNASKED ? 1 : 0]);
   log('beast', {own: f.side, id: b.id, card: b.card, x: +x.toFixed(1), y: +y.toFixed(1)});
   return true;
 }
@@ -3177,7 +3178,7 @@ function beastBite(b, foe) {
   if (b.card === 'kinetic_beast') b.mom = 1;   // (all its speed went into it)
   scorch(kindIn(foe), foe, dmg, by); foe.hitT = G.t;
   log('bite', {own: b.own, id: b.id, on: foe.id, dmg: Math.round(dmg), hp: Math.ceil(foe.hp)});
-  if (foe.card) hue(x, y, 8, 120, 6, foe.card); ring(x, y, '#ffffff', 3, 20, 0.2, 2.5); sfx('beast-hit');
+  kitFx('bite', b.own, x, y, foe.card, [b.id, foe.id]);
 }
 function wallFoe(b) {              // the other side's wall in its way
   const K = BK(b); if (!(b.beast || LFClass.FEW) || !K.breaks || b.st !== 'walk' || aloft(b)) return null;
@@ -3188,11 +3189,11 @@ function beastGnaw(b, w, dt) {     // it bites the wall, every C.bite seconds, f
   b.bite = C.bite; b.biteT = G.t;
   const f = G[w.own], x = clamp(b.x, w.x1 + 6, w.x2 - 6), by = {id: b.id, own: b.own, el: kd}, dmg = guard(w, beastDmg(b) * K.wallK, x, w.y, by); if (!(dmg > 0)) return;
   if (b.card === 'kinetic_beast' && K.stall) b.mom = 1;   // (that was all its speed: from here it winds up again)
-  if (isTree(w)) { w.flash = 0.2; treeChips(w, x, w.y, 1); sfx('beast-hit'); log('gnaw', {own: b.own, id: b.id, wall: w.id, dmg: Math.round(dmg), wallHp: Math.ceil(w.hp - dmg)}); treeHurt(f, w, dmg, kd, b.own, 4); return; }
+  if (isTree(w)) { kitFx('gnaw', b.own, x, w.y, null, [b.id, w.id, Math.round(dmg), 2]); log('gnaw', {own: b.own, id: b.id, wall: w.id, dmg: Math.round(dmg), wallHp: Math.ceil(w.hp - dmg)}); treeHurt(f, w, dmg, kd, b.own, 4); return; }
   w.hp = rest(w, w.hp - dmg); hitNote(kd, b.own, w.el, w.id, dmg, x, w.y); const broke = w.hp <= 0;
   if (broke) f.walls = f.walls.filter(o => o !== w);
   log('gnaw', {own: b.own, id: b.id, wall: w.id, dmg: Math.round(dmg), wallHp: Math.ceil(w.hp), broke});
-  fxGnaw(x, w.y, w, dmg, broke, b.uy > 0 ? 1 : -1);
+  gnawn = w; kitFx('gnaw', b.own, x, w.y, w.card, [b.id, w.id, Math.round(dmg), broke ? 1 : 0], x, w.y + (b.uy > 0 ? 10 : -10)); gnawn = null;
   if (broke && f.side === 'b') G.bot.next = Math.min(G.bot.next, G.t + rr(0.3, 0.65));
 }
 function fxGnaw(x, y, w, dmg, broke, push) {
@@ -3206,7 +3207,7 @@ function fxGnaw(x, y, w, dmg, broke, push) {
 // other side's specimen that walks into that is caught: the jaws snap shut on it (snapK) and close on it again every so often (every), and all the while it bites back at them (CARDS.beast.trapK). It is
 // their health that settles it: at equal levels the trap wins, worn; a much stronger specimen tears it apart and walks on. A trap that wins opens again and waits for the next (again). A projectile
 // takes its health off as it would anything's, and flies on through it with what it has left of its own. Your own things pass over it.
-// Its states: set (open, waiting), shut (on: the specimen it holds), gone. Not sent over a duel yet: the guest's phone would not show them ----------
+// Its states: set (open, waiting), shut (on: the specimen it holds), gone. In a duel the host decides what one catches and does; a guest's phone is sent where each stands, what it holds and how it is ----------
 const TRAP = {open: 0.45};           // seconds its jaws take to open
 const trapOf = b => b.trap == null ? null : G.traps.find(o => o.id === b.trap && o.st === 'shut' && o.on === b.id) || null;   // the trap that holds it
 function trapSet(f, x, y) {
@@ -3215,13 +3216,14 @@ function trapSet(f, x, y) {
   ({x, y} = room(PRINT.trap(), x, y, [q, C.W - q, lo + q, hi - 8]));
   const o = {id: G.nid++, own: f.side, kind: 'trap', x, y, st: 'set', on: null, hp, max: hp, lv, born: G.t, armT: G.t + Math.min(0.5, CARDS[num].arm), caught: 0, seed: fr(0, 9), ...made()};
   G.traps.push(o);
-  castAct(f.side, 'battery', x, y); if (o.card) fxPop(x, y, f.side, o.card, 34); sfx('trap-deploy');
+  kitFx('up', f.side, x, y, o.card || 'trap', [UNASKED ? 1 : 0]);
   log('trap', {own: f.side, id: o.id, card: o.card, x: +x.toFixed(1), y: +y.toFixed(1), hp});
   return true;
 }
 function trapStep(o, dt, live) {
-  if (o.st === 'gone' || !live || net.role === 'guest') return;
+  if (o.st === 'gone' || !live) return;
   const K = KOF(o, 'trap'), nul = isNul(o);
+  if (net.role === 'guest') { if (o.card === 'fluid_trap' && !nul) trapPull(o, dt); return; }   // (a Whirlpool pulls here too, between the host's words)
   if (o.card === 'fluid_trap' && !nul) trapPull(o, dt);
   if (o.st === 'set') {
     if (nul) return;               // (neutralized: it just lies there)
@@ -3230,9 +3232,9 @@ function trapStep(o, dt, live) {
     const R = trapReach(o), b = walkersOf(o.own === 'p' ? 'b' : 'p').find(q => onFeet(q) && !(G.t - q.freeT < 0.6) && Math.hypot(q.x - o.x, q.y - o.y) <= R); if (!b) return;
     const spent = o.ch || 0; o.st = 'shut'; o.on = b.id; o.shutT = G.t; o.next = K.every; o.caught++; b.trap = o.id; b.bite = C.bite * 0.6; b.wallAt = b.wid = null;
     log('caught', {own: o.own, id: o.id, beast: b.id, hp: Math.ceil(o.hp), of: Math.ceil(b.hp)});
-    ring(o.x, o.y, elOf(o).main, R + 6, 10, 0.24, 4); say(o.x, o.y - 40, o.card === 'cryogenic_trap' ? 'Frozen!' : 'Caught!', elOf(o).dark, 18); sfx('trap-snap'); G.shake = Math.max(G.shake, 3);
+    kitFx('caught', o.own, o.x, o.y, o.card, [o.id, Math.round(R)]);
     if (o.card === 'kinetic_trap' || o.card === 'thermal_trap') return;   // (what they do comes a moment later: trapHold)
-    if (o.card === 'charge_trap') { o.ch = 0; const k = 1 + (K.chargeK - 1) * spent; if (spent > 0.3) { for (let i = 0; i < 4; i++) bolt(o.x + fr(-14, 14), o.y + fr(-14, 14), b.x, b.y - 4, i * 0.05, 3.4, 4, 18); fxShock(b.x, b.y, 'shot'); say(o.x, o.y - 58, 'Discharged!', EL[o.card].dark, 18); sfx('arc'); } return trapBite(o, b, Math.max(K.snapK, k)); }
+    if (o.card === 'charge_trap') { o.ch = 0; const k = 1 + (K.chargeK - 1) * spent; if (spent > 0.3) kitFx('volt', o.own, o.x, o.y, o.card, [], b.x, b.y); return trapBite(o, b, Math.max(K.snapK, k)); }
     return trapBite(o, b, K.snapK);
   }
   const b = heldIn(o);
@@ -3244,7 +3246,7 @@ function trapBite(o, b, k) {       // its jaws close on what it holds
   const by = {id: o.id, own: o.own, el: 'trap', x: o.x, y: o.y}, dmg = trapDmg(o) * k, x = b.x, y = b.y - 8; o.biteT = G.t; if (!(dmg > 0)) return;
   const died = scorch(kindIn(b), b, dmg, by); b.hitT = G.t;
   log('trapbite', {own: o.own, id: o.id, on: b.id, dmg: Math.round(dmg), hp: Math.ceil(b.hp)});
-  if (o.card) hue(x, y, 7, 110, 6, o.card); ring(x, y, '#ffffff', 3, 18, 0.18, 2.5); if (k === 1) sfx('trap-bite');
+  kitFx('jaws', o.own, x, y, o.card, [o.id, b.id, k === 1 ? 1 : 0]);
   if (died) { trapAte(o, b); trapFree(o); }
 }
 function trapFree(o) {             // what it held is gone: it opens again, or its work is done
@@ -3254,23 +3256,23 @@ function trapFree(o) {             // what it held is gone: it opens again, or i
 function trapHurt(o, dmg, d) {     // it loses that much health; at none it breaks (true), and lets go of what it held
   dmg = guard(o, dmg, null, null, d); o.hp = rest(o, o.hp - dmg); o.hitT = G.t; hitNote(d.el, d.own, 'trap', o.id, dmg, o.x, o.y - 6);
   const broke = o.hp <= 0; log('traphit', {own: o.own, id: o.id, by: d.id, el: d.el, dmg: Math.round(dmg), hp: Math.ceil(o.hp), broke});
-  if (broke) trapGone(o, 0); else fxTrapHit(o, dmg);
+  if (broke) trapGone(o, 0); else kitFx('traphit', o.own, o.x, o.y, o.card, [o.id, Math.round(dmg)]);
   return broke;
 }
 function trapTake(o, d) {          // a projectile meets it: as a bag of puffs does (bagTake). True: it broke it, and flies on with the health it has left
   const had = o.hp; if (d.hp == null) d.hp = d.dmg;
-  const broke = trapHurt(o, starHit(d), d); if (!broke) { burst('spear', d.x, d.y, 8, 150); spawn({kind: 'flash', x: d.x, y: d.y, size: 60, life: 0.16, el: 'spear'}); } salt('hit');
+  const broke = trapHurt(o, starHit(d), d); kitFx('trapshot', o.own, d.x, d.y, o.card, [broke ? 1 : 0]);
   return goesOn(d, broke, had);
 }
 function trapGone(o, how) {        // how: 0 broken; 2 done with
-  o.st = 'gone'; o.on = null; if (how) o.spent = true; const e = elOf(o);
+  o.st = 'gone'; o.on = null; if (how) o.spent = true;
   log('trapgone', {own: o.own, id: o.id, how, caught: o.caught});
-  ring(o.x, o.y, e.main, 4, how ? 24 : 42, 0.36, 3.5); if (o.card) hue(o.x, o.y, how ? 8 : 22, how ? 70 : 180, 5, o.card);
-  if (!how) { spawn({kind: 'flash', x: o.x, y: o.y, size: 84, life: 0.2, el: o.card || 'spear'}); say(o.x, o.y - 26, 'Trap broken', e.dark, 16); G.shake = Math.max(G.shake, 3); } sfx('trap-gone');
+  kitFx('trapgone', o.own, o.x, o.y, o.card, [o.id, how]);
 }
 function fxTrapHit(o, dmg) { const e = elOf(o); ring(o.x, o.y, e.main, 4, 28, 0.28, 3); if (o.card) hue(o.x, o.y, 5, 110, 5, o.card); say(o.x, o.y + (o.own === 'p' ? 34 : -34), '−' + Math.round(dmg), e.dark, 16); }
 function beastHeld(b, o, dt) {     // caught: drawn to the middle of the trap, where it bites at the jaws till one of the two is gone (its walk isn't counted)
   const cr = b.kind === 'crawler', k = Math.min(1, dt * 14); b.x += (o.x - b.x) * k; b.y += (o.y - b.y) * k; if (b.lift) b.lift += -b.lift * k; b.foe = o.id; b.go = null; b.hopZ = b.slide = 0;
+  if (net.role === 'guest') { b.ex = b.ey = 0; return; }   // (who bites whom is the host's to say)
   if (gift(o, 'cryogenic_trap') || o.card === 'kinetic_trap' || o.card === 'thermal_trap') { b.bite = C.bite; return; }   // (frozen stiff, or gone in a moment: it doesn't bite)
   if ((b.bite = (b.bite == null ? C.bite : b.bite) - dt) > 0) return;
   b.bite += C.bite; b.biteT = G.t; trapHurt(o, cr ? stat('crawler', levelOf(b, 'crawler')) * CARDS.crawler.trapK : beastDmg(b) * BK(b).trapK, {id: b.id, own: b.own, el: kindIn(b)});
@@ -3285,7 +3287,56 @@ function beastHeld(b, o, dt) {     // caught: drawn to the middle of the trap, w
 //   Reactive   wall: broken, a pool of acid. Projectile: neutralizes. Trap: turns a specimen
 //   Charge     wall: adds to the walls near it. Projectile: arcs on to the next things. Trap: charges while it waits. Specimen: zaps
 //   Mineral    wall and projectile: plain and hard. Trap: turns a specimen to stone. Specimen: a shell
-// Not sent over a duel yet (traps aren't either) ----------
+// In a duel the host decides all of it. What a guest's phone needs to show it (whose card a thing is, how charged, how fast, what holds it) goes with each thing (kitHead, sendSnap), and what is seen and
+// heard as it happens is a kitFx: played here, and sent to be played there ----------
+let UNASKED = false, gnawn = null;   // while something is made that nobody drew (a Molten Kangaroo out of its wall); the wall being bitten through (off the board already, but it has yet to be seen to fall)
+const inPlay = (a, id) => a.find(o => o.id === id || o.id === 'h' + id) || null;
+const KITFX = {                    // what each looks and sounds like. own: whose; (x, y) and (x2, y2): places on the board; card: whose colours; a: plain numbers, ids among them
+  up(own, x, y, card) { const trap = kindOf(card) === 'trap'; castAct(own, trap ? 'battery' : 'bear', x, y); if (clsOf(card)) fxPop(x, y, own, card, 34); sfx(trap ? 'trap-deploy' : 'beast-deploy'); },
+  bite(own, x, y, card, a) { const all = G.bears.concat(G.crawlers), b = inPlay(all, a[0]), q = inPlay(all, a[1]); if (b) b.biteT = G.t; if (q) q.hitT = G.t; if (card) hue(x, y, 8, 120, 6, card); ring(x, y, '#ffffff', 3, 20, 0.2, 2.5); sfx('beast-hit'); },
+  gnaw(own, x, y, card, a, x2, y2) {   // a[3]: 1 it broke, 2 a tree
+    const b = inPlay(G.bears, a[0]), f = G[own === 'p' ? 'b' : 'p'], w = gnawn || inPlay(f.walls, a[1]); if (b) b.biteT = G.t; if (!w) return;
+    if (a[3] === 2) { w.flash = 0.2; treeChips(w, x, y, 1); sfx('beast-hit'); return; }
+    if (a[3] === 1) f.walls = f.walls.filter(o => o !== w);
+    fxGnaw(x, y, w, a[2], a[3] === 1, y2 > y ? 1 : -1);
+  },
+  caught(own, x, y, card, a) { const e = EL[card] || EL.trap; ring(x, y, e.main, a[1] + 6, 10, 0.24, 4); say(x, y - 40, card === 'cryogenic_trap' ? 'Frozen!' : 'Caught!', e.dark, 18); sfx('trap-snap'); G.shake = Math.max(G.shake, 3); },
+  volt(own, x, y, card, a, x2, y2) { for (let i = 0; i < 4; i++) bolt(x + fr(-14, 14), y + fr(-14, 14), x2, y2 - 4, i * 0.05, 3.4, 4, 18); fxShock(x2, y2, 'shot'); say(x, y - 58, 'Discharged!', EL[card].dark, 18); sfx('arc'); },
+  jaws(own, x, y, card, a) { const o = inPlay(G.traps, a[0]), b = inPlay(G.bears.concat(G.crawlers), a[1]); if (o) o.biteT = G.t; if (b) b.hitT = G.t; if (card) hue(x, y, 7, 110, 6, card); ring(x, y, '#ffffff', 3, 18, 0.18, 2.5); if (a[2]) sfx('trap-bite'); },
+  traphit(own, x, y, card, a) { const o = inPlay(G.traps, a[0]); if (o) o.hitT = G.t; fxTrapHit({own, x, y, card, kind: 'trap'}, a[1]); },
+  trapshot(own, x, y, card, a) { if (!a[0]) { burst('spear', x, y, 8, 150); spawn({kind: 'flash', x, y, size: 60, life: 0.16, el: 'spear'}); } salt('hit'); },
+  trapgone(own, x, y, card, a) {
+    const e = EL[card] || EL.trap, how = a[1], o = inPlay(G.traps, a[0]); if (o) o.st = 'gone';
+    ring(x, y, e.main, 4, how ? 24 : 42, 0.36, 3.5); if (card) hue(x, y, how ? 8 : 22, how ? 70 : 180, 5, card);
+    if (!how) { spawn({kind: 'flash', x, y, size: 84, life: 0.2, el: card || 'spear'}); say(x, y - 26, 'Trap broken', e.dark, 16); G.shake = Math.max(G.shake, 3); } sfx('trap-gone');
+  },
+  neutral(own, x, y, card) { say(x, y + (own === 'p' ? 48 : -48), 'Neutralized', EL[card].dark, 16); ring(x, y, EL[card].main, 34, 8, 0.4, 3); hue(x, y, 10, 90, 8, card); },
+  release(own, x, y, card, a) { fxRelease(x, y, a[0], a[1], {card, own}); },
+  lives(own, x, y, card) { say(x, y + (own === 'p' ? 44 : -44), 'It lives!', EL[card].dark, 18); hue(x, y, 20, 170, 8, card); },
+  spill() { sfx('acid-burst'); },
+  link(own, x, y, card, a, x2, y2) { for (let i = 0; i < 3; i++) bolt(x, y, x2, y2, i * 0.12, 3, 16, 16); },
+  boost(own, x, y, card, a) { const w = inPlay(G[own].walls, a[0]); if (w) w.flash = 0.2; if (a[1] > 0) say(x, y + (own === 'p' ? 30 : -30), '+' + a[1], EL[card].dark, 17); hue(x, y, 8, 90, 8, card); },
+  arc(own, x, y, card, a, x2, y2) { for (let i = 0; i < 2; i++) bolt(x, y, x2, y2, a[0] * 0.05 + i * 0.05, 3.2, 12, 12); fxShock(x2, y2, 'shot'); if (!a[0]) sfx('arc'); },
+  zap(own, x, y, card, a, x2, y2) { const b = inPlay(G.bears, a[0]); if (b) b.zapAt = G.t; for (let i = 0; i < 2; i++) bolt(x, y, x2, y2, i * 0.05, 2.6, 26, 10); sfx('bot-zap'); },
+  sprung(own, x, y, card, a) { const o = inPlay(G.traps, a[0]); if (o) o.flingT = G.t; say(x, y - 40, 'Sprung!', EL[card].dark, 18); ring(x, y, EL[card].main, 8, 46, 0.3, 4); G.shake = Math.max(G.shake, 3); sfx('trap-spring'); },
+  erupt(own, x, y, card, a) { const o = inPlay(G.traps, a[0]); if (o) o.flingT = G.t; ring(x, y, EL[card].main, 6, a[1] + 16, 0.35, 5); lava(x, y, 22, 170, 6); spawn({kind: 'flash', x, y, size: 130, life: 0.24, el: card}); G.shake = Math.max(G.shake, 4); sfx('trap-erupt'); },
+  thawed(own, x, y, card) { hue(x, y - 6, 14, 130, 6, card); sfx('trap-gone'); },
+  turned(own, x, y, card, a, x2, y2) { say(x, y - 40, 'Turned!', EL[card].dark, 20); ring(x2, y2, SIDE[own].main, 6, 44, 0.4, 5); hue(x2, y2, 22, 160, 8, card); sfx('trap-turn'); },
+  grew(own, x, y, card, a) { say(x, y - 44, 'It grows!', EL[card].dark, 18); ring(x, y, EL[card].main, 8, a[0] + 14, 0.4, 4); hue(x, y, 14, 120, 8, card); },
+  stone(own, x, y, card) { say(x, y - 44, 'Turned to stone!', EL[card].dark, 18); hue(x, y, 18, 130, 8, card); },
+  shell(own, x, y, card) { say(x, y - 34, 'Shell broken', EL[card].dark, 16); hue(x, y - 8, 16, 170, 6, card); sfx('shell-break'); }
+};
+const KITFXN = Object.keys(KITFX);   // (as a duel's phones number them)
+function kitFx(what, own, x, y, card, a = [], x2 = x, y2 = y) {
+  KITFX[what](own, x, y, card || null, a, x2, y2);
+  if (net.role === 'host') netEv('V', own, r1(x), r1(y), KITFXN.indexOf(what), WIRE.indexOf(card), a, ...(x2 !== x || y2 !== y ? [r1(x2), r1(y2)] : []));
+}
+let HURTS = null;                  // while one blast hurts many things: their numbers, which go to the other phone together
+function hurtNote(x, y, own, dmg, card) {   // the number over something a class's rule has hurt
+  say(x + fr(-4, 4), y + (own === 'p' ? 26 : -26), '−' + Math.round(dmg), elOf({card, el: 'spear'}).dark, 15);
+  if (net.role !== 'host') return;
+  const q = [own === 'p' ? 0 : 1, r1(x), r1(y), Math.round(dmg)]; if (HURTS) HURTS.push(q); else netEv('Vn', own, 0, 0, WIRE.indexOf(card), [q]);
+}
 const isNul = o => o.nul > G.t;    // hit by an Inhibitor: just its health and its damage, nothing it alone can do
 const gift = (o, card) => !!o && o.card === card && !isNul(o);
 const kindIn = o => o.kind === 'crawler' ? 'crawler' : o.beast ? 'beast' : o.kind === 'bear' ? 'bear' : o.kind === 'trap' ? 'trap' : o.el || o.kind;   // its card of the fight
@@ -3293,13 +3344,13 @@ function neutral(o, d) {           // an Inhibitor touches it
   const T = KOF(d, 'spear').nullT, was = isNul(o); o.nul = T > 0 ? G.t + T : Infinity; if (was) return;
   const x = o.x1 != null ? clamp(d.x, o.x1, o.x2) : o.x; o.mom = 1; o.nulT = G.t;
   log('neutral', {own: o.own, id: o.id, by: d.id, what: kindIn(o)});
-  say(x, o.y + (o.own === 'p' ? 48 : -48), 'Neutralized', EL.reactive_shot.dark, 16); ring(x, o.y, EL.reactive_shot.main, 34, 8, 0.4, 3); hue(x, o.y, 10, 90, 8, 'reactive_shot');
+  kitFx('neutral', o.own, x, o.y, 'reactive_shot');
   if (o.kind === 'trap' && o.on != null) { const b = heldIn(o); if (b) trapLet(o, b); }
 }
 function hurtOne(k, o, dmg, by, quiet) {   // dmg to one construct (k: its card of the fight), from by: {id, own, el, x, y}. True: that broke it
   if (!(dmg > 0)) return false;
   const c = k === 'crawler' ? crawlPos(o) : null, x = o.x1 != null ? clamp(by.x, o.x1, o.x2) : c ? c.x : o.x, y = c ? c.y : o.y;
-  if (!quiet) say(x + fr(-4, 4), y + (o.own === 'p' ? 26 : -26), '−' + Math.round(dmg), elOf({card: by.card, el: 'spear'}).dark, 15);
+  if (!quiet) hurtNote(x, y, o.own, dmg, by.card);
   if (THROWN[k] && !o.staged) {    // one in flight
     if (o.hp == null) o.hp = o.dmg; hitNote(by.el, by.own, k, o.id, Math.min(dmg, o.hp), x, y); o.hp -= dmg; if (o.hp >= 1) return false;
     o.hp = 0; o.dead = true; if (k === 'ball') boom(o, 'shot'); else crack(o, 'shot'); return true;
@@ -3309,7 +3360,8 @@ function hurtOne(k, o, dmg, by, quiet) {   // dmg to one construct (k: its card 
 function hurtRound(x1, x2, y, r, dmg, by, both, quiet, skip) {   // everything within r of the line from (x1, y) to (x2, y): the other side's things, or with both, all but what does it. How many it reached
   const p = [x1, y, x2, y, 0], hit = targets().filter(q => q.o !== skip && q.o.id !== by.id && (both || q.o.own !== by.own) && segGap(p, q.p).gap <= r);
   for (const d of G.shots) if (!d.staged && !d.dead && d.held == null && d !== skip && d.id !== by.id && (both || d.own !== by.own) && Math.hypot(d.x - clamp(d.x, x1, x2), d.y - y) <= r + shotR(d)) hit.push({k: d.el, o: d});
-  for (const q of hit) hurtOne(q.k, q.o, dmg, {x: (x1 + x2) / 2, y, ...by}, quiet);
+  const all = HURTS = []; for (const q of hit) hurtOne(q.k, q.o, dmg, {x: (x1 + x2) / 2, y, ...by}, quiet);
+  HURTS = null; if (all.length) netEv('Vn', by.own, 0, 0, WIRE.indexOf(by.card), all.slice(0, 16));
   return hit.length;
 }
 function kfx(m, x, y, T, r, more) { G.kfx.push({m, x, y, t: 0, T, r, id: G.nid++, ...more}); }   // a look that plays once where it was started (kit_shock, kit_frost, kit_null: tools/arena3d)
@@ -3329,15 +3381,15 @@ function wallOut(f, w) {           // it was broken (not taken away, and its tim
   if (w.card === 'kinetic_wall') {
     const e = Math.round(w.took * K.burstK); if (e < 1) return;
     const n = hurtRound(w.x1, w.x2, w.y, K.burstR, e, {...by, el: 'burst'}, K.burstAll);
-    log('release', {own: w.own, id: w.id, dmg: e, took: Math.round(w.took), hit: n}); fxRelease(x, w.y, K.burstR + (w.x2 - w.x1) / 2, e, w);
+    log('release', {own: w.own, id: w.id, dmg: e, took: Math.round(w.took), hit: n}); kitFx('release', w.own, x, w.y, w.card, [Math.round(K.burstR + (w.x2 - w.x1) / 2), e]);
   } else if (w.card === 'thermal_wall') {
     const lv = w.lv || 1, full = hpAt('thermal_beast', lv), hp = Math.round(clamp(w.took * K.keepK, 8, full * K.keepMost)), was = f.lv.thermal_beast, n = G.bears.length;
-    f.lv.thermal_beast = lv; try { makeOne(f, 'thermal_beast', x, w.y); } finally { f.lv.thermal_beast = was; }
+    f.lv.thermal_beast = lv; UNASKED = true; try { makeOne(f, 'thermal_beast', x, w.y); } finally { f.lv.thermal_beast = was; UNASKED = false; }
     const b = G.bears[n]; if (!b) return; b.hp = hp; b.max = Math.max(b.max, hp); sendBear(f, 0, f.side === 'p' ? -1 : 1, b);
-    log('smelted', {own: w.own, id: w.id, beast: b.id, hp}); say(x, w.y + (w.own === 'p' ? 44 : -44), 'It lives!', EL[w.card].dark, 18); hue(x, w.y, 20, 170, 8, w.card);
+    log('smelted', {own: w.own, id: w.id, beast: b.id, hp}); kitFx('lives', w.own, x, w.y, w.card);
   } else if (w.card === 'reactive_wall') {
     acidPool(w.own, x, w.y, K.poolR, K.poolT, K.acid[clamp(w.lv || 1, 1, MAXLV) - 1], K.acidAll, w.id);
-    log('spill', {own: w.own, id: w.id, x: r1(x), y: r1(w.y)}); sfx('acid-burst');
+    log('spill', {own: w.own, id: w.id, x: r1(x), y: r1(w.y)}); kitFx('spill', w.own, x, w.y, w.card);
   }
 }
 function fxRelease(x, y, r, e, w) {
@@ -3359,14 +3411,14 @@ function wallLink(f, made) {       // walls just raised: a Copper Wall adds to t
     if (Math.hypot(Math.max(0, a.x1 - w.x2, w.x1 - a.x2), a.y - w.y) > K.linkR) continue;
     for (const o of [a, w]) if (!got.has(o)) { got.add(o); wallBoost(o); }
     a.linkT = w.linkT = G.t; const [xa, xw] = a.x1 > w.x2 ? [a.x1, w.x2] : w.x1 > a.x2 ? [a.x2, w.x1] : [mid(a), mid(w)];
-    for (let i = 0; i < 3; i++) bolt(xa, a.y, xw, w.y, i * 0.12, 3, 16, 16);
+    kitFx('link', f.side, xa, a.y, 'charge_wall', [], xw, w.y);
   }
 }
 function wallBoost(w) {
   const K = CARDS.charge_wall, full = isTree(w) ? w.max : hpAt(NUM(w, 'wall'), w.lv), had = w.hp, add = full * K.linkUp;
-  w.hp = Math.max(had, Math.min(full * (isTree(w) ? 1 : K.linkMost), had + add)); w.max = Math.max(w.max, w.hp); w.wasHp = w.hp; w.flash = 0.2;
+  w.hp = Math.max(had, Math.min(full * (isTree(w) ? 1 : K.linkMost), had + add)); w.max = Math.max(w.max, w.hp); w.wasHp = w.hp;
   log('link', {own: w.own, id: w.id, add: Math.round(w.hp - had), hp: Math.ceil(w.hp)});
-  if (w.hp > had) say((w.x1 + w.x2) / 2, w.y + (w.own === 'p' ? 30 : -30), '+' + Math.round(w.hp - had), EL.charge_wall.dark, 17); hue((w.x1 + w.x2) / 2, w.y, 8, 90, 8, 'charge_wall');
+  w.flash = 0.2; kitFx('boost', w.own, (w.x1 + w.x2) / 2, w.y, 'charge_wall', [w.id, Math.round(w.hp - had)]);
 }
 function chillAt(own, x, y) {      // how fast something of own's goes there, for the cold of a Frost Wall or a Penguin
   let k = 1; const W = CARDS.cryogenic_wall, B = CARDS.cryogenic_beast; if (!W) return k;
@@ -3386,10 +3438,9 @@ function arcOn(d, o, x, y) {       // the arc jumps on to the nearest thing of t
     let best = null, bd = K.arcR;
     for (const q of targets()) if (q.o.own !== d.own && !been.has(q.o.id)) { const g = segGap(q.p, [at.x, at.y, at.x, at.y, 0]).gap; if (g < bd) { bd = g; best = {k: q.k, o: q.o, x: q.o.x1 != null ? clamp(at.x, q.o.x1, q.o.x2) : midOf(q.p)[0], y: midOf(q.p)[1]}; } }
     if (!best) break;
-    for (let i = 0; i < 2; i++) bolt(at.x, at.y, best.x, best.y, n * 0.05 + i * 0.05, 3.2, 12, 12);
-    fxShock(best.x, best.y, 'shot'); been.add(best.o.id); hurtOne(best.k, best.o, dmg, {id: d.id, own: d.own, card: d.card, el: 'arc', x: at.x, y: at.y}); at = best;
+    kitFx('arc', d.own, at.x, at.y, d.card, [n], best.x, best.y); been.add(best.o.id); hurtOne(best.k, best.o, dmg, {id: d.id, own: d.own, card: d.card, el: 'arc', x: at.x, y: at.y}); at = best;
   }
-  if (n) { log('arc', {own: d.own, id: d.id, n}); sfx('arc'); }
+  if (n) log('arc', {own: d.own, id: d.id, n});
 }
 function thornGrow(d, dt) {        // a Thorn Ball in the air: more damage, more health, bigger
   if (isNul(d)) return; const K = CARDS.biotic_shot, was = d.grown || 1, k = Math.min(K.growMost, was + K.grow * dt); if (!(k > was)) return;
@@ -3397,10 +3448,11 @@ function thornGrow(d, dt) {        // a Thorn Ball in the air: more damage, more
 }
 function volley(d) {               // a Wave or an Ice Flurry leaves as many: each part a projectile of its own from here on, side by side (vol: which throw they are of; part: which of them)
   const K = CARDS[d.card], wave = d.card === 'fluid_shot', n = wave ? K.parts : K.many, px = -d.uy, py = d.ux, x = d.x, y = d.y, a0 = Math.atan2(d.uy, d.ux), mid = (n - 1) / 2, was = {...d}, vk = {};
+  const flip = net.role === 'guest', vol = Number.isFinite(d.id) ? d.id : -net.cseq - 1, mi = flip ? n - 1 - Math.floor(n / 2) : Math.floor(n / 2);   // (on a guest's phone the board is the other way up, so the parts are counted from the other side; and they are its own till the host says their numbers: shotParts)
   for (let i = 0; i < n; i++) {
-    const u = i - mid, q = i === Math.floor(n / 2) ? d : {...was, id: G.nid++, noticed: true, cv: was.cv ? {...was.cv} : null}, sh = wave ? n : 1;
-    q.vol = d.id; q.vk = vk; q.part = i; q.parts = n; q.side0 = wave ? u * K.wide / n : u * K.loose; q.dmg = q.base = was.dmg / sh; q.hp = (was.hp == null ? was.dmg : was.hp) / sh; q.max = was.max / sh; if (wave) q.rr = K.wide / n * 0.48;
-    const back = wave ? 0 : (i % 2 ? 1 : 0) * K.loose * 0.95 + 2 * Math.sin(i * 5.1);
+    const u = i - mid, h = flip ? n - 1 - i : i, q = i === mi ? d : {...was, id: flip ? 'v' + vol + '.' + i : G.nid++, loc: flip ? 1 : undefined, ghost: null, noticed: true, cv: was.cv ? {...was.cv} : null}, sh = wave ? n : 1;
+    q.vol = vol; q.vk = vk; q.part = i; q.parts = n; q.side0 = wave ? u * K.wide / n : u * K.loose; q.dmg = q.base = was.dmg / sh; q.hp = (was.hp == null ? was.dmg : was.hp) / sh; q.max = was.max / sh; if (wave) q.rr = K.wide / n * 0.48;
+    const back = wave ? 0 : (h % 2 ? 1 : 0) * K.loose * 0.95 + 2 * Math.sin(h * 5.1);
     q.x = clamp(x + px * q.side0 - was.ux * back, 3, C.W - 3); q.y = y + py * q.side0 - was.uy * back;
     if (!wave && n > 1 && !q.cv) { const a = a0 + u / (n - 1) * K.fan * DEG; q.ux = Math.cos(a); q.uy = Math.sin(a); }
     setVel(q); if (q !== d) G.shots.push(q);
@@ -3422,20 +3474,22 @@ function gait(b, dt) {             // how fast it goes just now, against its car
   return 1;
 }
 function rooLand(b) {
-  b.landT = G.t; if (net.role === 'guest' || G.phase !== 'play') return;
+  b.landT = G.t; if (G.phase !== 'play') return;
+  if (net.role === 'guest') { ring(b.x, b.y, EL.thermal_beast.main, 6, CARDS.thermal_beast.landR, 0.3, 2.5); lava(b.x, b.y, 5, 70, 4); return; }   // (what it hurts there is the host's to say)
   const K = CARDS.thermal_beast, n = hurtRound(b.x, b.x, b.y, K.landR, K.land[clamp(b.lv || 1, 1, MAXLV) - 1], {id: b.id, own: b.own, card: b.card, el: 'land'});
   ring(b.x, b.y, EL.thermal_beast.main, 6, K.landR, 0.3, n ? 4 : 2.5); lava(b.x, b.y, n ? 10 : 5, 70, 4); if (n) { log('landed', {own: b.own, id: b.id, hit: n}); G.shake = Math.max(G.shake, 2); }
 }
+const healing = (b, dt) => { if (Math.random() < dt * 5) spawn({kind: 'drop', col: '#7dffb0', x: b.x + fr(-9, 9), y: b.y + fr(-10, 2), vx: 0, vy: fr(-26, -12), drag: 1, life: fr(0.5, 0.9), size: fr(1.6, 2.8)}); };
 function beastLives(b, dt) {       // what some of them do all the time
   if (isNul(b) || b.st === 'held' || b.st === 'fly') return;
-  if (b.card === 'biotic_beast') { const up = Math.min(b.max - b.hp, CARDS.biotic_beast.regen[clamp(b.lv || 1, 1, MAXLV) - 1] * dt); if (up > 0) { b.hp += up; if (Math.random() < dt * 5) spawn({kind: 'drop', col: '#7dffb0', x: b.x + fr(-9, 9), y: b.y + fr(-10, 2), vx: 0, vy: fr(-26, -12), drag: 1, life: fr(0.5, 0.9), size: fr(1.6, 2.8)}); } }
+  if (b.card === 'biotic_beast') { const up = Math.min(b.max - b.hp, CARDS.biotic_beast.regen[clamp(b.lv || 1, 1, MAXLV) - 1] * dt); if (up > 0) { b.hp += up; healing(b, dt); } }
   else if (b.card === 'charge_beast' && b.st === 'walk') {
     const K = CARDS.charge_beast; if ((b.zapT = (b.zapT == null ? K.zapT * 0.5 : b.zapT) - dt) > 0) return;
     let best = null, bd = K.zapR; for (const q of targets()) if (q.o.own !== b.own) { const g = segGap(q.p, [b.x, b.y, b.x, b.y, 0]).gap; if (g < bd) { bd = g; best = q; } }
     if (!best) { b.zapT = 0.1; return; }
     b.zapT = K.zapT; b.zapAt = G.t; const [mx, my] = midOf(best.p), tx = best.o.x1 != null ? clamp(b.x, best.o.x1, best.o.x2) : mx;
-    for (let i = 0; i < 2; i++) bolt(b.x, b.y, tx, my, i * 0.05, 2.6, 26, 10);
-    log('zap', {own: b.own, id: b.id, on: best.o.id}); hurtOne(best.k, best.o, K.zap[clamp(b.lv || 1, 1, MAXLV) - 1], {id: b.id, own: b.own, card: b.card, el: 'zap', x: b.x, y: b.y}); sfx('bot-zap');
+    kitFx('zap', b.own, b.x, b.y, b.card, [b.id], tx, my);
+    log('zap', {own: b.own, id: b.id, on: best.o.id}); hurtOne(best.k, best.o, K.zap[clamp(b.lv || 1, 1, MAXLV) - 1], {id: b.id, own: b.own, card: b.card, el: 'zap', x: b.x, y: b.y});
   }
 }
 // ---- traps ----
@@ -3459,18 +3513,17 @@ function trapHold(o, b, dt) {      // the ones that do something of their own wi
     o.flingT = G.t; trapBite(o, b, 1); if (b.st === 'gone') return true;
     const ux = b.ux || 0, uy = b.uy == null ? b.dir : b.uy, D = K.toss * H; b.trap = b.foe = b.bite = null; b.mom = 1; b.freeT = G.t;
     b.air = {x0: b.x, y0: b.y, x1: clamp(b.x - ux * D, 20, C.W - 20), y1: clamp(b.y - uy * D, C.base + 26, H - C.base - 26), z0: 0, t: 0, T: 0.55}; b.st = 'fly'; b.flung = 1; trapFree(o);
-    log('sprung', {own: o.own, id: o.id, on: b.id}); say(o.x, o.y - 40, 'Sprung!', EL[o.card].dark, 18); ring(o.x, o.y, EL[o.card].main, 8, 46, 0.3, 4); G.shake = Math.max(G.shake, 3); sfx('trap-spring');
+    log('sprung', {own: o.own, id: o.id, on: b.id}); kitFx('sprung', o.own, o.x, o.y, o.card, [o.id]);
   } else if (o.card === 'thermal_trap') {
     o.flingT = G.t; const lv = clamp(o.lv || 1, 1, MAXLV); log('erupt', {own: o.own, id: o.id, on: b.id}); trapBite(o, b, 1); if (b.st !== 'gone') trapLet(o, b); else if (o.st === 'shut') trapFree(o);
     hurtRound(o.x, o.x, o.y, K.floorR, trapDmg(o) * K.splash, by, false, false, b);
     if (K.floor > 0) G.blazes.push({id: G.nid++, fire: o.id, own: o.own, lv, dps: 0, vent: K.burn[lv - 1], x: o.x, y: o.y, r: K.floorR, t: K.floor, max: K.floor, age: 0, tick: 0, look: 1e9, seed: fr(0, 9)});
-    ring(o.x, o.y, EL[o.card].main, 6, K.floorR + 16, 0.35, 5); lava(o.x, o.y, 22, 170, 6); spawn({kind: 'flash', x: o.x, y: o.y, size: 130, life: 0.24, el: o.card}); G.shake = Math.max(G.shake, 4); sfx('trap-erupt');
-  } else if (o.card === 'cryogenic_trap') { hue(b.x, b.y - 6, 14, 130, 6, o.card); log('thawed', {own: o.own, id: o.id, on: b.id}); trapLet(o, b); sfx('trap-gone'); }
+    kitFx('erupt', o.own, o.x, o.y, o.card, [o.id, Math.round(K.floorR)]);
+  } else if (o.card === 'cryogenic_trap') { log('thawed', {own: o.own, id: o.id, on: b.id}); trapLet(o, b); kitFx('thawed', o.own, b.x, b.y, o.card); }
   else if (o.card === 'reactive_trap') {
     const hp = Math.max(1, Math.round(o.hp * K.mineK + b.hp * K.preyK)); b.own = o.own; b.hp = hp; b.max = Math.max(b.max || hp, hp); b.trap = b.foe = b.bite = null; b.aim = null; b.turnedT = G.t; b.freeT = G.t; b.botAt = null;
     const s = o.own === 'p' ? -1 : 1; b.ux = 0; b.uy = s; if (b.kind === 'crawler') { b.dir = s; b.seen = o.own === 'p' ? G.t + botReact() : Infinity; }
-    if (b.st === 'walk') b.t = Math.min(b.t, 1); o.on = null; log('turned', {own: o.own, id: o.id, on: b.id, hp}); say(o.x, o.y - 40, 'Turned!', EL[o.card].dark, 20);
-    ring(b.x, b.y, SIDE[o.own].main, 6, 44, 0.4, 5); hue(b.x, b.y, 22, 160, 8, o.card); sfx('trap-turn'); trapGone(o, 2);
+    if (b.st === 'walk') b.t = Math.min(b.t, 1); o.on = null; log('turned', {own: o.own, id: o.id, on: b.id, hp}); kitFx('turned', o.own, o.x, o.y, o.card, [], b.x, b.y); trapGone(o, 2);
   }
   return true;
 }
@@ -3478,16 +3531,16 @@ function trapAte(o, b) {           // it killed what it held
   if (isNul(o)) return;
   if (o.card === 'biotic_trap' && (o.meals || 0) < CARDS.biotic_trap.meals) {
     o.meals = (o.meals || 0) + 1; o.max = hpAt(o.card, o.lv) * trapBig(o); o.hp = o.max; o.ateT = G.t; log('grew', {own: o.own, id: o.id, meals: o.meals, hp: Math.round(o.hp)});
-    say(o.x, o.y - 44, 'It grows!', EL[o.card].dark, 18); ring(o.x, o.y, EL[o.card].main, 8, trapReach(o) + 14, 0.4, 4); hue(o.x, o.y, 14, 120, 8, o.card);
+    kitFx('grew', o.own, o.x, o.y, o.card, [Math.round(trapReach(o))]);
   } else if (o.card === 'mineral_trap' && CARDS.mineral_trap.stoneK > 0) {
     const K = CARDS.mineral_trap, f = G[o.own], w = K.stoneW * C.W, hp = Math.max(1, Math.round((b.max || 50) * K.stoneK)), x = clamp(o.x, w / 2, C.W - w / 2);
     f.walls.push({id: G.nid++, own: o.own, el: 'wall', card: 'mineral_wall', cls: 'mineral', stone: b.card || kindIn(b), x1: x - w / 2, x2: x + w / 2, y: o.y + (o.own === 'p' ? -18 : 18), age: 0, hp, max: hp, lv: o.lv, flash: 0, hits: [], seed: fr(0, 9), tl: K.stoneT, tp: 0});
-    log('stone', {own: o.own, id: o.id, from: b.id, hp}); say(o.x, o.y - 44, 'Turned to stone!', EL[o.card].dark, 18); hue(o.x, o.y, 18, 130, 8, o.card);
+    log('stone', {own: o.own, id: o.id, from: b.id, hp}); kitFx('stone', o.own, o.x, o.y, o.card);
   }
 }
 function shellTake(o, dmg) {       // a Geode Beetle's shell takes it first; what is left over goes on to the beetle
   if (!(o.shell > 0) || !(dmg > 0) || isNul(o)) return dmg;
-  const t = Math.min(o.shell, dmg); o.shell -= t; o.hitT = G.t; hue(o.x, o.y - 8, 6, 120, 6, o.card); if (o.shell < 0.5) { o.shell = 0; log('shellgone', {own: o.own, id: o.id}); say(o.x, o.y - 34, 'Shell broken', EL[o.card].dark, 16); hue(o.x, o.y - 8, 16, 170, 6, o.card); sfx('shell-break'); }
+  const t = Math.min(o.shell, dmg); o.shell -= t; o.hitT = G.t; hue(o.x, o.y - 8, 6, 120, 6, o.card); if (o.shell < 0.5) { o.shell = 0; log('shellgone', {own: o.own, id: o.id}); kitFx('shell', o.own, o.x, o.y, o.card); }
   return dmg - t;
 }
 const coldHit = b => { const o = b.trap == null ? null : trapOf(b); return o && gift(o, 'cryogenic_trap') ? CARDS.cryogenic_trap.coldK : 1; };   // frozen, a projectile hits it harder
@@ -3500,7 +3553,7 @@ function sendBear(f, ux, uy, b = newestBear(f)) {   // a swipe from it: off it w
   const L = Math.hypot(ux, uy);
   if (!b || b.st !== 'idle' || !L || G.phase !== 'play') return false;
   b.ux = ux / L; b.uy = uy / L; b.st = 'walk'; b.staged = false; b.t = 0;
-  log('send', {own: f.side, id: b.id, ux: r3(b.ux), uy: r3(b.uy)}); netEv('E', f.side, r1(b.x), r1(b.y), Math.round(b.ux * 1000), Math.round(b.uy * 1000));
+  log('send', {own: f.side, id: b.id, ux: r3(b.ux), uy: r3(b.uy)}); netEv('E', f.side, r1(b.x), r1(b.y), Math.round(b.ux * 1000), Math.round(b.uy * 1000), b.beast ? 1 : 0);
   sfx(b.beast ? 'beast-send' : 'bear-send'); throwAct(f.side, 'send', b.ux, b.uy, 'bear');
   return true;
 }
@@ -3522,10 +3575,11 @@ const splashPud = (x, y, own, r, b) => { G.puds.push({x, y, own, t: 0, r, seed: 
 const pudDry = q => clamp((pudT(q) - q.t) / 1.5, 0, 1);   // how much of a puddle is left as it dries up over its last second and a half
 function bearStep(b, dt, live) {  // it walks on (up and over walls, off the sides) and drips; what it touches, the host decides
   if (b.st === 'gone') return;
-  if (aloft(b)) { if (net.role !== 'guest') { if (live) (b.st === 'held' ? holdWalker : airStep)(b, dt); } else if (b.st === 'held') swingGo(b, dt); return; }   // in a rubber hand's grip, or thrown by one (its walk isn't counted)
-  if (b.trap != null) { const o = trapOf(b); if (o) { if (live && net.role !== 'guest') beastHeld(b, o, dt); return; } b.trap = b.foe = b.bite = null; }   // in a trap's jaws
-  const K = BK(b), w = wallUnder(b.x, b.y, K.size * 0.6), foe = beastFoe(b), wf = foe ? null : wallFoe(b);
+  if (aloft(b)) { if (net.role !== 'guest') { if (live) (b.st === 'held' ? holdWalker : airStep)(b, dt); } else if (b.st === 'held') swingGo(b, dt); else airGo(b, dt); return; }   // in a rubber hand's grip, or thrown by one (its walk isn't counted)
+  if (b.trap != null) { const o = trapOf(b); if (o) { if (live) beastHeld(b, o, dt); return; } b.trap = b.foe = b.bite = null; }   // in a trap's jaws
+  const K = BK(b), w = wallUnder(b.x, b.y, K.size * 0.6); let foe = beastFoe(b), wf = foe ? null : wallFoe(b);
   b.t += dt;
+  if (net.role === 'guest') { [foe, wf] = meetsHere(b, foe, wf); if (foe || wf) { standHere(b, dt); b.foe = (foe || wf).id; } if (b.card === 'biotic_beast' && !isNul(b) && b.hp < b.max - 0.5) healing(b, dt); }
   if (foe) { b.go = [(foe.x - b.x) / K.size / 2, (foe.y - b.y) / K.size / 2]; if (live && net.role !== 'guest') beastFight(b, foe, dt); return; }   // (it stands and fights)
   if (wf) { b.go = [b.ux, b.uy]; if (live && net.role !== 'guest') beastGnaw(b, wf, dt); return; }   // (it stands at the wall and bites through it)
   b.foe = b.bite = null;
@@ -3567,14 +3621,14 @@ function bearTake(b, d, k = 1) {  // a star or bomb meets a water bear: it hurts
  
   log('bearhit', {own: b.own, id: b.id, shot: d.id, el: d.el, dmg, hp: Math.ceil(b.hp), broke, through, starHp: Math.round(d.hp), x: +x.toFixed(1), y: +y.toFixed(1)});
   if (broke) bearGone(b, 0, d);
-  else { if (ball) netEv('H', b.own, r1(x), r1(y), Math.round(dmg), 1); else netEv('c', b.own, r1(x), r1(y), 0, Math.round(dmg), 1); fxBearHit(x, y, dmg, b, ball); }
+  else { if (ball) netEv('H', b.own, r1(x), r1(y), Math.round(dmg), 1, b.id); else netEv('c', b.own, r1(x), r1(y), 0, Math.round(dmg), 1, b.id); fxBearHit(x, y, dmg, b, ball); }
   if (d.el === 'spear' && !b.beast) ionBear(b, d);
   return through;
 }
 function bearGone(b, how, d) {    // how: 0 a star (or bomb) broke it; 1 it walked into an end; 2 it walked as far as it can. Its water splashes down where it was
   b.st = 'gone'; if (how) b.spent = true;
   if (!b.beast) splashPud(b.x, b.y, b.own, b.wet * 1.5, b);
-  log('beargone', {own: b.own, id: b.id, how, shot: d ? d.id : undefined, x: +b.x.toFixed(1), y: +b.y.toFixed(1)}); netEv('x', b.own, r1(b.x), r1(b.y), how, b.wet);
+  log('beargone', {own: b.own, id: b.id, how, shot: d ? d.id : undefined, x: +b.x.toFixed(1), y: +b.y.toFixed(1)}); netEv('x', b.own, r1(b.x), r1(b.y), how, b.wet, b.id, b.beast ? 1 + WIRE.indexOf(b.card || 'beast') : 0);
   fxBearGone(b.x, b.y - b.lift, how, b);
 }
 function bearRoute(x, y, ux, uy, own, K = CARDS.bear) {   // where a bear sent this way would walk (off the sides; walls only slow it), until an end or as far as it can go
@@ -5496,7 +5550,7 @@ function launch(f, ux, uy, d = newestStar(f), cv = null, off = 0) {   // a flick
   if (f.side === 'p') d.seen = G.t + botReact();   // when the bot "sees" it
   if (d.card === 'fluid_shot' || d.card === 'cryogenic_shot') volley(d);
   fxShot(d.x, d.y, f.side, ux, uy, d.el, d);
-  log(d.el === 'ball' ? 'ball' : 'spear', Object.assign({own: f.side, id: d.id, x: +d.x.toFixed(1), y: +d.y.toFixed(1), ux: r3(ux), uy: r3(uy), dmg: d.dmg}, d.cv ? {curve: +((d.cv.h[d.cv.h.length - 1] - d.cv.h[0]) / DEG).toFixed(1), len: Math.round(d.cv.len)} : {})); netEv('l', f.side, r1(d.x), r1(d.y), Math.round(ux * 1000), Math.round(uy * 1000), ELN.indexOf(d.el));
+  log(d.el === 'ball' ? 'ball' : 'spear', Object.assign({own: f.side, id: d.id, x: +d.x.toFixed(1), y: +d.y.toFixed(1), ux: r3(ux), uy: r3(uy), dmg: d.dmg}, d.cv ? {curve: +((d.cv.h[d.cv.h.length - 1] - d.cv.h[0]) / DEG).toFixed(1), len: Math.round(d.cv.len)} : {})); netEv('l', f.side, r1(d.x), r1(d.y), Math.round(ux * 1000), Math.round(uy * 1000), ELN.indexOf(d.el), d.card ? WIRE.indexOf(d.card) : -1);
   if (T.mode && !tMatch() && f.side === 'b') { d.slow = T.slow; setVel(d); }   // (the lessons' throws at you are slow ones)
   return true;
 }
@@ -5509,13 +5563,13 @@ function wall(f, cx, y) {
   const o = {id: G.nid++, own: f.side, el: 'wall', x1: cx - w / 2, x2: cx + w / 2, y, age: 0, hp, max: hp, lv: f.lv.wall || 1, flash: 0, hits: [], seed: fr(0, 9), ...made()};
   if (acidOn(o)) {               // raised into live acid: it starts up out of the floor and dissolves at once, never blocking a thing
     fxWall(cx, y, w, f.side);
-    log('wall', {own: f.side, id: o.id, x1: +o.x1.toFixed(1), x2: +o.x2.toFixed(1), y: +y.toFixed(1), hp, dissolved: true}); netEv('w', f.side, r1(cx), r1(y), hp);
+    log('wall', {own: f.side, id: o.id, x1: +o.x1.toFixed(1), x2: +o.x2.toFixed(1), y: +y.toFixed(1), hp, dissolved: true}); netEv('w', f.side, r1(cx), r1(y), hp, Math.round(w));
     dissolve(f, o, true);
     return true;
   }
   f.walls.push(o); wallLink(f, [o]);
   fxWall(cx, y, w, f.side);
-  log('wall', {own: f.side, id: o.id, x1: +o.x1.toFixed(1), x2: +o.x2.toFixed(1), y: +y.toFixed(1), hp}); netEv('w', f.side, r1(cx), r1(y), hp);
+  log('wall', {own: f.side, id: o.id, x1: +o.x1.toFixed(1), x2: +o.x2.toFixed(1), y: +y.toFixed(1), hp}); netEv('w', f.side, r1(cx), r1(y), hp, Math.round(w));
   return true;
 }
 function wallParts(f, cx, y, w, hp, n) {   // a Tide Wall: n sections side by side, each a wall of its own with its own health (grp: which wall they are of)
@@ -5526,7 +5580,7 @@ function wallParts(f, cx, y, w, hp, n) {   // a Tide Wall: n sections side by si
     f.walls.push(o); up.push(o);
   }
   wallLink(f, up); fxWall(cx, y, w, f.side);
-  log('wall', {own: f.side, id: up.length ? up[0].id : 0, parts: up.length, x1: +(cx - w / 2).toFixed(1), x2: +(cx + w / 2).toFixed(1), y: +y.toFixed(1), hp});
+  log('wall', {own: f.side, id: up.length ? up[0].id : 0, parts: up.length, x1: +(cx - w / 2).toFixed(1), x2: +(cx + w / 2).toFixed(1), y: +y.toFixed(1), hp}); netEv('w', f.side, r1(cx), r1(y), hp, Math.round(w));
   return true;
 }
 const partsAt = (f, w, x, R) => w.grp ? f.walls.filter(o => o !== w && o.grp === w.grp && o.x1 < x + R && o.x2 > x - R) : [];   // the other sections of w that something R wide touches at x
@@ -6271,7 +6325,8 @@ function crawlSeen(c) {           // how it looks (crawlLook), where the 3D aren
 function crawlStep(c, dt, live) {
   if (c.st === 'gone') return;    // squashed, popped or burst: cleared away below
   const K = CARDS.crawler, foe = c.own === 'p' ? G.b : G.p;
-  if (c.trap != null) { const o = trapOf(c); if (o) { c.go = null; c.age += dt; if (live && net.role !== 'guest') beastHeld(c, o, dt); return; } c.trap = c.foe = c.bite = null; }   // in a trap
+  if (c.trap != null) { const o = trapOf(c); if (o) { c.go = null; c.age += dt; if (live) beastHeld(c, o, dt); return; } c.trap = c.foe = c.bite = null; }   // in a trap
+  if (LFClass.FEW && c.st === 'crawl' && net.role === 'guest') { const [q] = meetsHere(c, beastFoe(c), null); if (q) { c.go = null; c.age += dt; c.foe = q.id; standHere(c, dt); return; } c.foe = null; }
   if (LFClass.FEW && c.st === 'crawl' && net.role !== 'guest') { const q = beastFoe(c); if (q) { c.go = null; c.age += dt; if (live) beastFight(c, q, dt); return; } if (c.foe != null) c.foe = c.bite = null; }   // it fights a specimen it meets
   c.t += dt; c.age += dt; mealStep(c, dt);
   if (c.st === 'feed') {          // munching: bits of quartz fly off (in 3D, where its jaws close: bite)
@@ -6306,7 +6361,7 @@ function crawlStep(c, dt, live) {
   if (c.volt && c.st !== 'cell' && Math.random() < dt * 6) { const p = crawlPos(c); spawn({kind: 'spark', x: p.x + fr(-10, 10), y: p.y - fr(6, 22), life: fr(0.08, 0.18), size: fr(3, 5.5), rot: fr(0, 6.28), col: Math.random() < 0.6 ? EL.battery.main : '#ffffff'}); }   // charged: it crackles
   if (c.st === 'idle') return;    // waiting to be sent: it walks nowhere, but whatever reaches it still meets it
   if (net.role === 'guest') {     // the host's phone decides what it meets
-    if (c.st === 'held') swingGo(c, dt);
+    if (c.st === 'held') swingGo(c, dt); else if (c.st === 'fly') airGo(c, dt); else if (c.st !== 'crawl') standHere(c, dt);
     if (c.st === 'crawl') {
       gravWalk(c, dt, K.speed * H, K.size);   // an 8 Ball's field pulls it here too, between the host's words
       const ux = c.ux || 0, uy = c.uy == null ? c.dir : c.uy, v0 = K.speed * H * mycSlow(c.own, c.x, c.y, grazeNear()), v = v0 * dt * netPace(c, ux * v0, uy * v0, dt) * gateCut(c.own, c.y, uy * v0 * dt, K.size), q = goRound(c.x, c.y, ux, uy, K.size * 0.8, v, c, posts(c, true).concat(walkers(c)));
@@ -6819,6 +6874,19 @@ function flingWalker(o, h) {      // off the loop the way it was going, up over 
   log('fling', {hand: sw.hid, own: s, id: o.id, what: o.kind, mine, x: +o.x.toFixed(1), y: +o.y.toFixed(1), ux: r3(o.ux), uy: r3(o.uy), to: [+x1.toFixed(1), +y1.toFixed(1)]}); netEv('t', s, r1(o.x), r1(o.y), mine ? 1 : 0, 1);
   fxFling(o.x, o.y, s, mine, 1);
   if (h) { h.fling = G.t; h.fclose = GRIP.close; h.kx = o.x - h.x; h.ky = o.y - (h.y + (h.own === 'p' ? -22 : 22)); if (h.hp <= 0 && !handBusy(h)) snap(h); }   // its palm springs back from where it let go
+}
+function airGo(o, dt) {           // a duel's guest: thrown, it flies on here between the host's words, and comes down where it will there
+  const a = o.air; if (!a) return; a.t = Math.min(a.T, a.t + dt); const k = a.t / a.T;
+  o.x = lerp(a.x0, a.x1, k); o.y = lerp(a.y0, a.y1, k); o.z = a.z0 * (1 - k) + 4 * CARDS.hand.air * k * (1 - k);
+}
+function meetsHere(b, foe, wf) {   // a duel's guest: does this specimen stand and fight, and what? The host's word (wfoe: its foe there) settles it. Till that comes it stops at what this phone finds it has walked into, but not for long: the two may have passed each other by there
+  if (b.wfoe != null) { b.guess = null; if (foe || wf) return [foe, wf]; const q = inPlay(G.bears.concat(G.crawlers), b.wfoe); return q ? [q, null] : [null, inPlay(G.p.walls.concat(G.b.walls), b.wfoe) || {id: b.wfoe}]; }
+  if (!foe && !wf) { b.guess = null; return [null, null]; }
+  if (b.guess == null) b.guess = G.t;
+  return G.t - b.guess < 0.3 + net.lag ? [foe, wf] : [null, null];
+}
+function standHere(o, dt) {        // ...standing, what it is off by is a few px: it leans into them
+  if (!o.ex && !o.ey) return; const k = 1 - Math.exp(-dt * 7), dx = o.ex * k, dy = o.ey * k; o.x += dx; o.y += dy; o.ex -= dx; o.ey -= dy;
 }
 function airStep(o, dt) {         // thrown: up over walls and all, and down where it lands
   const a = o.air;
@@ -7574,7 +7642,7 @@ function dissolve(f, w, rising, eaten) {  // its collision goes at once; the qua
   f.walls = f.walls.filter(o => o !== w); w.melted = true;
   meltOf(w, f.side, rising, eaten);
   log('dissolve', {own: f.side, wall: w.id, rising: !!rising, eaten: !!eaten});
-  netEv('d', f.side, r1(w.x1), r1(w.y), rising ? 1 : eaten ? 2 : 0);
+  netEv('d', f.side, r1(w.x1), r1(w.y), rising ? 1 : eaten ? 2 : 0, r1(w.x2 - w.x1));
 }
 function meltOf(w, own, rising, eaten) {  // the dissolving wall, drawn only: it blocks nothing
   const was = bitten(w);
@@ -9083,7 +9151,7 @@ function fxBlock(s, x, y, broke, w, dmg, through) {   // s: whose wall it was; t
   for (let i = 0; i < 6; i++) spawn({kind: 'dust', x: x + fr(-8, 8), y: y + fr(-6, 6), vx: fr(-60, 60), vy: fr(-60, 60), drag: 2.5, life: fr(0.5, 0.9), size: fr(8, 16)});
   if (broke) wallBreak(w || {x1: x - 40, x2: x + 40, y}, s === 'p' ? 1 : -1);
   G.shake = Math.max(G.shake, broke ? 5 : 3.5);
-  say(x, y + (s === 'p' ? 30 : -30), broke ? (through ? 'Broke through' : isTree(w) ? 'Tree down' : 'Wall broken') : 'Blocked −' + dmg, broke ? EL[isTree(w) ? 'tree' : 'wall'].dark : '#334155', broke ? 19 : 17);
+  say(x, y + (s === 'p' ? 30 : -30), broke ? (through ? 'Broke through' : isTree(w) ? 'Tree down' : 'Wall broken') : 'Blocked −' + Math.round(dmg), broke ? EL[isTree(w) ? 'tree' : 'wall'].dark : '#334155', broke ? 19 : 17);
   salt('hit');                     // the star's impact (a wall smashing is wallBreak's)
 }
 function wallBreak(w, push) {   // smashed: the ridge flies apart, away from the star that broke it, in time with its sound (WALLBREAK)
@@ -9372,7 +9440,7 @@ function pres(patch) { try { if (net.room) net.room.presence(patch).catch(() => 
 // again from one heard already; leaving the duel takes it out. An older app doesn't look at it, so no PROTO bump.
 function sayOut(id) { net.sayN = (net.sayN || 0) + 1; pres({say: [net.sayN, id]}); }
 function sayIn(v) { if (!Array.isArray(v) || v[0] === net.sayIn) return; net.sayIn = v[0]; LFUI.talk.hear(v[1]); }
-function lobbyPres() { pres({lf: {v: 1, gv: GAMEV, st: net.role ? 'duel' : 'bot', ask: net.role ? net.vs : net.asked, n: net.askN, vs: net.vs, again: net.again, no: net.no, name: net.mode === 'link' ? myName : null, ar: net.arIn, ba: net.baIn || null, tk: 1, rd: net.rd || 0, go: net.go || 0, rk: LFSave.pro ? LFProgress.pro.rp : 0, lv: myLevel(), sk: LFSave.pro ? LFProgress.pro.skin : null, up: net.up2, lk: pals() ? duelLook() : null}}); }   // tk: this game can take a duel over (netHear); rd, go: loaded for that round, and off into it (holdTick); sk: your robot's colour; up, lk: the show round a duel with a friend (DU)
+function lobbyPres() { pres({lf: {v: 1, gv: GAMEV, st: net.role ? 'duel' : 'bot', ask: net.role ? net.vs : net.asked, n: net.askN, vs: net.vs, again: net.again, no: net.no, name: net.mode === 'link' ? myName : null, ar: net.arIn, ba: net.baIn || null, tk: 1, rd: net.rd || 0, go: net.go || 0, rk: LFSave.pro ? LFProgress.pro.rp : 0, lv: myLevel(), sk: LFSave.pro ? LFProgress.pro.skin : null, sp: ob.spec || null, up: net.up2, lk: pals() ? duelLook() : null}}); }   // tk: this game can take a duel over (netHear); rd, go: loaded for that round, and off into it (holdTick); sk: your robot's colour; up, lk: the show round a duel with a friend (DU)
 // Home and away: a battle against someone else is fought in the arena of whoever has the most Chemical X (pro.rp), and the other one is on Aux
 // (their song plays: auxNew). Rank level, the higher level; that level too, the host. Both phones work it out from the two ranks
 // in their presence (lf.rk, lf.lv), so they agree whichever of them hosts; with an older phone that says no rank it's the host's,
@@ -9450,23 +9518,96 @@ function netFly(d, x, y, vx, vy) { // the host has this flying star or bomb at (
   netOff(d, x, y);
 }
 const unheard = (o, g) => o.lt != null && (G.t - o.lt < 1 || o.cn > num(g.ack, 0));   // thrown, sent, aimed or turned here a moment ago: the host hadn't heard of it yet when it said this (o.cn: that word's number)
-function netEv(type, side, ...a) {
+const cardIn = v => { const k = WIRE[num(v, -1) | 0]; return k && CARDS[k] ? k : null; };   // a card by its number there (null: none)
+const nulIn = (o, q) => { if (Array.isArray(q)) kitIn(o, q); else if (o.nul) o.nul = 0; };
+const EVMOST = 60;                 // the most of them kept to be said again
+function netEv(type, side, ...a) {   // host: something to be seen or heard on the other phone too. Whose card is at work just now goes with it (HUE: type~card), so it is in that class's colours there as well
   if (net.role !== 'host') return;
-  net.evs.push({t: G.t, e: [++net.eseq, type, side === 'p' ? 0 : 1, ...a]});
-  if (net.evs.length > 24) net.evs.shift();
+  net.evs.push({t: G.t, e: [++net.eseq, HUE ? type + '~' + WIRE.indexOf(HUE) : type, side === 'p' ? 0 : 1, ...a]});
+  if (net.evs.length > EVMOST) net.evs.shift();
+}
+// What a basic, or anything the eight classes' rules touch, carries besides what the older constructs do: the head of its last cell in the duel ('kit'; 0: nothing to say): its card, how long it is neutralized for yet (-1: for good), its level
+const nulOut = o => !isNul(o) ? 0 : o.nul === Infinity ? -1 : Math.ceil((o.nul - G.t) * 10) / 10;
+const kitHead = o => [o.card ? WIRE.indexOf(o.card) : o.beast ? WIRE.indexOf('beast') : -1, nulOut(o), o.lv || 0];
+const kitCard = q => { const k = WIRE[num(q[0], -1) | 0]; return k && CARDS[k] && CARDS[k].form ? k : null; };
+function kitIn(o, q) {             // ...and as the guest's phone hears it
+  const k = kitCard(q), n = num(q[1], 0), was = isNul(o); if (k) { o.card = k; o.cls = CARDS[k].cls; }
+  o.nul = n < 0 ? Infinity : n > 0 ? G.t + n : 0; if (isNul(o) && !was) { o.nulT = net.fresh ? G.t - 9 : G.t; o.mom = 1; }
+  lvIn(o, q[2]);
+}
+const airOut = o => o.st === 'fly' && o.air ? [r1(o.air.x0), r1(o.air.y0), r1(o.air.x1), r1(o.air.y1), Math.round(o.air.z0), Math.round(o.air.t * 100), Math.round(o.air.T * 100)] : 0;   // thrown: from where to where, and how far along
+function airIn(o, q, Hs) {         // true: it flies on here by itself (airGo)
+  if (!Array.isArray(q) || q.length < 7) { o.air = null; return false; }
+  const X = v => clamp(num(v, 0), 0, C.W), Y = v => mapY(num(v, Hs / 2), Hs, H), t = clamp(num(q[5], 0), 0, 1000) / 100, T = clamp(num(q[6], 50), 5, 1000) / 100;
+  if (!o.air || o.st !== 'fly' || Math.abs(o.air.t - t) > 0.2) { o.air = {x0: X(q[0]), y0: Y(q[1]), x1: X(q[2]), y1: Y(q[3]), z0: clamp(num(q[4], 0), 0, 200), t, T}; airGo(o, 0); }
+  return true;
+}
+const walkOut = o => [...kitHead(o), o.trap == null ? -1 : o.trap, o.foe == null || o.trap != null ? -1 : o.foe, Math.round(Math.max(0, o.hp) * 10) / 10, Math.round(o.max), airOut(o)];   // a specimen, whichever it is: what holds it, what it fights, its health
+function walkIn(o, q, Hs) {
+  kitIn(o, q); const tr = num(q[3], -1), fo = num(q[4], -1), max = clamp(num(q[6], 100), 1, 1e6), hp = clamp(num(q[5], max), 0, max);
+  if (o.real && hp < o.hp - 2) o.hitT = G.t;
+  o.max = max; o.hp = hp; o.real = true; o.trap = tr < 0 ? null : tr; o.wfoe = fo < 0 ? null : fo;
+}
+const gaitOut = b => b.card === 'kinetic_beast' ? Math.round((b.mom || 1) * 100) : b.card === 'thermal_beast' ? b.hopU == null ? -1 : Math.round(b.hopU * 1000) : b.card === 'cryogenic_beast' ? Math.round((b.slT || 0) * 1000) : 0;   // where it is in its own way of walking
+function gaitIn(b, v) {            // (it goes on by itself here: gait. It is led to the host's, never put there unless it is far from it)
+  const near = (was, now, T) => { const d = ((now - was) % T + T * 1.5) % T - T / 2; return Math.abs(d) > T * 0.2 ? now : ((was + d * 0.15) % T + T) % T; };
+  if (b.card === 'kinetic_beast') { const m = clamp(v / 100, 1, 99); b.mom = b.mom == null || Math.abs(b.mom - m) > 0.4 ? m : b.mom + (m - b.mom) * 0.3; }
+  else if (b.card === 'thermal_beast') b.hopU = v < 0 ? null : b.hopU == null ? v / 1000 : near(b.hopU, clamp(v / 1000, 0, 0.999), 1);
+  else if (b.card === 'cryogenic_beast') { const T = Math.max(0.01, 2 * CARDS.cryogenic_beast.slideT); b.slT = b.slT == null ? v / 1000 % T : near(b.slT, v / 1000 % T, T); }
+}
+const trapsOut = () => G.traps.some(o => o.st !== 'gone') ? G.traps.filter(o => o.st !== 'gone').map(o => [o.id, o.own === 'p' ? 0 : 1, r1(o.x), r1(o.y), o.st === 'shut' && o.on != null ? o.on : -1, Math.round(Math.max(0, o.hp) * 10) / 10, Math.round(o.max), tlOut(o), kitHead(o), o.st === 'shut' ? Math.round((G.t - o.shutT) * 100) : 0, Math.round((o.ch || 0) * 100), o.meals || 0, Math.max(0, Math.round((o.armT - G.t) * 100))]) : undefined;
+function trapsFrom(g, Hs) {        // the guest: traps, open or shut on what they hold
+  const old = new Map(G.traps.map(o => [o.id, o])), next = [];
+  for (const q of arr(g.tp).slice(0, 24)) {
+    if (!Array.isArray(q)) continue;
+    const id = num(q[0], 0), own = q[1] ? 'p' : 'b', x = clamp(num(q[2], C.W / 2), 0, C.W), y = mapY(num(q[3], Hs / 2), Hs, H), on = num(q[4], -1), max = clamp(num(q[6], 100), 1, 1e6), hp = clamp(num(q[5], max), 0, max); let o = old.get(id);
+    if (!o) {
+      o = {id, own, kind: 'trap', x, y, st: 'set', on: null, hp, max, born: G.t, caught: 0, seed: fr(0, 9)};
+      const c = net.trapAt; if (own === 'p' && c && G.t - c.t < 2 && Math.hypot(x - c.x, y - c.y) < 60) { o.born = c.t; net.trapAt = null; }   // yours: from when you made it
+    }
+    kitIn(o, arr(q[8])); settle(o, x, y); tlIn(o, q[7]); if (hp < o.hp - 2) o.hitT = G.t; o.max = max; o.hp = hp; o.armT = G.t + clamp(num(q[12], 0), 0, 6000) / 100;
+    if (on >= 0) { if (o.st !== 'shut') { o.shutT = G.t - clamp(num(q[9], 0), 0, 6000) / 100; o.caught++; } o.st = 'shut'; o.on = on; } else { if (o.st === 'shut') o.openT = G.t; o.st = 'set'; o.on = null; }
+    const m = clamp(num(q[11], 0) | 0, 0, 99); if (o.meals != null && m > o.meals) o.ateT = G.t; o.meals = m; o.ch = clamp(num(q[10], 0), 0, 100) / 100;
+    next.push(o);
+  }
+  G.traps = next;
+}
+const shotKit = d => d.card || isNul(d) ? [...kitHead(d), ...(d.vol != null ? [d.vol, d.part, d.parts] : d.grown ? [-1, 0, 1] : []), ...(d.grown ? [Math.round(d.grown * 100)] : [])] : undefined;   // a projectile: which throw it is a part of, and which part; how far a Thorn Ball has grown
+function shotNums(d) {             // the guest: what a basic's projectile has in it, from its level and what it is a part of (the host sends the share it has left)
+  if (!d.card || d.el !== 'spear') return; const lv = clamp((d.lv || 1) | 0, 1, MAXLV), n = d.vol != null && d.card === 'fluid_shot' ? d.parts : 1, g = d.grown || 1;
+  d.base = stat(d.card, lv) / n; d.dmg = d.base * g; d.max = hpAt(d.card, lv) / n * g; d.hp = d.max * (d.hpf == null ? 1 : d.hpf);
+}
+function shotParts(d, q, vks) {    // the guest: one part of a Wave or an Ice Flurry. Side by side they stand as they do there, seen from the other end: the last is the first
+  const vol = num(q[3], -1), n = clamp(num(q[5], 1) | 0, 1, 24), K = CARDS[d.card]; if (vol < 0 || !K || d.card !== 'fluid_shot' && d.card !== 'cryogenic_shot') return;
+  const wave = d.card === 'fluid_shot', part = n - 1 - clamp(num(q[4], 0) | 0, 0, n - 1), u = part - (n - 1) / 2;
+  if (d.vol !== vol || !d.vk) { d.vk = vks.get(vol) || d.vk || {}; vks.set(vol, d.vk); }
+  d.vol = vol; d.part = part; d.parts = n; d.side0 = wave ? u * K.wide / n : u * K.loose; if (wave) d.rr = K.wide / n * 0.48;
 }
 function netCast(card, f, x, y) {  // the guest's cast: shown at once, sent until the host confirms it
   if (G.phase !== 'play' || !cardOn(card) || !take(f, card)) return false;
-  const [lo, hi] = half(f), w = C.wallW * C.W;
+  const kind = kindOf(card), had = MAKING; let at;
+  if (kind !== card) { MAKING = {card, cls: clsOf(card)}; HUE = card; }   // (a basic: in its class's colours, as makeOne does it)
+  try { at = netShow(card, kind, f, x, y); } finally { MAKING = had; HUE = ''; }
+  net.out.push([++net.cseq, WIRE.indexOf(card), 0, r1(at.x), r1(at.y)]);
+  if (net.out.length > 40) net.out.shift();
+  net.dirty = true;
+  log(THROWN[kind] ? 'stage' : kind, {own: 'p', card, net: net.cseq, x: r1(at.x), y: r1(at.y)});
+  return true;
+}
+function netShow(num, card, f, x, y) {   // ...what this phone can show of it before the host has it (num: whose numbers, card: what it is in the fight), and where that is
+  const [lo, hi] = half(f), K = CARDS[num], lv = ob.lvl[num] || 1, w = CARDS[card === 'wall' ? num : 'wall'].w * C.W;
   if (THROWN[card]) {   // the star (ball, slime) shows here at once; the host's copy takes its place when it arrives
-    x = clamp(x, C.grab * 0.6, C.W - C.grab * 0.6); y = clamp(y, lo + 10, hi - 6); fxStage(x, y, 'p', card);
-    G.shots.push({id: 'g' + (net.cseq + 1), ghost: G.t, known: new Set(G.shots.filter(d => d.own === 'p').map(d => d.id)), own: 'p', el: card, bnc: card === 'ball' ? bncOf({max: 1, hp: 1}) : undefined, x, y, vx: 0, vy: 0, staged: true, born: G.t, emit: 0, seen: Infinity, noticed: true, form: card === 'spear' ? G.t : null});
+    const wd = Math.max(C.grab * 0.6, num === 'fluid_shot' ? K.wide / 2 : 0); x = clamp(x, wd, C.W - wd); y = clamp(y, lo + 10, hi - 6); fxStage(x, y, 'p', card);
+    const d = {id: 'g' + (net.cseq + 1), ghost: G.t, known: new Set(G.shots.filter(d => d.own === 'p').map(d => d.id)), own: 'p', el: card, bnc: card === 'ball' ? bncOf({max: 1, hp: 1}) : undefined, x, y, vx: 0, vy: 0, staged: true, born: G.t, emit: 0, seen: Infinity, noticed: true, lv, form: num === 'spear' ? G.t : null, ...made()};
+    shotNums(d); G.shots.push(d);
   }
-  else if (card === 'wall') { x = clamp(x, w / 2, C.W - w / 2); y = clamp(y, lo + 6, hi - 6); fxWall(x, y, w, 'p'); net.wallAt = {x, y, t: G.t}; }   // (its copy from the host comes up from this moment, in time with its sound)
+  else if (card === 'trap') { const q = K.r + 2; x = clamp(x, q, C.W - q); y = clamp(y, lo + q, hi - 8); KITFX.up('p', x, y, num); net.trapAt = {x, y, t: G.t}; }   // (its copy from the host pops up from this moment)
+  else if (card === 'beast') { x = clamp(x, 18, C.W - 18); y = clamp(y, lo + 12, hi - 8); KITFX.up('p', x, y, num); }
+  else if (card === 'wall') { x = clamp(x, w / 2, C.W - w / 2); y = clamp(y, lo + 6, hi - 6); fxWall(x, y, w, 'p'); net.wallAt = {x, y, w, n: Math.max(1, K.parts || 1), t: G.t}; }   // (its copy from the host comes up from this moment, in time with its sound)
   else if (card === 'crawler') { x = clamp(x, 14, C.W - 14); y = clamp(y, lo + 8, hi - 4); fxCrawler(x, y, 'p'); }
   else if (card === 'hand') { x = clamp(x, 26, C.W - 26); y = clamp(y, lo + 14, hi - 10); fxHand(x, y, 'p'); net.handAt = {x, y, t: G.t}; }   // (its copy from the host comes up from this moment, in time with its sound)
   else if (card === 'laser') { x = clamp(x, 22, C.W - 22); y = clamp(y, lo + 14, hi - 12); fxCannon(x, y, 'p'); net.laserAt = {x, y, t: G.t, snd: deployNow()}; }   // (its copy from the host builds itself up from this moment, its sound already going)
-  else if (card === 'mirror') { const mw = stat('mirror', ob.lvl.mirror || 1); x = clamp(x, mw / 2, C.W - mw / 2); y = clamp(y, lo + 8, hi - 8); fxMirrorUp(x, y, 'p'); }
+  else if (card === 'mirror') { const mw = stat(num, lv); x = clamp(x, mw / 2, C.W - mw / 2); y = clamp(y, lo + 8, hi - 8); fxMirrorUp(x, y, 'p'); }
   else if (card === 'disco') { const q = CARDS.disco.r + 6; x = clamp(x, q, C.W - q); y = clamp(y, lo + q, hi - 8); fxDisco(x, y, 'p'); }
   else if (card === 'bear') { x = clamp(x, 18, C.W - 18); y = clamp(y, lo + 12, hi - 8); fxBear(x, y, 'p'); }
   else if (card === 'battery') { x = clamp(x, 16, C.W - 16); y = clamp(y, lo + 14, hi - 6); fxCell(x, y, 'p'); }
@@ -9479,19 +9620,17 @@ function netCast(card, f, x, y) {  // the guest's cast: shown at once, sent unti
   else if (card === 'puffs') { x = clamp(x, 18, C.W - 18); y = clamp(y, lo + 18, hi - 12); fxBag(x, y, 'p'); }
   else if (card === 'elytra') { x = clamp(x, 18, C.W - 18); y = clamp(y, lo + 14, hi - 14); fxEly(x, y, 'p'); net.elyAt = {x, y, t: G.t}; }
   else if (card === 'duplicator') { const w = CARDS.duplicator.w * 0.6; x = clamp(x, w, C.W - w); y = clamp(y, lo + 14, hi - 14); fxDup(x, y, 'p'); net.dupAt = {x, y, t: G.t}; }   // (its copy from the host comes up from this moment)
-  net.out.push([++net.cseq, KINDS.indexOf(card), 0, r1(x), r1(y)]);
-  if (net.out.length > 40) net.out.shift();
-  net.dirty = true;
-  log(THROWN[card] ? 'stage' : card, {own: 'p', net: net.cseq, x: r1(x), y: r1(y)});
-  return true;
+  return {x, y};
 }
 function netThrow(ux, uy, d = newestStar(G.p), cv = null, off = 0) {   // the guest's flick: its star flies at once on this phone; the host throws the same one for real
 
   if (!d || G.phase !== 'play') return false;
-  d.staged = false; d.ux = ux; d.uy = uy; d.born = G.t; d.lt = G.t; d.cn = net.cseq + 1; d.formed = true; setVel(d); d.cv = d.el !== 'ball' && d.el !== 'crayon' && d.el !== 'bunny' && cv ? cv : null; if (d.el === 'crayon') { d.wig = d.lay = 0; d.flip = true; } if (d.el === 'bunny') hopFrom(d, off);
-  d.mine = true; d.ex = -d.vx * net.lag; d.ey = -d.vy * net.lag; d.gone = G.t; d.wk = 0;   // the host will have it this much behind (net.lag, as the last ones were): it leaves that much gentler, so there's nothing to catch later
+  d.staged = false; d.tx = null; d.ux = ux; d.uy = uy; d.born = G.t; d.lt = G.t; d.cn = net.cseq + 1; d.formed = true; setVel(d); d.cv = d.el !== 'ball' && d.el !== 'crayon' && d.el !== 'bunny' && cv ? cv : null; if (d.el === 'crayon') { d.wig = d.lay = 0; d.flip = true; } if (d.el === 'bunny') hopFrom(d, off);
+  d.mine = true; d.gone = G.t; d.wk = 0; const x0 = d.x, y0 = d.y;
+  if (d.card === 'fluid_shot' || d.card === 'cryogenic_shot') volley(d);
+  for (const q of G.shots) if (q === d || q.loc && q.vol === d.vol) { q.ex = -q.vx * net.lag; q.ey = -q.vy * net.lag; if (q !== d) q.gone = null; }   // the host will have it this much behind (net.lag, as the last ones were): it leaves that much gentler, so there's nothing to catch later
   fxShot(d.x, d.y, 'p', ux, uy, d.el, d);
-  net.out.push([++net.cseq, 0, 1, Math.round(ux * 1000), Math.round(uy * 1000), r1(d.x), r1(d.y)].concat(d.cv ? [d.cv.h.map(v => Math.round((v - d.cv.h[0]) * 1000)), Math.round(d.cv.len / H * 1000)] : d.el === 'bunny' ? [[], 0, Math.round(d.off / H * 1000)] : []));
+  net.out.push([++net.cseq, 0, 1, Math.round(ux * 1000), Math.round(uy * 1000), r1(x0), r1(y0)].concat(d.cv ? [d.cv.h.map(v => Math.round((v - d.cv.h[0]) * 1000)), Math.round(d.cv.len / H * 1000)] : d.el === 'bunny' ? [[], 0, Math.round(d.off / H * 1000)] : []));
   if (net.out.length > 40) net.out.shift();
   net.dirty = true;
   log('spear', {own: 'p', net: net.cseq, ux: r3(ux), uy: r3(uy)});
@@ -9514,7 +9653,7 @@ function netAim(ux, uy, c) {      // the guest's aim: its cannon starts charging
 }
 function netSend(ux, uy, b) {     // the guest's swipe from its water bear: it sets off here at once; the host sends the same one for real
   if (!b || b.st !== 'idle' || G.phase !== 'play') return false;
-  b.st = 'walk'; b.staged = false; b.ux = ux; b.uy = uy; b.t = 0; b.lt = G.t; b.cn = net.cseq + 1; sfx('bear-send'); throwAct('p', 'send', ux, uy, 'bear');
+  b.st = 'walk'; b.staged = false; b.tx = null; b.ux = ux; b.uy = uy; b.t = 0; b.lt = G.t; b.cn = net.cseq + 1; sfx(b.beast ? 'beast-send' : 'bear-send'); throwAct('p', 'send', ux, uy, 'bear');
   net.out.push([++net.cseq, KINDS.indexOf('bear'), 1, Math.round(ux * 1000), Math.round(uy * 1000), r1(b.x), r1(b.y)]);
   if (net.out.length > 40) net.out.shift();
   net.dirty = true;
@@ -9563,7 +9702,7 @@ function netPuff(m, o) {          // the guest's shot from its bag: it charges h
 function netCrawl(ux, uy, c) {    // the guest's swipe from its crawler: it sets off here at once; the host sends the same one for real
   const u = crawlAim(G.p, ux, uy);
   if (!c || c.st !== 'idle' || !u || G.phase !== 'play') return false;
-  c.st = 'crawl'; c.staged = false; c.ux = u.x; c.uy = u.y; c.t = 0; c.lt = G.t; c.cn = net.cseq + 1; sfx('crawl'); throwAct('p', 'send', u.x, u.y, 'crawler');
+  c.st = 'crawl'; c.staged = false; c.tx = null; c.ux = u.x; c.uy = u.y; c.t = 0; c.lt = G.t; c.cn = net.cseq + 1; sfx('crawl'); throwAct('p', 'send', u.x, u.y, 'crawler');
   net.out.push([++net.cseq, KINDS.indexOf('crawler'), 1, Math.round(u.x * 1000), Math.round(u.y * 1000), r1(c.x), r1(c.y)]);
   if (net.out.length > 40) net.out.shift();
   net.dirty = true;
@@ -9592,7 +9731,7 @@ function trim(g) {                // the server carries 8 KiB a message, and bes
   if (size() > most) g.ink = [];
   if (size() > most && g.pu) g.pu = g.pu.slice(-4);
   if (size() > most && g.my) g.my = g.my.slice(0, 6);   // (the rest of its rows come round again)
-  if (size() > most && g.ev) g.ev = g.ev.slice(-6);
+  while (size() > most && g.ev && g.ev.length > 6) g.ev = g.ev.slice(4);   // (the oldest have been said many times)
   while (size() > most && g.sh && (g.sh.length || g.wl.length)) (g.sh.length > g.wl.length ? g.sh : g.wl).shift();
   return g;
 }
@@ -9605,20 +9744,28 @@ function tlIn(o, v) {             // the guest's copy: from the host's word, run
   o.tp = p;
 }
 const lvIn = (o, v) => { const n = num(v, 0) | 0; if (n > 0) o.lv = Math.min(n, MAXLV); };
-const slotsOut = f => f.slots.map(o => o ? [KINDS.indexOf(o.card), Math.round(o.t * 10) / 10, o.dur].concat(o.wait ? 1 : []) : 0);
-const myLv = () => KINDS.map(k => ob.lvl[k]);
+const slotsOut = f => f.slots.map(o => o ? [WIRE.indexOf(o.card), Math.round(o.t * 10) / 10, o.dur].concat(o.wait ? 1 : []) : 0);
+const myDeck = () => (G.p.deck || ob.deck).filter(k => WIRE.includes(k)), myLv = () => myDeck().flatMap(k => [WIRE.indexOf(k), ob.lvl[k] || 1]);   // what this phone's player plays with: each card, and its level
+function deckIn(v) {              // ...and what the other one does
+  const a = arr(v).slice(0, 2 * WIRE.length), key = a.join(); if (net.foeLv && net.deckS === key) return;
+  const lv = LFRarity.starts(KINDS.concat(CRAFT)), dk = [];
+  for (let i = 0; i + 1 < a.length; i += 2) { const k = WIRE[num(a[i], -1) | 0]; if (!k || !CARDS[k] || dk.includes(k)) continue; lv[k] = LFRarity.fit(k, num(a[i + 1], 1) | 0); dk.push(k); }   // (a level its rarity can have)
+  Object.assign(net, {deckS: key, foeLv: lv, foeDeck: dk}); G.b.lv = Object.assign({}, lv); G.b.deck = dk.slice();
+  deck3d({hand: dk, levels: lv, spec: net.foeLf && net.foeLf.sp});
+}
 const waxWay = d => d.el === 'crayon' && !d.staged && d.held == null && !d.caught && !(G.t - (d.pulled == null ? -9 : d.pulled) < 0.1);   // a crayon scribbling along: the other phone is sent where it was aimed, and how far along it is, and scribbles it there itself
 function sendSnap(away) {         // host: the whole duel, as it is now. away: said as this phone is put away
   const wl = [];
-  for (const f of [G.p, G.b]) for (const w of f.walls) if (!isTree(w)) wl.push([w.id, f.side === 'p' ? 0 : 1, r1(w.x1), r1(w.y), Math.ceil(w.hp), w.max, tlOut(w)]);   // (each thing's time left, and whatever else is new, goes at the end: an older phone stops before it)
+  for (const f of [G.p, G.b]) for (const w of f.walls) if (!isTree(w)) wl.push([w.id, f.side === 'p' ? 0 : 1, r1(w.x1), r1(w.y), Math.ceil(w.hp), Math.round(w.max), tlOut(w), ...(w.card || isNul(w) ? [[...kitHead(w), r1(w.x2 - w.x1), w.grp || 0, w.part || 0, w.parts || 0, Math.round(w.took || 0), w.stone ? 1 : 0]] : [])]);   // (each thing's time left, and whatever else is new, goes at the end: an older phone stops before it)
   pres({g: trim({vs: net.vs, r: net.r, H: r1(H), ho: net.ho, aw: away ? 1 : undefined, bk: net.back ? 1 : undefined, pu: net.foeNw ? pudsOut() : undefined, gt: G.gate > 0 ? Math.round(G.gate * 100) / 100 : 0, ph: G.phase, w: G.winner, tm: Math.round(G.clock * 10) / 10, au: G.aux ? [G.aux.who === 'p' ? 1 : 0, G.aux.id] : 0, hp: [G.p.hp, G.b.hp], mx: [G.p.max, G.b.max], sl: [slotsOut(G.p), slotsOut(G.b)], wl, lv: myLv(),
-    ac: G.acids.map(a => [a.id, a.own === 'p' ? 0 : 1, r1(a.sx), r1(a.sy), r1(a.x), r1(a.y), Math.round(a.t * 100) / 100, a.r, a.zone, a.fly]),
-    cw: G.crawlers.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), CST.indexOf(c.st), Math.round(c.t * 100) / 100, c.wid == null ? -1 : c.wid, Math.round(eatOf(c) * 100) / 100, c.hid != null ? c.hid : c.lid != null ? c.lid : c.fid != null ? c.fid : -1, c.volt ? Math.round(c.volt.r) : 0, c.cid == null ? -1 : c.cid, Math.round((c.ux || 0) * 1000), Math.round((c.uy == null ? c.dir : c.uy) * 1000), Math.round(c.z || 0), share(c), swingOut(c), tlOut(c), levelOf(c, 'crawler')]),   // (its swing in a hand's grip: an older phone stops before it)
+    ac: G.acids.map(a => [a.id, a.own === 'p' ? 0 : 1, r1(a.sx), r1(a.sy), r1(a.x), r1(a.y), Math.round(a.t * 100) / 100, a.r, a.zone, a.fly, ...(a.mild ? [Math.round(a.mild * 10) / 10, a.all ? 1 : 0] : [])]),
+    cw: G.crawlers.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), CST.indexOf(c.st), Math.round(c.t * 100) / 100, c.wid == null ? -1 : c.wid, Math.round(eatOf(c) * 100) / 100, c.hid != null ? c.hid : c.lid != null ? c.lid : c.fid != null ? c.fid : -1, c.volt ? Math.round(c.volt.r) : 0, c.cid == null ? -1 : c.cid, Math.round((c.ux || 0) * 1000), Math.round((c.uy == null ? c.dir : c.uy) * 1000), Math.round(c.z || 0), share(c), swingOut(c), tlOut(c), levelOf(c, 'crawler'), walkOut(c)]),   // (its swing in a hand's grip: an older phone stops before it)
     hd: G.hands.map(h => [h.id, h.own === 'p' ? 0 : 1, r1(h.x), r1(h.y), usesLeft(h, CARDS.hand), Math.min(9, Math.round((G.t - h.fling) * 100) / 100), h.r, share(h), tlOut(h)]),   // (its throws left, for an older phone)
     lz: G.lasers.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), c.st === 'charge' || c.st === 'fire' ? 1 : 0, Math.round(c.ux * 1000), Math.round(c.uy * 1000), Math.round(c.t * 100) / 100, c.st === 'fire' ? Math.round(c.bt * 100) / 100 : -1, share(c), ...knockOut(c), tlOut(c)]),
-    mr: G.mirrors.map(m => [m.id, m.own === 'p' ? 0 : 1, r1(m.x), r1(m.y), m.w, 1, Math.round((m.a || 0) * 1000), Math.ceil(m.hp), m.max, ...knockOut(m), tlOut(m)]),   // (1: the beams it turns, for an older phone)
+    mr: G.mirrors.map(m => [m.id, m.own === 'p' ? 0 : 1, r1(m.x), r1(m.y), m.w, 1, Math.round((m.a || 0) * 1000), Math.ceil(m.hp), Math.round(m.max), ...knockOut(m), tlOut(m), ...(m.card || isNul(m) ? [kitHead(m)] : [])]),   // (1: the beams it turns, for an older phone)
     ds: G.discos.map(m => [m.id, m.own === 'p' ? 0 : 1, r1(m.x), r1(m.y), Math.ceil(m.hp), m.max, levelOf(m, 'disco'), ...knockOut(m), tlOut(m)]),   // disco balls (each phone works out the fan for itself)
-    br: G.bears.filter(b => b.st !== 'gone').map(b => [b.id, b.own === 'p' ? 0 : 1, r1(b.x), r1(b.y), BST.indexOf(b.st), Math.round(b.ux * 1000), Math.round(b.uy * 1000), Math.round(b.t * 100) / 100, b.wet, b.ion ? 1 : 0, Math.round(b.z || 0), share(b), swingOut(b), tlOut(b), levelOf(b, 'bear')]),
+    br: G.bears.filter(b => b.st !== 'gone').map(b => [b.id, b.own === 'p' ? 0 : 1, r1(b.x), r1(b.y), BST.indexOf(b.st), Math.round(b.ux * 1000), Math.round(b.uy * 1000), Math.round(b.t * 100) / 100, b.wet, b.ion ? 1 : 0, Math.round(b.z || 0), share(b), swingOut(b), tlOut(b), levelOf(b, bkd(b)), [...walkOut(b), gaitOut(b), ...(b.shellMax ? [Math.round(b.shell * 10) / 10, Math.round(b.shellMax * 10) / 10] : [])]]),
+    tp: trapsOut(),
     fg: G.frogs.filter(o => o.st !== 'gone').map(o => [o.id, o.own === 'p' ? 0 : 1, r1(o.x), r1(o.y), FST.indexOf(o.st), Math.round(o.ux * 1000), Math.round(o.uy * 1000), Math.round(o.t * 100) / 100, r1(o.len), share(o), o.meals, o.prey ? PREY.indexOf(o.prey.kind) : -1, o.prey && o.prey.el === 'ball' ? 1 : 0, o.at ? r1(o.at.x) : 0, o.at ? r1(o.at.y) : 0, o.at ? STUCK.indexOf(o.at.kind) : -1, Math.max(0, Math.round(o.gut || 0)), o.gutMax || 0, tlOut(o)]),
     oc: G.octos.length ? G.octos.filter(o => o.st !== 'gone').map(o => [o.id, o.own === 'p' ? 0 : 1, r1(o.x), r1(o.y), OST.indexOf(o.st), Math.round(o.t * 100) / 100, r1(o.tx), r1(o.ty), Math.round((o.k || 0) * 100), share(o), o.prey ? [KINDS.indexOf(o.prey.k), o.prey.id, r1(o.prey.x), r1(o.prey.y), r1(o.prey.cx), r1(o.prey.cy)] : 0, r1(o.r), tlOut(o), o.lv]) : undefined,   // Mimic Octopuses (an older phone passes them by)
     rf: riftOut(),
@@ -9626,14 +9773,14 @@ function sendSnap(away) {         // host: the whole duel, as it is now. away: s
     gw: G.wells.filter(w => w.st !== 'gone').map(w => [w.id, w.own === 'p' ? 0 : 1, r1(w.x), r1(w.y), WST.indexOf(w.st), Math.round(w.t * 100) / 100, r1(w.vx), r1(w.vy), r1(w.R), Math.round(w.pk / H * 1000), share(w), Math.round((w.pow || 0) * 10) / 10, levelOf(w, 'well'), w.cap || 0]),   // Gravity 8 Balls (an older phone passes them by)
     fu: G.myc ? G.fungi.filter(m => m.st !== 'gone').map(m => [m.id, m.own === 'p' ? 0 : 1, r1(m.x), r1(m.y), share(m), Math.round(m.size * 100), levelOf(m, 'fungus'), tlOut(m), (m.fed > 0 || m.soak > 0 ? 1 : 0) | (m.wet ? 2 : 0) | (m.hive ? 4 : 0) | (m.hub ? 8 : 0), colOf(m)]) : undefined,   // Foxfire Fungi (an older phone passes them by), and their mycelium
     my: mycOut(),
-    tw: G.p.walls.concat(G.b.walls).filter(isTree).map(w => [w.id, w.own === 'p' ? 0 : 1, r1(w.x1), r1(w.x2), r1(w.y), Math.ceil(w.hp), Math.round(w.max), Math.round(w.grow * 1000), Math.round(w.fire * 10) / 10, Math.round(w.eaten), tlOut(w), w.lv]),   // Tree Walls: where each reaches now, its health, how far it has grown, how long it burns on, how much of it a crawler has eaten
+    tw: G.p.walls.concat(G.b.walls).filter(isTree).map(w => [w.id, w.own === 'p' ? 0 : 1, r1(w.x1), r1(w.x2), r1(w.y), Math.ceil(w.hp), Math.round(w.max), Math.round(w.grow * 1000), Math.round(w.fire * 10) / 10, Math.round(w.eaten), tlOut(w), w.lv, ...(isNul(w) ? [kitHead(w)] : [])]),   // Tree Walls: where each reaches now, its health, how far it has grown, how long it burns on, how much of it a crawler has eaten
     ely: G.elys.length ? G.elys.map(o => [o.id, o.own === 'p' ? 0 : 1, r1(o.x), r1(o.y), share(o), tlOut(o), o.lv, o.on ? o.on.id : -1, o.on ? Math.round((G.t - o.onT) * 100) / 100 : 0]) : undefined,   // Elytra Shields: where, how whole, and who wears each
     du: G.dups.length ? G.dups.map(o => [o.id, o.own === 'p' ? 0 : 1, r1(o.x), r1(o.y), r1(o.w), share(o), tlOut(o), o.lv]) : undefined,   // Duplicators (an older phone passes them by)
     pb: G.bags.filter(o => o.st !== 'gone').map(o => [o.id, o.own === 'p' ? 0 : 1, r1(o.x), r1(o.y), o.ammo, o.next ? Math.round(Math.max(0, CARDS.puffs.charge - o.chg) * 100) / 100 : 0, Math.round(o.ux * 1000), Math.round(o.uy * 1000), share(o), levelOf(o, 'puffs'), o.sent ? 1 : 0, o.cap, tlOut(o), shotOut(o)]),   // bags of Hazard Puffs (and how long until each could fire, for an older phone), the puffs in the air, the floors that burn, and what is on fire
     pf: G.puffs.filter(p => !p.done).map(p => [p.id, p.own === 'p' ? 0 : 1, r1(p.x0), r1(p.y0), r1(p.x1), r1(p.y1), Math.round(p.t * 1000) / 1000, Math.round(p.dur * 1000) / 1000, levelOf(p, 'puffs'), p.passes, ...(p.bent || p.held != null ? [r1(p.z0 == null ? BAG.mz : p.z0), r1(p.top)] : []), ...(p.held != null && p.sw ? [swingWire(p)] : [])]),   // (z0, top: an 8 Ball has bent its way; last: in a rubber hand's grip, its swing. An older phone stops before it)
-    bz: G.blazes.some(b => !b.line) ? G.blazes.filter(b => !b.line).map(b => [b.id, b.own === 'p' ? 0 : 1, r1(b.x), r1(b.y), Math.round(b.t * 10) / 10, b.max, b.r]) : undefined,
+    bz: G.blazes.some(b => !b.line) ? G.blazes.filter(b => !b.line).map(b => [b.id, b.own === 'p' ? 0 : 1, r1(b.x), r1(b.y), Math.round(b.t * 10) / 10, b.max, b.r, ...(b.vent ? [Math.round(b.vent * 10) / 10] : [])]) : undefined,
     fr: things().filter(q => q[1].flame).map(([, o]) => [o.id, Math.round(o.flame.t * 10) / 10]),
-    sh: G.shots.map(d => [d.id, d.own === 'p' ? 0 : 1, r1(d.x), r1(d.y), d.staged ? 1 : 0, r1(waxWay(d) ? d.ux * shotV(d) * (d.gk || 1) : d.vx || 0), r1(waxWay(d) ? d.uy * shotV(d) * (d.gk || 1) : d.vy || 0), (d.touch ? 1 : 0) | (d.fast ? 2 : 0) | (d.el === 'ball' ? 4 : 0) | (d.el === 'slime' ? 8 : 0) | (d.el === 'crayon' ? 16 : 0) | (d.el === 'springtail' ? 32 : 0) | (d.copy ? 64 : 0) | (d.el === 'bunny' ? 128 : 0), d.held == null ? -1 : d.held, d.el === 'crayon' ? Math.min(9, d.hits || 0) + (waxWay(d) ? 10 * (1 + Math.round(d.wig || 0)) : 0) : d.el === 'slime' ? d.ate || 0 : d.el === 'bunny' ? [Math.round((d.off || 0) / H * 1000), Math.round((d.run || 0) / H * 1000), Math.round((d.rest || 0) * 1000), d.hits || 0] : d.bnc || 0, hpOf(d), Math.round((d.sol || 0) * 100) / 100, d.sw && d.held != null ? [Math.round(d.ht * 100) / 100, Math.round(d.sw.a0 * 1000), Math.round(d.sw.da * 1000), Math.round(d.sw.T * 1000), r1(d.sw.r0)] : 0, tlOut(d), levelOf(d, d.el)]), ev: net.evs.filter(o => G.t - o.t < 2).map(o => o.e), ack: net.ack, no: net.nos.length ? net.nos : undefined, ink: inkOf(), lv: myLv(), wt: holding()})});
+    sh: G.shots.map(d => [d.id, d.own === 'p' ? 0 : 1, r1(d.x), r1(d.y), d.staged ? 1 : 0, r1(waxWay(d) ? d.ux * shotV(d) * (d.gk || 1) : d.vx || 0), r1(waxWay(d) ? d.uy * shotV(d) * (d.gk || 1) : d.vy || 0), (d.touch ? 1 : 0) | (d.fast ? 2 : 0) | (d.el === 'ball' ? 4 : 0) | (d.el === 'slime' ? 8 : 0) | (d.el === 'crayon' ? 16 : 0) | (d.el === 'springtail' ? 32 : 0) | (d.copy ? 64 : 0) | (d.el === 'bunny' ? 128 : 0), d.held == null ? -1 : d.held, d.el === 'crayon' ? Math.min(9, d.hits || 0) + (waxWay(d) ? 10 * (1 + Math.round(d.wig || 0)) : 0) : d.el === 'slime' ? d.ate || 0 : d.el === 'bunny' ? [Math.round((d.off || 0) / H * 1000), Math.round((d.run || 0) / H * 1000), Math.round((d.rest || 0) * 1000), d.hits || 0] : d.bnc || 0, hpOf(d), Math.round((d.sol || 0) * 100) / 100, d.sw && d.held != null ? [Math.round(d.ht * 100) / 100, Math.round(d.sw.a0 * 1000), Math.round(d.sw.da * 1000), Math.round(d.sw.T * 1000), r1(d.sw.r0)] : 0, tlOut(d), levelOf(d, d.el), ...(shotKit(d) ? [shotKit(d)] : [])]), ev: net.evs.filter(o => G.t - o.t < 2).map(o => o.e), ack: net.ack, no: net.nos.length ? net.nos : undefined, ink: inkOf(), lv: myLv(), wt: holding()})});
 }
 const shotOut = o => o.next ? [Math.round(o.chg * 100) / 100, ...[o.next, o.then].filter(Boolean).flatMap(m => [Math.round(m.ux * 1000), Math.round(m.uy * 1000), Math.round(m.D / H * 1000)])] : 0;   // what a bag of puffs is charging for: how far along it is, where it will fire, and the one after it
 function puffsFrom(g, Hs) {       // the guest: the puffs in the air, which fly on here between updates (and are pulled here too), and the floors that burn
@@ -9659,7 +9806,8 @@ function puffsFrom(g, Hs) {       // the guest: the puffs in the air, which fly 
   for (const q of arr(g.bz).slice(0, 64)) {
     if (!Array.isArray(q)) continue;
     const id = num(q[0], 0), t = clamp(num(q[4], 0), 0, 30), b = oldB.get(id) || {id, own: q[1] ? 'p' : 'b', x: clamp(num(q[2], 0), 0, C.W), y: mapY(num(q[3], 0), Hs, H), t, age: Math.max(0, num(q[5], t) - t), seed: fr(0, 9)};
-    b.max = clamp(num(q[5], 3), 0, 30); b.r = clamp(num(q[6], 26), 1, 100); if (Math.abs(b.t - t) > 0.3) b.t = t;
+    b.max = clamp(num(q[5], 3), 0, 30); b.r = clamp(num(q[6], 26), 1, 200); if (Math.abs(b.t - t) > 0.3) b.t = t;
+    if (num(q[7], 0) > 0) { b.vent = clamp(num(q[7], 0), 0, 1e5); b.look = 1e9; }
     oldB.delete(id); nextB.push(b);
   }
   for (const b of oldB.values()) if (b.t > 0.4) fxDouse(b.x, b.y);   // put out: there was more in it
@@ -9795,11 +9943,15 @@ const SHARED = new Set(['crawler', 'hand', 'laser', 'bear', 'frog', 'octo', 'wel
 function realOne(k, o) {          // promote: a construct as the guest had it, with everything the host's copy of it carries
   const lv = o.lv = clamp(levelOf(o, k) | 0, 1, MAXLV), had = CARRY[k] ? CARRY[k](lv) : {}, K = CARDS[k];
   for (const q in had) if (!Number.isFinite(o[q])) o[q] = had[q];
-  if (SHARED.has(k)) {
+  if (o.real) { o.max = Math.max(1, o.max); o.hp = clamp(o.hp, 0.5, o.max); }   // (sent as it is)
+  else if (SHARED.has(k)) {
     const share = clamp(num(o.hp, 100) / 100, 0.01, 1);
     o.max = hpAt(k, lv) * (k === 'fungus' ? (K.sprout + (1 - K.sprout) * (o.size || 0)) * (o.hub ? K.hubHp || 1 : 1) : 1); o.hp = o.max * share;
   }
-  for (const q of ['lt', 'cn', 'pace']) delete o[q];
+  for (const q of ['lt', 'cn', 'pace', 'real', 'wfoe', 'guess']) delete o[q];
+  if (o.kind === 'bear' || k === 'crawler') { o.foe = o.trap == null ? null : o.trap; o.bite = null; if (o.st === 'fly' && !o.air) o.air = {x0: o.x, y0: o.y, x1: o.x, y1: o.y, z0: o.z || 0, t: 0, T: 0.2}; }   // (what it fights it finds again by itself)
+  if (k === 'trap') Object.assign(o, {next: KOF(o, 'trap').every, shutT: Number.isFinite(o.shutT) ? o.shutT : G.t, armT: Number.isFinite(o.armT) ? o.armT : G.t});
+  if (k === 'wall') { o.took = o.took || 0; o.wasHp = o.hp; }
   if (o.ex || o.ey) o.ex = o.ey = 0;
   if (o.flame) { const own = o.own === 'p' ? 'b' : 'p', fl = clamp((G[own].lv.puffs || 1) | 0, 1, MAXLV); Object.assign(o.flame, {id: 't' + o.id, own, lv: fl, dps: CARDS.puffs.burn[fl - 1], tick: 0}); }
   if (k === 'octo') { o.pay = o.pay || o.own; o.tgt = o.tgt == null ? null : o.tgt; }
@@ -9821,8 +9973,8 @@ function realOne(k, o) {          // promote: a construct as the guest had it, w
 }
 function realShot(k, d, lv) {     // ...a star, a bomb or anything else that is thrown
   if (d.ghost != null) { d.ghost = null; delete d.known; }
-  const g = k === 'slime' ? CARDS.slime.grow ** (d.ate || 0) : 1, p = d.fast ? CARDS.hand.power : 1;
-  d.base = stat(k, lv) * g; d.dmg = Math.round(d.base * p); d.max = hpAt(k, lv) * g * (k === 'ball' ? 1 : p); d.hp = Math.max(1, d.max * (d.hpf == null ? 1 : d.hpf)); delete d.hpf;
+  const g = k === 'slime' ? CARDS.slime.grow ** (d.ate || 0) : 1, p = d.fast ? CARDS.hand.power : 1, no = NUM(d, k), n = d.vol != null && d.card === 'fluid_shot' ? d.parts : 1, up = d.grown || 1;   // (a basic: by its own card, less for a part of a wave, more for a Thorn Ball that has grown)
+  d.base = stat(no, lv) * g / n; d.dmg = d.base * up * p; if (!d.card) d.dmg = Math.round(d.dmg); d.max = hpAt(no, lv) * g / n * up * (k === 'ball' ? 1 : p); delete d.loc; d.hp = Math.max(1, d.max * (d.hpf == null ? 1 : d.hpf)); delete d.hpf;
   if (d.fast) { d.slow = 1; d.passes = d.passes || 1; d.fast = CARDS.hand.speed; }
   if (k === 'crayon') { d.hits = d.hits || 0; d.full = d.dmg; d.dmg = Math.max(1, Math.round(d.full * waxK(d.hits))); d.met1 = []; d.wig = d.wig || 0; d.lay = d.lay || 0; d.noWig = d.flip = false; }
   if (k === 'bunny') { d.hits = d.hits || 0; if (d.run == null) hopFrom(d, 0); }
@@ -9874,7 +10026,7 @@ function promote(why) {           // guest: the host is away, so this phone runs
   G.nid = top + 200;               // (past anything the other phone made that this one hadn't heard of)
   for (const d of G.shots) if (!Number.isFinite(d.id)) d.id = G.nid++;
   G.shots = G.shots.filter(d => !d.dead);
-  for (const s of ['p', 'b']) for (const k of KINDS) if (!(G[s].lv[k] >= 1)) G[s].lv[k] = 1;
+  for (const s of ['p', 'b']) for (const k of WIRE) if (!(G[s].lv[k] >= 1)) G[s].lv[k] = 1;
   for (const [k, o] of things()) realOne(k, o);
   for (const o of G.rifts) {
     o.lv = clamp(levelOf(o, 'rift') | 0, 1, MAXLV); if (!Number.isFinite(o.r)) o.r = stat('rift', o.lv); for (const q of ['lt', 'cn']) delete o[q];
@@ -9883,7 +10035,10 @@ function promote(why) {           // guest: the host is away, so this phone runs
   }
   for (const o of G.octos) realOcto(o);
   for (const p of G.puffs) realPuff(p);
+  for (const a of G.acids) if (a.mild) Object.assign(a, {tick: 0, from: null, landed: true});
+  for (const f of [G.p, G.b]) f.wasW = null;
   for (const b of G.blazes) {
+    if (b.vent) { Object.assign(b, {lv: 1, dps: 0, fire: b.fire || 't' + b.id, tick: 0, look: 1e9}); continue; }
     const el = b.line ? 'crayon' : b.bun ? 'bunny' : 'puffs', lv = clamp((G[b.own].lv[el] || 1) | 0, 1, MAXLV);
     Object.assign(b, {lv, dps: CARDS[el].burn[lv - 1], fire: b.fire || 't' + b.id, tick: 0, look: 0});
   }
@@ -9895,9 +10050,9 @@ function promote(why) {           // guest: the host is away, so this phone runs
   if (drawing && drawing.star && !things().some(e => e[1] === drawing.star)) drawing = null;
   for (const c of waits) {         // what this phone had drawn and the host never said it heard
     if (c[1] === 'x') { const e = G.phase === 'play' && mineAt({x: num(c[3]), y: num(c[4])}, [G.p], c[2], 30); if (e) scrap(e); continue; }
-    const k = KINDS[c[1]]; if (!k || G.phase !== 'play') continue;
+    const k = cardIn(c[1]), as = k && kindOf(k); if (!k || G.phase !== 'play') continue;
     if (c[2] === 2 && k === 'mirror') { const m = G.mirrors.filter(o => o.own === 'p').sort((a, b) => Math.hypot(a.x - c[4], a.y - c[5]) - Math.hypot(b.x - c[4], b.y - c[5]))[0]; if (m) m.set = true; continue; }
-    if (c[2] || THROWN[k] && G.shots.some(d => d.own === 'p' && d.el === k && Math.hypot(d.x - c[3], d.y - c[4]) < 60)) continue;   // (sent or thrown: that has happened here already)
+    if (c[2] || THROWN[as] && G.shots.some(d => d.own === 'p' && d.el === as && NUM(d, as) === k && Math.hypot(d.x - c[3], d.y - c[4]) < 60)) continue;   // (sent or thrown: that has happened here already)
     const i = G.p.slots.findIndex(o => o && o.card === k), was = i >= 0 ? G.p.slots[i] : null; if (was) G.p.slots[i] = null;
     if (cast(G.p, k, c[3], c[4]) && was) { const j = G.p.slots.findIndex(o => o && o.card === k); if (j >= 0) G.p.slots[j] = was; }
   }
@@ -9910,7 +10065,7 @@ function realPuff(p) {
   p.D = Math.max(60, Math.hypot(p.x1 - p.x0, p.y1 - p.y0)); realHeld(p); if (p.held == null) { delete p.ht; p.t = Math.min(num(p.t, 0), p.dur); }
 }
 function demote(ho) {             // the other phone has been running it while this one was away: this one shows it from now on, as it is
-  Object.assign(net, {role: 'guest', ho, back: 0, fresh: true, cseq: 0, ack: 0, out: [], was: [], nos: [], noAt: 0, evs: [], eseq: 0, seen: 0, foeNw: false, foeAw: false, ask0: 0, myc: null, fed: null, wallAt: null, handAt: null, laserAt: null, dupAt: null, elyAt: null, baOut: null, baIn: null, baGot: null, dirty: true, lastHost: performance.now()});
+  Object.assign(net, {role: 'guest', ho, back: 0, fresh: true, cseq: 0, ack: 0, out: [], was: [], nos: [], noAt: 0, evs: [], eseq: 0, seen: 0, foeNw: false, foeAw: false, ask0: 0, myc: null, fed: null, wallAt: null, handAt: null, laserAt: null, dupAt: null, elyAt: null, trapAt: null, baOut: null, baIn: null, baGot: null, dirty: true, lastHost: performance.now()});
   BALS.duel = {cfg: BAL.cfg, src: BAL.src};
   const aux = G.aux, my = G.myAu; reset(); G.aux = aux; G.myAu = my;   // (the song plays on)
   lobbyPres(); log('handover', {ho});
@@ -9924,7 +10079,7 @@ function freshIn(g) {             // guest, just back: the board from the host's
   }
   G.clock = clamp(num(g.tm, G.clock), 0, C.clock);
   const mine = arr(arr(g.sl)[1]);
-  G.p.slots = slots0().map((_, i) => { const o = mine[i]; return Array.isArray(o) && KINDS[o[0]] ? Object.assign({card: KINDS[o[0]], t: clamp(num(o[1], 0), 0, 60), dur: clamp(num(o[2], 1), 0.1, 60)}, o[3] ? {wait: true, at: G.t} : {}) : null; });
+  G.p.slots = slots0().map((_, i) => { const o = mine[i]; return Array.isArray(o) && cardIn(o[0]) ? Object.assign({card: cardIn(o[0]), t: clamp(num(o[1], 0), 0, 60), dur: clamp(num(o[2], 1), 0.1, 60)}, o[3] ? {wait: true, at: G.t} : {}) : null; });
   net.out = net.out.filter(c => c[0] > num(g.ack, 0)); slotUI(true);
 }
 function freshSet(old) {          // ...and what stands there has stood there for a while: none of it comes up out of the floor now
@@ -9952,8 +10107,7 @@ function hostIn(g) {              // host: your friend's stroke, card levels and
   net.foeWait = !!g.wt;
   const Hs = clamp(num(g.H, H), 200, 2400), lv = arr(g.lv);
   net.foeInk = unpackInk(g.ink, Hs);
-  net.foeLv = Object.fromEntries(KINDS.map((k, i) => [k, LFRarity.fit(k, num(lv[i], 1) | 0)]));   // (a phone with an older game may still say a level its rarity doesn't have)
-  G.b.lv = Object.assign({}, net.foeLv);
+  deckIn(lv);
   const mh = clamp(num(g.mh, C.hp) | 0, C.hp, LFLevel.maxHp());   // their health, from their level (an older app doesn't say: the standard)
   if (mh !== net.foeHp) { net.foeHp = mh; fitHp(G.b, mh); }
   if (typeof g.au === 'string' && songCfg(g.au)) {   // the record your friend would play: theirs is on if they're on Aux (and the match hasn't started yet)
@@ -9967,11 +10121,11 @@ function hostIn(g) {              // host: your friend's stroke, card levels and
     net.ack = n;
     if (c[1] === 'x') {             // the guest tapped one of its constructs away: the one of that kind nearest where it stands on their screen
       const at = {x: clamp(num(c[3], C.W / 2), 0, C.W), y: mapY(clamp(num(c[4], Hs * 0.75), 0, Hs), Hs, H)}, k = String(c[2]);
-      const hit = G.phase === 'play' && ['wall', 'mirror', 'cell', 'laser', 'hand', 'shot', 'crawler', 'bear', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift'].includes(k) ? mineAt(at, [G.b], k, 30) : null;
+      const hit = G.phase === 'play' && ['wall', 'mirror', 'cell', 'laser', 'hand', 'shot', 'crawler', 'bear', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'trap'].includes(k) ? mineAt(at, [G.b], k, 30) : null;
       if (hit) scrap(hit);
       continue;
     }
-    const card = KINDS[c[1]]; if (!card || G.phase !== 'play') continue;
+    const card = cardIn(c[1]); if (!card || G.phase !== 'play') continue;
     if (num(c[2], 0) === 2 && card === 'mirror') {   // the guest turned one of its mirrors: the one nearest where it stands on their screen
       const at = {x: clamp(num(c[4], C.W / 2), 0, C.W), y: mapY(clamp(num(c[5], Hs * 0.75), 0, Hs), Hs, H)};
       const mm = G.mirrors.filter(o => o.own === 'b').sort((p, q) => Math.hypot(p.x - at.x, p.y - at.y) - Math.hypot(q.x - at.x, q.y - at.y))[0];
@@ -10038,14 +10192,23 @@ function hostIn(g) {              // host: your friend's stroke, card levels and
   }
 }
 const nearFungus = (s, x, y) => G.fungi.filter(o => o.own === s && o.st !== 'gone' && Math.hypot(o.x - x, o.y - y) < 40).sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y))[0];
+const CASTEV = new Set(['s', 'w', 'k', 'e', 'y', 'Ts']);   // the words that something has been made: a basic's own colours, as makeOne has them
 function playEv(e, Hs) {          // guest: the host's hits and casts, as effects
+  const [ty, mk] = String(e[1]).split('~'), hc = mk == null ? null : cardIn(mk), had = MAKING; if (mk != null) { e = e.slice(); e[1] = ty; }
+  if (hc) { HUE = hc; if (CASTEV.has(ty)) MAKING = {card: hc, cls: clsOf(hc)}; }
   const ex = clamp(num(e[3], C.W / 2), 0, C.W), ey = mapY(num(e[4], Hs / 2), Hs, H); SLIMY = !'cbGFhUHOx8h8xPhPx'.includes(e[1]) ? '' : slimeNear(ex, ey) ? 'slime' : waxNear(ex, ey) ? 'crayon' : tailNear(ex, ey) ? 'springtail' : bunNear(ex, ey) ? 'bunny' : '';
-  try { playEv1(e, Hs); } finally { SLIMY = ''; }
+  try { playEv1(e, Hs); } finally { SLIMY = HUE = ''; MAKING = had; }
 }
 function playEv1(e, Hs) {
   const s = e[2] ? 'p' : 'b', X = i => clamp(num(e[i], C.W / 2), 0, C.W), Y = i => mapY(num(e[i], Hs / 2), Hs, H);
-  if (e[1] === 's' && s === 'b') fxStage(X(3), Y(4), 'b', ELN[num(e[5], 0) | 0] || 'spear');       // your own casts showed when you drew them
-  else if (e[1] === 'l' && s === 'b') fxShot(X(3), Y(4), 'b', num(e[5], 0) / 1000, -num(e[6], 1000) / 1000, ELN[num(e[7], 0) | 0] || 'spear');
+  if (e[1] === 'V') {               // a kitFx there
+    const what = KITFXN[num(e[5], -1) | 0], card = cardIn(e[6]); if (!what || what !== 'up' && what !== 'gnaw' && what !== 'bite' && !clsOf(card) && !kindOf(card)) return;
+    const a = arr(e[7]).slice(0, 8).map(v => num(v, 0)); if (what === 'up' && s === 'p' && !a[0]) return;   // (your own showed when you drew it)
+    try { KITFX[what](s, X(3), Y(4), clsOf(card) || what === 'up' ? card : null, a, e.length > 9 ? X(8) : X(3), e.length > 9 ? Y(9) : Y(4)); } catch (err) { console.warn('kitfx', what, err && err.message); }
+  }
+  else if (e[1] === 'Vn') { const card = cardIn(e[5]); for (const q of arr(e[6]).slice(0, 16)) if (Array.isArray(q)) hurtNote(clamp(num(q[1], 0), 0, C.W), mapY(num(q[2], Hs / 2), Hs, H), q[0] ? 'p' : 'b', clamp(num(q[3], 0), 0, 1e6), card); }
+  else if (e[1] === 's' && s === 'b') fxStage(X(3), Y(4), 'b', ELN[num(e[5], 0) | 0] || 'spear');       // your own casts showed when you drew them
+  else if (e[1] === 'l' && s === 'b') fxShot(X(3), Y(4), 'b', num(e[5], 0) / 1000, -num(e[6], 1000) / 1000, ELN[num(e[7], 0) | 0] || 'spear', {own: 'b', el: ELN[num(e[7], 0) | 0] || 'spear', card: cardIn(e[8]), x: X(3), y: Y(4)});
   else if (e[1] === 'k' && s === 'b') fxCrawler(X(3), Y(4), 'b');
   else if (e[1] === 'Se') { fxSlurp(X(3), Y(4), clamp(num(e[5], 1) | 0, 1, 99)); const d = G.shots.filter(q => q.el === 'slime').sort((p, q) => Math.hypot(p.x - X(3), p.y - Y(4)) - Math.hypot(q.x - X(3), q.y - Y(4)))[0]; if (d) d.ateT = G.t; }   // a slime ate something; one burst
   else if (e[1] === 'Sx') fxSplat(X(3), Y(4));
@@ -10073,10 +10236,12 @@ function playEv1(e, Hs) {
   else if (e[1] === 'j' && s === 'b') { laserSnd(); throwAct('b', 'send', num(e[5], 0) / 1000, -num(e[6], 1000) / 1000, 'laser'); }   // their cannon aimed: its sound follows it (laserSnd), their robot points its shot
   else if (e[1] === 'y' && s === 'b') fxMirrorUp(X(3), Y(4), 'b');
   else if (e[1] === 'e') { bearSplash(X(3), Y(4), s, null); if (s === 'b') fxBear(X(3), Y(4), 'b'); }   // (the water either side's arrives in is this phone's own to lay)
-  else if (e[1] === 'E' && s === 'b') { sfx('bear-send'); throwAct('b', 'send', num(e[5], 0) / 1000, -num(e[6], 1000) / 1000, 'bear'); }
+  else if (e[1] === 'E' && s === 'b') { sfx(e[7] ? 'beast-send' : 'bear-send'); throwAct('b', 'send', num(e[5], 0) / 1000, -num(e[6], 1000) / 1000, 'bear'); }
   else if (e[1] === 'r') fxNeutral(X(3), Y(4), clamp(num(e[6], 20), 5, 300), e[5] ? 'acid' : 'crawler');
   else if (e[1] === 'x') {          // a bear gone: its water splashes down here too (this phone's own bear, nearest, goes with it)
-    const how = clamp(num(e[5], 1) | 0, 0, 2), x = X(3), y = Y(4), lb = G.bears.filter(o => o.own === s && o.st !== 'gone' && Math.hypot(o.x - x, o.y - y) < 40).sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y))[0];
+    const how = clamp(num(e[5], 1) | 0, 0, 2), x = X(3), y = Y(4), of = num(e[8], 0) | 0, me = e[7] == null ? null : inPlay(G.bears, num(e[7], -1));
+    if (of > 0) { const k = cardIn(of - 1), b = me || {own: s, kind: 'bear', beast: true, card: clsOf(k) ? k : undefined, lift: 0}; fxBearGone(me ? me.x : x, (me ? me.y : y) - b.lift, how, b); b.st = 'gone'; return; }   // (a specimen: no water)
+    const lb = me || G.bears.filter(o => o.own === s && o.st !== 'gone' && Math.hypot(o.x - x, o.y - y) < 40).sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y))[0];
     splashPud(x, y, s, clamp(num(e[6], CARDS.bear.lv[0]), 4, 30) * 1.5, lb); fxBearGone(x, y - (lb ? lb.lift : 0), how, lb); if (lb) lb.st = 'gone';
   }
   else if (e[1] === 'Y' && s === 'b') fxCell(X(3), Y(4), 'b');
@@ -10159,13 +10324,13 @@ function playEv1(e, Hs) {
     if (num(e[9], 1) > 1) segs.push([X(5), Y(6), X(7), Y(8)]);
     beamFx(s, segs, !!e[10]);
   }
-  else if (e[1] === 'm') { const w = e[5] ? G[s].walls.find(o => o.id === 'h' + num(e[6], -1)) : null; fxBoom(X(3), Y(4), e[5] ? s : null, w || (e[5] ? {x1: X(3) - 40, x2: X(3) + 40, y: Y(4)} : null), e[5] === 2, clamp(num(e[7], 20), 0, 999), e[8] ? 'end' : ''); }
+  else if (e[1] === 'm') { const w = e[5] ? G[s].walls.find(o => o.id === 'h' + num(e[6], -1)) : null; fxBoom(X(3), Y(4), e[5] ? s : null, w || (e[5] ? {x1: X(3) - 40, x2: X(3) + 40, y: Y(4)} : null), e[5] === 2, clamp(num(e[7], 20), 0, 1e6), e[8] ? 'end' : ''); }
   else if (e[1] === 'o') fxRebound(X(3), Y(4), clamp(num(e[5], 0) | 0, 0, 9));
-  else if (e[1] === 'H') (e[6] ? fxBearHit : fxCrawlHit)(X(3), Y(4), clamp(num(e[5], 20), 0, 999), null, true);   // a bomb went off on a crawler (e[6]: a water bear) that stood it
-  else if (e[1] === 'c') { if (e[6]) (e[7] ? fxBearHit : fxCrawlHit)(X(3), Y(4), clamp(num(e[6], 50), 0, 999)); else (e[5] ? fxSpent : fxCrack)(X(3), Y(4)); }   // a star shattered (e[6]: on a crawler, or (e[7]) a water bear, which it hurt by that much)
-  else if (e[1] === 'w' && s === 'b') fxWall(X(3), Y(4), undefined, 'b');
-  else if (e[1] === 'd') { const ww = C.wallW * C.W, x1 = clamp(num(e[3], 0), 0, C.W - ww); meltOf({x1, x2: x1 + ww, y: Y(4)}, s, e[5] === 1, e[5] === 2); }
-  else if (e[1] === 'b') fxBlock(s, X(3), Y(4), !!e[5], G[s].walls.find(o => o.id === 'h' + num(e[6], -1)), clamp(num(e[7], 50), 0, 999), e[5] === 2);
+  else if (e[1] === 'H') (e[6] ? fxBearHit : fxCrawlHit)(X(3), Y(4), clamp(num(e[5], 20), 0, 1e6), e[7] == null ? null : inPlay(G.bears, num(e[7], -1)), true);   // a bomb went off on a crawler (e[6]: a water bear) that stood it
+  else if (e[1] === 'c') { if (e[6] != null) (e[7] ? fxBearHit : fxCrawlHit)(X(3), Y(4), clamp(num(e[6], 50), 0, 1e6), e[8] == null ? null : inPlay(G.bears, num(e[8], -1))); else (e[5] ? fxSpent : fxCrack)(X(3), Y(4)); }   // a star shattered (e[6]: on a crawler, or (e[7]) a water bear, which it hurt by that much)
+  else if (e[1] === 'w' && s === 'b') fxWall(X(3), Y(4), e[6] == null ? undefined : clamp(num(e[6], 80), 4, C.W), 'b');
+  else if (e[1] === 'd') { const ww = e[6] == null ? C.wallW * C.W : clamp(num(e[6], 80), 4, C.W), x1 = clamp(num(e[3], 0), 0, C.W - ww); meltOf({x1, x2: x1 + ww, y: Y(4)}, s, e[5] === 1, e[5] === 2); }
+  else if (e[1] === 'b') fxBlock(s, X(3), Y(4), !!e[5], G[s].walls.find(o => o.id === 'h' + num(e[6], -1)), clamp(num(e[7], 50), 0, 1e6), e[5] === 2);
   else if (e[1] === 'h') {
     const hp = clamp(num(e[4], 0), 0, G[s].max || C.hp);
     fxHit(s, X(3), hp, clamp(num(e[5], 50), 0, C.hp * STAND.k), e[6] === 1, e[6] === 2 && e[8] !== 1, e[7] === 1, e[8] === 1);
@@ -10178,7 +10343,7 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
   if (r !== net.r) { duelHide(); net.r = r; reset(); G.phase = 'wait'; net.out = []; net.again = -1; lobbyPres(); }
   const fresh = net.fresh; let stood = null; if (fresh) { freshIn(g); stood = new Set(things().map(e => e[1])); }
   pudsIn(g, Hs); fedIn(g);
-  for (const e of arr(g.ev).slice(-24)) {
+  for (const e of arr(g.ev).slice(-EVMOST)) {
     if (!Array.isArray(e)) continue;
     const n = num(e[0], 0); if (n <= net.seen) continue;
     net.seen = n; playEv(e, Hs);
@@ -10189,13 +10354,15 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
   G.p.walls = []; G.b.walls = [];
   for (const a of arr(g.wl).slice(0, 80)) {
     if (!Array.isArray(a)) continue;
-    const id = 'h' + num(a[0], 0), s = a[1] ? 'p' : 'b', x1 = clamp(num(a[2], 0), 0, C.W - ww), y = mapY(num(a[3], Hs / 2), Hs, H), max = clamp(num(a[5], 100), 1, 999);
+    const kt = arr(a[7]), kw = kt.length > 3 ? clamp(num(kt[3], ww), 4, C.W) : ww, n = clamp(num(kt[6], 0) | 0, 0, 24);   // (a basic: as wide as its card makes it, and which section of which wall)
+    const id = 'h' + num(a[0], 0), s = a[1] ? 'p' : 'b', x1 = clamp(num(a[2], 0), 0, C.W - kw), y = mapY(num(a[3], Hs / 2), Hs, H), max = clamp(num(a[5], 100), 1, 1e6);
     let w = old.get(id);
     if (!w) {                      // new: yours comes up from when you made it
       w = {id, own: s, el: 'wall', age: 0, flash: 0, hits: [], seed: fr(0, 9)};
-      const c = net.wallAt; if (s === 'p' && c && G.t - c.t < 2 && Math.hypot(x1 + ww / 2 - c.x, y - c.y) < 40) { w.age = G.t - c.t; net.wallAt = null; }
+      const c = net.wallAt; if (s === 'p' && c && G.t - c.t < 2 && Math.hypot(Math.max(0, Math.abs(x1 + kw / 2 - c.x) - (n ? c.w / 2 : 0)), y - c.y) < 40) { w.age = G.t - c.t; if (--c.n < 1) net.wallAt = null; }
+      if (n) Object.assign(w, {grp: num(kt[4], 0), part: clamp(num(kt[5], 0) | 0, 0, n - 1), parts: n, seed: (num(kt[5], 0) * 1.7) % 9});
     }
-    settle(w, x1, y, ww); Object.assign(w, {max, hp: clamp(num(a[4], max), 0, max)}); tlIn(w, a[6]);
+    settle(w, x1, y, kw); Object.assign(w, {max, hp: clamp(num(a[4], max), 0, max)}); tlIn(w, a[6]); nulIn(w, a[7]); w.took = clamp(num(kt[7], 0), 0, 1e6); w.wasHp = w.hp; if (kt[8]) w.stone = 1;
     G[s].walls.push(w);
   }
   for (const a of arr(g.tw).slice(0, 24)) {   // Tree Walls (treeStep eases into what the host says)
@@ -10207,22 +10374,24 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     if (Math.abs(w.y - y) > 60) w.y = y;
     w.to = [x1, x2, grow, y]; w.max = max; w.hp = clamp(num(a[5], max), 0, max); w.eaten = clamp(num(a[9], 0), 0, max);
     if (!fire || !w.fire || Math.abs(w.fire - fire) > 0.4) w.fire = fire;
-    tlIn(w, a[10]); lvIn(w, a[11]);
+    tlIn(w, a[10]); lvIn(w, a[11]); nulIn(w, a[12]);
     G[s].walls.push(w);
   }
-  const olds = new Map(G.shots.map(d => [d.id, d])), next = [], ghosts = G.shots.filter(d => d.ghost != null).sort((a, b) => a.ghost - b.ghost);
-  for (const a of arr(g.sh).slice(0, 80)) {
+  const olds = new Map(G.shots.map(d => [d.id, d])), next = [], ghosts = G.shots.filter(d => d.ghost != null).sort((a, b) => a.ghost - b.ghost), mine = G.shots.filter(d => d.loc), vks = new Map(G.shots.filter(d => d.vk).map(d => [d.vol, d.vk]));
+  for (const a of arr(g.sh).slice(0, 160)) {
     if (!Array.isArray(a)) continue;
     const id = num(a[0], 0), own = a[1] ? 'p' : 'b', x = clamp(num(a[2], C.W / 2), -40, C.W + 40), y = mapY(num(a[3], Hs / 2), Hs, H), st = !!a[4];
+    const kt = arr(a[15]), kc = kt.length ? kitCard(kt) : null, vol = num(kt[3], -1);   // (a basic: its card, and which throw's part it is)
     let d = olds.get(id);
-    const gi = d || own !== 'p' || num(a[7], 0) & 64 ? -1 : ghosts.findIndex(q => !q.known.has(id));
-    if (gi >= 0) { d = ghosts.splice(gi, 1)[0]; d.id = id; d.ghost = null; }   // a star this phone showed early: now it is the host's
-    if (!d) d = {id, own, el: num(a[7], 0) & 4 ? 'ball' : num(a[7], 0) & 8 ? 'slime' : num(a[7], 0) & 16 ? 'crayon' : num(a[7], 0) & 32 ? 'springtail' : num(a[7], 0) & 128 ? 'bunny' : 'spear', x, y, born: G.t, emit: 0, seen: 0, noticed: true, form: st && !(num(a[7], 0) & 188) ? G.t : null};
+    if (!d && vol >= 0 && id !== vol) { const i = mine.findIndex(q => q.vol === vol && q.part === q.parts - 1 - num(kt[4], 0)); if (i >= 0) { d = mine.splice(i, 1)[0]; d.id = id; d.loc = undefined; } }   // a part of a throw of yours, which this phone made itself as it left (volley): now it is the host's
+    const gi = d || own !== 'p' || num(a[7], 0) & 64 || vol >= 0 && id !== vol ? -1 : ghosts.findIndex(q => !q.known.has(id) && (q.card || null) === kc);
+    if (gi >= 0) { d = ghosts.splice(gi, 1)[0]; d.id = id; d.ghost = null; if (d.vol != null) { for (const q of mine) if (q.vol === d.vol) q.vol = id; if (d.vk) vks.set(id, d.vk); d.vol = id; } }   // a star this phone showed early: now it is the host's
+    if (!d) d = {id, own, el: num(a[7], 0) & 4 ? 'ball' : num(a[7], 0) & 8 ? 'slime' : num(a[7], 0) & 16 ? 'crayon' : num(a[7], 0) & 32 ? 'springtail' : num(a[7], 0) & 128 ? 'bunny' : 'spear', x, y, born: G.t, emit: 0, seen: 0, noticed: true, form: st && !kc && !(num(a[7], 0) & 188) ? G.t : null};
     if (d.el === 'ball') d.bnc = clamp(num(a[9], 0) | 0, 0, 9); if (d.el === 'slime') d.ate = clamp(num(a[9], 0) | 0, 0, 99);
     const wg = d.el === 'crayon' ? clamp(num(a[9], 0) | 0, 0, 1e6) : 0; if (d.el === 'crayon') { const n = wg % 10; if (n > (d.hits || 0)) d.hitT = G.t; d.hits = n; }
     d.hpf = clamp(num(a[10], 1), 0, 1);   // the share of its health a star has left
     d.sol = clamp(num(a[11], 0), 0, 1);   // how much of it has dissolved in water
-    tlIn(d, a[13]); lvIn(d, a[14]);
+    tlIn(d, a[13]); lvIn(d, a[14]); nulIn(d, a[15]); if (kt.length > 3) shotParts(d, kt, vks); if (kt.length > 6) d.grown = clamp(num(kt[6], 100), 100, 1e4) / 100; shotNums(d);
     d.own = own;                  // a rubber hand that throws a star makes it its owner's
     if (st && unheard(d, g)) { next.push(d); continue; }   // flicked here a moment ago; the host hasn't heard yet
     if (st) { d.staged = true; settle(d, x, y); d.vx = 0; d.vy = 0; d.ex = d.ey = 0; d.mine = false; }
@@ -10246,7 +10415,7 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
       if (held != null) { if (d.sw) { const p = swingAt(d.sw, d.ht); d.x = p.x; d.y = p.y; } else { d.x = x; d.y = y; } d.vx = vx; d.vy = vy; d.ex = d.ey = 0; d.mine = false; }
       else {                       // between updates it keeps flying on its own
         if (own !== 'p' || d.fast) d.mine = false;
-        netFly(d, x, y, vx, vy);
+        netFly(d, x, y, vx, vy); if (d.el !== 'crayon' && d.el !== 'bunny') { const v = Math.hypot(vx, vy); if (v > 1) { d.ux = vx / v; d.uy = vy / v; } }   // (a slime's trail is laid the way it goes)
         if (d.el === 'bunny') hopIn(d, arr(a[9]), x, y);
         if (d.el === 'crayon') { const c = Math.hypot(vx, vy), w = Math.floor(wg / 10) - 1; d.noWig = !(w >= 0 && c > 1); d.flip = true; if (!d.noWig) { d.ux = vx / c; d.uy = vy / c; if (d.wig == null || Math.abs(d.wig - w) > 60) d.wig = w; } }   // it scribbles on here as it does there (their left is your left, but up is down: the other way round)
         if (d.gone != null) {      // the first word of your throw: how far behind it is, for the next one
@@ -10258,18 +10427,21 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     next.push(d);
   }
   for (const q of ghosts) if (G.t - q.ghost < 1.5) next.push(q);   // not confirmed yet
+  for (const q of mine) if (q.cn > num(g.ack, 0) && G.t - q.lt < 1.5) next.push(q);   // (nor have the parts of a throw the host hasn't heard of)
   G.shots = next;
   const oldA = new Map(G.acids.map(a => [a.id, a])), nextA = [];
-  for (const q of arr(g.ac).slice(0, 12)) {   // crawlers' acid on the floor; the guest's phone keeps its clock running between updates
+  for (const q of arr(g.ac).slice(0, 40)) {   // crawlers' acid on the floor; the guest's phone keeps its clock running between updates
     if (!Array.isArray(q)) continue;
     const id = num(q[0], 0), t = clamp(num(q[6], 0), 0, 30), fly = clamp(num(q[9], 0), 0, 5);
     let a = oldA.get(id);
     if (!a) a = {id, own: q[1] ? 'p' : 'b', t, fly, zone: clamp(num(q[8], CARDS.crawler.zone), 0.1, 30), r: clamp(num(q[7], CARDS.crawler.radius), 5, 300), landed: t >= fly};
     else if (Math.abs(a.t - t) > 0.15) a.t = t;
     Object.assign(a, {sx: clamp(num(q[2], C.W / 2), 0, C.W), sy: mapY(num(q[3], Hs / 2), Hs, H), x: clamp(num(q[4], C.W / 2), 0, C.W), y: mapY(num(q[5], Hs / 2), Hs, H)});
+    if (num(q[10], 0) > 0) { a.mild = clamp(num(q[10], 0), 0, 1e5); a.all = !!q[11]; a.crawl = true; }   // (what an Acid Wall spilled: it only hurts)
     if (a.t < a.fly + a.zone) nextA.push(a);
   }
   G.acids = nextA;
+  trapsFrom(g, Hs);
   const oldC = new Map(G.crawlers.map(c => [c.id, c])), nextC = [];
   for (const q of arr(g.cw).slice(0, 48)) {   // crawlers: kept crawling here between updates
     if (!Array.isArray(q)) continue;
@@ -10280,11 +10452,11 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     if (c.st !== st || Math.abs(c.t - t) > 0.15) c.t = t;
     if (q.length > 12) { c.ux = clamp(num(q[11], 0) / 1000, -1, 1); c.uy = -clamp(num(q[12], 0) / 1000, -1, 1); }   // the way it walks (their up is your down)
     if (own === 'b' && oldC.has(id) && c.st === 'idle' && st === 'crawl') throwAct('b', 'send', c.ux, c.uy, 'crawler');   // they sent it: their robot points the way
-    if (st === 'crawl' && (c.st === 'crawl' || c.st === 'idle')) netOff(c, x, y); else { if (st === 'idle' && c.st === 'idle') settle(c, x, y); else { c.x = x; c.y = y; } c.ex = c.ey = 0; }   // between updates it keeps walking on its own
+    if (st === 'crawl' && (c.st === 'crawl' || c.st === 'idle')) netOff(c, x, y); else { if (st === 'idle' && c.st === 'idle') settle(c, x, y); else if (st !== 'fly' || !airIn(c, arr(q[18])[7], Hs)) { if (!aloft({st}) && c.st !== 'idle' && !aloft(c) && Math.hypot(x - c.x, y - c.y) < 30) { c.ex = x - c.x; c.ey = y - c.y; } else { c.x = x; c.y = y; c.ex = c.ey = 0; } } if (st === 'idle' || aloft({st})) c.ex = c.ey = 0; }   // between updates it keeps walking on its own; up a wall it is a few px off at most, and leans over (standHere)
     if (st !== 'idle') c.tx = null; tlIn(c, q[16]); lvIn(c, q[17]);
     c.st = st; c.staged = st === 'idle'; c.wid = num(q[6], -1) >= 0 ? 'h' + num(q[6], 0) : null; c.charge = clamp(num(q[7], 0), 0, 1); c.hid = st === 'chew' && num(q[8], -1) >= 0 ? num(q[8], 0) : null; c.lid = st === 'gnaw' && num(q[8], -1) >= 0 ? num(q[8], 0) : null; c.fid = st === 'graze' && num(q[8], -1) >= 0 ? num(q[8], 0) : null;
     c.volt = num(q[9], 0) > 0 ? {r: clamp(num(q[9], 0), 10, 300), dmg: 0} : null; c.cid = st === 'cell' && num(q[10], -1) >= 0 ? num(q[10], 0) : null;   // charged (its radius), or eating a battery
-    c.own = own; c.z = clamp(num(q[13], 0), 0, 200); c.max = 100; c.hp = clamp(num(q[14], 100), 0, 100); if (aloft(c)) c.dir = own === 'p' ? -1 : 1;   // how high a hand has it; its health
+    c.own = own; if (!c.air) c.z = clamp(num(q[13], 0), 0, 200); walkIn(c, arr(q[18])); if (aloft(c)) c.dir = own === 'p' ? -1 : 1;   // how high a hand has it; its health
     if (st === 'held') swingIn(c, q[15], c.held != null); else if (c.held != null) swingLet(c);   // in a rubber hand's grip: which, and its swing
     nextC.push(c);
   }
@@ -10360,14 +10532,17 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     if (c.bt >= CARDS.laser.beam - 0.2 || c.cut) cannonDown(c);
   }
   const oldB = new Map(G.bears.map(b => [b.id, b])), nextB = [];
-  for (const q of arr(g.br).slice(0, 12)) {   // water bears: kept walking here between updates (their puddles are this phone's own)
+  for (const q of arr(g.br).slice(0, 40)) {   // water bears and the classes' specimens: kept walking here between updates (their puddles are this phone's own)
     if (!Array.isArray(q)) continue;
     const id = num(q[0], 0), x = clamp(num(q[2], C.W / 2), 0, C.W), y = mapY(num(q[3], Hs / 2), Hs, H); let b = oldB.get(id);
     if (!b) b = {id, own: q[1] ? 'p' : 'b', kind: 'bear', st: 'idle', staged: true, t: 0, ux: 0, uy: q[1] ? -1 : 1, born: G.t, walk: 0, drip: 0, lift: 0, x, y, seed: fr(0, 9)};
-    b.wet = clamp(num(q[8], CARDS.bear.lv[0]), 1, 30); b.ion = !!q[9]; b.z = clamp(num(q[10], 0), 0, 200); b.max = 100; b.hp = clamp(num(q[11], 100), 0, 100); b.own = q[1] ? 'p' : 'b'; tlIn(b, q[13]); lvIn(b, q[14]);   // (a hand that throws it makes it its owner's)
-    const bs = BST[num(q[4], 0) | 0] || 'walk';
-    if (bs === 'held' || bs === 'fly') { b.st = bs; b.staged = false; b.x = x; b.y = y; b.ex = b.ey = 0; b.lift = 0; b.own = q[1] ? 'p' : 'b'; }   // in a rubber hand, or thrown: where the host has it (it may be the other side's now)
+    b.wet = clamp(num(q[8], CARDS.bear.lv[0]), 1, 30); b.ion = !!q[9]; b.own = q[1] ? 'p' : 'b'; tlIn(b, q[13]); lvIn(b, q[14]);   // (a hand that throws it makes it its owner's)
+    const bs = BST[num(q[4], 0) | 0] || 'walk', kt = arr(q[15]), flies = bs === 'fly' && airIn(b, kt[7], Hs); if (bs !== 'fly') b.air = null;
+    const kb = WIRE[num(kt[0], -1) | 0]; if (kb && kindOf(kb) === 'beast') { b.beast = true; b.wet = 0; }
+    if (!flies) b.z = clamp(num(q[10], 0), 0, 200); walkIn(b, kt); gaitIn(b, num(kt[8], 0)); if (kt.length > 10) { b.shellMax = clamp(num(kt[10], 0), 0, 1e6); b.shell = clamp(num(kt[9], 0), 0, b.shellMax); }
+    if (bs === 'held' || bs === 'fly') { b.st = bs; b.staged = false; if (!flies) { b.x = x; b.y = y; } b.ex = b.ey = 0; b.lift = 0; b.own = q[1] ? 'p' : 'b'; }   // in a rubber hand, or thrown: where the host has it (it may be the other side's now)
     if (bs === 'held') swingIn(b, q[12], b.held != null); else if (b.held != null) swingLet(b);   // in a rubber hand's grip: which, and its swing
+    else if (flies) b.staged = false;
     else if (q[4]) {
       const ux = clamp(num(q[5], 0) / 1000, -1, 1), uy = -clamp(num(q[6], 0) / 1000, -1, 1);
       if (b.st === 'walk' || b.st === 'idle') netOff(b, x, y); else { b.x = x; b.y = y; b.ex = b.ey = 0; }   // between updates it keeps walking on its own
@@ -10496,14 +10671,14 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     const t = lit.get(k === 'wall' ? +String(o.id).slice(1) : o.id);
     if (t > 0) { if (o.flame) o.flame.t = t; else o.flame = {t, age: 0, tick: 0, dps: 0}; } else if (o.flame) o.flame = null;
   }
-  if (Array.isArray(g.lv)) G.b.lv = Object.fromEntries(KINDS.map((k, i) => [k, LFRarity.fit(k, num(g.lv[i], 1) | 0)]));   // the host's card levels, for their chips
+  if (Array.isArray(g.lv)) deckIn(g.lv);   // the host's cards and their levels
   const mx = arr(g.mx), mP = clamp(num(mx[1], C.hp) | 0, C.hp, LFLevel.maxHp()), mB = clamp(num(mx[0], C.hp) | 0, C.hp, LFLevel.maxHp());   // each side's health as the host plays it (an older host: the standard)
   const hp = arr(g.hp), hP = clamp(num(hp[1], mP), 0, mP), hB = clamp(num(hp[0], mB), 0, mB);
   if (hP !== G.p.hp || hB !== G.b.hp || mP !== G.p.max || mB !== G.b.max) { G.p.max = mP; G.b.max = net.foeHp = mB; G.p.hp = hP; G.b.hp = hB; hud(); }
   const foe = arr(arr(g.sl)[0]);   // the host's slots; yours are kept on your own phone
-  G.b.slots = slots0().map((_, i) => { const o = foe[i]; return Array.isArray(o) && KINDS[o[0]] ? {card: KINDS[o[0]], t: clamp(num(o[1], 0), 0, 60), dur: clamp(num(o[2], 1), 0.1, 60), wait: !!o[3]} : null; });
+  G.b.slots = slots0().map((_, i) => { const o = foe[i]; return Array.isArray(o) && cardIn(o[0]) ? {card: cardIn(o[0]), t: clamp(num(o[1], 0), 0, 60), dur: clamp(num(o[2], 1), 0.1, 60), wait: !!o[3]} : null; });
   for (const n of arr(g.no)) if (n > num(net.noAt, 0)) {   // the host couldn't make one you drew: its slot is yours again, and a star that only showed here goes
-    net.noAt = n; const c = net.out.find(q => q[0] === n) || net.was.find(q => q[0] === n), k = c && !num(c[2], 0) && KINDS[c[1]];
+    net.noAt = n; const c = net.out.find(q => q[0] === n) || net.was.find(q => q[0] === n), k = c && !num(c[2], 0) && cardIn(c[1]);
     if (!k) continue;
     const i = G.p.slots.findIndex(o => o && o.card === k); if (i >= 0) { G.p.slots[i] = null; slotUI(true); }
     G.shots = G.shots.filter(d => !(d.ghost != null && d.id === 'g' + n));
@@ -10553,10 +10728,10 @@ function duelBtn() {
   b.querySelector('span').textContent = net.role ? (sure ? 'Sure?' : 'Leave') : 'Duel';
   b.setAttribute('aria-label', net.role ? (sure ? 'Tap again to leave the duel' : 'Leave the duel') : 'Duel a friend');
 }
-const foeWears = l => { if (!l) return; net.foeLf = l; if (typeof l.sk === 'string') net.foeSk = l.sk; foeTag(true); };   // their robot's colour, as their phone says (an older app says none: what the server knew, in a Social tab duel)
+const foeWears = l => { if (!l) return; const sp = net.foeLf && net.foeLf.sp; net.foeLf = l; if (l.sp && l.sp !== sp && LFClass.cls(l.sp)) deck3d({hand: net.foeDeck || [], levels: net.foeLv || {}, spec: l.sp}); if (typeof l.sk === 'string') net.foeSk = l.sk; foeTag(true); };   // their robot's colour, as their phone says (an older app says none: what the server knew, in a Social tab duel)
 function startDuel(p) {
   const now = performance.now();
-  Object.assign(net, {role: net.me < p.peer ? 'host' : 'guest', vs: p.peer, asked: null, no: null, r: 1, foeLv: null, foeHp: 0, foeAu: null, ack: 0, cseq: 0, out: [], was: [], nos: [], noAt: 0, evs: [], eseq: 0, seen: 0, foeInk: [],
+  Object.assign(net, {role: net.me < p.peer ? 'host' : 'guest', vs: p.peer, asked: null, no: null, r: 1, foeLv: null, foeDeck: null, deckS: null, wallAt: null, trapAt: null, foeHp: 0, foeAu: null, ack: 0, cseq: 0, out: [], was: [], nos: [], noAt: 0, evs: [], eseq: 0, seen: 0, foeInk: [],
     again: -1, up2: 0, since: now, lastHost: now, lastSend: 0, goneAt: 0, score: {w: 0, l: 0}, dirty: true, sure: 0, arIn: null, sayIn: null, foeWait: false, waitAt: 0, ho: 0, tk: !!(lfOf(p).tk && net.room.mid), solo: false, lastG: null, foeAt: now, back: 0, ask0: 0, fresh: false, nw: false, foeNw: false, foeAw: false, fed: null, rd: 0, go: 0, baOut: null, baIn: null, baGot: null});
   BALS.duel = null;
   const mine = net.room.peers().find(q => q.sameTab);
@@ -10581,7 +10756,7 @@ function endDuel(msg) {
   if (net.mode === 'online' && RK && RK.opp.live && G.phase !== 'over') return onlineSettle(msg === 'You left the duel' || net.tk ? 'loss' : 'draw', msg);   // a ranked match cut short
   if (net.room) net.room.end = (G.phase === 'over' || G.phase === 'ko') && G.winner ? G.winner === 'p' ? 'win' : G.winner === 'b' ? 'loss' : 'draw' : 'left';
   if (net.tk && G.phase === 'over' && net.room && !net.room.over && (net.room.away || performance.now() - net.foeAt > 1200)) { net.room.linger(60000); net.room = null; }   // over, and the other phone is away: this phone's last word is kept for it, so it sees how it ended
-  Object.assign(net, {tk: false, solo: false, lastG: null, back: 0, fresh: false, rd: 0, go: 0, fed: null, role: null, vs: null, asked: null, again: -1, foeInk: [], out: [], goneAt: 0, sure: 0, foeLv: null, foeHp: 0, foeAu: null, arOut: null, arIn: null, home: true, foeWait: false, waitAt: 0, baOut: null, baIn: null, baGot: null});
+  Object.assign(net, {tk: false, solo: false, lastG: null, back: 0, fresh: false, rd: 0, go: 0, fed: null, role: null, vs: null, asked: null, again: -1, foeInk: [], out: [], goneAt: 0, sure: 0, foeLv: null, foeDeck: null, deckS: null, foeHp: 0, foeAu: null, arOut: null, arIn: null, home: true, foeWait: false, waitAt: 0, baOut: null, baIn: null, baGot: null});
   BALS.duel = null;
   pres({g: null, ar: null, say: null, ba: null, pv: null}); lobbyPres();
   setFoe(null); duelBtn();
@@ -14435,7 +14610,7 @@ function robotPaint(s) {           // whose it is: yours in your colour (the pro
   if (s === 'p') return {suit: window.LFProgress && LFProgress.pro ? A.suit(LFProgress.pro.skin) : null, tint: null, rim: [0.5, 0.28, 0.1]};
   return {suit: A.suit(opp ? opp.skin : net.role ? net.foeSk : null), tint: opp && window.LFUI && LFUI.icon ? A.rgb(LFUI.icon(opp.icon).c) : rgb01(SIDE.b.main), rim: [0.31, 0.21, 0.5]};
 }
-const auraOf = s => { const c = s === 'p' ? ob.spec : RK && RK.opp && RK.opp.spec; return LFClass.FEW && LFClass.cls(c) ? 'aura-' + c : null; };   // Alpha 2.0: whose specialization's aura a robot stands in (tools/arena3d/aura.mjs)
+const auraOf = s => { const c = s === 'p' ? ob.spec : RK && RK.opp && RK.opp.spec || net.role && net.foeLf && net.foeLf.sp; return LFClass.FEW && LFClass.cls(c) ? 'aura-' + c : null; };   // Alpha 2.0: whose specialization's aura a robot stands in (tools/arena3d/aura.mjs)
 function robots3d(T) {             // each platform, and the robot on it (once the 3D arena has the robot)
   const on = robotOn(), now = performance.now() / 1000;
   for (const s of ['b', 'p']) {
@@ -15555,9 +15730,9 @@ function waitUI(on) {              // "Waiting for …" (or "Reconnecting…", t
 // unless the game started itself again under you (RESUME.again: gpuLate, js/core/back.js). Never training, the Sandbox (its board is kept anyway), the
 // camera playtest or an invite link's duel.
 const RESUME = {key: 'lf.resume', next: 0, kept: false, rec: undefined, id: '', g: null, tries: 0, hold: null, wait: null, waitT: 0, again: false};
-const KEPT = ['log', 'fx', 'rings', 'texts', 'inks', 'bolts', 'eggs', 'husks', 'mfires', 'flares'];   // what a kept board leaves out: what it was showing (made again as it plays on), and the tests' log
+const KEPT = ['log', 'fx', 'rings', 'texts', 'inks', 'bolts', 'eggs', 'husks', 'mfires', 'flares', 'kfx'];   // what a kept board leaves out: what it was showing (made again as it plays on), and the tests' log
 const MYCKEPT = ['myc', 'mycIn', 'mycKey', 'vineT'];   // and the mycelium's own, kept as letters instead (mycS)
-const NETKEPT = ['role', 'vs', 'r', 'foeLv', 'foeHp', 'foeAu', 'ack', 'cseq', 'out', 'nos', 'noAt', 'eseq', 'seen', 'again', 'up2', 'ho', 'tk', 'solo', 'score', 'home', 'arIn', 'foe', 'foeLf', 'foeSk', 'oppName', 'askN', 'sayN', 'sayIn', 'lag', 'state0'];   // a live duel's own (startDuel)
+const NETKEPT = ['role', 'vs', 'r', 'foeLv', 'foeDeck', 'deckS', 'foeHp', 'foeAu', 'ack', 'cseq', 'out', 'nos', 'noAt', 'eseq', 'seen', 'again', 'up2', 'ho', 'tk', 'solo', 'score', 'home', 'arIn', 'foe', 'foeLf', 'foeSk', 'oppName', 'askN', 'sayN', 'sayIn', 'lag', 'state0'];   // a live duel's own (startDuel)
 // plain data, ready for JSON: an object met twice is written once ({$i}) and pointed at after ({$r}); Sets, Maps, and the numbers JSON
 // has no word for; anything else (a sound, a picture, a 3D thing) is left out, and made again as it is needed. unpack: the same, back
 function pack(root) {
@@ -15990,7 +16165,7 @@ function onlineDrop() {             // out of the matchmaking server's room (a r
 // older app says neither: it isn't waited for. (DU, pals: up by net)
 // GAMEV: how many constructs this copy of the game knows, so a new one raises it by itself. A friend's phone that says less (or nothing: a copy from before 2026-12-20) has an older game, and the two of you are told so as the
 // first round starts: the app fetches the newest one by itself and it goes in the next time it is opened.
-const GAMEV = KINDS.length;
+const GAMEV = WIRE.length;
 function duelOld(l) {
   const v = l && num(l.gv, 0) || 0; if (v === GAMEV) return false;
   toast(v < GAMEV ? `${net.foe} has an older game. Ask them to reopen it` : 'Your game is out of date. Close it and open it again', 5000);
@@ -15999,7 +16174,7 @@ function duelOld(l) {
 function duelLook() { const p = LFSave.pro && LFProgress.pro, l = p && p.look || {}; return p ? {ic: LFTester.mark(p.icon), cd: l.card || '', en: l.entrance || '', ce: p.cele || '', vc: DU.vic || ''} : null; }
 function duelFoe() {               // your friend, as the versus, the film and the results show an opponent (js/ui/match.js: players)
   const l = net.foeLf || {}, k = l.lk && typeof l.lk === 'object' ? l.lk : {}, id = v => typeof v === 'string' && /^[A-Za-z0-9-]{1,24}$/.test(v) ? v : '';
-  return {name: net.foe, icon: id(k.ic), rp: Math.max(0, num(l.rk, 0) | 0), level: clamp(num(l.lv, 1) | 0, 1, LFLevel.top), skin: net.foeSk || 'classic', cele: id(k.ce), card: id(k.cd), entrance: id(k.en), vic: id(k.vc), deck: {}};
+  return {name: net.foe, icon: id(k.ic), rp: Math.max(0, num(l.rk, 0) | 0), level: clamp(num(l.lv, 1) | 0, 1, LFLevel.top), skin: net.foeSk || 'classic', cele: id(k.ce), card: id(k.cd), entrance: id(k.en), vic: id(k.vc), deck: {}, spec: LFClass.cls(l.sp) ? l.sp : null, hand: net.foeDeck || [], levels: net.foeLv || {}};
 }
 function duelShow(r) {             // the versus for round r
   if (DU.vs && DU.r === r) return;

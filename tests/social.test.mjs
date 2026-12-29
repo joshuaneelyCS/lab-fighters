@@ -39,7 +39,7 @@ async function phone(name, { net = 'home', trained = true, query = '' } = {}) {
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_CONNECTION_REFUSED|ERR_FAILED|net::|WebSocket|status of 409/.test(m.text())) { errors.push(m.text()); allErrors.push(name + ': ' + m.text()); } });   // (409: the account has a newer save; js/net/account.js)
   await page.goto(URL_ + query);
   await page.waitForFunction(() => window.LF && window.LF.G && window.LFProgress && LFProgress.pro);
-  await page.evaluate(n => LF.prog.HOST.setName(n), name);
+  await page.evaluate(n => { LF.prog.HOST.setName(n); LF_CONFIG.online.duels = true; }, name);   // (this is about duels switched on, whatever js/config.js says today)
   const P = { page, context, errors, name, cdp: await context.newCDPSession(page) };
   if (trained) {
     await page.evaluate(() => LFUI.H.spec.pick('kinetic'));
@@ -67,9 +67,9 @@ try {
   // ---- 1. the bar, the Battle page and the Social tab, offline ----
   const T = await phone('Tia', { net: null, trained: false });
   const navT = await T.page.evaluate(() => { LF.prog.HOST.navUI(); return [...document.querySelectorAll('.nv')].map(b => b.dataset.go + (b.classList.contains('lk') ? ':locked' : '')); });
-  check('the bar has five tabs, Social last, locked during training', navT.join() === 'sandbox:locked,build,home,shop:locked,social:locked', navT.join());
-  await tap(T, '.nv[data-go="social"]'); await sleep(300);
-  check('a locked Social tab stays shut', await T.page.evaluate(() => LF.scr !== 'social'));
+  check('the bar has five tabs, Social last', navT.map(q => q.split(':')[0]).join() === 'sandbox,build,home,shop,social', navT.join());
+  const lk = navT[4].endsWith(':locked'); if (!lk) await idle(T); await tap(T, '.nv[data-go="social"]'); await sleep(500);   // (locked while there is training to do; there is none for now)
+  check('a new player\'s Social tab opens, unless it is locked for training', await T.page.evaluate(() => LF.scr === 'social') === !lk, { lk });
   await T.context.close();
 
   const O = await phone('Oli', { net: null });
