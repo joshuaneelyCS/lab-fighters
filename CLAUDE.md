@@ -61,7 +61,7 @@ The owner tried a new design in a copy of its own from 2026-12-25 ("Alpha 2.0", 
 - **Three evolutions**, at levels 25, 50 and 75: a new name and look, and much stronger. Specials get the strength, not the look.
 - **Cases, gifts, deals, kits and the pass give class points** (and Catalysts), not cards (`js/config.js`, `js/core/inventory.js`).
 - **Dr. Sky's training** (2026-12-28, for new players only): five lessons, one shape and one thing it beats each, a battle, then the specialization wheel. `LESSON`, `tutSee` in `index.html`, `js/ui/guide.js`, `LF_CONFIG.school`; README.md, "The training". A new rule of the loop, or a new shape, belongs in it. Whoever has played before never gets it (`unplayed`). In a test's browser it needs `?train`. "Trained" (`js/net/count.js`) is the moment a class is chosen, as `privacy.html` says.
-  - **Never paint sleeves, cuffs or gloves for Dr. Sky** (the owner: "they look so bad"): a pose is put together from the owner's own drawings only (`tools/dr_sky/body.mjs`).
+  - **Never paint or piece together arms, sleeves or gloves for Dr. Sky** (the owner: "they look so bad"; asked on 2026-12-29, they chose their own drawn arms in every pose): only her face changes (`tools/dr_sky/body.mjs`). Other arms need a new drawing from the owner.
 - **Off for now:** the Creation Lab and atoms.
 - **Tune the pace** with `node tools/progress-sim.mjs`: XP and points should each hold cards back part of the time, and Catalysts should count for more later on.
 - **Tests of what this design took out** are listed in `tests/ALPHA2.md`: they fail on purpose.

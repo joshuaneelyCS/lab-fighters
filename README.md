@@ -239,7 +239,7 @@ A new player's way in (rewritten 2026-12-28 for the eight classes; `git log` has
 - **The music** is the lab's own, the Sandbox's Lab Game Loop, from the first lesson to the battle (`auxNew`).
 - **Who gets it**: new players only. Whoever has played a match, won a battle of the old training, bought something or finished it goes straight to the wheel, or Home. A save in which the old training was opened and nothing done is a new player (`unplayed` in `index.html`). Closed halfway, it goes on with the lesson it was at (`ob.step`). A test's browser has no training unless `?train` is in the address.
 - **To see it again** without touching your save: Developer tools, *Play the training*.
-- **Her pictures** (all four waist up, in one frame) are in `media/guide/`, made from the owner's own drawings by `tools/dr_sky/` (the steps, and how to add a pose, are at the top of `lib.mjs`). Her sleeves, cuffs and gloves are only ever cut from those drawings, never painted (the owner, 2026-12-28).
+- **Her pictures** (all three waist up, in one frame) are in `media/guide/`, made from the owner's own drawings by `tools/dr_sky/` (the steps, and how to add a pose, are at the top of `lib.mjs`). Only her face changes: her arms are those of the owner's talking picture in every pose (the owner, 2026-12-29). A pose with other arms has to be a new drawing of theirs.
 - **Tests**: `node tests/guide.test.mjs [folder for pictures]` walks all of it with real touches, from the first opening to Home with a class, on three sizes of screen; `node tests/tutorial.test.mjs` has every lesson's misses, the battle lost and won, closing it halfway, and who is not sent through it.
 
 ### Cannons and mirrors in the way (the owner, 2026-12-21)

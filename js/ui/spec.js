@@ -203,7 +203,7 @@ LFUI.add('spec', (() => {
       if (W !== me) return; if (window.LFIntro && LFIntro.on || document.querySelector('#boot:not(.out)')) return setTimeout(talk, 120);
       if (talked) { me.busy = false; return; } talked = true; me.el.classList.add('sz-meet');
       setTimeout(() => { if (W === me) U.guide.say([{say: `Good work, researcher! We have ${['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][N] || N} specializations here. Meet ${meet.length === 3 ? 'three' : 'some'} of them.`, pose: 'cheer'},
-        ...meet.map((id, i) => ({say: MEET[id], pose: ['talk', 'shock', 'arms'][i % 3], on: () => turnTo(id)})), {say: 'Now choose your specialization.', pose: 'cheer', go: 'Let’s go'}].map(d => ({...d, wheel: true})), () => { me.busy = false; me.el.classList.remove('sz-meet'); }); }, 350);
+        ...meet.map((id, i) => ({say: MEET[id], pose: ['talk', 'shock'][i % 2], on: () => turnTo(id)})), {say: 'Now choose your specialization.', pose: 'cheer', go: 'Let’s go'}].map(d => ({...d, wheel: true})), () => { me.busy = false; me.el.classList.remove('sz-meet'); }); }, 350);
     };
     talk(); return true;
   }

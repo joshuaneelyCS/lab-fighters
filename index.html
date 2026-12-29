@@ -794,7 +794,7 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 <link rel="stylesheet" href="css/present.css?v=19">
 <link rel="stylesheet" href="css/cine.css?v=11">
 <link rel="stylesheet" href="css/spec.css?v=2">
-<link rel="stylesheet" href="css/guide.css?v=9">
+<link rel="stylesheet" href="css/guide.css?v=10">
 </head>
 <body>
 <script>(function () {   // inside the Balance Lab (balance-lab/): a game of its own, which keeps nothing. Your save, settings and account on this site aren't read or written
@@ -1780,8 +1780,8 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/talk.js?v=2"></script>
 <script src="js/ui/profile.js?v=23"></script>
 <script src="js/ui/account.js?v=5"></script>
-<script src="js/ui/guide.js?v=12"></script>
-<script src="js/ui/spec.js?v=2"></script>
+<script src="js/ui/guide.js?v=13"></script>
+<script src="js/ui/spec.js?v=3"></script>
 <script src="js/ui/dev.js?v=19"></script>
 <script src="js/ui/tide.js?v=1"></script>
 <script src="js/music.js?v=1" async onload="window.dispatchEvent(new Event('lf-music'))"></script>
@@ -16375,20 +16375,20 @@ function tutGo(step, again = false) {   // again: this one once more (a try that
 }
 const LESSON = {                    // how each begins
   shot(again) {
-    if (!again) sky([{say: 'Whatever you draw on your half of the floor comes to life.', pose: 'talk'}, {say: 'Draw a {tick} and you get a projectile.', pose: 'arms'}]);
+    if (!again) sky([{say: 'Whatever you draw on your half of the floor comes to life.', pose: 'talk'}, {say: 'Draw a {tick} and you get a projectile.', pose: 'cheer'}]);
     tutDraw(C.W / 2, 0.76);
   },
   wall(again) { coach(again ? 'Here it comes again…' : 'Their turn. Here it comes…'); T.fire = T.clock + 0.7; },
   beast(again) {
     makeOne(G.b, LF_CONFIG.school.hand[0], C.W / 2, H * 0.3); const w = G.b.walls[0]; w.hp = w.max = Math.min(w.max, LF_CONFIG.school.wall);
     if (again) return tutDraw(C.W / 2, 0.76);
-    later(1, () => sky([{say: 'Now THEY’RE the ones hiding behind a wall. Rude.', pose: 'arms'}, {say: 'Draw an {cross} and you get a specimen. Specimens break walls.', pose: 'talk'}], () => tutDraw(C.W / 2, 0.76)));
+    later(1, () => sky([{say: 'Now THEY’RE the ones hiding behind a wall. Rude.', pose: 'shock'}, {say: 'Draw an {cross} and you get a specimen. Specimens break walls.', pose: 'talk'}], () => tutDraw(C.W / 2, 0.76)));
   },
   trap(again) { coach(again ? 'Here comes another…' : 'Something’s coming…'); T.fire = T.clock + 0.7; },
   break(again) {
     makeOne(G.b, LF_CONFIG.school.hand[2], C.W / 2, H * 0.3);
     if (again) return tutDraw(C.W / 2, 0.76);
-    later(1, () => sky([{say: 'Oh look, they’ve got a trap too. Send a specimen in there and it’s lunch.', pose: 'shock'}, {say: 'So don’t. Projectiles destroy traps. Specimens, too.', pose: 'arms'}], () => tutDraw(C.W / 2, 0.76)));
+    later(1, () => sky([{say: 'Oh look, they’ve got a trap too. Send a specimen in there and it’s lunch.', pose: 'shock'}, {say: 'So don’t. Projectiles destroy traps. Specimens, too.', pose: 'talk'}], () => tutDraw(C.W / 2, 0.76)));
   }
 };
 function tutDraw(x, fy) {           // now draw it, here
@@ -16456,7 +16456,7 @@ const tutLoop = () => `<div class="gd-loop">${LF_CONFIG.school.hand.map((k, i) =
 function tutMatch(again) {          // the battle: a fresh floor, both at full health, and a gentle bot
   T.tries = again ? T.tries + 1 : 0; T.told = T.toldLock = false; T.idle = T.nudge = T.clock;
   reset(); tutHand(); G.bot.sk = LFBotSkill.training(T.tries); G.bot.next = G.bot.sk.firstMove;
-  if (!again) sky([{say: 'Your first rival! Empty their health bar before they empty yours.', pose: 'arms', at: '#hpwBot'}, {say: 'Your constructs wait down here, each under its symbol. Good luck!', pose: 'cheer', at: '#slotsYou', up: true}]);
+  if (!again) sky([{say: 'Your first rival! Empty their health bar before they empty yours.', pose: 'talk', at: '#hpwBot'}, {say: 'Your constructs wait down here, each under its symbol. Good luck!', pose: 'cheer', at: '#slotsYou', up: true}]);
 }
 function tutTick(dt) {
   T.clock += dt; T.hintT += dt;

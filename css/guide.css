@@ -26,7 +26,7 @@
 #gdSky{--th:min(60vh,60dvh,118vw,600px);position:relative;height:calc(var(--th) - 30px)}   /* --th: how tall she is */
 #gdSky>div{position:absolute;left:0;right:0;top:0;bottom:0;transform-origin:38% 100%;animation:gdSky 2.4s ease-in-out infinite alternate}
 #gdSky img{position:absolute;left:-14px;bottom:-30px;width:calc(var(--th)*.8266);height:var(--th);visibility:hidden}
-#gd.is-talk .p-talk,#gd.is-arms .p-arms,#gd.is-cheer .p-cheer,#gd.is-shock .p-shock{visibility:visible}
+#gd.is-talk .p-talk,#gd.is-cheer .p-cheer,#gd.is-shock .p-shock{visibility:visible}
 #gdSay{position:relative;display:grid;align-items:center;box-sizing:border-box;min-height:88px;padding:21px 20px 14px;border-radius:22px;background:var(--sky-plate);box-shadow:var(--sky-plate-sh)}
 #gdT{margin:0;text-wrap:balance}
 #gdT.lg{font-size:21.5px}

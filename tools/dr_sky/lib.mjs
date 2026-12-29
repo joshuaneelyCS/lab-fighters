@@ -1,8 +1,8 @@
 // Dr. Sky, the training's guide (js/ui/guide.js), and the hand that points: the owner's pictures (source_assets/dr_sky, not in git)
 // repaired and cut for the game. Run in this order, anywhere but in the repo's root; the steps write PNGs to the folder you are in:
 //   node fix.mjs      the character sheet (sheet.webp): no caution tape, one-piece gloves, the stray finger  -> full, cheer, shock.png
-//   node talk.mjs     the two she talks in (talk.webp, arms.webp): no tape, three even fingers               -> talk, arms.png
-//   node body.mjs     the other three made whole: folded arms, and cheer and shock, only a bust on the sheet    -> arms-body, cheer-body, shock-body.png
+//   node talk.mjs     the one she talks in (talk.webp): no tape, three even fingers                         -> talk.png
+//   node body.mjs     cheer and shock, only a bust on the sheet: their heads on talk's body, arms and all      -> cheer-body, shock-body.png
 //   node hand.mjs     the pointing hand (hand.webp), its finger a little shorter                              -> hand.png
 //   node export.mjs ./ <repo>/media/guide/   all of them as the WebPs the game loads (bump their ?v= in guide.js)
 // A new pose: the same crop as talk.webp (her head then stays put from one to the next), added to talk.mjs, to BIG in export.mjs, to

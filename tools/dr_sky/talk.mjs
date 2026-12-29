@@ -1,9 +1,6 @@
-// Dr. Sky talking, hand on hip: the caution tape off both cuffs, three fingers on her hip. And with her arms folded, three even
-// fingers on the hand that shows. node talk.mjs -> talk.png, arms.png (2x, transparent)
+// Dr. Sky talking, hand on hip: the caution tape off both cuffs, three fingers on her hip. node talk.mjs -> talk.png (2x, transparent)
 import { run, data, save, SRC } from './lib.mjs';
 const OL = '#05050a';
-// a crease: a line that thickens from w0 to w1 along a curve
-const taper = ([a, b, c, d], w0, w1) => { const L = [], R = []; for (let i = 0; i <= 24; i++) { const t = i / 24, u = 1 - t, q = k => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k], e = k => 3 * (u * u * (b[k] - a[k]) + 2 * u * t * (c[k] - b[k]) + t * t * (d[k] - c[k])), l = Math.hypot(e(0), e(1)) || 1, w = (w0 + (w1 - w0) * t) / 2; L.push([q(0) - e(1) / l * w, q(1) + e(0) / l * w]); R.unshift([q(0) + e(1) / l * w, q(1) - e(0) / l * w]); } return `<path fill="${OL}" d="M${[...L, ...R].map(v => v.map(n => n.toFixed(2)).join(',')).join('L')}Z"/>`; };
 const L = 'M111,979.6 C115,962 123,946.6 132.6,934.4 C145,917 161,901 178.6,889 C199,874 220,864 241.6,857 C256,852.6 271,850.4 285,851 C295,855.6 303,863 309,872 C315,880 319.6,889.4 323.4,899.4 C313,898.6 304,899.4 296,901.4 C268,908 241,920.6 215.6,938.6 C197,950.6 182,962 170,975 C157,987 146,1000 138.4,1019.6 C129,1007 118,993 111,979.6Z';
 const R = 'M834.6,1052.8 C845,1041.6 857,1032.4 870.6,1024.4 C888,1013.4 906,1003.4 924,995.2 C942,986.4 960,978.4 977.6,971.8 C985,969 992.6,967.2 1000.4,966.8 L1007.4,980 L1023.4,1015.6 C1013,1016.6 1003,1019.6 994,1023.4 C979,1029 965,1035 952,1042.2 C933,1052 914,1061.6 897,1072.6 C884,1080 872,1088 861,1096.6 C851,1082 842,1067.6 834.6,1052.8Z';
 const cuffs = `
@@ -32,23 +29,6 @@ const hand = `
   <path fill="none" stroke="${OL}" stroke-width="8.8" stroke-linecap="round" stroke-linejoin="round" d="${edge}"/>
   <path fill="${OL}" d="M340,1166 C356,1166 370,1165 384,1160.6 L400,1158.6 C408,1155 416,1151 424,1144 L431,1139 C419,1154 398,1164 376,1174 L340,1190Z"/>
   <path fill="#722a88" d="M378,1157.4 C400,1151 420,1138.6 432,1122 C438,1112.6 446,1106.4 457,1104 C450,1102.6 440,1104 433,1112 C421,1128 402,1141 380,1149Z"/>`;
-// ---- arms folded: the hand on our right was four thin fingers of every length. Three now, on arcs round one point: the same
-// thickness, the same gap, a rounded tip each
-const C = [862, 806], WD = 23.8, GAP = 5.4, RAD = i => 115 - i * (WD + GAP), END = 22, EXT = [3, 23, 26];
-const at = (r, deg) => [C[0] + r * Math.sin(deg * Math.PI / 180), C[1] - r * Math.cos(deg * Math.PI / 180)];
-const arc = (r, a, b = END, ext = 0) => { const o = []; for (let i = 0; i <= 40; i++) o.push(at(r, a + (b - a) * i / 40)); const e = END * Math.PI / 180; if (ext) o.push([o[40][0] + Math.cos(e) * ext, o[40][1] + Math.sin(e) * ext]); return o; };   // (a finger's line: round, then straight on)
-const pts = l => 'M' + l.map(v => v.map(n => n.toFixed(2)).join(',')).join('L');
-const line = (l, w, c) => `<path fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" d="${pts(l)}"/>`;
-const crease = (r, a, full, ext) => { const n = 60, L = [], Q = []; for (let i = 0; i <= n; i++) { const d = a + (END - a) * i / n, w = (.6 + (GAP + .4) * Math.min(1, Math.max(0, (d - a) / (full - a)) ** .8)) / 2; L.push(at(r + w, d)); Q.unshift(at(r - w, d)); } const e = END * Math.PI / 180, go = v => [v[0] + Math.cos(e) * ext, v[1] + Math.sin(e) * ext]; return `<path fill="${OL}" d="${pts([...L, go(L[n]), go(Q[0]), ...Q])}Z"/>`; };
-const S0 = [-24.6, -42, -42], M = '#a64ab6', HI = '#d966e2', LO = '#83348f';
-const arms = `
-  <defs>${[0, 1, 2].map(i => `<clipPath id="f${i}"><path d="${(() => { const a = arc(RAD(i) + WD / 2, S0[i], END, EXT[i]), b = arc(RAD(i) - WD / 2, S0[i], END, EXT[i]), c = arc(RAD(i), S0[i], END, EXT[i]).pop(), A = (END - 90) * Math.PI / 180; return pts([...a, ...Array.from({ length: 13 }, (_, k) => [c[0] + Math.cos(A + Math.PI * k / 12) * WD / 2, c[1] + Math.sin(A + Math.PI * k / 12) * WD / 2]), ...b.reverse()]); })()}Z"/></clipPath>`).join('')}</defs>
-  <path fill="${OL}" d="M900,708 L914,700 L920.6,706 L927,722 L931,731 L931,748 L924,752 L900,740Z"/>
-  ${line(arc(RAD(0), -14, END, EXT[0]), WD + 9.4, OL)}${line(arc(RAD(1), 6, END, EXT[1]), WD + 9.4, OL)}${line(arc(RAD(2), 12, END, EXT[2]), WD + 9.4, OL)}
-  <path fill="${M}" d="M786,737 L797,718 L812.6,697 L813,692 L830,687 L850,700 L872,740 L866,765 L868,768.6 L858,776.6 L826,784 L812,772 L797,756Z"/>
-  ${[0, 1, 2].map(i => `<g clip-path="url(#f${i})"><path fill="${M}" d="M700,600H1000V900H700Z"/>${line(arc(RAD(i) - WD / 2 + 1, [-16, -14, 8][i], END, EXT[i]), 7, LO)}${line(arc(RAD(i) + WD / 2 - 1, [-40, -37, -36][i], END, EXT[i] - 5), 9, HI)}</g>`).join('')}
-  <path fill="${LO}" d="M868.6,764 L868,768.6 L858,776.8 L828,784.6 L826.6,783 C840,778 854,772.6 863,762Z"/>
-  ${crease(RAD(0) - (WD + GAP) / 2, -43, -8, EXT[1])}${crease(RAD(1) - (WD + GAP) / 2, -43, -8, EXT[2])}${crease(RAD(2) - WD / 2 - 2.2, -22, 8, EXT[2] - 4)}`;
 const paint = (src, over) => run(async ({ src, over }) => {
   const K = 2, im = new Image(); im.src = src; await im.decode(); const W = im.width, H = im.height, c = document.createElement('canvas'); c.width = W * K; c.height = H * K; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, W * K, H * K);
   const d = g.getImageData(0, 0, c.width, c.height), a = d.data; for (let i = 3; i < a.length; i += 4) a[i] = a[i] < 22 ? 0 : a[i] > 236 ? 255 : Math.round((a[i] - 22) / 214 * 255); g.putImageData(d, 0, 0);
@@ -56,4 +36,3 @@ const paint = (src, over) => run(async ({ src, over }) => {
   return c.toDataURL('image/png');
 }, { src: data(src), over });
 save('talk.png', await paint(SRC + 'talk.webp', cuffs + hand));
-save('arms.png', await paint(SRC + 'arms.webp', arms));

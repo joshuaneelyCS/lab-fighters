@@ -10,7 +10,7 @@
 // call them constructs, never cards; a throw is held, slid and let go, never a "flick". What the lessons themselves say is with the lessons (index.html: LESSON, tutSee). A picture can
 // stand over her as she talks (fig: the loop of what beats what). Her last words are the wheel's (js/ui/spec.js: first), on Home once the battle is won: three classes to meet, then "now choose your specialization".
 LFUI.add('guide', (() => {
-  const U = LFUI, $ = id => document.getElementById(id), ART = 'media/guide/', POSES = ['talk', 'arms', 'cheer', 'shock'], FIGHT = '#hub .hbattle';
+  const U = LFUI, $ = id => document.getElementById(id), ART = 'media/guide/', POSES = ['talk', 'cheer', 'shock'], FIGHT = '#hub .hbattle';
   let root = null, dim = null, ring = null, box = null, txt = null, hand = null, next = null, iv = 0;
   const OUTMS = 240;                  // how long she takes to slide out
   let cur = null, said = new Set(), talk = [], after = null, fighting = false, tipOn = false, told = 0;
@@ -27,7 +27,7 @@ LFUI.add('guide', (() => {
     const H = U.H, s = H.ob.step, boot = $('boot');
     if (fighting || window.LFIntro && LFIntro.on || boot && !boot.classList.contains('out') || H.scr !== 'home' || document.querySelector('.ov,.sh')) return null;
     if (s === 'shot') return says('hi', 'Welcome to Bad Chemistry! I’m Dr. Sky.', 'cheer', {wait: 450})
-      || says('hi2', 'Here, you don’t just play your fighters. You DRAW them.', 'arms')
+      || says('hi2', 'Here, you don’t just play your fighters. You DRAW them.', 'talk')
       || {id: 'fight', say: 'Come on, I’ll show you.', pose: 'cheer', at: FIGHT};
     return {id: 'back-' + s, say: s === 'match' ? 'There you are! One rival to go.' : 'There you are! Let’s pick up where we left off.', pose: 'talk', at: FIGHT, wait: 300};   // (closed in the middle of it)
   }
@@ -39,7 +39,7 @@ LFUI.add('guide', (() => {
       <div id="gdDim"></div><div id="gdRing"></div>
       <div id="gdCard" aria-hidden="true"></div>
       <div id="gdBox" role="status" aria-live="polite">
-        <div id="gdSky" aria-hidden="true"><div>${POSES.map(p => `<img class="p-${p}" src="${ART}${p}.webp?v=4" alt="" draggable="false">`).join('')}</div></div>
+        <div id="gdSky" aria-hidden="true"><div>${POSES.map(p => `<img class="p-${p}" src="${ART}${p}.webp?v=5" alt="" draggable="false">`).join('')}</div></div>
         <div id="gdSay"><b class="gd-tag">Dr. Sky</b><p id="gdT"></p>
           <button id="gdGo" class="gd-go" type="button" tabindex="-1">Next</button></div>
       </div>
