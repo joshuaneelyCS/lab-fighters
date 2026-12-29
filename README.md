@@ -1,6 +1,6 @@
 # Bad Chemistry
 
-**Since 2026-12-28 the game is the design that was tried as "Alpha 2.0":** eight classes, four constructs each, in a loop of four types; three evolutions; levels earned by playing. `CLAUDE.md`, "The game since 2026-12-28", says how it works. Where this README speaks of drawing gestures, card copies or atoms, it describes the game of before; that code is still here, and switched off. Live duels are switched off too for now, but send the new constructs.
+**Since 2026-12-28 the game is the design that was tried as "Alpha 2.0":** eight classes, four constructs each, in a loop of four types; three evolutions; levels earned by playing. `CLAUDE.md`, "The game since 2026-12-28", says how it works. Where this README speaks of drawing gestures, card copies or atoms, it describes the game of before; that code is still here, and switched off. Live duels play the new constructs.
 
 A one-thumb drawing duel for phones. Draw shapes to cast Glass, Metal and Acid: triangle, square and circle throw projectiles; a bracket, three lines and a dome raise walls. Metal smashes glass, glass blocks acid, acid corrodes metal.
 

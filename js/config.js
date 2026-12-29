@@ -360,12 +360,11 @@ window.LF_CONFIG = (() => {
 
   // ---------- playing people online ----------
   // FIGHT looks for a real player (js/net/online.js). url: the matchmaking server (server/, a Cloudflare Worker); null:
-  // bots only. duels: false since the eight classes (2026-12-28): nobody is paired and nobody can be challenged; the server still carries accounts, friends, gifts, counting and the
-  // Balance Lab. A duel sends the 32 constructs, their levels and the classes' rules by now (index.html, "live duels"; tests/duel-kits.test.mjs), so what is left is the owner's yes: turning duels on
-  // needs a new PROTO, in js/net/online.js and server/src/index.js together, the server deployed and the app update sent out with it. Nobody found? A bot steps in by itself, and nothing says it is one: after wait seconds when someone else has the
+  // bots only. duels: false would mean nobody is paired and nobody can be challenged, while the server still carries accounts, friends, gifts, counting and the Balance Lab (it was so for a while
+  // after the eight classes came, 2026-12-28). A duel sends the 32 constructs, their levels and the classes' rules (index.html, "live duels"; tests/duel-kits.test.mjs). Nobody found? A bot steps in by itself, and nothing says it is one: after wait seconds when someone else has the
   // game open (they are told you're looking, and may be about to join), after alone seconds when nobody does or the server
   // can't be reached. Both [from, to], another number every time.
-  const online = {url: 'wss://lab-fighters.lab-fighters.workers.dev/ws', duels: false, wait: [7, 10], alone: [4, 6], debug: false};
+  const online = {url: 'wss://lab-fighters.lab-fighters.workers.dev/ws', duels: true, wait: [7, 10], alone: [4, 6], debug: false};
 
   // ---------- who comes back ----------
   // on: the game tells our own server that it was opened today, that the start is done (the training was, now the specialization chosen), and how many ranked matches were against

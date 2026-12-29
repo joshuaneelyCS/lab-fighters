@@ -11,7 +11,7 @@
 // LF_CONFIG.online: {url, duels, wait, alone}. No url, or duels off: FIGHT only ever finds bots. With duels off this phone also tells the
 // others it is busy, so nobody (an older copy of the game, say) can challenge it.
 window.LFOnline = (() => {
-  const PROTO = 3;                   // bump when an older copy of the game can no longer duel a newer one (3: the duel is in the host's arena)
+  const PROTO = 4;                   // bump when an older copy of the game can no longer duel a newer one (4: the eight classes' constructs, their levels and rules)
   const CF = () => {                 // the config, and for testing a server of your own: localStorage 'lf.online.url'
     if (window.LF_LAB) return {url: null};   // (inside the Balance Lab: never online)
     const c = Object.assign({}, window.LF_CONFIG && LF_CONFIG.online);

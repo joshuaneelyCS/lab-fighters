@@ -42,7 +42,7 @@ import {balance} from './balance.js';
 import {count} from './count.js';
 import {notes} from './notes.js';
 
-const PROTO = 3;             // only phones speaking the same version of the game's duel are paired (3: the host's arena rides in its presence)
+const PROTO = 4;             // only phones speaking the same version of the game's duel are paired (4: the eight classes' constructs, their levels and rules)
 const MAX_MSG = 8192;        // bytes; the game keeps a presence under 4 KiB
 const RATE = 90;             // messages a second a phone may send (the game sends 20 to 30)
 const GRACE = 180000;        // ms a dropped phone has to reconnect to its match: longer than a whole match lasts, as the other one plays on meanwhile (the owner, 2026-12-23; the game's LF_CONFIG.resume.grace)
