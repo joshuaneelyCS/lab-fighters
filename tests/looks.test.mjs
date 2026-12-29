@@ -75,8 +75,10 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
   await E(() => { LF.goHome(); document.querySelectorAll('body > .ov').forEach(e => e.remove()); });
   for (const [kind, id, name] of [['skin', 'red', 'Red'], ['song', 'concrete-veil', 'Phase Shift'], ['card', 'comic', 'Comic Explosion']]) {
     await E(([kind, id]) => { window.DONE = 0; LFUI.H.reveal({ coins: 30, mats: { Na: 2 }, cards: { spear: 3, wall: 2 }, look: { kind, id } }, { title: 'x', tier: 'small' }, () => { window.DONE = 1; }); }, [kind, id]);
-    const up = await page.waitForSelector('#kitStage .kp-look .lkx', { timeout: 25000 }).then(() => true, () => false); await sleep(1400);
+    // (the film slows down with the drawing, it never skips: without the graphics chip the first one can take 35 s and more to get here, on a phone 8)
+    const up = await page.waitForFunction(k => { const r = document.querySelector('#kitStage .kp-look .lkx'); return !!r && r.classList.contains(k === 'song' ? 'on' : 'live'); }, kind, { timeout: 90000 }).then(() => true, () => false);
     const f = await E(() => { const r = document.querySelector('#kitStage .lkx'), n = document.querySelector('#kitStage .k-look .kst-nm span'); return { live: !!r && r.classList.contains('live'), on: !!r && r.classList.contains('on'), name: n && n.textContent }; });
+    if (SHOTS) await sleep(1400);
     await shot(page, 'film-' + kind);
     const sum = await page.waitForFunction(() => document.getElementById('kitLoot').classList.contains('sum'), null, { timeout: 90000 }).then(() => true, () => false); await sleep(700);
     const s = await E(() => { const l = document.querySelector('#kitLoot .loot.look'); return { pic: !!l && !!l.querySelector('.lkx'), text: l && l.querySelector('.q').textContent }; });
