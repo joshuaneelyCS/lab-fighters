@@ -31,7 +31,7 @@ LFUI.add('social', (() => {
     takeLink(0);
     addEventListener('lf-link', () => takeLink(0));   // the app was opened by one (js/app/native.js)
   }
-  const busy = () => U.H.busy(), duels = () => !window.LFOnline || LFOnline.duels;   // (duels off: LF_CONFIG.online; the page still has your friends and who is near)
+  const busy = () => U.H.busy();
   function sync() {                    // the server hears who you are, who your friends are and whether you're in a battle
     const s = S(); if (!s) return;
     const p = LFProgress.pro;
@@ -74,7 +74,7 @@ LFUI.add('social', (() => {
   function onAsk(m) {
     const s = S();
     if (m.t === 'asked') {
-      if (busy() || !duels()) return s.reply(m.from.code, false);   // (the server already thinks you're free: it hears otherwise within a second)
+      if (busy()) return s.reply(m.from.code, false);   // (the server already thinks you're free: it hears otherwise within a second)
       inv = m.from; showInv(); U.H.sfx('stage'); U.H.buzz(20);
     } else if (m.t === 'unasked') { if (inv && inv.code === m.from) hideInv(); }
     else if (m.t === 'reply') { if (out && out.code === m.from) { U.H.toast(`${out.name}: not now`); clearOut(); } }
@@ -117,9 +117,8 @@ LFUI.add('social', (() => {
   const stand = (c, cls = '') => `<i class="rbt ${cls}"><img src="media/social/stand-${skinOf(c)}.webp?v=2" alt="" draggable="false" decoding="async" onerror="this.onerror=null;this.src='media/social/bot-${skinOf(c)}.webp?v=2'"></i>`;
   const me = () => ({code: S() && S().code || '', skin: LFProgress.pro.skin});
   function person(c, o) {              // robot, name, lab; then its keys. In a game: it says so in place of their lab, and there is no Duel key till they are out of it
-    if (!duels() && c.busy) c = Object.assign({}, c, {busy: false});   // (every phone says so then: js/net/online.js)
     const mine = out && out.code === c.code, on = o.on !== false;
-    const duel = !on || !duels() || c.busy && !mine ? '' : `<button class="key ${mine ? 'd' : 'g'}" type="button" data-ask="${c.code}">${mine ? 'Cancel' : 'Duel'}</button>`;
+    const duel = !on || c.busy && !mine ? '' : `<button class="key ${mine ? 'd' : 'g'}" type="button" data-ask="${c.code}">${mine ? 'Cancel' : 'Duel'}</button>`;
     const add = o.add && !F().get(c.code) ? `<button class="key v sq" type="button" data-add="${c.code}" aria-label="Add ${U.esc(c.name)} as a friend">${U.ic('plus')}</button>` : '';
     const nm = `${bot(c)}<span class="nm"><b>${U.esc(c.name || F().show(c.code))}</b><small>${on ? `<i class="dot${c.busy ? ' busy' : ''}"></i>` : ''}${on && c.busy ? 'In a game' : c.lab ? 'Clearance ' + c.lab : c.name ? F().show(c.code) : 'Not seen yet'}</small></span>`;
     return `<li class="prow${on ? '' : ' off'}${mine ? ' wait' : ''}">${o.fr ? `<button class="who" type="button" data-fr="${c.code}">${nm}</button>` : `<span class="who">${nm}</span>`}${add}${duel}</li>`;
@@ -133,13 +132,13 @@ LFUI.add('social', (() => {
       free.splice(free.indexOf(i), 1); return {c, x: SPOT[i][0], y: SPOT[i][1]};
     });
     all.push({c: me(), x: 0, y: 0, you: true}); all.sort((a, b) => a.y - b.y);
-    return all.map(({c, x, y, you}) => `<span class="bl${you ? ' you' : c.busy && duels() ? ' busy' : ''}" style="left:${(50 + x * 44.1).toFixed(1)}%;top:${(60.8 + y * 26.4).toFixed(1)}%;width:${(you ? 23 : 18 + y * 3.4).toFixed(1)}%">${stand(c)}</span>`).join('');
+    return all.map(({c, x, y, you}) => `<span class="bl${you ? ' you' : c.busy ? ' busy' : ''}" style="left:${(50 + x * 44.1).toFixed(1)}%;top:${(60.8 + y * 26.4).toFixed(1)}%;width:${(you ? 23 : 18 + y * 3.4).toFixed(1)}%">${stand(c)}</span>`).join('');
   }
   const way = (act, pic, name, tone) => `<button class="tl" type="button" data-act="${act}"><img class="pic" src="media/social/${pic}.webp?v=1" alt="" draggable="false" decoding="async"><span class="key ${tone}">${name}</span></button>`;
   const frame = () => `<div class="pbody"><div class="wl"><h1 class="hid">Social</h1>
       <section class="soc-id" aria-label="You"></section>
-      <section class="soc-acts"><div class="bay r2">${way('duel', 'duel', 'Duel a friend', duels() ? 'g' : 'd')}${way('practice', 'practice', 'Practice', 'v')}</div></section>
-      <section class="soc-near" aria-label="${duels() ? 'Quick duel' : 'Nearby'}"><header class="sech"><h2>${duels() ? 'Quick duel' : 'Nearby'}</h2><p class="empty"></p></header><div class="scope"><span class="lay"><i class="swp"></i></span><span class="bls"></span></div><ul class="plist"></ul></section>
+      <section class="soc-acts"><div class="bay r2">${way('duel', 'duel', 'Duel a friend', 'g')}${way('practice', 'practice', 'Practice', 'v')}</div></section>
+      <section class="soc-near" aria-label="Quick duel"><header class="sech"><h2>Quick duel</h2><p class="empty"></p></header><div class="scope"><span class="lay"><i class="swp"></i></span><span class="bls"></span></div><ul class="plist"></ul></section>
       <section class="soc-fr" aria-label="Friends"><header class="sech"><h2>Friends</h2></header><span class="crowd" aria-hidden="true"></span><button class="key v fadd" type="button" data-act="add">${U.ic('plus')}Add</button><ul class="plist"></ul></section>
     </div></div>`;
   function put(k, box, html) { if (was[k] === html) return; was[k] = html; box.innerHTML = html; }   // only what changed is drawn again
@@ -166,7 +165,6 @@ LFUI.add('social', (() => {
   const app = () => !!window.LF_APP;
   function duelSheet() {
     const s = S();
-    if (!duels()) return U.H.toast('No duels right now');
     if (!(s && s.lists)) return app() || LFOnline.url ? U.H.toast('Offline') : U.H.page('duel');
     if (!F().list().length) return addSheet();
     const sh = U.sheet(`<h2>Duel a friend</h2><ul class="plist"></ul><div class="ka2 one"><button class="key v" type="button" data-v="add">${U.ic('plus')}Add</button></div>`, {cls: 'shsh dusk soc-sh soc-duel', onClose: () => { if (dsh === me) dsh = null; }});
@@ -208,7 +206,7 @@ LFUI.add('social', (() => {
   }
   function friendSheet(code) {         // a friend: their robot in the light, their code; duel them if they're here, or remove them
     const f = F().get(code); if (!f) return;
-    const l = S() && S().lists, c = l && l.friends.concat(l.fans).find(x => x.code === code), can = c && duels() && !c.busy && !(out && out.code === code);
+    const l = S() && S().lists, c = l && l.friends.concat(l.fans).find(x => x.code === code), can = c && !c.busy && !(out && out.code === code);
     const sh = U.sheet(`<div class="stg${c ? '' : ' off'}">${stand(c || f, 'mid')}</div><h2>${U.esc(f.name || F().show(code))}</h2><p class="fc-show">${F().show(code)}</p>
       <div class="ka2${can ? '' : ' one'}"><button class="key d" type="button" data-v="rm">Remove</button>${can ? '<button class="key g" type="button" data-v="duel">Duel</button>' : ''}</div>
       ${U.send && U.send.can() ? `<div class="ka2 one"><button class="key v" type="button" data-v="send">${U.ic('gift')}Send</button></div>` : ''}`, {mid: true, cls: 'shsh dusk soc-sh'});

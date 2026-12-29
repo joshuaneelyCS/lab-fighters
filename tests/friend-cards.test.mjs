@@ -120,7 +120,7 @@ const mine = (p, s) => E(p, s => ({ cells: LF.G.cells.filter(o => o.own === s).l
     for (const p of [host.page, guest.page]) await E(p, strokes);
     const draw = async (t, x) => {    // a battery, then a mirror, then a laser by the battery: the real drawing path
       await E(t.page, x => { LF.release(ST.bolt(x, LF.H * 0.84)); }, x); await sleep(500);
-      await E(t.page, x => { LF.release(ST.M(x, LF.H * 0.62)); }, x); await sleep(500);
+      await E(t.page, x => { LF.draw('mirror', x, LF.H * 0.62); }, x); await sleep(500);
       return E(t.page, () => { const c = LF.G.cells.filter(o => o.own === 'p').pop(); if (c) LF.release(ST.L(c)); return !!c; });
     };
     const gc = await draw(guest, 120);

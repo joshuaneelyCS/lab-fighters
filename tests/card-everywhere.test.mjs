@@ -30,15 +30,15 @@ await page.evaluate(() => { document.querySelectorAll('body > .ov').forEach(e =>
   const H = LFUI.H || LF.prog.HOST, box = document.createElement('div'), by = {};
   for (const k of Object.keys(H.CARDS)) { box.innerHTML = H.hexCard(k, 'own'); by[box.querySelector('.hx-pic').src] = k; }
   window.cardsIn = root => { const r = typeof root === 'string' ? document.querySelector(root) : root;
-    return [...(r ? r.querySelectorAll('.hx-pic') : [])].map(i => { const k = by[i.src], h = i.closest('.hx'), s = h && getComputedStyle(h, '::before');
+    return [...(r ? r.querySelectorAll('.hx-pic') : [])].filter(i => i.getClientRects().length).map(i => { const k = by[i.src], h = i.closest('.hx'), s = h && getComputedStyle(h, '::before');
       return { k, ok: !!h && h.classList.contains('rar') && getComputedStyle(h).getPropertyValue('--rc').trim() === LFRarity.of(k).col && s.mixBlendMode === 'hard-light' && i.getBoundingClientRect().width > 8 }; }); }; });
 const look = root => page.evaluate(r => window.cardsIn(r), root);
 const good = (l, want) => l.length > 0 && l.every(c => c.ok) && (want || []).every(k => l.some(c => c.k === k));
 
 // the Lab, and the preview
 await page.evaluate(() => LF.showScr('build')); await sleep(400);
-let c = await page.evaluate(() => [...document.querySelectorAll('.hcell.s-own')].flatMap(e => cardsIn(e)));
-check('the Lab: every card you have, in its rarity\'s frame', c.length === KS.length - 1 && good(c, ['spear', 'frog', 'laser', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift']), c);
+let c = await page.evaluate(() => [...document.querySelectorAll('.hcell.s-own')].filter(e => e.getClientRects().length).flatMap(e => cardsIn(e)).concat((LF.labTab('special'), [...document.querySelectorAll('.hcell.s-own')].filter(e => e.getClientRects().length).flatMap(e => cardsIn(e)))));
+check('the Lab: every card you have, in its rarity\'s frame', new Set(c.map(q => q.k)).size === KS.length - 1 && good(c, ['spear', 'frog', 'laser', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift']), c);
 await page.evaluate(() => LF.openSheet('frog')); await sleep(500);
 check('its preview: the same card, and no second ring round it', good(await look('#dpArt'), ['frog']) && await page.evaluate(() => getComputedStyle(document.getElementById('dpArt'), '::before').content === 'none'), await look('#dpArt'));
 await page.evaluate(() => document.getElementById('dpX').click()); await sleep(400);

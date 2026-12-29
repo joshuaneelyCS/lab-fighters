@@ -108,8 +108,8 @@ if (want(4)) {
   });
   check('thrown at a star coming the other way, the star is broken in the air, and that is one of the crayon\'s hits', !r.clash.star && r.clash.crayon && r.clash.hits === 1 && r.clash.foe === 0, r.clash);
   check('a hand catches it and throws it back', r.hand.h && r.hand.held && r.hand.back, r.hand);
-  const c = await E(() => { again(); free(); const q = []; for (let i = 0; i <= 100; i++) { const t = i / 33, a = 2 * Math.PI * t; q.push({ x: 110 + 38 * t - 20 * Math.sin(a), y: LF.H * 0.72 + 26 * Math.cos(a) }); } LF.release(q); return LF.G.shots.map(d => d.el); });
-  check('a curly scribble brings one up', c.join() === 'crayon', c);
+  const c = await E(() => { again(); free(); LF.draw('crayon', 150, LF.H * 0.72); return LF.G.shots.map(d => d.el); });
+  check('its slot\'s shape brings one up', c.join() === 'crayon', c);
 }
 
 // ---------- 5. how it looks ----------
@@ -202,8 +202,8 @@ async function tap(t, sel) {
     check('...scribbles its way there on the guest\'s phone too, drawing its fire', g.n > 20 && g.wide > 25 && g.turns >= 5 && g.fire > 8, g);
     check('...and has hit there what it hit', g.hits === 1, g);
     await at(guest, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); }); await at(host, () => { LF.G.b.slots = LF.G.b.slots.map(() => null); });
-    await at(guest, () => { const q = []; for (let i = 0; i <= 100; i++) { const t = i / 33, a = 2 * Math.PI * t; q.push({ x: 110 + 38 * t - 20 * Math.sin(a), y: LF.H * 0.7 + 26 * Math.cos(a) }); } LF.release(q); });
-    check('the guest\'s own scribble brings one up on both phones', await at(guest, () => LF.G.shots.some(d => d.el === 'crayon' && d.own === 'p')) && await until(host, () => LF.G.shots.some(d => d.el === 'crayon' && d.own === 'b' && d.staged)));
+    await at(guest, () => LF.draw('crayon', 150, LF.H * 0.7));
+    check('the guest\'s own drawing brings one up on both phones', await at(guest, () => LF.G.shots.some(d => d.el === 'crayon' && d.own === 'p')) && await until(host, () => LF.G.shots.some(d => d.el === 'crayon' && d.own === 'b' && d.staged)));
     await sleep(1200); await at(guest, () => { window.seen = []; window.watch = setInterval(() => { const d = LF.G.shots.find(d => d.el === 'crayon' && !d.staged && d.own === 'p'); if (d) seen.push([Math.round(d.x), Math.round(d.y)]); }, 25); const st = LF.G.shots.find(d => d.el === 'crayon' && d.own === 'p'); LF.flickStar(Array.from({ length: 8 }, (_, i) => ({ x: st.x, y: st.y - i * 14, t: i * 12 })), st); });
     const thrown = await until(host, () => LF.G.shots.some(d => d.el === 'crayon' && d.own === 'b' && !d.staged)); await sleep(1500); const own = await at(guest, () => { clearInterval(watch); let jump = 0; for (let i = 1; i < seen.length; i++) jump = Math.max(jump, Math.hypot(seen[i][0] - seen[i - 1][0], seen[i][1] - seen[i - 1][1])); return { n: seen.length, jump, up: seen.length && seen[0][1] - seen[seen.length - 1][1] }; });
     check('the guest throws it: it goes on both phones, and on theirs without a jump', thrown && own.n > 15 && own.up > 80 && own.jump < 45, own);

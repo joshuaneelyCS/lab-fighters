@@ -5,7 +5,6 @@
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
 import { levelOne } from './level-one.mjs';
-import { crowd, draw } from './scribbles.mjs';
 import path from 'path';
 import os from 'os';
 
@@ -123,17 +122,16 @@ if (want(3)) {
 
 // ---------- 4. a finger, the bot, a crash ----------
 if (want(4)) {
-  const S = crowd(4, 5, 0.6).map(p => draw(p, 'rift').strokes);
-  const r = await E(async S => {
-    const o = {}, H = LF.H; use({}); o.read = S.map(s => LFStrokes.read(s).card);
+  const r = await E(async () => {
+    const o = {}, H = LF.H; use({}); LF.reset(3); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; LF.draw('rift', 200, H * 0.72); o.drawn = LF.G.p.slots.filter(Boolean).map(q => q.card).join();
     const runs = []; for (let s = 0; s < 4; s++) {
       LF.reset(20 + s); LF.manual(true); const G = LF.G; G.wait = 0; G.gate = 0; G.phase = 'play'; for (const f of [G.p, G.b]) f.hp = f.max = 90000; LF.bot(true); G.bot.deck = Object.assign({}, ...Object.keys(G.bot.deck || {}).map(k => ({ [k]: false })), { rift: true }); G.b.lv.rift = 10;
       for (let i = 0; i < 80; i++) { if (i % 8 === 0) { G.p.slots = G.p.slots.map(() => null); LF.castWall('p', 'wall', 170, H * 0.62); G.p.slots = G.p.slots.map(() => null); LF.cast('p', 'laser', 220, H * 0.72); } LF.step(0.5); G.p.hp = 90000; }
       runs.push({ down: logs('rift').filter(e => e.own === 'b').length, took: logs('rifttake').filter(e => e.own === 'b').map(e => e.what.join('+')), back: logs('riftback').length });
     }
     o.runs = runs; return o;
-  }, S);
-  check('a star reads as the rift', r.read.every(k => k === 'rift'), r.read);
+  });
+  check('its slot\'s shape brings one up', r.drawn === 'rift', r.drawn);
   check('the bot draws it, sends it at what stands together, and gives it back', r.runs.every(e => e.down >= 1) && r.runs.reduce((n, e) => n + e.took.filter(Boolean).length, 0) >= 3 && r.runs.some(e => e.back), r.runs);
 }
 check('no errors on the page', !A.errors.length, A.errors.slice(0, 4));

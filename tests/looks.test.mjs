@@ -17,7 +17,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // ---------- 1. the rules ----------
 {
   globalThis.window = globalThis;
-  for (const f of ['js/config.js', 'js/core/classes.js', 'js/core/labs.js', 'js/core/mastery.js', 'js/core/level.js', 'js/balance.js', 'js/core/rarity.js', 'js/core/rating.js', 'js/core/cosmetics.js', 'js/core/looks.js', 'js/core/pass.js', 'js/core/save.js', 'js/core/inventory.js', 'js/core/milestones.js', 'js/core/rewards.js', 'js/core/gifts.js']) vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f });
+  for (const f of ['js/config.js', 'js/core/labs.js', 'js/core/level.js', 'js/balance.js', 'js/core/rarity.js', 'js/core/rating.js', 'js/core/cosmetics.js', 'js/core/looks.js', 'js/core/pass.js', 'js/core/save.js', 'js/core/inventory.js', 'js/core/milestones.js', 'js/core/rewards.js', 'js/core/gifts.js']) vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f });
   const C = LF_CONFIG.looks, K = LFLooks, all = p => K.KINDS.map(k => [k, ...C.kinds[k].pool.filter(id => K.has(k, id, p))].length - 1), total = K.KINDS.reduce((n, k) => n + C.kinds[k].pool.length, 0);
   const round = p => LFSave.clean ? LFSave.clean(JSON.parse(JSON.stringify(p))) : null;
   check('every kind has one that is everyone\'s, outside its pool', K.KINDS.length === 6 && K.KINDS.every(k => C.kinds[k].base && !C.kinds[k].pool.includes(C.kinds[k].base)));
@@ -51,7 +51,7 @@ async function open(q, save) {
 }
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 {
-  const page = await open('?av&a3&station=1&train'), E = (f, a) => page.evaluate(f, a);
+  const page = await open('?av&a3&station=1'), E = (f, a) => page.evaluate(f, a);
   check('a new save wears the first of each', await E(() => { const p = LFProgress.pro; return p.skin === 'classic' && p.cele === 'flex' && LFProgress.songs().join() === 'bass-house' && LFCine.worn().join() === 'showoff' && LFCine.lock('punk') === 'case'; }));
   check('what is locked can\'t be put on', await E(() => { const L = LFProgress; L.setSkin('red'); L.setCele('wave'); L.setLook('card', 'comic'); L.setLook('entrance', 'flex'); L.setSong('bass-battle'); L.setLook('wins', ['punk']); const p = L.pro; return p.skin === 'classic' && p.cele === 'flex' && !p.look.card && !p.look.entrance && !p.song && LFCine.worn().join() === 'showoff'; }), await E(() => { const p = LFProgress.pro; return { skin: p.skin, cele: p.cele, look: p.look, song: p.song, worn: LFCine.worn() }; }));
   // training: one of three, three times (Dr. Sky: js/ui/guide.js)

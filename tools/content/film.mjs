@@ -23,8 +23,8 @@
 //   the board (x across, y from their end to yours):
 //   {"mark": name}                      a shot starts here (the editor cuts on marks; a name starting with _ is never shown)
 //   {"wait": seconds} / {"wait": "go"}   / {"until": "hit", "own": "p", "max": 5}   (until the game logs that, or max seconds)
-//   {"p": "draw", "card": "spear", "at": [0.5, 0.78]}   your side, with a finger: a card's letter (any card: the newer ones' as the
-//                                                       game's own guide draws them; "size": how big, in arena units)
+//   {"p": "draw", "card": "spear", "at": [0.5, 0.78]}   your side, with a finger: the shape of the card's slot (any card: one that is in no slot is
+//                                                       put in the slot of its kind; "size": how big, in arena units)
 //   {"p": "flick", "to": "robot" | [x, y], "of": "frog", "len": 95}   your side: swipe from what's waiting (or your newest of that kind:
 //                                                       a Croaker licks, an 8 Ball rolls, a cannon aims, an octopus reaches) at that;
 //                                                       from Hazard Puffs it pulls just far enough to land one there ("hold": seconds held before letting go)
@@ -155,31 +155,9 @@ await page.evaluate(([o, staged, song]) => {
 say(`Filming a ranked match against ${opp.name} (${opp.personality}), up to ${MAXS} s at ${FPS} fps`);
 
 // ---------- the bottom side's player ----------
-// Each card's gesture in a unit box, as tools/plays/record.mjs draws them (index.html's GEST), and its size in arena units.
-const GEST = {
-  spear: [[[-0.42, 0.26], [-0.21, 0], [0, -0.26], [0.21, 0], [0.42, 0.26]]],
-  ball: [Array.from({length: 19}, (_, i) => [Math.sin(6.2832 * i / 17) * 0.4, -Math.cos(6.2832 * i / 17) * 0.4])],
-  wall: [[[-0.6, 0], [0.6, 0]]],
-  crawler: [[[-0.4, -0.4], [0.4, 0.4]], [[0.4, -0.4], [-0.4, 0.4]]],
-  bear: [[[-0.5, -0.35], [-0.25, 0.35], [0, -0.1], [0.25, 0.35], [0.5, -0.35]]],
-  hand: [Array.from({length: 13}, (_, i) => [-Math.cos(Math.PI * i / 12) * 0.42, -0.4 + Math.sin(Math.PI * i / 12) * 0.75])]
-};
-const curve = (ctrl, n = 64) => {   // a smooth line through points (Catmull-Rom), as a hand draws a round letter
-  const P = [ctrl[0], ...ctrl, ctrl[ctrl.length - 1]], m = ctrl.length - 1, out = [];
-  for (let i = 0; i <= n; i++) {
-    const u = i / n * m, k = Math.min(m - 1, Math.floor(u)), t = u - k, [a, b, c, d] = [P[k], P[k + 1], P[k + 2], P[k + 3]];
-    out.push([0, 1].map(j => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3)));
-  }
-  return out;
-};
-GEST.laser = [[[-0.3, -0.45], [-0.3, 0.38], [0.4, 0.38]]];                                 // an L
-GEST.mirror = [[[-0.45, 0.35], [-0.36, -0.35], [0, 0.18], [0.36, -0.35], [0.45, 0.35]]];   // an M
-GEST.battery = [[[0.24, -0.5], [-0.13, 0.03], [0.13, -0.03], [-0.24, 0.5]]];               // a lightning bolt
-GEST.frog = [Array.from({length: 41}, (_, i) => { const a = (-62 - 285 * i / 40) * Math.PI / 180; return [0.42 * Math.cos(a), 0.45 * Math.sin(a)]; })];   // a C: from its top round the left to its bottom
-GEST.well = [curve([[0.27, -0.46], [0, -0.5], [-0.36, -0.26], [0, -0.02], [0.43, 0.24], [0, 0.5], [-0.43, 0.24], [0, -0.02], [0.36, -0.26], [0.22, -0.47]]).map(([x, y]) => [x * 0.62, y])];   // an 8, in one stroke
-const SIZE = {spear: 120, ball: 110, wall: 110, crawler: 90, bear: 120, hand: 120, laser: 110, mirror: 120, battery: 110, frog: 110, well: 150, fungus: 130, tree: 130, puffs: 130, elytra: 130, duplicator: 130, slime: 130, bunny: 130, octo: 140, disco: 120, springtail: 130, crayon: 170};
-const OWNG = await page.evaluate(() => JSON.parse(JSON.stringify(LF.GEST)));   // the newer cards' letters, as the game's own guide draws them
-for (const k in OWNG) if (!GEST[k]) GEST[k] = OWNG[k];
+// A card is made with the shape of the slot it stands in (js/core/slots.js). inSlot puts one that is in none into the slot of its kind, and remembers its shape.
+const SHAPE = Object.fromEntries(await page.evaluate(() => LFSlots.SLOTS.map(s => [s.id, s.pts.map(q => q.map(([x, y]) => [x - 0.5, y - 0.5]))])));
+const shapeOf = {}, inSlot = async k => { shapeOf[k] = await page.evaluate(k => { const D = LF.G.p.deck; let i = D.indexOf(k); if (i < 0) D[i = LFSlots.home(k)] = k; return LFSlots.SHAPES[i]; }, k); };
 let rs = SEED * 7919 >>> 0;
 const rnd = () => { rs = rs + 0x6D2B79F5 >>> 0; let t = rs; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const rr = (a, b) => a + (b - a) * rnd();
@@ -203,14 +181,15 @@ function stroke(plan, pts, speed = 560) {
   plan.push([['touchEnd', P[P.length - 1]]]);
 }
 const pause = (plan, s) => { for (let i = 0, n = Math.round(s * FPS); i < n; i++) plan.push([]); };
-function drawCard(plan, k, x, y, size = SIZE[k] || 120) {
-  GEST[k].forEach((st, i) => { if (i) pause(plan, 0.06); stroke(plan, st.map(([u, v]) => [x + u * size, y + v * size])); });
+function drawCard(plan, k, x, y, size = 120) {
+  SHAPE[shapeOf[k]].forEach((st, i) => { if (i) pause(plan, 0.06); stroke(plan, st.map(([u, v]) => [x + u * size, y + v * size])); });
 }
 // what to do next, from the board as it is (S): returns a plan, or null to wait
 function decide(S) {
+  Object.assign(shapeOf, S.shapes);
   const free = S.free, busy = k => S.cool.includes(k);
   const incoming = S.foeShots.find(d => d.y > 150 && d.y < 470 && !S.walled.includes(d.id));
-  if (incoming && free && !busy('wall') && rnd() < 0.8) {   // their star is coming: a wall in its lane
+  if (incoming && free && S.deck.includes('wall') && !busy('wall') && rnd() < 0.8) {   // their star is coming: a wall in its lane
     const plan = []; drawCard(plan, 'wall', Math.max(70, Math.min(330, incoming.ex)), 470); return {plan, note: 'wall', id: incoming.id};
   }
   if (S.staged && S.gate <= 0) {   // something of ours is waiting: throw it at their robot (now and then off a side wall)
@@ -236,7 +215,7 @@ const state = () => page.evaluate(() => {
     ...G.bears.filter(o => o.own === 'p' && o.st === 'idle').map(o => ({kind: 'bear', x: o.x, y: o.y - 10, t: o.born || 0}))].sort((a, b) => b.t - a.t)[0] || null;
   const foeShots = G.shots.filter(d => d.own === 'b' && !d.staged && d.vy > 0).map(d => ({id: d.id, y: d.y, ex: d.x + d.vx / d.vy * (470 - d.y)}));
   return {gate: G.gate, phase: G.phase, free: p.slots.filter(s => !s).length, cool: p.slots.map(sk).filter(Boolean), staged, foeShots,
-    deck: ['spear', 'wall', 'crawler', 'ball', 'bear'], walled: window.__walled || []};
+    deck: p.deck.filter(Boolean), shapes: Object.fromEntries(p.deck.map((k, i) => [k, LFSlots.SHAPES[i]]).filter(q => q[0])), walled: window.__walled || []};
 });
 
 // your newest thing of a kind that waits for a swipe (where a finger would start it), or null
@@ -265,7 +244,7 @@ async function scene(f) {          // does the scene's next steps, up to one tha
     if (s.wait === 'go') waitFor = {type: 'go', max: f + 30 * FPS};
     else if (typeof s.wait === 'number') waitTo = f + Math.round(s.wait * FPS);
     if (s.until) waitFor = {type: s.until, own: s.own, from: f, max: f + Math.round((s.max || 6) * FPS)};
-    if (s.p === 'draw') drawCard(plan, s.card, ...pt(s.at), s.size);
+    if (s.p === 'draw') await inSlot(s.card), drawCard(plan, s.card, ...pt(s.at), s.size);
     if (s.p === 'flick') {         // a swipe from the newest thing of yours that waits for one ({"of": "frog"}: that kind), at their robot or a place
       const st = s.of ? await mine(s.of) : (await state()).staged; if (!st) { say(`  (nothing waiting to flick at step ${si})`); continue; }
       const tg = s.to === 'robot' || !s.to ? await page.evaluate(() => { const r = LF.robot('b'); return [r.x != null ? r.x : 200, r.y]; })

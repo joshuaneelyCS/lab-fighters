@@ -28,7 +28,7 @@ async function open(w = 393, h = 852, top = 59, training = false) {
   await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
   const page = await context.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message));
   await (await context.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top, bottom: top > 24 ? 34 : 0 } });
-  await page.goto(URL_ + (training ? '?av=1&train' : '?av=1')); await page.waitForFunction(() => window.LF && window.LF.G && typeof HOMEBOT !== 'undefined' && window.LFUI && LFUI.news);
+  await page.goto(URL_ + '?av=1'); await page.waitForFunction(() => window.LF && window.LF.G && typeof HOMEBOT !== 'undefined' && window.LFUI && LFUI.news);
   if (training) return { context, page, errors };
   await page.evaluate(() => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); LFProgress.pro.rp = 140; LFUI.H.setName('MaximumMolecules'); LF.goHome(); LFUI.refresh(); document.querySelectorAll('.ov').forEach(e => e.remove()); });
   await until(page, () => { const s = LFUI.assistant.state(), p = LFUI.pass.state(); return s.out && p.shown && !p.away && Math.abs(p.slide) < .03 && document.fonts.status === 'loaded'; }, null, 15000); await sleep(1200);
@@ -51,8 +51,8 @@ const gone = page => until(page, () => !document.querySelector('.sh'));
   for (const n of list) {
     if (n.look) await page.evaluate(() => LFUI.station.ready());
     await tap(page, '.hk-n'); await page.waitForSelector('.nwsh'); check(`${n.id}: seen before, so no light on its row`, !await page.$('.nw-d')); await sleep(250); await tap(page, `.nw-r[data-n="${n.id}"]`);
-    const ok = n.card ? await until(page, k => LF.scr === 'build' && LF.panel.k === k, n.card) : n.look ? await until(page, tab => LFUI.station.state().open && LFUI.station.state().tab === tab, n.look) : n.to === 'create' ? await until(page, () => LF.scr === 'build' && document.getElementById('labMake').getAttribute('aria-selected') === 'true') : n.to === 'gifts' ? await until(page, () => LFUI.daily.state().on) : await until(page, to => LFUI.H.scr === to, n.to);
-    check(`${n.id}: a tap goes to ${n.card ? 'its card' : n.look ? 'Customize' : n.to}`, ok && await gone(page), await page.evaluate(() => [LF.scr, LF.panel])); await sleep(400); await shot(page, 'to-' + n.id); if (n.to === 'gifts') await page.evaluate(() => LFUI.daily.close(true));
+    const ok = n.card && !n.to ? await until(page, k => LF.scr === 'build' && LF.panel.k === k, n.card) : n.look ? await until(page, tab => LFUI.station.state().open && LFUI.station.state().tab === tab, n.look) : n.to === 'gifts' ? await until(page, () => LFUI.daily.state().on) : await until(page, to => LFUI.H.scr === to, n.to);
+    check(`${n.id}: a tap goes to ${n.card && !n.to ? 'its card' : n.look ? 'Customize' : n.to}`, ok && await gone(page), await page.evaluate(() => [LF.scr, LF.panel])); await sleep(400); await shot(page, 'to-' + n.id); if (n.to === 'gifts') await page.evaluate(() => LFUI.daily.close(true));
     await page.reload(); await page.waitForFunction(() => window.LF && LF.G && window.LFUI && LFUI.news); await page.evaluate(() => { LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove()); }); await until(page, () => LFUI.assistant.state().out, null, 15000); await sleep(500);
   }
   check('opened again another day: still out', !await light(page));
@@ -68,8 +68,7 @@ const gone = page => until(page, () => !document.querySelector('.sh'));
   const clear = () => until(page, () => +getComputedStyle(document.getElementById('homeKeys')).opacity === 0, null, 4000), back = () => until(page, () => +getComputedStyle(document.getElementById('homeKeys')).opacity === 1 && !document.getElementById('mm'), null, 8000);
   await page.evaluate(() => { LFMatchmaking.use({ kind: 'test', find() { let no; return { promise: new Promise((a, b) => { no = b; }), cancel() { no(Object.assign(new Error('x'), { cancelled: true })); return true; } }; } }); return LFUI.tube.prepare(); });
   await page.click('.hbattle'); check('FIGHT: they are gone', await clear());
-  await until(page, () => { const c = document.querySelector('#mm [data-act="cancel"]'); return c && !c.disabled; }); await sleep(500); await page.click('#mm [data-act="cancel"]');   // (a tap in the first 0.4 s is FIGHT's double tap, not a Cancel)
-  check('cancelled: they are back', await back());
+  await until(page, () => { const c = document.querySelector('#mm [data-act="cancel"]'); return c && !c.disabled; }); await page.click('#mm [data-act="cancel"]'); check('cancelled: they are back', await back());
   await page.evaluate(() => LFUI.station.ready(true)); await until(page, () => LFUI.station.state().out > .97); await page.evaluate(() => document.getElementById('stArm').click());
   check('Customize: away, and they take no taps', await clear() && await page.evaluate(() => getComputedStyle(document.querySelector('.hk-n')).pointerEvents === 'none'));
   check('no page errors', !errors.length, errors.join(' | ')); await context.close();

@@ -25,26 +25,25 @@ const left = (t, sec, sets) => t.E(([sec, sets]) => {
   const all = () => LF.things().concat(LF.G.rifts.filter(o => o.st !== 'gone').map(o => ['rift', o]));   // (a Dimension Rift keeps a clock of its own, so it isn't one of the things)
   LF.CARDS.springtail.myc = false; const H = LF.H, out = {};   // (a springtail anywhere, not only on mycelium)
   for (const s of ['p', 'b']) for (const k of sets) {
-    const G = document.getElementById('sbClear') && (LF.reset ? LF.reset() : 0, LF.G); for (const a of ['shots', 'crawlers', 'hands', 'lasers', 'mirrors', 'bears', 'traps', 'cells', 'frogs', 'wells', 'fungi', 'bags', 'puffs', 'dups', 'elys', 'octos', 'discos', 'rifts']) LF.G[a].length = 0; LF.G.p.walls.length = LF.G.b.walls.length = 0;
+    const G = document.getElementById('sbClear') && (LF.reset ? LF.reset() : 0, LF.G); for (const a of ['shots', 'crawlers', 'hands', 'lasers', 'mirrors', 'bears', 'cells', 'frogs', 'wells', 'fungi', 'bags', 'puffs', 'dups', 'elys', 'octos', 'discos', 'rifts']) LF.G[a].length = 0; LF.G.p.walls.length = LF.G.b.walls.length = 0;
     LF.cast(s, k, 195, s === 'p' ? H * 0.7 : H * 0.3); LF.step(0.1); const n0 = all().length, bar = all().some(([c, o]) => LF.timeK(o, c) != null); for (let i = 0; i < sec * 20; i++) LF.step(0.05); out[s + ' ' + k] = [n0, all().length, bar];
   }
   return out;
 }, [sec, sets]);
 
-const PARTS = k => / fluid_wall$/.test(k) ? 4 : 1;   // (a Tide Wall is four sections, each a wall of its own)
 const t = await open(), K = await t.E(() => LFBalance.ids());
 await t.E(() => { for (const k of LFBalance.ids()) for (const q of ['p', 'b']) if (LF.G[q].lv) LF.G[q].lv[k] = 1; });
 await menu(t); let r = await t.E(() => { const b = document.querySelector('#sbMenu [data-sbtog="life"]'); return [b.getAttribute('aria-checked'), b.closest('.sbrow').querySelector('b').textContent, [...document.querySelectorAll('#sbMenu .sbrow>b')].map(x => x.textContent).join()]; });
 check('the options have a Lifetime switch, on to begin with', r[0] === 'true' && r[1] === 'Lifetime', r);
 const longest = await t.E(() => Math.max(...LFBalance.ids().map(k => Math.max(LF.lifeFull(k, 1), LF.lifeFull(k, 0)))));
 await t.page.tap('#sbOpt');
-r = await left(t, longest + 2, K); check(`on: whatever is set down is gone by itself within ${longest} s, with its time shown`, Object.entries(r).every(([k, q]) => q[0] === PARTS(k) && q[1] === 0 && q[2]), r);
+r = await left(t, longest + 2, K); check(`on: whatever is set down is gone by itself within ${longest} s, with its time shown`, Object.values(r).every(q => q[0] === 1 && q[1] === 0 && q[2]), r);
 
 await life(t); r = await t.E(() => [LF.prog.SB.life, document.querySelector('#sbMenu [data-sbtog="life"]').getAttribute('aria-checked'), JSON.parse(localStorage.getItem('lf.sandbox')).life]); check('a tap switches it off, and it is kept', r[0] === false && r[1] === 'false' && r[2] === false, r);
-r = await left(t, longest * 3, K); check('off: every one of them still stands, on both halves, three times as long after, and shows no time', Object.entries(r).every(([k, q]) => q[0] === PARTS(k) && q[1] >= PARTS(k) && !q[2]), r);   // (a fungus puts up more mushrooms)
+r = await left(t, longest * 3, K); check('off: every one of them still stands, on both halves, three times as long after, and shows no time', Object.values(r).every(q => q[0] === 1 && q[1] >= 1 && !q[2]), r);   // (a fungus puts up more mushrooms)
 
 // the two that keep their own time
-const clear = () => t.E(() => { for (const a of ['shots', 'crawlers', 'hands', 'lasers', 'mirrors', 'bears', 'traps', 'cells', 'frogs', 'wells', 'fungi', 'bags', 'puffs', 'dups', 'elys', 'octos', 'discos', 'rifts']) LF.G[a].length = 0; LF.G.p.walls.length = LF.G.b.walls.length = 0; });
+const clear = () => t.E(() => { for (const a of ['shots', 'crawlers', 'hands', 'lasers', 'mirrors', 'bears', 'cells', 'frogs', 'wells', 'fungi', 'bags', 'puffs', 'dups', 'elys', 'octos', 'discos', 'rifts']) LF.G[a].length = 0; LF.G.p.walls.length = LF.G.b.walls.length = 0; });
 await clear(); r = await t.E(() => { const H = LF.H; LF.well('p', 195, H * 0.7); LF.roll('p', 0, -1, H * 0.2); const w = LF.G.wells[0]; for (let i = 0; i < 1200; i++) LF.step(1 / 30); return [LF.G.wells.length, w.st, LF.wellOn(w), w.pow === w.cap, LF.G.log.filter(l => l.type === 'wellgone').length]; });
 check('an 8 Ball you sent is still pulling 40 s later, with all of its charge', r[0] === 1 && r[1] === 'open' && r[2] === 1 && r[3], r);
 r = await t.E(() => { const K = LF.CARDS.bear, far = () => { const a = LF.bearRoute(195, LF.H * 0.9, 0, -1), z = a[a.length - 1]; return Math.round(a[0].y - z.y); }, save = K.life, out = []; K.life = 2; out.push(far()); LF.prog.SB.life = true; out.push(far()); LF.prog.SB.life = false; K.life = save; return out; });

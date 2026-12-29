@@ -40,8 +40,8 @@ window.LFBotSkill = (() => {
     }
     return tidy(s);
   }
-  function training(lost = 0) {        // the bot of the training's battle; lost: how many times in a row you have lost it, each easing it a little
-    const T = D().training, s = Object.assign({}, T.skill), e = T.ease, k = Math.min(3, Math.max(0, lost | 0));
+  function training(n, lost = 0) {     // training's match n (1..4); lost: how many times in a row you have lost it, each easing it a little
+    const T = D().training, s = Object.assign({}, T[Math.max(1, Math.min(4, n | 0))]), e = T.ease, k = Math.min(3, Math.max(0, lost | 0));
     for (const key in e) for (const q of key === 'gap' || key === 'react' ? [key + '0', key + '1'] : [key]) s[q] *= e[key] ** k;
     return tidy(s);
   }

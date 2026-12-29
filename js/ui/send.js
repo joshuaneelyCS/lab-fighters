@@ -106,7 +106,8 @@ LFUI.add('send', (() => {
     const all = [btn('coins', '', img(PIC.coins), 'Credits'), btn('bucks', '', img(PIC.bucks), LF_CONFIG.premium), btn('pass', '', U.ic('pass'), 'Bad Pass', 'pass')].concat(LFTester.ok(no) ? btn('tester', no, `<span class="gf-ts">${LFTester.tag(no)}</span>`, 'Founding Tester ' + no, 'ts') : [])
       .concat(G().cases().map(t => btn('cases', t, img(PIC.kase(t)), nameOf.kase(t))))
       .concat(G().skins().map(s => btn('skins', s.id, img(PIC.skin(s.id), 'hd'), s.name, 'sk')))
-      .concat(G().songs().map(s => btn('songs', s.id, img(PIC.song), s.name, 'song')));   // (no constructs: since 2026-12-28 everyone has the four of their class, and copies of one do nothing. One sent before still arrives)
+      .concat(G().songs().map(s => btn('songs', s.id, img(PIC.song), s.name, 'song')))
+      .concat(G().cards().map(k => btn('cards', k, U.cdi(k, 'own'), nameOf.card(k))));
     const sh = U.sheet(`<h2>${U.esc(name)}</h2><div class="gf-g">${all.join('')}</div>
       <div class="ka2 one gf-go"><button class="key g" type="button" data-v="send" disabled>${U.ic('gift')}Send</button></div>`, {mid: true, cls: 'shsh dusk soc-sh gf-sh gf-out'});
     const go = sh.el.querySelector('[data-v="send"]');

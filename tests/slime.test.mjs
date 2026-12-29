@@ -117,11 +117,10 @@ if (want(5)) {
   await E(() => { again(); LF.showScr('arena'); LF.manual(false); free(); });
   const at = await E(() => { const c = document.querySelector('#scr-arena canvas, canvas').getBoundingClientRect(); return { h: LF.H, w: innerWidth, H: innerHeight }; });
   const cdp = await context.newCDPSession(page), touch = async (pts, ms = 12) => { for (const [i, q] of pts.entries()) { await cdp.send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', touchPoints: [{ x: q[0], y: q[1] }] }); await page.waitForTimeout(ms); } await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
-  const G0 = [[27, -33], [17, -44], [0, -48], [-18, -44], [-27, -31], [-24, -16], [-10, -5], [10, 5], [24, 16], [27, 31], [18, 44], [0, 48], [-18, 44], [-27, 33]];
-  const S = G0.flatMap((q, i) => i ? [[(q[0] + G0[i - 1][0]) / 2, (q[1] + G0[i - 1][1]) / 2], q] : [q]).map(q => [at.w / 2 + q[0], at.H * 0.68 + q[1]]);
+  const S = await E(() => { LF.G.p.deck[LFSlots.home('slime')] = 'slime'; return LFSlots.SLOTS[LFSlots.home('slime')].pts[0]; }).then(P => P.flatMap((q, i) => i ? Array.from({ length: 8 }, (_, j) => [0, 1].map(c => P[i - 1][c] + (q[c] - P[i - 1][c]) * (j + 1) / 8)) : [q]).map(q => [at.w / 2 + (q[0] - 0.5) * 90, at.H * 0.68 + (q[1] - 0.5) * 90]));
   await touch(S); await page.waitForTimeout(700);
   const d = await E(() => LF.G.shots.map(q => ({ el: q.el, own: q.own, st: !!q.staged, x: q.x, y: q.y })));
-  check('an S by a real finger brings one up, waiting', d.length === 1 && d[0].el === 'slime' && d[0].st, d);
+  check('its slot\'s shape by a real finger brings one up, waiting', d.length === 1 && d[0].el === 'slime' && d[0].st, d);
   await touch(Array.from({ length: 8 }, (_, i) => [at.w / 2, at.H * 0.68 - i * 14])); await page.waitForTimeout(250);
   const g = await E(() => LF.G.shots.map(q => ({ el: q.el, st: !!q.staged, vy: q.vy }))); check('...and a hold, slide and let go sends it', g.length === 1 && !g[0].st && g[0].vy < 0, g);
   const b = await E(() => { let n = 0, ate = 0; for (let i = 0; i < 12; i++) { const G = again(); LF.bot(true); foeWall; const w = put('p', 'wall', 200, LF.H * 0.7); LF.step(2.5); w.hp = 8; G.b.deck && 0; if (G.bot.deck) { for (const k in G.bot.deck) G.bot.deck[k] = false; G.bot.deck.slime = G.bot.deck.wall = true; G.bot.deck.spear = false; } G.b.lv.slime = 3; LF.step(9); n += logs('botcast').filter(e => e.kind === 'slime').length; ate += logs('slurp').length; } LF.bot(false); return { n, ate }; });
@@ -221,7 +220,7 @@ async function tap(t, sel) {
     check('...bigger for it', await until(guest, () => { const d = LF.G.shots.find(d => d.el === 'slime'); return d && LF.shotLook(d).s > 12; }));
     await sleep(2500);
     await at(guest, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); }); await at(host, () => { LF.G.b.slots = LF.G.b.slots.map(() => null); });
-    await at(guest, () => { const S = [[27, -33], [17, -44], [0, -48], [-18, -44], [-27, -31], [-24, -16], [-10, -5], [10, 5], [24, 16], [27, 31], [18, 44], [0, 48], [-18, 44], [-27, 33]]; LF.release(S.flatMap((q, i) => i ? [[(q[0] + S[i - 1][0]) / 2, (q[1] + S[i - 1][1]) / 2], q] : [q]).map(q => ({ x: 120 + q[0], y: LF.H * 0.7 + q[1] }))); });
+    await at(guest, () => LF.draw('slime', 120, LF.H * 0.7));
     check('the guest\'s S brings one up on both phones', await at(guest, () => LF.G.shots.some(d => d.el === 'slime' && d.own === 'p')) && await until(host, () => LF.G.shots.some(d => d.el === 'slime' && d.own === 'b' && d.staged)));
   }
   check('no page errors on either phone', !host.errors.length && !guest.errors.length, [host.errors, guest.errors]);

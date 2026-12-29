@@ -7,7 +7,6 @@
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
 import { levelOne } from './level-one.mjs';
-import { many, pairs, WANT } from './strokes.mjs';
 import path from 'path';
 import os from 'os';
 import fs from 'fs';
@@ -94,37 +93,13 @@ const HELP = () => { window.TP = {
 }; };
 const setup = async (t, quick = true) => { await fresh(t); await E(t.page, HELP); await E(t.page, q => { const K = LF.CARDS.puffs; window.CH ??= K.charge; window.FL ??= K.floor; K.charge = q ? 0 : CH; K.floor = FL; }, quick); };   // quick: no charge before a puff
 
-// ---------- 1. the P, and nothing else read as one ----------
+// ---------- 1. drawn with its slot's shape ----------
 if (want(1)) {
   const t = await open(OWNED());
   await setup(t);
-  const r = await E(t.page, () => {
-    const W = LF.C.W, at = (s, x, y) => s.map(st => ({ ...st, pts: st.pts.map(p => ({ x: p.x + x, y: p.y + y })) }));
-    const read = (strokes, side) => strokes.length === 1 ? (LF.gesture(strokes[0].pts, side).card || LF.gesture(strokes[0].pts, side).bad) : 'multi';
-    const ps = [], others = {};
-    for (let i = 0; i < 80; i++) ps.push(read(at(LF.botP((0.12 + 0.12 * (i % 7) / 6) * W), 200, 300), 'b'));
-    const P = LF.parts, kinds = { ball: () => LF.botO(0.14 * W), bear: () => LF.botW(0.145 * W), mirror: () => LF.botM(0.145 * W), hand: () => LF.botU(0.14 * W), laser: () => LF.botL(0.14 * W), well: () => LF.botEight(0.15 * W), battery: () => P.botBolt(0.11 * W), spear: () => P.botSpear(0, 0, 0.13 * W), wall: () => P.botSwipe(0.3 * W) };
-    for (const [k, f] of Object.entries(kinds)) { others[k] = []; for (let i = 0; i < 30; i++) { const st = at(f(), 200, 300); others[k].push(st.length === 1 ? read(st, 'b') : 'multi'); } }
-    return { ps, others };
-  });
-  check('every P the bot draws is a bag of Hazard Puffs', r.ps.every(c => c === 'puffs'), r.ps.filter(c => c !== 'puffs'));
-  const wrong = Object.entries(r.others).map(([k, a]) => [k, a.filter(c => c === 'puffs').length]).filter(([, n]) => n);
-  check('no other shape the bot draws is ever read as a P', wrong.length === 0, wrong);
-  const seen = await E(t.page, list => list.map(([k, strokes]) => [k, strokes.map(p => { const g = LF.gesture(p, 'p'); return g.card || g.bad || 'none'; })]), Object.keys(WANT).map(k => [k, many(k, k === 'pee' ? 600 : 300)]));
-  const share = Object.fromEntries(seen.map(([k, a]) => [k, +(a.filter(c => c === 'puffs').length / a.length).toFixed(3)]));
-  check('600 hurried Ps by hand (stem first, bowl first, open, squashed, slanted, small and tall): 97 in 100 or more are one', share.pee >= 0.97, share.pee);
-  check('...and next to no other shape drawn by hand is', Object.entries(share).every(([k, v]) => k === 'pee' || v <= 0.01), share);
-  // P and X, never one for the other (the owner, 2026-12-19: "p and x get mixed up sometimes still"): an X drawn without lifting the finger used to come out as a P or a C, and a P drawn as a stem and then a bowl as a Croaker
-  const two = await E(t.page, o => Object.fromEntries(Object.entries(o).map(([k, L]) => [k, L.map(([a, b]) => { LF.G.xp.p = null; const f = LF.readMark('p', a); if (f.card) return f.card; const g = LF.readMark('p', b); return g.card || (g.pend ? 'waits' : 'none'); })])), { ex2: pairs('ex2', 400), pee2: pairs('pee2', 400) });
-  const part2 = (a, k) => +(a.filter(c => c === k).length / a.length).toFixed(3), ex = seen.find(([k]) => k === 'ex')[1];
-  check('300 Xs drawn without lifting the finger: 96 in 100 or more are a crawler, and none is a P', part2(ex, 'crawler') >= 0.96 && part2(ex, 'puffs') === 0, [part2(ex, 'crawler'), part2(ex, 'puffs')]);
-  check('400 Xs in two strokes: a crawler, never a P', part2(two.ex2, 'crawler') >= 0.98 && part2(two.ex2, 'puffs') === 0, [part2(two.ex2, 'crawler'), part2(two.ex2, 'puffs')]);
-  check('400 Ps drawn as a stem and then a bowl: the puffs, never a crawler or a frog', part2(two.pee2, 'puffs') >= 0.98 && part2(two.pee2, 'crawler') === 0, [part2(two.pee2, 'puffs'), part2(two.pee2, 'crawler'), part2(two.pee2, 'frog')]);
-  const late = await E(t.page, ([a, b]) => { const q = {}; LF.G.xp.p = null; LF.readMark('p', a); LF.G.xp.p.on = true; LF.G.xp.p.t -= 2.6; q.slow = LF.readMark('p', b).card; LF.readMark('p', a); LF.G.xp.p.t -= 2.6; q.stale = LF.readMark('p', b).card; return q; }, pairs('pee2', 1)[0]);
-  check('...and a second stroke begun in time counts however slowly it is drawn', late.slow === 'puffs' && late.stale !== 'puffs', late);
-  const kept = Object.fromEntries(seen.filter(([k]) => WANT[k] && k !== 'pee').map(([k, a]) => [k, +(a.filter(c => c === WANT[k]).length / a.length).toFixed(3)]));
-  check('...and the others still read as themselves', Object.values(kept).every(v => v >= 0.9), kept);
-  check('no page errors (P)', t.errors.length === 0, t.errors.join(' | '));
+  const r = await E(t.page, () => { TP.free(); LF.draw('puffs', 223, LF.H * 0.72 - 38); const b = LF.G.bags[0]; return { n: LF.G.bags.length, x: b && b.x, y: b && b.y / LF.H, cool: LF.G.p.slots.filter(Boolean).map(s => s.card) }; });
+  check('drawn (an L), a bag stands at its corner and its card cools', r.n === 1 && Math.abs(r.x - 200) < 16 && r.cool.join() === 'puffs', r);
+  check('no page errors (drawn)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
 
@@ -374,9 +349,9 @@ if (want(8)) {
   const cell = await E(t.page, () => { const c = document.querySelector('.hcell[data-k="puffs"]'); return c && { cls: c.className, img: !!c.querySelector('img.hx-pic') }; });
   check('the Lab shows Hazard Puffs, its card the owner\'s picture in the hex frame', cell && cell.img, cell);
   if (cell) {
-    await tap(t, '.hcell[data-k="puffs"] .hex'); await sleep(700); await shot(t, 'puffs-panel');
+    await E(t.page, () => LF.labTab('special')); await sleep(200); await tap(t, '.hcell.here[data-k="puffs"] .hex, #deckL .hcell[data-k="puffs"] .hex'); await sleep(700); await shot(t, 'puffs-panel');
     const p = await E(t.page, () => ({ stats: [...document.querySelectorAll('.sg div')].map(d => d.innerText.replace(/\s+/g, ' ')), text: document.getElementById('dpWrap').innerText, desc: document.querySelector('.dp-desc').textContent }));
-    check('its panel: Hyper, how to play it, its numbers', /Hyper/.test(p.text) && /Draw a P/.test(p.text) && ['Damage', 'Puffs 3', 'Range 55%', 'Charges for 2 s', 'Fire a second'].every(s => p.stats.join('|').includes(s)) && /fly over walls/.test(p.desc), { stats: p.stats, text: p.text.slice(0, 200) });
+    check('its panel: Hyper, how to play it, its numbers', /Hyper/.test(p.text) && /Hold and pull to aim/.test(p.text) && ['Damage', 'Puffs 3', 'Range 55%', 'Charges for 2 s', 'Fire a second'].every(s => p.stats.join('|').includes(s)) && /fly over walls/.test(p.desc), { stats: p.stats, text: p.text.slice(0, 200) });
   }
   const c = await E(t.page, () => ({ lab: LFLabs.withCard ? LFLabs.withCard('puffs') : null, rar: LFRarity.of('puffs').name, news: LF_CONFIG.home && LF_CONFIG.home.news ? LF_CONFIG.home.news[0].card : null }));
   check('Clearance 6 opens it, and it is a Hyper', c.lab && c.lab.n === 6 && c.rar === 'Hyper', { n: c.lab && c.lab.n, rar: c.rar });
@@ -462,10 +437,10 @@ if (want(10)) {
   await E(t.page, () => { LF.reset(5); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; LF.G.gate = 0; });
   const tp = p => [{ x: p.x, y: p.y, id: 1, radiusX: 4, radiusY: 4, force: 1 }], send = (type, p) => t.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? tp(p) : [] });
   const scr = pts => E(t.page, pts => pts.map(([x, y]) => LF.toScreen(x, y)), pts);
-  const H = await E(t.page, () => LF.H), P = [], cy = H * 0.6; for (let i = 0; i <= 12; i++) P.push([184, cy + 34 - 68 * i / 12]); for (let i = 1; i <= 14; i++) { const a = Math.PI * i / 14; P.push([184 + Math.sin(a) * 30, cy - 16 - Math.cos(a) * 18]); }
+  const H = await E(t.page, () => { LF.G.p.deck[LFSlots.at('ell')] = 'puffs'; return LF.H; }), P = [], cy = H * 0.6; for (let i = 0; i <= 12; i++) P.push([199, cy - 72 + 72 * i / 12]); for (let i = 1; i <= 10; i++) P.push([199 + 54 * i / 10, cy]);
   const S = await scr(P); await send('touchStart', S[0]); for (const p of S.slice(1)) { await sleep(10); await send('touchMove', p); } await send('touchEnd'); await sleep(60);
   const a = await E(t.page, () => ({ bags: LF.G.bags.map(o => ({ own: o.own, x: Math.round(o.x), y: +(o.y / LF.H).toFixed(2) })), card: LF.G.p.slots.filter(Boolean).map(s => s.card), rej: LF.G.log.filter(e => e.type === 'reject').map(e => e.msg) }));
-  check('drawing a P with a finger sets a bag down where it was drawn', a.bags.length === 1 && a.bags[0].own === 'p' && Math.abs(a.bags[0].x - 199) < 14 && Math.abs(a.bags[0].y - 0.6) < 0.04 && a.card.join() === 'puffs', a);
+  check('drawing its slot\'s shape with a finger sets a bag down where it was drawn', a.bags.length === 1 && a.bags[0].own === 'p' && Math.abs(a.bags[0].x - 199) < 14 && Math.abs(a.bags[0].y - 0.6) < 0.04 && a.card.join() === 'puffs', a);
   await E(t.page, () => LF.step(1)); await frames(3);
   const f0 = await E(t.page, () => LF.arena3d().info.fx), o = await E(t.page, () => { const o = LF.G.bags[0]; return [o.x, o.y]; });
   const pull = await scr([[o[0], o[1]], [o[0], o[1] - 40], [o[0] - 8, o[1] - 90], [o[0] - 10, o[1] - 120]]);

@@ -13,8 +13,8 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), WS =
 await needServer(WS);
 let pass = 0, fail = 0;
 const ok = (c, m, d = '') => { c ? pass++ : fail++; console.log(`${c ? 'PASS' : 'FAIL'}  ${m}${!c && d !== '' ? '  — ' + JSON.stringify(d).slice(0, 400) : ''}`); };
-// (a connection of its own each time: sql() stops this process meanwhile, and a kept one may be gone after that: once more, then)
-const post = async (p, body) => { const go = () => fetch(BASE + p, {method: 'POST', headers: {connection: 'close'}, body: typeof body === 'string' ? body : JSON.stringify(body)}), r = await go().catch(go); return Object.assign({status: r.status}, await r.json()); };
+// (a connection of its own each time: sql() stops this process meanwhile, and a kept one may be gone after that)
+const post = async (p, body) => { const r = await fetch(BASE + p, {method: 'POST', headers: {connection: 'close'}, body: typeof body === 'string' ? body : JSON.stringify(body)}); return Object.assign({status: r.status}, await r.json()); };
 const sql = c => { const o = execFileSync(path.join(root, 'node_modules/.bin/wrangler'), ['d1', 'execute', 'bad-chemistry', '--local', '--json', '--config', path.join(root, 'server/wrangler.jsonc'), '--command', c], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']}); return JSON.parse(o.slice(o.search(/^\[/m)))[0].results; };
 const numbers = (...a) => execFileSync(process.execPath, [path.join(root, 'tools/numbers.mjs'), '--local', ...a], {encoding: 'utf8'});
 const id = () => Array.from({length: 24}, () => 'abcdefghijklmnopqrstuvwxyz234567'[Math.random() * 32 | 0]).join('');
@@ -72,9 +72,9 @@ const g = await game(true), P = g.page, st = () => P.evaluate(() => JSON.parse(l
 const told = f => P.waitForFunction(f, null, {timeout: 60000}).then(() => true, () => false);
 ok(await told(() => (JSON.parse(localStorage.getItem('lf.count') || '{}').said || '') !== ''), 'opened for the first time: it says so');
 const me = (await st()).id, r1 = phone(me);
-ok(r1 && r1.old === 0 && r1.trained === null && r1.account === null && days(me).length === 1, 'a new player, no specialization chosen yet', r1);
-await P.evaluate(() => { LF.prog.HOST.setName('Counted'); LFUI.H.spec.pick('kinetic'); });
-ok(await told(() => !!JSON.parse(localStorage.getItem('lf.count')).account), 'one chosen (what "trained" means now), and linked to the account made then', await st());
+ok(r1 && r1.old === 0 && r1.trained === null && r1.account === null && days(me).length === 1, 'a new player, still in training', r1);
+await P.evaluate(() => { LF.prog.HOST.setName('Counted'); LFProgress.finishTutorial(); });
+ok(await told(() => !!JSON.parse(localStorage.getItem('lf.count')).account), 'training done, and linked to the account made then', await st());
 ok(phone(me).trained !== null && !!phone(me).account && phone(me).old === 0, 'the server has both', phone(me));
 await P.evaluate(() => { for (const ai of [true, true, false]) { const o = LFMatchmaking.makeOpponent(LFProgress.findRequest()); o.ai = ai; const i = LFProgress.startMatch(o); LFProgress.endMatch(i, 'win'); LFProgress.endMatch(i, 'win'); } });
 ok(await told(() => /\[\d+,1,2\]/.test(JSON.parse(localStorage.getItem('lf.count')).said)), 'two matches against bots and one against a person', await st());

@@ -2,20 +2,17 @@
 // starting only once both have watched it; the winner's film; the results with FIGHT AGAIN (a rematch, once both have asked) and OKAY;
 // nothing won, nothing ranked; a friend who leaves while you watch doesn't cut your film or results short. Two headless phones
 // against a local matchmaking server (npm run server:dev), no windows.
-// Usage: node tests/friend-show.test.mjs ws://127.0.0.1:8799/ws [screenshotDir]
+// Usage: node tests/friend-show.test.mjs ws://127.0.0.1:8787/ws [screenshotDir]
 //   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
 import { createRequire } from 'module';
 import { pathToFileURL, fileURLToPath } from 'url';
 import path from 'path';
 import os from 'os';
-import { needServer } from './need-server.mjs';
-import { player, ready } from './player.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core'));
 const EXE = process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell');
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), URL_ = pathToFileURL(path.join(ROOT, 'index.html')).href;
-const WS = process.argv[2] || 'ws://127.0.0.1:8799/ws', SHOTS = process.argv[3] || null, run = Math.random().toString(36).slice(2, 8);
-await needServer(WS);
+const WS = process.argv[2] || 'ws://127.0.0.1:8787/ws', SHOTS = process.argv[3] || null, run = Math.random().toString(36).slice(2, 8);
 let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
 const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
@@ -35,13 +32,12 @@ async function phone(name, look, query = '') {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SHOTS ? 2 : 1, isMobile: true, hasTouch: true });
   await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
   await context.addInitScript(u => { localStorage.setItem('lf.online.url', u); }, `${WS}?net=${run}-home`);
-  await context.addInitScript(player, { name, spec: { Alice: 'cryogenic', Bob: 'reactive' }[name] || 'mineral' });
   const page = await context.newPage();
   await page.exposeFunction('__join', id => { PEERS.set(id, page); }); await page.exposeFunction('__wire', (to, m) => { const q = PEERS.get(to); if (q) q.evaluate(m => __heard(m), m).catch(() => {}); }); await page.addInitScript(fakePeer);
   page.on('pageerror', e => errs.push(name + ': ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_|net::|WebSocket|status of 4/.test(m.text())) errs.push(name + ': ' + m.text()); });
-  await page.goto(URL_ + '?av' + query); await ready(page);
-  await page.evaluate(([n, look]) => { LF.prog.HOST.setName(n); LFLooks.all(LFProgress.pro); Object.assign(LFProgress.pro.look = LFProgress.pro.look || {}, look.look); LFProgress.setSkin(look.skin);
+  await page.goto(URL_ + '?av' + query); await page.waitForFunction(() => window.LF && LF.G && window.LFProgress && LFProgress.pro);
+  await page.evaluate(([n, look]) => { LF.prog.HOST.setName(n); LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); LFLooks.all(LFProgress.pro); Object.assign(LFProgress.pro.look = LFProgress.pro.look || {}, look.look); LFProgress.setSkin(look.skin);
     const g = LFCine.grant; for (const id of look.look.wins || []) g(id, 'test'); LFCine.wear(look.look.wins); window.__poured = 0; const pa = LFUI.pour.add; LFUI.pour.add = r => { window.__poured++; return pa(r); }; const pl = LFCine.play; LFCine.play = o => { window.__film = o.id; return pl(o); }; LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove()); }, [name, look]);
   await page.waitForFunction(() => LF.scr === 'home');
   return { page, context, name };

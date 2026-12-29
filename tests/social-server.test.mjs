@@ -4,12 +4,10 @@
 //   npm run server:dev   (it passes --var LF_TEST:1), then node tests/social-server.test.mjs [ws://127.0.0.1:8799/ws]
 import WebSocket from 'ws';
 import crypto from 'crypto';
-import { readFileSync } from 'fs';
 import { needServer } from './need-server.mjs';
 
 const URL = process.argv[2] || 'ws://127.0.0.1:8799/ws';
 await needServer(URL);
-const PROTO = +/const PROTO = (\d+)/.exec(readFileSync(new globalThis.URL('../server/src/index.js', import.meta.url), 'utf8'))[1];   // the duel's version this server speaks
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -42,7 +40,7 @@ function phone(name, where = {}, cid = id()) {
   };
   return P;
 }
-async function online(P, friends) { await P.ready; P.send({t: 'hi', cid: P.cid, proto: P.proto || PROTO});
+async function online(P, friends) { await P.ready; P.send({t: 'hi', cid: P.cid, proto: 3});   // proto: PROTO in server/src/index.js
   const y = await P.wait('you'); P.me(friends); return y; }
 const codes = l => (l || []).map(c => c.code).sort().join(',');
 
@@ -155,18 +153,13 @@ try {
   ok((await C.wait(m => m.t === 'err' && m.e === 'slow', 3000).catch(() => null)) !== null, 'too many challenges in a minute are refused');
   C.send({t: 'unask'});
 
-  // 10. two games that can't duel each other (one of them not updated yet: another PROTO) see each other, but a challenge goes nowhere
-  const N1 = phone('Nia', {net: 'mill'}), N2 = Object.assign(phone('Ned', {net: 'mill'}), {proto: PROTO - 1}); await Promise.all([online(N1, []), online(N2, [])]);
-  await N1.soc(m => m.near.some(c => c.code === N2.code)); N1.send({t: 'ask', to: N2.code});
-  ok((await N1.wait('err')).e === 'busy' && !N2.got.some(m => m.t === 'asked'), 'a phone whose game speaks another version of the duel can\'t be challenged, and hears nothing of it');
-
-  // 11. an older game (no 'me') never shows up
+  // 10. an older game (no 'me') never shows up
   const O = phone('Old', {net: 'home'}); await O.ready; O.send({t: 'hi', cid: O.cid, proto: 1}); await O.wait('stat');
   await sleep(900);
   const sb3 = await B.soc(() => true, 1500).catch(() => null);
   ok(!sb3 || !sb3.near.some(c => c.name === 'Old'), 'a phone that never says who it is stays invisible');
 
-  // 12. a phone that was put away: still connected, but not a word from it. (quiet: how long that takes, shorter for the test; pings count)
+  // 11. a phone that was put away: still connected, but not a word from it. (quiet: how long that takes, shorter for the test; pings count)
   const F = phone('Finn', {net: 'den', quiet: 1500}), G = phone('Gus', {net: 'den', quiet: 1500}), beat = setInterval(() => G.send('ping'), 400);
   await Promise.all([online(F, [G.code]), online(G, [F.code])]);
   await G.soc(m => m.near.some(c => c.code === F.code) && m.friends.some(c => c.code === F.code));

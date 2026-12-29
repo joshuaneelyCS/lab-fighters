@@ -19,12 +19,10 @@ window.LFLevel = (() => {
     return {level, xp, from, to, into: max ? 0 : xp - from, span: to - from, k: max ? 1 : (xp - from) / (to - from), max};
   }
   // health at a level
-  // (Alpha 2.0: it evolves as the basics do, at the same levels and by as much: match.evoHp in js/balance.js)
-  const evo = lv => { const m = LFMastery.match(); return m.evoHp === false ? 1 : 1 + LFBalance.stage(m, lv) * m.evoUp / 100; };
-  const hp = lv => { const n = Math.max(1, Math.min(top(), lv | 0 || 1)); return Math.round((P().hp + P().hpPerLevel * (n - 1)) * evo(n)); };
+  const hp = lv => P().hp + P().hpPerLevel * (Math.max(1, Math.min(top(), lv | 0 || 1)) - 1);
   const maxHp = () => hp(top());
   // and the level a health comes from (a duel sends only the health)
-  const at = h => { let n = 1; while (n < top() && hp(n + 1) <= h + 0.5) n++; return n; };
+  const at = h => Math.max(1, Math.min(top(), 1 + Math.round((h - P().hp) / (P().hpPerLevel || 1))));
   // entry i of a list that goes on past its end: climbing as it was, each rise step bigger than the one before
   function onward(a, step, i) {
     const n = a.length - 1, k = i - n;
@@ -42,17 +40,17 @@ window.LFLevel = (() => {
   // payPerLevel of it, as upgrades cost more by then (the owner, 2026-12-18). n: credits as configured
   const payK = xp => 1 + P().payPerLevel * (of(xp).level - 1);
   const grown = (n, xp, k) => { const x = (+n || 0) * (1 + k * (of(xp).level - 1)), q = x < 100 ? 1 : x < 1000 ? 5 : 10; return Math.round(x / q) * q; };
-  const credits = (n, xp) => grown((+n || 0) * (LFMastery.match().payK ?? 1), xp, P().payPerLevel);   // (payK, and ptsK below: the balance's, under Rewards)
+  const credits = (n, xp) => grown(n, xp, P().payPerLevel);
   const price = (n, xp) => grown(n, xp, P().costPerLevel);   // and what the shop asks in credits, which climbs more slowly than they do
   // how many cards (or atoms) an amount comes to at a level: each level adds cardsPerLevel of it, as an upgrade takes more of them by then
   // (2026-12-18: they stayed the same at every level before, and by level 29 a briefcase held a sixteenth of an upgrade). Never none
-  const cards = (n, xp) => n > 0 ? Math.max(1, Math.round(n * (LFMastery.match().ptsK ?? 1) * (1 + P().cardsPerLevel * (of(xp).level - 1)))) : 0;
+  const cards = (n, xp) => n > 0 ? Math.max(1, Math.round(n * (1 + P().cardsPerLevel * (of(xp).level - 1)))) : 0;
   // and how many of a shop kit's sets of atoms come at once: one more every kitLevels levels (as whole sets, so the atoms always make whole cards)
   const sets = xp => 1 + Math.floor(of(xp).level / P().kitLevels);
   // a ranked bot's level: what a player with this much Chemical X usually has (LF_CONFIG.matchmaking.botLevels), whatever yours is
   function botLevel(rp) {
     const M = LF_CONFIG.matchmaking, {lo, hi, at} = LFLabs.climb(rp, M.botLevels, M.botTop), d = M.botLevelVary || [0];
-    return Math.max(1, Math.min(top(), Math.max(lo, Math.min(hi, Math.round(at) + d[Math.floor(Math.random() * d.length)])) + (LFMastery.match().botLv || 0)));   // (botLv: the balance's, under Bots)
+    return Math.min(top(), Math.max(lo, Math.min(hi, Math.round(at) + d[Math.floor(Math.random() * d.length)])));
   }
   // the levels of its cards: the upgrades whose RP add up to its level, shared out over the cards it has (mostly the less upgraded ones, so no one card runs far ahead)
   function botCards(level, cards) {

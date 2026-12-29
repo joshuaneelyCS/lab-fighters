@@ -5,7 +5,6 @@
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
 import { levelOne } from './level-one.mjs';
-import { many, WANT } from './strokes.mjs';
 import path from 'path';
 import os from 'os';
 import fs from 'fs';
@@ -96,15 +95,11 @@ const HELP = () => {
 };
 const errsOf = [];
 
-// ---------- 1. the zigzag ----------
+// ---------- 1. drawn with its slot's shape ----------
 if (want(1)) {
   const t = await open(OWNED()); errsOf.push(t.errors);
-  const N = 400, got = await E(t.page, S => Object.fromEntries(Object.entries(S).map(([k, L]) => { const o = {}; for (const s of L) { const g = LF.gesture(s, 'p'), r = (g && g.card) || 'none'; o[r] = (o[r] || 0) + 1; } return [k, o]; })), Object.fromEntries(Object.keys(WANT).map(k => [k, many(k, N)])));
-  check('a zigzag, however sloppily drawn, is read as a tree', (got.trees.tree || 0) >= N * 0.99, got.trees);
-  const taken = Object.entries(got).filter(([k, o]) => k !== 'trees' && o.tree);
-  check('and no other card\'s drawing ever is', !taken.length, taken);
-  const kept = Object.entries(WANT).filter(([k, v]) => k !== 'trees' && got[k] && (got[k][v] || 0) < N * 0.9 && v);
-  check('the other drawings are still read as their own cards', !kept.length, kept.map(([k]) => [k, got[k]]));
+  const r = await E(t.page, () => { LF.showScr('arena'); LF.reset(5); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; LF.draw('tree', 200, LF.H * 0.72); const w = LF.G.p.walls[0]; return { n: LF.G.p.walls.length, tree: !!(w && (w.tree || w.card === 'tree' || w.kind === 'tree')), keys: w && Object.keys(w).join(), cool: LF.G.p.slots.filter(Boolean).map(s => s.card) }; });
+  check('drawn, one is planted there and its card cools', r.n === 1 && r.cool.join() === 'tree', r);
   await t.context.close();
 }
 

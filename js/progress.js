@@ -6,15 +6,15 @@ window.LFProgress = (() => {
   const subs = new Set();
   const CF = () => LF_CONFIG;
   const pro = () => LFSave.pro;
-  const inv = () => ({mats: H.ob.mats, cats: H.ob.cats, spare: H.ob.cards, lvl: H.ob.lvl, bp: H.ob.bp, own: H.ob.own, deck: H.ob.deck, cards: H.CARDS, craft: H.CRAFT});
+  const inv = () => ({mats: H.ob.mats, spare: H.ob.cards, lvl: H.ob.lvl, bp: H.ob.bp, own: H.ob.own, cards: H.CARDS, craft: H.CRAFT});
   function save() { pro().deck = H.CRAFT.filter(k => H.ob.own[k]); H.save(); emit(); }
   const emit = () => { for (const f of subs) try { f(); } catch (err) { console.error(err); } };
 
   function init(host) {
     H = host;
     const p = pro();
-    if (H.ob.step === 'done' && !p.tutorial) {          // no training for this one (the eight slots, a test, someone who played long ago): on Home, with the first clearance open
-      p.tutorial = true;
+    if (H.ob.step === 'done' && !p.tutorial) {          // finished training before progression existed, or by the longer training there used to be
+      p.tutorial = true; p.welcome = true; LFLooks.all(p);
       if (!p.tutorialPaid) { p.tutorialPaid = true; p.coins += CF().coins.tutorial; }
     }
     if (p.live && H.resumes && H.resumes(p.live.id)) {}   // the game was lost in the middle of it: it goes straight back in (index.html, "back into a match"), which settles it if it can't
@@ -22,15 +22,13 @@ window.LFProgress = (() => {
       LFRanked.settle(p, p.live.id, 'loss', {abandoned: true});
     } else if (p.live) p.live = null;
     LFDaily.mend(p);
-    p.xp = Math.max(p.xp, LFLevel.fromCards(Object.fromEntries(Object.entries(H.ob.lvl).filter(([k]) => !LFClass.extra(k)))));   // upgrades made before levels existed still count (not an older card's: it was given its level)
+    p.xp = Math.max(p.xp, LFLevel.fromCards(H.ob.lvl));   // upgrades made before levels existed still count
     openCards();                       // (a clearance you already have may have been given a new card)
     save();
   }
   // ---------- training ----------
   const tutorialDone = () => pro().tutorial;
-  // is there somebody playing here yet? The training done isn't it: whoever has chosen a specialization, the last of it, or has a match, a purchase or an older save behind them
-  const begun = () => { const p = pro(); return !!p.tutorial && (!LFClass.FEW || !!H.ob.spec || !!H.ob.was && !H.ob.was.fresh || p.stats.matches > 0 || p.iap.length > 0); };
-  function finishTutorial() {           // the training's battle is won (once): the first clearance, no Chemical X yet, the first credits
+  function finishTutorial() {           // once: the first clearance, no Chemical X yet, 100 coins (your looks you chose on the way: pickLook)
     const p = pro();
     if (p.tutorial) return false;
     p.tutorial = true; p.welcome = true; p.rp = 0; p.best = Math.max(p.best, 0); p.labMax = Math.max(1, p.labMax);
@@ -50,13 +48,13 @@ window.LFProgress = (() => {
   // ---------- ranked ----------
   function findRequest(o = {}) {
     const p = pro(), d = H.devPick ? H.devPick() : {};
-    return {rp: p.rp, recent: p.recent, levels: Object.assign({}, H.ob.lvl), mine: H.ob.deck.map(k => (k && H.ob.lvl[k]) || 0), maxLv: H.MAXLV, matches: p.stats.matches, level: level().level,
+    return {rp: p.rp, recent: p.recent, levels: Object.assign({}, H.ob.lvl), maxLv: H.MAXLV, matches: p.stats.matches, level: level().level,
       personality: o.personality || d.personality || null, skillRp: o.skillRp != null ? o.skillRp : d.skillRp != null ? d.skillRp : null};
   }
   function startMatch(opp) { const id = LFRanked.begin(pro(), opp); LFGoals.start(); save(); return id; }
-  function endMatch(id, result, o = {}) { if (!pro().settled.includes(id)) LFGoals.end(pro(), mine(), result, o); const rec = LFRanked.settle(pro(), id, result, o), opened = openCards(); if (rec && !rec.abandoned && o.used) { const foe = result === 'win' ? o.foe || (rec.opp && rec.opp.level) || 0 : 0; rec.xp = H.gainUse(o.used, foe); if (foe && LFMastery.beat(foe) > 0) rec.beat = {level: foe, up: LFMastery.beat(foe)}; } if (rec && opened.length) { rec.cards = opened; const at = new Set(LF_CONFIG.labs.flatMap(l => l.cards)); pro().won.push(...opened.filter(k => !at.has(k))); } save(); if (rec && !rec.abandoned && window.LFNotes) LFNotes.saw('match', {r: result, bot: !!(rec.opp && rec.opp.ai), matches: pro().stats.matches}); return rec; }   // cards: what a clearance it reached opened
+  function endMatch(id, result, o = {}) { if (!pro().settled.includes(id)) LFGoals.end(pro(), mine(), result, o); const rec = LFRanked.settle(pro(), id, result, o), opened = openCards(); if (rec && opened.length) { rec.cards = opened; const at = new Set(LF_CONFIG.labs.flatMap(l => l.cards)); pro().won.push(...opened.filter(k => !at.has(k))); } save(); if (rec && !rec.abandoned && window.LFNotes) LFNotes.saw('match', {r: result, bot: !!(rec.opp && rec.opp.ai), matches: pro().stats.matches}); return rec; }   // cards: what a clearance it reached opened
   // ---------- coins ----------
-  const upgradeCoins = (k, lv) => LFRarity.coins(k, lv);   // credits for card k's next upgrade from level lv
+  const upgradeCoins = (k, lv) => !pro().tutorial && !CF().upgradeCoinsInTraining ? 0 : LFRarity.coins(k, lv);   // credits for card k's next upgrade from level lv (free while training only if upgradeCoinsInTraining is off)
   const pays = n => LFLevel.credits(n, pro().xp);   // what a reward of n credits comes to for you: they grow with your level
   const price = it => it.pay === 'bucks' ? it.price : LFLevel.price(it.price * LFLevel.sets(pro().xp), pro().xp);   // and what an item of the shop costs you: a kit's credits grow with your level too, or atoms would be next to free; Platinum prices stay
   const kitMats = it => Object.fromEntries(Object.entries(it.mats).map(([m, n]) => [m, n * LFLevel.sets(pro().xp)]));   // the atoms in a kit, for you: more of them at once as you go
@@ -87,7 +85,6 @@ window.LFProgress = (() => {
     pro()[purse] -= price(it); pro().bought++;
     let out = {item: it};
     if (it.mats) { out.mats = kitMats(it); LFRewards.grant(pro(), inv(), {coins: 0, mats: out.mats, bp: []}); }
-    if (it.cats) { out.cats = Object.assign({}, it.cats); LFRewards.grant(pro(), inv(), {coins: 0, cats: out.cats}); }
     if (it.case) out.case = LFRewards.addCase(pro(), it.case, 'shop');
     save();
     return out;
@@ -128,7 +125,7 @@ window.LFProgress = (() => {
   const passReward = (lane, n) => LFPass.reward(lane, n, pro(), inv());   // what a tier of the pass gives you now: how much, and of which construct
   function claimPass(lane, n) { const out = LFPass.claim(pro(), inv(), lane, n, labMaxN()); if (out) save(); return out; }
   // the daily goals (js/core/goals.js), in the same box: today's three, how many wait to be claimed, and claiming one
-  const mine = () => H.ob.deck.filter(k => k && H.CRAFT.includes(k));   // (a goal asks for a card in one of your eight slots)
+  const mine = () => Object.keys(H.ob.own).filter(k => H.ob.own[k] && H.CRAFT.includes(k));
   function goals() { if (!pro().tutorial) return []; if (LFGoals.today(pro(), mine())) save(); return pro().goals.list; }
   const goalsReady = () => { goals(); return pro().tutorial ? LFGoals.ready(pro()) : 0; };
   function claimGoal(i) { const out = pro().tutorial ? LFGoals.claim(pro(), i) : null; if (out) save(); return out; }
@@ -138,7 +135,7 @@ window.LFProgress = (() => {
   function fillPass() { const out = pro().tutorial ? LFPass.fill(pro()) : null; if (out) save(); return out; }
   function buyPass() { const ok = pro().tutorial && LFPass.buy(pro()); if (ok) save(); return ok; }
   function popPromo() { const n = pro().promo.shift(); if (n) save(); return n || null; }
-  function popWon() { const w = pro().won.splice(0); if (w.length) save(); return w; }   // the constructs won on the way through a clearance and not shown yet (js/ui/results.js: won)
+  function popWon() { const w = pro().won.splice(0); if (w.length) save(); return w.filter(k => !H.ob.own[k]); }   // the constructs won on the way through a clearance and not shown yet (js/ui/results.js: won)
   function takeWelcome() { const w = pro().welcome; if (w) { pro().welcome = false; save(); } return w; }
   // ---------- developer tools (the dev menu only) ----------
   const dev = {
@@ -202,7 +199,7 @@ window.LFProgress = (() => {
   return {
     init, save, on: f => { subs.add(f); return () => subs.delete(f); }, emit,
     get pro() { return pro(); }, get host() { return H; },
-    tutorialDone, begun, finishTutorial, pickLook, openCards, kitOpen, kitMats, findRequest, startMatch, endMatch, upgradeCoins, pays, price, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
+    tutorialDone, finishTutorial, pickLook, openCards, kitOpen, kitMats, findRequest, startMatch, endMatch, upgradeCoins, pays, price, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
     labN, labMaxN, claim, openCase, grantCase, buy, racks, takeRack, deals, dealFree, takeDeal, grantPack, exchange, passReward, claimPass, buyPass, fillPass, dailyReady, claimDaily, mine, goals, goalsReady, claimGoal, popPromo, popWon, takeWelcome, setIcon, setCele, setLook, lookOffer, buyLook, hasSkin, setSkin, unlockSkin, maker, skinsAt, songs, setSong, unlockSong, inv, dev
   };
 })();

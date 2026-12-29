@@ -18,70 +18,48 @@ window.LFMatchmaking = (() => {
     for (let i = 0; i < 60; i++) { const n = makeName(); if (!recent.includes(n)) return n; }
     return 'Researcher' + (100 + Math.floor(Math.random() * 900));
   }
-  // The eight cards of a bot with this much Chemical X (Alpha 2.0: it fills eight slots, as you do): a few specials a player who climbed there would have (LF_CONFIG.matchmaking.cards),
-  // whatever you have, by its taste (likes: its personality's), then basics: something to throw, to stand behind, to reflect with and to send walking, mostly of two or three classes, so that
-  // each bot has a look of its own. most: no special that takes more Chemical X than this. key: the cards its personality is built round, which it has and brings.
-  // {hand: its eight, deck: which kinds it plays, as its play style thinks of them}
+  // The cards of a bot with this much Chemical X (LF_CONFIG.matchmaking.cards): the ones a player who climbed there would have, whatever you have (the owner,
+  // 2026-12-20: "a bot shouldn't have every card in the game"; until then it could have any of yours). open: every card its clearance has opened: its upgrades are
+  // shared out over them all, as a player's are, or a bot with few cards would have each too high. deck: the few it plays with beside the star and the wall, of
+  // those it has, by its taste (likes: its personality's). most: no card that takes more Chemical X than this. key: the cards its personality is built round, which it has and brings
+  const ALWAYS = ['spear', 'wall'];
   function chance(k, rp) {             // how likely a bot with this much Chemical X has a card at all
     const at = LFLabs.opensAt(k), Q = M().cards, [p, more] = Q.has[LFBalance.of(k).rarity] || [0, 0];
     return at == null || at > rp ? 0 : p >= 1 ? 1 : Math.min(Q.most, p + more * (LFLabs.of(rp).n - LFLabs.withCard(k).n));
   }
-  const FILL = ['spear', 'wall', 'spear', 'beast', 'mirror', 'spear', 'wall', 'beast'];   // the kinds its basics are of, in the order it fills its slots with them
   function cardsFor(rp, likes = {}, most = Infinity, key = []) {
-    const Q = M().cards, x = Math.min(rp, most), rar = k => LFBalance.of(k).rarity, basic = k => FILL.includes(k), open = LFLabs.constructs(x).filter(k => !basic(k));
+    const Q = M().cards, x = Math.min(rp, most), rar = k => LFBalance.of(k).rarity, open = LFLabs.constructs(x);
     const own = open.filter(k => key.includes(k) || k === 'battery' || Math.random() < chance(k, x));
-    const {lo, hi, at} = LFLabs.climb(rp, Q.count, M().botTop), must = key.filter(k => open.includes(k)), hand = [];
-    const cost = k => k === 'laser' && !hand.includes('battery') || k === 'springtail' && !hand.includes('fungus') ? 2 : 1;   // (a cannon is nothing without a battery to fire off, nor a springtail without a fungus: the two count as two)
-    const add = k => { hand.push(k); if (k === 'laser' && !hand.includes('battery')) hand.push('battery'); if (k === 'springtail' && !hand.includes('fungus')) hand.push('fungus'); };
-    for (const k of must) if (!hand.includes(k)) add(k);
-    const n = Math.max(lo, hand.length, Math.min(hi, Math.round(at) + pick(Q.vary)));
-    const pool = own.filter(k => !hand.includes(k) && k !== 'battery' && (k !== 'springtail' || own.includes('fungus'))), w = k => (Q.play[rar(k)] || 1) * (likes[k] || 1);
-    while (hand.length < n && pool.length) {
-      let q = Math.random() * pool.reduce((t, k) => t + w(k), 0), i = 0;
-      while (i < pool.length - 1 && q >= w(pool[i])) q -= w(pool[i++]);
-      const k = pool.splice(i, 1)[0]; if (!hand.includes(k) && cost(k) <= n - hand.length) add(k);
+    const {lo, hi, at} = LFLabs.climb(rp, Q.count, M().botTop), must = key.filter(k => open.includes(k)), one = P => { const W = P.map(k => (Q.play[rar(k)] || 1) * (likes[k] || 1)); let x = Math.random() * W.reduce((a, b) => a + b, 0), i = 0; while (i < P.length - 1 && x >= W[i]) x -= W[i++]; return P[i]; };
+    for (const c of LFSlots.CORE) if (!ALWAYS.concat(must).some(k => c.cards.includes(k))) { const of = L => L.filter(k => c.cards.includes(k)), P = of(own).length ? of(own) : of(open); if (P.length) must.push(one(P)); }   // its core slots are full, as yours are: a specimen and a trap, whatever else it has (js/core/slots.js)
+    const need = must.length + must.includes('laser'), n = Math.min(LFSlots.SLOTS.length, Math.max(lo, ALWAYS.length + need, Math.min(hi, Math.round(at) + pick(Q.vary))));   // (eight slots, as you have)
+    const deck = Object.fromEntries(LFBalance.ids().filter(k => !ALWAYS.includes(k)).map(k => [k, false]));
+    for (const k of must) deck[k] = true;
+    const pool = own.filter(k => k in deck && !deck[k] && k !== 'battery' && (k !== 'laser' || own.includes('battery')) && (k !== 'springtail' || own.includes('fungus'))), w = k => (Q.play[rar(k)] || 1) * (likes[k] || 1);
+    for (let left = n - ALWAYS.length - need; left > 0 && pool.length;) {
+      let x = Math.random() * pool.reduce((t, k) => t + w(k), 0), i = 0;
+      while (i < pool.length - 1 && x >= w(pool[i])) x -= w(pool[i++]);
+      const k = pool.splice(i, 1)[0], cost = k === 'laser' || k === 'springtail' && !deck.fungus ? 2 : 1;   // (a cannon is nothing without a battery to fire off: the two count as two. Nor is a springtail without a fungus)
+      if (cost > left) continue;
+      deck[k] = true; left -= cost;
+      if (k === 'springtail' && !deck.fungus) { deck.fungus = true; const j = pool.indexOf('fungus'); if (j >= 0) pool.splice(j, 1); }
     }
-    const cls = LFClass.CLASSES.map(c => ({id: c.id, w: Math.random() ** 3 + 0.04})), spec = pick(LFClass.CLASSES).id;   // a couple of favourites among the classes; the one it specializes in
-    if (LFClass.FEW) {                                                       // four types: one of each, slot by slot, most of them its own class's; then the older cards it brings, in the extra slots
-      const more = LFMastery.match().botOlds === false ? [] : hand.filter(LFClass.extra).slice(0, LFClass.SLOTS.length - 4), own = () => Math.random() < (LFMastery.match().botOwn ?? 80) / 100 ? spec : pick(LFClass.CLASSES).id;
-      hand.length = 0; for (const s of LFClass.SLOTS) if (s.form) hand.push(own() + '_' + s.form);
-      hand.push(...more);
-      if (LFClass.MORE && LFMastery.match().botOlds !== false && hand.length < LFClass.SLOTS.length && Math.random() < 0.3 * (likes.mirror || 1)) hand.push(own() + '_mirror');   // (and now and then a mirror, sooner one whose way of playing likes them)
-    }
-    const fill = FILL;
-    for (let i = 0; !LFClass.FEW && hand.length < LFClass.SLOTS.length; i++) {
-      const kind = fill[i % fill.length], L = LFClass.BASICS.filter(b => b.base === kind && !hand.includes(b.id)).map(b => ({id: b.id, w: cls.find(c => c.id === b.cls).w}));
-      let q = Math.random() * L.reduce((t, b) => t + b.w, 0); hand.push((L.find(b => (q -= b.w) < 0) || L[L.length - 1]).id);
-    }
-    const kinds = hand.map(k => (LFClass.basic(k) || {base: k}).base);
-    return {hand, spec, deck: Object.fromEntries(LFBalance.ids().map(k => [k, kinds.includes(k)]))};
+    deck.battery = deck.laser;
+    return {open, deck};
   }
-  // Someone at your level (the owner, 2026-12-28: "make sure matchmaking is just someone at your level and in the same clearance as you"; until then a bot had the level players usually
-  // have at its clearance, so its cards could be nine levels above yours). Each of its cards has the level of the card in the same slot of yours, and it has your level, all give or
-  // take match.botGap, and never an evolution you don't have: that is a leap, not a level. match.botLv: so many levels above yours, for all of it.
-  // base: a level of yours. Returns the one of theirs
-  function near(base) {
-    const m = LFMastery.match(), at = Math.max(1, base + (m.botLv || 0)); let n = Math.max(1, at + Math.round((Math.random() * 2 - 1) * (m.botGap ?? 1)));
-    while (n > at && LFBalance.stage(m, n) > LFBalance.stage(m, at)) n--;
-    return n;
-  }
-  function even(req, hand) {           // {level, levels}: hand: its cards, slot by slot; req.mine: the levels of yours, the same way
-    const mine = req.mine.filter(n => n >= 1), avg = Math.round(mine.reduce((a, b) => a + b, 0) / mine.length), below = (k, lv) => { const n = LFRarity.fit(k, lv); return n > lv && n > LFRarity.of(k).start ? n - LFRarity.of(k).step : n; };   // (a rarer card has only some of the levels: the one under it, then)
-    return {level: Math.min(LFLevel.top, near(req.level || 1)), levels: Object.fromEntries(hand.map((k, i) => [k, below(k, near(req.mine[i] || avg))]))};
-  }
-  // req: {rp, recent, matches: ranked matches played, level: yours, mine: the levels of the cards in your slots, personality?, skillRp?} (and, for a real player's phone: levels)
+  // req: {rp, recent, matches: ranked matches played, personality?, skillRp?} (and, for a real player's phone: levels, level)
   function makeOpponent(req) {
-    const lab = LFLabs.of(req.rp), nx = LFLabs.next(lab), rp = Math.max(lab.min, Math.min(nx ? nx.min - 1 : Infinity, Math.round(req.rp + (Math.random() * 2 - 1) * M().spread)));   // near you in Chemical X, and always in your clearance
+    const rp = Math.max(0, Math.round(req.rp + (Math.random() * 2 - 1) * M().spread));
     const most = Math.min(rp, req.rp), has = k => chance(k, most);   // (one just past you in Chemical X has no card yet that yours hasn't opened)
     const personality = req.personality || LFBotSkill.pickPersonality(has);
     const skillRp = req.skillRp != null ? req.skillRp : req.rp;   // how well it plays follows your rating
     const P = LF_CONFIG.difficulty.personalities[personality] || {deck: {}}, any = (P.any || []).filter(k => has(k) > 0), key = P.any ? any.length ? [pick(any)] : [] : P.key || [];
-    const {hand, deck, spec} = cardsFor(rp, P.deck, most, key);
-    const same = LFMastery.match().botEven !== false && req.mine && req.mine.some(n => n >= 1), usual = same ? 0 : LFLevel.botLevel(rp), {level, levels} = same ? even(req, hand) : {level: usual, levels: LFLevel.botCards(usual, hand)};   // yours; or, with that off, what players usually have at its clearance
+    const {open, deck} = cardsFor(rp, P.deck, most, key);
+    const level = LFLevel.botLevel(rp), levels = LFLevel.botCards(level, open);   // both from its own clearance, never from yours
     return {
       id: 'o' + rid(), name: freshName(req.recent), icon: pick(LF_CONFIG.icons).id, rp, lab: LFLabs.of(rp).n,
       personality, tier: LFBotSkill.tierOf(skillRp), skill: LFBotSkill.forPlayer(skillRp, personality, req.matches),
-      hand, deck, spec, levels, level, ai: true,   // level: its health
+      deck, levels, level, ai: true,   // level: its health
       cele: pick(LF_CONFIG.celebrations || [{id: 'flex'}]).id,     // what it does if it wins
       card: pick((LF_CONFIG.present && LF_CONFIG.present.botCards) || ['concrete']),            // its Title Card (js/present-cards.js) and how it
       entrance: pick((LF_CONFIG.present && LF_CONFIG.present.botEntrances) || ['point']),  // enters on the versus screen (js/present.js)

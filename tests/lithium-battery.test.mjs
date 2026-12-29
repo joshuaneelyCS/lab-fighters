@@ -133,7 +133,7 @@ if (want(1)) {
   const n = r.z.filter(c => c === 'battery').length;
   check('80 varied lightning bolts (sizes, leans, jogs, slants, wobbles, mirrored and drawn end to start): nearly all read as the battery, none as another card', n >= 72 && r.z.every(c => c === 'battery' || !KS.includes(c)), { battery: n, other: r.z.filter(c => c !== 'battery') });
   check('a bolt is set at its middle', r.one.card === 'battery' && Math.abs(r.one.x - 200) < 4 && Math.abs(r.one.y - 600) < 6, r.one);
-  check('the other shapes are unchanged: ^ star, swipe wall, L laser, V hand, W bear, M mirror, O bomb', r.o.hat === 'spear' && r.o.swipe === 'wall' && r.o.L === 'laser' && r.o.V === 'hand' && r.o.W === 'bear' && r.o.M === 'mirror' && r.o.O === 'ball', r.o);
+  check('the other shapes are none of it: a check mark the star, a swipe the wall, an L the laser, a 2 (or a Z) the mirror; W, M, O and N nothing', !Object.values(r.o).includes('battery') && r.o.hat === 'spear' && r.o.swipe === 'wall' && r.o.L === 'laser' && r.o.Z === 'mirror' && ['W', 'M', 'O', 'N'].every(k => !KS.includes(r.o[k])), r.o);
   check('a Z (the old battery mark), a backwards Z, an N and a slanted line are not a battery', ['Z', 'Zback', 'N', 'line'].every(k => r.o[k] !== 'battery'), r.o);
   check('no errors (gestures)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
@@ -153,11 +153,11 @@ if (want(2)) {
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
   const cell = await E(t.page, () => { const c = document.querySelector('.hcell[data-k="battery"]'); return c && { cls: c.className }; });
   check('the Lab shows the battery as a blueprint', cell && /s-bp/.test(cell.cls), cell);
-  await tap(t, '.hcell[data-k="battery"] .hex'); await sleep(450);
+  await tap(t, '#labSpec'); await sleep(450); await tap(t, '.hcell.here[data-k="battery"] .hex'); await sleep(450);
   const bp = await E(t.page, () => ({ rows: [...document.querySelectorAll('#dpFoot .dp-need li')].map(l => [l.dataset.m, l.querySelector('b').textContent, l.querySelector('small').textContent]), btn: document.getElementById('dpMake')?.textContent, dis: document.getElementById('dpMake')?.disabled,
     stats: [...document.querySelectorAll('.sg div')].map(d => d.innerText.replace(/\s+/g, ' ')), text: document.getElementById('dpWrap').innerText }));
   check('its panel: recipe LiC₆ (1 Lithium + 6 Carbon) beside Craft Construct, ready to craft', bp.rows.length === 2 && bp.rows[0][0] === 'Li' && /\/1$/.test(bp.rows[0][1]) && bp.rows[0][2] === 'Lithium' && bp.rows[1][0] === 'C' && /\/6$/.test(bp.rows[1][1]) && bp.rows[1][2] === 'Carbon' && bp.btn === 'Craft Construct' && !bp.dis, bp.rows);
-  check('its stats and blurb say what it does: its charge, the laser shots it powers', /Charge 150/.test(bp.stats.join('|')) && /Laser shots 2/.test(bp.stats.join('|')) && /Charge radius/.test(bp.stats.join('|')) && /lightning bolt/.test(bp.text) && /ionized/i.test(bp.text) && /walls never conduct/i.test(bp.text), { stats: bp.stats, text: bp.text.slice(0, 300) });
+  check('its stats and blurb say what it does: its charge, the laser shots it powers', /Charge 150/.test(bp.stats.join('|')) && /Laser shots 2/.test(bp.stats.join('|')) && /Charge radius/.test(bp.stats.join('|')) && /ionized/i.test(bp.text) && /walls never conduct/i.test(bp.text), { stats: bp.stats, text: bp.text.slice(0, 300) });
   await shot(t, 'battery-panel');
   await tap(t, '#dpMake'); await sleep(1600);
   const made = await E(t.page, () => ({ own: LF.ob.own.battery, Li: LF.ob.mats.Li, C: LF.ob.mats.C }));
@@ -289,12 +289,12 @@ if (want(3)) {
   check('the bear that made the water turns ionized with it, and its new puddles are ionized', bear.ion === true && bear.newPuds > 0 && bear.newIon, bear);
   check('...and the shock takes it too', bear.shocks.includes('bear') && bear.bears === 0, bear);
 
-  // without the card: a bolt says to make it first
+  // without the card: nothing stands in the bolt's slot
   await fresh(t, 9);
-  await E(t.page, () => { LF.ob.own.battery = 0; });
+  await E(t.page, () => { LF.G.p.deck[LFSlots.at('bolt')] = null; });
   await stroke(t, boltPts(at.x, at.y, at.k * 1.3), 320); await sleep(80);
   const no = await E(t.page, () => ({ cells: LF.G.cells.length, text: LF.G.texts.map(x => x.s) }));
-  check('not made yet: a bolt tells you to create it in the Lab first', no.cells === 0 && no.text.some(s => /Create the Battery/.test(s)), no);
+  check('not made yet: its slot is empty, and a bolt makes nothing', no.cells === 0 && no.text.some(s => /Empty slot/.test(s)), no);
   await E(t.page, () => { LF.ob.own.battery = 1; });
   check('no errors (arena)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();

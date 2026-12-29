@@ -48,7 +48,6 @@ const box = fs.readFileSync(path.join(ROOT, 'js/core/blackbox.js'), 'utf8');
 // ---------- 2. the lighter game plays ----------
 async function open(o = {}) {
   const page = await (await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage(), errors = []; page.on('pageerror', e => errors.push(e.message));
-  await page.addInitScript(() => { if (!localStorage.getItem('labfighters')) localStorage.setItem('labfighters', JSON.stringify({ sv: 2, ob: { v: 10, step: 'done', spec: 'kinetic' } })); });   // (who has chosen a specialization)
   await page.addInitScript(light => { localStorage.setItem('lf.online.url', 'off'); Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); sessionStorage.setItem('lf.intro', '1'); if (light) localStorage.setItem('lf.light', JSON.stringify(Date.now() + 3600000)); }, !!o.light);
   await page.goto(URL_ + '?frame=0'); await page.waitForFunction(() => window.LF && LF.G && window.LFUI && !document.getElementById('boot'), null, { timeout: 60000 });
   await page.evaluate(() => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); const p = LFProgress.pro; p.rp = 150; LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove()); });

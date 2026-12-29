@@ -112,11 +112,10 @@ if (want(3)) {
 // ---------- 4. drawn, and by a bot ----------
 if (want(4)) {
   const r = await E(() => {
-    const G = again(), H = LF.H, q = [], P = [[195, H * 0.66], [250, H * 0.76], [140, H * 0.76], [195, H * 0.66]]; for (let i = 0; i < 3; i++) for (let k = 0; k < 20; k++) q.push({ x: P[i][0] + (P[i + 1][0] - P[i][0]) * k / 20, y: P[i][1] + (P[i + 1][1] - P[i][1]) * k / 20 }); q.push({ x: 195, y: H * 0.66 });
-    free(); LF.release(q); const drawn = G.discos.filter(m => m.own === 'p').length; let ok = 0; for (let i = 0; i < 60; i++) { const s = LF.botTri(52), g = LF.readMark('b', s[0].pts.map(p => ({ x: p.x + 200, y: p.y + H * 0.3 }))); if (g.card === 'disco') ok++; }
-    return { drawn, ok };
+    const G = again(); free(); LF.draw('disco', 195, LF.H * 0.71); const drawn = G.discos.filter(m => m.own === 'p').length;
+    return { drawn };
   });
-  check('a triangle brings one up', r.drawn === 1, r); check('the bot\'s triangles read as triangles', r.ok >= 56, r.ok);
+  check('its slot\'s shape brings one up', r.drawn === 1, r);
   const b = await E(() => { let set = 0, fans = 0, tries = 0; for (let g = 0; g < 14; g++) { const G = again(20 + g); G.bot.deck = Object.fromEntries(Object.keys(G.bot.deck || {}).map(k => [k, false])); Object.assign(G.bot.deck, { laser: true, disco: true, battery: true, spear: true, wall: true }); LF.bot(true); gun('b', 200, 0.12); tries++;
       for (let i = 0; i < 500; i++) { LF.step(1 / 60); if (G.lasers.some(c => c.own === 'b' && c.trace && c.trace.fan)) { fans++; break; } } if (logs('disco').some(e => e.own === 'b')) set++; LF.bot(false); } return { tries, set, fans }; });
   check('a bot puts one in front of its charging cannon, and fires through it', b.set >= 3 && b.fans >= 2, b);
@@ -208,8 +207,8 @@ async function tap(t, sel) {
     await at(host, () => { const f = LF.G.p, fr = () => { f.slots = f.slots.map(() => null); }; fr(); LF.battery('p', 170, LF.H * 0.86); fr(); LF.laser('p', 200, LF.H * 0.86); fr(); }); await sleep(900); await at(host, () => LF.aim('p', 0, -1));
     check('...and its fan of light comes out of it there too', await until(guest, () => LF.G.lasers.concat(LF.G.beams).some(c => (c.trace && c.trace.fan || c.fan) && (c.trace ? c.trace.fan : c.fan).rays.length === 14)));
     await at(guest, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); }); await at(host, () => { LF.G.b.slots = LF.G.b.slots.map(() => null); });
-    await at(guest, () => { const H = LF.H, q = [], P = [[100, H * 0.66], [150, H * 0.76], [50, H * 0.76], [100, H * 0.66]]; for (let i = 0; i < 3; i++) for (let k = 0; k < 20; k++) q.push({ x: P[i][0] + (P[i + 1][0] - P[i][0]) * k / 20, y: P[i][1] + (P[i + 1][1] - P[i][1]) * k / 20 }); q.push({ x: 100, y: H * 0.66 }); LF.release(q); });
-    check('the guest\'s own triangle brings one up on both phones', await until(guest, () => LF.G.discos.some(m => m.own === 'p')) && await until(host, () => LF.G.discos.some(m => m.own === 'b')));
+    await at(guest, () => LF.draw('disco', 100, LF.H * 0.71));
+    check('the guest\'s own drawing brings one up on both phones', await until(guest, () => LF.G.discos.some(m => m.own === 'p')) && await until(host, () => LF.G.discos.some(m => m.own === 'b')));
     await at(host, () => { LF.G.discos.find(m => m.own === 'p').hp = 1; LF.G.b.slots = LF.G.b.slots.map(() => null); LF.shoot('b', 200, LF.H * 0.45); });
     check('one that breaks is gone from both', await until(host, () => !LF.G.discos.some(m => m.own === 'p')) && await until(guest, () => !LF.G.discos.some(m => m.own === 'b')));
   }

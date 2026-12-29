@@ -71,4 +71,14 @@
 #shell .pg-sb{background:#0f091b}
 #shell .pg-sb::before{display:none}
 .sb-peek{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;color:#fff;font:800 clamp(34px,10vw,48px)/1 var(--text);text-shadow:0 3px 0 var(--ol)}
-.sb-peek::before{content:"";width:min(100vw,520px);aspect-ratio:390/326;margin-bottom:calc(min(100vw,520px)*-.16);background:url(../media/social/practice.webp?v=1) 50% 0/66% auto no-repeat,url(../media/shop/row1.webp?v=1) 50% 0/142% auto no-repeat}
+.sb-peek::before{content:"";width:min(100vw,520px);aspect-ratio:390/326;margin-bottom:calc(min(100vw,520px)*-.16);background:url(../media/social/practice.webp?v=1) 50% 0/66% auto no-repeat,url(../media/shop/row1.webp?v=2) 50% 0/142% auto no-repeat}
+
+/* ---------- what is in a slot (a tap on one, sbPick): every construct there is, over the board, just above the row ---------- */
+#sbPick{position:fixed;z-index:7;left:50%;width:min(424px,calc(100vw - 16px));max-height:min(46vh,330px);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px 4px;padding:12px 10px;border-radius:24px;background:linear-gradient(#3b2468f2,#1c1036f5);box-shadow:inset 0 2px 0 #e2c8ff80,0 0 0 2px #07030f,0 14px 34px #000a;transform:translateX(-50%);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;pointer-events:auto}
+#sbPick::-webkit-scrollbar{display:none}
+#sbPick[hidden],#app:not(.sb) #sbPick{display:none}
+#sbPick button{position:relative;aspect-ratio:100/115.47;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#sbPick button:active{transform:scale(.94)}
+#sbPick button[aria-current]{filter:drop-shadow(0 0 7px #d9a8ff)}
+#sbPick .gs{position:absolute;left:50%;top:-3px;width:22px;height:22px;margin-left:-11px;display:grid;place-items:center;border-radius:8px;background:linear-gradient(#4b3478,#241740);box-shadow:inset 0 1.5px 0 #e9d4ff73,0 0 0 2px #07030f}
+#app.sb #slotsYou .sc.pick .sy{background:linear-gradient(#c58cff,#7a2bdc)}

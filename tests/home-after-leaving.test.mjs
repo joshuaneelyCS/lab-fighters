@@ -41,7 +41,8 @@ async function fight(page) {                                      // FIGHT, and 
 
 // a player past training, at home
 let page = await visit();
-await page.evaluate(() => LF.prog.HOST.dev.skipTutorial()); await page.waitForFunction(() => LF.scr === 'home');
+await page.evaluate(() => LF.prog.HOST.dev.skipTutorial()); await page.waitForSelector('#tdone [data-act="go"]');
+await page.evaluate(() => document.querySelector('#tdone [data-act="go"]').click()); await page.waitForFunction(() => !document.getElementById('tdone') && LF.scr === 'home');
 let t = await settled(page); check('Home, before: the hand, the flask, your name and the hologram are there', whole(t), t);
 if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'before.png') });
 

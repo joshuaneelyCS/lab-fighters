@@ -8,15 +8,14 @@
 // The match itself is the link duel's (index.html, "live duels"): the phone that searched first hosts and runs it.
 // The same socket carries the Social tab (js/ui/social.js): your friend code, the players near you, your friends who
 // are online, and challenges between them, which the server turns into a friendly duel played the same way.
-// LF_CONFIG.online: {url, duels, wait, alone}. No url, or duels off: FIGHT only ever finds bots. With duels off this phone also tells the
-// others it is busy, so nobody (an older copy of the game, say) can challenge it.
+// LF_CONFIG.online: {url, wait, alone}. No url: FIGHT only ever finds bots.
 window.LFOnline = (() => {
-  const PROTO = 4;                   // bump when an older copy of the game can no longer duel a newer one (4: the eight classes' constructs, their levels and rules)
+  const PROTO = 3;                   // bump when an older copy of the game can no longer duel a newer one (3: the duel is in the host's arena)
   const CF = () => {                 // the config, and for testing a server of your own: localStorage 'lf.online.url'
     if (window.LF_LAB) return {url: null};   // (inside the Balance Lab: never online)
     const c = Object.assign({}, window.LF_CONFIG && LF_CONFIG.online);
     if (location.protocol === 'file:') c.url = null;   // the headless tests open the page as a file: never the real server unless they ask
-    try { const u = localStorage.getItem('lf.online.url'); if (u) { c.url = u === 'off' ? null : u; if (u !== 'off') c.duels = true; } } catch (err) {}   // (a server of your own: duels too)
+    try { const u = localStorage.getItem('lf.online.url'); if (u) c.url = u === 'off' ? null : u; } catch (err) {}
     return c;
   };
   const log = (...a) => { if (CF().debug) console.log('[online]', ...a); };
@@ -168,11 +167,8 @@ window.LFOnline = (() => {
   const DECK = ['crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift'];
   function profileOf(req) {
     const H = window.LFUI && LFUI.H, p = window.LFProgress && LFProgress.pro, ob = H && H.ob;
-    const mine = (req.mine || []).filter(Boolean);
     const deck = {}; for (const k of DECK) deck[k] = !!(ob && ob.own && ob.own[k]);
-    const hand = (ob && ob.deck || []).filter(Boolean), levels = {}; for (const k of hand) levels[k] = (ob.lvl && ob.lvl[k]) || 1;   // the constructs in your slots, and their levels
-    return {name: (H && H.name) || 'Researcher', icon: p ? LFTester.mark(p.icon) : '', rp: req.rp | 0, lab: window.LFLabs ? LFLabs.of(req.rp).n : 1, level: req.level | 0 || (p ? LFProgress.level().level : 1), lv: mine.length ? Math.round(mine.reduce((t, v) => t + v, 0) / mine.length) : 0,   // (whom the server may pair you with: server/src/index.js, alike)
-      levels, deck, hand, spec: (ob && ob.spec) || '',   // (spec: the class you specialize in)
+    return {name: (H && H.name) || 'Researcher', icon: p ? LFTester.mark(p.icon) : '', rp: req.rp | 0, lab: window.LFLabs ? LFLabs.of(req.rp).n : 1, levels: Object.assign({}, req.levels || {}), deck,
       cele: p ? p.cele : '',        // what your robot does if you win
       skin: p ? p.skin : '',        // and its colour
       card: p && p.look ? p.look.card : '', entrance: p && p.look ? p.look.entrance : '',   // its Title Card and entrance (js/present.js; '': the default)
@@ -188,11 +184,11 @@ window.LFOnline = (() => {
   // their robot's colour: the one they wear (an older app, or a colour this app doesn't have: the robot's own white)
   const skinOf = f => (LF_CONFIG.skins || []).some(s => s.id === f.skin) ? f.skin : 'classic';
   function opponentOf(m, prof) {
-    const f = m.foe || {}, lv = {}, hand = (Array.isArray(f.hand) ? f.hand : []).filter(k => LFClass.basic(k) || DECK.includes(k)).slice(0, 8);
-    for (const k of ['spear', 'wall'].concat(DECK, hand)) lv[k] = LFRarity.fit(k, f.levels && f.levels[k]);
+    const f = m.foe || {}, lv = {};
+    for (const k of ['spear', 'wall'].concat(DECK)) lv[k] = LFRarity.fit(k, f.levels && f.levels[k]);
     room = matchRoom(m, prof);
     return {id: 'h' + m.mid, name: f.name || 'Researcher', icon: f.icon || 'Na', rp: f.rp | 0, lab: f.lab || 1, personality: null, tier: null, skill: null,
-      deck: Object.assign({}, f.deck), hand, spec: LFClass.cls(f.spec) ? f.spec : null, levels: lv, level: f.level > 0 ? f.level | 0 : undefined, ai: false, live: {room, mid: m.mid, me: m.me, peer: m.peer}, cele: celeOf(f), skin: skinOf(f),
+      deck: Object.assign({}, f.deck), levels: lv, ai: false, live: {room, mid: m.mid, me: m.me, peer: m.peer}, cele: celeOf(f), skin: skinOf(f),
       card: f.card || '', entrance: f.entrance || '', vic: f.vic || ''};   // (unknown or missing: js/present.js's defaults; vic: js/cine.js picks by name)
   }
   const linkBusy = () => { try { const n = window.LF && LF.net; return !!(n && n.room && n.mode !== 'online' && n.mode !== 'friend'); } catch (err) { return false; } };
@@ -202,7 +198,7 @@ window.LFOnline = (() => {
     // moment still comes first). cancel(): before that, and nothing is lost.
     find(req) {
       const cf = CF(), Bot = LFMatchmaking.BotService;
-      if (!cf.url || cf.duels === false || linkBusy()) return Bot.find(req);   // offline play, duels off, or already in a link duel's room
+      if (!cf.url || linkBusy()) return Bot.find(req);   // offline play, or already in a link duel's room
       if (room) room.close();         // (FIGHT is on Home: what is left is the match just finished, its last moment)
       const prof = profileOf(req), secs = r => Array.isArray(r) ? r[0] + Math.random() * (r[1] - r[0]) : r;
       const wait = secs(cf.wait || [7, 10]), alone = secs(cf.alone || [4, 6]);   // how long before a bot: with other players online, and with nobody (or no connection)
@@ -294,7 +290,7 @@ window.LFOnline = (() => {
   const Social = {
     get code() { return code; },
     get lists() { return lists; },    // null: not connected (or the server is older than the Social tab)
-    setMe(o) { me = CF().duels === false ? Object.assign({}, o, {busy: true}) : o; sendMe(); },
+    setMe(o) { me = o; sendMe(); },
     ask: to => { free(); return send({t: 'ask', to}); },
     unask: () => send({t: 'unask'}),
     reply: (to, yes) => { free(); return send({t: 'reply', to, yes: !!yes}); },
@@ -327,7 +323,6 @@ window.LFOnline = (() => {
   }
   return {
     start, connect, rejoin, PROTO, OnlineService, profileOf, social: Social,
-    get duels() { return CF().duels !== false; },
     get url() { return CF().url || null; },   // the server's address (js/net/account.js asks the same one)
     // is the server there? probe() asks it, and heard is when it last said anything at all (performance.now())
     probe: () => send('ping'), get heard() { return heard; },

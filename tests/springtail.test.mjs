@@ -111,10 +111,11 @@ if (want(4)) {
   await E(() => { again(); LF.showScr('arena'); myc('p', 200, 0.68, 12); LF.manual(false); free(); });
   const at = await E(() => ({ w: innerWidth, H: innerHeight, fx: LF.G.fungi[0].x }));
   const cdp = await context.newCDPSession(page), touch = async (pts, ms = 10) => { for (const [i, q] of pts.entries()) { await cdp.send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', touchPoints: [{ x: q[0], y: q[1] }] }); await page.waitForTimeout(ms); } await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
-  const X = at.w / 2 + 42, Y = at.H * 0.66, loop = [[-27, 48], [-2, 17], ...Array.from({ length: 21 }, (_, i) => { const a = (48 - 276 * i / 20) * Math.PI / 180; return [30 * Math.cos(a), -17 + 31 * Math.sin(a)]; }), [2, 17], [27, 48]].map(q => [X + q[0], Y + q[1]]);
-  await touch(loop); await page.waitForTimeout(500);
+  await E(() => { LF.G.p.deck = LFSlots.put(LFSlots.fill([], null, LFSlots.START), 'springtail', 1); });   // (in the check mark's slot)
+  const X = at.w / 2 + 42, Y = at.H * 0.66, tick = [[-28, 6], [-19, 16], [-10, 27], ...Array.from({ length: 12 }, (_, i) => [-10 + 38 * (i + 1) / 12, 27 - 60 * (i + 1) / 12])].map(q => [X + q[0], Y + q[1]]);
+  await touch(tick); await page.waitForTimeout(500);
   const d = await E(() => LF.G.shots.map(q => ({ el: q.el, st: !!q.staged, x: q.x, y: q.y })));
-  check('a ribbon loop by a real finger, on mycelium, brings one up', d.length === 1 && d[0].el === 'springtail' && d[0].st, d);
+  check('a check mark by a real finger, on mycelium, brings one up', d.length === 1 && d[0].el === 'springtail' && d[0].st, d);
   const s = await E(() => { const c = document.querySelector('#scr-arena canvas, canvas').getBoundingClientRect(), q = LF.G.shots[0]; return LF.toScreen ? LF.toScreen(q.x, q.y - 8) : null; });
   await touch(Array.from({ length: 8 }, (_, i) => [(s ? s.x : X), (s ? s.y : Y) - i * 14])); await page.waitForTimeout(120);
   const g = await E(() => LF.G.shots.map(q => ({ el: q.el, st: !!q.staged, vy: q.vy }))); check('...and a hold, slide and let go flings it', g.length === 0 || !g[0].st && g[0].vy < 0, g);

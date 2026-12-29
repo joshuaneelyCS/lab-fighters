@@ -109,8 +109,8 @@ await E(t.page, () => { LF.prog.practice(); LF.manual(true); LF.bot(false); LF.s
 await shot(t, 'g04-dropping');
 
 // ---- 4. the lessons have no wall; the training matches do ----
-const tut = await E(t.page, () => { LF.tutStart(); LF.tutGo('shot'); const a = LF.G.gate; LF.tutGo('match'); const b = LF.G.gate; LF.tutGo('trap'); const c = LF.G.gate; LFUI.guide.skip(); LF.goHome(); LF.showScr('arena'); return [a, b, c]; });
-check('a lesson has no wall, the training\'s battle does', tut[0] === 0 && tut[1] === 5 && tut[2] === 0, tut);
+const tut = await E(t.page, () => { LF.tutGo('spear'); const a = LF.G.gate; LF.tutGo('match'); const b = LF.G.gate; LF.tutGo('crawl'); const c = LF.G.gate; return [a, b, c]; });
+check('a lesson has no wall, a training match does', tut[0] === 0 && tut[1] === 5 && tut[2] === 0, tut);
 
 // ---- 5. a duel's wall waits for the other phone, then counts down from Go ----
 const duel = await E(t.page, () => {

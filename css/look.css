@@ -94,7 +94,7 @@ html,body{background:#081f2a}
   -webkit-mask:linear-gradient(#0000,#000 12%,#000 88%,#0000);mask:linear-gradient(#0000,#000 12%,#000 88%,#0000)}
 @media (prefers-reduced-motion:reduce){.pbtn.orange::before,.pbtn.green::before{animation:none}}
 
-#promo .gets span{background:linear-gradient(#123f4f,#0b2a36);box-shadow:0 0 0 2.5px var(--ol),inset 0 1.5px 0 #ffffff33,inset 0 -3px 0 #0007,0 4px 0 2px #04141bb3}
+#promo .gets span,#tdone .gl div{background:linear-gradient(#123f4f,#0b2a36);box-shadow:0 0 0 2.5px var(--ol),inset 0 1.5px 0 #ffffff33,inset 0 -3px 0 #0007,0 4px 0 2px #04141bb3}
 
 /* ---------- sheets and other light boxes: plates too ---------- */
 .sh{background:#03121acc}
@@ -108,9 +108,3 @@ html,body{background:#081f2a}
 .sp .price{box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #ffffff8a,inset 0 -3px 0 #23339e,0 3px 0 2px #04141bb3}
 .sp .price.bk{box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #ffffff8a,inset 0 -3px 0 #40228f,0 3px 0 2px #04141bb3}
 .sp .poor .price,.sp .cx.poor .price.bk{background:linear-gradient(#eef3f5,#cfdbe0);box-shadow:0 0 0 2px #04141b66,inset 0 1.5px 0 #fff,inset 0 -3px 0 #aebfc6}
-
-/* ---------- a construct the owner hasn't designed yet: a strip of hazard tape across its card. In the card's own box (positioned): <i class="tdo">Missing</i> ---------- */
-.tdo{position:absolute;z-index:4;left:-9%;right:-9%;top:50%;height:27%;display:grid;place-items:center;container-type:size;transform:translateY(-50%) rotate(-24deg);overflow:hidden;pointer-events:none;font-size:0;font-style:normal;white-space:nowrap;
-  background:linear-gradient(#ffd21f,#ffd21f) 50% 50%/100% 58% no-repeat,repeating-linear-gradient(-58deg,#14100a 0 7px,#ffd21f 7px 14px);box-shadow:0 0 0 1.5px #14100a,0 3px 7px #000b}
-.tdo::before{content:"Missing";color:#14100a;font:900 13px/1 var(--text);letter-spacing:.05em;text-transform:uppercase;text-shadow:none}
-@supports (width:1cqw){.tdo::before{font-size:min(17cqw,54cqh)}}   /* (as big as its strip lets it be, on a small card and a big one) */

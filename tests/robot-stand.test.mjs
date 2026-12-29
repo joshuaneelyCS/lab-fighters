@@ -32,7 +32,7 @@ async function open(query = '', tutorial = false) {
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
   if (!tutorial) await page.addInitScript(seed, [ALL, tutorial]);   // no save at all: a first visit
-  await page.goto(pathToFileURL(FILE).href + (tutorial ? '?train' : query));
+  await page.goto(pathToFileURL(FILE).href + query);
   await page.waitForFunction(() => window.LF && window.LF.G);
   if (tutorial) await page.evaluate(() => LF.tutStart());
   await page.evaluate(() => {
@@ -135,29 +135,31 @@ async function open(query = '', tutorial = false) {
     LF.flickStar(TT.flick(d, 0, -90)); const hp = LF.G.b.hp;
     TT.until(() => LF.G.b.hp < hp, 8);
     const got = TT.coach(), lost = hp - LF.G.b.hp;
-    TT.until(() => LF.T.step !== 'shot', 4);
+    TT.until(() => LF.T.step !== 'spear', 4);
     return { ask, got, lost, step: LF.T.step };
   });
   check('the first lesson asks you to hold the star, slide and let go', /hold.*slide up.*let go/i.test(a.ask), a);
-  check('a hit on their robot: the guide says it did double, and on to the next lesson', a.lost === 100 && /double/i.test(a.got) && /−100/.test(a.got) && a.step === 'wall', a);
+  check('a star on their robot: the guide says it did double, and on to the next lesson', a.lost === 100 && /double/i.test(a.got) && /−100/.test(a.got) && a.step === 'curve', a);
   const b = await E(() => {
-    LF.tutGo('shot'); LF.manual(true); LFUI.guide.skip();
+    LF.tutGo('spear'); LF.manual(true);
     const H = LF.H;
     LF.release(TT.hat(90, H * 0.75)); TT.until(() => /hold/i.test(TT.coach()), 6); const d = LF.stars('p')[0];
     if (!d) return { none: true };
     LF.flickStar(TT.flick(d, 0, -90)); const hp = LF.G.b.hp;
     TT.until(() => LF.G.b.hp < hp, 8);
     const got = TT.coach(), lost = hp - LF.G.b.hp;
-    TT.until(() => LF.T.part === 'draw', 5);
+    TT.until(() => !/Wall hit/.test(TT.coach()), 5);
     return { got, lost, step: LF.T.step, again: TT.coach() };
   });
-  check('one on the end beside it: the usual damage, the guide says the robot takes double, and the lesson goes again', b.lost === 50 && /robot.*double/.test(b.got) && b.step === 'shot', b);
+  check('a star on the wall beside it: the usual damage, the guide says their robot takes double, and the lesson goes again', b.lost === 50 && /Wall hit/.test(b.got) && /robot/.test(b.got) && b.step === 'spear', b);
   const w = await E(() => {
-    const H = LF.H; LF.tutGo('wall'); LF.manual(true);
-    TT.until(() => LF.T.lane, 8); let said = ''; for (let t = 0; t < 8 && !said; t += 1 / 30) { if (LFUI.guide.talking) said = LFUI.guide.lines.join(' '); else LF.step(1 / 30, 30); }
-    const d = LF.T.lane; return { x: d && +(d.x + d.ux / d.uy * (H - LF.C.base - d.y)).toFixed(1), said };
+    LF.tutGo('wall'); LF.manual(true);
+    TT.until(() => LF.stars('b').length || LF.G.shots.some(d => d.own === 'b'), 6);
+    TT.until(() => /robot/.test(TT.coach()), 4);
+    const d = LF.G.shots.find(q => q.own === 'b');
+    return { x: d && +d.x.toFixed(1), coach: TT.coach() };
   });
-  check('the wall lesson\'s projectile is aimed at your robot, and Dr. Sky says so', w.x != null && Math.abs(w.x - 200) <= 25 && /your robot/.test(w.said), w);
+  check('the wall lesson\'s star is aimed at your robot, and the guide says so', w.x != null && Math.abs(w.x - 200) <= 20 && /your robot/.test(w.coach), w);
   check('no page errors', errors.length === 0, errors.join(' | '));
   await context.close();
 }

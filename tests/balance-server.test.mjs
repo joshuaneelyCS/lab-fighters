@@ -3,7 +3,6 @@
 // Needs a local server with a key of its own:  npm run server:dev   (it sets LAB_KEY:local-balance-lab-key), then
 // node tests/balance-server.test.mjs [ws://127.0.0.1:8799/ws] [key]
 import { needServer } from './need-server.mjs';
-import '../js/core/classes.js';
 import '../js/balance.js';
 
 const BASE = (process.argv[2] || 'ws://127.0.0.1:8799/ws').replace(/^ws/, 'http').replace(/\/ws$/, ''), KEY = process.argv[3] || 'local-balance-lab-key';
@@ -82,7 +81,7 @@ await call('forget', { token: T, id: pr.id }); ok(!(await call('all', { token: T
 
 // 10. back to what it was, and out
 await call('test', { token: T, base: (await call('all', { token: T })).test.rev, name: 'Standard Balance', ...made({}) });
-const z = await call('publish', { token: T, live: b.live.v, hash: made({}).hash }); ok(z.ok && Object.keys(z.live.pack).join() === 'match.era', 'the built-in numbers go out as an empty pack, but for the mark of which game it is for', z);
+const z = await call('publish', { token: T, live: b.live.v, hash: made({}).hash }); ok(z.ok && !Object.keys(z.live.pack).length, 'the built-in numbers go out as an empty pack', z);
 ok((await call('out', { token: T })).ok && (await call('all', { token: T })).status === 401, 'signed out: the token is dead');
 if (process.argv[2] !== 'nolimit') { let slow = 0; for (let i = 0; i < 40; i++) if ((await call('login', { key: 'guess' + i }, '?net=10.1.2.' + (n % 250))).status === 429) slow++; ok(slow > 5, 'guessing at the key is slowed down', slow); }
 

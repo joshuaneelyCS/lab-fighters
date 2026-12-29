@@ -107,9 +107,9 @@ if (want(3)) {
 
 // ---------- 4. drawn, the bot, and the Lab ----------
 if (want(4)) {
-  const d = await E(() => { again(); free(); const pts = LF.GEST.duplicator[0].map(([u, v]) => ({ x: 180 + 70 * u, y: LF.H * 0.72 + 80 * v })); LF.release(pts); return { n: LF.G.dups.length, x: LF.G.dups[0] && LF.G.dups[0].x, slots: LF.G.p.slots.filter(Boolean).map(q => q.card) }; });
-  check('a 2 stands one up where it was drawn', d.n === 1 && Math.abs(d.x - 180) < 14 && d.slots.join() === 'duplicator', d);
-  const b = await E(() => { let casts = 0, copies = 0, own = 0; for (let k = 0; k < 14; k++) { LF.reset(3); LF.manual(true); LF.bot(true); const G = LF.G; G.bot.sk = null; G.wait = 0; G.phase = 'play'; G.gate = 0; for (const f of [G.p, G.b]) f.hp = f.max = 50000; G.bot.deck = { duplicator: 1, ball: 1 }; G.b.lv.duplicator = 10; steps(60 * 25); casts += logs('duplicator').filter(e => e.own === 'b').length; copies += logs('duplicate').length; own += logs('duplicate').filter(e => e.of === 'b').length; } LF.bot(false); return { casts, copies, own }; });
+  const d = await E(() => { again(); free(); LF.draw('duplicator', 180, LF.H * 0.72); return { n: LF.G.dups.length, x: LF.G.dups[0] && LF.G.dups[0].x, slots: LF.G.p.slots.filter(Boolean).map(q => q.card) }; });
+  check('its slot\'s shape stands one up where it was drawn', d.n === 1 && Math.abs(d.x - 180) < 14 && d.slots.join() === 'duplicator', d);
+  const b = await E(() => { let casts = 0, copies = 0, own = 0; for (let k = 0; k < 14; k++) { LF.reset(3 + k); LF.manual(true); LF.bot(true); const G = LF.G; G.bot.sk = null; G.wait = 0; G.phase = 'play'; G.gate = 0; for (const f of [G.p, G.b]) f.hp = f.max = 50000; G.bot.deck = { duplicator: 1, ball: 1 }; G.b.lv.duplicator = 10; steps(60 * 25); casts += logs('duplicator').filter(e => e.own === 'b').length; copies += logs('duplicate').length; own += logs('duplicate').filter(e => e.of === 'b').length; } LF.bot(false); return { casts, copies, own }; });
   check('the bot draws one, and throws through it', b.casts >= 4 && b.own >= 4, b);
   const s = await E(() => ({ rarity: LFRarity.of('duplicator'), lab: LFLabs.withCard('duplicator').n }));
   check('it is a Variant, won on the way through Clearance 1', JSON.stringify(s.rarity).includes('Variant') && s.lab === 1, s);
@@ -237,12 +237,12 @@ async function tap(t, sel) {
     const g = await at(guest, () => ({ most, jump, rip: LF.G.dups[0] && LF.G.dups[0].rip.length }));
     check('the host\'s star comes out as two on the guest\'s phone, without a jump', g.most === 2 && g.jump < 60 && g.rip >= 1, g);
     await at(guest, () => { window.whose = 'p'; most = 0; jump = 0; LF.G.p.slots = LF.G.p.slots.map(() => null); }); await at(host, () => { LF.G.b.slots = LF.G.b.slots.map(() => null); });
-    await at(guest, () => { const q = LF.GEST.spear[0].map(([u, v]) => ({ x: 200 + 60 * u, y: LF.H * 0.76 + 60 * v })); LF.release(q); });
+    await at(guest, () => { LF.draw('spear', 211, LF.H * 0.76); });   // (its corner, so the star, at 200: between the two that are still flying)
     const up = await until(host, () => LF.G.shots.some(d => d.own === 'b' && d.staged)); await sleep(900);
     await at(guest, () => { const st = LF.G.shots.find(d => d.own === 'p' && d.staged); if (st) LF.flickStar(Array.from({ length: 8 }, (_, i) => ({ x: st.x, y: st.y - i * 14, t: i * 12 })), st); }); await sleep(2200);
     const h = await at(guest, () => { clearInterval(watch); return { most, jump: Math.round(jump) }; }), hs = await at(host, () => LF.G.log.filter(e => e.type === 'duplicate' && e.of === 'b').length);
     check('the guest\'s own star goes through the host\'s and is two on both phones', up && hs === 1 && h.most === 2, { up, hs, ...h });
-    await at(guest, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); const pts = LF.GEST.duplicator[0].map(([u, v]) => ({ x: 120 + 70 * u, y: LF.H * 0.72 + 80 * v })); LF.release(pts); });
+    await at(guest, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.draw('duplicator', 120, LF.H * 0.72); });
     check('the guest draws a 2: it stands on both phones', await until(host, () => LF.G.dups.some(o => o.own === 'b')) && await until(guest, () => LF.G.dups.some(o => o.own === 'p')));
     await at(host, () => { LF.G.dups.find(o => o.own === 'p').tl = 0.01; }); check('...and one that is gone goes there too', await until(guest, () => !LF.G.dups.some(o => o.own === 'b')));
   }

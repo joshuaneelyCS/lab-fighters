@@ -7,29 +7,11 @@
 // Clearances, Research Points, coins, specimen cases, milestones, the shop, matchmaking and bot difficulty all read from here,
 // so balancing never means hunting through the game code. Loaded before the game itself (a plain script: no build step).
 window.LF_CONFIG = (() => {
-  // ---------- four symbols, one loop (the owner, 2026-12-26) ----------
-  // For now a match is only four types, each good against the next: walls block projectiles, projectiles destroy traps (and specimens), traps catch and destroy specimens, specimens destroy
-  // walls. None of it is absolute: it is all health and damage (js/balance.js). A line is your wall, a tick (or a ^) your projectile, a U your trap, an X your specimen (LFClass.SLOTS, in the
-  // order of the loop). No reflectors, no specials, for you or the bots; nothing on the way up hands any out. Whatever a save has of them stays in it.
-  // false: the eight slots, every card and what the clearances open are back (no traps). The page opened with ?eight has them too, to compare the two (and for the tests of the rest)
-  const few = typeof location === 'undefined' || !/[?&]eight\b/.test(location.search);
-  // ---------- four extra slots, for the older cards (the owner, 2026-12-29: "restore the other cards we had") ----------
-  // Beside those four: L, 2, H and the lightning bolt, each for any of these or a mirror of any class. The four above stay as they are, and always full; these may be empty. Six of the older ones are not
-  // among them, as they came back as constructs of a class (the Sentient Slime, the Bouncy Bomb, the Tree Wall, the Water Bear, the Acid Crawler, and the Molten Bunny as the Kangaroo).
-  // [] (or the page opened with ?four): only the four
-  const olds = !few || typeof location !== 'undefined' && /[?&]four\b/.test(location.search) ? [] : ['hand', 'battery', 'laser', 'frog', 'duplicator', 'elytra', 'disco', 'fungus', 'springtail', 'octo', 'crayon', 'rift', 'well', 'puffs'];
   const premium = 'Platinum Credits';   // what the premium currency is called on screen, everywhere (the code, the save and the App Store's ids say bucks)
-  // ---------- Dr. Sky's training ----------
-  // Five short lessons and a battle, for new players only, then the specialization wheel (index.html: tutGo; js/ui/guide.js).
-  // hand: what both sides play it with, one of each type in the order of the slots: plain ones, and none of the owner's MISSING ones. walk: how much faster specimens walk in the lessons (nobody
-  // wants to watch one cross the whole floor). slow: how fast their projectile comes at you, of its own speed. stop: how far down the floor it, or their specimen, is when time stops for you, 0 to 1.
-  // wall: the most health their wall has in the lesson that breaks it. nudge: seconds with nothing drawn before the battle says what would help
-  // meet: the classes Dr. Sky introduces before you choose one of the eight (the owner, 2026-12-28); any of them, in this order (what she says of each: js/ui/spec.js, MEET)
-  const school = {meet: ['kinetic', 'reactive', 'charge'], hand: ['mineral_wall', 'mineral_shot', 'biotic_trap', 'kinetic_beast'], walk: 2.4, slow: 0.5, stop: 0.37, wall: 60, nudge: 6};
   // ---------- lab clearances ----------
   // min: the Chemical X it opens at (and, once open, the floor you can't drop below). cards: what it opens: their blueprints and the
-  // atoms for a first one of each, the moment you reach it (LFInventory.open); anything you already have stays yours. The first
-  // clearance's are yours from the start. The first new ones are won on the way through
+  // atoms for a first one of each, the moment you reach it (LFInventory.open); anything you already have stays yours. Training hands
+  // over the first clearance's, all nine starter cards (the owner, 2026-12-20; until then 2 to 4 opened six of them). The first new ones are won on the way through
   // the first clearance (milestones, below: {construct}), and the second opens a bunch at once (the owner, 2026-12-23: until then nothing new came before the fifth,
   // about 440 matches in). Every card's place: LFLabs.constructs, LFLabs.opensAt. elements: the atoms that turn up in rewards from then on (those of cards you have always do).
   // art: the home picture ('home' is the current lab painting; later ones reuse it until they have their own, in the clearance's
@@ -75,15 +57,16 @@ window.LF_CONFIG = (() => {
   // ---------- coins ----------
   // Every amount of credits that is given out, here and below (matches, cases, milestones, the daily gift, the Bad Pass, the free deal), is
   // for a level 1 player: it grows with your level (player.payPerLevel), as upgrades do. Only what Platinum Credits buy (exchange) stays as written.
-  const coins = {tutorial: 1000, win: 300, loss: 100, draw: 150, promotion: 1500};   // (Alpha 2.0: ten times the live game's at level 1, and the same at every level: payPerLevel is 0)
+  const coins = {tutorial: 100, win: 30, loss: 10, draw: 15, promotion: 150};
   // credits for a card's way from level n to n+1 (index 0: 1→2); an upgrade that gives several levels costs all of theirs (a Prime's 7 to 12:
   // 1025 + 1300 + 1600 + 1925 + 2275). Cards have no top level: past the end of the list the price goes on climbing as it was, each rise
   // upgradeCoinsStep bigger than the one before (775, 1025, 1300...).
   const upgradeCoins = [50, 100, 200, 350, 550], upgradeCoinsStep = 25;
+  const upgradeCoinsInTraining = true;                       // training's upgrades cost coins too: each training chest holds coins to pay for them
 
   // ---------- your level: Research Points (RP on screen, pro.xp in the save) from upgrading cards, and the health it gives you ----------
   // Every card upgrade earns RP (more for the higher levels); enough RP raises your level, and each level adds health in
-  // every battle. Everyone starts at level 1. A ranked bot has yours (js/core/matchmaking.js);
+  // every battle. Everyone starts at level 1. A ranked bot has the level a player usually has at its clearance (matchmaking.botLevels);
   // a real player online brings their own. js/core/level.js turns these numbers into levels and health.
   const player = {
     upgradeXp: [10, 20],                                     // RP for each level a card goes up, by the level it reaches (index 0: level 2); past the
@@ -92,13 +75,13 @@ window.LF_CONFIG = (() => {
     // level of your cards (the owner, 2026-12-23: "if I'm a level 30, it'd be nice to be around having level 30 cards"; until then level 30 came with cards at 12).
     // It depends on how many constructs there are, as each one's upgrades earn RP: when some join, run node tools/progress-sim.mjs (level next to cards) and
     // node tests/rarity.test.mjs, which checks it. The step is about 10 for each construct
-    levelXp: [80], levelXpStep: 80,                          // (Alpha 2.0: your level is the average level of the eight cards you play with)
+    levelXp: [20, 80, 160, 300, 500, 750, 1000, 1200, 1400, 1700, 2100, 2600, 3000, 3400, 3700, 3900, 4300, 4500], levelXpStep: 200,
     maxLevel: 99,                                            // (cards have no top level, so this is only far away)
-    payPerLevel: 0,                                        // every reward's credits grow by this many times themselves a level, so that they keep up with the upgrades
+    payPerLevel: 1.8,                                        // every reward's credits grow by this many times themselves a level, so that they keep up with the upgrades
                                                              // (tools/progress-sim.mjs shows how long they hold you back). This and the three below about doubled on 2026-12-23, when levels came to take twice as long
-    kitLevels: 999,                                            // an atom kit in the shop holds one more set of its atoms every so many levels (at that many times its price)
-    cardsPerLevel: 0,                                     // and how many cards and atoms a case, a deal, a gift or a bundle holds grows by this much: an upgrade takes more of them by then
-    costPerLevel: 0,                                       // and what the shop asks in credits for atoms and cards grows by this much: slower than you earn, so they get
+    kitLevels: 5,                                            // an atom kit in the shop holds one more set of its atoms every so many levels (at that many times its price)
+    cardsPerLevel: 0.09,                                     // and how many cards and atoms a case, a deal, a gift or a bundle holds grows by this much: an upgrade takes more of them by then
+    costPerLevel: 0.6,                                       // and what the shop asks in credits for atoms and cards grows by this much: slower than you earn, so they get
                                                              // easier to afford, but never next to free
     hp: 250, hpPerLevel: 30,                                 // health at level 1, and how much each level adds (twice what it was, with levels half as many: the same health as before).
                                                              // The balance's numbers replace these: match.hp and match.hpLv in js/balance.js
@@ -121,40 +104,32 @@ window.LF_CONFIG = (() => {
   // How this was set (2026-12-18, after Clash Royale: research in reports/): Platinum Credits spent on a case take you at least as far as the
   // same spent on credits and cards in the Market, at every stage; the toolbox about a quarter further. node tools/case-worth.mjs measures it.
   // Look at them again when a construct joins: node tools/progress-sim.mjs plays the whole climb and prints every card's level.
-  // An upgrade takes a construct's own cards. Atoms make more of them in the Creation Lab, worth recipes for each (the owner, 2026-12-22; until then they stood in by themselves).
+  // An upgrade takes a construct's own cards. Atoms make more of them in its panel, worth recipes for each (the owner, 2026-12-22; until then they stood in by themselves).
   // Each tier is its own case: small the briefcase, large the toolbox, advanced the crate (the biggest, with the most in it).
-  // Alpha 2.0: no cards in them any more, but class points (elements): what a card takes to level up besides its own XP (js/core/mastery.js)
-  // cats: Catalysts (below), how many of each size [min, max]: every case has some
   const cases = {
-    small: {name: 'Small Specimen Case', short: 'Small Case', coins: [600, 900], elements: [18, 24], cats: {small: [2, 3]}, bucks: {p: 0.08, n: [5, 10]}, tint: '#9fe8ff', cards: {}},
-    large: {name: 'Large Specimen Case', short: 'Large Case', coins: [1800, 2700], elements: [55, 70], cats: {small: [2, 4], large: [1, 1]}, bucks: {p: 0.15, n: [10, 25]}, tint: '#ffd88a', cards: {}},
-    advanced: {name: 'Advanced Specimen Case', short: 'Advanced Case', coins: [5000, 7000], elements: [150, 190], cats: {large: [2, 3], advanced: [1, 1]}, bucks: {p: 0.35, n: [20, 50]}, tint: '#d6b8ff', cards: {}}
+    small: {name: 'Small Specimen Case', short: 'Small Case', coins: [60, 90], elements: [8, 12], bucks: {p: 0.08, n: [5, 10]}, tint: '#9fe8ff',
+      cards: {Standard: {n: [10, 14], kinds: 2}, Variant: {n: [1, 2]}, Prime: {p: 0.25, n: [1, 1]}, Hyper: {p: 0.01, n: [1, 1]}}},
+    large: {name: 'Large Specimen Case', short: 'Large Case', coins: [180, 270], elements: [20, 30], bucks: {p: 0.15, n: [10, 25]}, tint: '#ffd88a',
+      cards: {Standard: {n: [30, 40], kinds: 3}, Variant: {n: [2, 4]}, Prime: {n: [1, 2]}, Hyper: {p: 0.05, n: [1, 1]}}},
+    advanced: {name: 'Advanced Specimen Case', short: 'Advanced Case', coins: [500, 700], elements: [60, 80], bucks: {p: 0.35, n: [20, 50]}, tint: '#d6b8ff',
+      cards: {Standard: {n: [90, 110], kinds: 4}, Variant: {n: [8, 11], kinds: 2}, Prime: {n: [4, 5]}, Hyper: {p: 0.2, n: [1, 1]}}}
   };
-  // ---------- Catalysts: XP for a construct of your choice ----------
-  // What speeds a reaction up. You pour one into any construct in the Lab (index.html, pour) and it has that much more XP (js/balance.js, Levels: catSmall, catLarge, catAdvanced), so one you are
-  // fond of can run ahead, and a high level doesn't hang on matches alone (the owner, 2026-12-28: "items that you can add to cards to make it gain experience as well, especially later down the
-  // line"). They come in cases, among the daily gifts and on the road, and from the Shop for credits. Yours are ob.cats. pic: media/shop (tools/shop/catalysts.py). A reward: {cats: {size: n}}
-  const catalysts = {
-    small: {name: 'Small Catalyst', pic: 'x-small', rgb: '84,220,255'},
-    large: {name: 'Large Catalyst', pic: 'x-large', rgb: '255,186,72'},
-    advanced: {name: 'Advanced Catalyst', pic: 'x-advanced', rgb: '206,120,255'}
-  };
-  const bundles = {elements: 24, big: 40, small: 12};         // bundles of class points: how many each holds (small: the daily gift's)
+  const bundles = {elements: 20, big: 32, small: 10};         // element bundles: how many elements each holds (small: the daily gift's)
 
   // ---------- the research road: milestones in each clearance ----------
-  // [Chemical X, reward]. Rewards: {coins: n}, {case: tier}, {bundle: 'elements' | 'big'}, {cats: {size: n}} (Catalysts), {construct: id}: a new construct, yours the moment you
+  // [Chemical X, reward]. Rewards: {coins: n}, {case: tier}, {bundle: 'elements' | 'big'}, {construct: id}: a new construct, yours the moment you
   // reach it, with nothing to claim (its blueprint and atoms, as a clearance gives its cards). Each one's last step (reaching the next clearance)
   // is added for you: the promotion itself, with coins.promotion. A milestone, once reached, stays claimable even if you drop below it.
   const milestones = {
-    1: [[30, {construct: 'bunny'}], [50, {coins: 500}], [75, {construct: 'frog'}], [100, {case: 'small'}], [150, {bundle: 'elements'}], [175, {construct: 'duplicator'}], [200, {coins: 1000}]],   // (a win is 30: the first one brings the first new construct)
-    2: [[350, {coins: 600}], [400, {case: 'small'}], [450, {bundle: 'elements'}], [500, {cats: {large: 1}}], [550, {case: 'large'}], [600, {bundle: 'big'}]],
-    3: [[775, {coins: 800}], [850, {case: 'small'}], [925, {bundle: 'big'}], [1000, {cats: {large: 1}}], [1075, {case: 'large'}]],
-    4: [[1275, {coins: 1000}], [1350, {case: 'large'}], [1450, {bundle: 'big'}], [1550, {cats: {large: 2}}], [1650, {case: 'large'}]],
-    5: [[1900, {coins: 1500}], [2000, {case: 'large'}], [2100, {bundle: 'big'}], [2200, {case: 'advanced'}], [2300, {cats: {advanced: 1}}]],
-    6: [[2600, {coins: 1500}], [2725, {case: 'large'}], [2850, {bundle: 'big'}], [2975, {cats: {advanced: 1}}]],
-    7: [[3325, {coins: 2000}], [3450, {case: 'large'}], [3600, {bundle: 'big'}], [3750, {cats: {advanced: 1}}]],
-    8: [[4150, {coins: 2500}], [4300, {case: 'large'}], [4500, {bundle: 'big'}], [4700, {cats: {advanced: 2}}]],
-    9: [[5150, {coins: 3000}], [5300, {case: 'large'}], [5500, {case: 'advanced'}], [5700, {cats: {advanced: 2}}]]
+    1: [[30, {construct: 'bunny'}], [50, {coins: 50}], [75, {construct: 'frog'}], [100, {case: 'small'}], [150, {bundle: 'elements'}], [175, {construct: 'duplicator'}], [200, {coins: 100}]],   // (a win is 30: the first one brings the first new construct)
+    2: [[350, {coins: 60}], [400, {case: 'small'}], [450, {bundle: 'elements'}], [500, {coins: 100}], [550, {case: 'large'}], [600, {bundle: 'big'}]],
+    3: [[775, {coins: 80}], [850, {case: 'small'}], [925, {bundle: 'big'}], [1000, {coins: 120}], [1075, {case: 'large'}]],
+    4: [[1275, {coins: 100}], [1350, {case: 'large'}], [1450, {bundle: 'big'}], [1550, {coins: 150}], [1650, {case: 'large'}]],
+    5: [[1900, {coins: 150}], [2000, {case: 'large'}], [2100, {bundle: 'big'}], [2200, {case: 'advanced'}], [2300, {coins: 250}]],
+    6: [[2600, {coins: 150}], [2725, {case: 'large'}], [2850, {bundle: 'big'}], [2975, {coins: 250}]],
+    7: [[3325, {coins: 200}], [3450, {case: 'large'}], [3600, {bundle: 'big'}], [3750, {coins: 300}]],
+    8: [[4150, {coins: 250}], [4300, {case: 'large'}], [4500, {bundle: 'big'}], [4700, {coins: 350}]],
+    9: [[5150, {coins: 300}], [5300, {case: 'large'}], [5500, {case: 'advanced'}], [5700, {coins: 400}]]
   };
   // ---------- the mystery crates: the locked crate on Home, js/ui/crate.js ----------
   // One for each clearance. Chemical X is its key: reach the next clearance and its lock is full, and what is in it is yours. It never says beforehand what that is.
@@ -167,19 +142,12 @@ window.LF_CONFIG = (() => {
   // price: in credits (at level 1: it grows with your level, player.costPerLevel), or with pay: 'bucks' in Platinum Credits. pic: a kit's picture (media/shop/a-*). for: the constructs it is for: it
   // goes on sale with the first of them your clearance opens
   const shop = [
-    {id: 'kit-kinetic', name: 'Kinetic', price: 1500, mats: {kinetic: 15}, pic: 'p-kinetic'},
-    {id: 'kit-fluid', name: 'Fluid', price: 1500, mats: {fluid: 15}, pic: 'p-fluid'},
-    {id: 'kit-thermal', name: 'Thermal', price: 1500, mats: {thermal: 15}, pic: 'p-thermal'},
-    {id: 'kit-cryogenic', name: 'Cryogenic', price: 1500, mats: {cryogenic: 15}, pic: 'p-cryogenic'},
-    {id: 'kit-biotic', name: 'Biotic', price: 1500, mats: {biotic: 15}, pic: 'p-biotic'},
-    {id: 'kit-reactive', name: 'Reactive', price: 1500, mats: {reactive: 15}, pic: 'p-reactive'},
-    {id: 'kit-charge', name: 'Charge', price: 1500, mats: {charge: 15}, pic: 'p-charge'},
-    {id: 'kit-mineral', name: 'Mineral', price: 1500, mats: {mineral: 15}, pic: 'p-mineral'},
-    {id: 'kit-mix', name: 'Mixed', price: 2400, mats: {kinetic: 3, fluid: 3, thermal: 3, cryogenic: 3, biotic: 3, reactive: 3, charge: 3, mineral: 3}, pic: 'p-mix'},
-    {id: 'kit-mix-big', name: 'Big Mix', price: 6800, mats: {kinetic: 10, fluid: 10, thermal: 10, cryogenic: 10, biotic: 10, reactive: 10, charge: 10, mineral: 10}, pic: 'p-mix'},
-    {id: 'cat-small', name: 'Small', price: 300, cats: {small: 1}, pic: 'x-small'},          // (Catalysts: per XP a little cheaper the larger they are, and always dearer than playing for it)
-    {id: 'cat-large', name: 'Large', price: 1400, cats: {large: 1}, pic: 'x-large'},
-    {id: 'cat-advanced', name: 'Advanced', price: 5200, cats: {advanced: 1}, pic: 'x-advanced'},
+    {id: 'kit-salt', name: 'Salt Kit', price: 80, mats: {Na: 4, Cl: 4}, pic: 'a-salt', for: ['spear', 'slime', 'duplicator', 'bunny']},
+    {id: 'kit-silica', name: 'Silica Kit', price: 90, mats: {Si: 3, O: 6}, pic: 'a-silica', for: ['wall', 'elytra', 'bunny', 'rift']},
+    {id: 'kit-acid', name: 'Acid Kit', price: 90, mats: {H: 4, F: 4}, pic: 'a-acid', for: ['crawler']},
+    {id: 'kit-polymer', name: 'Polymer Kit', price: 160, mats: {C: 9, H: 14}, pic: 'a-polymer', for: ['hand', 'ball', 'well', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'octo']},
+    {id: 'kit-optics', name: 'Optics Kit', price: 120, mats: {C: 3, O: 6, Ag: 3}, pic: 'a-optics', for: ['laser', 'mirror', 'duplicator', 'disco']},
+    {id: 'kit-lithium', name: 'Lithium Kit', price: 170, mats: {Li: 3, C: 18}, pic: 'a-lithium', for: ['battery', 'rift']},
     {id: 'case-small', name: 'Small Specimen Case', price: 50, pay: 'bucks', case: 'small'},
     {id: 'case-large', name: 'Large Specimen Case', price: 125, pay: 'bucks', case: 'large'},
     {id: 'case-advanced', name: 'Advanced Specimen Case', price: 250, pay: 'bucks', case: 'advanced'}   // twice the toolbox (the owner, 2026-12-21)
@@ -190,8 +158,8 @@ window.LF_CONFIG = (() => {
   // at level 1, growing with your level by player.costPerLevel, less off), for constructs you have. Never a case: those take Platinum Credits.
   // rare: a rarity that is seldom on offer at all, and how likely a day has one (never more than one; the owner, 2026-12-22: Hypers as rare as legendaries).
   const deals = {
-    free: [{coins: 300}, {bundle: 'small'}, {coins: 500}, {bundle: 'small'}],   // one of these, at random
-    points: [10, 10, 15, 20, 30], point: 100, off: [0, 0.1, 0.1, 0.15, 0.25]      // Alpha 2.0: class points, not cards: how many each deal has, what one costs, less off
+    free: [{coins: 30}, {bundle: 'small'}, {coins: 50}, {bundle: 'small'}],   // one of these, at random
+    cards: [5, 10, 15, 25, 40], card: 12, off: [0, 0, 0, 0.1, 0.2], rare: {Hyper: 0.05}
   };
   // ---------- the Shop's three keepers: js/core/racks.js, js/ui/shop.js; their shops and themselves are made in tools/shop/keepers.py ----------
   // Each has a sign, a shelf under it and things on it that are new at midnight, for Platinum Credits (the owner's sketch, 2026-12-21).
@@ -210,8 +178,8 @@ window.LF_CONFIG = (() => {
   // kind you have won nothing of yet comes before a second of another. What isn't listed here goes by its own rule: the colours of the
   // clearances (lab), the Bad Pass (pass) and the game's maker (dev). A new dance, song or colour: its id in the pool, and cases give it.
   // name: what it is called as it comes out of a case.
-  // first: what a new player's first ones are, in this order, every one for certain, out of
-  // their first cases. After that a case has one by chance (chance, by case). The small i on a case for sale shows that chance (U.odds).
+  // first: what a new player's first ones are, in this order, every one for certain: Dr. Sky gives the first (picks, below), their first
+  // cases the rest. After that a case has one by chance (chance, by case). The small i on a case for sale shows that chance (U.odds).
   const looks = {
     kinds: {
       skin: {name: 'Colour', base: 'classic', pool: ['red', 'blue', 'green', 'yellow', 'black']},
@@ -223,8 +191,8 @@ window.LF_CONFIG = (() => {
       victory: {name: 'Victory', base: 'showoff', pool: ['chill', 'eureka', 'punk', 'superhero', 'smooth', 'highlight', 'overload', 'ninja']}
     },
     first: ['skin', 'dance', 'song'],
-    // picks: what Dr. Sky let a new player choose on the way through the old training, one of three each, worn at once (the owner, 2026-12-22: "when players start playing they
-    // already have their own unique identity"): a colour, a soundtrack, a celebration. The training since 2026-12-28 ends in the specialization instead, and nothing asks for these.
+    // picks: what Dr. Sky lets a new player choose in training, one of three each, worn at once (the owner, 2026-12-22: "when players start playing they
+    // already have their own unique identity"). A colour after the first battle, a soundtrack after the second, a celebration after the third.
     // n: so many out of the kind's pool at random, others for everyone. ids: these very ones (the soundtracks: the owner's three for this, 2026-12-22)
     picks: {skin: {n: 3}, song: {ids: ['flashpoint', 'nightshade', 'catalyst']}, victory: {n: 3}},
     chance: {small: 0.2, large: 0.35, advanced: 0.6},
@@ -288,30 +256,30 @@ window.LF_CONFIG = (() => {
   const chemical = {name: 'Chemical X'};
   const pass = {
     id: 1, price: 300, need: 50, fill: 30, big: 10,
-    bad: {coins: {n: 50000}, bucks: {n: 500, level: 6}, points: {n: 700}},      // points: class points, each tier's of one class
-    free: {coins: {n: 17000}, bucks: {n: 168, level: 2}, points: {n: 260}},
+    bad: {coins: {n: 50000, level: 6000}, bucks: {n: 500, level: 25}, Standard: {n: 200}, Variant: {n: 100}, Prime: {n: 30}, Hyper: {n: 4}},
+    free: {coins: {n: 17000, level: 2000}, bucks: {n: 168, level: 8}, Standard: {n: 70}, Variant: {n: 35}, Prime: {n: 10}, Hyper: {n: 1}},
     tiers: [
-      ['coins', {skin: 'graffiti', arena: 'quantum-graffiti'}], ['points', 'coins'], ['points', 'points'], ['coins', 'points'], ['points', 'bucks'],
-      ['bucks', 'points'], ['coins', 'points'], ['points', 'coins'], ['points', 'points'], ['points', {case: 'advanced'}],
-      ['coins', 'bucks'], ['bucks', 'points'], ['points', 'coins'], ['points', 'points'], ['points', 'points'],
-      ['points', 'bucks'], ['coins', 'points'], ['points', 'points'], ['points', 'coins'], ['points', {case: 'advanced'}],
-      ['bucks', 'points'], ['coins', 'bucks'], ['points', 'points'], ['coins', 'points'], ['points', {case: 'advanced'}],
-      ['bucks', 'coins'], ['coins', 'points'], ['points', 'points'], ['points', 'bucks'], [{case: 'large'}, {case: 'advanced'}]
+      ['coins', {skin: 'graffiti', arena: 'quantum-graffiti'}], ['Standard', 'coins'], ['Variant', 'Standard'], ['coins', 'Variant'], ['Standard', 'bucks'],
+      ['bucks', 'Prime'], ['coins', 'Standard'], ['Variant', 'coins'], ['Standard', 'Variant'], ['Prime', 'Hyper'],
+      ['coins', 'bucks'], ['bucks', 'Standard'], ['Standard', 'coins'], ['Variant', 'Prime'], ['Prime', 'Variant'],
+      ['Standard', 'bucks'], ['coins', 'Standard'], ['Variant', 'Prime'], ['Standard', 'coins'], ['Prime', 'Hyper'],
+      ['bucks', 'Variant'], ['coins', 'bucks'], ['Variant', 'Prime'], ['coins', 'Standard'], ['Prime', 'Hyper'],
+      ['bucks', 'coins'], ['coins', 'Variant'], ['Standard', 'Prime'], ['Prime', 'bucks'], ['Hyper', 'Hyper']
     ]
   };
 
   // ---------- the daily gift: the present on Home. js/core/daily.js, shown by js/ui/daily.js ----------
   // One gift a day, in this order, then from the start again: small ones first, the big one last. A missed day costs nothing: the next one
-  // waits. Nine, as the box has nine pockets (tools/gift/box.py). Gifts: {coins}, {bucks}, {bundle}, {cats} and {case: tier}.
-  const daily = {gifts: [{coins: 400}, {bundle: 'small'}, {cats: {small: 3}}, {bundle: 'elements'}, {coins: 800}, {bundle: 'big'}, {cats: {large: 1}}, {case: 'small'}, {case: 'advanced'}]};
+  // waits. Nine, as the box has nine pockets (tools/gift/box.py). Gifts: {coins}, {bucks}, {bundle} and {case: tier}.
+  const daily = {gifts: [{coins: 40}, {bundle: 'small'}, {coins: 60}, {bundle: 'elements'}, {coins: 80}, {bundle: 'big'}, {coins: 120}, {case: 'small'}, {case: 'advanced'}]};
 
   // ---------- the daily goals: three a day, under the gifts in the same box. js/core/goals.js ----------
   // One of each slot, picked for the day. k: draw (a construct of yours, n times), fight (n matches), win (n of them), block (n shots with your walls), mix (n different
   // constructs in one match), strong (a win with half your health left). coins: credits, which grow with your level. never: constructs not to ask for (a Springtail needs mycelium). First guesses.
   const goals = {never: ['springtail'], slots: [
-    {coins: 300, of: [{k: 'draw', n: 5}]},
-    {coins: 400, of: [{k: 'fight', n: 3}, {k: 'win', n: 1}, {k: 'win', n: 2}]},
-    {coins: 400, of: [{k: 'block', n: 6}, {k: 'mix', n: 5}, {k: 'strong', n: 1}]}
+    {coins: 30, of: [{k: 'draw', n: 5}]},
+    {coins: 40, of: [{k: 'fight', n: 3}, {k: 'win', n: 1}, {k: 'win', n: 2}]},
+    {coins: 40, of: [{k: 'block', n: 6}, {k: 'mix', n: 5}, {k: 'strong', n: 1}]}
   ]};
 
   // ---------- the clearances screen: js/ui/exhibits.js ----------
@@ -344,18 +312,19 @@ window.LF_CONFIG = (() => {
     // a ranked bot that outranks you brings its own arena: one of these themes from the arena kit (js/arena-kit.js THEMES), the
     // same one for the same bot (picked by its name; index.html botArena). It is built while the versus screen is up
     botArenas: ['night-shift', 'lab'],
-    // a bot's level when "Opponents are at your level" is off in the Balance Lab (match.botEven; the owner turned it on, 2026-12-28), by its own clearance: [as the clearance opens, as the next one does]. It
+    // a bot's level, by its own clearance (never by yours: the owner, 2026-12-17): [as the clearance opens, as the next one does]. It
     // climbs from one to the other with the bot's Chemical X, give or take botLevelVary (picked at random), and never leaves the
     // two. In the last clearance it gets to the second number at botTop of Chemical X. They are between what players who win 55% and 62% of the
     // time, claim every reward and spend every credit have by then (tools/progress-sim.mjs): run it again when the rewards or the prices
     // change. A bot's cards have the upgrades that level takes (LFLevel.botCards).
-    botLevels: {1: [1, 16], 2: [16, 31], 3: [31, 43], 4: [43, 53], 5: [53, 63], 6: [63, 72], 7: [72, 80], 8: [80, 86], 9: [86, 91], 10: [91, 95]}, botTop: 7200, botLevelVary: [-1, 0, 0, 1],
+    botLevels: {1: [1, 5], 2: [5, 8], 3: [8, 10], 4: [10, 12], 5: [12, 13], 6: [13, 14], 7: [14, 15], 8: [15, 16], 9: [16, 17], 10: [17, 18]}, botTop: 7200, botLevelVary: [-1, 0, 0, 1],
     // a bot's cards: the ones a player who climbed to its clearance would have, never because you have them (the owner, 2026-12-20: "a bot shouldn't have every
     // card in the game... hyper cards are hard to get, so not all of them will have them"). js/core/matchmaking.js: cardsFor
     cards: {
-      // how many it plays with, the star and the wall among them, by its own clearance: [as the clearance opens, as the next one does], climbing like its level, give
-      // or take vary (picked at random). Fewer, if its clearance hasn't opened that many. A cannon and its battery count as two
-  count: {1: [0, 1], 2: [1, 1], 3: [1, 2], 4: [1, 2], 5: [2, 2], 6: [2, 3], 7: [2, 3], 8: [2, 3], 9: [3, 3], 10: [3, 4]}, vary: [-1, 0, 0, 1],   // Alpha 2.0: how many of its eight are specials (the rest are basics)
+      // how many it plays with, by its own clearance: [as the clearance opens, as the next one does], climbing like its level, give or take vary (picked at random). Its four
+      // core ones always (a wall, a projectile, a specimen and a trap), and what is left are special ones: hardly any at first, all eight slots full from Clearance 6 on (js/core/slots.js).
+      // Fewer, if its clearance hasn't opened that many. A cannon and its battery count as two
+      count: {1: [4, 5], 2: [5, 6], 3: [6, 7], 4: [6, 8], 5: [7, 8], 6: [8, 8], 7: [8, 8], 8: [8, 8], 9: [8, 8], 10: [8, 8]}, vary: [-1, 0, 0, 1],
       // how likely it has a card at all, by rarity: [as the card's clearance opens, how much likelier with each clearance since], never more than most (a Standard: always)
       has: {Standard: [1, 0], Variant: [0.6, 0.12], Prime: [0.3, 0.15], Hyper: [0.2, 0.1]}, most: 0.95,
       // and how much rather it plays one it has, by rarity (a hard one to get is one you want to use); times its personality's own taste (personalities, deck)
@@ -365,14 +334,13 @@ window.LF_CONFIG = (() => {
 
   // ---------- playing people online ----------
   // FIGHT looks for a real player (js/net/online.js). url: the matchmaking server (server/, a Cloudflare Worker); null:
-  // bots only. duels: false would mean nobody is paired and nobody can be challenged, while the server still carries accounts, friends, gifts, counting and the Balance Lab (it was so for a while
-  // after the eight classes came, 2026-12-28). A duel sends the 32 constructs, their levels and the classes' rules (index.html, "live duels"; tests/duel-kits.test.mjs). Nobody found? A bot steps in by itself, and nothing says it is one: after wait seconds when someone else has the
+  // bots only. Nobody found? A bot steps in by itself, and nothing says it is one: after wait seconds when someone else has the
   // game open (they are told you're looking, and may be about to join), after alone seconds when nobody does or the server
   // can't be reached. Both [from, to], another number every time.
-  const online = {url: 'wss://lab-fighters.lab-fighters.workers.dev/ws', duels: true, wait: [7, 10], alone: [4, 6], debug: false};
+  const online = {url: 'wss://lab-fighters.lab-fighters.workers.dev/ws', wait: [7, 10], alone: [4, 6], debug: false};
 
   // ---------- who comes back ----------
-  // on: the game tells our own server that it was opened today, that the start is done (the training was, now the specialization chosen), and how many ranked matches were against
+  // on: the game tells our own server that it was opened today, that training was finished, and how many ranked matches were against
   // people and against bots (js/net/count.js, server/src/count.js; npm run numbers reads it). Off: nothing is kept or sent.
   // The privacy policy (privacy.html) says so: change that first if this ever says more.
   const count = {on: true};
@@ -478,13 +446,16 @@ window.LF_CONFIG = (() => {
   };
   const personalityAgain = 3;      // no bot plays like any of the last few you met, while there are others it could be
 
-  // the bot in the training's battle (index.html: tutMatch): it throws, blocks now and then, and sets a trap or sends a specimen once in a while. Both sides start at full health, so it is a real
-  // battle (the owner, 2026-12-20: "it was too easy"). firstMove: seconds before it starts. ease: what each loss in a row takes off it (up to three), so nobody is stuck.
-  // Measured headless (2026-12-28): someone slow who aims badly wins about 6 in 10 first tries, someone average 8 or 9 in 10, and doing nothing at all lasts about 50 seconds.
+  // the bot in training's three matches (1 to 3), and in the practice match after a lesson played from the Lab (4). Both sides start at full
+  // health, so these are real matches (the owner, 2026-12-20: "it was too easy"): 1 throws and blocks now and then, 2 hides behind walls, 3 has
+  // every card and uses them. firstMove: seconds before it starts. ease: what each loss in a row takes off it (up to three), so nobody is stuck.
   //                       react0 react1 pen  block wallE aimE lane guard walls gap0 gap1 think fumb hunt mirr crawl hand ball bCool laser curve combo keep odd
   const training = {
-    skill: Object.assign(sk([1.6, 2.2, 1.9, 0.12, 40, 90, 0.2, 0.2, 1, 7.4, 10, 0.55, 0.14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), {firstMove: 1.8}),
-    ease: {gap: 1.3, react: 1.15, aimErr: 1.25, block: 0.75, guard: 0.8}
+    1: Object.assign(sk([1.6, 2.2, 1.9, 0.1, 40, 66, 0.2, 0.15, 1, 5.3, 7.0, 0.55, 0.14, 0, 0, 0, 0.04, 0, 0, 0, 0, 0, 0, 0]), {firstMove: 1.8}),
+    2: Object.assign(sk([1.2, 1.8, 1.7, 0.22, 26, 50, 0.3, 0.6, 4, 4.2, 5.6, 0.45, 0.12, 0.1, 0, 0.1, 0.04, 0.06, 0.1, 0, 0, 0, 0, 0]), {firstMove: 1.6}),   // loves walls: your crawlers eat them, your bombs bounce round them
+    3: Object.assign(sk([1.1, 1.6, 1.65, 0.24, 26, 46, 0.35, 0.3, 2, 4.2, 5.6, 0.42, 0.1, 0.15, 0.2, 0.12, 0.05, 0.06, 0.12, 0.1, 0.04, 0.1, 0.2, 0]), {firstMove: 1.4}),
+    4: Object.assign(sk([1.2, 1.8, 1.7, 0.22, 26, 46, 0.35, 0.3, 2, 4.2, 5.6, 0.45, 0.12, 0.12, 0.15, 0.1, 0.05, 0.08, 0.2, 0.2, 0, 0, 0, 0]), {firstMove: 1.6}),
+    ease: {gap: 1.2, react: 1.15, aimErr: 1.25, block: 0.75, guard: 0.8, laser: 0.7, ball: 0.7, crawl: 0.7}
   };
 
   // ---------- opponents' names and everyone's profile icons ----------
@@ -500,9 +471,9 @@ window.LF_CONFIG = (() => {
   ];
 
   return {
-    few, olds, premium,
-    save: {key: 'labfighters', version: 3, history: 20, settled: 60},
-    labs, school, home, back, rating, catalysts, coins, upgradeCoins, upgradeCoinsStep, player, cases, looks, bundles, milestones, crates, shop, deals, keepers, packs, exchange, chemical, pass, daily, goals, exhibits, matchmaking, online, count, notes, resume,
+    premium,
+    save: {key: 'labfighters', version: 4, history: 20, settled: 60},
+    labs, home, back, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, looks, bundles, milestones, crates, shop, deals, keepers, packs, exchange, chemical, pass, daily, goals, exhibits, matchmaking, online, count, notes, resume,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityAgain, training},
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random
@@ -602,10 +573,10 @@ window.LF_CONFIG = (() => {
     assistant: {board: 9, plays: 2, rows: 5, fresh: 120},
     // the News key at the top of Home (js/ui/news.js), the newest first. id: its own for good (it is how a phone remembers what you have
     // seen). tag: new, event or offer. card: the construct it shows, whose page it opens; or pic, its picture, and to, the page it opens
-    // ('pass', 'shop', 'social', or 'create', the Creation Lab), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
+    // ('build', 'pass', 'shop', 'social'), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
     news: [
-      ...(few ? [{id: 'older-cards', tag: 'new', name: 'The older cards are back', card: 'laser'}, {id: 'eight-classes', tag: 'new', name: 'Eight specializations', pic: 'media/shop/p-mix.webp?v=2', to: 'build'}, {id: 'four-types', tag: 'new', name: 'Four types, one loop', pic: 'media/shop/p-mix.webp?v=2', to: 'build'}] : [{id: 'eight-slots', tag: 'new', name: 'Eight slots, eight classes', pic: 'media/shop/p-mix.webp?v=2', to: 'build'}]),
-      {id: 'catalysts', tag: 'new', name: 'Catalysts', pic: 'media/shop/x-large.webp?v=1', to: 'shop'},
+      {id: 'eight-slots', tag: 'new', name: 'Four core slots, four special', card: 'battery', to: 'build'},
+      {id: 'originals-back', tag: 'new', name: 'The original constructs are back', card: 'laser'},
       {id: 'daily-goals', tag: 'new', name: 'Daily goals', pic: 'media/shop/cr-m.webp', to: 'gifts'},
       {id: 'records-4', tag: 'new', name: 'Eleven new records', pic: 'media/station/tab-music.webp', look: 'music'},
       {id: 'elytra-shield', tag: 'new', name: 'Elytra Shield', card: 'elytra'},
@@ -634,20 +605,3 @@ window.LF_CONFIG = (() => {
     dev: {param: 'dev', hosts: ['localhost', '127.0.0.1'], key: 'labfighters.dev'}
   };
 })();
-if (LF_CONFIG.few) {                 // the clearances and the road open the older cards that are in play (olds), as they did; where one that isn't was, there are class points instead
-  const C = window.LF_CONFIG, has = k => C.olds.includes(k), forms = C.olds.length ? ['spear', 'wall', 'mirror'] : ['spear', 'wall'];
-  for (const l of C.labs) l.cards = l.cards.filter(k => forms.includes(k) || has(k));
-  for (const n in C.milestones) {    // (the first of them still comes with the first win: they move up)
-    const L = C.milestones[n].filter(m => has(m[1].construct)).map(m => m[1]); C.milestones[n] = C.milestones[n].map(([at, r]) => [at, r.construct ? L.shift() || {bundle: 'elements'} : r]);
-  }
-  C.news = C.news.filter(q => !q.card || has(q.card)); if (!C.olds.length) C.news = C.news.filter(q => q.id !== 'older-cards');
-  for (const q of C.exhibits.cases) if (q.exhibit === 'catch' && !has('hand')) delete q.exhibit;   // (the rubber hand)
-  // with four cards to raise instead of eight, a player's level climbs sooner (tools/progress-sim.mjs), and so do the bots'
-  C.matchmaking.botLevels = {1: [1, 20], 2: [20, 35], 3: [35, 47], 4: [47, 58], 5: [58, 70], 6: [70, 80], 7: [80, 88], 8: [88, 95], 9: [95, 98], 10: [98, 99]};
-  // the bots' ways to play, of those four types: whoever is built round a card that isn't in play is out, and two are built round the new ones
-  const P = C.difficulty.personalities; for (const k in P) { if (P[k].any) P[k].any = P[k].any.filter(has); if (P[k].any ? !P[k].any.length : !P[k].key.every(has)) delete P[k]; }
-  Object.assign(P.darts, {blurb: 'Projectiles, straight and curved', play: {spear: 3, beast: 0.6, trap: 0.4}});
-  Object.assign(P.fortress, {blurb: 'Walls and traps first, then waits for openings', play: {wall: 3, trap: 1.6, spear: 2, beast: 0.6}});
-  P.tamer = {label: 'Beast Tamer', blurb: 'Specimens, one after another', odds: 1.1, key: [], play: {beast: 3, spear: 1.4}, focus: 0.85, mul: {gap0: 0.95, gap1: 0.95, hunt: 1.3}, add: {keepFree: -0.2}, deck: {}};
-  P.trapper = {label: 'Trapper', blurb: 'Traps down first, then projectiles', odds: 1.1, key: [], play: {trap: 3, spear: 2, beast: 0.8}, focus: 0.85, mul: {gap0: 0.9, gap1: 0.9, guard: 1.2}, add: {keepFree: -0.2}, deck: {}};
-}

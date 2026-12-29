@@ -125,7 +125,7 @@ if (want(3)) {
 if (want(4)) {
   const r = await E(async () => {
     const o = {}, H = LF.H;
-    { again(); LF.step(0.3); const cv = document.getElementById('game') || document.querySelector('canvas'); o.read = LFStrokes.read([Array.from({ length: 60 }, (_, i) => { const a = i / 59 * 6.2832; return { x: 200 + 45 * Math.sin(a) ** 3, y: 600 - 40 * (0.81 * Math.cos(a) - 0.31 * Math.cos(2 * a) - 0.125 * Math.cos(3 * a) - 0.0625 * Math.cos(4 * a)) }; })]).card; }
+    { again(); LF.step(0.3); const cv = document.getElementById('game') || document.querySelector('canvas'); const G = LF.G; G.p.slots = G.p.slots.map(() => null); G.p.deck = LFSlots.put(LFSlots.fill([], null, LFSlots.START), 'octo', 2); for (const q of LF.pen('cross', 200, H * 0.75)) LF.release(q); o.read = (G.octos.find(q => q.own === 'p') || {}).staged; }
     const runs = []; for (let s = 0; s < 6; s++) {
       LF.reset(20 + s); LF.manual(true); const G = LF.G; G.wait = 0; G.gate = 0; G.phase = 'play'; for (const f of [G.p, G.b]) f.hp = f.max = 90000; LF.bot(true); G.bot.deck = Object.assign({}, ...Object.keys(G.bot.deck || {}).map(k => ({ [k]: false })), { octo: true, crawler: true, mirror: true }); G.b.lv.octo = 1;
       for (let i = 0; i < 60; i++) { LF.step(1); G.p.hp = 90000; }
@@ -133,7 +133,7 @@ if (want(4)) {
     }
     o.runs = runs; return o;
   });
-  check('a heart reads as the octopus', r.read === 'octo', r.read);
+  check('with the octopus in the X\'s slot, an X sets one down', r.read === true, r.read);
   check('the bot sets them down and has them copy things', r.runs.reduce((n, e) => n + e.made, 0) >= 4 && r.runs.reduce((n, e) => n + e.got.length, 0) >= 3, r.runs);
 }
 check('no errors on the page', !A.errors.length, A.errors.slice(0, 4));

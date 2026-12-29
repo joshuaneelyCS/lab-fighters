@@ -104,8 +104,8 @@ if (want(3)) {
 
 // ---------- 4. drawn, the bot, and the Lab ----------
 if (want(4)) {
-  const d = await E(() => { again(); free(); const pts = LF.GEST.elytra[0].map(([u, v]) => ({ x: 180 + 70 * u, y: LF.H * 0.72 + 80 * v })); LF.release(pts); return { n: LF.G.elys.length, x: LF.G.elys[0] && LF.G.elys[0].x, slots: LF.G.p.slots.filter(Boolean).map(q => q.card) }; });
-  check('a 3 sets one down where it was drawn', d.n === 1 && Math.abs(d.x - 180) < 14 && d.slots.join() === 'elytra', d);
+  const d = await E(() => { again(); free(); LF.draw('elytra', 203, LF.H * 0.72); return { n: LF.G.elys.length, x: LF.G.elys[0] && LF.G.elys[0].x, slots: LF.G.p.slots.filter(Boolean).map(q => q.card) }; });
+  check('its slot\'s shape sets one down where it was drawn', d.n === 1 && Math.abs(d.x - 180) < 14 && d.slots.join() === 'elytra', d);
   const b = await E(() => { let casts = 0, on = 0; for (let k = 0; k < 10; k++) { LF.reset(3); LF.manual(true); LF.bot(true); const G = LF.G; G.bot.sk = null; G.wait = 0; G.phase = 'play'; G.gate = 0; for (const f of [G.p, G.b]) f.hp = f.max = 50000; G.bot.deck = { elytra: 1, ball: 1 }; G.b.lv.elytra = 7; steps(60 * 25); casts += logs('elytra').filter(e => e.own === 'b').length; on += logs('equip').filter(e => e.own === 'b').length; } LF.bot(false); return { casts, on }; });
   check('the bot draws one, and what it throws puts it on', b.casts >= 4 && b.on >= 2, b);
   const s = await E(() => ({ rarity: LFRarity.of('elytra'), lab: LF_CONFIG.labs.findIndex(l => l.cards.includes('elytra')) + 1 }));
@@ -206,8 +206,8 @@ async function tap(t, sel) {
     check('the host\'s shield stands on the guest\'s phone, the other way up', await until(guest, () => LF.G.elys.length === 1 && LF.G.elys[0].own === 'b' && Math.abs(LF.G.elys[0].y / LF.H - 0.38) < 0.03));
     await sleep(700); await at(host, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.crawl('p', 200, LF.H * 0.85); });
     check('...a crawler puts it on there too, and it goes with it', await until(guest, () => { const e = LF.G.elys[0]; return e && e.on && LF.G.crawlers.includes(e.on) && LF.G.t - e.onT > 0.6 && Math.abs(e.x - e.on.x) < 6 && Math.abs(e.y - e.on.y + 13) < 14; }));
-    await at(guest, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); const pts = LF.GEST.elytra[0].map(([u, v]) => ({ x: 300 + 70 * u, y: LF.H * 0.72 + 80 * v })); LF.release(pts); });
-    check('the guest draws a 3: it stands on both phones', await until(host, () => LF.G.elys.some(o => o.own === 'b')) && await until(guest, () => LF.G.elys.some(o => o.own === 'p')));
+    await at(guest, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.draw('elytra', 300, LF.H * 0.72); });
+    check('the guest draws one: it stands on both phones', await until(host, () => LF.G.elys.some(o => o.own === 'b')) && await until(guest, () => LF.G.elys.some(o => o.own === 'p')));
     await sleep(700); await at(host, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); const e = LF.G.elys.find(o => o.own === 'b'); LF.shoot('p', e.x, LF.H * 0.7); });
     check('...it takes a hit on both', await until(host, () => LF.G.elys.some(o => o.own === 'b' && o.hp < o.max)) && await until(guest, () => LF.G.elys.some(o => o.own === 'p' && o.hp < o.max && o.rip.length)));
     await at(host, () => { LF.G.elys.find(o => o.own === 'b').tl = 0.01; }); check('...and one that is gone goes there too', await until(guest, () => !LF.G.elys.some(o => o.own === 'p')));

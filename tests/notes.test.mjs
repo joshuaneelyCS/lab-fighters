@@ -40,8 +40,8 @@ async function phone(name, tester, on = true) {
   await context.addInitScript(([u, on]) => { localStorage.setItem('lf.online.url', u); let c; Object.defineProperty(window, 'LF_CONFIG', { configurable: true, get: () => c, set(v) { v.notes.on = on; c = v; } }); }, [`${WS}?net=${run}-${name}`, on]);
   const page = await context.newPage(); page.on('pageerror', e => allErrors.push(name + ': ' + e.message));
   await page.goto(URL_); await page.waitForFunction(() => window.LF && LF.G && window.LFProgress && LFProgress.pro);
-  await page.evaluate(([n, t]) => { LF.prog.HOST.setName(n); LFProgress.pro.tester = t; LFUI.H.spec.pick('kinetic'); }, [name, tester]);
- await page.waitForFunction(() => LF.scr === 'home');
+  await page.evaluate(([n, t]) => { LF.prog.HOST.setName(n); LFProgress.pro.tester = t; LF.prog.HOST.dev.skipTutorial(); }, [name, tester]);
+  await page.waitForSelector('#tdone [data-act="go"]'); await page.click('#tdone [data-act="go"]'); await page.waitForFunction(() => !document.getElementById('tdone') && LF.scr === 'home');
   return { page, context, name };
 }
 async function tap(P, sel) {

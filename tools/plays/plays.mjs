@@ -5,7 +5,7 @@
 //   title        its caption in the panel
 //   seed         the arena's random seed
 //   setup(G, LF) the arena before it starts (the other side's walls and the like), run in the page
-//   script       its steps: ['draw', card, x, y, size?] draws the card's gesture there with a real finger; ['flick', points] a quick
+//   script       its steps: ['draw', card, x, y] your construct appears there, as when you have drawn its shape; ['flick', points] a quick
 //                swipe; ['throw', offsets, speed?] a flick from your waiting star, bomb, cannon or bear, the points relative to it;
 //                ['stroke', points] a slow swipe; ['wait', s];
 //                ['foe', (G, LF, arg) => ..., arg] the other side's move; ['until', (G, LF) => done, max s] waits for something
@@ -25,7 +25,7 @@ export function pageHelpers() {
 export const PLAYS = [
   // ---------- Salt Ninja Star ----------
   {
-    card: 'spear', id: 'hit', title: 'Draw it, throw it: a hit',
+    card: 'spear', id: 'hit', title: 'Throw it: a hit',
     script: [['draw', 'spear', 200, 560], ['wait', 0.35], ['throw', [[0, 0], [0, -90]]], ['until', G => G.log.some(e => e.type === 'hit'), 6], ['wait', 1]],
     focus: G => { const d = mine(G); return d ? d.y - 40 : null; },
     expect: G => G.log.some(e => e.type === 'hit' && e.target === 'b')
@@ -48,7 +48,7 @@ export const PLAYS = [
   },
   // ---------- Silica Wall ----------
   {
-    card: 'wall', id: 'block', title: 'Swipe sideways: it stops their star',
+    card: 'wall', id: 'block', title: 'It stops their star',
     setup: (G, LF) => { LF.shoot('b', 200, 110, 0, 1); LF.step(1.0); },
     script: [['wait', 0.2], ['draw', 'wall', 200, 560], ['until', G => saw(G, 'block'), 4], ['wait', 1.5]],   // to the end of the wall's grind up
     focus: G => { const d = mine(G, 'b'); return d ? (d.y + 560) / 2 : 540; },
@@ -63,7 +63,7 @@ export const PLAYS = [
   },
   // ---------- Acid Crawler ----------
   {
-    card: 'crawler', id: 'bite', title: 'Draw an X, send it: it walks over and bursts',
+    card: 'crawler', id: 'bite', title: 'Send it: it walks over and bursts',
     script: [['draw', 'crawler', 200, 520], ['wait', 0.35], ['throw', [[0, 0], [0, -80]]], ['wait', 1], ['until', G => saw(G, 'arrive'), 10, 2], ['wait', 1.1]],
     focus: G => { const y = crawlY(G); return y == null ? null : y - 30; },
     expect: G => saw(G, 'arrive', e => e.own === 'p') && saw(G, 'hit', e => e.target === 'b')
@@ -98,7 +98,7 @@ export const PLAYS = [
   },
   // ---------- Bouncy Bomb ----------
   {
-    card: 'ball', id: 'bank', title: 'Draw an O: it banks off both sides',
+    card: 'ball', id: 'bank', title: 'It banks off both sides',
     script: [['draw', 'ball', 200, 640], ['wait', 1.6], ['throw', [[0, 0], [75, -50]]], ['until', G => saw(G, 'boom') || saw(G, 'hit'), 8], ['wait', 1.1]],
     focus: G => { const d = mine(G); return d ? d.y - 40 : null; },
     expect: G => G.log.filter(e => e.type === 'rebound').length === 2 && saw(G, 'hit', e => e.target === 'b')
@@ -112,26 +112,26 @@ export const PLAYS = [
   },
   // ---------- Laser Cannon ----------
   {
-    card: 'laser', id: 'beam', title: 'Draw an L, swipe to aim: it burns through walls',
-    setup: (G, LF) => { LF.battery('p', 110, 725); LF.castWall('b', 'wall', 200, 300); LF.step(2.5); LF.shoot('p', 200, 520); LF.step(1.5); G.p.slots = G.p.slots.map(() => null); },   // a cannon goes down only by a battery of yours; their wall has taken a star (a fresh one soaks a whole beam of the same level)
+    card: 'laser', id: 'beam', title: 'Swipe to aim: it burns through walls',
+    setup: (G, LF) => { LF.battery('p', 146, 676); LF.castWall('b', 'wall', 200, 300); LF.step(2.5); LF.shoot('p', 200, 520); LF.step(1.5); G.p.slots = G.p.slots.map(() => null); },   // a cannon goes down only by a battery of yours; their wall has taken a star (a fresh one soaks a whole beam of the same level)
     script: [['draw', 'laser', 200, 650], ['wait', 0.35], ['throw', [[0, 0], [0, -80]]], ['wait', 0.8], ['until', G => saw(G, 'fire'), 6, 2], ['until', G => saw(G, 'hit'), 3.2], ['until', G => !G.lasers.some(c => c.st === 'fire'), 3.6], ['wait', 0.5]],   // the beam burns the wall away, then reaches them, to the end of its 3 s
     focus: G => { const a = since(G, 'aim'); return a == null ? null : saw(G, 'fire') ? 175 : a > 3.6 ? 330 : 600; },   // the cannon charging, the wall, then their end
     expect: G => saw(G, 'fire') && saw(G, 'hit', e => e.target === 'b') && !G.b.walls.length
   },
   {
     card: 'laser', id: 'mirror', title: 'Their Mirror bounces it back at you',   // (set down as the cannon is nearly charged: a mirror lasts 5 s)
-    setup: (G, LF) => { LF.battery('p', 110, 725); LF.step(0.6); G.p.slots = G.p.slots.map(() => null); },
+    setup: (G, LF) => { LF.battery('p', 146, 676); LF.step(0.6); G.p.slots = G.p.slots.map(() => null); },
     script: [['draw', 'laser', 200, 650], ['wait', 0.35], ['throw', [[0, 0], [0, -80]]], ['wait', 0.8], ['until', G => since(G, 'aim') > 3.5, 6, 2], ['foe', (G, LF) => { G.b.slots = G.b.slots.map(() => null); LF.mirror('b', 200, 250); }], ['until', G => saw(G, 'fire'), 6], ['until', G => !G.lasers.some(c => c.st === 'fire'), 3.6], ['wait', 0.5]],
     focus: G => { const a = since(G, 'aim'), f = since(G, 'fire'); return a == null ? null : f != null ? (f < 0.35 ? 330 : 650) : a > 3.6 ? 330 : 600; },   // their mirror, then your end
-    expect: G => saw(G, 'reflect') && saw(G, 'hit', e => e.target === 'p')
+    expect: G => saw(G, 'reflect') && (saw(G, 'hit', e => e.target === 'p') || saw(G, 'zap', e => e.own === 'p'))   // (straight back, it burns your cannon)
   },
   // ---------- Mirror ----------
   {
-    card: 'mirror', id: 'back', title: 'Draw an M in their laser: the beam goes back',
+    card: 'mirror', id: 'back', title: 'In their laser: the beam goes back',
     setup: (G, LF) => { LF.battery('b', 262, 118); LF.laser('b', 200, 140); LF.aim('b', 0, 1); LF.step(3.2); },
     script: [['draw', 'mirror', 200, 520], ['wait', 0.6], ['until', G => saw(G, 'fire'), 5, 2], ['until', G => !G.lasers.some(c => c.st === 'fire'), 3.6], ['wait', 0.5]],
     focus: G => { const f = since(G, 'fire'); return f == null ? 480 : f < 0.25 ? 440 : 175; }, ease: 0.22,   // the mirror, then quickly their end, for the hit
-    expect: G => saw(G, 'reflect', e => e.own === 'p') && saw(G, 'hit', e => e.target === 'b')
+    expect: G => saw(G, 'reflect', e => e.own === 'p') && (saw(G, 'hit', e => e.target === 'b') || saw(G, 'zap', e => e.own === 'b'))   // (straight back: their own cannon is what it burns)
   },
   {
     card: 'mirror', id: 'angle', title: 'Angled in, angled out: still back at them',
@@ -142,7 +142,7 @@ export const PLAYS = [
   },
   // ---------- Water Bear ----------
   {
-    card: 'bear', id: 'walk', title: 'Draw a W, swipe it: it climbs walls, leaving water',
+    card: 'bear', id: 'walk', title: 'Swipe it: it climbs walls, leaving water',
     setup: (G, LF) => { LF.castWall('b', 'wall', 200, 300); LF.step(2.5); },
     script: [['draw', 'bear', 200, 600], ['wait', 0.35], ['throw', [[0, 0], [0, -80]]], ['wait', 1], ['until', G => { const b = bearOf(G); return !b || b.y < 240; }, 10, 2], ['wait', 0.8]],
     focus: G => { const b = bearOf(G); return b ? b.y - 30 : null; },

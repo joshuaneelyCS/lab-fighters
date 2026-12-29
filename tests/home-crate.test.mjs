@@ -23,7 +23,7 @@ async function open(o = {}) {
   if (height > 780) await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, topMax: 59, bottom: 34, bottomMax: 34 } });
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (!o.noArt && /[Cc]rate/.test(m.text())) errors.push(m.text()); });
   await page.addInitScript(() => localStorage.setItem('lf.online.url', 'off')); if (o.noArt) await context.route(/media\/crate\/.*-l\.webp/, r => r.abort());
-  await page.goto(URL_ + (o.training ? '?train&crate=1' : o.quiet ? '' : '?crate=1')); await page.waitForFunction(() => window.LF && window.LF.G && typeof HOMEBOT !== 'undefined');
+  await page.goto(URL_ + (o.quiet ? '' : '?crate=1')); await page.waitForFunction(() => window.LF && window.LF.G && typeof HOMEBOT !== 'undefined');
   if (o.training) { await page.evaluate(() => LF.goHome()); return { context, page, errors }; }
   await page.evaluate(rp => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); const p = LFProgress.pro; p.rp = p.best = rp; p.labMax = LFLabs.of(rp).n; LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove()); }, o.rp == null ? 150 : o.rp);
   await up(page); return { context, page, errors };

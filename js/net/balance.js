@@ -18,7 +18,7 @@ window.LFBalanceNet = (() => {
   const clean = c => String(c || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
   function take(r) {                  // what is out, as the server (or the phone) says it
     live = {v: r.v | 0, t: +r.t || 0, name: String(r.name || '').slice(0, 60), pack: r.pack};
-    use('live', {cfg: LFBalance.heard(live), src: live.v && LFBalance.ours(live.pack) ? 'version ' + live.v : 'built in'});   // (one from before the eight classes isn't for this game)
+    use('live', {cfg: LFBalance.heard(live), src: live.v && LFBalance.ours(live.pack) ? 'version ' + live.v : 'built in'});
   }
   function trying(r) { test = r ? {name: String(r.name || '').slice(0, 60), pack: r.pack} : null; use('test', test && {cfg: LFBalance.heard(test), src: 'test'}); }
   async function refresh() {

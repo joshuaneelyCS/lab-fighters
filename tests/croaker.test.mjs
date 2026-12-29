@@ -7,7 +7,6 @@
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
 import { levelOne } from './level-one.mjs';
-import { many as drawn } from './strokes.mjs';
 import path from 'path';
 import os from 'os';
 import { noClocks } from './no-clocks.mjs';
@@ -108,29 +107,12 @@ const arena = async (ob, query = '') => {
 };
 const fresh = (t, s = 3) => E(t.page, s => { LF.reset(s); LF.G.bot.sk = null; LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; window.free = side => { LF.G[side].slots = LF.G[side].slots.map(() => null); }; }, s);
 
-// ---------- 1. the C: read as a Croaker, nothing else changed ----------
+// ---------- 1. drawn with its slot's shape ----------
 if (want(1)) {
   const t = await open(OWNED());
-  const one = await E(t.page, ([c, cl, o, u, hat, swipe]) => ({ c: LF.gesture(c, 'p'), cl: LF.gesture(cl, 'p'), o: LF.gesture(o, 'p'), u: LF.gesture(u, 'p'), hat: LF.gesture(hat, 'p'), swipe: LF.gesture(swipe, 'p') }),
-    [cPts(200, 600, 40), cPts(200, 600, 40, 100, 0, 0, true), circle(200, 600, 40), uPts(200, 600, 80, 70), line({ x: 160, y: 620 }, { x: 200, y: 560 }).concat(line({ x: 200, y: 560 }, { x: 240, y: 620 }).slice(1)), line({ x: 120, y: 600 }, { x: 280, y: 604 })]);
-  check('a C reads as the Croaker, set at its middle', one.c.card === 'frog' && Math.abs(one.c.x - 200) < 8 && Math.abs(one.c.y - 600) < 8, one.c);
-  check('...and a backward C too (open to the left)', one.cl.card === 'frog', one.cl);
-  check('an O is still the Bouncy Bomb, a U still the Rubber Hand, a ^ still a star, a swipe still a wall', one.o.card !== 'frog' && one.u.card !== 'frog' && one.hat.card === 'spear' && one.swipe.card === 'wall', { o: one.o, u: one.u, hat: one.hat, swipe: one.swipe });
-  const Cs = [];
-  for (let i = 0; i < 60; i++) Cs.push(cPts(200, 620, rr(28, 55), rr(70, 130), rr(-15, 15), rr(0, 2), rnd() < 0.5));
-  const many = await E(t.page, Cs => Cs.map(p => { const g = LF.gesture(p, 'p'); return g.card || g.bad || 'none'; }), Cs);
-  const nC = many.filter(c => c === 'frog').length;
-  check('60 varied Cs (sizes, gaps, slants, wobbles, both ways round): nearly all read as the Croaker, none as another card', nC >= 54 && many.every(c => c === 'frog' || !KS.includes(c)), { frog: nC, other: many.filter(c => c !== 'frog') });
-  const hand = await E(t.page, list => list.map(a => { const n = {}; for (const p of a) { const g = LF.gesture(p, 'p'), k = g.card || 'none'; n[k] = (n[k] || 0) + 1; } return n; }), [drawn('cee', 500), drawn('you', 500)]);
-  check('500 Cs by hand, many starting near their top and hooked up at the end: 9 in 10 or more are the Croaker, hardly any the Rubber Hand', hand[0].frog >= 450 && (hand[0].hand || 0) <= 12, hand[0]);
-  check('...and of 500 Us none to speak of is a Croaker', (hand[1].frog || 0) <= 2 && hand[1].hand >= 450, hand[1]);
-  const Os = [];
-  for (let i = 0; i < 30; i++) Os.push(circle(200, 620, rr(30, 55)).map(p => ({ x: p.x + rr(-1.5, 1.5), y: p.y + rr(-1.5, 1.5) })));
-  const os_ = await E(t.page, Os => Os.map(p => LF.gesture(p, 'p').card || 'none'), Os);
-  check('30 closed circles are never read as a Croaker', !os_.includes('frog'), os_);
-  const placed = await E(t.page, c => { LF.showScr('arena'); LF.reset(5); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; const ok = LF.addMark('p', c); const o = LF.G.frogs[0]; return { ok, n: LF.G.frogs.length, own: o && o.own, st: o && o.st, x: o && Math.round(o.x), y: o && +(o.y / LF.H).toFixed(2), slots: LF.G.p.slots.filter(Boolean).map(s => s.card) }; }, cPts(200, 600, 40));
-  check('drawn in a match, a C sets a croaker down waiting where it was drawn (and its card cools)', placed.ok && placed.n === 1 && placed.own === 'p' && placed.st === 'idle' && Math.abs(placed.x - 200) < 10 && placed.slots.join() === 'frog', placed);
-  check('no errors (gestures)', t.errors.length === 0, t.errors.join(' | '));
+  const placed = await E(t.page, () => { LF.showScr('arena'); LF.reset(5); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; LF.draw('frog', 200, 600); const o = LF.G.frogs[0]; return { n: LF.G.frogs.length, own: o && o.own, st: o && o.st, x: o && Math.round(o.x), y: o && +(o.y / LF.H).toFixed(2), slots: LF.G.p.slots.filter(Boolean).map(s => s.card) }; });
+  check('drawn in a match, it is set down waiting where it was drawn (and its card cools)', placed.n === 1 && placed.own === 'p' && placed.st === 'idle' && Math.abs(placed.x - 200) < 14 && placed.slots.join() === 'frog', placed);
+  check('no errors (drawn)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
 
@@ -259,11 +241,10 @@ if (want(3)) {
   await fresh(t);
   const S = await E(t.page, () => ({ H: LF.H }));
   const scr = (x, y) => E(t.page, ([x, y]) => LF.toScreen(x, y), [x, y]);
-  const C = await Promise.all(cPts(200, S.H * 0.74, 38).map(p => scr(p.x, p.y)));
-  await stroke(t, C, 320);
+  for (const q of await E(t.page, () => LF.pen('frog', 200, LF.H * 0.74).map(q => q.map(p => LF.toScreen(p.x, p.y))))) await stroke(t, q, 200);
   await sleep(50);
   const drawn = await E(t.page, () => ({ frogs: LF.G.frogs.map(o => ({ own: o.own, st: o.st, x: +o.x.toFixed(0), y: +(o.y / LF.H).toFixed(3) })), slots: LF.G.p.slots.filter(Boolean).map(o => o.card), rej: LF.G.log.filter(e => e.type === 'reject').map(e => e.msg) }));
-  check('drawing a C with a finger sets a croaker down where it was drawn', drawn.frogs.length === 1 && drawn.frogs[0].own === 'p' && drawn.frogs[0].st === 'idle' && Math.abs(drawn.frogs[0].x - 200) < 10 && Math.abs(drawn.frogs[0].y - 0.74) < 0.04 && drawn.slots.join() === 'frog', drawn);
+  check('drawing its slot\'s shape with a finger sets a croaker down where it was drawn', drawn.frogs.length === 1 && drawn.frogs[0].own === 'p' && drawn.frogs[0].st === 'idle' && Math.abs(drawn.frogs[0].x - 200) < 10 && Math.abs(drawn.frogs[0].y - 0.74) < 0.04 && drawn.slots.join() === 'frog', drawn);
   const o0 = await E(t.page, () => { const o = LF.G.frogs[0]; LF.G.b.slots = LF.G.b.slots.map(() => null); LF.bear('b', o.x + 40 * 2.6, o.y - 8 - 92 * 2.6 + 6); return { x: o.x, y: o.y }; });
   const from = await scr(o0.x, o0.y - 8), to = await scr(o0.x + 40, o0.y - 100);
   await stroke(t, line(from, to, 8), 160, false);
@@ -284,11 +265,10 @@ if (want(3)) {
 
   const u = await arena(BP_ONLY());
   await fresh(u);
-  const S2 = await E(u.page, () => ({ H: LF.H }));
-  const C2 = await Promise.all(cPts(200, S2.H * 0.74, 38).map(p => E(u.page, ([x, y]) => LF.toScreen(x, y), [p.x, p.y])));
-  await stroke(u, C2, 300); await sleep(50);
-  const nb = await E(u.page, () => ({ frogs: LF.G.frogs.length, rej: LF.G.log.filter(e => e.type === 'reject').map(e => e.msg) }));
-  check('with only its blueprint, a C says to create it in the Lab first', nb.frogs === 0 && nb.rej.join() === 'Create the Croaker in the Lab first', nb);
+  for (const q of await E(u.page, () => LF.pen('cross', 200, LF.H * 0.74).map(q => q.map(p => LF.toScreen(p.x, p.y))))) await stroke(u, q, 200);
+  await sleep(50);
+  const nb = await E(u.page, () => ({ frogs: LF.G.frogs.length, deck: LF.G.p.deck.includes('frog'), made: LF.G.log.filter(e => e.type === 'reject').map(e => e.msg).concat(LF.G.crawlers.map(() => 'crawler')) }));
+  check('with only its blueprint it is in no slot, and an X makes no Croaker', nb.frogs === 0 && !nb.deck && nb.made.length === 1, nb);
   await u.context.close();
 }
 
@@ -308,10 +288,8 @@ if (want(4)) {
     }
     return out;
   });
-  check('the bot draws Cs and sends its croakers\' tongues at your things', bot.filter(r => r.placed && r.licks).length >= 3, bot);
+  check('the bot draws croakers and sends its croakers\' tongues at your things', bot.filter(r => r.placed && r.licks).length >= 3, bot);
   check('...and they eat what they are aimed at', bot.filter(r => r.eats.length).length >= 2, bot);
-  const reads = await E(t.page, () => { const out = []; for (let i = 0; i < 30; i++) { const m = LF.parts && LF.parts.botC ? LF.parts.botC(40 + i % 3 * 6) : null; if (!m) return null; const pts = LF.parts.place(m, 200, 150)[0].pts; out.push(LF.gesture(pts, 'b').card || 'none'); } return out; });
-  check('the bot\'s own C (botC) always reads as a croaker for it', reads === null || reads.every(c => c === 'frog'), reads);
   check('no errors (bot)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }

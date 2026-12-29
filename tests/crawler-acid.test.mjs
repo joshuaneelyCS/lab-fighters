@@ -72,8 +72,7 @@ const none = await E(() => {   // a laser beam, and reaching the end
   return o;
 });
 check('a laser still vaporizes it, with no acid left', none.beam.left === 0 && none.beam.acids === 0 && none.beam.how === 'zap', none.beam);
-const EMPTY = Math.max(K.bite, Math.round(K.lv[0] * (K.emptyK || 0)));
-check('reaching the far end empty, it does a part of a full one’s damage (emptyK) and leaves as little acid there as one that is broken', none.end.acids === 1 && none.end.dmg === EMPTY && none.end.hurt === EMPTY && Math.abs(none.end.r - e0.r) < 0.1 && Math.abs(none.end.zone - e0.zone) < 0.01, none.end);
+check('reaching the far end empty, it does its 10 and leaves as little acid there as one that is broken', none.end.acids === 1 && none.end.dmg === K.bite && none.end.hurt === K.bite && Math.abs(none.end.r - e0.r) < 0.1 && Math.abs(none.end.zone - e0.zone) < 0.01, none.end);
 
 // ---------- acid at an end, and what it does to a player it touches ----------
 await E(() => {

@@ -1,11 +1,13 @@
-// Alpha 2.0: the eight slots' shapes (line across, tick, L, U, 2, H, X, lightning bolt), however badly they are drawn, and the card in a shape's slot made from each. Headless.
+// The eight slots' shapes (a line, a check mark, an X, an H, an L, a U, a 2, a lightning bolt: js/core/slots.js), however badly they are drawn, and the construct in a shape's slot made from each. Headless.
 //   1. a crowd never drawn for the reader's training (tests/scribbles.mjs), from tidy to a scrawl: read as what they meant, hardly ever as another; what is no shape makes nothing
-//   2. in a fight: each shape makes whatever card its slot holds, and another once the cards have been swapped; an empty slot makes nothing
+//      (and it is read knowing which slots are filled, and which are cooling)
+//   2. in a fight: each shape makes whatever construct its slot holds, where it was drawn, and another once they have been swapped; an empty slot makes nothing; pauses between two strokes
 // Usage: node tests/eight-shapes.test.mjs   (TABLE=1 prints what everything was read as)
 import { createRequire } from 'module'; import { pathToFileURL } from 'url'; import fs from 'fs'; import os from 'os'; import path from 'path'; import vm from 'vm';
 import { crowd, draw, EIGHT } from './scribbles.mjs';
 const ROOT = new URL('..', import.meta.url).pathname; for (const f of ['strokes-net', 'strokes']) vm.runInThisContext(fs.readFileSync(path.join(ROOT, 'js/core', f + '.js'), 'utf8'));
-const R = globalThis.LFStrokes, SHAPES = Object.keys(EIGHT); let fail = 0; const check = (n, ok, d) => { if (!ok) fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}${d ? '  — ' + JSON.stringify(d) : ''}`); };
+vm.runInThisContext(fs.readFileSync(path.join(ROOT, 'js/core/slots.js'), 'utf8'));
+const R = globalThis.LFStrokes, SHAPES = LFSlots.SHAPES; let fail = 0; const check = (n, ok, d) => { if (!ok) fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}${d ? '  — ' + JSON.stringify(d) : ''}`); };
 // as the game does it (readMark): a first stroke that is half of something waits for the next
 const read = L => { const g = R.read([L[0]]); if (L.length === 1 || g.card) return g.card || 'nothing'; if (R.aitch(L) === 'done') return 'aitch'; const t = L.length === 2 && R.two(L[0], L[1]); return t ? t.card : 'nothing'; };
 for (const [mess, name, avg, low, wrong] of [[0.5, 'tidy', 0.96, 0.9, 0.02], [1, 'in a hurry', 0.94, 0.86, 0.03], [1.5, 'a scrawl', 0.88, 0.72, 0.06]]) {
@@ -16,20 +18,31 @@ for (const [mess, name, avg, low, wrong] of [[0.5, 'tidy', 0.96, 0.9, 0.02], [1,
   check(`${name}: hardly ever another shape`, bad <= wrong, +bad.toFixed(3));
 }
 { let n = 0; const P = crowd(200, 9); for (const p of P) if (read(draw(p, 'tail').strokes) !== 'nothing') n++; check('a lone upright line makes nothing', n <= 8, n); }
+{ // what you have, and what is cooling: with some slots empty a drawing is read better for knowing which, and one that could be either goes to the one that is ready
+  const few = new Set(['dash', 'tick', 'cross', 'aitch']), all = []; for (const p of crowd(300, 31, 2)) for (const s of SHAPES) { const d = draw(p, EIGHT[s]); if (d.strokes.length === 1) all.push([s, d.strokes]); }
+  const right = (L, how) => L.filter(([s, q]) => R.read(q, how).card === s).length / L.length, mine = all.filter(([s]) => few.has(s)), a = right(mine), b = right(mine, { can: s => few.has(s) }); check('someone with four slots filled, hardly looking: read no worse for knowing which', b >= a, [+a.toFixed(3), +b.toFixed(3)]);
+  const unsure = all.map(([s, q]) => [s, q, R.read(q)]).filter(([s, q, g]) => g.card && g.card !== s && g.p < 0.75), won = unsure.filter(([s, q, g]) => R.read(q, { soon: k => k === g.card }).card === s).length; check('one that could be either goes to the one that is ready', !unsure.length || won / unsure.length >= 0.2, { inDoubt: unsure.length, settled: won });
+}
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core'));
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell') });
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await ctx.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
-await ctx.addInitScript(() => localStorage.setItem('labfighters', JSON.stringify({ sv: 2, rec: { w: 1, l: 0 }, muted: true, name: 'T', pro: { tutorial: true, tutorialPaid: true } })));
-const page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message)); await page.goto(pathToFileURL(path.join(ROOT, 'index.html')).href + '?eight'); await page.waitForFunction(() => window.LF && LF.G && LF.ob);
-const P = crowd(8, 3, 0.4), drawn = Object.fromEntries(SHAPES.map(s => [s, P.map(p => draw(p, EIGHT[s]).strokes)]));
+const KS = LFSlots.CORE.flatMap(c => c.cards).concat('laser', 'mirror', 'battery', 'puffs', 'duplicator', 'elytra', 'disco'), all1 = Object.fromEntries(KS.map(k => [k, 1]));
+await ctx.addInitScript(own => localStorage.setItem('labfighters', JSON.stringify({ sv: 4, rec: { w: 1, l: 0 }, muted: true, name: 'T', ob: { v: 9, step: 'done', got: true, won: 3, opened: 3, chest: 0, clr: 1, mats: {}, lvl: own, own, bp: own }, pro: { tutorial: true, tutorialPaid: true } })), all1);
+const page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message)); await page.goto(pathToFileURL(path.join(ROOT, 'index.html')).href); await page.waitForFunction(() => window.LF && LF.G && LF.ob);
+const P = crowd(30, 3, 0.4), drawn = Object.fromEntries(SHAPES.map(s => [s, P.map(p => draw(p, EIGHT[s]).strokes)]));
+await page.evaluate(() => { window.put = (strokes, deck, gap = 0.2) => { LF.reset(3); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; LF.CARDS.springtail.myc = false; if (deck) LF.G.p.deck = deck; for (const [i, q] of strokes.entries()) { if (i) LF.step(gap); LF.release(q.map(o => ({ x: o.x, y: o.y - 600 + LF.H * 0.74 }))); } LF.step(0.1); return (LF.G.p.slots.find(Boolean) || {}).card || null; }; });
 const play = deck => page.evaluate(([drawn, deck, SHAPES]) => {
-  LF.reset(3); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; if (deck) LF.G.p.deck = deck; const out = {};
-  for (const [i, s] of SHAPES.entries()) { const want = LF.G.p.deck[i]; let n = 0; for (const strokes of drawn[s]) { LF.reset(3); LF.G.wait = 0; LF.G.phase = 'play'; if (deck) LF.G.p.deck = deck; for (const q of strokes) { LF.release(q.map(o => ({ x: o.x, y: o.y - 600 + LF.H * 0.74 }))); LF.step(0.2); } if (((LF.G.p.slots.find(Boolean) || {}).card || null) === want) n++; } out[s] = [want, n]; }
+  put([], deck); const out = {}, D = LF.G.p.deck; for (const [i, s] of SHAPES.entries()) out[s] = [D[i], drawn[s].filter(S => put(S, deck) === D[i]).length];
   return out;
 }, [drawn, deck, SHAPES]);
-const all = r => Object.values(r).every(([, n]) => n >= 7);
-{ const a = await play(null); check('in a fight, each shape makes the card in its slot', all(a) && new Set(Object.values(a).map(x => x[0])).size === 8, a); }
-{ const a = await play(['crawler', 'cryogenic_shot', 'laser', 'biotic_wall', 'fluid_mirror', 'hand', 'thermal_beast', 'bear']); check('...and whatever other card is put there', all(a), a); }
-{ const a = await play([null, 'cryogenic_shot', 'laser', 'biotic_wall', 'fluid_mirror', 'hand', 'thermal_beast', 'bear']); check('an empty slot makes nothing', a.dash[0] === null && a.dash[1] === 8, a.dash); }
+const all = r => Object.values(r).every(([, n]) => n >= 26);
+{ const a = await play(null); check('in a fight, each shape makes the construct in its slot', all(a) && new Set(Object.values(a).map(x => x[0])).size === 8, a); }
+for (const D of [['tree', 'ball', 'bear', 'well', 'spear', 'crawler', 'duplicator', 'puffs'], ['wall', 'bunny', 'octo', 'rift', 'disco', 'elytra', 'tree', 'frog'], ['tree', 'slime', 'fungus', 'hand', 'crayon', 'springtail', 'laser', 'mirror']]) { const a = await play(D); check('...and whatever else stands there: ' + D.join(', '), all(a) && Object.values(a).map(x => x[0]).join() === D.join(), a); }
+{ const a = await play(['wall', 'spear', 'crawler', 'hand', null, 'ball', null, null]); check('an empty slot makes nothing', ['ell', 'two', 'bolt'].every(s => a[s][0] === null && a[s][1] === 30), a); }
+const seg = (a, b) => Array.from({ length: 12 }, (_, i) => ({ x: a[0] + (b[0] - a[0]) * i / 11, y: a[1] + (b[1] - a[1]) * i / 11 })), ring = Array.from({ length: 26 }, (_, i) => { const a = (-170 + 350 * i / 25) * Math.PI / 180; return { x: 212 + 31 * Math.cos(a), y: 572 + 31 * Math.sin(a) }; });
+const one = (S, gap) => page.evaluate(([S, gap]) => put(S, null, gap), [S, gap]), X = [seg([160, 560], [235, 640]), seg([238, 556], [158, 644])], H = [seg([165, 550], [165, 645]), seg([165, 598], [232, 598]), seg([232, 550], [232, 645])];
+{ const a = [await one(X, 0.2), await one(X, 1.5), await one(H, 0.2), await one(H, 0.9), await one([H[0], H[2], H[1]], 0.5)]; check('an X with a pause of 1.5 s in it, an H with pauses, or its bar last: still the specimen and the trap', a.join() === 'crawler,crawler,hand,hand,hand', a); }
+{ const a = [await one([ring]), await one([X[0]]), await one([H[0]]), await one([X[0], X[1]], 4)]; check('a ring makes nothing, nor does half an X or half an H, nor an X whose second line comes far too late', a.every(k => k === null), a); }
+{ const a = [await one([seg([165, 635], [200, 565]).concat(seg([200, 565], [235, 635]))])]; console.log('     (a caret, the star\'s old gesture, makes:', a[0] + ')'); }
 check('no page errors', !errors.length, errors.slice(0, 3)); await browser.close(); console.log(fail ? `${fail} failed` : 'all passed'); process.exit(fail ? 1 : 0);

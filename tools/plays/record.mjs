@@ -1,6 +1,6 @@
 // Records the Lab's "In action" clips: two or three real plays of every card, played through the game itself and saved as video.
-// Each play is the real game: a practice arena, real touch events drawing the card's gesture and flicking it, the other side's moves
-// cast through the game's own hooks, and the game's clock stepped a frame at a time (LF.manual + LF.step), so every clip is smooth
+// Each play is the real game: a practice arena, your construct put down as it is once its shape is drawn (no shape is shown: which one makes it is up to
+// the slot it stands in, js/core/slots.js), real touch events throwing and aiming it, the other side's moves cast through the game's own hooks, and the game's clock stepped a frame at a time (LF.manual + LF.step), so every clip is smooth
 // and the same every time. A first pass plays it without the camera: it checks the play happened as its caption says (from the
 // game's log) and plans a camera that follows the action, using the full width of the screen and gliding up and down it. A second
 // pass plays it again and captures each frame through that camera. ffmpeg makes the frames an H.264 video.
@@ -29,22 +29,8 @@ const OUT = path.join(root, 'media/plays'), LIST = path.join(root, 'js/plays.js'
 const FPS = 30;                          // frames a second, captured and played
 const BOX = [332, 260];                  // the panel's "In action" box (points): the clip's shape
 const VW = BOX[0] * 2, VH = BOX[1] * 2;  // the video, at twice that for sharp phone screens
-const SPEED = 520;                       // a drawing finger, arena units a second
+const SPEED = 520;                       // a slow finger, arena units a second
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-
-// each card's gesture in a unit box (index.html's GEST, as the guide draws them), and the curve and bank flicks the lessons teach
-const GEST = {
-  spear: [[[-0.42, 0.26], [-0.21, 0], [0, -0.26], [0.21, 0], [0.42, 0.26]]],
-  ball: [Array.from({ length: 19 }, (_, i) => [Math.sin(6.2832 * i / 17) * 0.4, -Math.cos(6.2832 * i / 17) * 0.4])],
-  wall: [[[-0.6, 0], [0.6, 0]]],
-  crawler: [[[-0.4, -0.4], [0.4, 0.4]], [[0.4, -0.4], [-0.4, 0.4]]],
-  bear: [[[-0.5, -0.35], [-0.25, 0.35], [0, -0.1], [0.25, 0.35], [0.5, -0.35]]],
-  laser: [[[-0.3, -0.45], [-0.3, 0.38], [0.4, 0.38]]],
-  mirror: [[[-0.45, 0.35], [-0.36, -0.35], [0, 0.18], [0.36, -0.35], [0.45, 0.35]]],
-  battery: [[[0.24, -0.5], [-0.13, 0.03], [0.13, -0.03], [-0.24, 0.5]]],
-  hand: [Array.from({ length: 13 }, (_, i) => [-Math.cos(Math.PI * i / 12) * 0.42, -0.4 + Math.sin(Math.PI * i / 12) * 0.75])]
-};
-const SIZE = { spear: 120, ball: 110, wall: 110, crawler: 90, bear: 120, laser: 110, mirror: 120, battery: 110, hand: 120 };   // arena units
 
 const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery'];
 const all = v => Object.fromEntries(KS.map(k => [k, v]));
@@ -68,7 +54,7 @@ await sleep(300);
 await page.evaluate(() => {
   LF.manual(true); LF.bot(false);
   const st = document.createElement('style');   // nothing over the floor but the play: no title card, no toasts
-  st.textContent = '#banner,#toast{display:none!important} #rec-finger{position:fixed;z-index:99;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;pointer-events:none;background:radial-gradient(#ffffffd9 0 38%,#ffffff8c 40% 62%,#ffffff00 64%);box-shadow:0 0 0 1.5px #1e293b38,0 2px 8px #0f172a33;opacity:0}' +
+  st.textContent = '#banner,#toast,.auxb{display:none!important} #rec-finger{position:fixed;z-index:99;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;pointer-events:none;background:radial-gradient(#ffffffd9 0 38%,#ffffff8c 40% 62%,#ffffff00 64%);box-shadow:0 0 0 1.5px #1e293b38,0 2px 8px #0f172a33;opacity:0}' +
     ' #rec-fast{position:fixed;z-index:99;left:40px;top:40px;padding:3px 9px 3px 8px;border-radius:99px;pointer-events:none;background:#0f172acc;color:#fff;font:800 15px/1.15 Barlow,system-ui,sans-serif;letter-spacing:.02em}' +
     ' #rec-fast::before{content:"\\25B6\\25B6 ";font-size:10px;vertical-align:1px;letter-spacing:-2px;margin-right:3px}';
   document.head.appendChild(st);
@@ -103,8 +89,6 @@ const along = (pts, step) => {                 // points spaced step apart along
   if (Math.hypot(z[0] - l[0], z[1] - l[1]) > 0.5) out.push(z);
   return out;
 };
-const shape = (k, x, y, s = SIZE[k]) => GEST[k].map(st => st.map(([u, v]) => [x + u * s, y + v * s]));
-
 // A play's script, as frames: each frame some touch events, then one step of the game (1/30 s, as two 1/60 s ticks).
 function framesOf(script) {
   const F = [], add = (o = {}) => F.push(o);
@@ -116,7 +100,7 @@ function framesOf(script) {
   };
   for (const s of script) {
     const [op, ...a] = s;
-    if (op === 'draw') { const [k, x, y, sz] = a; shape(k, x, y, sz).forEach((st, i) => { if (i) for (let j = 0; j < 3; j++) add(); stroke(st); }); }
+    if (op === 'draw') { add(); add({ foe: (G, LF, [k, x, y]) => LF.cast('p', k, x, y), arg: a }); add(); }
     else if (op === 'stroke') stroke(a[0], a[1]);
     else if (op === 'flick') stroke(a[0], a[1] || 900);          // a flick is quicker than drawing
     else if (op === 'wait') for (let i = 0, n = Math.round(a[0] * FPS); i < n; i++) add();

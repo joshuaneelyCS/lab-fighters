@@ -2,12 +2,10 @@
 // phone coming back, a phone that never does, and one that went quiet. Runs against a local server: npm run server:dev, then
 // node tests/server.test.mjs [ws://127.0.0.1:8799/ws]   (or point it at the deployed one)
 import WebSocket from 'ws';
-import { readFileSync } from 'fs';
 import { needServer } from './need-server.mjs';
 
 const URL = process.argv[2] || 'ws://127.0.0.1:8799/ws';
 await needServer(URL);
-const PROTO = +/const PROTO = (\d+)/.exec(readFileSync(new globalThis.URL('../server/src/index.js', import.meta.url), 'utf8'))[1];   // the duel's version this server speaks
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -25,12 +23,12 @@ function phone(cid = id(), q = '') {
       const have = got.find(f); if (have) { got.splice(got.indexOf(have), 1); return Promise.resolve(have); }
       return new Promise((res, rej) => { const w = {f, res: m => { got.splice(got.indexOf(m), 1); res(m); }}; waits.push(w); setTimeout(() => { if (waits.includes(w)) { waits.splice(waits.indexOf(w), 1); rej(new Error('timed out waiting for ' + (typeof t === 'string' ? t : 'a message'))); } }, ms); });
     },
-    hi: (extra = {}) => P.send(Object.assign({t: 'hi', cid, proto: PROTO}, extra)),
+    hi: (extra = {}) => P.send(Object.assign({t: 'hi', cid, proto: 3}, extra)),   // proto: PROTO in server/src/index.js
     close: () => ws.close()
   };
   return P;
 }
-const prof = (name, rp, cele, skin, card, entrance, vic) => ({name, icon: 'flask', rp, lab: 1, level: 7, lv: 12, levels: {fluid_wall: 12, fluid_shot: 11, bear: 9, 'no/such': 4}, deck: {crawler: true}, hand: ['fluid_wall', 'fluid_shot', 'fluid_trap', 'fluid_beast', '<b>'], spec: name === 'Bob' ? '../x' : 'fluid', cele, skin, card, entrance, vic});
+const prof = (name, rp, cele, skin, card, entrance, vic) => ({name, icon: 'flask', rp, lab: 1, levels: {spear: 2, wall: 1}, deck: {crawler: true}, cele, skin, card, entrance, vic});
 
 try {
   // 1. two phones searching are paired; the one that waited longer hosts ('a')
@@ -46,7 +44,6 @@ try {
   ok(ma.me === 'a' && mb.me === 'b' && ma.peer === 'b' && mb.peer === 'a', 'sides: the first searcher is a');
   ok(ma.mid === mb.mid, 'same match id');
   ok(ma.foe.name === 'Bob' && mb.foe.name === 'Alice' && mb.foe.rp === 120 && mb.foe.deck.crawler === true, 'each gets the other\'s profile');
-  ok(mb.foe.level === 7 && mb.foe.hand.join() === 'fluid_wall,fluid_shot,fluid_trap,fluid_beast' && JSON.stringify(mb.foe.levels) === '{"fluid_wall":12,"fluid_shot":11,"bear":9}' && mb.foe.spec === 'fluid' && ma.foe.spec === '', 'their level, the four constructs in their slots with their levels, and their class, and nothing else that was put there');
   ok(mb.foe.cele === 'wiggle' && ma.foe.cele === '', 'a celebration id passes through; anything else is dropped');
   ok(mb.foe.skin === 'gold' && ma.foe.skin === '', 'a robot colour id passes through; anything else is dropped');
   ok(mb.foe.card === 'toxic' && mb.foe.entrance === 'beckon' && ma.foe.card === '' && ma.foe.entrance === '', 'a Title Card and entrance id pass through; anything else is dropped');
@@ -99,7 +96,7 @@ try {
 
   // 8. a different protocol version is refused
   const F = phone(); await F.ready; F.send({t: 'hi', cid: F.cid, proto: 99}); await F.wait('stat');
-  F.send({t: 'find', prof: prof('Old', 0)}); const er = await F.wait('err'); ok(er.e === 'proto' && er.proto === PROTO, 'protocol mismatch refused');
+  F.send({t: 'find', prof: prof('Old', 0)}); const er = await F.wait('err'); ok(er.e === 'proto' && er.proto === 3, 'protocol mismatch refused');   // the server's PROTO
 
   // 9. a phone that drops and never comes back: the other one is told after the grace period
   const G1 = phone(), G2 = phone(); await Promise.all([G1.ready, G2.ready]);
@@ -115,7 +112,7 @@ try {
   const K1 = phone(), K2 = phone(); await Promise.all([K1.ready, K2.ready]); K1.hi({tk: 1}); K2.hi({tk: 1}); await K1.wait('stat'); await K2.wait('stat');
   K1.send({t: 'find', prof: prof('Kit', 0)}); await K1.wait('queued'); K2.send({t: 'find', prof: prof('Kai', 0)}); const km = await K1.wait('match'), kn = await K2.wait('match');
   K2.close(); await K1.wait('away'); K1.send({t: 'bye', end: 'loss'});
-  const K3 = phone(); await K3.ready; K3.send({t: 'hi', cid: K2.cid, proto: PROTO, tk: 1, mid: kn.mid, side: kn.me, prof: prof('Kai', 0)});
+  const K3 = phone(); await K3.ready; K3.send({t: 'hi', cid: K2.cid, proto: 3, tk: 1, mid: kn.mid, side: kn.me, prof: prof('Kai', 0)});
   const ke = await K3.wait('gone'); ok(ke.why === 'ended' && ke.end === 'loss' && ke.mid === km.mid, 'back after it ended: told how it ended for the other one'); K1.close(); K3.close();
 
   // 10. a phone that went quiet while searching (no signal, its connection never closed) is nobody's opponent; one that still

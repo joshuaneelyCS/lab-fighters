@@ -236,7 +236,7 @@ await E(t.page, () => { LF.endDuel && 0; LF.showScr('build'); }); await sleep(90
 const lab = await E(t.page, () => {
   const cells = [...document.querySelectorAll('#cardsL .hcell[data-k]')].map(c => ({ k: c.dataset.k, st: [...c.classList].find(x => x.startsWith('s-')), atoms: c.querySelectorAll('.hb .ha').length, lv: !!c.querySelector('.hb .hr b'), bar: !!c.querySelector('.hb .hbar') }));
   const own = cells.filter(c => c.st === 's-own'), bp = cells.filter(c => c.st === 's-bp');
-  const hb = document.querySelector('#cardsL .hcell.s-own .hb'), hx = hb && hb.closest('.hcell').getBoundingClientRect(), r = hb && hb.getBoundingClientRect();
+  const hb = document.querySelector('#deckL .hcell.s-own .hb'), hx = hb && hb.closest('.hcell').getBoundingClientRect(), r = hb && hb.getBoundingClientRect();
   return { own: own.length, ownAtoms: own.reduce((n, c) => n + c.atoms, 0), ownLv: own.every(c => c.lv), bp: bp.map(c => ({ k: c.k, atoms: c.atoms })), rows: [...document.querySelectorAll('#cardsL .hcell.s-own .hb')].map(b => b.children.length), badgeH: r ? +(r.height / hx.height).toFixed(3) : null };
 });
 check('every card you own shows its level, with no atoms under them', lab.own >= 8 && lab.ownAtoms === 0 && lab.ownLv, lab);

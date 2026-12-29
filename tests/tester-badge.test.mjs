@@ -40,9 +40,10 @@ async function phone(name, { owner = false } = {}) {
   await page.waitForFunction(() => window.LF && window.LF.G && window.LFProgress && LFProgress.pro);
   await page.evaluate(n => LF.prog.HOST.setName(n), name);
   const P = { page, context, errors, name };
-  await page.evaluate(() => LFUI.H.spec.pick('kinetic'));
-
-  await page.waitForFunction(() => LF.scr === 'home');
+  await page.evaluate(() => LF.prog.HOST.dev.skipTutorial());
+  await page.waitForSelector('#tdone [data-act="go"]');
+  await page.click('#tdone [data-act="go"]');
+  await page.waitForFunction(() => !document.getElementById('tdone') && LF.scr === 'home');
   return P;
 }
 async function tap(P, sel) {

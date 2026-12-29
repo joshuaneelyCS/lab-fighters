@@ -12,15 +12,19 @@ window.LFInventory = (() => {
   }
   const between = (r, [a, b]) => a + Math.floor(r() * (b - a + 1));
   const labCards = (labN, best = 0) => new Set(CF().labs.filter(l => l.n <= labN).flatMap(l => LFLabs.opens(l).filter(o => l.n < labN || o.at <= Math.max(best, l.min)).map(o => o.k)));   // best: the most Chemical X you have had
-  // n points of the classes (inv.mats), leaning toward those of the cards you play with (inv.deck), strongly, since they can all be of one class: a few classes at a time, so that each comes to something
-  function rollElements(n, inv, labN, r) {
-    const pool = Object.keys(inv.mats), w = {}, out = {}, pick = [], many = n < 15 ? 2 : n < 40 ? 3 : n < 100 ? 5 : pool.length;
-    for (const m of pool) w[m] = 1;
-    for (const k of inv.deck || []) if (k && inv.cards[k] && inv.cards[k].cls in w) w[inv.cards[k].cls] += 4;
-    const draw = L => { let x = r() * L.reduce((t, m) => t + w[m], 0); for (const m of L) { if (x < w[m]) return m; x -= w[m]; } return L[L.length - 1]; };
-    while (pick.length < Math.min(many, n) && pick.length < pool.length) pick.push(draw(pool.filter(m => !pick.includes(m))));
-    for (const m of pick) out[m] = 1;
-    for (let i = pick.length; i < n; i++) out[draw(pick)]++;
+  const labElements = labN => [...new Set(CF().labs.filter(l => l.n <= labN).flatMap(l => l.elements))];
+  function rollElements(n, inv, labN, r) {   // n elements, weighted toward the recipes of cards you have (or have blueprints for)
+    const mine = inv.craft.filter(k => inv.own[k] || inv.bp[k]).flatMap(k => Object.keys(inv.cards[k].need));   // (a card from before clearances opened them still gets its atoms)
+    const els = [...new Set(labElements(labN).concat(mine))].filter(m => m in inv.mats), w = {}, out = {};
+    if (!els.length) return out;
+    for (const m of els) w[m] = 0.6;
+    for (const k of inv.craft) if (inv.own[k] || inv.bp[k]) for (const m in inv.cards[k].need) if (m in w) w[m] += inv.cards[k].need[m];
+    const tot = els.reduce((t, m) => t + w[m], 0);
+    for (let i = 0; i < n; i++) {
+      let x = r() * tot, m = els[els.length - 1];
+      for (const e of els) { if (x < w[e]) { m = e; break; } x -= w[e]; }
+      out[m] = (out[m] || 0) + 1;
+    }
     return out;
   }
   // n cards of up to `kinds` different constructs, of one rarity (or of any: no rar): yours that still go up (the higher ones a little less
@@ -40,19 +44,13 @@ window.LFInventory = (() => {
     for (let i = pick.length; i < n; i++) out[pick[Math.floor(r() * pick.length)]]++;
     return out;
   }
-  // the level an older card (LFClass.extra) joins at: that of your own four, so that it stands up to what they stand up to (js/balance.js, match.oldsLv)
-  function joins(inv) {
-    if (LFMastery.match().oldsLv === false) return 1;
-    const L = (inv.deck || []).slice(0, 4).filter(k => LFClass.slotFor(k) >= 0).map(k => level(inv, k)); return L.length ? Math.max(1, Math.floor(L.reduce((a, b) => a + b, 0) / L.length)) : 1;
-  }
-  function open(inv, labN, best = 0) { // the cards your clearances open, and those won on the way: yours at once (Alpha 2.0: nothing to build). Returns the new ones
-    const open = labCards(labN, best), out = inv.craft.filter(k => open.has(k) && !inv.own[k]);
-    for (const k of out) { inv.own[k] = inv.bp[k] = 1; if (LFClass.extra(k) && inv.lvl) inv.lvl[k] = LFRarity.fit(k, Math.max(level(inv, k), joins(inv))); const i = LFClass.extra(k) && !(inv.deck || []).includes(k) ? (inv.deck || []).indexOf(null) : -1; if (i >= 0 && LFClass.fits(k, i)) inv.deck[i] = k; }   // (an older card goes straight into an extra slot, if one is empty)
+  function open(inv, labN, best = 0) { // the cards your clearances open, and those won on the way: each one's blueprint, once, and the atoms to make the first of it. Returns the new ones
+    const open = labCards(labN, best), out = inv.craft.filter(k => open.has(k) && !inv.own[k] && !inv.bp[k]);
+    for (const k of out) { inv.bp[k] = 1; for (const m in inv.cards[k].need) inv.mats[m] = (inv.mats[m] || 0) + inv.cards[k].need[m]; }
     return out;
   }
-  function grant(pro, inv, got) {      // coins, Platinum Credits, Catalysts, construct cards, atoms and blueprints into what you own
+  function grant(pro, inv, got) {      // coins, Platinum Credits, construct cards, atoms and blueprints into what you own
     pro.coins += got.coins || 0;
-    for (const s in got.cats || {}) if (inv.cats && LF_CONFIG.catalysts[s] && got.cats[s] > 0) inv.cats[s] = Math.min(9999, (inv.cats[s] || 0) + got.cats[s]);
     if (got.bucks > 0) pro.bucks = Math.min(9999999, (pro.bucks || 0) + got.bucks);
     for (const m in got.mats || {}) inv.mats[m] = (inv.mats[m] || 0) + got.mats[m];
     for (const k of got.bp || []) inv.bp[k] = 1;
@@ -64,5 +62,5 @@ window.LFInventory = (() => {
   }
   const sum = o => Object.values(o || {}).reduce((a, b) => a + b, 0);
   const count = got => sum(got && got.mats), cardCount = got => sum(got && got.cards);
-  return {rng, between, labCards, rollElements, rollCards, ups, joins, open, grant, count, cardCount};
+  return {rng, between, labCards, labElements, rollElements, rollCards, ups, open, grant, count, cardCount};
 })();

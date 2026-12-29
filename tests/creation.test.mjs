@@ -1,5 +1,5 @@
-// Headless checks for the Creation Lab, the Lab's second tab (the owner, 2026-12-22): atoms make cards of a construct you have, as many as you
-// choose, and an upgrade takes those cards; atoms no longer stand in for them by themselves. Chrome's headless shell, real taps, no windows.
+// Headless checks for making cards out of atoms (the owner, 2026-12-22): as many as you choose, of a construct you have, and an upgrade takes those
+// cards; atoms no longer stand in for them by themselves. Since 2026-12-29 it is in the construct's own panel, with Create beside Upgrade: the Create tab is gone. Chrome's headless shell, real taps, no windows.
 // Usage: node tests/creation.test.mjs [screenshotDir]
 //   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
 import { createRequire } from 'module';
@@ -18,7 +18,7 @@ const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const browser = await chromium.launch({ executablePath: EXE, headless: true });
 const SAVE = { v: 9, clr: 1, nine: 1, kits: 1, step: 'done', got: true, won: 3, opened: 3, chest: 0, cp: 3, mats: { Na: 40, Cl: 33, Si: 0, O: 13, H: 60, F: 6, C: 44, Ag: 4, Li: 2 },
-  lvl: { spear: 3, wall: 2, crawler: 1, hand: 3 }, cards: { spear: 6, hand: 9 }, own: { spear: 1, wall: 1, crawler: 1, hand: 1, laser: 1, mirror: 1, bear: 1, battery: 1 },
+  lvl: { spear: 3, wall: 2, crawler: 1, hand: 3 }, cards: { spear: 6, hand: 0 }, own: { spear: 1, wall: 1, crawler: 1, hand: 1, laser: 1, mirror: 1, bear: 1, battery: 1 }, les: { hand: 1, laser: 1, crawl: 1, ball: 1, bear: 1 },
   bp: { spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1 } };
 
 await Promise.all([[390, 844], [375, 667], [320, 568]].map(async ([w, h]) => {   // three phones, side by side
@@ -35,25 +35,15 @@ await Promise.all([[390, 844], [375, 667], [320, 568]].map(async ([w, h]) => {  
   const fits = p => p.box[1] >= 0 && p.box[3] <= p.nav[1] && p.box[0] >= 0 && p.box[2] <= w && p.over <= 0;
 
   await tap('.nv[data-go="build"]');
-  const a = await E(() => ({ inv: document.getElementById('labInv').hidden, t: document.querySelector('.hcell[data-k="spear"] .hbar').textContent, dot: !document.getElementById('labDot').hidden, nav: !document.getElementById('nvLab').hidden, can: LFUI.H.canUp('spear') }));
-  check(`${tag}: the Lab opens on your constructs. The star's 6 cards of 10 are all that count, for all your atoms; a dot says they could make the rest`, a.inv && a.t === '6/10' && !a.can && a.dot && a.nav, a);
+  const a = await E(() => ({ tab: !!document.querySelector('#labMake,#labInv,#makeL,#labDot'), t: document.querySelector('.hcell[data-k="spear"] .hbar').textContent, nav: !document.getElementById('nvLab').hidden, can: LFUI.H.canUp('spear') }));
+  check(`${tag}: the Lab opens on your constructs. No Create tab. The star's 6 cards of 10 are all that count, for all your atoms; a dot on the bar says they could make the rest`, !a.tab && a.t === '6/10' && !a.can && a.nav, a);
   await shot('1-lab');
   await tap('.hcell[data-k="spear"] .hex');
   let p = await pan();
   check(`${tag}: its panel is 4 short, with Create beside Upgrade`, !p.mk && p.bar === '6/10' && /4 more constructs/.test(p.foot) && p.sw === 'Create' && fits(p) && p.swR[2] <= p.up[0], p);
   check(`${tag}: ...and no upgrade out of atoms`, await E(() => !LF.upgrade('spear') && LF.ob.mats.Na === 40));
-  await shot('2-short'); await tap('#dpX');
-
-  await tap('#labMake');
-  const talk = await E(() => LFUI.guide.now && [LFUI.guide.now.at0, LFUI.guide.now.say]);
-  check(`${tag}: the first time, Dr. Sky says what the Creation Lab is for`, talk && talk[0] === 'talk' && /Creation Lab/.test(talk[1]), talk);
-  await shot('3-sky'); await tap('#gdGo'); await tap('#gdGo'); await sleep(500);
-  const m = await E(() => ({ gone: !LFUI.guide.now, title: document.getElementById('bdT').textContent, atoms: [...document.querySelectorAll('#labInv .inv-i')].map(e => e.textContent), ks: [...document.querySelectorAll('#makeL .hcell')].map(c => c.dataset.k), n: document.querySelector('#makeL [data-k="spear"] .hb').textContent, wall: document.querySelector('#makeL [data-k="wall"] .hb').textContent, bp: document.querySelector('#makeL [data-k="ball"] .hb').textContent, hand: document.querySelector('#makeL [data-k="hand"] .hb').textContent, head: document.querySelector('.lab-head').getBoundingClientRect().bottom, first: document.querySelector('#makeL .hcell').getBoundingClientRect().top, wide: document.querySelector('#labInv').scrollWidth - document.querySelector('#labInv').clientWidth }));
-  check(`${tag}: then your atoms along the top, and every construct you have, each with how many you can make`, m.gone && m.title === 'Creation Lab' && m.atoms.length === 9 && m.ks.length === 9 && m.ks.includes('ball') && !m.ks.includes('frog') && m.n === '×33' && m.wall === '×0' && m.bp === 'Blueprint' && m.first >= m.head && m.wide <= 0, m);
-  check(`${tag}: a Variant takes six recipes a card, and what a blueprint waits for is left alone`, m.hand === '×1', m.hand);
-  await shot('4-create');
-  await tap('#makeL .hcell[data-k="spear"] .hex'); p = await pan();
-  check(`${tag}: a tap opens it: what it takes, set to the 4 its upgrade is short of`, p.mk && p.n === 4 && p.rows.map(r => r[1]).join() === '40/4,33/4' && /Create×4/.test(p.go) && !p.off && !p.sw && !p.pager && fits(p) && p.q[3] <= p.new[1], p);
+  await shot('2-short'); await tap('#dpSw'); p = await pan();
+  check(`${tag}: Create opens it: what it takes, set to the 4 its upgrade is short of; Dr. Sky has nothing to say about it`, p.mk && p.n === 4 && p.rows.map(r => r[1]).join() === '40/4,33/4' && /Create×4/.test(p.go) && !p.off && !p.sw && !p.pager && fits(p) && p.q[3] <= p.new[1] && await E(() => !LFUI.guide.now), p);
   await shot('5-panel');
   await tap('[data-q="1"]'); await tap('[data-q="1"]'); await tap('[data-q="-1"]'); const n5 = (await pan()).n; await tap('[data-q="max"]'); p = await pan();
   check(`${tag}: + and − change how many, Max takes all your atoms make`, n5 === 5 && p.n === 33 && p.rows[1][1] === '33/33' && await E(() => document.querySelector('[data-q="1"]').disabled), [n5, p.n]);
@@ -72,11 +62,13 @@ await Promise.all([[390, 844], [375, 667], [320, 568]].map(async ([w, h]) => {  
   await tap('#dpUp');
   check(`${tag}: the upgrade takes the 10 cards and not one atom`, await E(() => LF.ob.lvl.spear === 4 && LF.ob.cards.spear === 0 && LF.ob.mats.Na === 36 && LF.ob.mats.Cl === 29));
   await tap('#dpX');
-  await tap('#labMake'); await tap('#makeL .hcell[data-k="wall"] .hex'); p = await pan(); await tap('#dpNew');
+  await tap('.hcell[data-k="wall"] .hex'); await tap('#dpSw'); p = await pan(); await tap('#dpNew');
   const no = await E(() => [document.getElementById('toast').textContent, LF.ob.mats.Si, LF.ob.cards.wall]);
   check(`${tag}: nothing is made of atoms you don't have, and it says which are missing`, p.off === (p.rows.some(r => /short/.test(r[2]))) && p.off && /Needs .*Silicon|Needs .*Oxygen/.test(no[0]) && no[1] === 0 && no[2] === 0, [p, no]);
-  await tap('#dpX'); await tap('.nv[data-go="home"]'); await tap('.nv[data-go="build"]');
-  check(`${tag}: back in the Lab later it opens on your constructs, and Dr. Sky has nothing to repeat`, await E(() => { const t = document.getElementById('labCards').getAttribute('aria-selected') === 'true'; LF.labTab('make'); return t && !LFUI.guide.talking; }));
+  await tap('#dpX'); await tap('.hcell[data-k="hand"] .hex'); await tap('#dpSw'); p = await pan(); await tap('[data-q="max"]');
+  check(`${tag}: a Variant takes six recipes a card, and what a blueprint waits for is left alone`, p.mk && (await pan()).n === 1, p);
+  await tap('#dpX'); await tap('#labSpec'); await tap('.hcell.here[data-k="mirror"] .hex'); p = await pan();
+  check(`${tag}: a special one has it in its panel too`, p.sw === 'Create' && fits(p), p);
   check(`${tag}: no page errors`, !errors.length, errors);
   await context.close();
 }));

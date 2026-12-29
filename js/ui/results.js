@@ -4,7 +4,7 @@
 // if that Chemical X reached one. The credits only count up: none fall here (the owner, 2026-12-17: after every match it got
 // repetitive). Nothing else is said here either: what else it unlocked waits on Home. Two buttons, the owner's art: FIGHT AGAIN goes Home and straight into the next search, OKAY goes Home, where a barrel pours the Chemical X into your flask (js/ui/pour.js). Everything
 // was already saved when the match was settled; this only shows it, so a tap skips to the end with every reward shown. Also a new lab
-// clearance ("Clearance granted"), the training's battle won (cheer) and your first credits (welcome).
+// clearance ("Clearance granted") and the end of training.
 LFUI.add('results', (() => {
   const U = LFUI;
   let cur = null, fed = null;          // the results on screen: {el, sc (the scene), counters, done, rec}; the last match given to the flask
@@ -18,14 +18,6 @@ LFUI.add('results', (() => {
     const theirs = Object.assign(pl.foe, {name: opp.name || 'Opponent', win: rec.result === 'loss'}, o.foe || {});
     return {mine, theirs};
   }
-  // The cards you used and the XP each of them earned (rec.xp: index.html gainUse), plain to read (the owner, 2026-12-28: "a clear thing about how much XP was gained"): how much,
-  // and its bar filling up from where it was, with what it has and needs; green once it can go up a level. Over them, whose beating made it more (rec.beat)
-  function used(rec) {
-    const H = U.H, L = Object.entries(rec.xp || {}).filter(([k, n]) => H.CARDS[k] && n > 0).sort((a, b) => b[1] - a[1]); if (!L.length) return '';
-    const B = rec.beat && rec.beat.up > 0 ? `<p class="px-beat">Beat Lv ${rec.beat.level}<b>+${rec.beat.up}% XP</b></p>` : '';
-    return `<div class="px-xp">${B}<div class="px-cards${L.length > 4 ? ' many' : ''}" style="--c:${Math.ceil(L.length / 2)}">${L.map(([k, n], i) => { const need = H.upCost(k), have = H.upHave(k), up = H.canUp(k), at = v => (need ? Math.max(0, Math.min(1, v / need)) : 1).toFixed(3);
-      return `<span style="--i:${i};--a:${at(have - n)};--b:${at(have)}"${up ? ' class="up"' : ''} role="img" aria-label="${U.esc(H.nameAt(k, H.ob.lvl[k]))}, level ${H.ob.lvl[k]}: ${n} XP${need ? `, ${have} of ${need}` : ''}${up ? ', ready for its next level' : ''}"><i>${H.hexCard(k, 'own')}</i><b>+${U.fmt(n)}<em>XP</em></b><u><s>${up ? 'Level up' : need ? `${U.fmt(have)}/${U.fmt(need)}` : 'Max'}</s></u></span>`; }).join('')}</div></div>`;
-  }
   // o (developer tools): {you, foe} changes to each player (victory, defeat, card...), preview: nothing about the save shown
   function show(rec, o = {}) {
     if (cur) close(true); if (!o.preview && !rec.duel && rec.id !== fed && U.pour) { fed = rec.id; U.pour.add(rec); }
@@ -37,7 +29,6 @@ LFUI.add('results', (() => {
     const btn = (act, pic, label) => `<button class="px-btn" type="button" data-act="${act}" aria-label="${label}"><img src="${pic}" alt="" draggable="false"></button>`;
     const sc = LFPresent.result({result: rec.result, top: mine, bot: theirs,
       low: `<div class="low">
-        ${D ? '' : used(rec)}
         ${D ? '<p class="note" role="status" hidden></p>' : ''}${rec.abandoned ? '<p class="note">You left the match, so it counted as a defeat.</p>' : ''}
         <div class="btns">${btn('again', PIC.again, 'Fight again')}${btn('home', PIC.okay, 'Okay')}</div>
       </div>`});
@@ -65,7 +56,6 @@ LFUI.add('results', (() => {
       C.counters.push(U.count(rpEl, 0, d, 800, {fmt: fmtRp, tick: v => LFPresent.cue('count', {k: Math.abs(v / (d || 1))}), done: () => ding(e)}));
     });
     if (top) sc.at(rA + 0.95, q => { pop('.g.ch', 2, q); });
-    sc.at(rA + 1.1, () => { const e = el.querySelector('.px-xp'); if (e) e.classList.add('on'); });   // what each card learnt from it
     sc.at(rA + 1.5 + (top ? 0.35 : 0), () => { C.done = true; });
     sc.start({noRobots: !!rec.abandoned});
     boxes();
@@ -119,7 +109,7 @@ LFUI.add('results', (() => {
     if (!film) on();
     return film ? film.el : (cur && cur.el);
   }
-  // a training battle won: the Showoff, everyone's own film, with YOU WIN where the name goes, and then on to what comes next (Home, and the wheel)
+  // a training battle won: the Showoff, everyone's own film, with YOU WIN where the name goes, and then on to what comes next (the win card)
   function cheer(done) {
     const Cn = window.LFCine, p = LFProgress.pro || {}, L = window.LFPresent ? LFPresent.loadout({side: 'you', you: true}) : {};
     if (film) { film.stop(); film = null; }
@@ -152,7 +142,7 @@ LFUI.add('results', (() => {
   // o.won: not a clearance, but constructs won on the way through yours, on the same screen: them alone, large
   const won = (cards, done) => promo(LFProgress.pro.labMax, done, {won: cards});
   function promo(n, done, o = {}) {
-    const H = U.H, L = LFLabs.byN(n), cards = o.won ? o.won : U.secret(L) ? [] : L.cards.filter(k => H.CRAFT.includes(k) && (o.preview || L.n > 1 && H.stOf(k) === 'own'));
+    const H = U.H, L = LFLabs.byN(n), cards = o.won ? o.won : U.secret(L) ? [] : L.cards.filter(k => o.preview || H.stOf(k) === 'bp');
     const el = U.el(`<div class="ov in${LF_CONFIG.home.tint ? ' tint' : ''}${o.won ? ' won' : ''}" id="promo" role="dialog" aria-modal="true" aria-labelledby="prNo" style="${U.labVars(L)}">
       <div class="grid"></div>
       <div class="door l"></div><div class="door r"></div><div class="stamp" aria-hidden="true">${o.won ? 'NEW CONSTRUCT' : 'CLEARANCE GRANTED'}</div><div class="scanl"></div>
@@ -184,12 +174,42 @@ LFUI.add('results', (() => {
     return el;
   }
 
-  // ---------- the training is done and your specialization chosen: your first credits fall as you come Home ----------
-  function welcome() {
-    const H = U.H, n = LF_CONFIG.coins.tutorial, chip = document.querySelector('#resbar [data-coin]');
+  // ---------- training complete: your first clearance, your first coins, and the progression unlocked ----------
+  function welcome(done) {
+    const H = U.H, L = LFLabs.byN(1);
+    if (document.getElementById('tdone')) return;
     if (U.credits) U.credits.warm();
-    if (!n || !chip || H.scr !== 'home' || !U.credits || !U.credits.likely() || LFProgress.coins() < n) return;
-    U.hold(n); U.chips(); setTimeout(() => U.flyCoins({x: innerWidth / 2, y: innerHeight * 0.6}, chip, n, {base: LFProgress.coins() - n, done: () => { U.hold(0); U.chips(); }}), 260);
+    // your first credits: they fall as you come into the lab
+    const first = () => {
+      const n = LF_CONFIG.coins.tutorial, chip = document.querySelector('#resbar [data-coin]'); if (!n || !chip || H.scr !== 'home' || !U.credits || !U.credits.likely() || LFProgress.coins() < n) return;
+      U.hold(n); U.chips(); setTimeout(() => U.flyCoins({x: innerWidth / 2, y: innerHeight * 0.6}, chip, n, {base: LFProgress.coins() - n, done: () => { U.hold(0); U.chips(); }}), 260);
+    };
+    const el = U.el(`<div class="ov in" id="tdone" role="dialog" aria-modal="true" aria-labelledby="tdH" style="${U.labVars(L)}">
+      <div class="grid"></div>
+      <div class="wrap">
+        <div class="mid">
+          <span class="tk">TRAINING COMPLETE</span>
+          <h1 id="tdH">${U.esc(H.name || 'Researcher')}</h1>
+          ${U.guide.bar(3)}
+          <div class="td-sky" aria-hidden="true"><img src="media/guide/arms.webp?v=2" alt="" draggable="false"></div>
+          <p class="td-say"><b class="gd-tag">Dr. Sky</b>You’ve got everything you need. Now go make some bad chemistry!</p>
+          <div class="gl">
+            <div>${U.ic('coin')}<b>+${LF_CONFIG.coins.tutorial}</b></div>
+            <div><i style="background-image:url(media/gift/present.webp?v=2)"></i><b>Rewards</b></div>
+            <div><svg aria-hidden="true"><use href="#n-sandbox"/></svg><b>Sandbox</b></div>
+            <div><svg aria-hidden="true"><use href="#n-shop"/></svg><b>Shop</b></div>
+          </div>
+        </div>
+        <div class="foot"><button class="pbtn orange" type="button" data-act="go">ENTER THE LAB</button></div>
+      </div></div>`);
+    document.body.appendChild(el);
+    H.sfx('promo'); setTimeout(() => U.confetti(), U.reduce() ? 0 : 300);
+    el.querySelector('[data-act="go"]').addEventListener('click', () => {
+      H.unlock();
+      el.classList.add('out'); setTimeout(() => el.remove(), 300);
+      U.refresh(); H.navUI(); first();
+      if (done) done();
+    });
   }
   return {show, after, cheer, skip, close, duelUI, promo, won, welcome, get open() { return !!cur; }, get scene() { return cur && cur.sc; }, get film() { return film; }};
 })());

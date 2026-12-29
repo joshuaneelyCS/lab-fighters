@@ -199,7 +199,7 @@ const plus = (a, b) => Object.fromEntries(Object.keys(b).filter(k => b[k] !== a[
 const during = async f => { const a = await played(); await f(); await sleep(350); return plus(a, await played()); };
 {
   await page.evaluate(() => LF.showScr('build')); await sleep(400);
-  const p = await during(async () => touch([await box('#cardsL button.hex')]));
+  const p = await during(async () => touch([await box('#cardsL .here button.hex')]));
   check('a construct card in the Lab plays its own sound, and nothing else', JSON.stringify(p) === '{"lcard":1}', p);
   const shut = () => page.evaluate(() => document.getElementById('dpX').click());   // the card's page, opened by the tap
   await shut(); await sleep(400);
@@ -209,9 +209,9 @@ const during = async f => { const a = await played(); await f(); await sleep(350
     AudioNode.prototype.connect = function (n, ...r) { to.set(this, n); return c0.call(this, n, ...r); };
     AudioBufferSourceNode.prototype.start = function (...r) { if (this.buffer === buf) CARDS_HEARD.push({ rate: +this.playbackRate.value.toFixed(3), vol: +to.get(this).gain.value.toFixed(2) }); return s0.apply(this, r); };
   });
-  const hexes = await page.locator('#cardsL button.hex').count();
+  const hexes = await page.locator('#cardsL .here button.hex').count();
   for (let i = 0; i < 8; i++) {
-    const b = page.locator('#cardsL button.hex').nth(i % Math.min(hexes, 3)); await b.scrollIntoViewIfNeeded(); const r = await b.boundingBox();
+    const b = page.locator('#cardsL .here button.hex').nth(i % Math.min(hexes, 3)); await b.scrollIntoViewIfNeeded(); const r = await b.boundingBox();
     await touch([{ x: r.x + r.width / 2, y: r.y + r.height / 2 }]); await sleep(250); await shut(); await sleep(400);
   }
   const heard = await page.evaluate(() => CARDS_HEARD), rates = heard.map(h => h.rate);

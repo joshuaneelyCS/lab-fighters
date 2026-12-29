@@ -30,7 +30,7 @@ async function open(viewport, opts = {}) {
   if (!opts.context && opts.board !== null) await page.addInitScript(b => { if (!localStorage.getItem('lf_top')) localStorage.setItem('lf_top', JSON.stringify(b)); }, opts.board || BOARD);
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())) errors.push(m.text()); });
-  await page.goto(URL_ + (opts.training ? '?train' : ''));
+  await page.goto(URL_);
   await page.waitForFunction(() => window.LF && window.LF.G && typeof HOMEBOT !== 'undefined');
   if (opts.training) return { context, page, errors };
   await page.evaluate(() => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); LFProgress.pro.rp = 140; LFUI.H.setName('SynthZed'); LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove()); });
@@ -167,7 +167,7 @@ for (const [w, h] of [[320, 568], [375, 667], [360, 840], [402, 874], [440, 956]
 // ---- 8. while you are still training, Home has no assistant ----
 {
   const { context, page } = await open({ width: 390, height: 844 }, { training: true });
-  await page.evaluate(() => { LF.ob.step = 'match'; LF.goHome(); }); await sleep(900);   // (closed at its battle, and opened again)
+  await page.evaluate(() => { const o = LF.ob; o.step = 'match'; o.won = 0; o.opened = 0; o.chest = 0; o.old = false; LF.awardChest(1); LF.goHome(); }); await sleep(900);
   check('in training it is not there yet', !(await S(page)).shown, await S(page));
   await context.close();
 }

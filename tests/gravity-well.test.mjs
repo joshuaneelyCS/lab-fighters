@@ -6,7 +6,6 @@
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
 import { levelOne } from './level-one.mjs';
-import { many, WANT } from './strokes.mjs';
 import path from 'path';
 import os from 'os';
 import fs from 'fs';
@@ -105,30 +104,12 @@ const HELP = () => { window.T8 = {
 }; };
 const setup = async t => { await fresh(t); await E(t.page, HELP); };
 
-// ---------- 1. the figure 8, and nothing else read as one ----------
+// ---------- 1. drawn ----------
 if (want(1)) {
   const t = await open(OWNED());
   await setup(t);
-  const r = await E(t.page, () => {
-    const W = LF.C.W, at = (s, x, y) => s.map(st => ({ ...st, pts: st.pts.map(p => ({ x: p.x + x, y: p.y + y })) }));
-    const read = (strokes, side) => strokes.length === 1 ? (LF.gesture(strokes[0].pts, side).card || LF.gesture(strokes[0].pts, side).bad) : 'multi';
-    const eights = [], others = {};
-    for (let i = 0; i < 60; i++) { const s = (0.12 + 0.18 * (i % 7) / 6) * W; eights.push(read(at(LF.botEight(s), 200, 400), i % 2 ? 'p' : 'b')); }
-    const P = LF.parts, kinds = { ball: () => LF.botO(0.14 * W), bear: () => LF.botW(0.145 * W), mirror: () => LF.botM(0.145 * W), hand: () => LF.botU(0.14 * W), laser: () => LF.botL(0.14 * W), battery: () => P.botBolt(0.11 * W), spear: () => P.botSpear(0, 0, 0.13 * W), wall: () => P.botSwipe(0.3 * W) };
-    for (const [k, f] of Object.entries(kinds)) { others[k] = []; for (let i = 0; i < 30; i++) { const st = at(f(), 200, 400); others[k].push(st.length === 1 ? read(st, 'b') : st.map(q => LF.gesture(q.pts, 'b').card || 'x').join('+')); } }
-    const tiny = read(at(LF.botEight(0.02 * W), 200, 400), 'p'), huge = read(at(LF.botEight(1.3 * W), 200, 400), 'p');
-    return { eights, others, tiny, huge };
-  });
-  const bad8 = r.eights.filter(c => c !== 'well');
-  check('every figure 8 the bot draws (upright and on its side, either way round) is an 8 Ball', bad8.length === 0, { bad: bad8 });
-  const wrong = Object.entries(r.others).map(([k, a]) => [k, a.filter(c => c === 'well').length]).filter(([, n]) => n);
-  check('no O, W, M, U, L, bolt, ^ or swipe is ever read as an 8', wrong.length === 0, wrong);
-  check('...and they still read as themselves', ['ball', 'bear', 'mirror', 'hand', 'laser', 'battery'].every(k => r.others[k].filter(c => c === k).length >= 27), Object.fromEntries(Object.entries(r.others).map(([k, a]) => [k, a.filter(c => c === k).length])));
-  const seen = await E(t.page, list => list.map(([k, strokes]) => [k, strokes.map(p => { const g = LF.gesture(p, 'p'); return g.card || g.bad || 'none'; })]), ['eight', ...Object.keys(WANT).filter(k => k !== 'eight')].map(k => [k, many(k, k === 'eight' ? 600 : 300)]));
-  const share = Object.fromEntries(seen.map(([k, a]) => [k, +(a.filter(c => c === 'well').length / a.length).toFixed(3)]));
-  check('600 hurried 8s by hand (ends that don\'t meet, lopsided, slanted, thin, small and tall): 98 in 100 or more are an 8 Ball', share.eight >= 0.98, share.eight);
-  check('...and no other shape drawn by hand is, not even an S or a Z', Object.entries(share).every(([k, v]) => k === 'eight' || v <= 0.004), share);
-  check('a tiny 8 is nothing; a huge one is "Too big"', r.tiny !== 'well' && r.huge === 'Too big', { tiny: r.tiny, huge: r.huge });
+  const r = await E(t.page, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.draw('well', 200, LF.H * 0.72); return { drawn: LF.G.log.filter(e => e.type === 'well' && e.own === 'p').length, cool: LF.G.p.slots.filter(Boolean).map(o => o.card) }; });
+  check('its slot\'s shape brings one', r.cool.join() === 'well', r);
   check('no page errors (figure 8)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }

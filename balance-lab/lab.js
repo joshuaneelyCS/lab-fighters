@@ -19,28 +19,23 @@
   const upBy = path => (B.statOf(path) || {}).show || 1, shown = (path, v) => num(typeof v === 'number' ? v * upBy(path) : v);   // a number as it is read and typed here: a tiny one is shown bigger (show, js/balance.js)
   const when = t => new Date(t).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'});
 
-  const S = {token: mem(sessionStorage, TOKEN), live: null, test: null, presets: [], versions: [], cfg: B.defaults(), sel: 'kinetic_wall', tab: 'edit', q: '', lv: 10, a: 'live', b: 'editor', busy: false};
+  const S = {token: mem(sessionStorage, TOKEN), live: null, test: null, presets: [], versions: [], cfg: B.defaults(), sel: 'spear', tab: 'edit', q: '', lv: 10, a: 'live', b: 'editor', busy: false};
   const set = Object.assign({mode: 'sandbox', bot: 'easy', cd: 'none', me: 1, foe: 1}, mem(localStorage, SET));
   const played = new Set(mem(localStorage, PLAYED) || []);
-  // Numbers from before the eight classes (2026-12-28: B.ours, js/balance.js) were for another game: this one plays with the ones built in instead, and so does this page. They stay in the history, and the testing ones
-  // of then in this browser (OLD), before the first save of new ones takes their place on the server
-  const live = () => B.heard(S.live), saved = () => S.test ? B.heard(S.test) : live();
+  // Testing numbers from the two days of the eight classes (B.ours, js/balance.js) were for another game: instead of them come those of before, if this browser put them by then (OLD), or what is live
+  const live = () => B.heard(S.live), old = () => { const o = mem(localStorage, OLD); return o && B.ours(o.pack) ? B.heard(o) : null; };
+  const saved = () => !S.test ? live() : B.ours(S.test.pack) ? B.heard(S.test) : old() || live();
   let LIVE = live(), SAVED = saved();           // (worked out once each time the server answers)
   const dirty = () => B.hash(S.cfg) !== (S.test ? S.test.hash : B.hash(SAVED)) || S.cfg.name !== SAVED.name;   // (its own word for what it holds: if the built-in numbers have changed since, it is saved again before it goes out)
 
-  // What is in play: a class's four constructs, and the older cards of the extra slots (LF_CONFIG.olds; the mirrors of all eight classes have one set of numbers). Each of the four is a basic (js/core/classes.js) with numbers of its own, or one of the older constructs' (basic: which it is then)
-  const cardOf = c => c.basic || c.id, formOf = c => (LFClass.basic(cardOf(c)) || {}).form, inPlay = c => !!formOf(c) || LFClass.extra(c.id) || LFClass.MORE && c.id === 'mirror', missing = c => LFClass.todo(cardOf(c));
-
   // Starting points: none of these has ever been in the game. Standard Balance is the owner's almanac, as built in; the others are first guesses to be tried and changed
-  const speeds = k => Object.fromEntries(B.LIST.flatMap(c => B.stats(c.id).filter(s => s.k === 'speed' && s.group === 'move').map(s => [c.id + '.speed', B.fit(s, s.def * k)])));
-  const times = (type, key, k) => Object.fromEntries(B.LIST.filter(c => formOf(c) === type).flatMap(c => B.stats(c.id).filter(s => s.k === key).map(s => [c.id + '.' + key, B.fit(s, s.def * k)])));   // that number of every construct in play of a type
+  const speeds = k => Object.fromEntries(B.CONSTRUCTS.flatMap(c => B.stats(c.id).filter(s => s.k === 'speed' && s.group === 'move').map(s => [c.id + '.speed', B.fit(s, s.def * k)])));
   const STARTERS = [
-    ['Standard Balance', 'The numbers built into the game', {}],
+    ['Standard Balance', 'The almanac, with cooldowns half as long again and the fast second half', {}],
     ['Faster Gameplay', 'Everything moves a quarter faster and cools down a quarter sooner', () => ({...speeds(1.25), 'match.cdAll': 0.56})],
-    ['Sharper Loop', 'Each type does half as much again to the one it beats', () => ({...times('beast', 'wallK', 1.5), ...times('trap', 'dmg', 1.5), ...times('wall', 'hp', 1.5)})],
-    ['Softer Loop', 'Each type does a third less to the one it beats', () => ({...times('beast', 'wallK', 0.67), ...times('trap', 'dmg', 0.67), ...times('wall', 'hp', 0.8)})],
-    ['Reduced Cooldowns', 'Every cooldown a third shorter', {'match.cdAll': 0.5}],
-    ['Tournament Balance', 'Levels change nothing: every card plays as level 1', () => ({'match.evoUp': 0, 'match.evoCd': 0, ...Object.fromEntries(B.LIST.flatMap(c => B.stats(c.id).filter(s => s.up || ['costLd', 'eatLd', 'strengthUp', 'strengthLd'].includes(s.k)).map(s => [c.id + '.' + s.k, 0])))})]
+    ['Experimental Physics', 'A heavier 8 Ball, harder knocks, livelier bounces', {'well.force': 0.045, 'well.heavyK': 0.4, 'well.heavyTop': 0.32, 'well.bend': 2, 'well.bounce': 0.7, 'ball.knock': 300, 'ball.speed': 1.35, 'hand.speed': 1.8}],
+    ['Reduced Cooldowns', 'The almanac\u2019s cooldowns, not doubled', {'match.cdAll': 0.5}],
+    ['Tournament Balance', 'Levels change nothing: every card plays as level 1', () => Object.fromEntries(B.CONSTRUCTS.flatMap(c => B.stats(c.id).filter(s => s.up || ['costLd', 'eatLd', 'strengthUp', 'strengthLd'].includes(s.k)).map(s => [c.id + '.' + s.k, 0])))]
   ].map(([name, note, p]) => ({name, note, cfg: B.unpack(typeof p === 'function' ? p() : p, name)}));
 
   // ---------- the server ----------
@@ -80,7 +75,6 @@
   }
   async function load(first) {
     heard(await call('all'));
-    if (first && S.test && !B.ours(S.test.pack)) mem(localStorage, OLD, {name: S.test.name, t: S.test.t, pack: S.test.pack});
     if (first) { const d = mem(localStorage, DRAFT); S.cfg = d && B.ours(d.pack) && d.rev === (S.test ? S.test.rev : 0) ? B.unpack(d.pack, d.name) : copy(SAVED); past.length = 0; }   // (what didn't get there last time, if nothing newer has)
     draw(); if (first && !S.test) { heard(await call('test', Object.assign({base: 0}, same(S.cfg)))); heads(); }   // (the very first time: so there is a code for a phone)
     auto();
@@ -114,7 +108,7 @@
       dlg.returnValue = ''; dlg.showModal();
     });
   }
-  const nameOf = path => { path = B.unwire(path); const [id, k] = path.split('.'); return [id === 'match' ? 'Match' : (B.of(id) || {}).name || id, (B.statOf(path) || {}).label || k]; };
+  const nameOf = path => { const [id, k] = path.split('.'); return [id === 'match' ? 'Match' : (B.of(id) || {}).name || id, (B.statOf(path) || {}).label || k]; };
   const unitOf = path => { const s = B.statOf(path); return s && s.unit ? (/^[×%°]/.test(s.unit) ? '' : ' ') + s.unit : ''; };
   const pct = (a, b) => typeof a !== 'number' || !a ? '' : `<span class="pc">${b > a ? '+' : '−'}${Math.abs(Math.round((b - a) / Math.abs(a) * 1000) / 10)}%</span>`;
   function diffTable(list) {           // [{path, from, to}], under each construct's name
@@ -122,7 +116,7 @@
     return `<table><thead><tr><th></th><th>From</th><th>To</th><th></th></tr></thead><tbody>${list.map(d => { const [c, l] = nameOf(d.path), g = c === last ? '' : `<tr class="g"><td colspan="4">${esc(c)}</td></tr>`; last = c;
       return `${g}<tr><td>${esc(l)}</td><td class="a">${shown(d.path, d.from)}${unitOf(d.path)}</td><td class="z">${shown(d.path, d.to)}${unitOf(d.path)}</td><td>${pct(d.from, d.to)}</td></tr>`; }).join('')}</tbody></table>`;
   }
-  const changes = (a, b) => B.diff(a, b).map(d => [B.wire(d.path), d.from, d.to]);   // (as the server keeps them)
+  const changes = (a, b) => B.diff(a, b).map(d => [d.path, d.from, d.to]);
   const changed = id => B.diff(LIVE, S.cfg).filter(d => d.path.startsWith(id + '.')).length;
   function take(cfg, say) { note(); S.cfg = copy(cfg); touched(); draw(); if (say) toast(say); }
   const kept = () => mem(localStorage, DRAFT, dirty() ? {name: S.cfg.name, pack: B.pack(S.cfg), rev: S.test ? S.test.rev : 0} : null);
@@ -136,22 +130,17 @@
     const n = B.diff(LIVE, S.cfg).length, d = dirty();
     if (document.activeElement !== $('tName')) $('tName').value = S.cfg.name; $('tName').style.width = Math.max(6, $('tName').value.length + 1) + 'ch'; $('tCount').textContent = (n ? `${n} change${n === 1 ? '' : 's'}` : 'no changes') + (!d ? ' · saved' : push.bad ? ' · not saved: no answer' : ' · saving');
     document.querySelector('.env.test').classList.toggle('dirty', d && push.bad);
-    $('lName').textContent = LIVE.name; $('lWhen').textContent = S.live && B.ours(S.live.pack) ? `version ${S.live.v} · ${when(S.live.t)}` : 'built in';
+    $('lName').textContent = LIVE.name; $('lWhen').textContent = S.live ? `version ${S.live.v} · ${when(S.live.t)}` : 'built in';
     $('undo').disabled = !past.length; $('discard').disabled = !n && S.cfg.name === LIVE.name; $('publish').disabled = S.busy || !n;
     playing();
   }
   const ART = {};
   const pic = c => `<span class="pic">${ART[c.id] ? `<img src="${ART[c.id]}" alt="">` : esc(c.formula || '')}</span>`;
   function list() {
-    const q = S.q.trim().toLowerCase(), was = $('list').querySelector('details'), open = was ? was.open : false, cls = c => (LFClass.cls(c.cls) || {}).name;
-    const hit = c => !q || [c.name, ...((LFClass.basic(cardOf(c)) || {}).names || []), c.short, c.also, c.formula, c.rarity, c.type, cls(c), missing(c) ? 'missing' : ''].join(' ').toLowerCase().includes(q);
-    const one = c => it(c.id, c.name, !S.cfg.cards[c.id].on ? 'Switched off' : formOf(c) ? (LFClass.FORMS.find(f => f.id === formOf(c)) || {}).name : `${c.rarity} · ${c.type}`, pic(c), !S.cfg.cards[c.id].on, missing(c));
-    const L = B.LIST.filter(hit), old = L.filter(c => !inPlay(c));
-    const it = (id, name, sub, p, off, miss) => { const n = changed(id); return `<button type="button" class="it${off ? ' off' : ''}" data-sel="${id}" aria-current="${S.sel === id}">${p}<span><b>${esc(name)}</b><small>${esc(sub)}${miss ? ' <i class="miss">Missing</i>' : ''}</small></span>${n ? `<span class="n" title="Changed">${n}</span>` : ''}</button>`; };
+    const q = S.q.trim().toLowerCase(), hit = c => !q || [c.name, c.short, c.also, c.formula, c.rarity, c.type].join(' ').toLowerCase().includes(q);
+    const it = (id, name, sub, p, off) => { const n = changed(id); return `<button type="button" class="it${off ? ' off' : ''}" data-sel="${id}" aria-current="${S.sel === id}">${p}<span><b>${esc(name)}</b><small>${esc(sub)}</small></span>${n ? `<span class="n" title="Changed">${n}</span>` : ''}</button>`; };
     $('list').innerHTML = (!q || 'match cooldown clock'.includes(q) ? it('match', 'Match', 'Clock and cooldowns', '<span class="pic clk"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="8"/><path d="M12 13.5V9M9.5 2.5h5M12 2.5v3"/></svg></span>') : '')
-      + LFClass.CLASSES.map(k => { const l = L.filter(c => inPlay(c) && c.cls === k.id); return l.length ? `<h3 class="grp" style="--k:${k.main}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${k.icon}"/></svg>${esc(k.name)}</h3>${l.map(one).join('')}` : ''; }).join('')
-      + L.filter(c => inPlay(c) && !LFClass.cls(c.cls)).map((c, i) => (i ? '' : '<h3 class="grp">Every class</h3>') + one(c)).join('')
-      + (old.length ? `<details${open || q || old.some(c => c.id === S.sel) ? ' open' : ''}><summary>Not in the game now</summary>${old.map(one).join('')}</details>` : '') || '<p class="say">Nothing found.</p>';
+      + B.CONSTRUCTS.filter(hit).map(c => it(c.id, c.name, S.cfg.cards[c.id].on ? `${c.rarity} · ${c.type}` : 'Switched off', pic(c), !S.cfg.cards[c.id].on)).join('') || '<p class="say">Nothing found.</p>';
   }
   $('find').addEventListener('input', e => { S.q = e.target.value; list(); });
   $('list').addEventListener('click', e => { const b = e.target.closest('[data-sel]'); if (!b) return; S.sel = b.dataset.sel; S.tab = 'edit'; draw(); page.scrollTop = 0; });
@@ -174,9 +163,9 @@
   }
   function mark(r) { const p = r.dataset.p; r.classList.toggle('ch', B.get(S.cfg, p) !== B.get(LIVE, p)); }   // a row: changed from what players have
   function edit() {
-    const id = S.sel, c = B.LIST.find(x => x.id === id) || B.of(id), st = B.stats(id), base = c && LFClass.basic(cardOf(c)), say = !c ? 'For every construct' : base ? `${esc(LFClass.cls(base.cls).name)} · ${esc((LFClass.FORMS.find(f => f.id === base.form) || {}).name)} · evolves into ${base.names.slice(1).map(esc).join(', ')}` : `${esc(c.formula)} · ${esc(c.rarity)} · ${esc(c.type)}${B.rarityOf(id).start > 1 ? ` · comes at level ${B.rarityOf(id).start}` : ''} · not in the game now`;
+    const id = S.sel, c = B.of(id), st = B.stats(id);
     const by = Object.keys(B.GROUPS).map(g => [g, st.filter(s => s.group === g)]).filter(([, l]) => l.length);
-    page.innerHTML = `<div class="head">${c ? pic(c) : ''}<div><h2>${esc(c ? c.name : 'Match')}</h2><p>${say}</p>${c && missing(c) ? '<p><i class="miss">Missing</i> A stand-in until you have designed this one</p>' : ''}</div>
+    page.innerHTML = `<div class="head">${c ? pic(c) : ''}<div><h2>${esc(c ? c.name : 'Match')}</h2><p>${c ? `${esc(c.formula)} · ${esc(c.rarity)} · ${esc(c.type)} · comes at level ${B.rarityOf(id).start}` : 'For every construct'}</p></div>
         <div class="acts"><button class="b s" type="button" data-do="tolive">What players have</button><button class="b s" type="button" data-do="todef">Built-in values</button></div></div>
       <div class="cols"><span></span><span></span><span>Testing</span><span>Players</span><span></span></div>
       ${by.filter(([g]) => g !== 'level').map(([g, l]) => `<h3>${B.GROUPS[g]}</h3>${l.map(s => row(id, s)).join('')}`).join('')}
@@ -187,7 +176,7 @@
     const box = $('cools'); if (!box) return;
     const of = (cfg, id) => { const m = cfg.match, s = cfg.cards[id].cd * m.cdAll; return [s * m.cdEarly, s * (m.lateOn ? m.cdLate : m.cdEarly)].map(x => Math.round(x * 100) / 100); };
     const when = m => !m.lateOn ? 'Late: off' : m.late >= m.clock ? 'Late: all match' : `After ${num(m.clock - m.late)} s`;
-    box.innerHTML = `<table><thead><tr><th></th><th>At the start</th><th>${when(S.cfg.match)}</th><th>Players</th></tr></thead><tbody>${B.LIST.filter(c => inPlay(c) && S.cfg.cards[c.id].on).map(c => { const a = of(S.cfg, c.id), b = of(LIVE, c.id);
+    box.innerHTML = `<table><thead><tr><th></th><th>At the start</th><th>${when(S.cfg.match)}</th><th>Players</th></tr></thead><tbody>${B.CONSTRUCTS.filter(c => S.cfg.cards[c.id].on).map(c => { const a = of(S.cfg, c.id), b = of(LIVE, c.id);
       return `<tr><td>${esc(c.name)}</td><td class="${a[0] !== b[0] ? 'hi' : 'z'}">${num(a[0])} s</td><td class="${a[1] !== b[1] ? 'hi' : 'z'}">${num(a[1])} s</td><td class="a">${num(b[0])} → ${num(b[1])}</td></tr>`; }).join('')}</tbody></table>`;
   }
   function levels() {                  // what the growing numbers come to at a level, and what the level between two things does
@@ -233,7 +222,7 @@
 
   // ---------- comparing ----------
   const sources = () => [['editor', 'Testing', S.cfg], ['live', 'What players have', LIVE], ['built', 'Built-in values', B.defaults()],
-    ...STARTERS.slice(1).map((s, i) => ['s' + (i + 1), s.name, s.cfg]), ...[mem(localStorage, OLD)].filter(Boolean).map(p => ['old', `Old game: ${p.name}`, () => B.unpack(p.pack, p.name)]), ...S.presets.map(p => ['p' + p.id, p.name, () => B.unpack(p.pack, p.name)]), ...S.versions.map(v => ['v' + v.v, `Version ${v.v}: ${v.name}`, () => B.unpack(v.pack, v.name)])];
+    ...STARTERS.slice(1).map((s, i) => ['s' + (i + 1), s.name, s.cfg]), ...S.presets.map(p => ['p' + p.id, p.name, () => B.unpack(p.pack, p.name)]), ...S.versions.map(v => ['v' + v.v, `Version ${v.v}: ${v.name}`, () => B.unpack(v.pack, v.name)])];
   const source = k => { const l = sources(), s = l.find(x => x[0] === k) || l[0]; return typeof s[2] === 'function' ? s[2]() : s[2]; };
   function compare() {
     const opt = k => sources().map(([v, n]) => `<option value="${v}"${v === k ? ' selected' : ''}>${esc(n)}</option>`).join(''), d = B.diff(source(S.a), source(S.b));
@@ -242,13 +231,11 @@
 
   // ---------- presets, files ----------
   function presets() {
-    const was = mem(localStorage, OLD), before = p => B.ours(p.pack) ? '' : ' · made for the old game';
     const card = (k, n, note, mine) => `<div class="c"><div><b>${esc(n)}</b><p>${esc(note)}</p></div><button class="b s" type="button" data-do="cmp" data-k="${k}">Compare</button>${mine ? `<button class="b s" type="button" data-do="over" data-k="${k}">Save over</button><button class="b s bad" type="button" data-do="forget" data-k="${k}">Delete</button>` : ''}<button class="b s main" type="button" data-do="use" data-k="${k}">Load</button></div>`;
-    const more = p => { const n = Object.keys(p.pack).length; return `${n} number${n === 1 ? '' : 's'} of its own · ${when(p.t)}${before(p)}`; };
+    const more = p => { const n = Object.keys(p.pack).length; return `${n} number${n === 1 ? '' : 's'} of its own · ${when(p.t)}`; };
     page.innerHTML = `<h2>Presets</h2>
       <div class="tools"><button class="b main" type="button" data-do="keep">Save as a preset</button><button class="b" type="button" data-do="export">Export a file</button><button class="b" type="button" data-do="import">Import a file</button><input id="file" type="file" accept=".json,application/json" hidden></div>
       ${S.presets.length ? `<h3>Yours</h3><div class="cards">${S.presets.map(p => card('p' + p.id, p.name, more(p), true)).join('')}</div>` : ''}
-      ${was ? `<h3>Your testing numbers in the old game</h3><div class="cards">${card('old', was.name, more(was))}</div>` : ''}
       <h3>Starting points</h3><div class="cards">${STARTERS.map((s, i) => card(i ? 's' + i : 'built', s.name, s.note)).join('')}</div>`;
   }
   const nameBox = v => `<div class="f"><label for="nm">Name</label><input id="nm" name="name" type="text" maxlength="60" required value="${esc(v)}"></div>`;
@@ -267,15 +254,15 @@
     forget: d => { const p = S.presets.find(x => 'p' + x.id === d.k); ask(`Delete ${p.name}?`, '<p>This can\u2019t be undone.</p>', 'Delete', 'bad').then(y => { if (y) act(async () => { await call('forget', {id: p.id}); await load(); }); }); },
     export: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({game: 'Bad Chemistry', made: new Date().toISOString(), hash: B.hash(S.cfg), balance: S.cfg}, null, 2)], {type: 'application/json'})); a.download = 'balance ' + S.cfg.name.replace(/[^\w -]+/g, '') + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
     import: () => $('file').click(),
-    revert: d => { const v = S.versions.find(x => x.v === +d.v), c = changes(LIVE, B.unpack(v.pack)); ask(`Give players version ${v.v} again?`, `<p>${esc(v.name)}, from ${when(v.t)}. Matches being played finish on the numbers they began with.</p><div class="tbl" style="margin-top:12px">${diffTable(c.map(([path, from, to]) => ({path: B.unwire(path), from, to})))}</div>`, 'Publish version ' + v.v, 'go').then(y => { if (y) act(async () => { await call('revert', {live: S.live ? S.live.v : 0, v: v.v, changes: c}); await load(); toast('Players have version ' + v.v + '\u2019s numbers again'); }); }); },
+    revert: d => { const v = S.versions.find(x => x.v === +d.v), c = changes(LIVE, B.unpack(v.pack)); ask(`Give players version ${v.v} again?`, `<p>${esc(v.name)}, from ${when(v.t)}. Matches being played finish on the numbers they began with.</p><div class="tbl" style="margin-top:12px">${diffTable(c.map(([path, from, to]) => ({path, from, to})))}</div>`, 'Publish version ' + v.v, 'go').then(y => { if (y) act(async () => { await call('revert', {live: S.live ? S.live.v : 0, v: v.v, changes: c}); await load(); toast('Players have version ' + v.v + '\u2019s numbers again'); }); }); },
     load: d => DO.use({k: 'v' + d.v})
   };
 
   // ---------- history ----------
   function history() {
-    const line = ([p, a, b]) => { const [c, l] = nameOf(p); return `<li>${esc(c)}, ${esc(l.toLowerCase())}: ${shown(B.unwire(p), a)} → ${shown(B.unwire(p), b)}</li>`; };
-    page.innerHTML = `<h2>History</h2>${S.versions.length ? `<div class="cards">${S.versions.map((v, i) => `<div class="c${i || !B.ours(v.pack) ? '' : ' now'}"><div><b>${v.v}. ${esc(v.name)}</b><p>${when(v.t)}${v.note ? ' · ' + esc(v.note) : ''}${B.ours(v.pack) ? '' : ' · the old game'}</p>${v.changes.length ? `<details><summary>${v.changes.length} change${v.changes.length === 1 ? '' : 's'}</summary><ul>${v.changes.map(line).join('')}</ul></details>` : ''}</div>
-      <button class="b s" type="button" data-do="cmp" data-k="v${v.v}">Compare</button><button class="b s" type="button" data-do="load" data-v="${v.v}">Load</button>${i && B.ours(v.pack) ? `<button class="b s" type="button" data-do="revert" data-v="${v.v}">Revert to this</button>` : ''}</div>`).join('')}</div>` : '<p class="say" style="margin-top:10px">Nothing has been published yet. Players have the built-in values.</p>'}`;
+    const line = ([p, a, b]) => { const [c, l] = nameOf(p); return `<li>${esc(c)}, ${esc(l.toLowerCase())}: ${shown(p, a)} → ${shown(p, b)}</li>`; };
+    page.innerHTML = `<h2>History</h2>${S.versions.length ? `<div class="cards">${S.versions.map((v, i) => `<div class="c${i ? '' : ' now'}"><div><b>${v.v}. ${esc(v.name)}</b><p>${when(v.t)}${v.note ? ' · ' + esc(v.note) : ''}</p>${v.changes.length ? `<details><summary>${v.changes.length} change${v.changes.length === 1 ? '' : 's'}</summary><ul>${v.changes.map(line).join('')}</ul></details>` : ''}</div>
+      <button class="b s" type="button" data-do="cmp" data-k="v${v.v}">Compare</button><button class="b s" type="button" data-do="load" data-v="${v.v}">Load</button>${i ? `<button class="b s" type="button" data-do="revert" data-v="${v.v}">Revert to this</button>` : ''}</div>`).join('')}</div>` : '<p class="say" style="margin-top:10px">Nothing has been published yet. Players have the built-in values.</p>'}`;
   }
 
   // ---------- saving and publishing ----------
@@ -285,7 +272,7 @@
   $('discard').addEventListener('click', () => ask('Discard every change?', '<p>The numbers go back to what players have.</p>', 'Discard', 'bad').then(y => { if (y) take(LIVE); }));
   $('publish').addEventListener('click', async () => {
     await send();
-    const d = B.diff(LIVE, S.cfg), off = B.LIST.filter(c => inPlay(c) && !S.cfg.cards[c.id].on).map(c => c.name);
+    const d = B.diff(LIVE, S.cfg), off = B.CONSTRUCTS.filter(c => !S.cfg.cards[c.id].on).map(c => c.name);
     const draw = () => {
       const a = !dirty(), b = played.has(B.hash(S.cfg)), n = $('nm') ? $('nm').value : S.cfg.name, o = $('nt') ? $('nt').value : '', y = !!($('sure') && $('sure').checked), h = !!($('onPhone') && $('onPhone').checked);
       dlg.innerHTML = `<form method="dialog"><h2>Publish to players</h2><p>${d.length} change${d.length === 1 ? '' : 's'}, for everyone, in ranked too, from their next match.${off.length ? ` Switched off: ${esc(off.join(', '))}.` : ''}</p>
@@ -309,7 +296,7 @@
   let game = null, at = '', from = 0, tuning = 0;   // at: the numbers it plays with (their hash); from: its clock when it got them
   window.BALANCE_LAB = {ready(api) {
     game = api; $('wait').hidden = true;
-    for (const c of B.LIST) { const a = api.art(cardOf(c)) || api.art(c.id); if (a) ART[c.id] = a; }
+    for (const c of B.CONSTRUCTS) { const a = api.art(c.id); if (a) ART[c.id] = a; }
     list(); if (S.tab === 'edit') edit(); start();
   }};
   const lvl = v => Math.min(99, Math.max(1, Math.round(+v) || 1));
@@ -354,7 +341,7 @@
     if (g) { set[g.dataset.set] = d.v; mem(localStorage, SET, set); sets(); fitPhone(); return start(); }
     if (b.id === 'go') return start();
     if (!game) return;
-    if (d.put) { if (S.sel === 'match') return toast('Pick a construct first'); if (!game.put(d.put, cardOf(B.LIST.find(c => c.id === S.sel) || {id: S.sel}))) toast(S.cfg.cards[S.sel].on ? 'No room for it there' : 'It is switched off'); }
+    if (d.put) { if (S.sel === 'match') return toast('Pick a construct first'); if (!game.put(d.put, S.sel)) toast(S.cfg.cards[S.sel].on ? 'No room for it there' : 'It is switched off'); }
     if (d.send) { game.send('p'); game.send('b'); }
   });
   for (const [id, k] of [['lvMe', 'me'], ['lvFoe', 'foe']]) $(id).addEventListener('change', e => { set[k] = lvl(e.target.value); mem(localStorage, SET, set); sets(); start(); });

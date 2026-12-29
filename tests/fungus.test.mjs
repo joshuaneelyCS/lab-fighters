@@ -8,10 +8,8 @@
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
 import { levelOne, newMushrooms } from './level-one.mjs';
-import '../js/core/classes.js';
 import '../js/balance.js';
 const FRESH = globalThis.LFBalance.defaults().cards.fungus;
-import { many as drawn } from './strokes.mjs';
 import path from 'path';
 import os from 'os';
 import { noClocks } from './no-clocks.mjs';
@@ -103,18 +101,12 @@ const arena = async (ob, query = '') => {
 const fresh = (t, s = 3) => E(t.page, s => { LF.reset(s); LF.G.bot.sk = null; LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; window.free = side => { LF.G[side].slots = LF.G[side].slots.map(() => null); }; }, s);
 
 
-// ---------- 1. the spiral: read as a Foxfire Fungus, nothing else changed ----------
+// ---------- 1. drawn with its slot's shape ----------
 if (want(1)) {
-  const t = await open(OWNED());
-  const of = list => E(t.page, list => { const n = {}; for (const p of list) { const k = LF.gesture(p, 'p').card || 'none'; n[k] = (n[k] || 0) + 1; } return n; }, list);
-  const one = await E(t.page, ([a, b]) => [LF.gesture(a, 'p'), LF.gesture(b, 'p')], [spiralPts(200, 600, 44), spiralPts(200, 600, 44).reverse()]);
-  check('a spiral reads as the Foxfire Fungus, set at its middle, drawn outward or in', one.every(g => g.card === 'fungus' && Math.abs(g.x - 200) < 14 && Math.abs(g.y - 600) < 14), one);
-  const r = {}; for (const [shape, card] of [['spiral', 'fungus'], ['eight', 'well'], ['cee', 'frog'], ['you', 'hand'], ['oh', 'ball'], ['hat', 'spear']]) r[shape] = [card, await of(drawn(shape, 400))];
-  check('400 spirals by hand: 19 in 20 or more are the fungus', (r.spiral[1].fungus || 0) >= 380, r.spiral[1]);
-  check('...and of 400 each of 8s, Cs, Us, circles and ^s hardly any is, and they are still what they were', ['eight', 'cee', 'you', 'oh', 'hat'].every(k => (r[k][1].fungus || 0) <= 2 && (r[k][1][r[k][0]] || 0) >= 340), r);
-  const bot = await E(t.page, () => { const n = {}; for (let i = 0; i < 100; i++) { const k = LF.gesture(LF.parts.place(LF.botSpiral(52 + i % 4 * 5), 200, 180)[0].pts, 'b').card || 'none'; n[k] = (n[k] || 0) + 1; } return n; });
-  check('the bot\'s own spiral always reads as one for it', bot.fungus === 100, bot);
-  check('no errors (gestures)', t.errors.length === 0, t.errors.join(' | '));
+  const t = await arena(OWNED()); await fresh(t);
+  const r = await E(t.page, () => { LF.draw('fungus', 200, LF.H * 0.72); const m = LF.G.fungi[0]; return { n: LF.G.fungi.length, x: m && m.x, y: m && m.y / LF.H, cool: LF.G.p.slots.filter(Boolean).map(s => s.card) }; });
+  check('drawn, it is set down there and its card cools', r.n === 1 && Math.abs(r.x - 200) < 16 && Math.abs(r.y - 0.72) < 0.04 && r.cool.join() === 'fungus', r);
+  check('no errors (drawn)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
 
@@ -219,10 +211,9 @@ if (want(3)) {
 if (want(4)) {
   const t = await arena(OWNED());
   await fresh(t); await E(t.page, () => LF.manual(false));
-  const c = await E(t.page, () => LF.toScreen(150, LF.H * 0.72));
-  await stroke(t, spiralPts(c.x, c.y, 38, 2.1, 30), 420); await sleep(700);
+  for (const q of await E(t.page, () => LF.pen('fungus', 150, LF.H * 0.72).map(q => q.map(p => LF.toScreen(p.x, p.y))))) await stroke(t, q, 200); await sleep(700);
   const h = await E(t.page, () => ({ f: LF.G.fungi.map(m => [m.own, Math.round(m.x), +(m.y / LF.H).toFixed(2)]), slots: LF.G.p.slots.filter(Boolean).map(s => s.card) }));
-  check('a spiral drawn with a finger sets one down there, and its card cools', h.f.length === 1 && h.f[0][0] === 'p' && Math.abs(h.f[0][1] - 150) < 16 && Math.abs(h.f[0][2] - 0.72) < 0.04 && h.slots.join() === 'fungus', h);
+  check('its slot\'s shape drawn with a finger sets one down there, and its card cools', h.f.length === 1 && h.f[0][0] === 'p' && Math.abs(h.f[0][1] - 150) < 16 && Math.abs(h.f[0][2] - 0.72) < 0.04 && h.slots.join() === 'fungus', h);
   const bot = await E(t.page, () => { const out = []; for (let s = 1; s <= 6; s++) { LF.reset(40 + s); LF.manual(true); LF.G.wait = 0; LF.G.phase = 'play'; LF.bot(true); LF.G.bot.sk = null; LF.G.bot.deck = { crawler: false, hand: false, ball: false, laser: false, mirror: false, bear: false, battery: false, frog: false, wall: false, fungus: true }; for (let i = 0; i < 400; i++) { LF.step(0.1); if (LF.G.phase !== 'play') break; } out.push(LF.G.log.filter(e => e.type === 'fungus' && e.own === 'b').length); } return out; });
   check('the bot plays it (it has the card in its deck)', bot.filter(n => n >= 1).length >= 4, bot);
   const weed = await E(t.page, () => { let n = 0, cuts = 0; for (let s = 1; s <= 10; s++) { LF.reset(60 + s); LF.manual(true); LF.G.wait = 0; LF.G.phase = 'play'; LF.bot(true); LF.G.bot.sk = null; LF.G.p.hp = LF.G.p.max = 5000; LF.fungus('p', 200, LF.H * 0.6); for (let i = 0; i < 350; i++) LF.step(0.1); n += LF.G.log.filter(e => e.type === 'botcast' && e.kind === 'weed').length; cuts += LF.G.log.filter(e => e.type === 'slice' && e.own === 'b').length; } return { n, cuts }; });

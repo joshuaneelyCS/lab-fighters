@@ -90,8 +90,7 @@ LFUI.add('account', (() => {
 
   // ---------- the way back in, for someone who hasn't started ----------
   function tickPill() {
-    const H = U.H, a = A(), S = LFUI.spec && LFUI.spec.state, wheel = !!S && S.first && !S.picked && !document.querySelector('.sh');   // (a new player's wheel is the first thing on Home: it is over that too)
-    const want = a.can && a.blank && !a.info.on && (wheel || !U.busy()) && H.scr === 'home' && !(window.LFIntro && LFIntro.on) && !(LFUI.guide && LFUI.guide.flying);
+    const H = U.H, a = A(), want = a.can && a.blank && !a.info.on && !U.busy() && H.scr === 'home' && !H.ob.won && !(window.LFIntro && LFIntro.on) && !(LFUI.guide && LFUI.guide.flying);
     if (pill.hidden === want) pill.hidden = !want;
   }
   function init() {

@@ -7,7 +7,6 @@ import { pathToFileURL } from 'url';
 import { levelOne } from './level-one.mjs';
 import path from 'path';
 import os from 'os';
-import '../js/core/classes.js';
 import '../js/balance.js';
 
 const require = createRequire(import.meta.url);
@@ -19,16 +18,16 @@ const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${
 const near = (a, b, d = 0.011) => Math.abs(a - b) <= d;
 
 const ALL = 0.75;   // what every card's cooldown is multiplied by (match.cdAll)
-// The almanac. (The Acid Crawler, the Bouncy Bomb, the Water Bear, the Tree Wall and the Sentient Slime are five of the eight classes' own since 2026-12-28, and tuned against the other 27.) cd: in the first half of a match, before that. p: how long it waits to be sent, life: how long it lasts once out (null: no clock). Changed by the owner since: the 8 Ball pulls from being set down, and the Croaker has a lifetime
+// The almanac. cd: in the first half of a match, before that. p: how long it waits to be sent, life: how long it lasts once out (null: no clock). Changed by the owner since: the 8 Ball pulls from being set down, and the Croaker has a lifetime
 const ALMANAC = {
-  spear: { hp: 50, dmg: 50, cd: 12, p: 10, life: null }, wall: { hp: 100, cd: 14, p: null, life: 14 }, crawler: { hp: 50, bite: 10, boom: 60, cd: 16, p: 5, life: null },
-  hand: { hp: 60, cd: 24, p: null, life: 12, power: 1.2, speed: 1.5, cost: 33, costLd: 3.5 }, ball: { hp: 50, dmg: 27, cd: 8, p: 10, life: null, cost: 33, costLd: 3.5 }, bear: { hp: 74, dmg: 50, cd: 18, p: 12 },
+  spear: { hp: 50, dmg: 50, cd: 12, p: 10, life: null }, wall: { hp: 100, cd: 14, p: null, life: 14 }, crawler: { hp: 50, bite: 10, boom: 60, cd: 20, p: 5, life: null },
+  hand: { hp: 60, cd: 24, p: null, life: 12, power: 1.2, speed: 1.5, cost: 33, costLd: 3.5 }, ball: { hp: 50, dmg: 20, cd: 8, p: 10, life: null, cost: 33, costLd: 3.5 }, bear: { hp: 65, dmg: 50, cd: 18, p: 12 },
   laser: { hp: 50, dmg: 90, cd: 28, p: null, life: 20, charge: 5, beam: 3, drain: 75, kObject: 3, kSpecimen: 3, kStructure: 2 }, mirror: { hp: 65, cd: 12, p: null, life: 5, laserK: 0.3 },
   battery: { hp: 50, charge: 150, cd: 12, p: null, life: 10 }, frog: { hp: 25, stomach: 100, cd: 16, p: 3, life: 14 }, well: { hp: 100, charge: 100, cd: 24, p: null, life: 7 },
   fungus: { hp: 60, sprout: 40, cd: 30, p: null, life: 75 },   // sprout: it comes up with 40% of its health and gets the rest as it spreads
-  tree: { hp: 165, cd: 16, p: null, life: 26 },
+  tree: { hp: 240, cd: 40, p: null, life: 75 },
   puffs: { hp: 60, dmg: 15, burst: 30, ammo: 3, reach: 0.55, cd: 28, p: 8, life: 14 },   // (not the almanac's: Claude's first numbers, 2026-12-19; its reach is the owner's)
-  slime: { hp: 42, dmg: 34, grow: 2, meals: 0, heal: true, cd: 14, p: 10, life: null },   // (nor these: Claude's first numbers, 2026-12-21; twice as strong with each meal, under a star till then, is the owner's)
+  slime: { hp: 42, dmg: 38, grow: 2, meals: 0, heal: true, cd: 16, p: 10, life: null },   // (nor these: Claude's first numbers, 2026-12-21; twice as strong with each meal, under a star till then, is the owner's)
   crayon: { hp: 40, dmg: 46, hits: 3, fall: 0.6, cd: 20, p: 10, life: null },   // (nor these: Claude's first numbers, 2026-12-21; three hits, each less than the last, is the owner's)
   bunny: { hp: 40, dmg: 32, hop: 0.17, hits: 3, floor: 2.5, cd: 20, p: 10, life: null },   // (Claude's first numbers, 2026-12-22; hops all as long, and fire, are the owner's)
   elytra: { hp: 100, r: 48, arm: 0.4, gnaw: 12, shots: true, walkers: true, wells: true, both: false, drop: true, cd: 22, p: null, life: 14 },   // (Claude's first numbers, 2026-12-22; what it does is the owner's)
@@ -57,7 +56,7 @@ const bad = B.clean({ name: 'x'.repeat(200), match: { clock: 1e9, nope: 1 }, car
 check('a configuration from anywhere: what isn\'t right is left out, put inside its limits, and said', bad.cfg.name.length === 60 && bad.cfg.match.clock === 900 && bad.cfg.cards.spear.hp === 50 && bad.cfg.cards.spear.dmg === 0 && bad.cfg.cards.spear.cd === 12 && bad.cfg.cards.spear.on === true && !bad.cfg.cards.dragon && bad.problems.length === 8, bad.problems);
 check('...whatever it is', [null, 5, 'x', [], { cards: [] }, { cards: { spear: null } }].every(x => B.hash(B.clean(x).cfg) === B.hash(D)));
 const C2 = B.clean({ cards: { spear: { hp: 61.5 }, hand: { on: false } } }).cfg, P2 = B.pack(C2);
-check('a configuration packs to what is different, and comes back the same', JSON.stringify(P2) === '{"spear.hp":61.5,"hand.on":false,"match.era":2}' && B.hash(B.unpack(P2)) === B.hash(C2) && B.hash(C2) !== B.hash(D) && B.diff(D, C2).length === 2, P2);
+check('a configuration packs to what is different, and comes back the same', JSON.stringify(P2) === '{"spear.hp":61.5,"hand.on":false}' && B.hash(B.unpack(P2)) === B.hash(C2) && B.hash(C2) !== B.hash(D) && B.diff(D, C2).length === 2, P2);
 const g = (id, gap) => B.gaps(D, id, 1)[0].at(gap);
 check('levels apart: a bomb\'s hit and a hand\'s throw take 33% and 3.5 more for each level the other is above them', near(g('ball', 0), 33) && near(g('ball', 2), 40) && near(g('hand', 2), 40) && near(g('ball', -2), 26), [g('ball', 0), g('ball', 2)]);
 check('...a meal 0.2 s more, and an 8 Ball\'s pull a level less', near(g('crawler', 0), 3) && near(g('crawler', 5), 4) && near(g('crawler', -5), 2) && g('well', 0) - g('well', 9) === 9, [g('well', 0), g('well', 9)]);
@@ -87,12 +86,12 @@ await E(() => {
 
 for (const k of KS) {
   if (k === 'rift') continue;      // its shard has no health and is not among the things in the arena: tests/rift.test.mjs
-  const a = ALMANAC[k], first = a.p != null ? a.p : a.life, hp = k === 'tree' ? 165 * 0.32 : a.hp;   // (a tree starts as a sapling, with a quarter of it: tests/tree-wall.test.mjs)
+  const a = ALMANAC[k], first = a.p != null ? a.p : a.life, hp = k === 'tree' ? 60 : a.hp;   // (a tree starts as a sapling, with a quarter of it: tests/tree-wall.test.mjs)
   const r = await E(([k, T]) => {
     fresh(); const G = LF.G; LF.cast('p', k, 195, LF.H * 0.72); const o = one(k), hp = o && [o.hp, o.max, o.pow, o.cap], cd = G.p.slots.find(Boolean).dur, me = G.p.hp; LF.step(T - 0.15); const there = !!one(k), tl = there && one(k).tl; LF.step(0.35);
     return { hp, cd, there, tl, gone: !one(k), hurt: me - G.p.hp, foe: G.b.max - G.b.hp, left: [G.acids.length, G.shots.length, G.crawlers.length], ev: logs('expire', 'wellgone', 'boom', 'burst', 'snap').map(l => l.type) };
   }, [k, first]);
-  check(`${B.of(k).name}: health ${hp}, cooldown ${a.cd * ALL} s`, r.hp && near(r.hp[0], hp * (a.sprout || 100) / 100) && near(r.hp[1], hp * (a.sprout || 100) / 100) && r.cd === a.cd * ALL && (a.charge == null || k === 'laser' || r.hp[2] === a.charge), r);
+  check(`${B.of(k).name}: health ${hp}, cooldown ${a.cd * ALL} s`, r.hp && r.hp[0] === hp * (a.sprout || 100) / 100 && r.hp[1] === hp * (a.sprout || 100) / 100 && r.cd === a.cd * ALL && (a.charge == null || k === 'laser' || r.hp[2] === a.charge), r);
   check(`...left alone it is there for ${first} s, then gone, without a bang or a scratch`, r.there && near(r.tl, 0.15, 0.06) && r.gone && !r.hurt && !r.foe && !r.left.some(Boolean) && !r.ev.some(x => ['boom', 'burst', 'snap'].includes(x)), r);
 }
 let r = await E(() => { const G = fresh(); LF.cast('p', 'well', 195, LF.H * 0.6); LF.step(2); const a = one('well').tl, p = one('well').tp; LF.roll('p', 0, -1, LF.H * 0.2); LF.step(1); const b = one('well').tl; LF.step(3.8); const c = !!one('well'); LF.step(0.4); return { a, p, b, c, z: !!one('well') }; });
@@ -156,16 +155,16 @@ const shot = (k) => E(k => { const G = fresh(), H = LF.H; LF.battery('p', 60, H 
 r = await shot(null); check('a laser charges 5 s, burns 3 s, takes 75 of the battery\'s 150 and does 90', near(r.charge, 5, 0.1) && near(r.beam, 3, 0.1) && r.pow[0] === 150 && near(r.pow[1], 75, 0.5) && near(r.dealt, 90, 0.5), r);
 r = await shot('wall'); check('a wall stands it: twice as a structure, half as a wall, 90 of its 100', near(r.took, 90, 2) && r.dealt === 0, r);
 await E(() => { LF.CARDS.laser.selfHit = false; }); r = await shot('mirror'); await E(() => { LF.CARDS.laser.selfHit = true; }); check('a mirror in its way wears by 0.3 of it: 27 of its 65', near(r.took, 27, 1.5), r);
-r = await shot('bear'); check('a water bear takes three times: gone before the beam is', r.took === 74, r);
+r = await shot('bear'); check('a water bear takes three times: gone before the beam is', r.took === 65, r);
 r = await E(() => { const G = fresh(), H = LF.H; LF.battery('b', 195, H * 0.35); LF.ball('p', 195, H * 0.6); const c = G.cells[0]; for (let i = 0; i < 200 && c.hp === 50; i++) LF.step(1 / 60); return { hp: c.hp, pow: c.pow }; });
-check('a battery\'s health and its charge are two things: a bomb takes 27 health and none of the charge', r.hp === 23 && r.pow === 150, r);
+check('a battery\'s health and its charge are two things: a bomb takes 20 health and none of the charge', r.hp === 30 && r.pow === 150, r);
 
 // switched off
 r = await E(() => { use({ 'hand.on': false }); const G = fresh(), o = { mine: LF.cast('p', 'hand', 195, LF.H * 0.7), theirs: LF.cast('b', 'hand', 195, LF.H * 0.3), star: LF.cast('p', 'spear', 60, LF.H * 0.7), deck: G.bot.deck.hand, slots: G.p.slots.filter(Boolean).length }; use(); o.back = (fresh(), LF.cast('p', 'hand', 195, LF.H * 0.7)); return o; });
 check('a card switched off can\'t be made by anyone, the bot included, and costs no cooldown', !r.mine && !r.theirs && r.star && !r.deck && r.slots === 1 && r.back, r);
 
-r = await E(() => { const see = () => { const c = document.querySelector('[data-k="kinetic_beast"]'); return String(c.classList.contains('off')); }; use({ 'kinetic_beast.on': false }); fresh(); LF.showScr('build'); const a = see(); use(); fresh(); LF.showScr('build'); const b = see(), l = LF.ob.lvl.kinetic_beast, own = LF.ob.own.kinetic_beast; LF.showScr('arena'); return [a, b, l, own]; });
-check('...the Lab shows it as off, and it is still yours', r[0] === 'true' && r[1] === 'false' && r[2] === 1 && r[3] === 1, r);
+r = await E(() => { const see = () => { const c = document.querySelector('.hcell[data-k="hand"]'); return c.classList.contains('off') + c.querySelector('.hb').textContent; }; use({ 'hand.on': false }); fresh(); LF.showScr('build'); const a = see(); use(); fresh(); LF.showScr('build'); const b = see(), l = LF.ob.lvl.hand, own = LF.ob.own.hand; LF.showScr('arena'); return [a, b, l, own]; });
+check('...the Lab shows it as off, and it is still yours', r[0] === 'trueOff' && /^falseLv 1/.test(r[1]) && r[2] === 1 && r[3] === 1, r);
 
 // one balance to a match, and a newer one after it
 r = await E(() => { const cfg = LFBalance.defaults(); LFBalance.set(cfg, 'spear.hp', 77); cfg.name = 'Newer'; LF.prog.practice(); LF.manual(true); const a = LF.CARDS.spear.hp[0]; LF.balanceSet('live', { cfg, src: 'version 2' }); const b = LF.CARDS.spear.hp[0]; LF.prog.practice(); const c = LF.CARDS.spear.hp[0]; LF.balanceSet('live', { cfg: LFBalance.defaults(), src: 'built in' }); LF.prog.practice(); return [a, b, c, LF.CARDS.spear.hp[0]]; });
@@ -173,8 +172,8 @@ check('published mid-match, a newer balance waits for the next match', r.join() 
 r = await E(() => { const cfg = LFBalance.defaults(); LFBalance.set(cfg, 'spear.hp', 88); LF.balanceSet('test', { cfg, src: 'test' }); LF.prog.practice(); const a = [LF.CARDS.spear.hp[0], document.getElementById('foeN').textContent]; LF.reset(3); LF.balanceSet('test', null); LF.prog.practice(); return [a, LF.CARDS.spear.hp[0], document.getElementById('foeN').textContent]; });
 check('testing numbers are for practice, and it says so', r[0][0] === 88 && /test/.test(r[0][1]) && r[1] === 50 && !/test/.test(r[2]), r);
 // the words on the cards come from the same numbers
-r = await E(() => { const cfg = LFBalance.defaults(); LFBalance.set(cfg, 'mineral_wall.hp', 91); LFBalance.set(cfg, 'mineral_wall.life', 8); const has = () => JSON.stringify(LF.statList('mineral_wall')), a = has(); LF.useBalance(cfg, 'a test'); const b = has(); LF.useBalance(LFBalance.defaults(), 'built in'); return [a, b]; });
-check('a card\'s own page shows the numbers it is played with', /125/.test(r[0]) && /\b14\b/.test(r[0]) && /91/.test(r[1]) && /\b8\b/.test(r[1]), r);
+r = await E(() => { const cfg = LFBalance.defaults(); LFBalance.set(cfg, 'mirror.hp', 91); LFBalance.set(cfg, 'mirror.life', 8); const has = () => JSON.stringify(LF.statList('mirror')), a = has(); LF.useBalance(cfg, 'a test'); const b = has(); LF.useBalance(LFBalance.defaults(), 'built in'); return [a, b]; });
+check('a card\'s own page shows the numbers it is played with', /65/.test(r[0]) && /\b5\b/.test(r[0]) && /91/.test(r[1]) && /\b8\b/.test(r[1]), r);
 
 check('no page errors', !errors.length, errors);
 await browser.close();

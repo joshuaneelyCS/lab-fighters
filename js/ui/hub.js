@@ -9,7 +9,7 @@
 // your profile. The flask opens your clearances and their rewards (js/ui/exhibits.js) and counts those waiting; the present on the
 // floor (js/ui/gift.js) opens the daily gifts. Your robot opens nothing. Practice and
 // Duel a friend are on the Social tab (js/ui/social.js). Few words: pictures and numbers say it.
-// All through training it is the same Home with less on it: the robot, and FIGHT, which takes you to the lesson you are at (js/ui/guide.js).
+// All through training it is the same Home with less on it: the robot, and FIGHT with the training's six sections over it (js/ui/guide.js).
 LFUI.add('hub', (() => {
   const U = LFUI;
   let el = null, tag = null, was = '', named = '';
@@ -59,13 +59,12 @@ LFUI.add('hub', (() => {
     el.innerHTML = `
       <div class="hub-res-sp" aria-hidden="true"></div>
       <div class="hub-mid"></div>
-      <div class="hub-bot">
+      <div class="hub-bot">${tr ? LFUI.guide.bar() : ''}
         <button class="hbattle" type="button" data-act="battle" aria-label="Fight: find an opponent"><span>FIGHT</span></button>
       </div>`;
     bar(); name();
     if (tr) return;                  // (training: Dr. Sky has the say here, js/ui/guide.js)
-    if (U.spec && U.spec.first()) return;   // Alpha 2.0: who are you? A new player's specialization comes before everything else here (js/ui/spec.js)
-    if (LFProgress.takeWelcome()) setTimeout(() => LFUI.results.welcome(), 60);   // your first credits, once the wheel is done
+    if (LFProgress.takeWelcome()) setTimeout(() => LFUI.results.welcome(), 60);
     else if (!(U.pour && U.pour.due) && !(U.passfill && U.passfill.on)) U.afterMatch(U.openLeft);      // (what you won is poured into the flask first, and into the Bad Pass: a new clearance is granted once it is in)
   }
   return {init, render, bar, refresh() { if (el && !el.hidden) render(); else bar(); }};

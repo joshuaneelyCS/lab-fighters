@@ -26,7 +26,7 @@ const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear
 const all = v => Object.fromEntries(KS.map(k => [k, v]));
 const OWNED = () => ({ v: 6, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false,
   mats: { Na: 20, Cl: 20, Si: 6, O: 12, H: 20, F: 4, C: 10, Ag: 4 }, copies: all(0), lvl: all(1), own: all(1), bp: all(1) });
-const BP_ONLY = () => Object.assign(OWNED(), { own: Object.assign(all(1), { bear: 0 }) });
+const BP_ONLY = () => Object.assign(OWNED(), { own: Object.assign(all(1), { bear: 0, crawler: 0, frog: 0, fungus: 0, octo: 0 }) });   // no specimen but the bear's blueprint, so the X's slot is empty
 const V5_DONE = () => ({ v: 5, step: 'done', got: true, won: 5, opened: 5, chest: 0, old: false,
   mats: { Na: 24, Cl: 16, Si: 6, O: 12, H: 20, F: 4, C: 10, Ag: 4 },
   copies: { spear: 6, wall: 1, crawler: 2, hand: 2, ball: 0, laser: 0, mirror: 0 },
@@ -111,29 +111,12 @@ const mPts = (cx, cy, w, h, v, rot, j, flip) => wPts(cx, cy, w, -h, v, rot, j, f
 // a rounder, hand-drawn W: two cosine dips
 const wRound = (cx, cy, w, h) => Array.from({ length: 41 }, (_, i) => { const s = i / 40; return { x: cx - w / 2 + w * s, y: cy - Math.cos(4 * Math.PI * s) * h / 2 }; });
 
-// ---------- 1. the W: read as a Water Bear, nothing else changed ----------
+// ---------- 1. drawn with its slot's shape ----------
 if (want(1)) {
   const t = await open(OWNED());
-  const one = await E(t.page, ([w, m, r, v, hat, swipe]) => ({ w: LF.gesture(w, 'p'), m: LF.gesture(m, 'p'), r: LF.gesture(r, 'p'), v: LF.gesture(v, 'p'), hat: LF.gesture(hat, 'p'), swipe: LF.gesture(swipe, 'p'), wb: LF.gesture(m, 'b'), mb: LF.gesture(w, 'b') }),
-    [wPts(200, 600, 100, 60), mPts(200, 600, 100, 60), wRound(200, 600, 110, 55), poly([{ x: 160, y: 560 }, { x: 200, y: 620 }, { x: 240, y: 560 }]), poly([{ x: 160, y: 620 }, { x: 200, y: 560 }, { x: 240, y: 620 }]), poly([{ x: 120, y: 600 }, { x: 280, y: 604 }])]);
-  check('a W reads as the Water Bear, set at its middle', one.w.card === 'bear' && Math.abs(one.w.x - 200) < 3 && Math.abs(one.w.y - 600) < 6, one.w);
-  check('a rounded, hand-drawn W reads too', one.r.card === 'bear', one.r);
-  check('an M is still the Mirror', one.m.card === 'mirror', one.m);
-  check('a V is still the Rubber Hand, a ^ still a star, a swipe still a wall', one.v.card === 'hand' && one.hat.card === 'spear' && one.swipe.card === 'wall', { v: one.v, hat: one.hat, swipe: one.swipe });
-  check('for the bot (the other way up) the shapes swap: its W is an M on screen', one.wb.card === 'bear' && one.mb.card === 'mirror', { wb: one.wb, mb: one.mb });
-  // many Ws and Ms of different sizes, shapes, slants and wobbles, both ways round
-  const Ws = [], Ms = [];
-  for (let i = 0; i < 60; i++) {
-    const w = rr(70, 130), h = w * rr(0.4, 0.85), v = rr(0.05, 0.45), rot = rr(-10, 10), j = rr(0, 2.5), fl = rnd() < 0.5;
-    Ws.push(wPts(200, 620, w, h, v, rot, j, fl)); Ms.push(mPts(200, 620, w, h, v, rot, j, fl));
-  }
-  const many = await E(t.page, ([Ws, Ms]) => ({ w: Ws.map(p => LF.gesture(p, 'p').card || LF.gesture(p, 'p').bad), m: Ms.map(p => LF.gesture(p, 'p').card || LF.gesture(p, 'p').bad) }), [Ws, Ms]);
-  const nW = many.w.filter(c => c === 'bear').length, nM = many.m.filter(c => c === 'mirror').length;
-  check('60 varied Ws: nearly all read as the Water Bear, none as another card', nW >= 54 && many.w.every(c => c === 'bear' || !KS.includes(c)), { bear: nW, other: many.w.filter(c => c !== 'bear') });
-  check('60 varied Ms: still read as the Mirror, never as a bear', nM >= 54 && !many.m.includes('bear'), { mirror: nM, other: many.m.filter(c => c !== 'mirror') });
-  const bot = await E(t.page, () => { const out = []; for (let i = 0; i < 40; i++) { const s = LF.botW(0.145 * LF.C.W)[0].pts.map(p => ({ x: p.x + 200, y: p.y + 200 })); out.push(LF.gesture(s, 'b').card || 'none'); } return out; });
-  check('the bot\'s own W (botW) always reads as a bear for it', bot.every(c => c === 'bear'), bot.filter(c => c !== 'bear'));
-  check('no errors (gestures)', t.errors.length === 0, t.errors.join(' | '));
+  const r = await E(t.page, () => { LF.showScr('arena'); LF.reset(5); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; LF.draw('bear', 200, 600); const b = LF.G.bears[0]; return { n: LF.G.bears.length, own: b && b.own, st: b && b.st, x: b && b.x, y: b && b.y, cool: LF.G.p.slots.filter(Boolean).map(s => s.card) }; });
+  check('drawn, it is set down waiting where it was drawn, and its card cools', r.n === 1 && r.own === 'p' && r.st === 'idle' && Math.abs(r.x - 200) < 12 && Math.abs(r.y - 600) < 26 && r.cool.join() === 'bear', r);
+  check('no errors (drawn)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
 
@@ -352,11 +335,11 @@ if (want(5)) {
   await fresh(t);
   const S = await E(t.page, () => ({ H: LF.H }));
   const scr = (x, y) => E(t.page, ([x, y]) => LF.toScreen(x, y), [x, y]);   // a board point on the screen, through the game's own camera (the 15° tilt)
-  const W = await Promise.all(wPts(200, S.H * 0.74, 100, 55).map(p => scr(p.x, p.y)));
-  await stroke(t, W, 320);
+  const pen = async (x, y) => { for (const q of await E(t.page, ([x, y]) => LF.pen('bear', x, y).map(q => q.map(p => LF.toScreen(p.x, p.y))), [x, y])) await stroke(t, q, 200); };
+  await pen(200, S.H * 0.74);
   await sleep(50);
   const drawn = await E(t.page, () => ({ bears: LF.G.bears.map(b => ({ own: b.own, st: b.st, x: +b.x.toFixed(0), y: +(b.y / LF.H).toFixed(3) })), slots: LF.G.p.slots.filter(Boolean).map(o => o.card), rej: LF.G.log.filter(e => e.type === 'reject').map(e => e.msg) }));
-  check('drawing a W with a finger sets a Water Bear down where it was drawn', drawn.bears.length === 1 && drawn.bears[0].own === 'p' && drawn.bears[0].st === 'idle' && Math.abs(drawn.bears[0].x - 200) < 6 && Math.abs(drawn.bears[0].y - 0.74) < 0.03 && drawn.slots.join() === 'bear', drawn);
+  check('drawing its slot\'s shape with a finger sets a Water Bear down where it was drawn', drawn.bears.length === 1 && drawn.bears[0].own === 'p' && drawn.bears[0].st === 'idle' && Math.abs(drawn.bears[0].x - 200) < 12 && Math.abs(drawn.bears[0].y - 0.74) < 0.03 && drawn.slots.join() === 'bear', drawn);
   const b0 = await E(t.page, () => { const b = LF.G.bears[0]; return { x: b.x, y: b.y }; });
   const from = await scr(b0.x, b0.y - 10), to = await scr(b0.x + 45, b0.y - 90);
   await stroke(t, Array.from({ length: 9 }, (_, i) => ({ x: from.x + (to.x - from.x) * i / 8, y: from.y + (to.y - from.y) * i / 8 })), 160, false);
@@ -379,19 +362,18 @@ if (want(5)) {
   const bk = await E(t.page, () => { const b = LF.G.bears[0]; return { st: b.st, uy: +b.uy.toFixed(2), rej: LF.G.log.filter(e => e.type === 'reject').length }; });
   check('it can be sent backward too (toward your own end)', back && bk.st === 'walk' && bk.uy > 0.9 && bk.rej === 0, bk);
   const cool = await E(t.page, () => { LF.step(1); return LF.G.p.slots.filter(Boolean).map(o => o.card); });
-  const W2 = await Promise.all(wPts(120, S.H * 0.8, 90, 50).map(p => scr(p.x, p.y)));
-  await stroke(t, W2, 300); await sleep(40);
+  await pen(120, S.H * 0.8); await sleep(40);
   const c2 = await E(t.page, () => ({ bears: LF.G.bears.length, txt: LF.G.texts.map(x => x.s).join('|') }));
-  check('a second W while it cools does nothing (one of each card at a time)', cool.join() === 'bear' && c2.bears === 1, { cool, c2 });
+  check('a second one while it cools does nothing (one of each card at a time)', cool.join() === 'bear' && c2.bears === 1, { cool, c2 });
   check('no errors (by hand)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 
   const u = await arena(BP_ONLY());
   await fresh(u);
-  const S2 = await E(u.page, () => { const a = LF.toScreen(0, 0), b = LF.toScreen(LF.C.W, LF.H); return { x0: a.x, y0: a.y, sx: (b.x - a.x) / LF.C.W, sy: (b.y - a.y) / LF.H, H: LF.H }; });
-  await stroke(u, wPts(200, S2.H * 0.74, 100, 55).map(p => ({ x: S2.x0 + p.x * S2.sx, y: S2.y0 + p.y * S2.sy })), 300); await sleep(50);
-  const nb = await E(u.page, () => ({ bears: LF.G.bears.length, rej: LF.G.log.filter(e => e.type === 'reject').map(e => e.msg) }));
-  check('with only its blueprint, a W says to create it in the Lab first', nb.bears === 0 && nb.rej.join() === 'Create the Bear in the Lab first', nb);
+  for (const q of await E(u.page, () => LF.pen('cross', 200, LF.H * 0.74).map(q => q.map(p => LF.toScreen(p.x, p.y))))) await stroke(u, q, 200);
+  await sleep(50);
+  const nb = await E(u.page, () => ({ bears: LF.G.bears.length, deck: LF.G.p.deck, slots: LF.G.p.slots.filter(Boolean).length }));
+  check('with only its blueprint it is in no slot, and an X makes nothing', nb.bears === 0 && !nb.deck.includes('bear') && !nb.deck[2] && nb.slots === 0, nb);
   await u.context.close();
 }
 

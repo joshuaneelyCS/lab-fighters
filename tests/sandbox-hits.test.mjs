@@ -168,7 +168,7 @@ const bite = await E(new Function(`${free} const G = LF.G, H = LF.H;
   return { lost: w0 - Math.max(0, w.hp), n: mine.length, dmg: mine.reduce((a, q) => a + q.dmg, 0) };`));
 check('a crawler eating a wall: its bites add up, not one note a bite', bite.lost > 0 && bite.n >= 1 && bite.n <= 3 && Math.abs(bite.dmg - bite.lost) < 1, bite);
 const beam = await E(new Function(`${free} const G = LF.G, H = LF.H;
-  G.b.walls = []; free('b'); LF.cast('b', 'wall', 200, H * 0.4); const w = G.b.walls[0], w0 = w.hp;
+  G.b.walls = []; G.acids = []; free('b'); LF.cast('b', 'wall', 200, H * 0.4); const w = G.b.walls[0], w0 = w.hp;
   free('p'); LF.battery('p', 200, H * 0.82); free('p'); LF.laser('p', 200, H * 0.76); LF.aim('p', 0, -1); LF.step(LF.CARDS.laser.charge + 3.5, 60);
   const mine = LF.hits().filter(q => q.by === 'laser');
   return { fired: G.log.some(e => e.type === 'fire'), lost: w0 - Math.max(0, w.hp), wall: mine.filter(q => q.what === 'wall').reduce((a, q) => a + q.dmg, 0), n: mine.length, all: mine };`));

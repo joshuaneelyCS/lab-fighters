@@ -39,7 +39,9 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function graduate(page) {
   await page.evaluate(() => LF.prog.HOST.dev.skipTutorial());
-  await page.waitForFunction(() => LF.scr === 'home');
+  await page.waitForSelector('#tdone [data-act="go"]');
+  await page.click('#tdone [data-act="go"]');
+  await page.waitForFunction(() => !document.getElementById('tdone') && LF.scr === 'home');
 }
 // upgrade a card the real way: in the Lab, its panel's Upgrade button (enough cards and coins first)
 async function labUpgrade(page, k) {
@@ -92,7 +94,7 @@ async function labUpgrade(page, k) {
   check('cards have no top level: past 4 each level adds what the last one did, and every one adds something', JSON.stringify(up.star) === '[66,72,78,114]' && up.wall === 310 && up.grows, up);
   check('...a size stops growing before it fills the arena', JSON.stringify(up.sizes) === '[[98,120,120],[54,70,70],[14,16,16]]', up.sizes);
   check('...a crawler still matches a star of its level, and a mirror still stands one', up.even && up.stands, up);
-  check('a level 20 player meets bots of about level 20 (their cards: tests/xp.test.mjs)', up.bot.every(([l]) => l >= 19 && l <= 21), up.bot.slice(0, 5));
+  check('a level 20 player at clearance 2 meets bots of clearance 2: levels 5 to 7, cards to match', up.bot.every(([l, s]) => l >= 5 && l <= 7 && s <= 11), up.bot.slice(0, 5));
   const fresh = await page.evaluate(() => ({ xp: LFProgress.pro.xp, lv: LFProgress.level().level, max: LF.G.p.max, hp: LF.G.p.hp }));
   check('a new player: 0 RP, level 1, 250 health', fresh.xp === 0 && fresh.lv === 1 && fresh.max === 250 && fresh.hp === 250, fresh);
   check('no page errors (rules)', errors.length === 0, errors.join(' | '));
@@ -197,14 +199,14 @@ async function labUpgrade(page, k) {
   await context.close();
 }
 {
-  // training: both at level 1, whatever is in the save (js/config.js, school)
+  // training: you bring your level's health; its bots stay at level 1
   const { page, context, errors } = await open();
   await page.evaluate(() => { LFProgress.pro.xp = 100; LFProgress.save(); });
   await reload(page);
   await page.evaluate(() => { LF.tutStart(); LF.tutGo('match'); });
   await sleep(200);
   const t = await page.evaluate(() => ({ mode: LF.T.mode, p: LF.G.p.max, b: LF.G.b.max }));
-  check('training: both sides have the standard 250', t.mode === 'tut' && t.p === 250 && t.b === 250, t);
+  check('training: you have your level\'s health (310), its bots the standard 250', t.mode === 'tut' && t.p === 310 && t.b === 250, t);
   check('no page errors (training)', errors.length === 0, errors.join(' | '));
   await context.close();
 }

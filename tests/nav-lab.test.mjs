@@ -29,11 +29,6 @@ const MID = () => ({ v: 5, step: 'make', got: true, won: 2, opened: 2, chest: 0,
   copies: { spear: 0, wall: 0, crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0 },
   lvl: { spear: 2, wall: 2, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1 },
   own: { spear: 1, wall: 1, crawler: 1, hand: 0, ball: 0, laser: 0, mirror: 0 }, bp: { crawler: 1, hand: 1, ball: 0, laser: 0, mirror: 0 } });
-const CHEST1 = () => ({ v: 5, step: 'chest', got: true, won: 1, opened: 0, chest: 1, old: false,
-  mats: { Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0 },
-  copies: { spear: 0, wall: 0, crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0 },
-  lvl: { spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1 },
-  own: { spear: 1, wall: 1, crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0 }, bp: { crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0 } });
 
 async function open(ob, viewport = { width: 390, height: 844 }, query = '') {
   const context = await browser.newContext({ viewport, deviceScaleFactor: 2, isMobile: viewport.width < 700, hasTouch: true });
@@ -57,16 +52,6 @@ async function forgeThrough(t) {   // the new-card event Craft Construct opens o
 }
 // an element with a 3D model (ATOMS) is drawn as its picture with its symbol on a chip; one without, as a tile with its atomic number
 const rect = (page, sel) => E(page, s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; }, sel);
-// in training: Dr. Sky's lines tapped through, then the one thing the hand points at (see: only looked at)
-async function guided(t, sel, see) {
-  for (let i = 0; i < 80; i++) {
-    const n = await E(t.page, () => { const n = LFUI.guide.now; return n && { at: n.at, at0: n.at0 }; });
-    if (n && n.at0 === 'talk') { await t.page.touchscreen.tap(60, 120); await sleep(200); continue; }
-    if (n && n.at0 === 'point' && n.at === sel) { if (see) return true; const r = await E(t.page, q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel); await t.page.touchscreen.tap(...r); return true; }
-    await sleep(100);
-  }
-  throw new Error('the hand never pointed at ' + sel + ': ' + JSON.stringify(await E(t.page, () => LFUI.guide.now)));
-}
 async function tap(t, sel) {   // like a player: scroll it into view first if something covers it or it's off screen
   await settle(t.page);
   const r = await E(t.page, s => { const e = document.querySelector(s); if (!e) return null;
@@ -224,8 +209,8 @@ if (want(2)) {
   await t.context.close();
 }
 
-// ---------- 3. the Lab: honeycomb, each card's atoms and copies bar, the one-screen panel, upgrading with atoms ----------
-// an upgrade takes 2, 4 or 10 of the construct's own cards and credits. Atoms make cards in the Creation Lab (tests/creation), and never stand in for them
+// ---------- 3. the Lab: the Core screen (four slots, each kind in a line under its own), the Special screen (four more slots over a honeycomb), each card's atoms and copies bar, the one-screen panel, upgrading with atoms ----------
+// an upgrade takes 2, 4 or 10 of the construct's own cards and credits. Atoms make cards in its own panel (tests/creation), and never stand in for them
 const LAB = () => ({ v: 8, step: 'done', got: true, won: 5, opened: 5, chest: 0, old: false,
   mats: { Na: 20, Cl: 3, Si: 6, O: 13, H: 24, F: 6, C: 14, Ag: 4, Li: 2 },
   lvl: { spear: 3, wall: 2, crawler: 2, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1 }, cards: { spear: 3, wall: 6, crawler: 4 },
@@ -253,26 +238,27 @@ const cardOf = (page, k) => E(page, k => { const c = document.querySelector(`.hc
 if (want(3)) {
   const t = await open(LAB());
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
-  const lab = await E(t.page, () => {
-    const cells = [...document.querySelectorAll('#cardsL .hcell')].map(c => { const r = c.getBoundingClientRect(); return { k: c.dataset.k || 'soon', st: c.className, x: r.left, y: r.top, w: r.width, h: r.height }; });
-    const rows = {}; for (const c of cells) (rows[Math.round(c.y)] ||= []).push(c);
-    const comb = document.getElementById('cardsL').getBoundingClientRect(), head = document.querySelector('.lab-head');
-    return { tabs: document.querySelectorAll('.tab,[role=tab]').length, craftList: /Craft &|Upgrade<small/.test(document.getElementById('build').innerHTML), cells, rows: Object.values(rows).map(r => r.map(c => c.k)), comb: { l: comb.left, r: comb.right },
-      inv: !!document.getElementById('inv'), headAtoms: head.querySelectorAll('.atile,.ab,.inv-i').length, headH: Math.round(head.getBoundingClientRect().height) };
+  const look = () => E(t.page, () => {
+    const R = e => { const r = e.getBoundingClientRect(); return { k: e.dataset.k || null, x: r.left, y: r.top, w: r.width, h: r.height, cx: r.left + r.width / 2 }; }, on = q => [...document.querySelectorAll(q)].filter(e => e.getClientRects().length), pane = document.getElementById('cardsL').getBoundingClientRect(), head = document.querySelector('.lab-head');
+    return { tabs: [...document.querySelectorAll('.lab-head [role=tab]')].map(b => b.innerText.trim() + (b.getAttribute('aria-selected') === 'true' ? '*' : '')), craftList: /Craft &|Upgrade<small/.test(document.getElementById('build').innerHTML), slots: on('#deckL .hcell').map(R), cells: on('#cardsL .hcell').map(R), kinds: Object.fromEntries(LFSlots.CORE.map(c => [c.id, c.cards])), all: LF.prog.HOST.CRAFT.length, special: LF.prog.HOST.CRAFT.filter(k => LFSlots.core(k) < 0),
+      pane: { l: pane.left, r: pane.right }, inv: !!document.querySelector('#inv,#labInv,#labMake'), headAtoms: head.querySelectorAll('.atile,.ab,.inv-i').length, headH: Math.round(head.getBoundingClientRect().height) };
   });
-  check('two tabs, Constructs and Create, and no crafting list among the constructs', lab.tabs === 2 && !lab.craftList);
-  check('every construct appears (23: the last row is full)', lab.cells.length === 23 && lab.cells.filter(c => c.k !== 'soon').length === 23 && lab.cells[10].k === 'well' && lab.cells[11].k === 'slime' && lab.cells[12].k === 'fungus' && lab.cells[13].k === 'puffs' && lab.cells[14].k === 'tree', lab.cells.map(c => c.k));
-  check('rows of three, two, three, two, and so on', JSON.stringify(lab.rows.map(r => r.length)) === '[3,2,3,2,3,2,3,2,3]', lab.rows);
-  const [r0, r1] = [lab.rows[0].map(k => lab.cells.find(c => c.k === k)), lab.rows[1].map(k => lab.cells.find(c => c.k === k))];
-  const nest = r1.map((c, i) => Math.abs(c.x + c.w / 2 - ((r0[i].x + r0[i].w / 2) + (r0[i + 1].x + r0[i + 1].w / 2)) / 2));
-  const gapX = r0[1].x - (r0[0].x + r0[0].w), gapY = r1[0].y - r0[0].y - r0[0].h * 0.75;
-  check('two-card rows centred between, hexes nested with even spacing', Math.max(...nest) < 0.6 && gapX > 4 && Math.abs(gapY - gapX * 0.866) < 0.6, { nest, gapX, gapY });
-  check('comb fits the screen width', lab.cells.every(c => c.x >= lab.comb.l - 0.5 && c.x + c.w <= lab.comb.r + 0.5), lab.comb);
-  check('no atoms bar above the honeycomb: just the title and the tabs', !lab.inv && lab.headAtoms === 0 && lab.headH < 125, lab);
+  await t.page.waitForFunction(() => { const r = document.getElementById('build').getBoundingClientRect(); return Math.abs(r.left) < 0.5; }); const lab = await look(), kinds = Object.keys(lab.kinds);
+  check('two screens, Core and Special, Core first, and no Create tab nor crafting list', lab.tabs.length === 2 && /^Core/.test(lab.tabs[0]) && /\*$/.test(lab.tabs[0]) && /^Special/.test(lab.tabs[1]) && !lab.craftList && !lab.inv, lab.tabs);
+  check('Core: four slots across, the wall, the projectile, the specimen and the trap in them', lab.slots.map(c => c.k).join() === 'wall,spear,crawler,hand' && lab.slots.every((c, i) => Math.abs(c.y - lab.slots[0].y) < 1 && (!i || c.x > lab.slots[i - 1].x + c.w * 0.8)), lab.slots);
+  const lanes = kinds.map((n, i) => lab.cells.filter(c => lab.kinds[n].includes(c.k)));
+  check('...and under each, in one line going down, every other one of its kind; nothing else', lanes.every((L, i) => L.length === lab.kinds[kinds[i]].length - 1 && L.every((c, j) => Math.abs(c.cx - lab.slots[i].cx) < 2 && c.y > (j ? L[j - 1].y + L[j - 1].h * 0.9 : lab.slots[i].y + lab.slots[i].h * 0.9))) && lab.cells.length === lanes.flat().length, lanes.map(L => L.map(c => [c.k, Math.round(c.cx), Math.round(c.y)])));
+  check('it fits the screen width', lab.slots.concat(lab.cells).every(c => c.x >= 0 && c.x + c.w <= 390), lab.pane);
+  check('no atoms bar above them: just the title and the tabs', lab.headAtoms === 0 && lab.headH < 125, lab.headH);
+  await tap(t, '#labSpec'); await sleep(500); const sp8 = await look(), extra = sp8.cells.filter(c => c.k && !sp8.special.includes(c.k)).map(c => c.k), out = sp8.special.filter(k => !sp8.slots.some(c => c.k === k));
+  check('Special: the other four slots, and under them every special construct that is in none', /\*$/.test(sp8.tabs[1]) && sp8.slots.length === 4 && sp8.slots.map(c => c.k).join() === 'laser,bear,mirror,battery' && out.every(k => sp8.cells.some(c => c.k === k)) && sp8.cells.filter(c => sp8.special.includes(c.k)).length === out.length, { slots: sp8.slots.map(c => c.k), cells: sp8.cells.map(c => c.k) });
+  check('...then the core ones you could put there too: yours, and in no slot', extra.every(k => !['wall', 'spear', 'crawler', 'hand', 'bear'].includes(k)), extra);
+  const rows = {}; for (const c of sp8.cells) (rows[Math.round(c.y)] ||= []).push(c); check('...in a honeycomb that fits the screen', Object.values(rows).every(r => r.length <= 4) && sp8.cells.every(c => c.x >= 0 && c.x + c.w <= 390), Object.values(rows).map(r => r.map(c => c.k)));
+  await shot(t, '02-special'); await tap(t, '#labCore'); await sleep(500);
   let sp = await cardOf(t.page, 'spear');
   const wall = await cardOf(t.page, 'wall'), crawler = await cardOf(t.page, 'crawler'), ball = await cardOf(t.page, 'ball');
   check('the cards show no atoms: just the level, and how far it is to the next', [sp, wall, crawler, ball].every(c => c.atoms.length === 0) && await E(t.page, () => document.querySelectorAll('#cardsL .hb .ha,#cardsL .hb .ab').length === 0), { sp: sp.atoms, wall: wall.atoms });
-  check('the star: Lv 3, 3/10 toward the next (its 3 cards of the 10 Level 4 takes), the bar 30% full and blue', sp.lv === 'Lv 3' && sp.t === '3/10' && +sp.p === 0.3 && /115, 228, 247/.test(sp.green) && !sp.ok && !sp.arrow && !/ready/.test(sp.cls) && sp.label === 'Salt Ninja Star: level 3, 3 of 10 cards to level 4', sp);
+  check('the star: Lv 3, 3/10 toward the next (its 3 cards of the 10 Level 4 takes), the bar 30% full and blue', sp.lv === 'Lv 3' && sp.t === '3/10' && +sp.p === 0.3 && /115, 228, 247/.test(sp.green) && !sp.ok && !sp.arrow && !/ready/.test(sp.cls) && sp.label === 'Check mark: Salt Ninja Star: level 3, 3 of 10 cards to level 4', sp);
   check('the wall: 6 cards of the 4 it needs: Lv 2 with a full green bar, 6/4, an upgrade arrow, and it glows', wall.lv === 'Lv 2' && wall.t === '6/4' && +wall.p === 1 && wall.ok && wall.arrow && /ready/.test(wall.cls) && /134, 247, 166/.test(wall.green) && /upgrade available/.test(wall.label), wall);
   check('the crawler: an upgrade arrow too', crawler.arrow && crawler.ok && /ready/.test(crawler.cls), crawler);
   check('blueprint state on the Bouncy Bomb', /hb bp/.test(ball.cls) && ball.lv === 'Blueprint' && await E(t.page, () => !!document.querySelector('.hcell[data-k="ball"] .hx.st-bp .hx-grid svg') && getComputedStyle(document.querySelector('.hcell[data-k="ball"] .hx-bp')).mixBlendMode === 'color'), ball);
@@ -289,12 +275,12 @@ if (want(3)) {
   await E(t.page, c => { LF.ob.cards.spear = 3; LFProgress.pro.coins = c; LF.openBuild(); }, purse);
   check('enough copies but no coins: the bar is full and green, with no arrow and no glow', poor.t === '20/10' && poor.ok && !poor.arrow && !/ready/.test(poor.cls), poor);
   // the badges: over the cards of the next row, off the art, and a tap on one (or on a card's own corner) is a tap on that card
-  const bg = await E(t.page, () => [...document.querySelectorAll('#cardsL .hcell[data-k]')].map(c => {
+  const bg = await E(t.page, () => [...document.querySelectorAll('#deckL .hcell[data-k], #cardsL .hcell[data-k]')].filter(c => c.getClientRects().length).map(c => {
     const r = c.getBoundingClientRect(), b = c.querySelector('.hb').getBoundingClientRect(), k = c.dataset.k, at = (x, y) => document.elementFromPoint(x, y)?.closest('button.hex')?.dataset.k, ins = 5;
     const inView = b.bottom < document.getElementById('nav').getBoundingClientRect().top - 20;
-    return { k, top: +((b.top - r.top) / r.height).toFixed(3), low: +((b.bottom - r.top) / r.height).toFixed(3), w: +(b.width / r.width).toFixed(2), inView, hits: [[b.left + ins, b.top + ins], [b.right - ins, b.top + ins], [b.left + ins, b.bottom - ins], [b.right - ins, b.bottom - ins], [r.left + r.width / 2, r.top + r.height / 2], [r.left + r.width * 0.12, r.top + r.height * 0.74], [r.left + r.width * 0.88, r.top + r.height * 0.74]].map(p => at(...p)) };
+    return { k, slot: !!c.closest('#deckL'), top: +((b.top - r.top) / r.height).toFixed(3), low: +((b.bottom - r.top) / r.height).toFixed(3), w: +(b.width / r.width).toFixed(2), inView, hits: [[b.left + ins, b.top + ins], [b.right - ins, b.top + ins], [b.left + ins, b.bottom - ins], [b.right - ins, b.bottom - ins], [r.left + r.width / 2, r.top + r.height / 2], [r.left + r.width * 0.12, r.top + r.height * 0.74], [r.left + r.width * 0.88, r.top + r.height * 0.74]].map(p => at(...p)) };
   }));
-  check('every badge starts below the card\'s lower corners (75%), stays on its card and is no wider than it', bg.every(b => b.top > 0.75 && b.low < 1 && b.w <= 1), bg.map(b => [b.k, b.top, b.low, b.w]));
+  check('every badge hangs from the bottom of its card, off the art, and is no wider than it', bg.every(b => b.top > 0.72 && b.low < 1.4 && b.w <= 1.03), bg.map(b => [b.k, b.top, b.low, b.w]));
   check('tapping a card, its badge or its lower corners always means that card', bg.filter(b => b.inView).length >= 7 && bg.filter(b => b.inView).every(b => b.hits.every(h => h === b.k)), bg.map(b => [b.k, b.inView, b.hits.join()]));
   await shot(t, '02-lab');
 
@@ -319,7 +305,7 @@ if (want(3)) {
   check('under the card: its copies toward the next level, 3/10 and still blue', pan.bar && pan.bar.t === '3/10' && !pan.bar.ready && !pan.bar.arrow && /^30(\.0)?%$/.test(pan.bar.w) && pan.bar.r.t >= pan.art.b - 1 && Math.abs(pan.bar.r.l + pan.bar.r.w / 2 - (pan.art.l + pan.art.w / 2)) < 3, pan.bar);
   check('top right: the big name, "Level 3" under it, then Rarity and Type side by side', pan.name === 'Salt Ninja Star' && pan.nameR.l > pan.art.r && pan.lv === 'Level 3' && pan.lvR.t >= pan.nameR.b - 2 && JSON.stringify(pan.chips) === '["RARITY Standard","TYPE Projectile"]' && Math.abs(pan.chipR[0].t - pan.chipR[1].t) < 1 && pan.chipR[0].r <= pan.chipR[1].l && pan.chipR[0].t >= pan.lvR.b - 1, pan);
   check('a red ✕ at the panel\'s top right', pan.x.r > pan.box.r - 20 && pan.x.t < pan.box.t + 10 && /224, 40, 58/.test(pan.xBg), pan.x);
-  check('the middle: a framed pager of two pages, on the construct in action (its recorded plays, or its sketch)', JSON.stringify(pan.pages) === '["In action","Statistics"]' && pan.dots.join() === 'true,false' && pan.shown === 0 && pan.cast === 'Draw ^, then hold, slide, let go' && (pan.clip || pan.anims >= 2) && pan.frame.t > pan.art.b && pan.frame.b < pan.footR.t + 1, pan);
+  check('the middle: a framed pager of two pages, on the construct in action (its recorded plays, or its sketch)', JSON.stringify(pan.pages) === '["In action","Statistics"]' && pan.dots.join() === 'true,false' && pan.shown === 0 && pan.cast === 'Hold, slide, let go' && (pan.clip || pan.anims >= 2) && pan.frame.t > pan.art.b && pan.frame.b < pan.footR.t + 1, pan);
   check('the bottom: Upgrade with its coin cost, greyed, and how many it\'s short of, with Create to make them', pan.up && pan.up.t === 'Upgrade 200' && pan.up.off && /7 more constructs Create/.test(pan.foot) && pan.footR.b <= pan.box.b && !pan.qty, pan);
   const starH = pan.hero.h;
   await tap(t, '#dpUp'); await sleep(120);
@@ -418,51 +404,6 @@ if (want(4)) {
   await t.context.close();
 }
 
-// ---------- 5. the first chest → create with its atoms → upgrade → build, all in the panel ----------
-if (want(5)) {
-  const t = await open(CHEST1());
-  await t.page.waitForFunction(() => LFUI.guide.now && LFUI.guide.now.at0 === 'talk', null, { timeout: 8000 });   // the game was closed on the win card: Dr. Sky brings you the briefcase you left behind
-  check('a won briefcase that wasn\'t opened: Dr. Sky has it, on Home', await E(t.page, () => LF.scr === 'home' && /briefcase/.test(LFUI.guide.now.say) && document.getElementById('gdGo').textContent === 'Open it' && !LF.kit.K.on));
-  await sleep(500); await t.page.touchscreen.tap(60, 120); await sleep(300);
-  check('tapped, its reveal opens', await E(t.page, () => LF.kit.K.on && !document.getElementById('kit').hidden && LF.ob.opened === 1));
-  await t.page.waitForFunction(() => LF.kit.K.ready, null, { timeout: 5000 });
-  for (let i = 0; i < 14 && !(await E(t.page, () => LF.kit.K.shown)); i++) { await t.page.touchscreen.tap(195, 300); await sleep(350); }   // like a player: a tap per reward
-  await t.page.waitForFunction(() => LF.kit.K.shown, null, { timeout: 15000 });
-  check('the chest reveal hands out every reward, then Collect', await E(t.page, () => !document.getElementById('kitGo').hidden && [...document.querySelectorAll('#kitLoot .loot')].every(e => e.classList.contains('on'))));
-  await tap(t, '#kitGo');
-  await t.page.waitForFunction(() => document.getElementById('kit').hidden, null, { timeout: 3000 }); await sleep(300);
-  const c = await E(t.page, () => ({ step: LF.ob.step, go: document.querySelector('#hub .hbattle').textContent, dot: !document.getElementById('nvLab').hidden, coins: LFProgress.coins() }));
-  check('chest opened: its 100 coins paid, FIGHT still says FIGHT, and the Lab button has a dot', c.step === 'upgrade' && c.go === 'FIGHT' && c.dot && c.coins === 100, c);
-  await guided(t, '.nv[data-go="build"]'); await sleep(400);
-  check('the Lab opens on your constructs, the star with none of its 2 cards yet', await E(t.page, () => LF.scr === 'build' && document.querySelector('.hcell[data-k="spear"] .hbar').textContent === '0/2'));
-  await guided(t, '#labMake'); await sleep(400);
-  check('off to the Creation Lab, pointing at the Salt Ninja Star: its 2 Na and 2 Cl make 2', await E(t.page, () => document.querySelector('#makeL .hcell.guide')?.dataset.k === 'spear' && document.querySelector('#makeL [data-k="spear"] .hb').textContent === '×2'));
-  await guided(t, '#makeL .hcell[data-k="spear"] .hex'); await sleep(450); await guided(t, '#dpNew'); await t.page.waitForFunction(() => !LF.panel.busy && !document.querySelector('.hl'), null, { timeout: 15000 });
-  check('both made at once, of all 2 Na and 2 Cl', await E(t.page, () => LF.ob.cards.spear === 2 && LF.ob.mats.Na === 0 && LF.ob.mats.Cl === 0 && LF.ob.step === 'upgrade'));
-  await guided(t, '#dpSw'); await sleep(450);
-  const s1 = await E(t.page, () => ({ pulse: document.getElementById('dpUp').classList.contains('pulse'), ready: document.getElementById('dpUp').classList.contains('ready'), cost: document.querySelector('#dpUp small').textContent, crafting: !!document.querySelector('#dpCraft,#dpQ') }));
-  check('its Upgrade button pulses, costing 50 coins even in training, with nothing to craft first', s1.pulse && s1.ready && s1.cost === '50' && !s1.crafting, s1);
-  await guided(t, '#dpUp'); await sleep(300);
-  const s2 = await E(t.page, () => ({ step: LF.ob.step, lv: LF.ob.lvl.spear, na: LF.ob.mats.Na, cl: LF.ob.mats.Cl, coins: LFProgress.coins() }));
-  check('upgrade done (its 2 cards and 50 coins spent): on to creating the Acid Crawler', s2.step === 'create' && s2.lv === 2 && s2.na === 0 && s2.cl === 0 && s2.coins === 50, s2);
-  await guided(t, '#dpX'); await sleep(450);
-  const gk = await E(t.page, () => document.querySelector('.hcell.guide')?.dataset.k);
-  check('the guide moves to the crawler', gk === 'crawler', gk);
-  await guided(t, '.hcell[data-k="crawler"] .hex'); await sleep(450);
-  await guided(t, '#dpMake'); await forgeThrough(t);
-  const s3 = await E(t.page, () => ({ step: LF.ob.step, own: LF.ob.own.crawler, mats: LF.ob.mats }));
-  check('Acid Crawler made: the Bouncy Bomb is next, its atoms still there', s3.step === 'create' && s3.own === 1 && s3.mats.H === 6 && s3.mats.C === 4 && s3.mats.F === 0, s3);
-  await guided(t, '#dpX'); await sleep(450);
-  await guided(t, '.hcell[data-k="ball"] .hex'); await sleep(450);
-  await guided(t, '#dpMake'); await forgeThrough(t);
-  const s4 = await E(t.page, () => ({ step: LF.ob.step, own: LF.ob.own.ball, mats: LF.ob.mats }));
-  check('...built too: their lessons are next, every atom used', s4.step === 'crawl' && s4.own === 1 && s4.mats.H === 0 && s4.mats.C === 0, s4);
-  await guided(t, '.nv[data-go="home"]'); await sleep(400);
-  check('Home: FIGHT is next', await guided(t, '#hub .hbattle', true));
-  check('no errors in the first-run flow', t.errors.length === 0, t.errors.join(' | '));
-  await t.context.close();
-}
-
 // ---------- 6. scroll positions survive page changes and the panel ----------
 if (want(6)) {
   const t = await open(base(), { width: 360, height: 520 });
@@ -495,7 +436,7 @@ if (want(8)) {
   const v4 = { v: 4, step: 'done', got: true, won: 5, opened: 5, mats: { Na: 3, Cl: 3, Si: 1, O: 2, H: 4, F: 1, C: 2, Ag: 0 }, copies: { spear: 1, wall: 3, crawler: 0, hand: 0, ball: 1, laser: 0, mirror: 0 }, lvl: { spear: 2, wall: 2, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1 }, own: { crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1 } };
   const t = await open(v4);
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
-  const s = await E(t.page, () => ({ v: LF.ob.v, n: document.querySelectorAll('.hcell.s-own').length, wall: document.querySelector('.hcell[data-k="wall"] .hb b').textContent, bar: !!document.querySelector('.hcell[data-k="wall"] .hbar.ok svg'), copies: LF.ob.copies, Na: LF.ob.mats.Na, Si: LF.ob.mats.Si }));
+  const s = await E(t.page, () => ({ v: LF.ob.v, n: new Set([...document.querySelectorAll('.hcell.s-own')].map(c => c.dataset.k)).size, wall: document.querySelector('.hcell[data-k="wall"] .hb b').textContent, bar: !!document.querySelector('.hcell[data-k="wall"] .hbar.ok svg'), copies: LF.ob.copies, Na: LF.ob.mats.Na, Si: LF.ob.mats.Si }));
   check('a v4 save loads into the new Lab, its crafted copies turned back into their atoms (1 star: +1 Na; 3 walls: +3 Si)', s.v === 9 && s.n === 7 && s.wall === 'Lv 2' && s.copies === undefined && s.Na === 4 && s.Si === 4 && !s.bar, s);
   check('no errors with an old save', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
@@ -507,7 +448,7 @@ if (want(9)) for (const vp of [{ width: 320, height: 568 }, { width: 375, height
   const tag = `${vp.width}×${vp.height}`;
   const home = await E(t.page, () => { const b = document.querySelector('#hub .hbattle').getBoundingClientRect(), n = document.getElementById('nav').getBoundingClientRect(); return { over: b.bottom > n.top, ox: document.documentElement.scrollWidth - innerWidth }; });
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
-  const lab = await E(t.page, () => { const n = document.getElementById('nav').getBoundingClientRect(), comb = document.getElementById('cardsL').getBoundingClientRect(), cells = [...document.querySelectorAll('.hcell')].map(c => c.getBoundingClientRect()), ws = [...document.querySelectorAll('.nv')].map(b => Math.round(b.getBoundingClientRect().width));
+  const lab = await E(t.page, () => { const n = document.getElementById('nav').getBoundingClientRect(), comb = document.getElementById('cardsL').getBoundingClientRect(), cells = [...document.querySelectorAll('#build .hcell')].filter(c => c.getClientRects().length).map(c => c.getBoundingClientRect()), ws = [...document.querySelectorAll('.nv')].map(b => Math.round(b.getBoundingClientRect().width));
     return { ox: document.documentElement.scrollWidth - innerWidth, nav: n.bottom <= innerHeight && n.left >= 0 && n.right <= innerWidth, fit: cells.every(r => r.left >= comb.left - 0.5 && r.right <= comb.right + 0.5), w: Math.round(cells[0].width), ws }; });
   await tap(t, '.hcell[data-k="crawler"] .hex'); await sleep(450);
   const pan = await E(t.page, () => { const d = document.querySelector('.dp-box').getBoundingClientRect(), h = document.getElementById('dpHero').getBoundingClientRect(), n = document.getElementById('nav').getBoundingClientRect(), b = document.querySelector('.dp-box');

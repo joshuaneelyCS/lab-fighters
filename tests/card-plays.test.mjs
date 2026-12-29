@@ -56,7 +56,7 @@ const state = page => E(page, () => {
   return { clip: !!v, src: v ? v.getAttribute('src') : null, t: v ? +v.currentTime.toFixed(2) : 0, paused: v ? v.paused : null, ready: v ? v.readyState : 0, err: v && v.error ? v.error.code : null,
     cap: a && a.querySelector('.clipcap') ? a.querySelector('.clipcap').textContent : null, bars: a ? a.querySelectorAll('.clipbar i').length : 0,
     done: a ? [...a.querySelectorAll('.clipbar i')].map(i => i.classList.contains('done')) : [], fill: a && a.querySelector('.clipbar b') ? a.querySelector('.clipbar b').style.width : '',
-    cast: a && a.querySelector('.dp-cast') ? a.querySelector('.dp-cast').textContent : null, sketch: !!(a && a.querySelector('svg.stroke')), go: !!(a && a.querySelector('.clipgo') && !a.querySelector('.clipgo').hidden) };
+    cast: a && a.querySelector('.dp-cast .gly') ? 'its shape' : null, sketch: !!(a && a.querySelector('svg.stroke')), go: !!(a && a.querySelector('.clipgo') && !a.querySelector('.clipgo').hidden) };
 });
 const opened = async (page, k) => { await E(page, k => LF.openSheet(k), k); await sleep(500); };
 
@@ -68,11 +68,11 @@ const opened = async (page, k) => { await E(page, k => LF.openSheet(k), k); awai
   for (const k of KS) {
     await opened(P, k);
     const s = await state(P);
-    firsts.push({ k, ok: s.clip && s.src === L[k][0].src && s.cap === L[k][0].title && s.bars === L[k].length && !!s.cast, s });
+    firsts.push({ k, ok: s.clip && s.src === L[k][0].src && s.cap === L[k][0].title && s.bars === L[k].length && !!s.cast === await E(P, k => LF.ob.deck.includes(k), k), s });
     await E(P, () => LF.closeSheet(true)); await sleep(150);
   }
   const off = firsts.filter(f => !f.ok);
-  check('each card’s panel starts on its first clip, captioned, a bar for each, under how to cast it', !off.length, off);
+  check('each card’s panel starts on its first clip, captioned, a bar for each, under the shape that makes it (if it is in a slot)', !off.length, off);
   // it really plays
   await opened(P, 'spear');
   await P.waitForFunction(() => { const v = document.querySelector('#dpSc video.clip'); return v && v.currentTime > 0.6; }, null, { timeout: 8000 }).catch(() => {});

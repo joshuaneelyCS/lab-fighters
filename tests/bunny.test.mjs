@@ -134,9 +134,8 @@ if (want(3)) {
 
 // ---------- 4. drawing it, and the bot ----------
 if (want(4)) {
-  const r = await E(() => { const o = {}; again(); const pts = LF.GEST.bunny[0].map(([u, v]) => ({ x: 200 + 90 * u, y: LF.H * 0.75 + 110 * v })); o.read = LF.readMark('p', pts); free(); LF.release(pts); o.cast = LF.G.shots.map(d => d.el).join(); const n = { ok: 0 }; for (let i = 0; i < 40; i++) { const q = LF.botAitch(60)[0].pts.map(p => ({ x: 200 + p.x, y: LF.H * 0.3 + p.y })), g = LF.readMark('b', q); if (g.card === 'bunny') n.ok++; else n[g.card || g.bad] = (n[g.card || g.bad] || 0) + 1; } o.bot = n; return o; });
-  check('an h brings one', r.read.card === 'bunny' && r.cast === 'bunny', r);
-  check('the bot can draw it', r.bot.ok >= 38, r.bot);
+  const r = await E(() => { const o = {}; again(); free(); LF.draw('bunny', 200, LF.H * 0.75); o.slot = LFSlots.SLOTS[LF.G.p.deck.indexOf('bunny')].id; o.cast = LF.G.shots.map(d => d.el).join(); return o; });
+  check('its slot\'s shape, a check mark as for any projectile, brings one', r.slot === 'tick' && r.cast === 'bunny', r);
   const b = await E(kinds => { const o = { cast: 0, on: 0, of: 0 }; for (let k = 0; k < 14; k++) { LF.reset(100 + k); LF.manual(true); const G = LF.G; G.wait = 0; G.phase = 'play'; G.gate = 0; G.p.hp = G.p.max = 9000; G.bot.deck = Object.fromEntries(kinds.map(q => [q, q === 'bunny'])); LF.bot(true); const w = put('p', 'wall', 90 + (k * 53) % 220, LF.H * 0.66); w.hp = w.max = 9000; let n = 0; steps(60 * 12, () => { G.b.slots = G.b.slots.map(() => null); }); o.cast += logs('botcast').filter(q => q.kind === 'bunny').length; o.of += logs('hop').length; o.on += logs('hop').filter(q => q.hits.length).length; } LF.bot(false); return o; }, KS);
   check('it throws them, and they come down on your things', b.cast >= 8 && b.on >= 5, b);
 }
@@ -241,8 +240,8 @@ async function tap(t, sel) {
     const h1 = await at(host, () => window.m), g1 = await at(guest, () => window.m);
     check('...with the same first hop, without jumping about', h1.last && g1.last && near(h1.last[0], g1.last[0], 0.01) && g1.jump < 30, [h1, g1]);
     await until(host, () => !LF.G.shots.length); await sleep(400);
-    await at(guest, () => { cancelAnimationFrame(window.m.id); LF.G.p.slots = LF.G.p.slots.map(() => null); LF.release(LF.GEST.bunny[0].map(([u, v]) => ({ x: 200 + 90 * u, y: LF.H * 0.8 + 100 * v }))); });
-    check('the guest draws an h: it waits on both phones', await until(host, () => LF.G.shots.some(d => d.el === 'bunny' && d.own === 'b' && d.staged)) && await until(guest, () => LF.G.shots.some(d => d.el === 'bunny' && d.own === 'p' && d.staged && d.ghost == null)));
+    await at(guest, () => { cancelAnimationFrame(window.m.id); LF.G.p.slots = LF.G.p.slots.map(() => null); LF.draw('bunny', 200, LF.H * 0.8); });
+    check('the guest draws one: it waits on both phones', await until(host, () => LF.G.shots.some(d => d.el === 'bunny' && d.own === 'b' && d.staged)) && await until(guest, () => LF.G.shots.some(d => d.el === 'bunny' && d.own === 'p' && d.staged && d.ghost == null)));
     await at(host, () => { track('b'); }); const off = await at(guest, () => { track('p'); const d = LF.G.shots.find(q => q.own === 'p'); const y = d.y - 8; LF.flickStar(Array.from({ length: 8 }, (_, i) => ({ x: d.x, y: y - 100 * i / 7 }))); return d.off / LF.H; });
     await until(host, () => window.m.n > 60); await sleep(900); const h2 = await at(host, () => window.m), g2 = await at(guest, () => window.m);
     check('the guest slides it: it hops the same on both', off > 0.02 && h2.last && near(h2.last[0], off, 0.01) && near(g2.last[0], off, 0.01) && h2.zs > 25 && g2.zs > 25 && g2.jump < 30, [off, h2, g2]);
