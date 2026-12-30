@@ -29,7 +29,7 @@
   const SHAPES = SLOTS.map(s => s.id), at = shape => SHAPES.indexOf(shape);
   const CORE = [
     {id: 'wall', name: 'Walls', one: 'Wall', cards: ['wall', 'tree']},
-    {id: 'projectile', name: 'Projectiles', one: 'Projectile', cards: ['spear', 'ball', 'bunny', 'slime', 'springtail', 'crayon', 'arc']},
+    {id: 'projectile', name: 'Projectiles', one: 'Projectile', cards: ['spear', 'ball', 'bunny', 'slime', 'springtail', 'crayon', 'arc', 'bulb']},
     {id: 'specimen', name: 'Specimens', one: 'Specimen', cards: ['crawler', 'bear', 'frog', 'fungus', 'octo', 'strider']},
     {id: 'trap', name: 'Traps', one: 'Trap', cards: ['hand', 'rift', 'well']}
   ];

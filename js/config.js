@@ -25,7 +25,7 @@ window.LF_CONFIG = (() => {
     {n: 2, name: 'Chain Reaction', min: 300, tint: '#1fbf8f', glow: '#7af5c9', liquid: '#2fe36b', art: 'home', arena: null,
       cards: ['slime', 'elytra', 'disco', 'fungus', 'strider'], elements: []},   // the Sentient Slime: sodium polyacrylate, the gel that swells with what it takes in, C3H3NaO2; the Elytra Shield: silicon carbide, SiC, what body armour is made of; the Disco Ball Refractor: lithium fluoride, what real prisms are cut from; the Foxfire Fungus: oxalic acid, what fungi dissolve rock with; the Spore Strider: fumaric acid, C4H4O4, which mushrooms make
     {n: 3, name: 'Ricochet', min: 700, tint: '#5aa9ff', glow: '#a9d6ff', liquid: '#1fb6ff', art: 'home', arena: null,
-      cards: ['springtail', 'octo', 'crayon'], elements: []},   // the Springtail, never before the fungus it needs: glycerol, C3H8O3, which real springtails make to live through frost; the Mimic Octopus: pyruvic acid, C3H4O3, what its muscles burn; the Flaming Crayon: wax is CH2 over and over
+      cards: ['springtail', 'octo', 'crayon', 'bulb'], elements: []},   // the Thorn Bulb: ethylene, C2H4, the gas plants swell and ripen by; the Springtail, never before the fungus it needs: glycerol, C3H8O3, which real springtails make to live through frost; the Mimic Octopus: pyruvic acid, C3H4O3, what its muscles burn; the Flaming Crayon: wax is CH2 over and over
     {n: 4, name: 'High Voltage', min: 1200, tint: '#f0b429', glow: '#ffe08a', liquid: '#ff9a1f', art: 'home', arena: null,
       cards: ['arc', 'rift'], elements: []},   // the Lightning Arc: ozone, O3, what lightning makes of the air it goes through; the Dimension Rift: lithium silicate, Li2SiO3, the glass that breaks into it
     {n: 5, name: 'Quantum', min: 1800, tint: '#a66bff', glow: '#d6b8ff', liquid: '#ff2f6d', art: 'home', arena: null,
@@ -145,7 +145,7 @@ window.LF_CONFIG = (() => {
     {id: 'kit-salt', name: 'Salt Kit', price: 80, mats: {Na: 4, Cl: 4}, pic: 'a-salt', for: ['spear', 'slime', 'duplicator', 'bunny']},
     {id: 'kit-silica', name: 'Silica Kit', price: 90, mats: {Si: 3, O: 6}, pic: 'a-silica', for: ['wall', 'elytra', 'bunny', 'rift', 'arc']},
     {id: 'kit-acid', name: 'Acid Kit', price: 90, mats: {H: 4, F: 4}, pic: 'a-acid', for: ['crawler']},
-    {id: 'kit-polymer', name: 'Polymer Kit', price: 160, mats: {C: 9, H: 14}, pic: 'a-polymer', for: ['hand', 'ball', 'well', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'octo', 'strider']},
+    {id: 'kit-polymer', name: 'Polymer Kit', price: 160, mats: {C: 9, H: 14}, pic: 'a-polymer', for: ['hand', 'ball', 'well', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'octo', 'strider', 'bulb']},
     {id: 'kit-optics', name: 'Optics Kit', price: 120, mats: {C: 3, O: 6, Ag: 3}, pic: 'a-optics', for: ['laser', 'mirror', 'duplicator', 'disco']},
     {id: 'kit-lithium', name: 'Lithium Kit', price: 170, mats: {Li: 3, C: 18}, pic: 'a-lithium', for: ['battery', 'rift']},
     {id: 'case-small', name: 'Small Specimen Case', price: 50, pay: 'bucks', case: 'small'},
@@ -429,14 +429,14 @@ window.LF_CONFIG = (() => {
       deck: {strider: 2, hand: 1.6, slime: 1.5, octo: 1.8, elytra: 1.5}},
     bombs: {label: 'Bomber', blurb: 'Bouncy Bombs off every wall', odds: 1, key: ['ball'], play: {ball: 3, puffs: 2.5, bunny: 1, spear: 0.6, duplicator: 0.8}, focus: 0.85, mul: {block: 0.8, guard: 0.7, gap0: 0.9, gap1: 0.9}, add: {keepFree: -0.4},
       deck: {puffs: 3, duplicator: 2, bunny: 1.5, crayon: 1.3}},
-    fortress: {label: 'Fortress', blurb: 'Walls up first, then waits for openings', odds: 1, key: [], play: {wall: 3, hand: 1.6, tree: 3, duplicator: 0.6, elytra: 1, well: 1, spear: 2}, focus: 0.8, mul: {block: 1.3, guard: 1.8, mirror: 1.25, hunt: 1.25, gap0: 0.8, gap1: 0.8, ballCool: 0.6}, add: {walls: 1, keepFree: 0.2},
-      deck: {hand: 2, tree: 4, mirror: 2, bear: 1.5, elytra: 2, well: 1.6}},
+    fortress: {label: 'Fortress', blurb: 'Walls up first, then waits for openings', odds: 1, key: [], play: {wall: 3, hand: 1.6, tree: 3, bulb: 1.6, duplicator: 0.6, elytra: 1, well: 1, spear: 2}, focus: 0.8, mul: {block: 1.3, guard: 1.8, mirror: 1.25, hunt: 1.25, gap0: 0.8, gap1: 0.8, ballCool: 0.6}, add: {walls: 1, keepFree: 0.2},
+      deck: {hand: 2, tree: 4, bulb: 1.8, mirror: 2, bear: 1.5, elytra: 2, well: 1.6}},
     frogs: {label: 'Frog Keeper', blurb: 'Croakers that catch what you send', odds: 1.5, key: ['frog'], play: {frog: 3, spear: 1.2, crawler: 0.7, octo: 1}, focus: 0.85, mul: {gap0: 0.68, gap1: 0.68, ball: 0.5, ballCool: 0.5}, add: {keepFree: -0.2},
       deck: {octo: 3, crawler: 1.6, bear: 1.4, hand: 1.3}},
     slimes: {label: 'Slime Rancher', blurb: 'Wears things down, then feeds the slime', odds: 1.2, key: ['slime'], play: {slime: 3, spear: 1.6, crawler: 0.8}, focus: 0.85, mul: {gap0: 0.9, gap1: 0.9, ballCool: 0.6}, add: {keepFree: -0.2},
       deck: {crawler: 1.6, ball: 1.3, elytra: 1.4, duplicator: 1.5}},
-    fungi: {label: 'Mycologist', blurb: 'Mycelium first, springtails out of it', odds: 1.6, key: ['fungus'], play: {fungus: 3, strider: 2.5, springtail: 3.5, spear: 1.2, tree: 0.8}, focus: 0.85, mul: {ball: 0.5, ballCool: 0.4}, add: {keepFree: -0.2},
-      deck: {springtail: 12, strider: 6, tree: 1.6, bear: 1.4, mirror: 1.3, puffs: 0.15, crayon: 0.15, bunny: 0.15}},   // (fire would burn its own mycelium)
+    fungi: {label: 'Mycologist', blurb: 'Mycelium first, springtails out of it', odds: 1.6, key: ['fungus'], play: {fungus: 3, strider: 2.5, springtail: 3.5, spear: 1.2, tree: 0.8, bulb: 1}, focus: 0.85, mul: {ball: 0.5, ballCool: 0.4}, add: {keepFree: -0.2},
+      deck: {springtail: 12, strider: 6, tree: 1.6, bulb: 1.6, bear: 1.4, mirror: 1.3, puffs: 0.15, crayon: 0.15, bunny: 0.15}},   // (fire would burn its own mycelium)
     fire: {label: 'Pyromaniac', blurb: 'Sets everything alight', odds: 1.6, key: ['crayon'], play: {crayon: 3, bunny: 2.5, puffs: 2.5, spear: 0.8}, focus: 0.65, mul: {gap0: 1.35, gap1: 1.35, block: 0.7, guard: 0.6, ballCool: 0.6}, add: {keepFree: -0.4},
       deck: {bunny: 4, puffs: 4, ball: 1.3, fungus: 0.15, tree: 0.15, springtail: 0.15}},
     theorist: {label: 'Theorist', blurb: 'Rifts, 8 Balls, doubles and copies', odds: 1.5, any: ['well', 'rift', 'duplicator', 'octo'], play: {well: 2.5, rift: 3, duplicator: 2.5, octo: 2.5, spear: 1.2}, focus: 0.85, mul: {gap0: 0.6, gap1: 0.6, ballCool: 0.7}, add: {combo: 0.2, keepFree: -0.2},
@@ -575,6 +575,7 @@ window.LF_CONFIG = (() => {
     // seen). tag: new, event or offer. card: the construct it shows, whose page it opens; or pic, its picture, and to, the page it opens
     // ('build', 'pass', 'shop', 'social'), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
     news: [
+      {id: 'thorn-bulb', tag: 'new', name: 'Thorn Bulb', card: 'bulb'},
       {id: 'lightning-arc', tag: 'new', name: 'Lightning Arc', card: 'arc'},
       {id: 'spore-strider', tag: 'new', name: 'Spore Strider', card: 'strider'},
       {id: 'eight-slots', tag: 'new', name: 'Four core slots, four special', card: 'battery', to: 'build'},

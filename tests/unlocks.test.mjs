@@ -48,7 +48,7 @@ async function newcomer() {
 async function further() {              // on Clearance 3 before this: nothing past the nine
   const { context, page, errors } = await open({ labMax: 3, rp: 760, best: 790 }); await page.waitForTimeout(2500);
   const want = await page.evaluate(() => LFLabs.constructs(790).slice(9).sort()); const got = await waiting(page);
-  check('someone further on finds all of theirs in the Lab the next time they play', got.length === 11 && got.join() === want.join(), got);
+  check('someone further on finds all of theirs in the Lab the next time they play', got.length === 12 && got.join() === want.join(), got);
   check('...with no screen in the way, and the Lab marked', await page.evaluate(() => !document.querySelector('#promo') && !document.getElementById('nvLab').hidden));
   const had = await page.evaluate(() => JSON.stringify(LF.ob.mats)); await page.reload(); await up(page); const has = await page.evaluate(() => JSON.stringify(LF.ob.mats)); check('...once: no more atoms the second time', had === has, [had, has]);
   check('no page errors (further on)', !errors.length, errors); await context.close();

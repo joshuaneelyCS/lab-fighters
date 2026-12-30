@@ -266,7 +266,7 @@ What you win from other players is **Chemical X** (a win is 30, `LF_CONFIG.ratin
 | --- | --- | --- |
 | 1 Foundation | 0 | training's nine: Salt Ninja Star, Silica Wall, Acid Crawler, Rubber Hand, Bouncy Bomb, Lithium Battery, Laser Cannon, Mirror, Water Bear. On the way through it: **Molten Bunny** (30, the first win), **Croaker** (75), **Duplicator** (175) |
 | 2 Chain Reaction | 300 | Sentient Slime, Elytra Shield, Disco Ball Refractor, Foxfire Fungus, Spore Strider |
-| 3 Ricochet | 700 | Springtail, Mimic Octopus, Flaming Crayon |
+| 3 Ricochet | 700 | Springtail, Mimic Octopus, Flaming Crayon, Thorn Bulb |
 | 4 High Voltage | 1200 | Lightning Arc, Dimension Rift |
 | 5 Quantum | 1800 | Gravity 8 Ball (a Hyper) |
 | 6 Volatile | 2500 | Hazard Puffs (a Hyper) |
@@ -440,6 +440,22 @@ A **five-pointed star**, drawn in one line, sets down a shard of black glass on 
 - **Sounds:** none yet; the hooks are in [SOUNDS_TO_MAKE.md](SOUNDS_TO_MAKE.md).
 - **Test:** `node tests/rift.test.mjs` (`ONLY=1` to `ONLY=6` for one part of it).
 
+## The Thorn Bulb
+
+A small ball of sap in thorned vines that grows as it flies (`CARDS.bulb`, 2026-12-29, the owner's idea, picture and model; the name is a working one). It is placed, held and let go like a Salt Ninja Star and bends the same way, a little slower. It comes off the arena's sides, up to three times, and flies on till the first thing it hits. The farther it flies, the bigger it is and the harder it hits, so it is worth throwing from as far back as you can.
+
+- **The growing** (`bulbGrow` in `index.html`): evenly with how far it has flown (`d.trav`, `d.grow` 0 to 1), full grown after `full` of the arena's length. Its damage goes from `dmg` to `peak` times that, its health with it (`hpOn`), its size to `big` times. At level 1 it leaves the hand at 20, does about 50 from the middle line (a star's) and 80 from the very back.
+- **It doesn't grow** while it waits (unless `wait` is on, then over `waitT` seconds), in a Rubber Hand, or held by the striped wall before Go.
+- **Thrown back or copied** it stays as grown as it was and goes on growing.
+- **Off the sides** (the owner, 2026-12-29; `sides`): three times at most (`bounces`), then the next side it reaches bursts it. It comes off at the angle it came in, what is left of its bend mirrored with it (`bulbSide`), and every step counts toward its growing. Its aim line shows the way it will go, and where it would burst (`bulbPath`). A Rubber Hand's throw starts the count again.
+- **It bursts on the first thing it hits,** even something it breaks (`through` makes it go on, as a star does). Its own end counts too. A Rubber Hand catches it.
+- **It is a plant,** so fire burns it (`burns`).
+- **Bots** throw it from far back, and off a side when walls are in the way.
+- **In a duel** its growth goes with it in every picture the host sends, and `Gx` says how grown it was where it ended.
+- **How it looks:** the owner's Meshy model had vines on one half only. `bulb()` in `tools/blender/arena_models.py` winds them all the way round it, new thorns and leaves with them; `tools/arena3d/bulb.mjs` is its sap, its swelling, its thorns coming out and its leaves streaming. The 2D picture: `node tools/bulb/sprite.mjs index.html`. The card is the owner's picture, `source_assets/cards/bulb_card.webp` (not in git).
+- **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
+- **Test:** `node tests/bulb.test.mjs` (`ONLY=1` to `ONLY=8` for one part of it).
+
 ## The Mimic Octopus
 
 A **heart** sets down an octopus (`CARDS.octo`, 2026-12-22) in the middle of its reach, a dashed ring on the floor. Swipe from it at something in that ring, yours or theirs, standing or flying: an arm goes out, brings it back and puts it in its mouth. Out it comes again where it was, still its owner's, with **half of what it had** (health, and damage for anything thrown). Then a **copy** of it takes the octopus's own place (the owner, 2026-12-22; `spot`), on the octopus's side, waiting to be sent if it is that kind of thing, and the octopus is gone in a puff of ink. Something snatched out of the air flies on past its copy (`pass`).
@@ -501,7 +517,7 @@ Every construct has a rarity (the owner, 2026-12-18), and it decides the level t
 | Rarity | Starts at level | An upgrade gives | Frame | Worth | Constructs today |
 |---|---|---|---|---|---|
 | Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery, Molten Bunny, Disco Ball Refractor |
-| Variant | 3 | 3 levels | blue: polished sapphire | 6 | Rubber Hand, Croaker, Foxfire Fungus, Sentient Slime, Springtail, Elytra Shield, Duplicator, Spore Strider |
+| Variant | 3 | 3 levels | blue: polished sapphire | 6 | Rubber Hand, Croaker, Foxfire Fungus, Sentient Slime, Springtail, Elytra Shield, Duplicator, Spore Strider, Thorn Bulb |
 | Prime | 7 | 5 levels | yellow: bright gold | 25 | Laser Cannon, Lightning Arc, Flaming Crayon, Mimic Octopus, Dimension Rift |
 | Hyper | 10 | 10 levels | pink: cut crystal, lit from inside | 100 | Gravity 8 Ball, Tree Wall, Hazard Puffs |
 | Secret | 10 | 10 levels | purple | 100 | Construct X, not out yet: its numbers are Hyper's until the owner decides |

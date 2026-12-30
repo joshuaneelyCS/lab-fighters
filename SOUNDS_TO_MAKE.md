@@ -93,6 +93,16 @@ When a chat adds one of these, it ticks it off here.
 | Arc Hit | it strikes the first thing: a hard, bright zap, about 0.4 s | silent |
 | Arc Jump | its lightning jumps on to the next things: quick, thin crackles, about 0.3 s | silent |
 
+### Thorn Bulb (none of yours yet, new 2026-12-29)
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Bulb Summon | it sprouts out of the floor: a wet, creaking pop of green stems, about 0.5 s | silent |
+| Bulb Throw | you let go: a leafy whoosh, about 0.3 s | silent |
+| Bulb Side | it comes off the arena's side: a wet, rubbery slap, about 0.25 s | silent |
+| Bulb Ripe | it is full grown in the air: a tight, swelling creak that ends in a snap of thorns, about 0.4 s | silent |
+| Bulb Burst | it breaks or hits: a wet burst of sap, bigger the more it has grown, about 0.5 s | silent |
+
 ### Molten Bunny (none of yours yet, new 2026-12-22)
 
 | Export as | Plays when | Now |

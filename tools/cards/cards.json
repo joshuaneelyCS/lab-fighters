@@ -23,5 +23,6 @@
   "disco": {"const": "DISCOPIC", "art": "disco_card_owner.webp", "hex": [690, 610, 500]},
   "rift": {"const": "RIFTPIC", "art": "rift_card.webp", "hex": [575, 610, 455]},
   "strider": {"const": "STRIDERPIC", "art": "strider_card.webp", "hex": [622, 605, 505]},
-  "arc": {"const": "ARCPIC", "art": "arc_card.webp", "hex": [636, 612, 530]}
+  "arc": {"const": "ARCPIC", "art": "arc_card.webp", "hex": [636, 612, 530]},
+  "bulb": {"const": "BULBPIC", "art": "bulb_card.webp", "hex": [595, 580, 490]}
 }

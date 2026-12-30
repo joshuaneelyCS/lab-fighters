@@ -492,6 +492,24 @@
       st('move', 'speed', 'Speed', 2.6, 0.1, 6, 0.05, '×', 'of a star’s; it curves as a star does'),
       st('feel', 'r', 'Hit radius', 7.5, 2, 40, 0.5, 'units')]},
     // The Duplicator: whatever passes through its hologram, from either side and whoever's it is, comes out as two (the owner, 2026-12-21). Each copy is made out of its own health
+    // The Thorn Bulb (the owner, 2026-12-29: "Let this one curve and bounce off walls until it collides with something", "Maximum 3 wall bounces", "it grows the more it's on the field. So if you throw it farther back, it grows bigger... it starts small and it swells and grows up as it crosses the arena, does more damage the
+    // longer it's on the field"). The numbers are Claude's first guesses: thrown from the middle line it is about a star's worth, from the very back a good half more
+    {id: 'bulb', name: 'Thorn Bulb', short: 'Bulb', also: 'Thorn Bulb, thornvine', formula: 'C₂H₄', need: {C: 2, H: 4}, stat: 'Damage', rarity: 'Variant', type: 'Projectile', stats: [
+      ...health(20, 'as it leaves the hand: what a hit of theirs has to get through'),
+      ...grows('basics', 'dmg', 'Damage', 20, 0, 5000, 1, '', 'as it leaves the hand, before it has grown', STEADY, {to: 'lv'}),
+      cool(16), ...lives(10, -20),
+      st('ability', 'peak', 'Full grown, it hits', 4, 1, 20, 0.1, '×', 'as hard as it left the hand. It gets there evenly, with every step it flies'),
+      st('ability', 'full', 'Full grown after', 0.9, 0.05, 5, 0.05, '×', 'the length of the arena, flown. From the middle line to their end is about 0.47, from the very back about 0.93'),
+      onoff('ability', 'hpOn', 'Its health grows too', true, 'off: it only hits harder'),
+      st('ability', 'big', 'Size when full grown', 3.2, 1, 8, 0.1, '×', 'of the size it starts at, and it hits that much wider'),
+      onoff('ability', 'through', 'Goes on through what it breaks', false, 'as a star does, as long as it has health left. Off: it bursts on the first thing it hits'),
+      onoff('ability', 'wait', 'Grows while it waits too', false, 'off: only in flight. On: it swells where you placed it as well, before you throw it'),
+      st('ability', 'waitT', 'Waiting, full grown after', 12, 0.5, 120, 0.5, 's', 'only with the switch above on'),
+      burns(true),
+      st('move', 'speed', 'Speed', 0.85, 0.1, 5, 0.05, '×', 'of a star’s; it curves as a star does'),
+      onoff('move', 'sides', 'Comes off the arena’s sides', true, 'and flies on, still growing. Off: it bursts on the first one it reaches'),
+      st('move', 'bounces', 'At most this many times', 3, 0, 20, 1, '', 'the next side it reaches, it bursts on. A Rubber Hand’s throw starts the count again'),
+      st('feel', 'r', 'Hit radius', 7, 2, 40, 0.5, 'units', 'before it has grown')]},
     {id: 'duplicator', name: 'Duplicator', short: 'Duplicator', also: 'Duplicator, hologram', formula: 'AgCl', need: {Ag: 1, Cl: 1}, stat: 'Health', rarity: 'Variant', type: 'Object', stats: [
       ...grows('basics', 'hp', 'Health', 100, 1, 5000, 1, '', 'each copy it makes is taken out of it', STEADY, {also: 'lv'}),
       cool(24), ...lives(null, 12),
@@ -505,7 +523,7 @@
       st('ability', 'copyK', 'A copy has', 1, 0.05, 3, 0.05, '×', 'the damage and health its level gives it'),
       st('ability', 'gens', 'A thing can be doubled', 3, 1, 6, 1, 'times', 'by as many Duplicators, one after the other: 3 makes 8 of it', {type: 'int'}),
       onoff('ability', 'both', 'Works for either side\u2019s things', true, 'off: only its own side\u2019s'),
-      onoff('ability', 'shots', 'Copies what is thrown', true, 'stars, bombs, slimes, crayons, springtails, bunnies, lightning arcs'),
+      onoff('ability', 'shots', 'Copies what is thrown', true, 'stars, bombs, slimes, crayons, springtails, bunnies, lightning arcs, thorn bulbs'),
       onoff('ability', 'beams', 'Copies laser beams', true, 'a second beam beside the first, for as long as it burns. It costs as much as any copy, bit by bit'),
       onoff('ability', 'walkers', 'Copies what walks', true, 'crawlers and water bears'),
       onoff('ability', 'wells', 'Copies rolling 8 Balls', true),
@@ -520,7 +538,7 @@
       burns(false),
       st('ability', 'r', 'Bubble\u2019s radius', 48, 12, 200, 1, 'units', 'whatever of its side\u2019s is inside isn\u2019t hurt'),
       st('ability', 'arm', 'Bubble is up after', 0.4, 0, 10, 0.05, 's'),
-      onoff('ability', 'shots', 'Thrown things put it on', true, 'stars, bombs, slimes, crayons, springtails, bunnies, lightning arcs'),
+      onoff('ability', 'shots', 'Thrown things put it on', true, 'stars, bombs, slimes, crayons, springtails, bunnies, lightning arcs, thorn bulbs'),
       onoff('ability', 'walkers', 'Walkers put it on', true, 'crawlers, water bears, a leaping croaker'),
       onoff('ability', 'wells', 'Rolling 8 Balls put it on', true),
       onoff('ability', 'both', 'Either side can put it on', false, 'on: the first thing to touch it takes it, theirs too'),

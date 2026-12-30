@@ -1,6 +1,6 @@
 # The 3D arena's models: each card's own Meshy model, made small enough to draw live (js/arena-models.js, by tools/arena3d/embed.mjs).
 #
-#   Blender -b --factory-startup --python tools/blender/arena_models.py -- <source_assets dir> <out dir> [bomb star ridge crawler egg cannon battery mirror hand bear frog crayon springtail duplicator elytra octopus strider disco]
+#   Blender -b --factory-startup --python tools/blender/arena_models.py -- <source_assets dir> <out dir> [bomb star ridge crawler egg cannon battery mirror hand bear frog crayon springtail duplicator elytra octopus strider disco bulb]
 #
 # Runs in the background (no window). Writes <out dir>/<name>.glb for each model asked for (all of them when none is named).
 # Every model follows the same rules, so the arena can stand any of them on its floor the same way (glTF axes, as three.js reads them):
@@ -37,7 +37,7 @@ from mathutils import Vector, Matrix
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT = argv[0], argv[1]
-WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'egg', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'crayon', 'springtail', 'duplicator', 'elytra', 'octopus', 'strider', 'disco', 'dummy']
+WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'egg', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'crayon', 'springtail', 'duplicator', 'elytra', 'octopus', 'strider', 'disco', 'bulb', 'dummy']
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -933,6 +933,158 @@ def disco():
         bpy.ops.object.modifier_apply(modifier=m.name)
         co = coords(ob); set_coords(ob, co / R); obs.append(ob)
     export(os.path.join(OUT, 'disco.glb'), *obs)
+
+
+def bulb():
+    """The Thorn Bulb (the 'bulb' card): the owner's Meshy "Thornvine Catalyst" (2026-12-29), a glowing ball of sap wound in thorned vines, in its own paint. Meshy had wound only the front
+    of it, so here the ball, the vines and the leaves are cut apart (by their colours: they come as one skin) and the owner's own vines are laid round the bare half a second time, turned (TURN) so that the two
+    halves close up with the smallest bare patches and the least doubling where they meet. One unit is the ball's radius, its middle at the origin, the place its leaves grow from straight up (glTF +Y), the
+    leaves lying back toward -X. Three meshes, which tools/arena3d/bulb.mjs moves apart as it swells:
+      vines   both halves, _root: where the thorn a point belongs to grows from (glTF axes: only a point's own place is turned round on the way out), and _thorn how far out on it that is (0 on a vine, 1 at its tip): a young bulb's thorns are short
+      ball    round and smooth, its own map: the owner's paint off its bare back, put round the front too, darker where the vines lie on it
+      leaf    the two leaves on their stem, its foot at the origin (json: where that is on the ball)"""
+    TURN = Matrix(((0.2920, -0.1839, -0.9386), (-0.1733, -0.9753, 0.1372), (-0.9406, 0.1226, -0.3167)))   # found by trying 700: vines over 75% of the ball, 7% of it twice (straight round the back: 65%, 17%)
+    bpy.ops.wm.open_mainfile(filepath=os.path.join(SRC, 'bulb', 'bulb.blend'), load_ui=False)
+    ob = [o for o in bpy.data.objects if o.type == 'MESH'][0]
+    for o in list(bpy.data.objects):
+        if o is not ob: bpy.data.objects.remove(o)
+    ob.data.transform(ob.matrix_world); ob.matrix_world = Matrix.Identity(4)
+    decimate(ob, 240000)
+    me = ob.data; co = coords(ob).astype(np.float64); n = len(co)
+    def loops():
+        vi = np.empty(len(me.loops), np.int32); me.loops.foreach_get("vertex_index", vi)
+        uv = np.empty(len(me.loops) * 2, np.float32); me.uv_layers[0].data.foreach_get("uv", uv); return vi, uv.reshape(-1, 2)
+    nt = ob.material_slots[0].material.node_tree
+    paint_ = nt.nodes['Image Texture'].image; px = lin_px(paint_)[..., :3]; h, w = px.shape[:2]
+    vi, uv = loops(); col = np.zeros((n, 3)); col[vi] = px[np.clip((uv[:, 1] * h).astype(int), 0, h - 1), np.clip((uv[:, 0] * w).astype(int), 0, w - 1)]
+    ed = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get("vertices", ed); ed = ed.reshape(-1, 2)
+    tan = (col[:, 0] > 0.5) & (col[:, 2] > 0.35)                                       # the thorns: bone
+    def ball_of(p):                                                                    # the ball through these points
+        s = np.linalg.lstsq(np.c_[2 * p, np.ones(len(p))], (p ** 2).sum(1), rcond=None)[0]; return s[:3], math.sqrt(s[3] + (s[:3] ** 2).sum())
+    b = co[(co[:, 1] > 0.3)]; c0, r0 = ball_of(b)
+    for _ in range(9):
+        e = np.abs(np.linalg.norm(b - c0, axis=1) - r0); b = b[e <= np.percentile(e, 85)]; c0, r0 = ball_of(b)
+    ball = (col[:, 1] > 0.48) & (np.linalg.norm(co - c0, axis=1) < 1.12 * r0) & (col[:, 0] < 0.75) & ~((col[:, 0] > 0.55) & (col[:, 2] > 0.35))   # bright green, near its middle
+    b = co[ball]
+    for _ in range(6):
+        c0, r0 = ball_of(b); e = np.abs(np.linalg.norm(b - c0, axis=1) - r0); b = b[e < np.percentile(e, 95)]
+    c0, r0 = ball_of(b); co = (co - c0) / r0; rad = np.linalg.norm(co, axis=1)
+    def spread(m, k):                                                                  # a mask, evened out over its neighbours
+        q = m.astype(float); cnt = np.bincount(ed.ravel(), minlength=n)
+        for _ in range(k): q = 0.5 * q + 0.5 * (np.bincount(ed[:, 0], q[ed[:, 1]], n) + np.bincount(ed[:, 1], q[ed[:, 0]], n)) / np.maximum(cnt, 1)
+        return q
+    ball = (spread(ball, 8) > 0.5) & (rad < 1.1)
+    # the ball's own map, 768 x 384 round it: every way out of its middle takes the paint of the ball that is nearest that way; the front, under the vines, has the back's, seen in a mirror
+    from mathutils.kdtree import KDTree
+    TW, TH = 768, 384
+    keep = ball & (rad < 1.03) & (co[:, 1] > 0.12) & (col[:, 1] > 0.55) & (spread(ball, 14) > 0.985); ids = np.where(keep)[0]; T = KDTree(len(ids))
+    for k, i in enumerate(ids): T.insert(co[i] / rad[i], k)
+    T.balance()
+    v_, u_ = np.meshgrid((np.arange(TH) + 0.5) / TH, (np.arange(TW) + 0.5) / TW, indexing='ij'); el = (v_ - 0.5) * math.pi; az = (u_ - 0.5) * 2 * math.pi
+    way = np.stack([np.cos(el) * np.sin(az), -np.cos(el) * np.cos(az), np.sin(el)], -1)
+    sap = np.zeros((TH, TW, 3))
+    for y in range(TH):
+        for x in range(TW):
+            q = way[y, x]; near_ = T.find_n((q[0], abs(q[1]) + 1e-6, q[2]), 3); ww = np.array([1 / (d + 0.002) for _, _, d in near_]); sap[y, x] = (col[ids[[k for _, k, _ in near_]]] * ww[:, None]).sum(0) / ww.sum()
+    # cut apart
+    me.attributes.new("_tan", 'FLOAT', 'POINT').data.foreach_set("value", tan.astype(np.float32))
+    bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table()
+    for v, p in zip(bm.verts, co): v.co = p
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(ball[v.index] for v in f.verts)], context='FACES')
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    seen, isles = set(), []
+    for v in bm.verts:
+        if v in seen: continue
+        isle, todo = {v}, [v]
+        while todo:
+            for e in todo.pop().link_edges:
+                for q in e.verts:
+                    if q not in isle: isle.add(q); todo.append(q)
+        seen |= isle; isles.append(isle)
+    isles.sort(key=len, reverse=True)
+    for i in isles[2:]: bmesh.ops.delete(bm, geom=list(i), context='VERTS')            # (crumbs)
+    leafy = {v.index for v in isles[1]}
+    foot = np.array([v.co[:] for v in isles[1]]); foot = foot[np.linalg.norm(foot, axis=1) < 1.06].mean(0); foot /= np.linalg.norm(foot)
+    for v in bm.verts:                                                                 # where a vine was cut from the ball it goes down into it, so no gap shows
+        if v.is_boundary and v.index not in leafy: v.co *= 0.95 / max(v.co.length, 0.95)
+    def part_of(want, name):
+        q = bm.copy(); bmesh.ops.delete(q, geom=[v for v in q.verts if (v.index in leafy) != want], context='VERTS')
+        o = ob.copy(); o.data = ob.data.copy(); o.name = o.data.name = name; bpy.context.scene.collection.objects.link(o); q.to_mesh(o.data); q.free(); o.data.update(); return o
+    leaf, vines = part_of(True, 'leaf'), part_of(False, 'vines')
+    # each thorn: where it grows from (the middle of its foot) and how far out on it a point is
+    vc = coords(vines).astype(np.float64); vn = len(vc); vt = np.empty(vn, np.float32); vines.data.attributes['_tan'].data.foreach_get("value", vt); vt = vt > 0.5
+    near = [[] for _ in range(vn)]
+    for e in vines.data.edges:
+        a, b_ = e.vertices; near[a].append(b_); near[b_].append(a)
+    seen = np.zeros(vn, bool); root, out = np.zeros((vn, 3)), np.zeros(vn); thorns = 0
+    for i in np.where(vt)[0]:
+        if seen[i]: continue
+        isle, todo = [i], [i]; seen[i] = True
+        while todo:
+            for j in near[todo.pop()]:
+                if vt[j] and not seen[j]: seen[j] = True; isle.append(j); todo.append(j)
+        if len(isle) < 40: continue
+        p = vc[isle]; rr = np.linalg.norm(p, axis=1); lo_ = rr <= np.percentile(rr, 25); r_ = p[lo_].mean(0); tip = p[rr.argmax()]; ax = (tip - r_); ln = np.linalg.norm(ax); thorns += 1
+        root[isle] = r_; out[isle] = np.clip((p - r_) @ ax / ln ** 2, 0, 1)
+    print("thorns", thorns, "leaf", len(leafy), "ball", c0.round(3), round(r0, 3), "foot", foot.round(3))
+    # the two halves, light; the thorns' marks come over from the full ones
+    decimate(vines, 5600)
+    lc = coords(vines).astype(np.float64); T = KDTree(vn)
+    for i, p in enumerate(vc): T.insert(p, i)
+    T.balance(); idx = np.array([T.find(p)[1] for p in lc])
+    A = Vector(foot); UP = A.rotation_difference(Vector((0, 0, 1))).to_matrix()        # its leaves' foot up,
+    lf = (np.array(UP) @ (coords(leaf).astype(np.float64)).T).T; far = lf[lf[:, 2].argsort()]; back = lf[np.hypot(lf[:, 0], lf[:, 1]) > 0.8 * np.hypot(lf[:, 0], lf[:, 1]).max()].mean(0)
+    UP = Matrix.Rotation(math.pi - math.atan2(back[1], back[0]), 3, 'Z') @ UP          # and the leaves back
+    halves = []
+    for k, M in enumerate((Matrix.Identity(3), TURN)):
+        o = vines if k == 0 else vines.copy()
+        if k: o.data = vines.data.copy(); bpy.context.scene.collection.objects.link(o)
+        R = np.array(UP @ M) * (1 if k == 0 else 0.985); halves.append((o, (R @ lc.T).T, (R @ root[idx].T).T))
+    for o, p, r_ in halves:
+        set_coords(o, p)
+        for a in ('_tan',):
+            if a in o.data.attributes: o.data.attributes.remove(o.data.attributes[a])
+        o.data.attributes.new("_root", 'FLOAT_VECTOR', 'POINT').data.foreach_set("vector", np.c_[r_[:, 0], r_[:, 2], -r_[:, 1]].astype(np.float32).ravel()); o.data.attributes.new("_thorn", 'FLOAT', 'POINT').data.foreach_set("value", out[idx].astype(np.float32))
+    only(halves[0][0], halves[1][0]); bpy.ops.object.join(); vines = bpy.context.view_layer.objects.active; vines.name = 'vines'
+    if '_tan' in leaf.data.attributes: leaf.data.attributes.remove(leaf.data.attributes['_tan'])
+    decimate(leaf, 700); set_coords(leaf, (np.array(UP) @ (coords(leaf).astype(np.float64) - foot * 0.97).T).T)
+    bm.free(); bpy.data.objects.remove(ob); smooth(vines); smooth(leaf)
+    # the ball, and how dark the vines make it where they lie on it: worked out by light, on its own map
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=24, radius=1); orb = bpy.context.object; orb.name = orb.data.name = 'ball'; smooth(orb)
+    m2 = orb.data; oc = coords(orb); li = np.empty(len(m2.loops), np.int32); m2.loops.foreach_get("vertex_index", li); q = oc[li]
+    uu = 0.5 + np.arctan2(q[:, 0], -q[:, 1]) / (2 * math.pi); vv = 0.5 + np.arcsin(np.clip(q[:, 2], -1, 1)) / math.pi
+    for p in m2.polygons:
+        s0, k = p.loop_start, p.loop_total; f = uu[s0:s0 + k]; pole = np.abs(q[s0:s0 + k, 2]) > 0.9999
+        if pole.any(): f[pole] = f[~pole].mean() if f[~pole].max() - f[~pole].min() < 0.5 else 1.0
+        if f.max() - f.min() > 0.5: mid_ = f[(f > 0.01) & (f < 0.99)]; uu[s0:s0 + k] = np.where((f <= 0.01) | (f >= 0.99), 1.0 if mid_.mean() > 0.5 else 0.0, f)   # (its seam is a line of points: 0 on the one side, 1 on the other)
+    m2.uv_layers[0].data.foreach_set("uv", np.c_[uu, vv].astype(np.float32).ravel())
+    sc = bpy.context.scene; gpu(sc); sc.world = sc.world or bpy.data.worlds.new("W"); sc.world.light_settings.distance = 0.5
+    bk = sc.render.bake; bk.target = 'IMAGE_TEXTURES'; bk.use_selected_to_active = False; bk.margin = 4; sc.cycles.samples = 64
+    im = bpy.data.images.new('ao', TW, TH, alpha=False, float_buffer=True); im.colorspace_settings.name = 'Non-Color'
+    mt = bpy.data.materials.new('ball'); mt.use_nodes = True; t = mt.node_tree; tx = t.nodes.new('ShaderNodeTexImage'); tx.image = im; t.nodes.active = tx; orb.data.materials.append(mt); only(orb); bpy.ops.object.bake(type='AO')
+    dark = lin_px(im)[..., 0]
+    # (the leaves' foot is up: the map was painted as the file stands, so it is turned with it)
+    inv = np.array(UP.inverted()); wq = way.reshape(-1, 3) @ inv.T; eu = 0.5 + np.arctan2(wq[:, 0], -wq[:, 1]) / (2 * math.pi); ev = 0.5 + np.arcsin(np.clip(wq[:, 2], -1, 1)) / math.pi
+    turned = sap[np.clip((ev * TH).astype(int), 0, TH - 1), np.clip((eu * TW).astype(int), 0, TW - 1)].reshape(TH, TW, 3)
+    full = np.concatenate([turned * (0.34 + 0.66 * np.clip(dark, 0, 1)[..., None] ** 0.8), np.ones((TH, TW, 1))], -1)
+    bs = t.nodes['Principled BSDF']; tx.image = image('sap', full); t.links.new(tx.outputs['Color'], bs.inputs['Base Color']); bs.inputs['Roughness'].default_value = 0.14
+    # the vines' and the leaves' paint, and the shade between them
+    vm = vines.material_slots[0].material; nt = vm.node_tree; bs = next(q for q in nt.nodes if q.type == 'BSDF_PRINCIPLED')
+    for l in list(nt.links):
+        if l.to_node == bs and l.to_socket.name in ('Normal', 'Metallic', 'Roughness'): nt.links.remove(l)
+    # (its paint lies in patches on black: each one's edge is carried out over the black, or black hairs show along every seam once it is small)
+    q = lin_px(paint_)[..., :3]; full_ = (q.sum(-1) > 0.06).astype(np.float64); full_ = np.minimum.reduce([full_] + [np.roll(full_, d, a) for a in (0, 1) for d in (-2, -1, 1, 2)]); lv = [(q * full_[..., None], full_)]   # (nor its own edge, which is part black already)
+    while lv[-1][1].shape[0] > 4: c_, f_ = lv[-1]; lv.append(tuple(v.reshape(v.shape[0] // 2, 2, v.shape[1] // 2, 2, *v.shape[2:]).mean((1, 3)) for v in (c_, f_)))
+    fill = lv[-1][0] / np.maximum(lv[-1][1], 1e-6)[..., None]
+    for c_, f_ in lv[-2::-1]: up_ = fill.repeat(2, 0).repeat(2, 1); g_ = np.clip(f_ * 1.0, 0, 1)[..., None]; fill = np.where(g_ > 0, c_ + up_ * (1 - g_), up_)
+    fill = fill.reshape(1024, h // 1024, 1024, w // 1024, 3).mean((1, 3)); nt.nodes['Image Texture'].image = image('bark', np.concatenate([fill, np.ones((1024, 1024, 1))], -1)); bs.inputs['Roughness'].default_value = 0.42; bs.inputs['Metallic'].default_value = 0
+    sc.cycles.samples = 32
+    for o in (vines, leaf):
+        leaf.location = Vector(UP @ Vector(foot)) * 0.97; ao = np.clip(bake_ao(o, 0.45), 0, 1); s = 0.30 + 0.70 * ao ** 0.9; ca = o.data.color_attributes.new("Col", 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set("color", np.c_[s, s, s, np.ones(len(s))].astype(np.float32).ravel()); o.data.color_attributes.active_color = ca
+    leaf.location = (0, 0, 0)
+    print("tris", {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in (vines, orb, leaf)}, "leaf reaches", coords(leaf).min(0).round(2), coords(leaf).max(0).round(2), "vines out to", round(float(np.linalg.norm(coords(vines), axis=1).max()), 3))
+    json.dump({"foot": 0.97}, open(os.path.join(OUT, 'bulb.json'), 'w'))
+    export(os.path.join(OUT, 'bulb.glb'), vines, orb, leaf)
 
 
 def dummy():

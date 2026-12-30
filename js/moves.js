@@ -531,6 +531,7 @@
   //   slime    heaves it up out of the floor with both hands, against its own weight
   //   crayon   scribbles it in the air, a hand going round and round as if colouring, then a stab to set it alight
   //   arc      a hand thrown up to the sky takes the lightning, the whole of it shaking, then brings it down and points it at the floor
+  //   bulb     holds a seed between its palms, then something swells there and pushes its hands apart, in throbs, leaning it back
   //   springtail  coaxes it up with two fingers low over the floor, then snaps its hand up like a tail
   //   elytra      both arms crossed on the chest, then swept up and out wide, as its wings open
   //   duplicator  both hands together, then pulled apart: one becomes two
@@ -539,7 +540,7 @@
   //   rift     both hands take hold of the air in front of it and tear it open, then one hand slams the floor
   //   octo     sways its hand up off the floor and back like a tentacle, wrist rolling, then reaches out and closes it on something
   //   disco    turns a ball between its hands before its face, then a hip out and a finger up at the lights
-  //   throw    whips a star, a crayon, a springtail or a Lightning Arc away, sidearm (a flick); lob: bowls a bomb or a slime, underarm; send: points a crawler, a bear or a cannon's
+  //   throw    whips a star, a crayon, a springtail or a Lightning Arc away, sidearm (a flick); lob: bowls a bomb, a slime or a Thorn Bulb, underarm; send: points a crawler, a bear or a cannon's
   //            aim the way it goes (its arm on that side)
   const seq = (t, ks) => { if (t <= ks[0][0]) return ks[0][1]; for (let i = 1; i < ks.length; i++) if (t <= ks[i][0]) return mix(ks[i - 1][1], ks[i][1], A.ease(ks[i][2] || 'io', (t - ks[i - 1][0]) / (ks[i][0] - ks[i - 1][0]))); return ks[ks.length - 1][1]; };
   const C = spec => pose(['ready', spec]);               // a gesture's pose: the feet stay where 'ready' has them
@@ -619,6 +620,13 @@
     const down = C({hips: {drop: 3.0, bend: 10}, torso: {bend: 14, lean: -4, turn: -6}, head: {nod: -14, turn: -5}, right: {at: [10.8, 9.2, 15.4], elbow: [0.9, -0.4, -0.2], palm: 'down', hand: 'point'}, left: REST, visor: 0.7});
     cast('arc', {hits: [0.14, 0.62], len: 1.2, fade: [0.08, 0.34], follow: {head: 0.05, wrists: 0.04}, keys: [[0, up], [0.44, up], [0.62, down, 'in'], [1.2, down]],
       add: t => { const live = t > 0.1 && t < 0.86 ? 1 - 0.6 * cl((t - 0.5) / 0.36, 0, 1) : 0; return {lu: quake(t, 0.25 * live, 71), ru: quake(t, 0.7 * live, 67), rf: quake(t, 0.4 * live, 59), cs: quake(t, 0.035 * live, 41), drop: 0.8 * pulse(t, [0.14, 0.62], 0.1), glow: live * 0.6 * Math.abs(S(t * 47))}; }, fx: t => Math.max(pulse(t, [0.12], 0.35), pulse(t, [0.62], 0.28))});
+  }
+  {                                                      // grows the bulb: palms together round a seed, then what is between them swells and pushes them apart, one throb after another, till it leans back from the size of it
+    const T = [0.3, 0.52, 0.74], ball = (o, z, k) => ({at: [o, 9.8, z], elbow: [1, -0.2, -0.8], palm: 'in', knuckles: [0, 0.8, 0.6], hand: k});
+    const seed = C({hips: {drop: 3.0, bend: 8}, torso: {bend: 14}, head: {nod: 6}, both: ball(2.0, 19.4, 'cup'), visor: 0.3});
+    const full = C({hips: {drop: 1.0, bend: -3, fwd: 0.6}, torso: {bend: -9, puff: 0.6}, head: {nod: -12}, both: ball(12.2, 25.2, 'spread'), visor: 0.85});
+    cast('bulb', {len: 1.3, fade: [0.12, 0.34], follow: {head: 0.05, wrists: 0.03},
+      move: t => { let k = 0; for (const b of T) k += EASE.back(cl((t - b) / 0.17, 0, 1)) / T.length; const w = cl((t - 0.12) / 0.14, 0, 1) * cl((1.0 - t) / 0.2, 0, 1); return plus(mix(seed, full, k), {lu: quake(t, 0.3 * w), ru: quake(t + 0.03, 0.3 * w), rmu: 0.4 * w, lmu: 0.4 * w, glow: 0.45 * pulse(t, T, 0.16)}); }, fx: t => pulse(t, T, 0.2)});
   }
   {                                                      // calls the octopus up: both arms sway up from the floor like tentacles, wrists rolling, then a hand reaches out and closes on something
     const b = {hips: {drop: 2.6, bend: 8, lean: -2}, torso: {bend: 10, lean: -3}, head: {nod: -13}, visor: 0.4};
@@ -723,7 +731,7 @@
     return seq(t, [[0, wind], [0.04, wind], [0.13, plus(aim, {cb: 0.05, ct: 0.08}), 'in'], [0.3, aim, 'settle']]);
   }, fx: [[0.13, 0.6, 0.15]]});
 
-  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'arc', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'strider', 'throw', 'lob', 'send'];
+  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'arc', 'bulb', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'strider', 'throw', 'lob', 'send'];
   const actLen = k => A.len('cast-' + k);
   function act(base, kind, t, o = {}) {
     const id = 'cast-' + kind, d = A.get(id); if (!d || !(t >= 0) || t >= d.len) return base;
