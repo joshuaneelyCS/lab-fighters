@@ -377,6 +377,8 @@
       onoff('react', 'home', 'At home in mycelium', true, 'theirs neither slows it nor wears it down'),
       burns(true),
       st('feel', 'size', 'Hit radius', 11, 4, 40, 0.5, 'units'),
+      st('feel', 'tall', 'How tall it stands', 28, 14, 90, 1, 'units', 'its looks only: the arena is 400 wide'),
+      st('feel', 'seed', 'How big its spore grows', 23, 10, 80, 1, 'units', 'its looks only'),
       st('feel', 'aim', 'Widest aim', 60, 5, 90, 1, '°')]},
 
     {id: 'tree', name: 'Tree Wall', short: 'Tree', also: 'Living wall', formula: 'C₆H₁₀O₅', need: {C: 6, H: 10, O: 5}, stat: 'Health', rarity: 'Hyper', type: 'Structure', stats: [
@@ -589,7 +591,7 @@
     laser: {aim: 180},
     bear: {look: 0.34},
     crawler: {stride: 12, look: 1.15},
-    strider: {stride: 32, tall: 54, seed: 38},   // how far a cycle of its legs takes it, how tall it stands, and its spore, grown
+    strider: {stride: 0.74},   // how far a cycle of its legs takes it, in its own heights
     hand: {loop: 24, low: 20, air: 22},
     well: {r: 10, reach: 120}
   };
