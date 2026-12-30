@@ -411,12 +411,13 @@ A bolt that skips along the floor (`CARDS.arc`, 2026-12-29, the owner's idea and
 - **The scatter** (`arcRun`, `arcScatter` in `index.html`): from what it hit to whatever is within `jump` of it, edge to edge, then on from each of those, `hops` times, each jump doing `fall` of the one before (100, 70, 49, 34%). Nothing is struck twice. A wall or a tree carries it from end to end. What it breaks still passes it on.
 - **Where it scatters:** on anything of theirs, off their end and off the arena's sides (`edges`), and on a star it meets. Not on the striped wall before Go. It never flies on past what it broke.
 - **Shields:** an Elytra Shield takes the lightning for whatever is inside its bubble, and passes it on.
-- **The player** is only hurt by a straight hit, unless `player` is on.
+- **The player** is only hurt by a straight hit, or through ionized water, unless `player` is on.
+- **Ionized water** (the owner, 2026-12-30: "the arc can charge ionized water with the same effect as the battery, just probably doing less damage", and "if it ends up discharging, the arc disappears"): where it, or something it struck, touches ionized water, all its charge goes into that (`arcWater`): through all the water joined to it, to everything near on both sides, on from each of those, and to a player whose end it reaches. The way it spreads is the battery's own (`shockWay`, with the battery's `reach` and `chain`). A battery destroys what it reaches; the arc does its damage to it (`waterK`). It works waiting as well as thrown. In a duel the guest is told with `Aw`. Settings: `water`, `waterK`, `waterOwn`, `waterEnds`, under Reactions.
 - **Waiting,** it strikes what walks into it, at half its damage. A Rubber Hand catches and throws it back, and a Duplicator makes two.
 - **In a duel** the host works it out; the guest is told of each scatter (`As`) and draws the same lightning.
 - **How it looks:** drawn live as light (`arc3d`, `volts`), nothing modelled. In flight it is a thin white-hot bolt, blue at the edge, that bounces across the floor (the owner, 2026-12-30: "smaller", "more like it's arcing across the floor", not thick): `arcPts` makes one line for each bounce, from the floor up and down again, so they meet in points there, each with its splash of light; the ones behind go violet and out. From above, height hardly shows, so a bounce also leans to one side, always up the screen (`lean`). Waiting, it is a spark with forked lightning reaching to the floor round it (`arcIdle`; two loose curves looked "like two noodles"). Length, height, lean, how many show and thickness are in the Balance Lab, under Fine tuning; they change nothing in the rules. The 2D picture: `node tools/arc/sprite.mjs index.html`. The card is the owner's picture, `source_assets/cards/arc_card.webp` (not in git).
 - **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
-- **Test:** `node tests/arc.test.mjs` (`ONLY=1` to `ONLY=7` for one part of it).
+- **Test:** `node tests/arc.test.mjs` (`ONLY=1` to `ONLY=8` for one part of it).
 
 ## The Elytra Shield
 
