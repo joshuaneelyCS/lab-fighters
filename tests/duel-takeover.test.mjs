@@ -91,6 +91,7 @@ const SCENES = [
   ['rift', s => [['put', o(s), 'wall', .5], ['put', o(s), 'crawler', .5], ['put', s, 'rift', .5], ['wait', .6], ['open', s]], [.5, 2.5, 14]],
   ['well', s => [['put', o(s), 'crawler', .5], ['put', s, 'well', .5], ['wait', .4], ['roll', s]], [.4, 2]],
   ['fungus', s => [['put', s, 'fungus', .5]], [1, 4]],
+  ['strider', s => [['put', o(s), 'wall', .5], ['wait', 1.2], ['stride', s, .5]], [.8, 5, 14]],   // running, at the wall, and its spore with its mycelium
   ['puffs', s => [['put', o(s), 'wall', .5], ['put', s, 'puffs', .5], ['wait', 2.4], ['puff', s]], [.3, 1.2, 2.4]],
   ['duplicator', s => [['put', s, 'duplicator', .5, .7], ['wait', .5], ['shoot', s, .5]], [.4, 1]],
   ['elytra', s => [['put', s, 'elytra', .5, .7], ['wait', .5], ['shoot', s, .5]], [.4, 1]]
@@ -105,6 +106,7 @@ const act = (H, a) => H.evaluate(([what, s, q, fx, fy]) => {
   if (what === 'ball') return !!LF.ball(s, C.W * q, y(0.78), 0, fw);
   if (what === 'throw') return !!LF.launch(s, 0, fw);
   if (what === 'crawl') return !!LF.crawl(s, C.W * q, y(0.78));
+  if (what === 'stride') return !!LF.strider(s, C.W * q, y(0.78));
   if (what === 'aim') return !!LF.aim(s, 0, fw);
   if (what === 'send') return !!LF.send(s, 0, fw);
   if (what === 'lick') return LF.lick ? !!LF.lick(s, 0, fw) : null;

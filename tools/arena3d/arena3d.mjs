@@ -71,6 +71,7 @@ import { BUNNY } from './bunny.mjs';
 import { PANE } from './duplicator.mjs';
 import { ELYTRA, DOME } from './elytra.mjs';
 import { OCTO } from './octo.mjs';
+import { STRIDER, SPORE } from './strider.mjs';
 import { SHARD, GLASS } from './rift.mjs';
 import { DISCO } from './disco.mjs';
 import { LIT, SUNLIT, WORLD_VERT, lit, litAll, aimCamera, RIG } from './look.mjs';
@@ -389,8 +390,8 @@ function eggCut(root) {
   if (goo) goo.name = 'egg:goo';
 }
 function instance(name, add = true) {   // a copy of a model of its own (its own materials, so it can be tinted or fade alone)
-  if (MADE[name] && MADE[name].glb && !tpl[name]) return null;   // (made from a model that isn't here yet)
-  if (MADE[name]) { const root = MADE[name].make(MADE[name].glb ? tpl[name].root : undefined), hold = new Object3D(); litAll(root); hold.add(root); if (add) scene.add(hold); return { name, hold, root, mats: [], seen: 0, made: MADE[name] }; }
+  if (MADE[name] && MADE[name].glb && !tpl[MADE[name].glb]) return null;   // (made from a model that isn't here yet)
+  if (MADE[name]) { const root = MADE[name].make(MADE[name].glb ? tpl[MADE[name].glb].root : undefined), hold = new Object3D(); litAll(root); hold.add(root); if (add) scene.add(hold); return { name, hold, root, mats: [], seen: 0, made: MADE[name] }; }
   const t = tpl[name]; if (!t) return null;
   const root = cloneSkinned(t.root), mats = [];
   root.traverse(o => {
@@ -780,6 +781,8 @@ const MADE = {
   elytra: ELYTRA,                     // the Elytra Shield, and its bubble: elytra.mjs
   elydome: DOME,
   octo: OCTO,                         // the Mimic Octopus: octo.mjs
+  strider: STRIDER,                   // the Spore Strider, and the spore it leaves: strider.mjs
+  spore: SPORE,
   riftshard: SHARD,                   // the Dimension Rift's shard, and the panes round its hole: rift.mjs
   riftglass: GLASS,
   disco: { make: () => DISCO.make(tpl.disco && tpl.disco.root), pose: DISCO.pose },                       // the Disco Ball Refractor: disco.mjs
@@ -2006,7 +2009,7 @@ function project(x, y, z = 0) {       // where a board point lands on the canvas
   return { x: (v.x + 1) / 2 * c.width, y: (1 - v.y) / 2 * c.height };
 }
 function size(name) { const t = tpl[name]; return t ? t.size : [1, 1, 1]; }   // a model's extent along x, up and z, in its own units
-function has(name) { return !!(tpl[name] || MADE[name] && !MADE[name].glb); }   // whether it has such a model
+function has(name) { return !!(tpl[name] || MADE[name] && (!MADE[name].glb || tpl[MADE[name].glb])); }   // whether it has such a model
 const _tw = new Vector3(), _tc = new Vector3(), _te = new Vector3();
 function tip(key) {                  // the bomb's fuse cap where it is now (board units: x, y, z up), or null when it's round the back
   const I = live.get(key), t = I && tpl[I.name]; if (!t || !t.top) return null;

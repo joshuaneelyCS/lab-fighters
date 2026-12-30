@@ -350,7 +350,7 @@ for (const [what, mats, want] of [['a card still to upgrade', { Si: 2, O: 4 }, '
     return { step: LF.ob.step, own: Object.keys(LF.ob.own).filter(k => LF.ob.own[k]).sort().join(), bp: Object.keys(LF.ob.bp).filter(k => LF.ob.bp[k] && !LF.ob.own[k]), learn: ['hand', 'ball', 'laser', 'bear'].map(k => LF.toLearn(k)) }; });
   check('training leaves you with its nine cards and no others, nothing left to learn', a.step === 'done' && a.own === 'ball,battery,bear,crawler,hand,laser,mirror,spear,wall' && !a.bp.length && a.learn.every(x => x === null), a);
   const a2 = await E(page, () => { LFProgress.dev.addRp(300); return { lab: LFProgress.pro.labMax, own: Object.keys(LF.ob.bp).filter(k => LF.ob.bp[k] && !LF.ob.own[k]).sort().join(), want: LFLabs.constructs(300).slice(9).sort().join() }; });
-  check('by Clearance 2 there are seven more to make: three won on the way, four it opens', a2.lab === 2 && a2.own === a2.want && a2.own.split(',').length === 7, a2);
+  check('by Clearance 2 there are eight more to make: three won on the way, five it opens', a2.lab === 2 && a2.own === a2.want && a2.own.split(',').length === 8, a2);
   check('nine cards: no page errors', errors.length === 0, errors.join(' | '));
   await context.close();
 }

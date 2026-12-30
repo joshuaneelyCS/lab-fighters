@@ -30,7 +30,7 @@
   const CORE = [
     {id: 'wall', name: 'Walls', one: 'Wall', cards: ['wall', 'tree']},
     {id: 'projectile', name: 'Projectiles', one: 'Projectile', cards: ['spear', 'ball', 'bunny', 'slime', 'springtail', 'crayon', 'arc']},
-    {id: 'specimen', name: 'Specimens', one: 'Specimen', cards: ['crawler', 'bear', 'frog', 'fungus', 'octo']},
+    {id: 'specimen', name: 'Specimens', one: 'Specimen', cards: ['crawler', 'bear', 'frog', 'fungus', 'octo', 'strider']},
     {id: 'trap', name: 'Traps', one: 'Trap', cards: ['hand', 'rift', 'well']}
   ];
   const core = k => CORE.findIndex(c => c.cards.includes(k)), kind = k => core(k) < 0 ? 'special' : CORE[core(k)].id, fits = (k, i) => i >= CORE.length ? i < SLOTS.length : i >= 0 && core(k) === i;

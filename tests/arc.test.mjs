@@ -16,7 +16,7 @@ const ONLY = (process.env.ONLY || '').split(',').filter(Boolean).map(Number), wa
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
 const SHOTS = process.argv[3];
 const browser = await chromium.launch({ executablePath: process.env.CHROME_SHELL || EXE, headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
-const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'puffs', 'fungus', 'tree', 'slime', 'crayon', 'springtail', 'elytra', 'duplicator', 'bunny', 'arc'];
+const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'puffs', 'fungus', 'tree', 'slime', 'crayon', 'springtail', 'elytra', 'duplicator', 'bunny', 'arc', 'strider'];
 const all = v => Object.fromEntries(KS.map(k => [k, v]));
 const OB = { v: 9, clr: 1, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false, mats: { Na: 20, Cl: 20, Si: 6, O: 12, H: 20, F: 4, C: 20, Ag: 4, Li: 4 }, copies: all(0), lvl: all(1), own: all(1), bp: all(1) };
 
@@ -90,7 +90,7 @@ if (want(2)) {
     // the other side's do the same to yours
     { const G = again(), a = put('p', 'battery', 100, H * 0.64), b = put('p', 'battery', 150, H * 0.64); LF.step(0.6); zap('b', a.x, H * 0.2); o.back = [hurtOf(a), hurtOf(b)]; }
     // a crowd of all sorts, and nothing hurt twice
-    { const G = again(), L = [['crawler', 90, .4], ['bear', 150, .4], ['frog', 210, .4], ['fungus', 260, .34], ['puffs', 120, .3], ['laser', 190, .28], ['spear', 250, .44], ['ball', 60, .32], ['duplicator', 330, .4]].map(([k, x, y]) => [k, put('b', k, x, H * y)]).filter(q => q[1]); LF.step(0.9); zap('p', 150, H * 0.8); const T = logs('arc')[0].took; o.crowd = { n: T.length, once: new Set(T.map(q => q[0])).size === T.length, on: L.length, errs: 0 }; LF.step(2); }
+    { const G = again(), L = [['crawler', 90, .4], ['strider', 200, .46], ['bear', 150, .4], ['frog', 210, .4], ['fungus', 260, .34], ['puffs', 120, .3], ['laser', 190, .28], ['spear', 250, .44], ['ball', 60, .32], ['duplicator', 330, .4]].map(([k, x, y]) => [k, put('b', k, x, H * y)]).filter(q => q[1]); LF.step(0.9); zap('p', 150, H * 0.8); const T = logs('arc')[0].took; o.crowd = { n: T.length, once: new Set(T.map(q => q[0])).size === T.length, on: L.length, errs: 0 }; LF.step(2); }
     return o;
   });
   const m = r.many, j = n => Math.round(36 * 0.7 ** n);

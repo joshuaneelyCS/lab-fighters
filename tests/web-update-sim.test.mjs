@@ -8,6 +8,9 @@
 //   4. start a good update after the app was closed, or frozen by iOS, just as you left it (2026-12-17: the copy was
 //      switched to on the way out, and blocked for good on the owner's phone).
 // Usage: node tests/web-update-sim.test.mjs [path/to/App.app]   (builds the Debug app for the simulator if no path)
+// Needs Node 24 and the packages (npm ci). Before it builds, it runs the same `cap sync ios` as npm run ios:ship: that
+// puts the game in the app, and points the plugins in node_modules at the app's own Capacitor. Without it, after a fresh
+// npm ci, Xcode stops at "multiple similar targets 'Capacitor'... in package 'capacitor' and 'capacitor-ios'".
 import { execFileSync, spawn } from 'child_process';
 import https from 'https';
 import path from 'path';
@@ -26,19 +29,25 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // ---------- the app ----------
 let APP = process.argv[2];
 if (!APP) {
-  const dd = path.join(TMP, 'dd');
+  const dd = path.join(TMP, 'dd'), cap = path.join(ROOT, 'node_modules/.bin/cap');
+  if (!fs.existsSync(cap)) { console.error('The packages aren\'t installed: run npm ci first (Node 24).'); process.exit(1); }
+  console.log('syncing the iOS project…');
+  sh(process.execPath, [path.join(ROOT, 'tools/app/build-web.mjs')], { cwd: ROOT, maxBuffer: 64 << 20 });
+  sh(process.execPath, [cap, 'sync', 'ios'], { cwd: ROOT, maxBuffer: 64 << 20 });
   console.log('building the Debug app for the simulator…');
   sh('xcodebuild', ['-project', path.join(ROOT, 'ios/App/App.xcodeproj'), '-scheme', 'App', '-configuration', 'Debug', '-destination', 'generic/platform=iOS Simulator',
     '-derivedDataPath', dd, 'CODE_SIGNING_ALLOWED=NO', 'build', '-quiet'], { maxBuffer: 64 << 20 });
   APP = path.join(dd, 'Build/Products/Debug-iphonesimulator/App.app');
 }
 
-// its own copy of the app, with a player past the first lessons (the game opens on its menus, where switching is allowed)
+// its own copy of the app, with a player past the first lessons (the game opens on its menus, where switching is allowed),
+// and online play off: a test never makes accounts on the live server. As a page of this copy goes, it says whether it was
+// still black (the intro's cover, its clip not started) or had shown something
 {
   const mine = path.join(TMP, 'App.app'), page = path.join(mine, 'public/index.html');
   fs.cpSync(APP, mine, { recursive: true }); APP = mine;
   const html = fs.readFileSync(page, 'utf8'), at = html.indexOf('<script>window.LF_APP=');
-  fs.writeFileSync(page, html.slice(0, at) + `<script>if(!localStorage.getItem('labfighters'))localStorage.setItem('labfighters',JSON.stringify({rec:{w:3,l:1},muted:true,name:'',ob:{v:5,step:'done',got:true,won:5,opened:5,chest:0,old:false,mats:{Na:24,Cl:16,Si:6,O:12,H:20,F:4,C:10,Ag:4},copies:{spear:6,wall:1,crawler:2,hand:2},lvl:{spear:3,wall:2,crawler:2,hand:1},own:{spear:1,wall:1,crawler:1,hand:1},bp:{}},sv:2,pro:{tutorial:true,tutorialPaid:true,labMax:1,coins:260,claimed:{lab1:1}}}));</script>\n` + html.slice(at));
+  fs.writeFileSync(page, html.slice(0, at) + `<script>addEventListener('pagehide',()=>console.log('[app] left '+LF_APP.web+' '+(window.LFIntro&&LFIntro.on&&!document.querySelector('video')?'black':'showing')));localStorage.setItem('lf.online.url','off');if(!localStorage.getItem('labfighters'))localStorage.setItem('labfighters',JSON.stringify({rec:{w:3,l:1},muted:true,name:'',ob:{v:5,step:'done',got:true,won:5,opened:5,chest:0,old:false,mats:{Na:24,Cl:16,Si:6,O:12,H:20,F:4,C:10,Ag:4},copies:{spear:6,wall:1,crawler:2,hand:2},lvl:{spear:3,wall:2,crawler:2,hand:1},own:{spear:1,wall:1,crawler:1,hand:1},bp:{}},sv:2,pro:{tutorial:true,tutorialPaid:true,labMax:1,coins:260,claimed:{lab1:1}}}));</script>\n` + html.slice(at));
   sh('codesign', ['-f', '-s', '-', mine]);
 }
 
@@ -127,7 +136,9 @@ try {
     for (const f of sh('find', [path.join(data, 'Library'), '-name', '*.plist', '-maxdepth', '3']).split('\n').filter(Boolean)) console.log(f, sh('plutil', ['-p', f]).slice(0, 800));
   }
   check('the next time it opens, it starts the new copy and the new copy confirms it started', took, { good: pref('lf.web.good'), trial: pref('lf.web.trial') });
-  check('...loading the game once: the new copy, the old one never got as far as showing', o1.loads.length === 1 && o1.loads[0] === v1, o1);
+  // (the old page's own load event may still come in the moment before it goes: 2026-12-29, 5 ms before, on black)
+  check('...loading the game once: the new copy, the old one never got as far as showing', o1.loads.filter(v => v === v1).length === 1 && o1.loads.at(-1) === v1 &&
+    o1.lines.filter(l => l.includes('[app] left ')).length === 1 && o1.lines.some(l => /\[app\] left \S+ black/.test(l)), o1);
   const o2 = await openRead();
   check('opening it again: the new copy, loaded once', o2.loads.length === 1 && o2.loads[0] === v1, o2);
 

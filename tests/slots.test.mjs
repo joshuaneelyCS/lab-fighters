@@ -5,7 +5,7 @@
 import { createRequire } from 'module'; import { pathToFileURL } from 'url'; import fs from 'fs'; import os from 'os'; import path from 'path'; import vm from 'vm';
 const ROOT = new URL('..', import.meta.url).pathname; vm.runInThisContext(fs.readFileSync(path.join(ROOT, 'js/core/slots.js'), 'utf8'));
 let pass = 0, fail = 0; const check = (n, ok, d = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}${!ok && d !== '' ? '  — ' + JSON.stringify(d) : ''}`); }, sleep = ms => new Promise(r => setTimeout(r, ms));
-const S = globalThis.LFSlots, KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'arc'], all = v => Object.fromEntries(KS.map(k => [k, v]));
+const S = globalThis.LFSlots, KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'strider', 'arc'], all = v => Object.fromEntries(KS.map(k => [k, v]));
 
 // ---------- 1. the rules ----------
 check('four core slots, a line, a check mark, an X and an H; then an L, a U, a 2 and a lightning bolt', S.SHAPES.join() === 'dash,tick,cross,aitch,ell,cup,two,bolt' && S.CORE.map(c => c.id).join() === 'wall,projectile,specimen,trap');
@@ -63,7 +63,7 @@ await Promise.all([(async () => {   // ---------- 2. Core ----------
   check('what is in a core slot isn\'t offered among the spare ones', await t.E(() => { LF.labTab('special'); return LF.ob.deck.slice(0, 4).every(k => !document.querySelector(`#cardsL .here[data-k="${k}"]`)); }));
   check('Special: no page errors', !t.errors.length, t.errors); await t.context.close();
 })(), (async () => {   // ---------- 4. a match, and the bots ----------
-  const t = await open({ ...OB, deck: ['tree', 'bunny', 'bear', 'well', 'wall', 'puffs', null, 'spear'], own: { ...OB.own, mirror: 0, duplicator: 0, battery: 0, laser: 0, elytra: 0, crawler: 0, ball: 0, frog: 0, fungus: 0, slime: 0, crayon: 0, springtail: 0, hand: 0, arc: 0 } });
+  const t = await open({ ...OB, deck: ['tree', 'bunny', 'bear', 'well', 'wall', 'puffs', null, 'spear'], own: { ...OB.own, mirror: 0, duplicator: 0, battery: 0, laser: 0, elytra: 0, crawler: 0, ball: 0, frog: 0, fungus: 0, slime: 0, crayon: 0, springtail: 0, hand: 0, strider: 0, arc: 0 } });
   const m = await t.E(() => { LFUI.H.practice(); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; LF.G.gate = 0; const out = {}; for (const s of LFSlots.SHAPES) { LF.G.p.slots = LF.G.p.slots.map(() => null); const n = LF.G.log.length; for (const q of LF.pen(s, 200, LF.H * 0.74)) LF.release(q); out[s] = (LF.G.p.slots.find(Boolean) || {}).card || (LF.G.log.slice(n).find(e => e.type === 'reject') || {}).msg; } return { out, rack: [...document.querySelectorAll('#slotsYou .slot')].map(e => e.classList.contains('has')) }; });
   check('a match is played with your eight: each shape makes what is in its slot, and an empty one says so', Object.values(m.out).join() === 'tree,bunny,bear,well,wall,puffs,Empty slot,spear', m.out);
   check('...they stand along the bottom, each in its place', m.rack.join() === 'true,true,true,true,true,true,false,true', m.rack);
