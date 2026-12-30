@@ -445,16 +445,17 @@ A **five-pointed star**, drawn in one line, sets down a shard of black glass on 
 A small ball of sap in thorned vines that grows as it flies (`CARDS.bulb`, 2026-12-29, the owner's idea, picture and model; the name is a working one). It is placed, held and let go like a Salt Ninja Star and bends the same way, a little slower. It comes off the arena's sides, up to three times, and flies on till the first thing it hits. The farther it flies, the bigger it is and the harder it hits, so it is worth throwing from as far back as you can.
 
 - **The growing** (`bulbGrow` in `index.html`): evenly with how far it has flown (`d.trav`, `d.grow` 0 to 1), full grown after `full` of the arena's length. Its damage goes from `dmg` to `peak` times that, its health with it (`hpOn`), its size to `big` times. At level 1 it leaves the hand at 20, does about 50 from the middle line (a star's) and 80 from the very back.
-- **It doesn't grow** while it waits (unless `wait` is on, then over `waitT` seconds), in a Rubber Hand, or held by the striped wall before Go.
+- **It doesn't grow** while it waits (unless `wait` is on, then over `waitT` seconds) or in a Rubber Hand. On the striped wall before Go it bursts, as a star does.
 - **Thrown back or copied** it stays as grown as it was and goes on growing.
 - **Off the sides** (the owner, 2026-12-29; `sides`): three times at most (`bounces`), then the next side it reaches bursts it. It comes off at the angle it came in, what is left of its bend mirrored with it (`bulbSide`), and every step counts toward its growing. Its aim line shows the way it will go, and where it would burst (`bulbPath`). A Rubber Hand's throw starts the count again.
 - **It bursts on the first thing it hits,** even something it breaks (`through` makes it go on, as a star does). Its own end counts too. A Rubber Hand catches it.
 - **It is a plant,** so fire burns it (`burns`).
+- **It rolls and bounces** (the owner, 2026-12-30: "make it look like it's rolling... kind of bouncy rather than just like kind of floating"). It turns over by as much ground as it covers (`d.roll`), leaves and all, and hops as it goes (`d.hopU`, `bulbHop`): flattened where it lands, its vines starting off it like springs, stretched where it leaps. Off a side it flattens against that (`bulbSlap`). All of it is looks: it still hits whatever is in its way, however high it is. `hop` is how high (0: it rolls flat), `hopT` how long a bounce takes.
 - **Bots** throw it from far back, and off a side when walls are in the way.
 - **In a duel** its growth goes with it in every picture the host sends, and `Gx` says how grown it was where it ended.
-- **How it looks:** the owner's Meshy model had vines on one half only. `bulb()` in `tools/blender/arena_models.py` winds them all the way round it, new thorns and leaves with them; `tools/arena3d/bulb.mjs` is its sap, its swelling, its thorns coming out and its leaves streaming. The 2D picture: `node tools/bulb/sprite.mjs index.html`. The card is the owner's picture, `source_assets/cards/bulb_card.webp` (not in git).
+- **How it looks:** the owner's Meshy model had vines on one half only. `bulb()` in `tools/blender/arena_models.py` winds them all the way round it, new thorns and leaves with them; `tools/arena3d/bulb.mjs` is its sap, its swelling and its thorns coming out. The 2D picture: `node tools/bulb/sprite.mjs index.html`. The card is the owner's picture, `source_assets/cards/bulb_card.webp` (not in git).
 - **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
-- **Test:** `node tests/bulb.test.mjs` (`ONLY=1` to `ONLY=8` for one part of it).
+- **Test:** `node tests/bulb.test.mjs` (`ONLY=1` to `ONLY=9` for one part of it).
 
 ## The Mimic Octopus
 

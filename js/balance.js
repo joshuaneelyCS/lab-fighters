@@ -509,6 +509,8 @@
       st('move', 'speed', 'Speed', 0.85, 0.1, 5, 0.05, '×', 'of a star’s; it curves as a star does'),
       onoff('move', 'sides', 'Comes off the arena’s sides', true, 'and flies on, still growing. Off: it bursts on the first one it reaches'),
       st('move', 'bounces', 'At most this many times', 3, 0, 20, 1, '', 'the next side it reaches, it bursts on. A Rubber Hand’s throw starts the count again'),
+      st('feel', 'hop', 'It bounces this high', 0.9, 0, 4, 0.05, '×', 'of its size, as it rolls. Only how it looks: it still hits whatever is in its way. 0: it rolls flat along the floor'),
+      st('feel', 'hopT', 'A bounce takes', 0.44, 0.15, 2, 0.01, 's', 'a little less while it is small, more full grown. Only how it looks'),
       st('feel', 'r', 'Hit radius', 7, 2, 40, 0.5, 'units', 'before it has grown')]},
     {id: 'duplicator', name: 'Duplicator', short: 'Duplicator', also: 'Duplicator, hologram', formula: 'AgCl', need: {Ag: 1, Cl: 1}, stat: 'Health', rarity: 'Variant', type: 'Object', stats: [
       ...grows('basics', 'hp', 'Health', 100, 1, 5000, 1, '', 'each copy it makes is taken out of it', STEADY, {also: 'lv'}),
