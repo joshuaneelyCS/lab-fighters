@@ -13523,12 +13523,13 @@ function wallLook(w) {            // how a wall's rock stands now: risen, worn, 
   const glow = w.age >= WALLCRACK ? 0.25 * (1 - clamp((w.age - WALLCRACK) / 0.45, 0, 1)) : 0;   // fresh from under the floor: a pale bloom
   return {len, k, eat, bit, up, glow, hh, top: hh * up, jx: sh ? Math.sin(w.age * 95 + w.seed * 7) * sh : eat ? Math.sin(G.t * 70 + w.seed) * 0.9 * eat : 0};
 }
+const STRIDEN = new WeakMap();    // when each was last drawn (kept off the thing itself: it is no part of the match)
 function striderLook(c) {         // where a Spore Strider is in the scene and what it is doing: running, waiting on its toes, biting at a wall, kicking in a hand's grip or in the air
   const K = CARDS.strider, t = G.t - c.born, u = clamp(t / 0.45, 0, 1), up = u < 1 ? 0.2 + 0.8 * u + 0.28 * Math.sin(u * Math.PI) : 1, air = aloft(c), goes = c.st === 'crawl', N = c.nib, eat = c.st === 'feed' || c.st === 'climb';
   const ux = goes ? (c.go ? c.go[0] : c.ux || 0) : air ? c.ux || 0 : 0, uy = goes ? (c.go ? c.go[1] : c.uy == null ? c.dir : c.uy) : c.dir;
   let to = c.st === 'held' ? gripYaw(c, c.age) - Math.PI / 2 : Math.atan2(uy, ux) + (eat && N ? -0.022 * N.x * c.dir : 0);
   if (c.st === 'idle' && drawing && drawing.star === c && drawing.pts.length > 1) { const a = drawing.pts[0], b = drawing.pts[drawing.pts.length - 1], q = crawlAim({side: c.own}, b.x - a.x, b.y - a.y, K); if (q && Math.hypot(b.x - a.x, b.y - a.y) > C.throwMin * C.W) to = Math.atan2(q.y, q.x); }
-  const dt = clamp(G.t - (c.lkT == null ? G.t : c.lkT), 0, 0.1); c.lkT = G.t;   // (it turns, never flips)
+  const dt = clamp(G.t - (STRIDEN.has(c) ? STRIDEN.get(c) : G.t), 0, 0.1); STRIDEN.set(c, G.t);   // (it turns, never flips)
   const was = c.face == null ? to : c.face, d = Math.atan2(Math.sin(to - was), Math.cos(to - was)); c.face = was + d * (c.st === 'held' ? 1 : 1 - Math.exp(-dt * 12));
   c.runK = (c.runK || 0) + ((goes || air ? 1 : 0) - (c.runK || 0)) * (1 - Math.exp(-dt * 10));
   const e = N ? G.t - N.hit : 9, go = N && c.st === 'feed' ? clamp(1 - (N.at - N.t) / 0.12, 0, 1) : 0, bite = Math.max(0, Math.exp(-e / 0.08)) - 0.45 * go, ow = c.hitT != null && G.t >= c.hitT ? Math.exp(-(G.t - c.hitT) * 9) : 0;
