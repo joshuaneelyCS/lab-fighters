@@ -189,6 +189,43 @@ if (want(6)) {
   check('it strikes in a burst of lightning', e.arc === 1 && e.bolts >= 8, e);
 }
 
+// ---------- 8. it charges ionized water, as a battery does, only weaker (the owner, 2026-12-30) ----------
+if (want(8)) {
+  const r = await E(() => {
+    const H = LF.H, o = {}, W = [];
+    // a trail of ionized water (or plain) up the arena at x, from a to b (shares of its length)
+    window.trail = (x, a, b, ion = true, own = 'p') => { for (let y = H * a; y >= H * b; y -= 9) LF.G.puds.push({ x, y, own, t: 0, r: 9, seed: 1, bid: null, ion }); };
+    const at = (q, x, y) => { q.x = x; q.y = y; return q; }, wet = () => LF.G.puds.filter(q => q.ion).length, w = () => logs('arcwater').slice(-1)[0];
+    const scene = (more = {}, go = () => zap('p', 200, H * 0.86)) => { use(more); const G = again();
+      const side = put('b', 'mirror', 240, H * 0.4), on = put('b', 'mirror', 320, H * 0.4), far = put('b', 'mirror', 60, H * 0.45), wall = put('b', 'wall', 200, H * 0.3), mine = put('p', 'hand', 200, H * 0.62); LF.step(1.2);
+      at(side, 236, H * 0.4); at(on, 300, H * 0.4); at(far, 60, H * 0.45); at(mine, 226, H * 0.62); trail(200, 0.7, 0.36); const n0 = G.puds.length; const d = go(); LF.step(1 / 60);
+      const q = { side: hurtOf(side), on: hurtOf(on), far: hurtOf(far), wall: hurtOf(wall), mine: hurtOf(mine), hp: [5000 - G.p.hp, 5000 - G.b.hp], wet: wet(), water: G.puds.length, n0, log: w(), arcs: G.shots.filter(s => s.el === 'arc').length, bolts: G.bolts.length, say: G.texts.map(t => t.s) }; use({}); return q; };
+    o.base = scene(); o.off = scene({ 'arc.water': false }); o.weak = scene({ 'arc.waterK': 0.5 }); o.theirs = scene({ 'arc.waterOwn': false }); o.on = scene({ 'arc.waterEnds': false });
+    { const G = again(); trail(200, 0.7, 0.36, false); const d = zap('p', 200, H * 0.86); o.plain = [logs('arcwater').length, 5000 - G.b.hp]; }
+    { const G = again(); trail(200, 0.7, 0.03); zap('p', 200, H * 0.86); o.end = [5000 - G.p.hp, 5000 - G.b.hp, w().ends]; }
+    { const G = again(); trail(300, 0.97, 0.7); zap('p', 300, H * 0.8); o.own = [5000 - G.p.hp, 5000 - G.b.hp, w().ends]; }
+    { const G = again(); trail(200, 0.8, 0.6); const d = put('p', 'arc', 200, H * 0.7); LF.step(0.1); o.wait = [logs('arcwater').length, G.shots.length, wet()]; }
+    { const G = again(), a = put('b', 'mirror', 200, H * 0.4), b = put('b', 'mirror', 300, H * 0.4); LF.step(1.2); at(a, 200, H * 0.4); at(b, 262, H * 0.4); trail(262, 0.4, 0.03); zap('p', 200, H * 0.86); o.through = { a: hurtOf(a), b: hurtOf(b), n: logs('arcwater').length, foe: 5000 - G.b.hp }; }
+    { use({ 'arc.scatter': false }); const G = again(), b = put('b', 'bear', 200, H * 0.4), m = put('b', 'mirror', 90, H * 0.4); LF.step(1.2); b.ion = true; at(m, b.x + 62, b.y); zap('p', 200, H * 0.86); o.bear = { n: logs('arcwater').length, bear: hurtOf(b), next: hurtOf(m), ion: !!b.ion }; use({}); }
+    { const G = again(); trail(200, 0.7, 0.36); G.gate = 5; const d = arc('p', 200, H * 0.86); LF.step(0.5); o.gate = logs('arcwater').length; }
+    { const G = again(), v = put('b', 'mirror', 236, H * 0.4); LF.step(1.2); at(v, 236, H * 0.4); trail(200, 0.7, 0.36); free(); LF.battery('p', 200, H * 0.72); LF.step(0.1); o.battery = { gone: !G.mirrors.includes(v), arc: logs('arcwater').length, z: logs('discharge').length }; }
+    return o;
+  });
+  const b = r.base;
+  check('it goes into ionized water it comes to: that takes it all, and the water is plain again', b.log && b.arcs === 0 && b.wet === 0 && b.water === b.n0 && b.log.water === b.n0 && b.say.includes('Discharge!') && b.bolts > 6, b);
+  check('...everything near the water is hurt for its damage, on both sides, and on from there to what is close to that', b.side === 36 && b.on === 36 && b.mine === 36 && b.log.dmg === 36, b);
+  check('...weaker than a battery: that destroys the same mirror outright', r.battery.gone && r.battery.z === 1 && !r.battery.arc, r.battery);
+  check('...but not what is far off, nor a wall beside it, as for a battery, nor a player it doesn\'t get to', b.far === 0 && b.wall === 0 && b.hp.join() === '0,0', b);
+  check('water that reaches their end hurts them, and at your own end, you', r.end[1] >= 36 && r.end[0] === 0 && r.end[2].join() === 'b' && r.own[0] >= 36 && r.own[1] === 0 && r.own[2].join() === 'p', [r.end, r.own]);
+  check('plain water does nothing to it', r.plain[0] === 0 && r.plain[1] >= 36, r.plain);
+  check('set down in ionized water, it goes into it there', r.wait.join() === '1,0,0', r.wait);
+  check('what it jumps to carries it into the water that stands in, and is not hurt twice', r.through.n === 1 && r.through.a === 36 && r.through.b === 25 && r.through.foe >= 36, r.through);
+  check('an ionized water bear is ionized water too', r.bear.n === 1 && r.bear.bear === 36 && r.bear.next === 36 && !r.bear.ion, r.bear);
+  check('not before the striped wall is up', r.gate === 0, r.gate);
+  check('its settings: on or off, how much, your own things or not, and whether it flies on', !r.off.log && r.off.wet === r.off.n0 && r.weak.side === 18 && r.weak.log.dmg === 18 && r.theirs.mine === 0 && r.theirs.side === 36 && r.on.log && r.on.wall > 0 && b.wall === 0, { off: r.off, weak: r.weak, theirs: r.theirs, on: r.on });
+  await E(() => use({}));
+}
+
 // ---------- 7. a live duel: the guest's phone sees the host's arc, and its own ----------
 if (want(7)) {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -272,6 +309,14 @@ async function tap(t, sel) {
     check('the guest\'s own comes up on both phones', await at(guest, () => { return LF.cast('p', 'arc', 120, LF.H * 0.76); }) && await until(host, () => LF.G.shots.some(d => d.el === 'arc' && d.own === 'b' && d.staged)));
     await until(guest, () => LF.G.shots.some(d => d.el === 'arc' && d.own === 'p' && d.staged));
     await at(guest, () => LF.netThrow(0, -1)); check('...and, thrown, flies on the host\'s', await until(host, () => LF.G.log.filter(e => e.type === 'arc').length === 2));
+    // the trail of a water bear, ionized: the host's arc goes into it, and the guest sees the same water take it
+    await sleep(700); await at(host, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.bear('p', 300, LF.H * 0.78); LF.send('p', 0, -1); }); await sleep(2600);
+    await Promise.all([host, guest].map(t => at(t, () => { for (const q of LF.G.puds) q.ion = true; }))); const wet = await at(guest, () => LF.G.puds.length);
+    await at(guest, () => { window.said = false; const f = () => { said = said || LF.G.texts.some(t => t.s === 'Discharge!'); requestAnimationFrame(f); }; f(); });
+    await at(host, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.cast('p', 'arc', 300, LF.H * 0.88); LF.launch('p', 0, -1); });
+    const went = await until(host, () => LF.G.log.some(e => e.type === 'arcwater')); await sleep(500);
+    const gw = await at(guest, () => ({ said, spent: LF.G.puds.filter(q => q.zt != null).length, ion: LF.G.puds.filter(q => q.ion).length }));
+    check('in ionized water the shock runs through the same water on the guest\'s phone', went && wet > 5 && gw.said && gw.spent > 5 && gw.ion < gw.spent, { went, wet, ...gw });
   }
   check('no page errors on either phone', !host.errors.length && !guest.errors.length, [host.errors, guest.errors]);
 }

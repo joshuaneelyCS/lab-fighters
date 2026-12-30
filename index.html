@@ -1676,7 +1676,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=121"></script>
-<script src="js/balance.js?v=61"></script>
+<script src="js/balance.js?v=62"></script>
 <script src="js/mycelium.js?v=6"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=4"></script>
@@ -2635,6 +2635,26 @@ function arcScatter(d, what, k = 1) {   // it hit (d.struck): it is over, and it
     took.push([h.o.id, n]); if (h.k === 'elytra') elyHurt(h.o, n, h.x, h.y, by); else scorch(h.k, h.o, n, by);
   }
   log('arc', {own, id: d.id, hit: what, on: from.o ? from.o.id : undefined, x: +d.x.toFixed(1), y: +d.y.toFixed(1), took});
+  if (what !== 'gate') arcWater(d, [arcFoot(d), ...[from, ...hit].filter(h => h.o && h.p && h.o.x1 == null && h.o.kind !== 'elytra').map(h => h.p)], new Set([from.o, ...hit.map(h => h.o)]), what === 'end' ? G[s] : what === 'home' ? G[own] : null);
+}
+const arcFoot = d => { const t = d.atr, n = t ? t.length : 0; return n >= 6 && d.held == null ? [t[n - 6], t[n - 5], t[n - 3], t[n - 2], shotR(d) * 0.5] : [d.x, d.y, d.x, d.y, shotR(d)]; };   // the floor it is over: the last step of its way, or its spot
+// It charges ionized water as a battery does (the owner, 2026-12-30: "the arc can charge ionized water with the same effect as the battery, just probably doing less damage"): wherever it, or something it struck, touches
+// some, the shock runs through all the ionized water joined to that, to everything near it on both sides, on from each of those, and to a player whose end it reaches (shockWay). But what a battery destroys outright, it
+// hurts by arc.waterK of its own damage. Silica Walls and batteries never take it and never carry it
+function arcWater(d, feet, skip, not) {   // feet: footprints that may be in water; skip: what it has struck already, not: the player it has. True if it went in (the host decides)
+  const K = CARDS.arc, own = d.own; if (!K.water || G.phase !== 'play' || G.gate > 0 || net.role === 'guest') return false;
+  const W = ionWater(null, (q, m) => feet.some(p => capNear(q.x, q.y, p).d <= p[4] + m)); if (!W.list.length) return false;
+  const n = Math.round(starHit(d) * K.waterK), at = capNear(W.seeds[0].x, W.seeds[0].y, feet[0]), ours = o => K.waterOwn || o !== own;
+  const way = shockWay(W, shockables().filter(q => q.o !== d && !(skip && skip.has(q.o)) && ours(q.o.own))), ends = way.ends.filter(e => e.f !== not && ours(e.f.side)), hits = n > 0 ? way.hits : [];
+  const by = {id: d.id, own, el: 'arc', x: at.px, y: at.py}, pts = hits.map(h => ({x: h.n.x, y: h.n.y, kind: '', from: h.from, dep: h.dep, hop: h.hop}));
+  for (const q of W.list) { q.ion = false; q.zt = G.t; }   // spent: plain water again, and a bear standing in it is a plain bear
+  for (const b of G.bears) if (b.ion && W.list.some(q => Math.hypot(q.x - b.x, q.y - b.y) <= q.r + CARDS.bear.size)) b.ion = false;
+  const took = []; for (const h of hits) { const k = h.n.kind === 'shot' ? h.n.o.el : h.n.kind; if (k === 'acid') shockOne(h.n, d); else { took.push([h.n.o.id, k]); scorch(k, h.n.o, n, by); } }   // (a pool of acid has no health: it boils away, as for a battery)
+  log('arcwater', {own, id: d.id, x: +at.px.toFixed(1), y: +at.py.toFixed(1), dmg: n, water: W.list.length, hits: took, ends: ends.map(e => e.f.side)});
+  netEv('Aw', own, r1(at.px), r1(at.py), W.seeds.slice(0, 8).flatMap(q => [r1(q.x), r1(q.y)]), pts.map(p => [p.x, p.y]).concat(ends.map(e => [e.x, barrierY(e.f)])).slice(0, 16).flat().map(r1));
+  fxArcOut(at.px, at.py); fxDischarge({x: at.px, y: at.py, own, r: 46, el: 'arc'}, W, pts, ends);
+  if (n > 0) for (const e of ends) hurt(e.f, n, e.x, {own, id: d.id, by: 'arc'});
+  return true;
 }
 // ---- the Thorn Bulb (the owner, 2026-12-29: "it grows the more it's on the field. So if you throw it farther back, it grows bigger", "it starts small and it swells and grows up as it crosses the arena, does more
 // damage the longer it's on the field"): thrown as a star is, it leaves the hand weak and small and grows evenly with every step of the way it flies, whichever way it goes, until it has flown bulb.full of the
@@ -4860,9 +4880,9 @@ function ionBear(b, d) {          // a salt star hit a water bear: its salt goes
   log('ionize', {own: d.own, id: d.id, how: 'bear', bear: b.id, x: +b.x.toFixed(1), y: +b.y.toFixed(1), puddles: W ? W.size : 0});
   netEv('I', d.own, r1(b.x), r1(b.y), b.id);
 }
-function ionWater(c) {              // the ionized water a battery reaches: what is inside its charge radius (and round an ionized bear inside it), and all the ionized water joined to that
-  const K = CARDS.bear, seeds = G.puds.filter(q => q.ion && Math.hypot(q.x - c.x, q.y - c.y) <= c.r + q.r * 0.5);
-  for (const b of G.bears) if (b.ion && b.st !== 'gone' && Math.hypot(b.x - c.x, b.y - c.y) <= c.r + K.size) seeds.push({x: b.x, y: b.y, r: K.size, ion: true});   // the bear itself is ionized water
+function ionWater(c, on = (q, m) => Math.hypot(q.x - c.x, q.y - c.y) <= c.r + m) {   // the ionized water a battery reaches: what is inside its charge radius (and round an ionized bear inside it), and all the ionized water joined to that. on: another way to say what is reached (a Lightning Arc: arcWater)
+  const K = CARDS.bear, seeds = G.puds.filter(q => q.ion && on(q, q.r * 0.5));
+  for (const b of G.bears) if (b.ion && b.st !== 'gone' && on(b, K.size)) seeds.push({x: b.x, y: b.y, r: K.size, ion: true});   // the bear itself is ionized water
   return waterOf(seeds, true);
 }
 const ionReach = c => G.puds.some(q => q.ion && Math.hypot(q.x - c.x, q.y - c.y) <= c.r + q.r * 0.5) || G.bears.some(b => b.ion && b.st !== 'gone' && Math.hypot(b.x - c.x, b.y - c.y) <= c.r + CARDS.bear.size);
@@ -4899,9 +4919,8 @@ function shockOne(n, c) {           // a shock destroys it where it is
   else if (n.kind === 'duplicator') dupGone(o, 'shock', c);
   log('shock', {what: n.kind, el: o.el, id: o.id, own: o.own, x: +n.x.toFixed(1), y: +n.y.toFixed(1), by: c.id});
 }
-function discharge(c) {             // ionized water in reach: one shock, resolved at once, and the water it ran through is plain water again. It spends all the charge left
-  const K = CARDS.battery, left = Math.max(1, Math.round((c.walk || c.pow == null ? c.dmg : c.pow) * (c.walk ? CARDS.crawler.voltK : 1) * K.shockK)), W = ionWater(c), nodes = shockables(), hits = [], got = new Set(), ends = [];
-  if (!W.list.length) return false;
+function shockWay(W, nodes) {       // a shock let go in water W: which of nodes it gets to, out of the water and on from each to the next (hits), and the ends it reaches
+  const K = CARDS.battery, hits = [], got = new Set(), ends = [];
   for (const n of nodes) {          // what the water reaches
     let best = null, bd = K.reach;
     for (const q of W.list) { const g = Math.hypot(n.x - q.x, n.y - q.y) - n.r - q.r; if (g <= bd) { bd = g; best = q; } }
@@ -4917,6 +4936,11 @@ function discharge(c) {             // ionized water in reach: one shock, resolv
     for (const h of hits) { const g = Math.abs(h.n.y - ly) - h.n.r - K.chain; if (g <= 0 && g < bd) { bd = g; best = {x: h.n.x, y: h.n.y, dep: h.dep, hop: h.hop + 1}; } }
     if (best) ends.push({f, x: best.x, from: best});
   }
+  return {hits, ends};
+}
+function discharge(c) {             // ionized water in reach: one shock, resolved at once, and the water it ran through is plain water again. It spends all the charge left
+  const K = CARDS.battery, left = Math.max(1, Math.round((c.walk || c.pow == null ? c.dmg : c.pow) * (c.walk ? CARDS.crawler.voltK : 1) * K.shockK)), W = ionWater(c); if (!W.list.length) return false;
+  const {hits, ends} = shockWay(W, shockables());
   log('discharge', {own: c.own, id: c.id, walk: !!c.walk, x: +c.x.toFixed(1), y: +c.y.toFixed(1), dmg: left, water: W.list.length, hits: hits.map(h => h.n.kind), ends: ends.map(e => e.f.side)});
   for (const q of W.list) { q.ion = false; q.zt = G.t; }   // spent: plain water again
   for (const h of hits) if (h.n.kind === 'acid' || guard(h.n.o, left, null, null, {id: c.id, own: c.own, el: 'battery'}) > 0) shockOne(h.n, c);   // (what a shield covers is spared, for what the shock had in it)
@@ -7185,20 +7209,21 @@ function fxShort(x, y, msg) {       // a charged crawler shorts out: at the far 
   for (let i = 0; i < 7; i++) spawn({kind: 'spark', x: x + fr(-10, 10), y: y + fr(-10, 10), life: fr(0.12, 0.3), size: fr(4, 8), rot: fr(0, 6.28), col: i % 2 ? EL.battery.main : EL.ion.main});
   if (msg) { say(x, y - 30, msg, EL.battery.dark, 18); sfx('shock'); buzz(50); }
 }
-function fxDischarge(c, W, pts, ends) {   // the shock: a bolt from the battery into the water, along all of it (outward, in a blink), and out to everything it destroyed
+function fxDischarge(c, W, pts, ends) {   // the shock: a bolt from the battery into the water, along all of it (outward, in a blink), and out to everything it destroyed. A Lightning Arc's (c.el) is its own blue and violet
+  const arc = c.el === 'arc', E = arc ? EL.arc : EL.battery, bolt1 = (x0, y0, x1, y1, t, w, z0, z1) => { bolt(x0, y0, x1, y1, t, w, z0, z1, arc ? EL.arc.main : undefined); if (arc) bolt(x0, y0, x1, y1, t + 0.03, w * 0.45, z0, z1, ARCV); };
   const maxD = W.list.reduce((m, q) => Math.max(m, W.dep.get(q) || 0), 1), at = d => 0.16 * d / maxD;
   let s0 = null; for (const q of W.seeds) if (!s0 || Math.hypot(q.x - c.x, q.y - c.y) < Math.hypot(s0.x - c.x, s0.y - c.y)) s0 = q;
-  if (s0) bolt(c.x, c.y, s0.x, s0.y, 0, 3, 12, 1);
+  if (s0) bolt1(c.x, c.y, s0.x, s0.y, 0, 3, 12, 1);
   for (const q of W.list) {
     const d = W.dep.get(q) || 0;
-    if (d && d % 3 === 0) { let p = q; for (let i = 0; i < 3 && W.par.get(p); i++) p = W.par.get(p); bolt(p.x, p.y, q.x, q.y, at(d), 2); }
-    if (fr(0, 1) < 0.3) spawn({kind: 'spark', x: q.x + fr(-4, 4), y: q.y + fr(-3, 3), life: fr(0.15, 0.35), size: fr(4, 8), rot: fr(0, 6.28), col: EL.battery.main});
+    if (d && d % 3 === 0) { let p = q; for (let i = 0; i < 3 && W.par.get(p); i++) p = W.par.get(p); bolt1(p.x, p.y, q.x, q.y, at(d), 2); }
+    if (fr(0, 1) < 0.3) spawn({kind: 'spark', x: q.x + fr(-4, 4), y: q.y + fr(-3, 3), life: fr(0.15, 0.35), size: fr(4, 8), rot: fr(0, 6.28), col: E.main});
   }
-  for (const p of pts) { bolt(p.from.x, p.from.y, p.x, p.y, at(p.dep || 0) + 0.05 * ((p.hop || 0) + 1), 2.4); fxShock(p.x, p.y, p.kind); }
-  for (const e of ends) bolt(e.from.x, e.from.y, e.x, barrierY(e.f), at(e.from.dep || 0) + 0.05 * ((e.from.hop || 0) + 1), 3.4);
-  spawn({kind: 'flash', x: c.x, y: c.y - 10, size: 120, life: 0.28, el: 'battery'}); ring(c.x, c.y, EL.battery.main, 6, c.r || CARDS.battery.radius, 0.35, 4);
+  for (const p of pts) { bolt1(p.from.x, p.from.y, p.x, p.y, at(p.dep || 0) + 0.05 * ((p.hop || 0) + 1), 2.4); fxShock(p.x, p.y, p.kind); }
+  for (const e of ends) bolt1(e.from.x, e.from.y, e.x, barrierY(e.f), at(e.from.dep || 0) + 0.05 * ((e.from.hop || 0) + 1), 3.4);
+  spawn({kind: 'flash', x: c.x, y: c.y - 10, size: 120, life: 0.28, el: arc ? 'arc' : 'battery'}); ring(c.x, c.y, E.main, 6, c.r || CARDS.battery.radius, 0.35, 4);
   c.zt = G.t; G.shake = Math.max(G.shake, 7);
-  say(c.x, c.y - 34, 'Discharge!', EL.battery.dark, 20); sfx('battery-discharge'); buzz(60);
+  say(c.x, c.y - 34, 'Discharge!', E.dark, 20); sfx('battery-discharge'); buzz(60);
 }
 function fxMirrorUp(x, y, s) { castAct(s, 'mirror', x, y); ring(x, y, '#ffffff', 4, 34, 0.3, 3); ring(x, y, EL.mirror.dark, 3, 22, 0.25, 1.5); sfx('mirror-deploy'); }
 const dupNear = (x, y) => G.dups.concat(G.dupEnds).filter(o => Math.abs(o.y - y) < 30 && Math.abs(o.x - x) <= o.w).sort((p, q) => Math.abs(p.y - y) - Math.abs(q.y - y))[0];
@@ -8636,7 +8661,7 @@ function update(dt, rdt) {
   let what0 = null;
   for (const d of G.shots) {
     if (d.dead) continue;         // broken by a star that flew into it, earlier in this step
-    if (d.staged) { if (live && net.role !== 'guest') { SLIMY = GOOEY[d.el] || ''; stagedTouch(d); if (d.dead && d.el === 'arc') arcScatter(d, 'touch', 0.5); SLIMY = ''; } if (d.el === 'bulb' && CARDS.bulb.wait && live && !d.dead) bulbGrow(d, CARDS.bulb.full * H * dt / CARDS.bulb.waitT); continue; }   // waiting to be flicked: it moves nowhere, but whatever reaches it still meets it
+    if (d.staged) { if (live && net.role !== 'guest') { SLIMY = GOOEY[d.el] || ''; stagedTouch(d); if (d.dead && d.el === 'arc') arcScatter(d, 'touch', 0.5); else if (d.el === 'arc' && arcWater(d, [arcFoot(d)]) && CARDS.arc.waterEnds) d.dead = true; SLIMY = ''; } if (d.el === 'bulb' && CARDS.bulb.wait && live && !d.dead) bulbGrow(d, CARDS.bulb.full * H * dt / CARDS.bulb.waitT); continue; }   // waiting to be flicked: it moves nowhere, but whatever reaches it still meets it
     const my = d.held == null ? mycShot(d) : 1, x0 = d.x, y0 = d.y, h0 = d.held;   // the other side's mycelium drags at what flies over it
     let gd = net.role === 'guest' && d.held == null ? dt * my * gateCut(d.own, d.y, (d.vy || 0) * dt, shotR(d)) : dt;   // on the guest's phone too the striped wall holds it
     if (net.role === 'guest' && d.held == null && gd === dt * my && !(d.rest > 0)) { gd *= netPace(d, d.vx || 0, d.vy || 0, dt); d.wk = (d.wk || 0) + dt * my - gd; }   // what it is off by, worked off as it flies
@@ -8645,7 +8670,7 @@ function update(dt, rdt) {
     if (net.role === 'guest' && d.cv && !d.staged && d.held == null) curveStep(d, Math.hypot(d.vx, d.vy) * gd);
     const what = net.role === 'guest' ? (d.held != null ? d.ht = (d.ht || 0) + dt : (d.el === 'bunny' ? hopGuest(d, gd) : (d.x += (d.vx || 0) * gd, d.y += d.vy * gd)), null) : (SLIMY = GOOEY[d.el] || '', what0 = d.el === 'bunny' ? hopFly(d, dt * my, live) : fly(d, dt * my, live), what0 = !what0 && live && d.el === 'crayon' && d.held == null && waxWet(d, x0, y0) ? (crack(d, 'water'), 'water') : what0, SLIMY = '', what0);
     if (d.el === 'crayon' && d.held == null) layFire(d, x0, y0);
-    if (d.el === 'arc') { arcRun(d, x0, y0); if (what && live && net.role !== 'guest') { SLIMY = 'arc'; arcScatter(d, what); SLIMY = ''; } }   // it struck something
+    if (d.el === 'arc') { arcRun(d, x0, y0); if (what && live && net.role !== 'guest') { SLIMY = 'arc'; arcScatter(d, what); SLIMY = ''; } else if (live && d.held == null && h0 == null && arcWater(d, [arcFoot(d)]) && CARDS.arc.waterEnds) { d.dead = true; continue; } }   // it struck something, or came to ionized water: its charge goes into that
     if (d.el === 'springtail') d.trav = (d.trav || 0) + Math.hypot(d.x - x0, d.y - y0);   // how far it has rolled (tailLook)
     if (d.el === 'bulb' && d.held == null && h0 == null) { const L = Math.hypot(d.x - x0, d.y - y0); d.trav = (d.trav || 0) + L; if (!what && live) bulbGrow(d, L); }   // it grows with every step
     if (d.el === 'spear' && d.held == null) mycCut(d, x0, y0);   // a star's salt cuts a line through it as it goes
@@ -9980,10 +10005,11 @@ function playEv1(e, Hs) {
   else if (e[1] === 'K') { fxShort(X(3), Y(4), e[5] ? '' : 'Short circuit!'); if (e[5] && G.cells.some(o => Math.hypot(o.x - X(3), o.y - Y(4)) < 30)) sfx('battery-empty'); }   // a charged crawler shorted out: into an end, or caught by a star
   else if (e[1] === 'I') { const W = ionize(X(3), Y(4), 24, e[5] == null ? null : num(e[5], -1)); if (e[5] != null) { salt('hit'); if (!W) fxIonize([], X(3), Y(4)); } }   // a star dissolved (or hit a bear): this phone's own copy of that water turns ionized
   else if (e[1] === 'G') { fxShatter(X(3), Y(4), -num(e[5], 0) / 1000, clamp(num(e[6], CARDS.mirror.lv[0]), 20, 200)); if (e[7]) salt('hit'); }   // a star through a mirror
-  else if (e[1] === 'Z') {          // a battery discharged: the shock through this phone's ionized water, out to what the host says it destroyed
-    const c = {x: X(3), y: Y(4), own: s, r: CARDS.battery.radius}, lc = G.cells.find(o => Math.hypot(o.x - c.x, o.y - c.y) < 24); if (lc) { c.r = lc.r; lc.zt = G.t; }
-    const lw = lc ? null : G.crawlers.find(o => o.volt && Math.hypot(crawlPos(o).x - c.x, crawlPos(o).y - c.y) < 30); if (lw) { c.r = lw.volt.r; lw.zt = G.t; }   // or a charged crawler, wherever it has walked
-    const W = ionWater(c), P = arr(e[5]).slice(0, 32), pts = [];
+  else if (e[1] === 'Z' || e[1] === 'Aw') {   // a battery discharged: the shock through this phone's ionized water, out to what the host says it destroyed. Or a Lightning Arc went into some (e[5]: where)
+    const arc = e[1] === 'Aw', c = {x: X(3), y: Y(4), own: s, r: arc ? 46 : CARDS.battery.radius, el: arc ? 'arc' : ''}, lc = arc ? null : G.cells.find(o => Math.hypot(o.x - c.x, o.y - c.y) < 24); if (lc) { c.r = lc.r; lc.zt = G.t; }
+    const lw = lc || arc ? null : G.crawlers.find(o => o.volt && Math.hypot(crawlPos(o).x - c.x, crawlPos(o).y - c.y) < 30); if (lw) { c.r = lw.volt.r; lw.zt = G.t; }   // or a charged crawler, wherever it has walked
+    const I = arc ? arr(e[5]).slice(0, 16) : [], S = []; for (let i = 0; i + 1 < I.length; i += 2) S.push([clamp(num(I[i], 0), 0, C.W), mapY(num(I[i + 1], Hs / 2), Hs, H)]);
+    const W = arc ? ionWater(c, (q, m) => S.some(p => Math.hypot(q.x - p[0], q.y - p[1]) <= 6 + m)) : ionWater(c), P = arr(e[arc ? 6 : 5]).slice(0, 32), pts = [];
     for (let i = 0; i + 1 < P.length; i += 2) {
       const p = {x: clamp(num(P[i], 0), 0, C.W), y: mapY(num(P[i + 1], Hs / 2), Hs, H), kind: ''}; let bd = Infinity;
       for (const q of W.list.concat(pts)) { const g = Math.hypot(q.x - p.x, q.y - p.y); if (g < bd) { bd = g; p.from = q; } }
@@ -9991,7 +10017,7 @@ function playEv1(e, Hs) {
       pts.push(p);
     }
     for (const q of W.list) { q.ion = false; q.zt = G.t; }
-    fxDischarge(c, W, pts, []);
+    if (arc) fxArcOut(c.x, c.y); fxDischarge(c, W, pts, []);
   }
   else if (e[1] === 'Ts' && s === 'b') fxTree(X(3), Y(4), 'b');   // their Tree Wall: planted (yours showed when you drew it); alight, all grown up, gone
   else if (e[1] === 'Ti') { const w = treeNear(G[s], X(3), Y(4)); if (w) { w.fire = CARDS.tree.fire; fxIgnite(w); } }
@@ -17843,7 +17869,7 @@ const BLURB = {                                          // a line or two each, 
   puffs: () => `${CARDS.puffs.ammo} explosive puffs that fly over walls. The bag charges for each one. Where it lands the floor burns, and the fire jumps to whatever stands close. Set the bag near the middle to reach their robot.`,
   slime: () => `It rolls the way you throw it and eats every construct of theirs it breaks, even one that was nearly gone. Each meal makes it ${CARDS.slime.grow === 2 ? 'twice' : times(CARDS.slime.grow)} as strong${CARDS.slime.heal ? ' and fills its health' : ''}.`,
   bulb: () => `It leaves your hand small and grows the whole way across. The further it flies, the harder it hits, up to ${CARDS.bulb.peak === 4 ? 'four times' : times(CARDS.bulb.peak)} as hard, so throw it from the very back.${CARDS.bulb.wait ? ' It grows while it waits, too.' : ''}`,
-  arc: () => `Lightning, much faster than a star, and it bends the same way. It ends on the first thing it hits${CARDS.arc.scatter ? ', and scatters: it jumps to everything of theirs close by, and on from each of those, a little weaker every time' : ''}.`,
+  arc: () => `Lightning, much faster than a star, and it bends the same way. It ends on the first thing it hits${CARDS.arc.scatter ? ', and scatters: it jumps to everything of theirs close by, and on from each of those, a little weaker every time' : ''}.${CARDS.arc.water ? ' Ionized water carries it as it does a battery’s charge.' : ''}`,
   springtail: () => `${CARDS.springtail.myc ? `It only comes up on mycelium${CARDS.springtail.own ? ' of your own' : ', yours or theirs'}, so grow a Foxfire Fungus first. ` : ''}It whips itself away with its tail, curls into a ball and gets there fast, and the next one is ready in ${secs(CARDS.springtail.cd)}.`,
   elytra: () => `A bubble that takes the hits for everything inside it. The first thing of yours to move into it, thrown or walking, puts it on and takes it along${CARDS.elytra.drop ? '. If that is destroyed, it drops for the next one' : ''}.`,
   bunny: () => `${CARDS.bunny.ring ? 'It appears in a circle of fire. ' : ''}It hops over whatever is in its way and lands in fire. Every hop is as long: how far you slide decides where they land. It is spent after ${CARDS.bunny.hits === 1 ? 'one landing that hits' : CARDS.bunny.hits + ' landings that hit'}.${CARDS.bunny.douse ? ' Water puts it out.' : ''}`,
