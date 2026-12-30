@@ -87,8 +87,9 @@ body.pt .hpw{display:none}
 .hud.bot .slot{--w:25px}
 .hud.bot .slot::after{inset:1.6px}
 .hud.bot .slot b{display:none}
-/* Eight slots (the owner, 2026-12-29): along the bottom, all eight of your constructs, each under the shape that makes it. A card cools down where it stands; with
-   C.slots of them cooling, none of the others can be made and they go dark (.shut). The row fills what the keys beside it leave (your phrases, a tester's flag) */
+/* Eight slots (the owner, 2026-12-29): along the bottom, all eight of your constructs, each under the shape that makes it. What can be drawn right now is what has its shape lit
+   (the owner, 2026-12-30: "it's hard to really tell"). A card cooling down does it where it stands: dark, its seconds on it. One that is itself ready but can't be made, mostly as all C.slots
+   uses are taken (#uses), is pale and has no seconds (.shut). The row fills what the keys beside it leave (your phrases, a tester's flag) */
 #slotsYou{--sg:3px;flex:0 1 auto;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:var(--sg);width:min(100%,424px)}
 .hud.you>:is(#talkB,#exitB,#flagB){width:46px;border-image-width:0 21px;background-size:calc(100% - 37px) 100%}
 .hud.you>:is(#talkB,#exitB){left:max(8px,env(safe-area-inset-left))}.hud.you>#flagB{right:max(8px,env(safe-area-inset-right))}
@@ -100,12 +101,47 @@ body.pt .hpw{display:none}
 #slotsYou .sy .gly{width:66%;height:66%;stroke-width:.16}
 #slotsYou .slot.has::before,#slotsYou .slot.has::after{display:none}
 #slotsYou .slot.has .sl-art{display:block}
-#slotsYou .slot b{font-size:19px}
-#slotsYou .slot.shut::after{display:block;inset:0;z-index:1;background:#0a0716a3}
-#slotsYou .sc.none .sy{opacity:.55}
-#slotsYou.full .slot{animation:none}#slotsYou.full .slot.on,#slotsYou .slot.no{animation:full .55s}   /* too many at once: the ones it is waiting for shake */
+#slotsYou .slot b{font-size:21px}
+#slotsYou .sc.dim .sy{background:#221a33;box-shadow:0 0 0 2px #07030f}
+#slotsYou .sc.dim .gly{opacity:.38}
+#slotsYou .slot.shut .sl-art{filter:grayscale(1) contrast(.55) brightness(1.25);opacity:.5}
+#slotsYou .slot.off .sl-art{opacity:.2}
+#slotsYou .slot .nd{position:absolute;z-index:1;left:19%;top:19%;width:62%;height:62%}   /* (what it needs first: a springtail its mycelium) */
+#slotsYou .slot .nd .hx{inset:0}
+#slotsYou.full .slot{animation:none}#slotsYou .slot.no{animation:full .55s}   /* (drawn while it cools: it jumps. With every use taken, #uses does) */
+#slotsYou .slot.back{animation:back .38s ease-out}   /* ready again */
+@keyframes back{0%{transform:scale(.86)}45%{transform:scale(1.16)}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){#slotsYou .slot{animation:none!important}}
 #app.sb #slotsYou .sc{pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}   /* (in the Sandbox a tap on a slot changes what is in it) */
+/* Your uses: C.slots of them, right of your robot, level with your health bar (placeHp). Green: one to spend. Taken: dark, filling up again from the bottom (never green till it is back), the next one back first, its seconds on it */
+#uses{--w:25px;position:absolute;z-index:2;left:50%;top:0;display:flex;gap:3px;transform:translateY(-50%);pointer-events:none}
+#uses[hidden],body.pt #uses,body:is(.mcov,.scov) :is(#uses,#nope){display:none}
+.use{position:relative;flex:none;width:var(--w);height:calc(var(--w) * 1.1547);display:grid;place-items:center;filter:drop-shadow(0 3px 0 #04141b59)}
+.use::before,.use i{content:"";position:absolute;inset:0;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.use::before{background:#07030f}
+.use i{inset:2.5px;overflow:hidden;background:#33284a}
+.use s{position:absolute;inset:0;background:linear-gradient(#a08fc4,#77649f);transform:translateY(calc((1 - var(--p,0)) * 100%))}
+.use.on s{background:linear-gradient(160deg,#f3ffc4,#b9f53f 34%,#4fd21a 72%,#2a9e12);transform:none}
+.use b{position:relative;font:900 calc(var(--w) * .68)/1 var(--num);color:#fff;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
+#uses .use.back{animation:back .38s ease-out}
+#uses.no{animation:uses .55s}
+@keyframes uses{0%,100%{transform:translateY(-50%)}30%{transform:translateY(-50%) scale(1.2)}}
+#uses.no .use::before,.np-u .use::before{background:#ff3b5c}
+@media (min-width:600px) and (min-height:700px){#uses{--w:34px;gap:4px}}
+/* Why something you drew, or tried to throw, came to nothing: said where your finger was (refuse), a picture and its seconds wherever that will do, else two or three words */
+#nope{position:absolute;z-index:3;left:0;top:0;display:flex;align-items:center;gap:7px;height:42px;padding:0 13px 0 9px;border-radius:15px;background:linear-gradient(#2a1a47f5,#170e2bf5);box-shadow:inset 0 0 0 2px #ff5c7c,0 0 0 2.5px #07030f,0 8px 18px #0007;color:#fff;font:800 19px/1 var(--text);white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;will-change:transform,opacity}
+#nope.on{animation:nope 1.35s linear both}
+#nope b{font:900 23px/1 var(--num);font-variant-numeric:tabular-nums}
+#nope .np-w{padding-left:4px}
+.np-c{position:relative;flex:none;width:29px;height:33.5px}
+.np-c.cool .hx-face{filter:brightness(.72) saturate(.75)}
+.np-c .hx-gl,.np-c .hx::after{animation:none!important}
+.np-u{--w:21px;display:flex;gap:2px}
+.np-u .use{filter:none}
+.np-s{flex:none;display:grid;place-items:center;width:27px;height:27px;border-radius:8px;background:#221a33;box-shadow:0 0 0 2px #07030f}
+body.sky-on #nope{display:none}
+@keyframes nope{0%{opacity:0;visibility:visible;transform:scale(.7)}7%{opacity:1;transform:scale(1.08)}12%{transform:none}82%{opacity:1;transform:none}100%{opacity:0;visibility:visible;transform:none}}
+@media (prefers-reduced-motion:reduce){#uses.no,#uses .use.back{animation:none}@keyframes nope{0%,82%{opacity:1;visibility:visible}100%{opacity:0;visibility:visible}}}
 .gly{width:62%;height:62%;overflow:visible;fill:none;stroke:#fff;stroke-width:.15;stroke-linecap:round;stroke-linejoin:round}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 #stage{position:relative;display:grid;place-items:center;min-height:0;overflow:hidden}
@@ -1235,7 +1271,9 @@ window.LOAD = (() => {
       <div class="hpw bot" id="hpwBot"><span class="hplv" id="lvBot" hidden>LV 1</span><span class="hpn" id="hpBotN">250</span><div class="hp" id="hpBot" role="meter" aria-label="Lab Bot health" aria-valuemin="0" aria-valuemax="250" aria-valuenow="250"><b></b><i></i></div></div>
       <div id="sbHits" aria-hidden="true"></div>
       <div class="hpw you" id="hpwYou"><span class="hplv" id="lvYou" hidden>LV 1</span><span class="hpn" id="hpYouN">250</span><div class="hp" id="hpYou" role="meter" aria-label="Your health" aria-valuemin="0" aria-valuemax="250" aria-valuenow="250"><b></b><i></i></div></div>
+      <div id="uses" role="img" aria-label="Your three uses" hidden></div>
       <div id="tuned" role="status"></div>
+      <div id="nope" role="status" aria-live="polite"></div>
       <div id="netWait" role="status" aria-live="polite" hidden></div>
       <div id="danger" aria-hidden="true" hidden></div>
       <div id="count" aria-hidden="true"></div>
@@ -2296,7 +2334,7 @@ function reset(seed) {
   if (LABLV) { Object.assign(G.p.lv, LABLV.p); Object.assign(G.b.lv, LABLV.b); }   // (the Balance Lab's)
   auxNew();                                    // who's on Aux this match, and what they play
   drawing = null;
-  $('over').hidden = true;
+  $('over').hidden = true; nopeOff();
   hud(); slotUI(true);
 }
 function log(type, o) { G.log.push(Object.assign({type, t: +G.t.toFixed(3)}, o)); if (G.log.length > 600) G.log.shift(); }
@@ -2535,7 +2573,7 @@ function tailGround(f) {           // the mycelium on f's half one could stand o
 function noMyc(f, x, y, by) {      // drawn where there is none: no springtail, and no slot spent. Any mycelium it could stand on lights up
   log('reject', {msg: 'no mycelium', own: f.side, card: 'springtail'});
   if (by === G.p) {
-    const T = tailGround(f); say(x, y - 20, 'Needs mycelium', '#d92f45'); sfx('bad'); buzz(25);
+    const T = tailGround(f); refuse(x, y, 'Needs mycelium', {card: 'springtail'}); buzz(25);
     for (let i = 0; i < Math.min(40, T.length); i++) { const [a, b] = T[Math.floor(i * T.length / Math.min(40, T.length))]; fxSpore(a + fr(-3, 3), b + fr(-3, 3), 1.3); }
   }
   return false;
@@ -2776,7 +2814,7 @@ function noPower(f, x, y, by = f) {   // training: an L with none of its side's 
   log('reject', {msg: 'no battery', own: f.side});
   if (by !== G.p) return;
   const p = cannonAt(f, x, y), mine = G.cells.filter(c => c.own === f.side);
-  say(p.x, p.y - 20, mine.length ? 'Closer to a battery' : 'Needs a battery', '#d92f45'); sfx('bad'); buzz(25);
+  refuse(p.x, p.y, mine.length ? 'Closer to a battery' : 'Needs a battery', {card: 'laser'}); buzz(25);
   for (const c of mine) ring(c.x, c.y, EL.battery.main, c.r - 8, c.r, 0.6, 2.5);
   if (T.mode) tutNoPower(mine.length > 0);
 }
@@ -5026,7 +5064,7 @@ function laserStep(c, dt, live) { // charging, only from a battery of its side's
   if (c.st === 'fire') return beamStep(c, dt, live);
   if (c.st !== 'charge' || c.hold || gnawOf(c)) return;   // (hold: the laser's lesson, waiting for you to turn its mirror)
   if (!powerCell(c)) {              // nothing to charge from (set down away from a battery, or its battery gone): it holds what charge it has, until one of its side's batteries with charge is round it
-    if (!c.dry) { c.dry = true; if (c.own === 'p') { say(c.x, c.y - 26, 'No power', '#d92f45', 15); for (const o of G.cells) if (o.own === c.own) ring(o.x, o.y, EL.battery.main, o.r - 8, o.r, 0.6, 2.5); } log('nopower', {own: c.own, id: c.id}); }
+    if (!c.dry) { c.dry = true; if (c.own === 'p') { say(c.x, c.y - 26, 'No power', '#d92f45', 15); nope(c.x, c.y - 12, 'No power', {card: 'battery'}); for (const o of G.cells) if (o.own === c.own) ring(o.x, o.y, EL.battery.main, o.r - 8, o.r, 0.6, 2.5); } log('nopower', {own: c.own, id: c.id}); }
     if (Math.random() < dt * 3) spawn({kind: 'spark', x: c.x + fr(-8, 8), y: c.y - fr(4, 16), life: fr(0.1, 0.2), size: fr(3, 5), rot: fr(0, 6.28), col: '#8796a6'});
     return;
   }
@@ -5337,7 +5375,7 @@ const sourAt = (card, x, y) => CARDS[card].inAcid ? null : G.acids.find(a => aci
 const sourFor = (f, card, x, y) => { const b = PLANTS[card].box(f); return sourAt(card, clamp(x, b[0], b[1]), clamp(y, b[2], b[3])); };   // and one drawn there
 function notInAcid(f, card, x, y, by, a) {
   log('reject', {msg: 'in acid', own: f.side, card});
-  if (by === G.p) { say(x, y - 20, 'Not in acid', '#d92f45'); ring(a.x, a.y, EL.acid.main, Math.max(2, a.r - 8), a.r, 0.6, 2.5); sfx('bad'); buzz(25); }
+  if (by === G.p) { refuse(x, y, 'Not in acid', {card}); ring(a.x, a.y, EL.acid.main, Math.max(2, a.r - 8), a.r, 0.6, 2.5); buzz(25); }
   return false;
 }
 function fungus(f, x, y) {
@@ -5756,7 +5794,7 @@ function treeSpot(f, x, y) {       // where a zigzag at (x, y) plants its saplin
 }
 function oneTree(f, x, y, by) {    // it has one standing already
   log('reject', {msg: 'one tree', own: f.side});
-  if (by === G.p) { say(x, y - 20, 'One tree at a time', '#d92f45'); sfx('bad'); buzz(25); }
+  if (by === G.p) { refuse(x, y, 'One tree at a time', {card: 'tree'}); buzz(25); }
   return false;
 }
 function tree(f, cx, cy) {
@@ -7542,7 +7580,7 @@ cv.addEventListener('pointerdown', e => {
   }
   const mm = sides.reduce((m, f) => m || nearMirror(f, p), null);
   if (mm && mm.set) {             // one you've turned already: a mirror turns once, so it stays as it is (and the touch draws nothing): a red flash and a buzz say so
-    ring(mm.x, mm.y, '#e0364c', 3, mm.w * 0.5, 0.3, 2); sfx('bad');
+    ring(mm.x, mm.y, '#e0364c', 3, mm.w * 0.5, 0.3, 2); refuse(mm.x, mm.y, 'Turns once', {card: 'mirror', up: 34, always: true});
     return;
   }
   if (mm) {                       // a touch on one of your mirrors: dragging turns it, once
@@ -7551,7 +7589,7 @@ cv.addEventListener('pointerdown', e => {
     try { cv.setPointerCapture(e.pointerId); } catch (err) {}
     return;
   }
-  if (!SB && p.y < H / 2 - 0.04 * H) { say(p.x, p.y + 18, 'Draw on your half', '#d92f45'); ring(p.x, p.y, '#e0364c', 3, 18, 0.3, 2); sfx('bad'); return; }
+  if (!SB && p.y < H / 2 - 0.04 * H) { ring(p.x, p.y, '#e0364c', 3, 18, 0.3, 2); refuse(p.x, p.y, 'Draw on your half', {up: 34, always: true}); return; }
   const half1 = G.xp.p; if (half1) { half1.on = true; for (const q of half1.inks || []) q.life += 1.2; }   // the next stroke of an X or an H has begun: however long it takes, they are read together
   drawing = {id: e.pointerId, pts: [p], top: !!SB && p.y < H / 2, xp: half1};   // top: the Sandbox, drawing on their half
   if (T.mode) T.idle = T.clock;
@@ -7675,26 +7713,28 @@ function release(pts) {          // the stroke is gone the moment the finger lif
   let g = readMark('p', pts, !!T.mode && !can('cross') && !can('aitch'), {can, soon});   // the lessons read an X once they teach it
   if (LFDrawn.on()) LFDrawn.note(pts, g.card ? {card: g.shape, two: !!g.all} : g, {can: SHAPES.filter(can), soon: SHAPES.filter(soon), m: T.mode ? 'lesson' : SB ? 'sandbox' : ''});   // (the game's maker's phone only: js/core/drawn.js)
   if (g.card && CARDS[g.card] && !cardOn(g.card)) g = {bad: `${CARDS[g.card].short} is switched off`};   // (in the balance this match is played with)
-  if (g.card && !canUse(g.card)) g = UNREAD();   // (in the lessons, only the ones taught so far)
+  if (g.card && !canUse(g.card)) g = {bad: 'Empty slot', shape: g.shape, all: g.all};   // (in the lessons, only the ones taught so far)
   LFNotes.stroke(pts, g);              // (a Founding Tester's phone only: js/core/notes.js)
-  const a = pts[0], z = pts[pts.length - 1], mx = (a.x + z.x) / 2, my = Math.min(a.y, z.y);
+  const P = g.all ? g.all.flat() : pts, xs = P.map(q => q.x), mx = (Math.min(...xs) + Math.max(...xs)) / 2, my = Math.min(...P.map(q => q.y));   // over the middle of the drawing, all its strokes: where a refusal goes
   if (PT.on && PT.mark) PT.mark(g, pts);   // the camera playtest measures where it landed
   if (T.mode) { T.quiet = T.clock + 0.4; T.idle = T.clock; }
   for (const q of xp && xp.inks || []) q.t = q.life;   // the first stroke of an X is used up either way
   const allow = T.mode && tutAllow();
+  const own = top0 => top0 ? 'b' : 'p', red = () => { for (const q of g.all || [pts]) G.inks.push({pts: q, mode: 'no', t: 0, life: 0.6, own: own(!!SB && q.reduce((t, a) => t + a.y, 0) / q.length < H / 2)}); };   // what came to nothing: it turns red, and fades
   if (g.card && allow && !allow.includes(g.card)) return tutOff(pts) ? (sfx('bad'), tutMiss(true)) : tutWrong(mx, my);   // a lesson makes only the move it is teaching
   const top = !!SB && pts.reduce((t, q) => t + q.y, 0) / pts.length < H / 2, f = SB && (g.card ? g.y < H / 2 : top) ? G.b : G.p;   // the Sandbox: drawn on their half, it is made for them (your slots still pay)
   if (g.pend) { const X = G.xp.p; X.inks = (X.all || [pts]).map(q => ({pts: q, mode: 'hold', el: slotCard('p', X.all ? 'aitch' : 'cross') || slotCard('p', 'ell') || 'crawler', t: 0, life: C.xWait + 0.1, own: top ? 'b' : 'p'})); G.inks.push(...X.inks); return; }
   if (!g.card) {
     const off = T.mode && tutOff(pts);   // training: a throw that missed the star it was meant for
-    if (g.bad) { if (!off) say(mx, my - 20, g.bad, '#d92f45'); sfx('bad'); log('reject', {msg: g.bad}); }
+    if (g.bad) { if (off) sfx('bad'); else { red(); refuse(mx, my, g.bad, {shape: g.shape}); } log('reject', {msg: g.bad}); }
     if (T.mode) tutMiss(off);
     return;
   }
   const cl = locks() && cooling(G.p, g.card);
-  if (cl) return cardCooling(mx, my, g.card, cl);   // that card is still cooling: nothing is used up
-  if (freeSlot(G.p) < 0) return slotsFull(mx, my);   // every slot busy: nothing is used up
-  if (!cast(f, g.card, g.x, g.y, G.p)) return;
+  if (cl) { red(); return cardCooling(mx, my, g.card, cl); }   // that card is still cooling: nothing is used up
+  if (freeSlot(G.p) < 0) { red(); return slotsFull(mx, my); }   // every slot busy: nothing is used up
+  nopeOff(); NOPE.top = my; const made = cast(f, g.card, g.x, g.y, G.p); NOPE.top = null;   // (a construct that can't stand there says so over the drawing, not on it)
+  if (!made) return red();
   const mode = g.shape === 'dash' && /^(wall|tree)$/.test(g.card) ? 'wall' : 'shot';
   for (const q of g.all || [pts]) G.inks.push({pts: q, el: g.card, mode, t: 0, life: mode === 'wall' ? 0.24 : g.all ? 0.22 : 0.2, mx: g.x, my: g.y, own: f.side});
 }
@@ -7714,7 +7754,7 @@ function flickStar(pts, held) {   // a touch that began on one of your waiting s
     return;
   }
   if (st.kind === 'octo') {        // a Mimic Octopus: the swipe picks what its arm goes for
-    if (!octoPick(st, dx / c, dy / c)) { say(st.x, st.y - 34, 'Nothing in reach', '#d92f45'); sfx('bad'); log('reject', {msg: 'octo none'}); return; }
+    if (!octoPick(st, dx / c, dy / c)) { refuse(st.x, st.y - 10, 'Nothing in reach'); log('reject', {msg: 'octo none'}); return; }
     if (net.role === 'guest') netOcto(dx / c, dy / c, st); else sendOcto(f, dx / c, dy / c, st);
     return;
   }
@@ -7724,27 +7764,27 @@ function flickStar(pts, held) {   // a touch that began on one of your waiting s
   }
   if (st.kind === 'puffs') {       // a bag of Hazard Puffs: let go, and a puff flies to the mark (further the longer the pull), over everything
     const m = puffAim(st, dx, dy);
-    if (!m) { say(st.x, st.y - 30, 'Aim it at them', '#d92f45'); sfx('bad'); log('reject', {msg: 'puff back'}); return; }
-    if (G.gate > 0) { say(st.x, st.y - 30, 'Wait for the wall', '#d92f45'); sfx('bad'); log('reject', {msg: 'puff gate'}); return; }
-    if (!bagReady(st)) { say(st.x, st.y - 30, 'Charging', '#d92f45'); sfx('bad'); log('reject', {msg: 'puff last'}); return; }   // (it is charging already)
+    if (!m) { refuse(st.x, st.y - 10, 'Aim it at them'); log('reject', {msg: 'puff back'}); return; }
+    if (G.gate > 0) { refuse(st.x, st.y - 10, 'Wait for the wall'); log('reject', {msg: 'puff gate'}); return; }
+    if (!bagReady(st)) { refuse(st.x, st.y - 10, 'Charging'); log('reject', {msg: 'puff last'}); return; }   // (it is charging already)
     if (net.role === 'guest') netPuff(m, st); else firePuff(f, m, st);
     return;
   }
   if (st.kind === 'rift') {        // a Dimension Rift's shard: let go, and it flies to the ring and breaks the floor there
     const m = riftAim(st, dx, dy);
-    if (!m) { say(st.x, st.y - 30, 'Aim it at them', '#d92f45'); sfx('bad'); log('reject', {msg: 'rift back'}); return; }
-    if (G.gate > 0) { say(st.x, st.y - 30, 'Wait for the wall', '#d92f45'); sfx('bad'); log('reject', {msg: 'rift gate'}); return; }
+    if (!m) { refuse(st.x, st.y - 10, 'Aim it at them'); log('reject', {msg: 'rift back'}); return; }
+    if (G.gate > 0) { refuse(st.x, st.y - 10, 'Wait for the wall'); log('reject', {msg: 'rift gate'}); return; }
     if (net.role === 'guest') netRift(m, st); else openRift(f, m, st);
     return;
   }
   if (st.kind === 'crawler') {     // a crawler: the swipe sends it walking that way, at them
-    if (!crawlAim(f, dx / c, dy / c, KC(st))) { say(st.x, st.y - 30, 'Send it at them', '#d92f45'); sfx('bad'); log('reject', {msg: 'crawl back'}); if (T.mode) tutMiss(); return; }
+    if (!crawlAim(f, dx / c, dy / c, KC(st))) { refuse(st.x, st.y - 10, 'Send it at them'); log('reject', {msg: 'crawl back'}); if (T.mode) tutMiss(); return; }
     if (net.role === 'guest') netCrawl(dx / c, dy / c, st); else sendCrawler(f, dx / c, dy / c, st);
     return;
   }
-  if (T.mode && !tMatch() && Math.acos(clamp(-dy / c, -1, 1)) / DEG > C.throwMax) { say(st.x, st.y - 30, 'Aim it at them', '#d92f45'); sfx('bad'); log('reject', {msg: 'backward'}); if (T.mode) tutMiss(); return; }
+  if (T.mode && !tMatch() && Math.acos(clamp(-dy / c, -1, 1)) / DEG > C.throwMax) { refuse(st.x, st.y - 10, 'Aim it at them'); log('reject', {msg: 'backward'}); if (T.mode) tutMiss(); return; }
   if (st.kind === 'laser') {       // a cannon: the swipe aims it, any way (behind it too: into a mirror of yours, to bank the beam at them)
-    if (Math.acos(clamp(fw * dy / c, -1, 1)) / DEG > CARDS.laser.aim) { say(st.x, st.y - 30, 'Aim it at them', '#d92f45'); sfx('bad'); log('reject', {msg: 'aim back'}); return; }
+    if (Math.acos(clamp(fw * dy / c, -1, 1)) / DEG > CARDS.laser.aim) { refuse(st.x, st.y - 10, 'Aim it at them'); log('reject', {msg: 'aim back'}); return; }
     if (net.role === 'guest') netAim(dx / c, dy / c, st); else aimCannon(f, dx / c, dy / c, st);
     return;
   }
@@ -7752,11 +7792,12 @@ function flickStar(pts, held) {   // a touch that began on one of your waiting s
   if (net.role === 'guest') netThrow(cv ? k.ux : dx / c, cv ? k.uy : dy / c, st, cv, off); else launch(f, cv ? k.ux : dx / c, cv ? k.uy : dy / c, st, cv, off);
 }
 function slotsFull(x, y) {
-  G.p.full = 0.6; say(x, y - 20, 'Wait for a cooldown', '#d92f45'); sfx('bad'); buzz(25); log('full', {});
+  const u = usesNow(G.p); G.p.full = 0.6; refuse(x, y, 'Wait for a cooldown', {uses: true, left: () => freeSlot(G.p) < 0 ? usesNow(G.p).next : 0}); buzz(25); log('full', {next: u.next});
+  if (T.mode && tMatch() && !T.toldFull) { T.toldFull = true; coach(`Only ${C.slots} at once: wait for one to come back`); T.clr = T.clock + 3.5; }
 }
 function cardCooling(x, y, card, o) {   // which slot it's waiting in, and how long
-  if (o.wait) { o.no = G.t + 0.6; say(x, y - 20, 'Copy something first', '#d92f45'); sfx('bad'); buzz(25); log('cooling', {card, wait: true}); return; }
-  o.no = G.t + 0.6; say(x, y - 20, `${CARDS[card].short} ready in ${Math.max(1, Math.ceil(o.t))} s`, '#d92f45'); sfx('bad'); buzz(25); log('cooling', {card});
+  if (o.wait) { o.no = G.t + 0.6; refuse(x, y, 'Copy something first', {card, wait: true}); buzz(25); log('cooling', {card, wait: true}); return; }
+  const secs = secsOf(G.p, o); o.no = G.t + 0.6; refuse(x, y, `${CARDS[card].short} ready in ${secs} s`, {card, left: () => G.p.slots.includes(o) ? secsOf(G.p, o) : 0}); buzz(25); log('cooling', {card});
   if (T.mode && tMatch() && !T.toldLock) { T.toldLock = true; coach('It’s still cooling down: try another one'); T.clr = T.clock + 3.5; }
   if (T.mode && !tMatch()) tutOne(card);
 }
@@ -8677,7 +8718,7 @@ function update(dt, rdt) {
     const xp = G.xp[s];
     if (!xp || G.t - xp.t <= C.xWait || xp.on && drawing && drawing.xp === xp && G.t - xp.t < C.xWait + 3) continue;   // (the stroke for it is being drawn: it waits till that is done)
     G.xp[s] = null;
-    if (s === 'p') { const m = xp.pts[xp.pts.length - 1]; say(m.x, m.y - 20, 'Draw it again', '#d92f45'); sfx('bad'); log('reject', {msg: xp.all ? 'half an H' : 'half an X'}); }
+    if (s === 'p') { const m = xp.pts[xp.pts.length - 1]; refuse(m.x, m.y, 'Draw it again'); log('reject', {msg: xp.all ? 'half an H' : 'half an X'}); }
     else log('botmiss', {bad: 'half an X'});
   }
   for (const a of G.acids) a.t += dt;   // a crawler's acid: a pool where no wall can stand until it fades
@@ -9247,21 +9288,78 @@ for (const [s, box] of [['p', $('slotsYou')], ['b', $('slotsBot')]]) for (let i 
 // puts text in an element by changing the text node it already has: textContent throws the node away for a new one, and the web view then paints
 // the whole screen's interface again (the cooldowns did that up to 12 times a second for every card cooling)
 function setText(e, t) { const n = e.firstChild; t = String(t); if (n && n.nodeType === 3 && !n.nextSibling) { if (n.data !== t) n.data = t; } else e.textContent = t; }
-function slotUI(force) {           // each card cooling: dark, its colour sweeping back clockwise, and the seconds left. Yours are always all there, in their slots; theirs come and go
+// Why you can't make k now, wherever you drew it: 'off' (switched off in this balance), 'cool' (its own cooldown), 'full' (all C.slots uses taken), 'myc' (a springtail, and no mycelium for it),
+// 'tree' (one stands already, with that rule on). '': you can. What only goes for one place (acid, their half) is said when it is drawn there. In the order release() asks, so the rack and a refusal always agree
+function cantPlay(k) {
+  const f = G.p, on = SB ? [f, G.b] : [f];   // (the Sandbox: made on either half)
+  return !cardOn(k) ? 'off' : locks() && cooling(f, k) ? 'cool' : freeSlot(f) < 0 ? 'full' : k === 'springtail' && !on.some(tailAny) ? 'myc' : k === 'tree' && on.every(treeFull) ? 'tree' : '';
+}
+function tailAny(f) {              // is there anywhere on f's half a springtail could stand? (looked for four times a second at the most: it is every cell of the mycelium)
+  if (!CARDS.springtail.myc) return true; if (!G.myc) return false;
+  const c = TAILS[f.side], n = Math.floor(G.t * 4); if (c.n !== n || c.g !== G.myc) Object.assign(c, {n, g: G.myc, ok: tailGround(f).length > 0});
+  return c.ok;
+}
+const TAILS = {p: {}, b: {}};
+const WHY = {off: 'switched off', full: 'waiting for a use', myc: 'needs mycelium', tree: 'one at a time'};
+const leftOf = (f, o) => o.wait ? Infinity : o.t / Math.max(0.05, tangled(f));   // the seconds a cooldown really has left (it runs slower while their mycelium is round your platform)
+const secsOf = (f, o) => Math.max(1, Math.ceil(leftOf(f, o)));
+// Your uses (#uses): C.slots of them, however many constructs you have. Making one takes one, and it is back when that construct has cooled down. The free ones first, then the next one back
+const usesNow = f => { const L = f.slots.filter(Boolean).map(o => ({o, left: leftOf(f, o), p: clamp(1 - o.t / o.dur, 0, 1)})).sort((a, b) => a.left - b.left); return {free: f.slots.length - L.length, back: L, next: L.length && L[0].left < Infinity ? secsOf(f, L[0].o) : 0}; };
+const useCell = '<span class="use"><i><s></s></i><b></b></span>', usesHide = () => PT.on || T.mode && !tMatch() && !T.cool && TUT.indexOf(T.step) < TUT.indexOf('match');   // (the first lessons do without: she explains cooldowns after the hand's, tutCool)
+const USES = {key: '', free: 0, g: null};
+function usesUI() {
+  const box = $('uses'), hide = usesHide(), u = usesNow(G.p), no = G.p.full > 0, key = hide ? '-' : u.free + '|' + u.next + '|' + u.back.map(q => Math.round(q.p * 30)).join() + (no ? '!' : '');
+  if (USES.key === key && USES.g === G) return;
+  const more = USES.g === G && u.free > USES.free; USES.key = key; USES.free = u.free; USES.g = G;
+  if (box.hidden !== hide) box.hidden = hide; if (hide) return;
+  const n = G.p.slots.length; if (box.children.length !== n) box.innerHTML = useCell.repeat(n);
+  [...box.children].forEach((e, i) => {
+    const q = u.back[i - u.free], cls = 'use' + (q ? '' : ' on') + (more && i === u.free - 1 ? ' back' : !q && e.classList.contains('back') ? ' back' : '');
+    if (e.className !== cls) e.className = cls;
+    e.firstChild.firstChild.style.setProperty('--p', q ? Math.round(q.p * 30) / 30 : 1);
+    setText(e.lastChild, q && i === u.free && u.next ? u.next : '');
+  });
+  if (box.classList.contains('no') !== no) box.classList.toggle('no', no);
+  box.setAttribute('aria-label', `${u.free} of ${n} uses ready` + (u.next ? `, the next in ${u.next} s` : ''));
+}
+// Something you drew that can't be made, or a throw that can't be: the sound, and why, on a small plate where your finger was (#nope). words: why, for a screen reader and the tests, and shown when no
+// picture says it. o: card (what you drew), left (the seconds till it can, counted down as it shows; it goes the moment they are up), uses (all of them taken: shown), shape (its slot), wait: its clock
+// stands still, up: how far over (x, y) it stands, always: in a lesson too, where the guide says the rest
+function refuse(x, y, words, o = {}) {
+  say(x, y - 20, words, '#d92f45'); sfx('bad'); nope(x, y, words, o);
+}
+function nope(x, y, words, o = {}) {
+  if (T.mode && !tMatch() && !o.always) return;
+  if (NOPE.top !== null) y = Math.min(y, NOPE.top);
+  const el = $('nope'), u = o.uses && usesNow(G.p), secs = o.left ? o.left() : 0, t = secs ? `<b>${secs} s</b>` : `<span class="np-w">${words}</span>`; NOPE.left = secs ? o.left : null; NOPE.g = G;
+  el.innerHTML = (u ? `<span class="np-u">${useCell.repeat(G.p.slots.length)}</span>` : o.card ? `<span class="np-c${secs || o.wait ? ' cool' : ''}">${hexCard(o.card, 'own')}</span>` : o.shape ? `<span class="np-s">${LFSlots.glyph(LFSlots.at(o.shape))}</span>` : '') + t;
+  if (u) [...el.firstChild.children].forEach((e, i) => e.firstChild.firstChild.style.setProperty('--p', u.back[i] ? u.back[i].p : 1));
+  el.dataset.why = words; el.setAttribute('aria-label', words);
+  const p = tilted() ? cam.project(x, y) : {x: x * cv.clientWidth / C.W, y: y * cv.clientHeight / H}, w = el.offsetWidth, W = cv.clientWidth;
+  el.style.left = Math.round(clamp(p.x - w / 2, 8, Math.max(8, W - w - 8))) + 'px'; el.style.top = Math.round(Math.max(64, p.y - (o.up || 16) - 42)) + 'px';
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+}
+const NOPE = {left: null, g: null, top: null}, nopeOff = () => { NOPE.left = null; $('nope').classList.remove('on'); };
+function nopeTick() { if (!NOPE.left) return; const n = NOPE.g === G ? NOPE.left() : 0; if (n) setText($('nope').lastElementChild, n + ' s'); else nopeOff(); }
+$('nope').addEventListener('animationend', e => { if (e.target === e.currentTarget) nopeOff(); });
+function slotUI(force) {           // each card cooling: dark, its colour sweeping back clockwise, and the seconds left. Yours are always all there, in their slots, their shapes lit while you can draw them; theirs come and go
+  if (force) USES.key = ''; usesUI(); nopeTick();
   for (const s of ['p', 'b']) {
-    const f = G[s], me = s === 'p', deck = me ? deckOf(s) : null, busy = me && freeSlot(f) < 0;
+    const f = G[s], me = s === 'p', deck = me ? deckOf(s) : null;
     slotEl[s].forEach((e, i) => {
       const k = me ? deck[i] && canSee(deck[i]) ? deck[i] : null : f.slots[i] && f.slots[i].card, o = me ? k && f.slots.find(q => q && q.card === k) : f.slots[i];
-      const sec = !o ? 0 : o.wait ? '' : Math.max(1, Math.ceil(o.t)), p = o ? Math.round(clamp(1 - o.t / o.dur, 0, 1) * 120) / 120 : 1, no = !!o && o.no > G.t, shut = me && !!k && !o && (busy || !cardOn(k));
-      const key = (k || '') + (o ? sec + '|' + p + (no ? '!' : '') : shut ? '-' : '');
+      const sec = !o ? 0 : o.wait ? '' : secsOf(f, o), p = o ? Math.round(clamp(1 - o.t / o.dur, 0, 1) * 120) / 120 : 1, no = !!o && o.no > G.t, why = !me ? '' : k ? cantPlay(k) : 'none', shut = me && !!k && !o && !!why;
+      const key = (k || '') + (o ? sec + '|' + p + (no ? '!' : '') : shut ? '-' + why : '');
       if (!force && e.key === key) return;
-      e.key = key;
-      e.sp.className = 'slot' + (me && k ? ' has' : '') + (o ? ' on ' + o.card : '') + (no ? ' no' : '') + (shut ? ' shut' : '');
+      const back = me && !!k && !o && !why && e.on === k;   // it has just cooled down
+      e.key = key; e.on = o ? k : null;
+      e.sp.className = 'slot' + (me && k ? ' has' : '') + (o ? ' on ' + o.card : '') + (no ? ' no' : '') + (shut ? ' shut ' + why : '') + (back ? ' back' : '');
+      if (me && (why === 'myc') !== !!e.nd) { if (e.nd) { e.nd.remove(); e.nd = null; } else { e.nd = document.createElement('span'); e.nd.className = 'nd'; e.nd.innerHTML = hexCard('fungus', 'own'); e.sp.appendChild(e.nd); } }
       if (k && e.card !== k) { e.art.innerHTML = e.dim.innerHTML = hexCard(k, 'own'); e.card = k; }   // the bright card, and a dark copy the sweep uncovers
       setText(e.n, o ? sec : '');   // (no number on a Mimic Octopus's till it has copied something)
       e.sp.style.setProperty('--p', p);
-      const say = k ? CARDS[k].short + (!o ? '' : o.wait ? ': waiting to copy' : ': ' + sec + ' s') : me ? 'empty' : 'Open slot';
-      if (me) { e.sc.classList.toggle('none', !k); e.sc.setAttribute('aria-label', LFSlots.SLOTS[i].name + ': ' + say); } else e.sp.title = say;
+      const say = k ? CARDS[k].short + (!o ? !me ? '' : shut ? ': ' + WHY[why] : ': ready' : o.wait ? ': waiting to copy' : ': ' + sec + ' s') : me ? 'empty' : 'Open slot';
+      if (me) { e.sc.classList.toggle('none', !k); e.sc.classList.toggle('dim', !!why); e.sc.setAttribute('aria-label', LFSlots.SLOTS[i].name + ': ' + say); } else e.sp.title = say;
     });
     const box = $(me ? 'slotsYou' : 'slotsBot'), full = f.full > 0;
     if (box.classList.contains('full') !== full) box.classList.toggle('full', full);
@@ -10467,6 +10565,7 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     net.noAt = n; const c = net.out.find(q => q[0] === n) || net.was.find(q => q[0] === n), k = c && !num(c[2], 0) && KINDS[c[1]];
     if (!k) continue;
     const i = G.p.slots.findIndex(o => o && o.card === k); if (i >= 0) { G.p.slots[i] = null; slotUI(true); }
+    if (G.phase === 'play') refuse(clamp(num(c[3], C.W / 2), 0, C.W), clamp(num(c[4], H * 0.75), 0, H), 'Draw it again', {card: k});
     G.shots = G.shots.filter(d => !(d.ghost != null && d.id === 'g' + n));
   }
   for (const c of net.out) if (c[0] <= num(g.ack, 0)) { net.was.push(c); if (net.was.length > 12) net.was.shift(); }
@@ -13237,6 +13336,7 @@ function drawInks() {
     const p = k.t / k.life;
     clipHalf(k.own === 'p');
     if (k.mode === 'shot') stroke(k.pts.map(q => ({x: lerp(q.x, k.mx, p), y: lerp(q.y, k.my, p)})), EL[k.el].main, 5, 1 - p);
+    else if (k.mode === 'no') stroke(k.pts, '#ff3b5c', 5, 1 - p * p);   // it came to nothing (refuse says why)
     else if (k.mode === 'hold') stroke(k.pts, EL[k.el].main, 5, 0.7 * (1 - p * p));   // half an X, waiting for the stroke that crosses it
     else stroke(k.pts.map(q => ({x: q.x, y: lerp(q.y, k.my, p)})), EL.wall.main, 6 + p * 5, 1 - p);
     ctx.restore();
@@ -13248,7 +13348,7 @@ function drawInks() {
     for (const k of net.foeInk) stroke(k.pts, SIDE.b.main, 5, 0.9);
     ctx.restore();
   }
-  if (drawing) { if (drawing.grab) stroke(drawing.pts, SIDE[drawing.star && drawing.star.own || 'p'].main, 3, 0.35); else { clipHalf(!drawing.top); stroke(drawing.pts, SIDE[drawing.top ? 'b' : 'p'].main, 5, 1); ctx.restore(); } }
+  if (drawing) { if (drawing.grab) stroke(drawing.pts, SIDE[drawing.star && drawing.star.own || 'p'].main, 3, 0.35); else { clipHalf(!drawing.top); stroke(drawing.pts, freeSlot(G.p) < 0 ? '#a29bb3' : SIDE[drawing.top ? 'b' : 'p'].main, 5, 1); ctx.restore(); } }   // (grey: every use is taken, so nothing can come of it yet)
 }
 function drawTexts(at) {         // the words that pop up over the arena (Charged!, Thrown back!, −12…) are still kept in G.texts, which the tests read, but not drawn: the owner found them distracting. Only a duel's ending note (keep) shows, and in the Sandbox each hit's damage (hitNote)
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
@@ -13398,6 +13498,7 @@ function placeHp() {               // each side's health bar beside its robot, o
   };
   const b = place('hpwBot', C.base, el => cam.project(C.W / 2, C.base).y - el.offsetHeight - 8);
   place('hpwYou', standY('p'), el => cam.project(C.W / 2, standY('p')).y - el.offsetHeight / 2);   // (on your line, behind the board you play on: out of the way)
+  const u = cam.project(C.W / 2 + STAND.pr + 4, standY('p')); Object.assign($('uses').style, {left: Math.round(u.x + 7) + 'px', top: Math.round(u.y) + 'px'});   // and your uses the other side of it
   const sl = $('slotsBot'); sl.style.left = sl.style.top = '';
 }
 // The board is always in an arena built in 3D from the kit (js/arena-kit.js; the modular arena, below), never in a picture. Your own
@@ -15662,7 +15763,7 @@ function resumeBoard(r, s) {       // the board as it was kept, fitted to this s
   G = g; rs = r.rs | 0; H = num(r.H, H);
   fit();                           // (a screen of another height: the board is stretched to it)
   if (G.gate > 0) countLoad();
-  drawing = null; hud(); slotUI(true); clockUI();
+  drawing = null; nopeOff(); hud(); slotUI(true); clockUI();
   RESUME.id = r.id; RESUME.g = G; RESUME.tries = (r.tries | 0) + 1;
   const h = RESUME.hold = (window.LOAD ? LOAD.over : Promise.resolve()).then(() => new Promise(res => setTimeout(res, 600)));   // the loading screen gone, and a moment to take the board in
   h.then(() => { if (RESUME.hold === h) { RESUME.hold = null; net.dirty = true; } });   // (a live duel's other phone waits for this word: sendGuest)
@@ -16134,7 +16235,7 @@ function arenaMode(mode, sb = null, go = {}) {   // into the arena: null for a n
   sbMenu(false);
   RK = null; PR = go.pr || null; SB = sb; $('foeRp').hidden = true;
   $('app').classList.toggle('sb', !!sb);
-  Object.assign(T, {mode, step: null, clock: 0, hint: null, hintT: 0, after: null, tell: null, sour: false, lane: null, idle: 0, quiet: 0, hold: 0, endAct: null, slow: 1, fire: 0, botNext: 0, thrown: false, replay: false, gap: null, sent: false, handUp: null, flung: 0, mine: false, part: null, foeC: null, used: {}, nudge: 0, clr: 0, toldLock: false, freeze: false, tried: false, lesson: null, told: false, tries: 0, open: false, bear: null, ionT: 0});
+  Object.assign(T, {mode, step: null, clock: 0, hint: null, hintT: 0, after: null, tell: null, sour: false, lane: null, idle: 0, quiet: 0, hold: 0, endAct: null, slow: 1, fire: 0, botNext: 0, thrown: false, replay: false, gap: null, sent: false, handUp: null, flung: 0, mine: false, part: null, foeC: null, used: {}, nudge: 0, clr: 0, toldLock: false, toldFull: false, cool: false, freeze: false, tried: false, lesson: null, told: false, tries: 0, open: false, bear: null, ionT: 0});
   showScr('arena', go);
   reset(); coach(null); LFUI.guide.clear();
   $('app').classList.toggle('tut', !!mode); exitUI();
@@ -16171,7 +16272,7 @@ function tutGo(step, fresh, again) {      // fresh: a match lost, tried again. a
     if (TUT.includes(ob.step) && ob.step !== step) { ob.step = step; on = true; }
     if (on) save();
   }
-  Object.assign(T, {gap: null, sent: false, handUp: null, flung: 0, mine: false, part: null, foeC: null, bankC: null, turnA: 0, ionAt: null, ionOk: false, used: {}, nudge: T.clock + 13, clr: 0, freeze: false, tried: false, bear: null, ionT: 0, open: false});
+  Object.assign(T, {gap: null, sent: false, handUp: null, flung: 0, mine: false, part: null, foeC: null, bankC: null, turnA: 0, ionAt: null, ionOk: false, used: {}, nudge: T.clock + 13, clr: 0, freeze: false, tried: false, bear: null, ionT: 0, open: false, cool: false});
   if (tMatch()) return tutMatch(step, fresh);
   if (G.phase !== 'play') reset();  // (straight from a match that is over: the whole training played again)
   G.p.slots = slots0(); G.b.slots = slots0(); G.p.walls = []; G.b.walls = []; G.shots = []; G.crawlers = []; G.hands = []; G.acids = []; G.melts = []; G.lasers = []; G.mirrors = []; G.discos = []; G.beams = []; G.downs = []; G.bears = []; G.puds = []; G.cells = []; G.frogs = []; G.octos = []; G.rifts = []; G.bolts = []; G.wells = []; G.fungi = []; G.wilts = []; G.dies = []; G.husks = []; G.bags = []; G.dups = []; G.dupEnds = []; G.elys = []; G.elyEnds = []; G.puffs = []; G.blazes = []; G.mfires = []; G.flares = []; G.ashes = []; G.mycWait = []; G.mycLit = null; G.mycLitT = -1e9; G.myc = null; G.mycIn = G.mycWalls = null; G.xp = {p: null, b: null}; G.bot.pen = null; G.gate = 0; G.gdown = null;
@@ -16366,7 +16467,7 @@ function tutAllow() {               // a lesson: the one move it is teaching rig
 const TUT_DO = {ball: 'a bomb', bear: 'a bear', spear: 'a star', wall: 'a wall', crawler: 'a crawler', hand: 'a hand', laser: 'a laser', mirror: 'a mirror', battery: 'a battery'};
 function tutWrong(x, y) {           // a lesson: a move it isn't teaching makes nothing, and the guide says what to do instead
   const k = (tutAllow() || [])[0];
-  say(x, y - 20, k ? 'Not this one' : 'Wait for it', '#d92f45'); sfx('bad'); buzz(25); log('reject', {msg: 'lesson', want: k || null});
+  refuse(x, y, k ? 'Not this one' : 'Wait for it'); buzz(25); log('reject', {msg: 'lesson', want: k || null});
   coach(k ? `${drawIt(k)} for ${TUT_DO[k]}` : T.part === 'bank' && T.hint ? 'Hold one end of the mirror and drag it round' : 'Wait for it…', 'warn'); T.hintT = 0;
 }
 // A lesson keeps a match's rule: one of each card at a time (locks). A second one, while the first is still out, makes nothing and the
@@ -16614,10 +16715,10 @@ function tutHit(d, f, dmg = d.dmg, direct = false) {   // dmg: what it did (doub
 }
 function tutCool() {                // the hand is better than the wall, so why not always the hand? Cooldowns: your slots lit, a hand and a wall cooling in them for as long as they really do
   const cd = k => Math.round(cdOf(k)), h = cd('hand'), w = cd('wall'), nm = k => CARDS[k].name, long = h >= w ? 'hand' : 'wall', short = h >= w ? 'wall' : 'hand';
-  coach(null); hint(null);
+  coach(null); hint(null); T.cool = true;   // (your uses show from here on)
   G.p.slots = slots0().map((_, i) => { const k = [long, short][i]; return k ? {card: k, t: cd(k), dur: cd(k)} : null; }); slotUI(true);
   sky([{say: 'Faster AND stronger. So why bother with walls? Just use the hand every time, right?', pose: 'arms'},
-    {say: `Nice try. Everything you make has a cooldown, and only ${C.slots} can cool down at once.`, pose: 'talk', at: '#slotsYou', up: true},
+    {say: `Nice try. Everything you make has a cooldown, and only ${C.slots} can cool down at once.`, pose: 'talk', at: '#uses', up: true},
     {say: `The ${nm(long)} takes ${cd(long)} seconds. The ${nm(short)}, only ${cd(short)}. And until it’s done, you can’t make another one.`, pose: 'talk', at: '#slotsYou', up: true},
     {say: 'So plan ahead! Mix walls and hands, and you’ll always have something to stop a star.', pose: 'cheer', at: '#slotsYou', up: true}],
   () => { G.p.slots = slots0(); slotUI(true); tutGo(T.lesson ? 'match4' : 'match'); });
@@ -18742,7 +18843,7 @@ window.LF = {
   cast: (s, card, x, y) => cast(G[s], card, x, y), castShot: (s, el, x, y) => cast(G[s], 'spear', x, y), castWall: (s, el, cx, y) => cast(G[s], 'wall', cx, y),
   addMark: (s, pts) => { const g = gesture(pts, s); return g.card ? cast(G[s], g.card, g.x, g.y) : g; },
   get RG() { return RG; }, wallUp, touches, mineAt: (x, y, s = 'p') => { const e = mineAt({x, y}, [G[s]]); return e && {kind: e.kind, id: e.o.id}; }, get TAPS() { return TAPS; },
-  readMark, botDraw, deckOf, slotCard, shapeOf, botSlots, sbSlot, sbPick, tutDeck, drawIt, putIn, pickSlot, release: pts => release(pts), flickStar: pts => flickStar(pts), launch: (s, ux, uy, cv, off) => launch(G[s], ux, uy, undefined, cv, off), hopLen, hopOff, hopPlan, hopU, hopZ, hopUp, netThrow: (ux, uy, off) => netThrow(ux, uy, undefined, null, off), stagedOf: s => stagedOf(G[s]), stars: s => G.shots.filter(d => d.staged && d.own === s), crawlPos, eatOf, lead, handPose, GRIP, heldBy: h => heldBy(h), crawlLook: c => crawlLook(c), bearLook: b => bearLook(b), handEat, swingAt,
+  usesNow: s => usesNow(G[s]), cantPlay: k => cantPlay(k), tutCool: () => tutCool(), readMark, botDraw, deckOf, slotCard, shapeOf, botSlots, sbSlot, sbPick, tutDeck, drawIt, putIn, pickSlot, release: pts => release(pts), flickStar: pts => flickStar(pts), launch: (s, ux, uy, cv, off) => launch(G[s], ux, uy, undefined, cv, off), hopLen, hopOff, hopPlan, hopU, hopZ, hopUp, netThrow: (ux, uy, off) => netThrow(ux, uy, undefined, null, off), stagedOf: s => stagedOf(G[s]), stars: s => G.shots.filter(d => d.staged && d.own === s), crawlPos, eatOf, lead, handPose, GRIP, heldBy: h => heldBy(h), crawlLook: c => crawlLook(c), bearLook: b => bearLook(b), handEat, swingAt,
   // (the tests' finger) the strokes that make k at a place, its slot's shape: one that stands in no slot is given one first; or a shape itself, whatever is in its slot. And drawn
   pen(k, x, y, w = 90) {
     let i = LFSlots.at(k); if (i < 0) i = G.p.deck.indexOf(k); if (i < 0) { i = LFSlots.home(k); G.p.deck = LFSlots.put(G.p.deck, k, i); }

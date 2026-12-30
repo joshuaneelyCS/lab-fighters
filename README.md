@@ -128,7 +128,7 @@ The Shop's, Social's, the Sandbox's, Edit Lab's and Customize's buttons are pict
 - **Four are the core** ("you must have 4 core cards"): a line for a wall, a check mark for a projectile, an X for a specimen, an H for a trap. Each takes its own kind only (`LFSlots.CORE` lists them) and is never empty: its construct changes places with another of its kind.
 - **Four are special**, and take any construct there is: L, U, 2 and a lightning bolt. These may be empty.
 - **In the Lab** there are two screens. **Core** has the four core slots side by side, and under each, in one line, every other construct of its kind. **Special** has the other four, over a honeycomb of the special constructs and then the core ones you have to spare. Open a construct and press **Use** (on Special you then tap the slot), or hold it and carry it onto a slot. Two that are both in slots change places. One you get goes into a free special slot by itself, as long as there is one.
-- **In a match** all eight stand along the bottom, each under its shape. A construct cools down in its own place; three can cool at once, as always, and then the others go dark.
+- **In a match** all eight stand along the bottom, each under its shape. A construct cools down in its own place; three can cool at once, as always. What can be played right now, and why something won't play, is the next section.
 - **In the Sandbox** you have eight of your own: tap one there and choose from every construct in the game that may go there. A duel with a friend plays every construct, so there empty slots are filled.
 - **In training** they are the lessons' (`startDeck` in `index.html`), and nothing can be moved.
 - **A bot** has eight as well, at most: always one of each core kind, few extras at first, all eight from Clearance 6 (`matchmaking.cards.count` in `js/config.js`). It draws their shapes.
@@ -143,6 +143,22 @@ The Shop's, Social's, the Sandbox's, Edit Lab's and Customize's buttons are pict
 - **Test:** `node tests/eight-shapes.test.mjs`: a crowd it was never taught on draws every shape, from tidy to hardly looking. `node tests/slots.test.mjs` has the slots themselves.
 
 **The owner's own drawings.** On the phone with the Developer suit, and on no other, `js/core/drawn.js` keeps the last 60 strokes drawn and what each was read as (localStorage `lf.drawn`). They are never sent anywhere: not in the account's save, not to the server. With the iPhone plugged into the Mac, `node tools/strokes/mine.mjs` copies them to `~/.lab-fighters/drawings.json`, reads each again with the reader as it is now and draws them all on one sheet (`drawings.svg`). Keep both out of the repo: it is public. `node tests/drawn.test.mjs` checks all of this.
+
+## What you can play right now, and why something won't play
+
+The owner, 2026-12-30: "when you play cards, it's hard to really tell or know when cooldowns are ... I'll play cards and then it won't work, and I'll be like, why doesn't it work?" The rules are as they were; this is how they are shown.
+
+**The rule.** You have three **uses** (`C.slots`; `slots` on each side), however many constructs you have. Making one takes a use and starts that construct's cooldown, and the use is back the moment that same cooldown is over: no use has a clock of its own. So there are two ways for a construct to be out: it is cooling down itself, or three others are. (Before this, every reason was a word over the arena, and those words had been taken off the screen on 2026-12-13, so a refusal was only a sound.)
+
+- **Your uses** (`#uses`, `usesUI`): three cells beside your robot, on the right, as the other side's are beside its name. Green is a use you have. A taken one is dark and fills up again; the one that is back first is first in line and carries its seconds. `usesNow(f)` works it out, for either side.
+- **Your eight cards** (`slotUI`, `cantPlay`): **a lit shape means you can draw it.** Cooling down: the card is dark, colour sweeps back over it, its seconds are on it. Ready itself but held back, as all three uses are taken: pale and grey, no seconds (they are on the uses, once). A Springtail with no mycelium to stand on is held back too, with a small Foxfire Fungus on it. When one comes back it pops.
+- **A drawing that comes to nothing** (`refuse`, `nope`, `#nope`): it turns red and fades, and a small plate over it says why for 1.35 s: the three uses and the seconds till the next, or that one card and its own seconds, or a few words (Empty slot, Needs mycelium, Not in acid, Draw it again). The seconds count down with the others, and the plate goes the moment you can draw again. While all three uses are taken, what you draw is grey from the first touch.
+- **Every refusal goes through `refuse(x, y, words, o)`**, throws and a live duel's too (when the host couldn't make what its guest drew). A new construct with a rule of its own about where or when it can be made calls it as well, and if that can be known before drawing, adds it to `cantPlay`.
+- **The seconds are real ones**: with the other side's mycelium round your platform cooldowns run slower, and the seconds say so (`leftOf`).
+- **A Mimic Octopus** waiting to copy something keeps its use and shows no seconds, as its clock stands still.
+- **In the lessons** Dr. Sky says what went wrong, so there is no plate, and the uses come out when she explains cooldowns (`tutCool`). Training's battles have it all.
+- No sounds of its own: a refusal sounds as it did.
+- **Test:** `node tests/ready.test.mjs` (`ONLY=1` to `ONLY=6` for one part of it): each state, each refusal by a finger, the Sandbox, training, a live duel on both phones, and that it fits an iPhone and an iPad in 3D.
 
 ## The Lab's card clips
 
@@ -230,7 +246,7 @@ The first time the game opens, Dr. Sky slides in on Home and says what this worl
 - **She talks, then it is shown.** One line at a time, big, with a green button on it (Next, Got it, or what comes next). **Nothing moves on by itself**: a line stays until you press the button or tap anywhere. Then the screen goes dark but for the one thing to press, and a white hand presses it over and over. Nothing else takes a press.
 - **Who she is**: a cool scientist who has been out in the field for years, kind, a little snarky. She says *constructs*, never cards; *briefcase*, never chest.
 - **FIGHT always says FIGHT.** Over it stand the training's **three battles**, ticked off as they are won, and nothing else.
-- **The way through**: star, curve, wall, hand (and what a cooldown is: three slots, each construct's own seconds, not the same one twice), battle 1, its briefcase, the Laboratory (an upgrade, two blueprints built, the four rarities), the Acid Crawler and the Bouncy Bomb, battle 2, its briefcase, the Laboratory again (its four blueprints built), the laser, the mirror and the bear, battle 3, its briefcase, her goodbye. `STEPS`, `PART` and `AFTER` in `index.html`; the arena's lessons are in `tutGo`.
+- **The way through**: star, curve, wall, hand (and what a cooldown is: three at once, the uses beside your robot lit as she says so, then each construct's own seconds), battle 1, its briefcase, the Laboratory (an upgrade, two blueprints built, the four rarities), the Acid Crawler and the Bouncy Bomb, battle 2, its briefcase, the Laboratory again (its four blueprints built), the laser, the mirror and the bear, battle 3, its briefcase, her goodbye. `STEPS`, `PART` and `AFTER` in `index.html`; the arena's lessons are in `tutGo`.
 - **What you make is seen first.** The star forms on the floor before she says a word about it.
 - **The laser's lesson** has four parts: a battery, for it runs on nothing else; fire; turn theirs back with a Mirror, into their own cannon; then turn a Mirror yourself and bank your beam round their wall (`tutBank`: it snaps to the angle that works, `T.turnA`).
 - **A wall built in acid melts**, theirs in the Acid Crawler's lesson or yours at any time in training. Once it is seen to go, Dr. Sky says why: they (or you) just tried to build a wall, and acid pools stop walls from being built (`tutMelt`). Yours she explains once.
