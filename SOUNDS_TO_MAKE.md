@@ -84,6 +84,15 @@ When a chat adds one of these, it ticks it off here.
 | Lithium Battery Heat | on fire, it heats up for 3 s: a crackle and a whine that climb | silent |
 | Lithium Battery Blow | ...and it explodes: a sharp metal bang and a crackle of lightning | your Bouncy Bomb Explode, a little higher |
 
+### Lightning Arc (none of yours yet, new 2026-12-29)
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Arc Summon | lightning comes down into the spot and stays there, crackling, about 0.6 s | silent |
+| Arc Throw | you let go: a sharp electric crack as it leaves, about 0.3 s | silent |
+| Arc Hit | it strikes the first thing: a hard, bright zap, about 0.4 s | silent |
+| Arc Jump | its lightning jumps on to the next things: quick, thin crackles, about 0.3 s | silent |
+
 ### Molten Bunny (none of yours yet, new 2026-12-22)
 
 | Export as | Plays when | Now |

@@ -267,7 +267,7 @@ What you win from other players is **Chemical X** (a win is 30, `LF_CONFIG.ratin
 | 1 Foundation | 0 | training's nine: Salt Ninja Star, Silica Wall, Acid Crawler, Rubber Hand, Bouncy Bomb, Lithium Battery, Laser Cannon, Mirror, Water Bear. On the way through it: **Molten Bunny** (30, the first win), **Croaker** (75), **Duplicator** (175) |
 | 2 Chain Reaction | 300 | Sentient Slime, Elytra Shield, Disco Ball Refractor, Foxfire Fungus |
 | 3 Ricochet | 700 | Springtail, Mimic Octopus, Flaming Crayon |
-| 4 High Voltage | 1200 | Dimension Rift |
+| 4 High Voltage | 1200 | Lightning Arc, Dimension Rift |
 | 5 Quantum | 1800 | Gravity 8 Ball (a Hyper) |
 | 6 Volatile | 2500 | Hazard Puffs (a Hyper) |
 | 7 Critical Mass | 3200 | Tree Wall (a Hyper) |
@@ -388,6 +388,20 @@ An **h** brings a bunny of lava (`CARDS.bunny`, 2026-12-22, the owner's idea). H
 - **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
 - **Test:** `node tests/bunny.test.mjs`
 
+## The Lightning Arc
+
+A bolt that skips along the floor (`CARDS.arc`, 2026-12-29, the owner's idea and picture). It is placed, held and let go like a Salt Ninja Star, bends the same way after a bent swipe, and is more than twice as fast. It ends on the first thing it hits, and there it scatters: lightning jumps to everything of theirs close by, and on from each of those, so things that stand close together are all struck.
+
+- **The scatter** (`arcRun`, `arcScatter` in `index.html`): from what it hit to whatever is within `jump` of it, edge to edge, then on from each of those, `hops` times, each jump doing `fall` of the one before (100, 70, 49, 34%). Nothing is struck twice. A wall or a tree carries it from end to end. What it breaks still passes it on.
+- **Where it scatters:** on anything of theirs, off their end and off the arena's sides (`edges`), and on a star it meets. Not on the striped wall before Go. It never flies on past what it broke.
+- **Shields:** an Elytra Shield takes the lightning for whatever is inside its bubble, and passes it on.
+- **The player** is only hurt by a straight hit, unless `player` is on.
+- **Waiting,** it strikes what walks into it, at half its damage. A Rubber Hand catches and throws it back, and a Duplicator makes two.
+- **In a duel** the host works it out; the guest is told of each scatter (`As`) and draws the same lightning.
+- **How it looks:** drawn live as light (`arc3d`, `arcHop`, `volts`), nothing modelled: white-hot, blue at the edge, violet branches, each skip longer and higher than the last. The 2D picture: `node tools/arc/sprite.mjs index.html`. The card is the owner's picture, `source_assets/cards/arc_card.webp` (not in git).
+- **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
+- **Test:** `node tests/arc.test.mjs` (`ONLY=1` to `ONLY=7` for one part of it).
+
 ## The Elytra Shield
 
 A **3** sets down a machine that holds up a bubble (`CARDS.elytra`, 2026-12-22). The owner: "anything that passes in, it just touches it or its radius, equips it, and it provides its shield", and "it protects a radius from getting hurt". The first thing of its own side's to move into the bubble (a star, bomb, slime, crayon, springtail, crawler, water bear, leaping croaker or rolling 8 Ball) puts it on, and from then on the bubble goes where that goes. Making it fly is the owner's plan for later; it doesn't yet.
@@ -477,7 +491,7 @@ Every construct has a rarity (the owner, 2026-12-18), and it decides the level t
 |---|---|---|---|---|---|
 | Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery, Molten Bunny, Disco Ball Refractor |
 | Variant | 3 | 3 levels | blue: polished sapphire | 6 | Rubber Hand, Croaker, Foxfire Fungus, Sentient Slime, Springtail, Elytra Shield, Duplicator |
-| Prime | 7 | 5 levels | yellow: bright gold | 25 | Laser Cannon, Flaming Crayon, Mimic Octopus, Dimension Rift |
+| Prime | 7 | 5 levels | yellow: bright gold | 25 | Laser Cannon, Lightning Arc, Flaming Crayon, Mimic Octopus, Dimension Rift |
 | Hyper | 10 | 10 levels | pink: cut crystal, lit from inside | 100 | Gravity 8 Ball, Tree Wall, Hazard Puffs |
 | Secret | 10 | 10 levels | purple | 100 | Construct X, not out yet: its numbers are Hyper's until the owner decides |
 

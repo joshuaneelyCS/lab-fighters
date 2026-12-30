@@ -73,6 +73,7 @@ const SCENES = [
   ['slime', s => [['put', s, 'slime', .5], ['throw', s], ['put', o(s), 'wall', .5]], [.6, 1.6]],
   ['crayon', s => [['put', s, 'crayon', .5], ['throw', s]], [.6, 1.4]],
   ['bunny', s => [['put', s, 'bunny', .5], ['throw', s]], [.5, 1.3]],
+  ['arc', s => [['put', o(s), 'wall', .5], ['put', o(s), 'crawler', .7], ['put', s, 'arc', .5], ['throw', s]], [.2, .5, 1.2]],
   ['springtail', s => [['put', s, 'fungus', .5], ['wait', 2], ['put', s, 'springtail', .5], ['throw', s]], [.5, 1.2]],
   ['wall', s => [['put', s, 'wall', .5], ['wait', .8], ['shoot', o(s), .5]], [.2, 1.5]],
   ['tree', s => [['put', s, 'tree', .5]], [.5, 4]],

@@ -456,6 +456,20 @@
       onoff('react', 'douse', 'Water puts it out', true, 'it ends at the first puddle or water bear it comes to, yours or theirs. Off: only its line of fire stops there'),
       burns(false),
       st('feel', 'r', 'Hit radius', 8, 2, 40, 0.5, 'units')]},
+    // The Lightning Arc (the owner, 2026-12-29: "fast", "the same curving mechanisms as the salt shuriken", "when it hits things, it scatters and it can travel through objects that are connected in a radius"). The numbers are Claude's first guesses
+    {id: 'arc', name: 'Lightning Arc', short: 'Arc', also: 'Lightning Arc', formula: 'O₃', need: {O: 3}, stat: 'Damage', rarity: 'Prime', type: 'Projectile', stats: [
+      ...health(30, 'only while it waits, or against a beam: it ends on the first thing it hits'),
+      ...grows('basics', 'dmg', 'Damage', 36, 0, 5000, 1, '', 'to what it hits first', STEADY, {to: 'lv'}),
+      cool(18), ...lives(10, -20),
+      onoff('ability', 'scatter', 'Scatters when it hits', true, 'its lightning jumps to everything of theirs close by, and on from each of those. Off: it only hurts what it hits'),
+      st('ability', 'jump', 'Jumps this far', 70, 5, 400, 1, 'units', 'from the edge of one thing to the edge of the next; the arena is 400 wide'),
+      st('ability', 'hops', 'Jumps on', 3, 1, 20, 1, 'times', 'from the thing it hit to the ones round it is the first', {type: 'int'}),
+      st('ability', 'fall', 'Damage after each jump', 0.7, 0, 1, 0.05, '×', 'of the one before it: 100, 70, 49, 34%'),
+      onoff('ability', 'edges', 'Scatters off their end and the sides too', true, 'off: only when it hits a construct'),
+      onoff('ability', 'player', 'Can jump to the player', false, 'to one whose end is within a jump of something it struck. Off: only a straight hit hurts the player'),
+      burns(false),
+      st('move', 'speed', 'Speed', 2.6, 0.1, 6, 0.05, '×', 'of a star’s; it curves as a star does'),
+      st('feel', 'r', 'Hit radius', 7.5, 2, 40, 0.5, 'units')]},
     // The Duplicator: whatever passes through its hologram, from either side and whoever's it is, comes out as two (the owner, 2026-12-21). Each copy is made out of its own health
     {id: 'duplicator', name: 'Duplicator', short: 'Duplicator', also: 'Duplicator, hologram', formula: 'AgCl', need: {Ag: 1, Cl: 1}, stat: 'Health', rarity: 'Variant', type: 'Object', stats: [
       ...grows('basics', 'hp', 'Health', 100, 1, 5000, 1, '', 'each copy it makes is taken out of it', STEADY, {also: 'lv'}),
@@ -470,7 +484,7 @@
       st('ability', 'copyK', 'A copy has', 1, 0.05, 3, 0.05, '×', 'the damage and health its level gives it'),
       st('ability', 'gens', 'A thing can be doubled', 3, 1, 6, 1, 'times', 'by as many Duplicators, one after the other: 3 makes 8 of it', {type: 'int'}),
       onoff('ability', 'both', 'Works for either side\u2019s things', true, 'off: only its own side\u2019s'),
-      onoff('ability', 'shots', 'Copies what is thrown', true, 'stars, bombs, slimes, crayons, springtails, bunnies'),
+      onoff('ability', 'shots', 'Copies what is thrown', true, 'stars, bombs, slimes, crayons, springtails, bunnies, lightning arcs'),
       onoff('ability', 'beams', 'Copies laser beams', true, 'a second beam beside the first, for as long as it burns. It costs as much as any copy, bit by bit'),
       onoff('ability', 'walkers', 'Copies what walks', true, 'crawlers and water bears'),
       onoff('ability', 'wells', 'Copies rolling 8 Balls', true),
@@ -485,7 +499,7 @@
       burns(false),
       st('ability', 'r', 'Bubble\u2019s radius', 48, 12, 200, 1, 'units', 'whatever of its side\u2019s is inside isn\u2019t hurt'),
       st('ability', 'arm', 'Bubble is up after', 0.4, 0, 10, 0.05, 's'),
-      onoff('ability', 'shots', 'Thrown things put it on', true, 'stars, bombs, slimes, crayons, springtails, bunnies'),
+      onoff('ability', 'shots', 'Thrown things put it on', true, 'stars, bombs, slimes, crayons, springtails, bunnies, lightning arcs'),
       onoff('ability', 'walkers', 'Walkers put it on', true, 'crawlers, water bears, a leaping croaker'),
       onoff('ability', 'wells', 'Rolling 8 Balls put it on', true),
       onoff('ability', 'both', 'Either side can put it on', false, 'on: the first thing to touch it takes it, theirs too'),

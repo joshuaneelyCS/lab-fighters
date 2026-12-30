@@ -530,6 +530,7 @@
   //   puffs    pinches a bag at its chest, strains, and rips it open as the bag's top tears off (BAG.rip: from 0.3 s)
   //   slime    heaves it up out of the floor with both hands, against its own weight
   //   crayon   scribbles it in the air, a hand going round and round as if colouring, then a stab to set it alight
+  //   arc      a hand thrown up to the sky takes the lightning, the whole of it shaking, then brings it down and points it at the floor
   //   springtail  coaxes it up with two fingers low over the floor, then snaps its hand up like a tail
   //   elytra      both arms crossed on the chest, then swept up and out wide, as its wings open
   //   duplicator  both hands together, then pulled apart: one becomes two
@@ -537,7 +538,7 @@
   //   rift     both hands take hold of the air in front of it and tear it open, then one hand slams the floor
   //   octo     sways its hand up off the floor and back like a tentacle, wrist rolling, then reaches out and closes it on something
   //   disco    turns a ball between its hands before its face, then a hip out and a finger up at the lights
-  //   throw    whips a star, a crayon or a springtail away, sidearm (a flick); lob: bowls a bomb or a slime, underarm; send: points a crawler, a bear or a cannon's
+  //   throw    whips a star, a crayon, a springtail or a Lightning Arc away, sidearm (a flick); lob: bowls a bomb or a slime, underarm; send: points a crawler, a bear or a cannon's
   //            aim the way it goes (its arm on that side)
   const seq = (t, ks) => { if (t <= ks[0][0]) return ks[0][1]; for (let i = 1; i < ks.length; i++) if (t <= ks[i][0]) return mix(ks[i - 1][1], ks[i][1], A.ease(ks[i][2] || 'io', (t - ks[i - 1][0]) / (ks[i][0] - ks[i - 1][0]))); return ks[ks.length - 1][1]; };
   const C = spec => pose(['ready', spec]);               // a gesture's pose: the feet stay where 'ready' has them
@@ -611,6 +612,12 @@
     const at = (x, z) => C(plusP(b, {right: {at: [x, 9.4, z], elbow: [0.9, -0.4, -0.6], palm: 'down', hand: 'cup'}})), L = at(8.0, 22.4), U = at(10.2, 25.0), R = at(12.4, 22.4), D = at(10.2, 20.0);
     const jab = C(plusP(b, {hips: {drop: 2.2, bend: 8}, torso: {bend: 12, lean: -4, turn: -6}, right: {at: [10.4, 9.0, 20.4], elbow: [0.9, -0.3, -0.4], palm: 'down', hand: 'cup'}, visor: 0.8}));
     cast('crayon', {len: 1.4, fade: [0.12, 0.34], follow: {head: 0.05, wrists: 0.04}, keys: [[0, L], [0.12, U], [0.22, R], [0.32, D], [0.42, L], [0.52, U], [0.62, R], [0.72, D], [0.82, U], [0.98, jab, 'in'], [1.1, jab], [1.4, plus(jab, {drop: -0.4})]], fx: t => Math.max(pulse(t, [0.98], 0.3), 0.3 * pulse(t, [0.22, 0.42, 0.62], 0.1))});
+  }
+  {                                                      // calls the lightning down: one hand flung up at the sky takes the strike, it shudders with it from head to foot, then the hand comes down and points it into the floor
+    const up = C({hips: {drop: 0.6, bend: -3, fwd: 0.4}, torso: {bend: -10, lean: 3, puff: 0.6}, head: {nod: -20}, right: {at: [11.6, 3.4, 35.4], elbow: [1, -0.1, -0.6], palm: 'fwd', hand: 'spread'}, left: REST, visor: 0.9});
+    const down = C({hips: {drop: 3.0, bend: 10}, torso: {bend: 14, lean: -4, turn: -6}, head: {nod: -14, turn: -5}, right: {at: [10.8, 9.2, 15.4], elbow: [0.9, -0.4, -0.2], palm: 'down', hand: 'point'}, left: REST, visor: 0.7});
+    cast('arc', {hits: [0.14, 0.62], len: 1.2, fade: [0.08, 0.34], follow: {head: 0.05, wrists: 0.04}, keys: [[0, up], [0.44, up], [0.62, down, 'in'], [1.2, down]],
+      add: t => { const live = t > 0.1 && t < 0.86 ? 1 - 0.6 * cl((t - 0.5) / 0.36, 0, 1) : 0; return {lu: quake(t, 0.25 * live, 71), ru: quake(t, 0.7 * live, 67), rf: quake(t, 0.4 * live, 59), cs: quake(t, 0.035 * live, 41), drop: 0.8 * pulse(t, [0.14, 0.62], 0.1), glow: live * 0.6 * Math.abs(S(t * 47))}; }, fx: t => Math.max(pulse(t, [0.12], 0.35), pulse(t, [0.62], 0.28))});
   }
   {                                                      // calls the octopus up: both arms sway up from the floor like tentacles, wrists rolling, then a hand reaches out and closes on something
     const b = {hips: {drop: 2.6, bend: 8, lean: -2}, torso: {bend: 10, lean: -3}, head: {nod: -13}, visor: 0.4};
@@ -708,7 +715,7 @@
     return seq(t, [[0, wind], [0.04, wind], [0.13, plus(aim, {cb: 0.05, ct: 0.08}), 'in'], [0.3, aim, 'settle']]);
   }, fx: [[0.13, 0.6, 0.15]]});
 
-  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'throw', 'lob', 'send'];
+  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'arc', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'throw', 'lob', 'send'];
   const actLen = k => A.len('cast-' + k);
   function act(base, kind, t, o = {}) {
     const id = 'cast-' + kind, d = A.get(id); if (!d || !(t >= 0) || t >= d.len) return base;
