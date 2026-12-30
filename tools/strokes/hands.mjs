@@ -1,4 +1,4 @@
-// The made-up scribbles the drawing reader (js/core/strokes.js) is taught on: tools/strokes/train.mjs draws millions of them. Alpha 2.0 reads the eight slots' shapes
+// The made-up scribbles the drawing reader (js/core/strokes.js) is taught on: tools/strokes/train.mjs draws millions of them. The game reads the eight slots' shapes
 // (SLOTTED); the others are what it must tell them from. Each shape here is every way it
 // might be drawn, spread wide (wider than anyone draws, so a real hand falls inside), then bent, slanted, squashed, smoothed, cut short and jittered, mildly or badly.
 // To add a construct: add its shape to MAKE under its card's name, its name to KINDS in js/core/strokes.js, and its own to tests/scribbles.mjs (drawn the way
@@ -14,7 +14,7 @@ const curve = (c, n = 90) => { const P = [c[0], ...c, c[c.length - 1]], m = c.le
 
 // each shape: {p: one stroke, or ps: several, w, h: how wide and tall (one against the other), mir: how often mirrored, rev: how often drawn the other way, soft: how much of the rounding it can take}
 export const MAKE = {
-  tick(r) {                        // a ^, or a check mark: a short way down, then a long one up to the right (Alpha 2.0)
+  tick(r) {                        // a ^, or a check mark: a short way down, then a long one up to the right
     if (r.yes(0.42)) { const a = r.u(0.48, 0.86), k = r.u(0.14, 0.42), t = r.u(-0.12, 0.14), c = [[0, a], [k, 1], [1, t]]; return {p: r.yes(0.25) ? curve([c[0], [k * 0.55, lerp(a, 1, 0.62)], c[1], [lerp(k, 1, 0.45), lerp(1, t, 0.5)], c[2]]) : c, w: r.u(0.6, 1.35), h: r.u(0.7, 1.1), mir: 0.05, rev: 0.06, soft: 0.7}; }
     const k = r.u(0.22, 0.78), l = r.u(0.6, 1.25), m = r.u(0.6, 1.25), s = r();
     if (r.yes(0.07)) { const g = r.u(-0.12, 0.12); return {ps: [[[0, 1], [k, 0]], [[k + g, r.u(-0.08, 0.1)], [1, m]]], w: r.u(0.5, 1.4), h: r.u(0.6, 1.2), rev: 0.15}; }   // its two sides as two strokes

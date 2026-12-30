@@ -1,4 +1,4 @@
-// Reads what a hand drew: which of the eight slots' shapes a scribble is most like (Alpha 2.0). It draws nothing and knows nothing of the match, nor of what is in a slot.
+// Reads what a hand drew: which of the eight slots' shapes a scribble is most like. It draws nothing and knows nothing of the match, nor of what is in a slot.
 //
 //   LFStrokes.odds(strokes)            how likely each shape is: {dash: 0.02, tick: 0.9, ..., junk: 0.01, line: 0}. strokes: one or two finger strokes, each
 //                                      [{x, y}...], the enemy up (-y). junk: nothing anyone means; line: a lone slanted or upright line, half of something
@@ -15,7 +15,7 @@
 // numbers like those. Its weights are js/core/strokes-net.js: a new construct, or a changed shape, means a shape in hands.mjs and training again (README, "Drawing").
 (root => {
   const N = 96, GR = 6, OR = 4, TAU = Math.PI * 2;
-  const KINDS = ['dash', 'tick', 'ell', 'cup', 'two', 'aitch', 'cross', 'bolt', 'junk', 'line'];   // the shapes of the eight slots (LFClass.SLOTS), then what is none of them, and half of one
+  const KINDS = ['dash', 'tick', 'ell', 'cup', 'two', 'aitch', 'cross', 'bolt', 'junk', 'line'];   // the shapes of the eight slots (LFSlots.SLOTS), then what is none of them, and half of one
   const hyp = Math.hypot, wrap = d => { while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; };
 
   function even(p, n) {              // n points evenly spaced along a stroke

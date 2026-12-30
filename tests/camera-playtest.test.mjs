@@ -111,7 +111,7 @@ const snap = t => E(t.page, () => { const G = LF.G, r = v => Math.round(v * 1e6)
 // ---------- 2. regular matches are at the 15° tilt; the playtest (with its overhead camera) is for developers ----------
 if (want(2)) {
   let t = await open();
-  await tap(t, '.nv[data-go="social"]'); await sleep(400); await tap(t, '#socS [data-act="practice"]'); await sleep(300);
+  await tap(t, '.nv[data-go="social"]'); await sleep(400); await tap(t, '#socS [data-act="practice"]'); await t.page.waitForFunction(() => LF.scr === 'arena', null, { timeout: 20000 }).catch(() => {}); await sleep(300);
   let s = await E(t.page, () => ({ scr: LF.scr, cam: LF.camMode, pt: document.body.classList.contains('pt'), bar: getComputedStyle(document.getElementById('ptTop')).display, foe: getComputedStyle(document.getElementById('foeN')).display, dev: !!(LFUI.dev && LFUI.dev.on) }));
   check('a practice match: the 15° camera, the usual top plate, no playtest bars', s.scr === 'arena' && s.cam === 'tilt' && !s.pt && s.bar === 'none' && s.foe !== 'none' && !s.dev, s);
   await t.context.close();
@@ -130,7 +130,7 @@ if (want(2)) {
   await tap(t, '#ptTop [data-a="exit"]'); await sleep(400);
   s = await E(t.page, () => ({ scr: LF.scr, cam: LF.camMode, pt: document.body.classList.contains('pt'), on: LFUI.playtest.on }));
   check('Leave goes home, back to the game\'s own camera (the 15° tilt)', s.scr === 'home' && s.cam === 'tilt' && !s.pt && !s.on, s);
-  await tap(t, '.nv[data-go="social"]'); await sleep(400); await tap(t, '#socS [data-act="practice"]'); await sleep(300);
+  await tap(t, '.nv[data-go="social"]'); await sleep(400); await tap(t, '#socS [data-act="practice"]'); await t.page.waitForFunction(() => LF.scr === 'arena', null, { timeout: 20000 }).catch(() => {}); await sleep(300);
   s = await E(t.page, () => ({ scr: LF.scr, cam: LF.camMode, deg: Math.round(LF.cam.deg) }));
   const botPlayed = await E(t.page, () => { LF.manual(true); const n0 = LF.G.log.length; for (let i = 0; i < 20 * 30; i++) LF.step(1 / 30, 30); return LF.G.log.slice(n0).some(e => e.own === 'b' || e.type === 'botcast'); });   // the bot's first try can take a while; it always tries
   check('...and the next match is at the 15° tilt, with its bot', s.scr === 'arena' && s.cam === 'tilt' && s.deg === 15 && botPlayed, s);

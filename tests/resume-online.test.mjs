@@ -79,7 +79,12 @@ const playing = P => P.page.waitForFunction(() => LF.G.phase === 'play' && LF.ne
 const st = P => P.page.evaluate(() => ({ scr: LF.scr, role: LF.net.role, mode: LF.net.mode, rk: LF.prog.RK && LF.prog.RK.id, live: LFProgress.pro.live && LFProgress.pro.live.id, n: LFProgress.pro.history.length,
   t: LF.G.t, hp: [LF.G.p.hp, LF.G.b.hp], away: !!(LFOnline.room && LFOnline.room.away), foe: document.getElementById('foeN').textContent, note: document.getElementById('netWait').hidden ? '' : document.getElementById('netWait').textContent }));
 const last = P => P.page.evaluate(() => { const h = LFProgress.pro.history[0]; return h && { id: h.id, res: h.res, ab: !!h.ab, n: LFProgress.pro.history.length }; });
-async function home(P) { await P.page.evaluate(() => LFUI.results.skip()); await P.page.click('#res [data-act="home"]'); await P.page.waitForFunction(() => !document.getElementById('res') && LF.scr === 'home'); }
+async function home(P) {   // (the first win brings a new construct, shown before Home where nothing is poured: tests/unlocks.test.mjs)
+  await P.page.evaluate(() => LFUI.results.skip()); await P.page.click('#res [data-act="home"]');
+  await P.page.waitForFunction(() => !document.getElementById('res') && (LF.scr === 'home' || document.querySelector('#promo.won')));
+  if (await P.page.$('#promo.won')) { await P.page.click('#promo [data-act="go"]'); await P.page.waitForFunction(() => !document.getElementById('promo') && LF.scr === 'build'); await P.page.evaluate(() => LF.goHome()); }
+  await P.page.waitForFunction(() => LF.scr === 'home');
+}
 const stars = (P, own) => P.page.evaluate(o => LF.G.shots.filter(d => d.own === o).length, own);
 const fire = (P, f) => P.page.waitForFunction(x => LF.shoot('p', LF.C.W * x, LF.H * 0.75, 0, -1), f, { timeout: 14000, polling: 200 }).then(() => true, () => false);   // a star, once the card is ready
 

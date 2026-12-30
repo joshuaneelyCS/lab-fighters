@@ -35,7 +35,7 @@ await E(() => {
     for (const [k, v] of Object.entries({ 'ball.dmg': 25, ...more })) if (LFBalance.statOf(k)) LFBalance.set(cfg, k, v); LF.balanceSet('live', { cfg, src: 'a test' }); };
   use({});
   window.free = () => { for (const s of ['p', 'b']) LF.G[s].slots = LF.G[s].slots.map(() => null); };
-  window.again = () => { LF.reset(3); LF.manual(true); LF.bot(false); const G = LF.G; G.bot.sk = null; G.wait = 0; G.phase = 'play'; G.gate = 0; for (const f of [G.p, G.b]) f.hp = f.max = 5000; return G; };
+  window.again = (i = 0) => { LF.reset(3 + i); LF.manual(true); LF.bot(false); const G = LF.G; G.bot.sk = null; G.wait = 0; G.phase = 'play'; G.gate = 0; for (const f of [G.p, G.b]) f.hp = f.max = 5000; return G; };
   window.put = (s, k, x, y, lv = 1) => { free(); LF.G[s].lv[k] = lv; const was = new Set(LF.targets().map(q => q.o)); if (k === 'wall') LF.castWall(s, 'wall', x, y); else LF.cast(s, k, x, y); free(); return LF.targets().map(q => q.o).find(o => !was.has(o) && o.own === s); };
   window.run = (d, G) => { let n = 0; while (G.shots.includes(d) && n++ < 400) LF.step(1 / 60); };
   // a bomb of theirs, of a level, on its last hit, or a star of theirs: straight down onto what stands at x
@@ -123,7 +123,7 @@ if (want(5)) {
   check('its slot\'s shape by a real finger brings one up, waiting', d.length === 1 && d[0].el === 'slime' && d[0].st, d);
   await touch(Array.from({ length: 8 }, (_, i) => [at.w / 2, at.H * 0.68 - i * 14])); await page.waitForTimeout(250);
   const g = await E(() => LF.G.shots.map(q => ({ el: q.el, st: !!q.staged, vy: q.vy }))); check('...and a hold, slide and let go sends it', g.length === 1 && !g[0].st && g[0].vy < 0, g);
-  const b = await E(() => { let n = 0, ate = 0; for (let i = 0; i < 12; i++) { const G = again(); LF.bot(true); foeWall; const w = put('p', 'wall', 200, LF.H * 0.7); LF.step(2.5); w.hp = 8; G.b.deck && 0; if (G.bot.deck) { for (const k in G.bot.deck) G.bot.deck[k] = false; G.bot.deck.slime = G.bot.deck.wall = true; G.bot.deck.spear = false; } G.b.lv.slime = 3; LF.step(9); n += logs('botcast').filter(e => e.kind === 'slime').length; ate += logs('slurp').length; } LF.bot(false); return { n, ate }; });
+  const b = await E(() => { let n = 0, ate = 0; for (let i = 0; i < 12; i++) { again(i); const g = LF.G; LF.bot(true); for (const k in g.bot.deck) g.bot.deck[k] = false; g.bot.deck.slime = g.bot.deck.wall = true; g.b.lv.slime = 3; const w = put('p', 'wall', 200, LF.H * 0.7); LF.step(2.5); w.hp = 8; LF.step(9); n += logs('botcast').filter(e => e.kind === 'slime').length; ate += logs('slurp').length; } LF.bot(false); return { n, ate }; });
   check('a bot that has one sends it at a wall of yours that is nearly gone, and it eats it', b.n >= 3 && b.ate >= 1, b);
 }
 

@@ -78,7 +78,12 @@ async function intoDuel(...Ps) {     // both phones, once each has its versus sc
     if (!await P.E(() => LF.prog.RK)) throw new Error(P.name + ': the match was called off before round 1 (the other phone took over 15 s to turn up)');
   }));
 }
-async function home(P) { await P.E(() => LFUI.results.skip()); await P.page.click('#res [data-act="home"]'); await P.page.waitForFunction(() => !document.getElementById('res') && LF.scr === 'home'); }
+async function home(P) {   // (the first win brings a new construct, shown before Home where nothing is poured: tests/unlocks.test.mjs)
+  await P.page.evaluate(() => LFUI.results.skip()); await P.page.click('#res [data-act="home"]');
+  await P.page.waitForFunction(() => !document.getElementById('res') && (LF.scr === 'home' || document.querySelector('#promo.won')));
+  if (await P.page.$('#promo.won')) { await P.page.click('#promo [data-act="go"]'); await P.page.waitForFunction(() => !document.getElementById('promo') && LF.scr === 'build'); await P.page.evaluate(() => LF.goHome()); }
+  await P.page.waitForFunction(() => LF.scr === 'home');
+}
 const kit = P => P.E(() => { const k = LF.arenaKit(); return { built: k.built, on: k.on, at: k.at, away: k.away, duel: k.duel, room: LF.room, arIn: k.arIn, arOut: k.arOut, sent: k.sent,
   role: LF.net.role, phase: LF.G.phase, mine: LF.net.home, aux: LF.G.aux, myAu: LF.G.myAu, cfg: k.cfg, props: k.room && k.room.stats ? k.room.stats.props : null, enabled: LFArenaKit.enabled(), chosen: LFArenaKit.chosen(), home: localStorage.getItem('lf.arena.home'), err: k.err, busy: k.busy, a3: LF.arena3d(), assets: !!window.LFArenaAssets }; });
 const ranks = (A, a, B, b) => Promise.all([A.E(r => { LFProgress.pro.rp = r; }, a), B.E(r => { LFProgress.pro.rp = r; }, b)]);

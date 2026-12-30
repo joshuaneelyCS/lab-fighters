@@ -1684,7 +1684,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/goals.js?v=3"></script>
 <script src="js/core/heap.js?v=1"></script>
 <script src="js/core/strokes-net.js?v=10"></script>
-<script src="js/core/strokes.js?v=12"></script>
+<script src="js/core/strokes.js?v=13"></script>
 <script src="js/core/slots.js?v=1"></script>
 <script src="js/core/drawn.js?v=1"></script>
 <script src="js/core/gl.js?v=4"></script>
@@ -7441,7 +7441,7 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 const tMatch = () => /^match/.test(T.step || '');   // a training match, not a lesson
 const LEARNT = {hand: 'hand', crawler: 'crawl', ball: 'ball', laser: 'laser', mirror: 'laser', battery: 'laser', bear: 'bear'};   // the lesson that teaches each card (the star's and the wall's come first; the cards of later clearances have none yet)
 const friendly = () => !!net.role && (net.mode === 'link' || net.mode === 'friend');   // a duel with a friend (an invite link, or the Social tab): every card for both, whatever each has built (the owner, 2026-12-14: a friend opening the link on the website had only stars and walls)
-const canSee = k => !T.mode || canUse(k);   // in the lessons, the slot of a construct you haven't been taught yet is still empty
+const canSee = k => !T.mode || canUse(k) && (k !== 'wall' || !!T.lesson || TUT.indexOf(T.step) >= TUT.indexOf('wall'));   // in the lessons, the slot of a construct you haven't been taught yet is still empty
 const canUse = k => !cardOn(k) ? false : SB || friendly() ? true : k === 'spear' || k === 'wall' || (T.mode ? !!LEARNT[k] && TUT.indexOf(T.step) >= TUT.indexOf(LEARNT[k]) && (!T.lesson || !!ob.own[k]) : !!ob.own[k]);   // (training: every card taught so far)
 function release(pts) {          // the stroke is gone the moment the finger lifts: it becomes one construct, half of an X, or nothing
   if (G.phase !== 'play') return;

@@ -279,7 +279,7 @@ if (want(6)) {
   const t = await open(OWNED());
   await E(t.page, () => LF.showScr('build')); await sleep(500); await E(t.page, () => LF.openSheet('fungus')); await sleep(500);
   const txt = await E(t.page, () => document.body.innerText);
-  check('its card in the Lab: its name, a Variant, a Specimen, how to draw it', /Foxfire Fungus/.test(txt) && /Variant/.test(txt) && /Specimen/.test(txt) && /spiral/i.test(txt), (txt.match(/Foxfire[\s\S]{0,120}/) || [''])[0].replace(/\n/g, ' '));
+  check('its card in the Lab: its name, a Variant, a Specimen, what it does', /Foxfire Fungus/.test(txt) && /Variant/.test(txt) && /Specimen/.test(txt) && /spreads over the floor/.test(txt), (txt.match(/Foxfire[\s\S]{0,120}/) || [''])[0].replace(/\n/g, ' '));
   await shot(t, 'fungus-lab');
   const bal = await E(t.page, () => { const c = LFBalance.CONSTRUCTS.find(q => q.id === 'fungus'); return { r: c.rarity, t: c.type, f: c.formula }; });
   check('the balance sheet has it: Variant, Specimen', bal.r === 'Variant' && bal.t === 'Specimen', bal);
