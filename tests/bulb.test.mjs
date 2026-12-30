@@ -68,7 +68,7 @@ if (want(2)) {
     o.up = back.L.every((q, i) => !i || q[0] >= back.L[i - 1][0] && q[2] >= back.L[i - 1][2]);
     { const K = LF.CARDS.bulb, H = LF.H; o.even = Math.max(...back.L.map(q => Math.abs(q[1] - Math.min(1, q[4] / (K.full * H))))); o.dmgOk = Math.max(...back.L.map(q => Math.abs(q[0] - back.d0 * (1 + (K.peak - 1) * q[1])))); }
     { const G = again(), d = put('p', 'bulb', 100, LF.H * 0.8) || G.shots[0], q = G.shots[0]; LF.step(8); o.wait = { dmg: q.dmg, grow: q.grow, base: LF.CARDS.bulb.lv[0] }; }
-    { const G = again(); G.gate = 9; const d = toss('p', 100, 0.7); LF.step(3); const stuck = d.grow, y = d.y; LF.step(0.3); o.gate = { stuck, still: d.y === y, after: d.grow }; }
+    { const G = again(); G.gate = 9; const d = toss('p', 100, 0.7); LF.step(3); o.gate = { gone: !G.shots.includes(d), on: (logs('crack').slice(-1)[0] || {}).on, y: d.y > LF.H / 2, foe: 5000 - G.b.hp }; }
     return o;
   });
   check('it grows the whole way: never weaker, never smaller', r.up, r.back);
@@ -77,7 +77,7 @@ if (want(2)) {
   check('from the very back it is full grown: four times the damage and the health, and three times the size', r.back.end === r.back.d0 * 4 && r.back.hp[1] === r.back.hp[0] * 4 && r.back.r[1] > r.back.r[0] * 3 && r.back.ripe === 1, r.back);
   check('from the middle it is not', r.near.grow < 0.65 && r.near.ripe === 0, r.near);
   check('waiting, it does not grow', r.wait.grow === 0 && r.wait.dmg === r.wait.base, r.wait);
-  check('nor while the striped wall holds it', r.gate.still && r.gate.after === r.gate.stuck, r.gate);
+  check('thrown before Go it bursts on the striped wall, as a star does', r.gate.gone && r.gate.on === 'gate' && r.gate.y && r.gate.foe === 0, r.gate);
 }
 
 // ---------- 3. its settings ----------
@@ -145,6 +145,29 @@ if (want(8)) {
   check('a curving one comes off a side and goes on curving, the other way round', r.curve.cv && r.curve.sides >= 1 && r.curve.before * r.curve.after < 0 && Math.abs(r.curve.plan - r.curve.x) < 14, r.curve);
   check('off a side into a wall: it bursts there', r.wall.sides >= 1 && r.wall.foe === 0 && r.wall.hp < 500, r.wall);
   check('with Comes off the sides off, it bursts on one', r.off.sides === 0 && r.off.foe === 0 && r.off.on === 'edge', r.off);
+}
+
+// ---------- 9. it rolls and bounces along (the owner, 2026-12-30: "make it look like it's rolling... kind of bouncy rather than just like kind of floating"): looks only ----------
+if (want(9)) {
+  const r = await E(() => {
+    const o = {}, go = (more, ux = 0, x = 100, y = 0.93) => { use(more); const G = again(), d = toss('p', x, y, 3, 'bulb', ux), P = [], way = []; let n = 0; while (G.shots.includes(d) && n++ < 900) { LF.step(1 / 60); const L = LF.shotLook(d), q = L.pose; P.push({ z: L.z, s: L.s, sq: q.sq, roll: q.roll, slap: q.slap, wob: q.wob, trav: d.trav, up: L.z - L.s * 1.1 * q.sq, side: d.sideT != null && G.t - d.sideT < 0.05 }); way.push([+d.x.toFixed(3), +d.y.toFixed(3), d.dmg]); } return { P, way: JSON.stringify(way), foe: 5000 - G.b.hp }; };
+    const a = go({}), flat = go({ 'bulb.hop': 0 }), high = go({ 'bulb.hop': 1.8 }), slow = go({ 'bulb.hopT': 0.88 }), side = go({}, 1.6, 200, 0.7); use({});
+    const lands = q => q.P.filter((e, i) => i && e.up < 0.01 && q.P[i - 1].up >= 0.01).length, top = q => Math.max(...q.P.map(e => e.up));
+    o.slip = Math.max(...a.P.map((e, i) => i ? Math.abs((e.roll - a.P[i - 1].roll) * e.s * 1.1 - (e.trav - a.P[i - 1].trav)) : 0)); o.turns = +(a.P[a.P.length - 1].roll / 6.283).toFixed(1);
+    o.low = Math.min(...a.P.map(e => e.up)); o.lands = [lands(a), lands(flat), lands(slow)]; o.top = [top(a), top(flat), top(high)].map(v => +v.toFixed(1)); o.sq = [Math.min(...a.P.map(e => e.sq)), Math.max(...a.P.map(e => e.sq))].map(v => +v.toFixed(2));
+    o.down = a.P.filter(e => e.sq < 0.8).every(e => e.up < 0.01); o.jump = +Math.max(...a.P.map((e, i) => i ? Math.abs(e.z - a.P[i - 1].z) : 0)).toFixed(1); o.wob = [Math.max(...a.P.map(e => e.wob)), Math.min(...a.P.slice(30).map(e => e.wob))].map(v => +v.toFixed(2));
+    o.same = a.way === flat.way && a.way === high.way && a.foe === flat.foe && a.foe === high.foe; o.foe = a.foe; o.slap = side.P.filter(e => e.side).map(e => +e.slap.toFixed(2))[0]; o.noSlap = Math.max(...a.P.map(e => Math.abs(e.slap)));
+    { const G = again(); put('p', 'bulb', 100, LF.H * 0.8); const d = G.shots[0], Z = []; for (let i = 0; i < 90; i++) { LF.step(1 / 60); if (i > 40) { const L = LF.shotLook(d); Z.push(Math.abs(L.z - L.s * 1.1 * L.pose.sq)); } } o.sits = Math.max(...Z); }
+    return o;
+  });
+  check('it rolls: over and over, by just as much ground as it covers', r.slip < 0.12 && r.turns > 5, [r.slip, r.turns]);
+  check('it bounces as it rolls: up off the floor and down onto it again and again, never into it', r.lands[0] >= 7 && r.top[0] > 12 && r.low > -0.01, [r.lands, r.top, r.low]);
+  check('...flattened as it lands, stretched as it leaps, and never with a jump', r.sq[0] < 0.7 && r.sq[1] > 1.08 && r.down && r.jump < 6, [r.sq, r.jump]);
+  check('...its vines shaking from each landing, then lying still', r.wob[0] === 1 && r.wob[1] < 0.1, r.wob);
+  check('off a side it is flattened against it', r.slap > 0.5 && r.noSlap === 0, [r.slap, r.noSlap]);
+  check('It bounces this high: 0 rolls flat, more goes higher; A bounce takes: twice as long, half as many', r.top[1] < 0.01 && r.lands[1] === 0 && r.top[2] > r.top[0] * 1.8 && Math.abs(r.lands[2] - r.lands[0] / 2) <= 1, [r.top, r.lands]);
+  check('...and only looks: it goes the same way and hits as hard, whatever they are', r.same && r.foe > 0, r.foe);
+  check('waiting, it sits on the floor', r.sits < 0.01, r.sits);
 }
 
 // ---------- 5. drawn with a finger, thrown with a finger; the bot; its card ----------
@@ -249,10 +272,11 @@ async function tap(t, sel) {
     const at = (t, fn, arg) => t.page.evaluate(fn, arg), until = (t, fn) => t.page.waitForFunction(fn, null, { timeout: 8000, polling: 50 }).then(() => true, () => false);
     await at(host, () => { LF.bot(false); for (const s of ['p', 'b']) LF.G[s].slots = LF.G[s].slots.map(() => null); LF.cast('p', 'bulb', 200, LF.H * 0.86); });
     check('the host\'s bulb waits on the guest\'s phone, as a bulb', await until(guest, () => LF.G.shots.some(d => d.el === 'bulb' && d.own === 'b' && d.staged)));
-    await at(guest, () => { window.seen = []; const f = () => { const d = LF.G.shots.find(d => d.el === 'bulb' && d.own === 'b' && !d.staged); if (d) seen.push([+d.grow.toFixed(3), +LF.shotLook(d).s.toFixed(2)]); requestAnimationFrame(f); }; f(); });
+    await at(guest, () => { window.seen = []; const f = () => { const d = LF.G.shots.find(d => d.el === 'bulb' && d.own === 'b' && !d.staged); if (d) { const L = LF.shotLook(d); seen.push([+d.grow.toFixed(3), +L.s.toFixed(2), L.pose.roll, L.z - L.bz]); } requestAnimationFrame(f); }; f(); });
     await at(host, () => LF.launch('p', 0, -1)); await sleep(2200);
     const g = await at(guest, () => seen), h = await at(host, () => { const d = LF.G.shots.find(d => d.el === 'bulb'); return d && d.grow; });
     check('...grows there as it flies, never shrinking, as much as on the host\'s', g.length > 20 && g.every((q, i) => !i || q[0] >= g[i - 1][0] && q[1] >= g[i - 1][1] - 0.01) && g[g.length - 1][0] > 0.3 && Math.abs(g[g.length - 1][0] - h) < 0.12, { first: g[0], last: g[g.length - 1], h });
+    check('...rolling and bouncing there too', g[g.length - 1][2] > 12 && g.filter((q, i) => i && q[3] > 1 && g[i - 1][3] <= 1).length >= 3, [g[g.length - 1][2], Math.max(...g.map(q => q[3]))]);
     await sleep(3200); const f = await at(host, () => LF.G.log.filter(e => e.type === 'hit').map(e => e.dmg)); check('...and hits their end grown', f.length === 1 && f[0] >= 60, f);
     await at(guest, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); }); await at(host, () => { LF.G.b.slots = LF.G.b.slots.map(() => null); });
     await at(guest, () => LF.cast('p', 'bulb', 120, LF.H * 0.8));
