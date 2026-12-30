@@ -1676,7 +1676,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=121"></script>
-<script src="js/balance.js?v=61"></script>
+<script src="js/balance.js?v=62"></script>
 <script src="js/mycelium.js?v=6"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=4"></script>
@@ -1823,7 +1823,7 @@ const C = {
 //   frog     a purple poison frog (PVA, what slime is made of): the C sets it down and a swipe shoots its tongue out. The first thing of the other side's it
 //            touches decides: a crawler or water bear (or croaker) it pulls in and eats, its health coming off what the frog's stomach still holds (lv): with none
 //            left it swallows that last meal and bursts. A bomb it catches blows it up. A wall, mirror, cannon, battery or hand it sticks to, and is sprung into by its own tongue
-//   crawler  it walks at the other side and eats what is in its way (feed, gnaw, sip, chew), swelling with acid, then bursts. Anyone's acid melts anyone's walls and poisons
+//   crawler  it walks at the other side and eats what is in its way, so much health a second (eat, eatGap), swelling with acid, then bursts. Anyone's acid melts anyone's walls and poisons
 //            whoever's end or robot it touches. A battery it ate makes it a walking one. stride: how far it walks per cycle of its legs; look: how big it is drawn
 //   hand     it catches stars, bombs and walkers and throws them on, harder and faster; every throw takes a share of its health (cost, costLd). At none it snaps
 //   fungus   a glowing mushroom (oxalic acid, what real ones dissolve rock with): the spiral sets it down small, and its mycelium creeps out over the floor (js/mycelium.js, fungusStep).
@@ -5930,11 +5930,24 @@ const wallById = c => (c.own === 'p' ? G.b : G.p).walls.find(w => w.id === c.wid
 const eatOf = c => clamp(c.charge || 0, 0, 1);   // how full it is: 1 is a whole wall's worth
 const acidOf = c => lerp(CARDS.crawler.spill, 1, eatOf(c));   // how much acid is in it: never none, and more with every bite
 const zoneOf = c => lerp(CARDS.crawler.zoneMin, CARDS.crawler.zone, eatOf(c));   // seconds its acid lies there: the more it has eaten, the longer
-const eatSecs = (c, o, what) => LFBalance.RULES.eat(KC(c)[{wall: 'feed', laser: 'gnaw', battery: 'sip', hand: 'chew', fungus: 'chew'}[what]] * (isTree(o) ? o.max / hpAt('wall', o.lv) : 1), KC(c).eatLd, levelGap(c, crawlK(c), o, what), C.eatMin);   // seconds it takes to eat all of o: longer for a higher level one, and for a tree by how much more there is of it than of a wall
+// An Acid Crawler eats so much health a second, the same of everything (CARDS.crawler.eat, by its level): what has more health takes longer, and what is hurt already goes sooner. It eats a
+// little slower at what is a higher level than it is, faster at a lower (eatGap), and a whole thing never takes less than C.eatMin s. A Spore Strider has its own time for a wall (feed)
+const eatFull = (o, what) => net.role === 'guest' && (what === 'hand' || what === 'laser' || what === 'fungus') || !(o.max > 0) ? hpAt(what, levelOf(o, what)) : o.max;   // all the health o has when whole (a duel's guest hears only the share of it that is left)
+const eatRate = (c, o, what) => Math.min(eatFull(o, what) / C.eatMin, LFBalance.RULES.bite(CARDS.crawler.eat[clamp(levelOf(c, 'crawler') | 0, 1, MAXLV) - 1], CARDS.crawler.eatGap, levelGap(c, 'crawler', o, what)));
+const eatSecs = (c, o, what) => !o ? 0 : c.el ? LFBalance.RULES.eat(KC(c).feed * (isTree(o) ? o.max / hpAt('wall', o.lv) : 1), KC(c).eatLd, levelGap(c, crawlK(c), o, what), C.eatMin) : eatFull(o, what) / eatRate(c, o, what);   // seconds it takes to eat all of o
+const leftOf = o => o.max > 0 ? clamp(o.hp / o.max, 0, 1) : 1;
+function eatBite(c, o, what, dt) {   // what it eats of a cannon, a battery, a hand or a mushroom in dt: that much of its health goes. The share of the whole thing that was
+  const bite = Math.min(o.hp, eatRate(c, o, what) * dt); o.hp -= bite; o.wornT = G.t; hitNote('crawler', c.own, what === 'laser' ? 'cannon' : what, o.id, bite, o.x, o.y - 8);
+  return bite / (o.max || 1);
+}
+function eatenOf(c, o) {           // how much is gone of what was left of o when c came to it: 0 to 1, and never quite 0 (it is being eaten)
+  const k = leftOf(o); if (c.m0 == null || c.m0[0] !== o.id) c.m0 = [o.id, Math.max(k, 1e-6)];
+  return clamp(1 - k / c.m0[1], 0.001, 1);
+}
 const gnawOf = c => G.crawlers.find(o => o.st === 'gnaw' && o.lid === c.id);   // the crawler eating this laser cannon, if one is
-const handEat = h => { let e = 0; for (const c of G.crawlers) if (c.st === 'chew' && c.hid === h.id) e = Math.max(e, clamp(c.t / eatSecs(c, h, 'hand'), 0, 1)); return e; };   // how much of a rubber hand a crawler has eaten
+const handEat = h => { let e = 0; for (const c of G.crawlers) if (c.st === 'chew' && c.hid === h.id) e = Math.max(e, eatenOf(c, h)); return e; };   // how much of a rubber hand a crawler has eaten
 const wallEat = w => G.crawlers.some(c => c.wid === w.id && c.st === 'feed') ? clamp(1 - w.hp / w.max, 0, 1) : 0;   // how much of a wall is gone while one eats it
-const cellEat = b => { let e = 0; for (const c of G.crawlers) if (c.st === 'cell' && c.cid === b.id) e = Math.max(e, clamp(c.t / eatSecs(c, b, 'battery'), 0, 1)); return e; };   // how much of a battery a crawler has eaten
+const cellEat = b => { let e = 0; for (const c of G.crawlers) if (c.st === 'cell' && c.cid === b.id) e = Math.max(e, eatenOf(c, b)); return e; };   // how much of a battery a crawler has eaten
 const voltOf = c => c.volt && c.st !== 'gone' ? Object.assign(crawlPos(c), {id: c.id, own: c.own, r: c.volt.r, dmg: c.volt.dmg, walk: c}) : null;   // a charged crawler, as the battery it carries: where it is, its radius and shock
 function latchPt(c, w) {          // where it sits on a wall: on top of the ridge, which sinks as it is eaten
   if (isTree(w)) return {x: clamp(c.x, w.x1 + 8, w.x2 - 8), y: w.y + TREEY};
@@ -5984,7 +5997,7 @@ function mealStep(c, dt) {        // a crawler's meal goes on: what is left of i
     const r = c.dir < 0 ? 1 : -1, mid = (w.x1 + w.x2) / 2, u = (c.x - mid) * r, hx = c.go ? c.go[0] : c.ux || 0, hy = c.go ? c.go[1] : c.uy == null ? c.dir : c.uy, T = Math.max(0.05, left - Math.max(0, c.st === 'climb' ? K.climb - c.t : 0));
     const full = 1 - (c.charge || 0) <= w.hp / w.max + 0.001, yaw = Math.atan2(hx * r, -hy * r), sg = Math.abs(u) > 3 ? Math.sign(u) : (c.seed || 0) % 2 < 1 ? 1 : -1;   // the near end first
     m = {w, r, mid, u0: clamp(u, w.x1 + 10 - mid, w.x2 - 10 - mid), hub: clamp(0, u - 18, u + 18), from: [u, (c.y - w.y) * r + (r < 0 ? 2 * MEALR : 0), yaw], sg, T, full, yaw, way: T > 1.5 ? MEALWAY : T > 0.7 ? MEALSHORT : MEALBRIEF, tau: EATEND - left, n: 0, hit: -9, end: null, at: null};
-    m.mun = isTree(w) ? treeMunch(m.tau + (c.st === 'climb' ? Math.max(0, K.climb - c.t) : 0)) : MUNCH;
+    const t0 = m.tau + (c.st === 'climb' ? Math.max(0, K.climb - c.t) : 0); m.mun = isTree(w) || t0 < -0.4 ? treeMunch(t0) : MUNCH;   // (a high level wall takes longer than one round of crunches)
     while (m.n < m.mun.length && m.mun[m.n] < m.tau) m.n++;
     MEALS.set(c, m);
     if (!w.bites) w.bites = [];
@@ -6022,7 +6035,7 @@ function mealJaws(m) {            // its jaws and how far its head is thrust in:
 }
 function bite(c, m) {             // its jaws close: a piece of the rock goes, where they are
   if (isTree(m.w)) return treeBite(c, m);
-  const w = m.w, b = ar3() && window.LFArena3D && LFArena3D.seen ? LFArena3D.seen(c) : null, loud = MUNCH[m.n - 1] === 2.53 ? 1 : 0, rim = m.s < 0;
+  const w = m.w, b = ar3() && window.LFArena3D && LFArena3D.seen ? LFArena3D.seen(c) : null, loud = m.mun[m.n - 1] === 2.53 ? 1 : 0, rim = m.s < 0;
   const x = b ? b.jaw[0] : m.at.x + Math.sin(m.at.yaw) * 17, y = b ? b.jaw[1] : m.at.y - Math.cos(m.at.yaw) * 17, h = b ? Math.max(2, b.jaw[2] - 4) : 16;
   const e = !rim && Math.hypot((x - m.mid - m.hub * m.r) * 0.85, (y - w.y - MEALR) * 1.15) > 12;   // at its edges it bites right through; in the middle, where it stands, it only wears the rock down
   const B = w.bites; biteRoom(B);
@@ -6166,24 +6179,22 @@ function crawlStep(c, dt, live) {
   if (c.st === 'chew') {           // eating a rubber hand: half a wall's worth, and the hand goes
     const h = G.hands.find(o => o.id === c.hid && !o.gone);
     if (!h) { const p = crawlPos(c); c.x = p.x; c.y = p.y; c.st = 'crawl'; c.t = 0; c.hid = null; log('drop', {own: c.own, id: c.id, charge: r3(c.charge)}); return; }   // it snapped under it: on it walks with what it ate
-    const T = eatSecs(c, h, 'hand');
-    c.charge = Math.min(1, c.charge + K.meal * dt / T);
+    c.charge = Math.min(1, c.charge + K.meal * eatBite(c, h, 'hand', dt));
     if (c.charge >= 0.999) return gulp(c, h, true);   // that filled it: it explodes right there
-    if (c.t >= T) gulp(c, h, false);
+    if (h.hp <= 0.01) gulp(c, h, false);
     return;
   }
   if (c.st === 'gnaw') {           // eating a laser cannon: half a wall's worth, as a rubber hand is, and the cannon goes without firing
     const L = G.lasers.find(o => o.id === c.lid && o.st !== 'gone');
     if (!L) { const p = crawlPos(c); c.x = p.x; c.y = p.y; c.st = 'crawl'; c.t = 0; c.lid = null; log('drop', {own: c.own, id: c.id, charge: r3(c.charge)}); return; }   // it went from under it: on it walks with what it ate
-    const T = eatSecs(c, L, 'laser');
-    c.charge = Math.min(1, c.charge + K.meal * dt / T);
-    if (c.charge >= 0.999 || c.t >= T) return munched(c, L, c.charge >= 0.999);
+    c.charge = Math.min(1, c.charge + K.meal * eatBite(c, L, 'laser', dt));
+    if (c.charge >= 0.999 || L.hp <= 0.01) return munched(c, L, c.charge >= 0.999);
     return;
   }
   if (c.st === 'graze') {          // eating a mushroom: half a wall's worth too, and what was left of its health goes with it. It never bursts on one: it walks on, full
-    const m = G.fungi.find(o => o.id === c.fid && o.st !== 'gone'), T = m ? eatSecs(c, m, 'fungus') : 0;
-    if (m) c.charge = Math.min(0.98, Math.max(c.charge, c.charge + K.meal * dt / T));
-    if (m && c.t < T) return;
+    const m = G.fungi.find(o => o.id === c.fid && o.st !== 'gone');
+    if (m) c.charge = Math.max(c.charge, Math.min(0.98, c.charge + K.meal * eatBite(c, m, 'fungus', dt)));
+    if (m && m.hp > 0.01) return;
     const p = crawlPos(c); c.x = p.x; c.y = p.y; c.st = 'crawl'; c.t = 0; c.fid = null;
     if (m) { c.had = (c.had || 0) + 1; log('grazed', {own: c.own, id: c.id, fungus: m.id, charge: r3(c.charge)}); fungusGone(m, 'eaten'); } else log('drop', {own: c.own, id: c.id, charge: r3(c.charge)});
     return;
@@ -6191,14 +6202,14 @@ function crawlStep(c, dt, live) {
   if (c.st === 'cell') {           // eating a battery: when it's done the battery is gone, and its charge walks on in the crawler
     const b = G.cells.find(o => o.id === c.cid);
     if (!b) { const p = crawlPos(c); c.x = p.x; c.y = p.y; c.st = 'crawl'; c.t = 0; c.cid = null; log('drop', {own: c.own, id: c.id, charge: r3(c.charge)}); return; }
-    if (c.t >= eatSecs(c, b, 'battery')) charged(c, b);
+    eatBite(c, b, 'battery', dt); if (b.hp <= 0.01) charged(c, b);   // (its health: the charge in it stays whole)
     return;
   }
   const w = wallById(c);
   if (!w) return drop(c);         // its wall broke or melted under it: it climbs down and walks on, as full as it was
   c.wx = (w.x1 + w.x2) / 2; c.wy = w.y;
   if (c.st === 'climb') { if (c.t >= K.climb) { c.st = 'feed'; c.t = 0; log('feed', {own: c.own, id: c.id, wall: w.id}); } return; }
-  const bite = Math.min(w.hp, w.max / eatSecs(c, w, 'wall') * dt, (1 - c.charge) * w.max);   // a whole wall takes feed s (more if it is a higher level than the crawler), and fills it up
+  const bite = Math.min(w.hp, w.max / eatSecs(c, w, 'wall') * dt, (1 - c.charge) * w.max);   // so much health a second (a Strider: a whole wall in feed s); a whole wall fills it up
   w.hp -= bite; w.wornT = G.t; if (!c.el) c.charge = Math.min(1, c.charge + bite / w.max); hitNote(crawlK(c), c.own, w.el, w.id, bite, c.wx, w.y);
   if (isTree(w)) { w.eaten = (w.eaten || 0) + bite; treeWalk(c, w, dt); }   // what it ate can grow back, once it is gone (treeStep)
   if (c.charge >= 0.999) return devour(c, w);   // a wall's worth: it explodes right there, and the wall goes with it
@@ -6539,7 +6550,7 @@ function circIn(px, py, ex, ey, cx, cy, r) {   // first moment (0..1) a sweep fr
 }
 // ---------- level difference ----------
 // How many levels the other thing is above this one (below 0: under it). Everything on the board keeps the level it was made at (lv), whoever's it
-// becomes. Against a higher level thing a bomb's bounce and a hand's throw cost more, a crawler's meal takes longer and an 8 Ball pulls less; against a
+// becomes. Against a higher level thing a bomb's bounce and a hand's throw cost more, a crawler eats slower and an 8 Ball pulls less; against a
 // lower one the other way, never below the match's least (C.costMin, C.eatMin)
 const levelOf = (o, kind) => o.lv || lvOf(o.own, kind);
 const levelGap = (me, kind, o, what) => o && what ? levelOf(o, what) - levelOf(me, kind) : 0;
@@ -11523,8 +11534,8 @@ const CRAWLLOOP = 5.45, CRAWLPAT = 11.8, EATEND = 3.04;   // how long the walk i
 const CRAWLSND = new Map();        // what each crawler is sounding: {walk, eat: {me, at: when its sound's start was (AC's clock), left, wid}, n: how far it had walked, age, on: last seen walking, up: last seen moving at all, pan}
 function eatLeft(c) {              // how long until it has finished what it is eating (s), or null: it isn't eating
   const K = KC(c);
-  if (c.st === 'chew' || c.st === 'gnaw' || c.st === 'graze') { const T = c.st === 'chew' ? eatSecs(c, G.hands.find(h => h.id === c.hid), 'hand') : c.st === 'graze' ? eatSecs(c, G.fungi.find(m => m.id === c.fid), 'fungus') : eatSecs(c, G.lasers.find(L => L.id === c.lid), 'laser'); return Math.max(0, Math.min(T - c.t, K.meal > 0 ? (1 - (c.charge || 0)) * T / K.meal : Infinity)); }
-  if (c.st === 'cell') return Math.max(0, eatSecs(c, G.cells.find(b => b.id === c.cid), 'battery') - c.t);
+  const [o, what] = c.st === 'chew' ? [G.hands.find(h => h.id === c.hid), 'hand'] : c.st === 'gnaw' ? [G.lasers.find(L => L.id === c.lid), 'laser'] : c.st === 'graze' ? [G.fungi.find(m => m.id === c.fid), 'fungus'] : c.st === 'cell' ? [G.cells.find(b => b.id === c.cid), 'battery'] : [];
+  if (what) return !o ? 0 : Math.min(leftOf(o), (what === 'hand' || what === 'laser') && K.meal > 0 ? (1 - (c.charge || 0)) / K.meal : 1) * eatSecs(c, o, what);   // (full before it is done with a hand or a cannon, it bursts)
   if (c.st !== 'climb' && c.st !== 'feed') return null;
   const w = wallById(c); return w ? (c.st === 'climb' ? Math.max(0, K.climb - c.t) : 0) + Math.max(0, Math.min(w.hp / w.max, 1 - (c.charge || 0))) * eatSecs(c, w, 'wall') : null;
 }
@@ -12589,7 +12600,7 @@ function drawBall(d) {            // in flight, rolling, and squashed for a mome
 const SLIMEIMG = new Image(); if (SLIMESPR) SLIMEIMG.src = SLIMESPR;
 const hpOf = d => d.hpf != null ? d.hpf : d.max ? Math.round(clamp(d.hp / d.max, 0, 1) * 100) / 100 : d.hp != null && d.dmg ? Math.round(clamp(d.hp / d.dmg, 0, 1) * 100) / 100 : 1;   // the share of its health a star (or bomb) has left
 const hpK = o => o.max ? clamp(o.hp / o.max, 0, 1) : null;   // its health bar: the share it has left (none: no bar)
-const handK = h => h.max ? clamp(h.hp / h.max, 0, 1) * (1 - handEat(h)) : null;   // a rubber hand's: going as a crawler eats it too
+const handK = h => h.max ? clamp(h.hp / h.max, 0, 1) : null;   // a rubber hand's
 const BUNNYIMG = new Image(); if (BUNNYSPR) BUNNYIMG.src = BUNNYSPR;
 function drawBunny(x, y, s) {      // a bunny where there is no 3D: its picture, standing at (x, y)
   if (BUNNYIMG.complete && BUNNYIMG.naturalWidth) { const h = s * 3.4; ctx.drawImage(BUNNYIMG, x - h / 2, y + s * 0.5 - h, h, h); } else { ctx.fillStyle = EL.bunny.main; ell(x, y - s * 0.6, s, s); }
@@ -17826,7 +17837,7 @@ const times = v => '×' + Math.round(v * 100) / 100, pct = v => Math.round(v * 1
 const BLURB = {                                          // a line or two each, for the panel; every number in them is the balance's own (LFBalance)
   spear: () => 'A spinning star of salt crystal. Draw it, hold it, slide to aim, let go. It flies on through what it breaks until its health is used up.',
   wall: () => `A ridge of quartz that rumbles up out of the floor and blocks what comes at it. Lasers do ${times(CARDS.wall.laserK)} to it.`,
-  crawler: () => `Walks at the other side and eats metal and rock: walls, cannons, batteries. A whole wall in ${secs(CARDS.crawler.feed)}, then it bursts into acid no wall can stand in. A battery it eats charges its acid.`,
+  crawler: () => `Walks at the other side and eats metal and rock: walls, cannons, batteries. It eats ${CARDS.crawler.eat[clamp(ob.lvl.crawler || 1, 1, MAXLV) - 1]} health a second, and a whole wall makes it burst into acid no wall can stand in. A battery it eats charges its acid.`,
   hand: () => `Catches any star, bomb, crawler or bear in its reach and throws it on, ${times(CARDS.hand.speed)} as fast and ${times(CARDS.hand.power)} as hard. Each throw takes ${pct(CARDS.hand.cost)} of its health, more off a higher level.`,
   ball: () => `Banks off walls and sides and blows up when it has no health left, or at their end. Each hit takes ${pct(CARDS.ball.cost)} of it, more off a higher level wall.`,
   laser: () => `Charges by a battery, then burns a beam: ${times(CARDS.laser.kObject)} to objects and specimens, ${times(CARDS.laser.kStructure)} to structures. Each shot draws ${CARDS.laser.drain} charge.`,
@@ -18116,7 +18127,7 @@ function statList(k) {              // [label, value now, what the next level ad
   if (k === 'spear') return [['Damage', v, d], hpRow(), cool, ...waits, cross(C.shotSpeed)];
   if (k === 'wall') return [hpRow(), cool, ...lasts, ['Laser damage', times(cd.laserK), ''], ['Width', Math.round(C.wallW * C.W), '']];
   if (k === 'ball') return [['Damage', v, d], hpRow(), cool, ...waits, ['Each hit takes', pct(cd.cost), ''], cross(C.shotSpeed * cd.speed)];
-  if (k === 'crawler') return [['Damage', cd.bite + '–' + v, d], hpRow(), cool, ...waits, ['Eats a wall in', secs(cd.feed), ''], ['Acid lasts', Math.round(cd.zoneMin * 10) / 10 + '–' + secs(cd.zone), '']];
+  if (k === 'crawler') return [['Damage', cd.bite + '–' + v, d], hpRow(), cool, ...waits, (([a, b]) => ['Eats', a + ' health/s', b])(up(cd.eat)), ['Acid lasts', Math.round(cd.zoneMin * 10) / 10 + '–' + secs(cd.zone), '']];
   if (k === 'strider') return [['Damage', v, d], hpRow(), cool, ...waits, ['Eats a wall in', secs(cd.feed), ''], ...(cd.spore ? [['Its spore lasts', secs(cd.seedLife), '']] : [])];
   if (k === 'hand') return [['Reach', v, d], hpRow(), cool, ...lasts, ['Each throw takes', pct(cd.cost), ''], ['Throws', `${times(cd.speed)} speed`, '']];
   if (k === 'laser') return [['Damage', v, d], hpRow(), cool, ...lasts, ['Charge, beam', `${secs(cd.charge)}, ${secs(cd.beam)}`, ''], ['Battery use', cd.drain, '']];

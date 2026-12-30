@@ -49,7 +49,7 @@ async function open(three) {
 const A = await open(false), E = A.E;
 
 // ---------- 1. the recordings ----------
-const K = await E(() => ({ LOOP: LF.CRAWLLOOP, PAT: LF.CRAWLPAT, END: LF.EATEND, feed: LF.CARDS.crawler.feed, climb: LF.CARDS.crawler.climb, chew: LF.CARDS.crawler.chew, sip: LF.CARDS.crawler.sip }));
+const K = await E(() => ({ LOOP: LF.CRAWLLOOP, PAT: LF.CRAWLPAT, END: LF.EATEND, feed: LF.CARDS.wall.hp[0] / LF.CARDS.crawler.eat[0], climb: LF.CARDS.crawler.climb }));
 const R = await E(async () => ({ walk: await LF.smpEnv('cwalk', 0.005), eat: await LF.smpEnv('ceat', 0.01) })), db = v => 20 * Math.log10(v + 1e-6);
 const seg = (s, a, n) => s.rms.slice(Math.round(a / s.dt), Math.round(a / s.dt) + n), mean = a => a.reduce((x, y) => x + y, 0) / a.length;
 const seam = await E(() => { const b = LF.sounds().cwalk, a = b.getChannelData(0), r = b.sampleRate, n = Math.round(0.08 * r), p = Math.round(0.05 * r), q = p + Math.round(LF.CRAWLLOOP * r);

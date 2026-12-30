@@ -108,12 +108,11 @@
       cool(20), ...lives(5, -20),
       st('move', 'speed', 'Speed', 0.085, 0.01, 0.6, 0.005, 'arena/s'),
       st('move', 'climb', 'Climbing onto a wall', 0.45, 0.05, 5, 0.05, 's'),
-      st('ability', 'feed', 'Eating a wall', 3, 0.5, 20, 0.1, 's', 'when both are the same level'),
-      st('ability', 'gnaw', 'Eating a cannon', 3, 0.5, 20, 0.1, 's'),
-      st('ability', 'sip', 'Eating a battery', 3, 0.5, 20, 0.1, 's'),
-      st('ability', 'chew', 'Eating a rubber hand', 1.2, 0.2, 20, 0.1, 's', 'rubber is neither metal nor rock: as before'),
-      st('ability', 'eatLd', 'Eating, per level of difference', 0.2, 0, 3, 0.05, 's', 'longer for higher level food, shorter for lower'),
-      st('ability', 'meal', 'What a hand or cannon fills', 0.5, 0, 1, 0.05, 'full', 'a wall or battery fills it whole'),
+      // One pace for all it eats, in health a second (the owner, 2026-12-30: "instead of having separate times for each individual thing, his ability is eating health per second"; until then
+      // a wall, a cannon and a battery took 3 s, a hand and a mushroom 1.2 s). It grows as a wall's health does, so a wall of its own level takes it 3 s at any level
+      ...grows('ability', 'eat', 'Eats', 33, 1, 5000, 1, 'health/s', 'whatever it is eating, when both are the same level', [15, 30, 50]),
+      st('ability', 'eatGap', 'Per level of difference, it eats', 2, 0, 30, 0.5, '% slower', 'on higher level food, which has more health too; as much faster on lower', {pct: true}),
+      st('ability', 'meal', 'What a hand, cannon or mushroom fills', 0.5, 0, 1, 0.05, 'full', 'eaten whole; a whole wall fills it up'),
       st('react', 'zoneMin', 'Acid lasts, empty', 2, 0.2, 60, 0.5, 's', 'no wall comes up in it'),
       burns(true),
       st('react', 'zone', 'Acid lasts, full', 7, 0.2, 60, 0.5, 's'),
@@ -703,14 +702,18 @@
   // nothing and works in this one's favour). Every answer stays inside sensible limits, however wide the gap. The fight and the Balance Lab both use these.
   const RULES = {
     share: (K, gap, min) => Math.min(1, Math.max(min, K.cost + K.costLd * gap)),          // the share of its health a bomb's hit, or a hand's throw, takes
-    eat: (secs, per, gap, min) => Math.max(min, secs + per * gap),                         // seconds a crawler takes over a meal
+    eat: (secs, per, gap, min) => Math.max(min, secs + per * gap),                         // seconds a Spore Strider takes over a wall
+    bite: (rate, per, gap) => rate * Math.max(0.2, 1 - per * gap),                         // health a second an Acid Crawler eats: rate on food of its own level, never under a fifth of it
     pull: (K, lv, gap, start = 1) => Math.min(K.strengthMost, Math.max(K.strengthMin, K.strength + K.strengthUp * Math.max(0, lv - start) - K.strengthLd * gap))   // an 8 Ball's strength against something (start: the level its card starts at)
   };
   /** What those come to for a construct of a level: [{label, unit, at(gap)}] */
   function gaps(cfg, id, lv = 1) {
     const v = cfg.cards[id], m = cfg.match, pct = {cost: v.cost / 100, costLd: v.costLd / 100};
     if (id === 'ball' || id === 'hand') return [{label: BY.get(id).stats.find(s => s.k === 'cost').label, unit: '%', at: g => 100 * RULES.share(pct, g, m.costMin / 100)}];
-    if (id === 'crawler') return ['feed', 'gnaw', 'sip', 'chew'].map(k => ({label: BY.get(id).stats.find(s => s.k === k).label, unit: 's', at: g => RULES.eat(v[k], v.eatLd, g, m.eatMin)}));
+    if (id === 'crawler') {
+      const pace = g => RULES.bite(grown(v, statOf('crawler.eat'), lv), v.eatGap / 100, g), food = (k, g) => grown(cfg.cards[k], statOf(k + '.hp'), Math.max(1, lv + g), rarityOf(k).start);
+      return [{label: 'Eats', unit: 'health/s', at: pace}, ...['wall', 'laser', 'battery', 'hand'].map(k => ({label: 'A whole ' + BY.get(k).name, unit: 's', at: g => Math.max(m.eatMin, food(k, g) / pace(g))}))];
+    }
     if (id === 'well') return [{label: 'Pull strength', unit: '', at: g => RULES.pull(v, lv, g, rarityOf(id).start)}];
     return [];
   }

@@ -111,7 +111,7 @@ if (want(1)) {
     return { seen, cells: G.cells.length, volt: c && c.volt, want, eat: sip != null && ch != null ? +(ch - sip).toFixed(2) : null, st: c && c.st, text, log: G.log.filter(e => e.type === 'charged').map(e => ({ own: e.own, of: e.of })) };
   });
   check('your crawler walks into your own battery and stops to eat it', a.seen.join() === 'crawl,cell,crawl+volt', a.seen);
-  check('eating it takes 3 s: the battery is gone, and the crawler walks on charged', a.eat >= 2.95 && a.eat <= 3.1 && a.cells === 0 && a.st === 'crawl' && !!a.volt, { eat: a.eat, cells: a.cells, st: a.st });
+  check('eating it takes 1.5 s, 33 of its 50 health a second: the battery is gone, and the crawler walks on charged', a.eat >= 1.45 && a.eat <= 1.65 && a.cells === 0 && a.st === 'crawl' && !!a.volt, { eat: a.eat, cells: a.cells, st: a.st });
   check('it carries that battery\'s charge radius and shock', a.volt && a.volt.r === a.want.r && a.volt.dmg === a.want.dmg, { volt: a.volt, want: a.want });
   check('"Charged!"', a.text.includes('Charged!') && a.log.length === 1 && a.log[0].of === 'p', { text: a.text, log: a.log });
   await shot(t, 'crawler-charged');
