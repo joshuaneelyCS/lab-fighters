@@ -1676,7 +1676,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=121"></script>
-<script src="js/balance.js?v=61"></script>
+<script src="js/balance.js?v=62"></script>
 <script src="js/mycelium.js?v=6"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=4"></script>
@@ -1691,7 +1691,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/heap.js?v=1"></script>
 <script src="js/core/strokes-net.js?v=10"></script>
 <script src="js/core/strokes.js?v=13"></script>
-<script src="js/core/slots.js?v=4"></script>
+<script src="js/core/slots.js?v=5"></script>
 <script src="js/core/drawn.js?v=1"></script>
 <script src="js/core/gl.js?v=4"></script>
 <script src="js/core/back.js?v=3"></script>
@@ -1840,7 +1840,7 @@ const C = {
 //   arc      thrown like a star, and bends as one, but it is lightning: far faster, skipping along the floor. It ends on the first thing it hits, and scatters: it jumps to everything close by, and on from each of those (arcScatter)
 //   bulb     thrown like a star, but slower, and it leaves the hand small: a tight knot of thorns round a drop of sap. It grows all the way across (bulbGrow): the further it has flown, the bigger, the
 //            tougher and the harder it hits, up to full grown. So it is worth most thrown from the very back. It comes off the arena's sides and flies on, till the first thing it hits (bulbSide, oneHit)
-//   springtail  thrown like a star, faster and for less, every few seconds: but it only comes up on mycelium. Its forked tail whips the ground and flings it, and it curls into a ball in the air (tailSpot, tailLook)
+//   springtail  a special construct and a specimen (the owner, 2026-12-30: "not as a projectile"), still thrown like a star, faster and for less, every few seconds: but it only comes up on mycelium. Its forked tail whips the ground and flings it, and it curls into a ball in the air (tailSpot, tailLook)
 //   disco    a ball of glass that stands where it was set down: a beam that meets it, either side's, comes out of it as a wide fan of every colour that reaches less far (fanTrace, fanBurn)
 //   rift     a Dimension Rift (the owner's, 2026-12-22): a star sets down a shard of black glass; pulled like a bag of puffs and let go, it smashes a hole in the other side's floor, and all of theirs in the ring is
 //            sucked into another dimension: gone for 15 s, nothing happening to it there, then back exactly as it left (riftTake, riftBack). Nothing is hurt
@@ -3658,7 +3658,7 @@ function octoPlace() {             // the bot: somewhere for one, in reach of so
 
 // ---------- Croaker: a poison frog of purple slime (the owner's, 2026-12-18). The C sets it down where it was drawn and it waits there; a swipe from it shoots its sticky
 // tongue that way, any way at all, out to its reach. The first thing of the other side's the tongue touches, it takes: it eats other specimens, an Acid Crawler, a Water
-// Bear or another Croaker, each one's health coming off what its stomach can still hold (gut); with none of that left it swallows that last meal and bursts. A bomb it can
+// Bear, a Springtail (waiting or flying: eatTail) or another Croaker, each one's health coming off what its stomach can still hold (gut); with none of that left it swallows that last meal and bursts. A bomb it can
 // pull in too, but it goes off in its mouth. Stars its tongue goes past. A wall, a mirror, a cannon or a rubber hand it can't pull in: it tugs, finds it
 // can't, and its tongue springs it into that instead: it hits it for its smash and is gone, leaving a small pool of acid where it hit (no wall comes up in
 // it for a while; the wall it hit is only hurt by the smash). The owner had that springing taken out on 2026-12-20
@@ -3914,7 +3914,7 @@ function drawRiftAim(o, dx, dy) {  // aiming it, drawn flat (in 3D it is light: 
   if (glfx()) return;
   ctx.save(); ctx.strokeStyle = EL.rift.main; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(m.x, m.y, o.r, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 0.18; ctx.fillStyle = EL.rift.main; ctx.fill(); ctx.restore();
 }
-const PREY = ['shot', 'crawler', 'bear', 'frog', 'fungus', 'cell', 'octo'];   // what a tongue eats, as a duel sends it (new ones at the end)
+const PREY = ['shot', 'crawler', 'bear', 'frog', 'fungus', 'cell', 'octo', 'springtail'];   // what a tongue eats, as a duel sends it (new ones at the end)
 const STUCK = ['wall', 'mirror', 'laser', 'cell', 'hand', 'puffs', 'elytra', 'disco'];   // what it sticks to and can't pull in
 function croaker(f, x, y) {       // the C sets a frog down where it was drawn: it waits there until a swipe from it sends its tongue out
   const [lo, hi] = half(f);
@@ -3928,6 +3928,7 @@ function croaker(f, x, y) {       // the C sets a frog down where it was drawn: 
 }
 const newestFrog = f => G.frogs.reduce((m, o) => o.own === f.side && o.st === 'idle' && (!m || o.born >= m.born) ? o : m, null);
 const frogReach = () => CARDS.frog.reach * H;
+const frogEats = d => d.el === 'springtail' && CARDS.frog.eatTail ? 'springtail' : d.el !== 'ball' && CARDS.frog.eatShot ? 'shot' : '';   // a thrown thing it can swallow, as what: a springtail is a specimen (the owner, 2026-12-30). A bomb it only pulls in
 const mouthOf = o => ({x: o.x + o.ux * FROG.mouth, y: o.y + o.uy * FROG.mouth});
 const tipOfTongue = o => { const m = mouthOf(o); return {x: m.x + o.ux * o.len, y: m.y + o.uy * o.len}; };
 function sendFrog(f, ux, uy, o = newestFrog(f)) {   // a swipe from it: its tongue shoots out that way, any way at all
@@ -3949,7 +3950,7 @@ function tongueHit(o) {           // the first thing of the other side's its ton
     if (t <= len) put(t, kind, q, stuck);
   };
   const box = (q, kind, x0, y0, x1, y1) => { const s = sweepBox(m.x, m.y, ux * len, uy * len, x0 - R, y0 - R, x1 + R, y1 + R); if (s) put(s.t * len, kind, q, true); };
-  for (const d of G.shots) if (!d.dead && d.own !== own && d.held == null && (d.el === 'ball' || CARDS.frog.eatShot)) disc(d, 'shot', d.x, d.staged ? d.y - 13 : d.y, d.el === 'spear' ? C.shotR + 2 : shotR(d), false);
+  for (const d of G.shots) if (!d.dead && d.own !== own && d.held == null && (d.el === 'ball' || frogEats(d))) disc(d, frogEats(d) || 'shot', d.x, d.staged ? d.y - 13 : d.y, d.el === 'spear' ? C.shotR + 2 : shotR(d), false);
   for (const c of G.crawlers) if (c.own !== own && c.st !== 'gone' && c.st !== 'held') { const p = crawlPos(c); disc(c, 'crawler', p.x, p.y, KC(c).size, false); }
   for (const b of G.bears) if (b.own !== own && b.st !== 'gone' && b.st !== 'held') disc(b, 'bear', b.x, b.y - 6 - b.lift, CARDS.bear.size, false);
   if (CARDS.frog.eatFrog) for (const q of G.frogs) if (q.own !== own && q.st !== 'gone' && q.st !== 'leap') disc(q, 'frog', q.x, q.y - 6, CARDS.frog.size, false);
@@ -4018,7 +4019,7 @@ function eat(o, e) {              // the tongue touches something it can pull in
   const q = e.o, K = CARDS.frog, tip = tipOfTongue(o);
   o.len = e.t + FROG.r; o.len0 = o.len; o.st = 'reel'; o.t = 0;
   o.prey = {kind: e.kind, el: e.kind === 'shot' ? q.el : e.kind === 'crawler' ? crawlK(q) : e.kind, id: q.id, a: q.a || 0, hp: q.hp != null ? q.hp : 0, dmg: q.dmg || 0, own: q.own};   // hp: what it takes up in its stomach
-  if (e.kind === 'shot') { q.dead = true; G.shots = G.shots.filter(d => d !== q); }
+  if (e.kind === 'shot' || e.kind === 'springtail') { q.dead = true; G.shots = G.shots.filter(d => d !== q); }
   else if (e.kind === 'fungus') fungusGone(q, 'eaten');
   else if (e.kind === 'cell') cellOut(q, 'eaten');
   else { q.st = 'gone'; q.spent = true; }   // (nothing of it is left to rot)
@@ -7904,10 +7905,10 @@ function laserAim(c) {            // where to aim its cannon: at your end, round
   const o = opts.sort((p, q) => q.sc - p.sc)[0] || {a: rr(-10, 10)};
   return {x: c.x + Math.sin(o.a * DEG) * 100, y: c.y + Math.cos(o.a * DEG) * 100};
 }
-function frogTarget(o) {          // what the bot's croaker at o would go for, as a point to aim at: a crawler, bear or croaker of yours (a star, where the balance lets it eat them; never a bomb, which would blow it up), else something of yours to spring into. null: nothing in reach
+function frogTarget(o) {          // what the bot's croaker at o would go for, as a point to aim at: a crawler, bear, croaker or springtail of yours (a star, where the balance lets it eat them; never a bomb, which would blow it up), else something of yours to spring into. null: nothing in reach
   const lick = CARDS.frog.lick * H, opts = [];
   const add = (x, y, sc, kind) => opts.push({x, y, sc, kind});
-  if (CARDS.frog.eatShot) for (const d of G.shots) if (d.own === 'p' && d.el !== 'ball' && !d.dead && d.held == null) {
+  for (const d of G.shots) if (d.own === 'p' && frogEats(d) && !d.dead && d.held == null) {
     if (d.staged) { add(d.x, d.y - 13, 2, 'shot'); continue; }
     const t = 0.12 + Math.hypot(d.x - o.x, d.y - o.y) / lick; add(d.x + (d.vx || 0) * t, d.y + (d.vy || 0) * t, d.vy < 0 ? 4 : 1.5, 'shot');   // where it will be when the tongue gets there
   }
@@ -7936,7 +7937,7 @@ function frogSpot() {             // somewhere for a croaker of its own: in reac
   const tg = [];
   for (const c of G.crawlers) if (c.own === 'p' && (c.st === 'idle' || c.st === 'crawl')) tg.push({x: c.x, y: c.y});
   for (const b of G.bears) if (b.own === 'p' && (b.st === 'idle' || b.st === 'walk')) tg.push({x: b.x, y: b.y - 6});
-  if (CARDS.frog.eatShot) for (const d of G.shots) if (d.own === 'p' && d.staged && d.el !== 'ball') tg.push({x: d.x, y: d.y - 13});
+  for (const d of G.shots) if (d.own === 'p' && d.staged && frogEats(d)) tg.push({x: d.x, y: d.y - 13});
   if (CARDS.frog.eatCell) for (const c of G.cells) if (c.own === 'p') tg.push({x: c.x, y: c.y});
   if (CARDS.frog.spring) { for (const w of G.p.walls) tg.push({x: (w.x1 + w.x2) / 2 + rr(-20, 20), y: w.y}); for (const c of G.lasers) if (c.own === 'p') tg.push({x: c.x, y: c.y}); }
   const ok = tg.filter(q => q.y - (H / 2 - 24) <= frogReach() * 0.85);
@@ -14147,6 +14148,7 @@ function prey3d(T, o, tp, yaw) {   // what its tongue caught, stuck to the tip a
   const k = subKey(o, 'prey'), back = yaw + Math.PI;
   if (q.el === 'ball') T.push({key: k, m: 'bomb', x: tp.x, y: tp.y, z: FROG.tz, s: CARDS.ball.r * 0.85, pose: {dir: 0}});
   else if (q.kind === 'shot') T.push({key: k, m: 'star', x: tp.x, y: tp.y, z: FROG.tz + 2, s: C.starR, yaw: G.t * 9});
+  else if (q.kind === 'springtail') T.push({key: k, m: 'springtail', x: tp.x, y: tp.y, z: FROG.tz + 2, s: tailS(), pose: {dir: yaw - Math.PI / 2, curl: 0, roll: 0, tail: 1 + Math.sin(G.t * 18), load: 0, t: G.t, up: 1, seed: 1}});   // its tail beating
   else if (q.el === 'strider') T.push({key: k, m: 'strider', x: tp.x, y: tp.y, z: 1, s: CARDS.strider.tall * 0.8, pose: {dir: yaw - Math.PI / 2, t: G.t, seed: 1, up: 1, run: 1, ph: G.t * 3, bite: 0, eat: 0, air: 1, ow: 0}});
   else if (q.kind === 'crawler') T.push({key: k, m: 'crawler', x: tp.x, y: tp.y, z: 2, yaw: back, s: CARDS.crawler.look * 0.24 * 0.85, pose: {air: true, clock: G.t, seed: 1}});
   else if (q.kind === 'bear') T.push({key: k, m: 'bear', x: tp.x, y: tp.y, z: 1, yaw: back, s: 0.6});
@@ -18333,7 +18335,7 @@ function renderPanel(o = {}) {
   $('dpName').textContent = cd.name;
   const L = $('dpLv'); L.className = 'dp-lv' + (own ? max ? ' max' : '' : st === 'bp' ? ' bp' : ' lk');
   L.textContent = own ? `Level ${lv}` : st === 'bp' ? 'Blueprint' : 'Locked';
-  $('dpChips').innerHTML = `<div class="dpc"><b>Rarity</b><span style="color:${rarOf(k).col}">${rarOf(k).name}</span></div><div class="dpc"><b>Type</b><span>${LFSlots.core(k) < 0 ? 'Special' : LFSlots.CORE[LFSlots.core(k)].one}</span></div>` + (useOf(k) ? `<button id="dpUse" class="dpc use" type="button" aria-label="${useOf(k) === 'Use' ? 'Put it in a slot' : 'Move it to another slot'}"><b>Slot</b><span>${useOf(k) === 'Use' ? 'Use' : LFSlots.glyph(slotOf(k)) + 'Move'}</span></button>` : '');
+  $('dpChips').innerHTML = `<div class="dpc"><b>Rarity</b><span style="color:${rarOf(k).col}">${rarOf(k).name}</span></div><div class="dpc"><b>Type</b><span>${LFSlots.core(k) < 0 ? cd.type === 'Specimen' ? 'Specimen' : 'Special' : LFSlots.CORE[LFSlots.core(k)].one}</span></div>` + (useOf(k) ? `<button id="dpUse" class="dpc use" type="button" aria-label="${useOf(k) === 'Use' ? 'Put it in a slot' : 'Move it to another slot'}"><b>Slot</b><span>${useOf(k) === 'Use' ? 'Use' : LFSlots.glyph(slotOf(k)) + 'Move'}</span></button>` : '');
   const bar = $('dpBar'); bar.hidden = !own || max;
   if (!bar.hidden) { const [h, ok] = barHTML(k); bar.innerHTML = h; bar.classList.toggle('ready', ok); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', `Toward level ${upTo(k)}`); bar.setAttribute('aria-valuemin', 0); bar.setAttribute('aria-valuemax', upCost(k)); bar.setAttribute('aria-valuenow', Math.min(upHave(k), upCost(k))); }
   $('dp').classList.toggle('mk', !!P.mk);
