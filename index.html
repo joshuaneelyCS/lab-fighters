@@ -48,6 +48,20 @@ body.pt .hpw{display:none}
 .hp i{background:linear-gradient(color-mix(in srgb,var(--c) 50%,#fff) 0 28%,var(--c) 28% 72%,color-mix(in srgb,var(--c) 72%,#000) 72%);transition:width .12s}
 .hpn{position:relative;z-index:1;flex:none;min-width:48px;padding:3px 7px 4px;border-radius:9px;background:linear-gradient(#2d404c,#13212a);box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 1.5px color-mix(in srgb,var(--c) 80%,transparent),inset 0 2.5px 0 #ffffff2e,0 3.5px 0 2.5px #04141b59;font:900 20px/1 var(--num);color:#fff;text-align:center;font-variant-numeric:tabular-nums}
 /* and its player's level, on top of the bar */
+/* yellow from half its health, red and beating like a heart near the end (tenseUI; the owner, 2026-12-30). Only opacity and transforms move. The level keeps its side's colour */
+.hpw.half :is(.hp,.hpn){--c:#ffcb0f}
+.hpw.low :is(.hp,.hpn){--c:#f5122f}
+.hpw.low .hp{background:#3a0710}
+.hpw.low .hpn{background:linear-gradient(#a3122a,#4d0713);animation:hpbeat var(--beat,1s) infinite}
+.hpw::after{content:"";position:absolute;inset:-1px;border-radius:10px;box-shadow:0 0 0 2.5px #ff5468,0 0 16px 6px #ff1433;opacity:0;display:none}
+.hpw.low::after{display:block;animation:hpglow var(--beat,1s) infinite}
+@keyframes hpbeat{0%,46%,100%{transform:scale(1)}10%{transform:scale(1.17)}22%{transform:scale(1.03)}32%{transform:scale(1.1)}}
+@keyframes hpglow{0%,100%{opacity:.25}10%{opacity:1}22%{opacity:.5}32%{opacity:.85}60%{opacity:.25}}
+/* ...and when it is yours, the edges of the screen beat with it */
+#danger{position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 70px 16px #ff0f2bd9;opacity:0;animation:edge var(--beat,1s) infinite}
+#danger[hidden],body:is(.mcov,.scov) #danger{display:none}
+@keyframes edge{0%,100%{opacity:.28}10%{opacity:var(--deep,.8)}22%{opacity:.42}32%{opacity:calc(var(--deep,.8)*.85)}62%{opacity:.28}}
+@media (prefers-reduced-motion:reduce){.hpw.low .hpn{animation:none}.hpw.low::after{animation:none;opacity:.7}#danger{animation:none;opacity:.45}}
 .hplv{position:absolute;left:57px;bottom:calc(50% + 13px);font:900 17px/1 var(--num);letter-spacing:.03em;color:color-mix(in srgb,var(--c) 34%,#fff);text-shadow:var(--txo);white-space:nowrap;font-variant-numeric:tabular-nums}
 .you{--c:var(--you)}
 .bot{--c:var(--bot)}
@@ -103,6 +117,7 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 #clock{position:absolute;top:calc(100% + 5px);right:max(12px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:center;min-width:64px;height:30px;padding:0 10px;border-radius:15px;background:linear-gradient(#1b3a46f0,#0c222bf0);box-shadow:0 0 0 2px var(--ol,#04141b),0 4px 10px #0007;color:#fff;font:900 21px/1 var(--num);letter-spacing:.04em;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 var(--ol,#04141b)}
 #clock[hidden]{display:none}
 #clock.late{background:linear-gradient(#5d8f12,#2f5206)}
+#clock[data-x]::before{content:attr(data-x);margin:0 7px 0 -4px;padding:3px 6px 4px;border-radius:9px;background:#c9ff3b;color:#1d3300;font-size:16px;letter-spacing:0;text-shadow:none}   /* how much quicker the cooldowns are now */
 #clock.low{background:linear-gradient(#a8232b,#6d1218);animation:clk 1s steps(1) infinite}
 #clock.out{background:linear-gradient(#a8232b,#6d1218);animation:none}
 @keyframes clk{50%{transform:scale(1.12)}}
@@ -1222,6 +1237,7 @@ window.LOAD = (() => {
       <div class="hpw you" id="hpwYou"><span class="hplv" id="lvYou" hidden>LV 1</span><span class="hpn" id="hpYouN">250</span><div class="hp" id="hpYou" role="meter" aria-label="Your health" aria-valuemin="0" aria-valuemax="250" aria-valuenow="250"><b></b><i></i></div></div>
       <div id="tuned" role="status"></div>
       <div id="netWait" role="status" aria-live="polite" hidden></div>
+      <div id="danger" aria-hidden="true" hidden></div>
       <div id="count" aria-hidden="true"></div>
       <div id="auxB" class="auxb" role="status" aria-live="polite" hidden><svg class="rec" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="#0d0d12" stroke="#04141b" stroke-width="2"/><circle cx="20" cy="20" r="14.5" fill="none" stroke="#ffffff22"/><circle cx="20" cy="20" r="11" fill="none" stroke="#ffffff16"/><circle cx="20" cy="20" r="7.2" style="fill:var(--sc)"/><rect x="13.4" y="18.7" width="13.2" height="2.6" fill="#04141b99"/><circle cx="20" cy="20" r="1.4" fill="#04141b"/></svg><div><b></b><small></small></div></div>
       <div id="coach" role="status" aria-live="polite" hidden><span id="coachT"></span></div>
@@ -2378,7 +2394,7 @@ const cdOf = card => CARDS[card].cd * C.cdAll * (late() ? C.cdLate : C.cdEarly);
 function lateStart() {
   const k = C.cdEarly > 0 ? C.cdLate / C.cdEarly : 1; if (k === 1) return;
   for (const f of net.role === 'guest' ? [G.p] : [G.p, G.b]) for (const o of f.slots) if (o) { o.t *= k; o.dur *= k; }   // (a guest hears the host's from the host)
-  if (k < 1) say(C.W / 2, H * 0.5, 'Fast cooldowns!', SIDE.p.text, 26);
+  if (k < 1) { if (C.callLate) callHit(); else say(C.W / 2, H * 0.5, 'Fast cooldowns!', SIDE.p.text, 26); }
   log('fast', {k: r3(k), at: r1(G.clock)}); slotUI(true);
 }
 function take(f, card) {          // a cast holds one open slot for that card's cooldown (none at all with the Sandbox's cooldowns off)
@@ -8514,6 +8530,81 @@ function endStep() {               // worked out from the time left, not from cr
   if (b >= 1 && b <= ENDC.from && b < (G.endB || 99)) { G.endB = b; if (!muted && AC) smpPlay(SMP.cbeep); buzz(10); log('endbeep', {n: b}); }
 }
 
+// ---------- "2× cooldown speed": the late cooldowns announced (the owner, 2026-12-30) ----------
+// As they start, it slams down on the arena like the countdown, with the owner's horn and a jolt, what is cooling jumps in its slot, and the
+// words fly up into the clock, which says 2× from then on. Painted a few seconds beforehand. The number is whatever the Balance Lab makes it
+// (C.cdEarly / C.cdLate). Off: C.callLate, and it is a small line of text as before
+const CALL = {ahead: 4, len: 1.65, see: 0.86, art: null, w: 0, key: ''};
+const callX = () => { const x = C.cdLate > 0 ? C.cdEarly / C.cdLate : 1; return x > 1 ? Math.round(x * 10) / 10 + '\u00d7' : ''; };
+function callArt() {
+  const box = $('count'), aw = box ? box.clientWidth : 0, x = callX(); if (!aw || !x || !window.LFSpray) return null;
+  if (CALL.art && CALL.w === aw && CALL.key === x) return CALL.art;
+  callFree();
+  const px = Math.min(3, window.devicePixelRatio || 1), a = LFSpray.paint(x, {size: aw * (x.length > 2 ? 0.36 : 0.46), px, splat: null}), b = LFSpray.paint('Cooldown speed', {size: aw * 0.095, px, splat: null});
+  const c = document.createElement('canvas'), g = c.getContext('2d'), gap = Math.round(aw * 0.075), w = Math.max(a.cssW, b.cssW), h = a.cssH + b.cssH - gap;
+  c.width = Math.ceil(w * px); c.height = Math.ceil(h * px);
+  g.drawImage(a, (w - a.cssW) / 2 * px, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#c9ff3b'; g.fillRect(0, 0, c.width, a.height);   // the number lime, as its mark on the clock is; its ink stays ink
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(a, (w - a.cssW) / 2 * px, 0); g.globalCompositeOperation = 'source-over';
+  g.drawImage(b, (w - b.cssW) / 2 * px, (a.cssH - gap) * px);
+  for (const q of [a, b]) q.width = q.height = 1;
+  c.dataset.call = x; c.style.width = w + 'px'; c.style.setProperty('--cy', '0px'); c.style.setProperty('--cx', ((aw - w) / 2).toFixed(1) + 'px');
+  if (AC) smpLoad(SMP.chorn);
+  CALL.w = aw; CALL.key = x; return CALL.art = c;
+}
+function callFree() { const c = CALL.art; if (!c) return; CALL.art = null; if (c.getAnimations) c.getAnimations().forEach(a => a.cancel()); c.remove(); c.width = c.height = 1; }
+function callStep() {              // worked out from the time left, as endStep's numbers are. A match that starts with its late cooldowns has nothing to announce
+  if (!C.callLate || !C.lateOn || G.fast || G.called || !(G.clock0 > C.late) || !callX()) return;
+  const t = G.clock - C.late;
+  if (t <= CALL.ahead && !CALL.art) callArt();
+  if (t <= COUNT.land) { G.called = true; callFx(); log('call', {x: callX()}); }
+}
+function callFx() {                // it sets off: it lands COUNT.land s from now
+  const w = callArt(), L = COUNT.land, end = CALL.len, a = CALL.see; if (!w || PT.on) return;
+  countClear(); $('count').append(w); setTimeout(() => { if (CALL.art === w) callFree(); }, end * 1000 + 100);
+  if (!w.animate) { w.style.opacity = a; return; }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { w.animate([{opacity: 0}, {opacity: a, offset: 0.1}, {opacity: a, offset: 0.8}, {opacity: 0}], {duration: end * 1000, fill: 'forwards'}); return; }
+  const r = restRect(w), q = restRect(clockEl), dx = q.left + q.width / 2 - r.left - r.width / 2, dy = q.top + q.height / 2 - r.top - r.height / 2;   // (from the middle of the arena to the clock)
+  w.animate([
+    {transform: 'scale(3.2) rotate(-9deg)', opacity: 0, easing: 'cubic-bezier(.55,0,1,.55)'},
+    {transform: 'scale(.86,.76) rotate(2deg)', opacity: 1, offset: L / end, easing: 'ease-out'},
+    {transform: 'scale(1.12,1.09) rotate(-1.2deg)', opacity: 1, offset: (L + 0.08) / end},
+    {transform: 'scale(1) rotate(0deg)', opacity: a, offset: (L + 0.18) / end},
+    {transform: 'scale(1.03) rotate(0deg)', opacity: a, offset: 0.74, easing: 'cubic-bezier(.6,0,.9,.6)'},
+    {transform: `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(.1)`, opacity: 0.5}
+  ], {duration: end * 1000, fill: 'forwards'});
+}
+function callHit() {               // it lands, just as the cooldowns drop
+  G.shake = Math.max(G.shake, 5); buzz(35); if (!muted && AC) smpPlay(SMP.chorn);
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, jump = (e, d) => { if (e.animate && !still) e.animate([{transform: 'none'}, {transform: 'scale(1.24)', offset: 0.3}, {transform: 'scale(.95)', offset: 0.65}, {transform: 'none'}], {duration: 480, delay: d, easing: 'ease-out'}); };
+  for (const s of ['p', 'b']) slotEl[s].filter(e => e.sp.classList.contains('on')).forEach((e, i) => jump(e.sp, i * 70));
+  setTimeout(() => { if (scr === 'arena' && !clockEl.hidden) jump(clockEl, 0); }, (CALL.len - COUNT.land) * 1000 - 40);   // (the words reaching the clock)
+}
+
+// ---------- the last of someone's health (the owner, 2026-12-30: "kind of like Pokemon, they're in the red, you're like, uh-oh") ----------
+// Half their health gone, a side's bar turns yellow; near the end it is red and beats like a heart, faster the less there is, and when it is yours the
+// edges of the screen beat with it. How much is half and near, and each part on or off: the Balance Lab, Match (C.warnOn, warnHalf, warnLow, warnEdge)
+const hpWarn = f => { const u = f.hp / (f.max || C.hp); return !C.warnOn || !(f.hp > 0) ? 0 : u <= C.warnLow ? 2 : u <= C.warnHalf ? 1 : 0; };
+const hpBeat = f => { const u = f.hp / (f.max || C.hp) / (C.warnLow || 1); return u > 0.66 ? 1 : u > 0.33 ? 0.78 : 0.58; };   // seconds a heartbeat
+const TENSE = {p: '', b: '', edge: ''};
+function tenseUI() {
+  const on = scr === 'arena' && (G.phase === 'play' || G.phase === 'time');
+  for (const s of ['p', 'b']) {
+    const f = G[s], w = hpWarn(f), beat = w === 2 ? hpBeat(f) : 0, key = w + '|' + beat; if (TENSE[s] === key) continue;
+    const el = hpEl[s].parentElement, was = +(TENSE[s] || '0')[0]; TENSE[s] = key;
+    el.classList.toggle('half', w === 1); el.classList.toggle('low', w === 2); if (beat) el.style.setProperty('--beat', beat + 's');
+    if (on && w > was) tenseIn(s, w, el);
+  }
+  const beat = on && C.warnEdge && !(T.mode && !tMatch()) && hpWarn(G.p) === 2 ? hpBeat(G.p) : 0, d = $('danger'), key = String(beat); if (TENSE.edge === key) return;   // (a lesson can't be lost: no danger there)
+  TENSE.edge = key; d.hidden = !beat; if (beat) { d.style.setProperty('--beat', beat + 's'); d.style.setProperty('--deep', beat > 0.9 ? 0.7 : beat > 0.7 ? 0.85 : 1); }
+}
+function tenseIn(s, w, el) {       // the hit that takes a side there: its bar jumps, harder into the red
+  log('warn', {side: s, to: w === 2 ? 'low' : 'half', hp: G[s].hp});
+  if (w === 2) { if (s === 'p') { G.shake = Math.max(G.shake, 8); buzz(90); } sfx(s === 'p' ? 'hp-low' : 'foe-low'); }   // (no sound of either yet: SOUNDS_TO_MAKE.md)
+  if (!el.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const k = w === 2 ? 1 : 0.5, at = (x, z) => `translateX(${x * k}px) scale(${1 + z * k})`;
+  el.animate([{transform: at(0, 0)}, {transform: at(-9, 0.2), offset: 0.12}, {transform: at(8, 0.16), offset: 0.28}, {transform: at(-6, 0.1), offset: 0.46}, {transform: at(3, 0.05), offset: 0.7}, {transform: at(0, 0)}], {duration: 520, easing: 'ease-out'});
+}
+
 // ---------- simulation ----------
 function entry(y0, y1, lo, hi) {   // first moment (0..1) a vertical sweep y0→y1 enters [lo, hi]
   if (y0 >= lo && y0 <= hi) return 0;
@@ -8539,6 +8630,7 @@ function gateStep(dt) {           // the striped wall: it stands while both side
 function clockStep(dt) {
   if (!(G.clock > 0) || G.phase !== 'play' || G.gate > 0 || G.gdown == null) return;
   G.clock = Math.max(0, G.clock - dt);
+  callStep();
   if (!G.fast && G.clock > 0 && late()) { G.fast = true; if (G.clock0 > C.late) lateStart(); }
   endStep();
   if (G.clock > 0 || net.role === 'guest') { if (net.role === 'guest') G.clock = Math.max(G.clock, 0.001); return; }   // (the guest waits for the host's word)
@@ -8564,13 +8656,14 @@ function drainStep(rdt) {          // both bars down together, after a beat to r
 }
 const clockEl = $('clock');
 function clockUI() {               // the time left, under their cooldown slots: red for the last ten seconds
-  const on = scr === 'arena' && G.clock0 > 0, t = on ? Math.ceil(G.clock) : 0, key = on ? t + G.phase : '';
+  const on = scr === 'arena' && G.clock0 > 0, t = on ? Math.ceil(G.clock) : 0, x = on && late() && t > 0 && G.phase === 'play' ? callX() : '', key = on ? t + G.phase + x : '';
   if (clockEl.dataset.k === key) return;
   clockEl.dataset.k = key; clockEl.hidden = !on;
   if (!on) return;
   clockEl.firstChild.textContent = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
   clockEl.classList.toggle('late', late() && C.cdLate < C.cdEarly && t > 10);
   clockEl.classList.toggle('low', t <= 10 && G.gdown != null);
+  if (x) clockEl.dataset.x = x; else delete clockEl.dataset.x;
   clockEl.classList.toggle('out', G.phase === 'time' || t <= 0);
 }
 function update(dt, rdt) {
@@ -9786,7 +9879,7 @@ function freshIn(g) {             // guest, just back: the board from the host's
     G.phase = 'play'; const gt = num(g.gt, 0);
     if (gt > 0) { G.gate = Math.min(gt, C.gate); G.gup = 9; } else { G.gate = 0; if (G.gdown == null) G.gdown = 9; }
   }
-  G.clock = clamp(num(g.tm, G.clock), 0, C.clock);
+  G.clock = clamp(num(g.tm, G.clock), 0, C.clock); G.fast = G.clock > 0 && late();   // (back in the quick part: its cooldowns are cut already, and it isn't announced again)
   const mine = arr(arr(g.sl)[1]);
   G.p.slots = slots0().map((_, i) => { const o = mine[i]; return Array.isArray(o) && KINDS[o[0]] ? Object.assign({card: KINDS[o[0]], t: clamp(num(o[1], 0), 0, 60), dur: clamp(num(o[2], 1), 0.1, 60)}, o[3] ? {wait: true, at: G.t} : {}) : null; });
   net.out = net.out.filter(c => c[0] > num(g.ack, 0)); slotUI(true);
@@ -13601,7 +13694,7 @@ gpuPip();
 function gpuFlat() {              // everything painted ahead of time on a 2D canvas
   GPU.n++; gpuPip();
   glowPaint(); CAUS = causPaint(); waterCv = flurEdgeCv = SMOKEPUFF = null; CAPS = new WeakMap(); if (bearOk()) bearPaint(); if (RG.ok) ridge.onload();
-  MYC2.rev = null; gateFace = gateTop = gateTape = null; countFree(); koFree();
+  MYC2.rev = null; gateFace = gateTop = gateTape = null; countFree(); koFree(); callFree();
   if (KIT.wait) { KIT.wait = false; kitInit(); }
   MOD.floorKey = chamberKey = '';
   if (NAP.on) NAP.fit = true;      // asleep: fitted, floor and all, as it wakes
@@ -15268,7 +15361,7 @@ function arenaNap() {
   if (NAP.deep || !napOk()) return NAP.on;
   if (!NAP.on) napPx();
   NAP.deep = true; NAP.n++;
-  countFree(); koFree();
+  countFree(); koFree(); callFree();
   return true;
 }
 // Under a scene that fills the screen (the victory film, the results: LFUI.cover, body.scov) the arena isn't drawn, and its pixels go
@@ -15387,7 +15480,7 @@ function frame(now) {
   waitUI(foeWait || !!(net.role && RESUME.wait && !RESUME.hold));   // (back in, the board shown, the server not answering yet)
   part(laserSnd); part(deploySnd); part(rollSnd); part(wellSnd); part(crawlSnd); part(auxTick);
   if (scr === 'arena' && !document.body.classList.contains('scov')) { part(render); part(slotUI); } else shakeScreen(0, scr === 'arena' ? STILL : '');   // (not under a scene that fills the screen, a victory film or the results: LFUI.cover)
-  part(clockUI); part(afterTick, now); part(LFUI.talk.tick, now); part(LFUI.notes.tick, now);
+  part(clockUI); part(tenseUI); part(afterTick, now); part(LFUI.talk.tick, now); part(LFUI.notes.tick, now);
   part(resumeTick, now);
 }
 
@@ -18632,6 +18725,7 @@ window.LF = {
   get wallSnds() { return {up: SMP.wallup.n, smash: SMP.smash.n, upAt: SMP.wallup.at0, playing: WALLSND.length}; }, WALL: {CRACK: WALLCRACK, SET: WALLSET, THUMP: WALLTHUMP, LURCH: WALLLURCH, LAND: WALLLAND}, wallLook: w => wallLook(w), handLook: h => handLook(h), cannonLook: c => { const b = cannonAge(c); return {b, build: cannonBuild(b), yaw: cannonYaw(c), pop: cannonPop(b)}; }, cannonBuild: b => cannonBuild(b),
   CANNON: {SET: CANNONSET, LOCK: CANNONLOCK, POWER: CANNONPOWER, STEP: CANNONSTEP, LIT: CANNONLIT, RUSH: CANNONRUSH, UP: CANNONUP, PARTS: CANNONPARTS, HATCH: CANNONHATCH},
   DOWN: {OFF: CANNONOFF, SINK: CANNONSINK, SHUT: CANNONSHUT, GONE: CANNONGONE, PARTS: CANNONDOWN, SPUTTER: CANNONSPUTTER}, get downs() { return G.downs.map(d => Object.assign({id: d.c.id, own: d.own, x: d.x, y: d.y, yaw: d.yaw, beats: (d.beats || []).slice()}, downLook(d))); }, downLight: t => cannonDownLight(t),
+  CALL, TENSE, health: (s, share) => { G[s].hp = G[s].max * share; hud(); part(tenseUI); },   // (the tests: a side's health, as a share of all it has)
   get countSnds() { return Object.fromEntries(['cbeep', 'chorn', 'ann3', 'ann2', 'ann1', 'ann0'].map(k => [k, {n: SMP[k].n, len: SMP[k].buf ? +SMP[k].buf.duration.toFixed(2) : 0}])); }, countArt: () => countArt(), COUNT, ENDC,
   suits: () => ({me: robotPaint('p').suit, foe: robotPaint('b').suit}),   // what each robot in the arena wears (null: the robot's own white)
   koSaid: () => KO.said, hits: () => HITS.list.map(q => ({by: q.by, own: q.own, what: q.what, dmg: Math.round(q.dmg * 10) / 10, x2: q.x2, shown: q.txt.s})),   // the knockout line said last (null: none), the Sandbox's list of hits
