@@ -276,7 +276,7 @@ async function tap(t, sel) {
     await at(host, () => LF.launch('p', 0, -1)); await sleep(2200);
     const g = await at(guest, () => seen), h = await at(host, () => { const d = LF.G.shots.find(d => d.el === 'bulb'); return d && d.grow; });
     check('...grows there as it flies, never shrinking, as much as on the host\'s', g.length > 20 && g.every((q, i) => !i || q[0] >= g[i - 1][0] && q[1] >= g[i - 1][1] - 0.01) && g[g.length - 1][0] > 0.3 && Math.abs(g[g.length - 1][0] - h) < 0.12, { first: g[0], last: g[g.length - 1], h });
-    check('...rolling and bouncing there too', g[g.length - 1][2] > 12 && g.filter((q, i) => i && q[3] > 1 && g[i - 1][3] <= 1).length >= 3, [g[g.length - 1][2], Math.max(...g.map(q => q[3]))]);
+    check('...rolling and bouncing there too', g.length > 20 && g[g.length - 1][2] > 12 && g.filter((q, i) => i && q[3] > 1 && g[i - 1][3] <= 1).length >= 3, g.length && [g[g.length - 1][2], Math.max(...g.map(q => q[3]))]);
     await sleep(3200); const f = await at(host, () => LF.G.log.filter(e => e.type === 'hit').map(e => e.dmg)); check('...and hits their end grown', f.length === 1 && f[0] >= 60, f);
     await at(guest, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); }); await at(host, () => { LF.G.b.slots = LF.G.b.slots.map(() => null); });
     await at(guest, () => LF.cast('p', 'bulb', 120, LF.H * 0.8));
