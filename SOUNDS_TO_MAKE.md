@@ -286,6 +286,9 @@ When a chat adds one of these, it ticks it off here.
 | Defeat | you lose | silent, new takes to pick |
 | ~~Not Allowed~~ ✓ | you try something you can't (wrong half, all slots busy, card cooling down, needs a battery) | ElevenLabs, 2026-12-18 |
 | Card Ready | a card's cooldown finishes | silent |
+| Double Speed | the last minute starts and "2× cooldown speed" slams on (2026-12-30) | your horn from the start of a match, no announcer yet ("Double speed!"?) |
+| Low Health (loop) | your own health is in the red: a heartbeat, or an alarm, that quickens (2026-12-30) | silent |
+| Foe Low | the other side's health drops into the red | silent |
 | On Aux | the "X's on Aux" banner slides in (a record scratch?) | silent |
 | Crowd Cheer | the club crowd reacts to a big hit, a KO or the win | silent |
 
