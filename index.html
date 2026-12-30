@@ -9317,10 +9317,10 @@ function tailAny(f) {              // is there anywhere on f's half a springtail
 }
 const TAILS = {p: {}, b: {}};
 const WHY = {off: 'switched off', full: 'waiting for a use', myc: 'needs mycelium', tree: 'one at a time'};
-const leftOf = (f, o) => o.wait ? Infinity : o.t / Math.max(0.05, tangled(f));   // the seconds a cooldown really has left (it runs slower while their mycelium is round your platform)
-const secsOf = (f, o) => Math.max(1, Math.ceil(leftOf(f, o)));
+const coolLeft = (f, o) => o.wait ? Infinity : o.t / Math.max(0.05, tangled(f));   // the seconds a cooldown really has left (it runs slower while their mycelium is round your platform)
+const secsOf = (f, o) => Math.max(1, Math.ceil(coolLeft(f, o)));
 // Your uses (#uses): C.slots of them, however many constructs you have. Making one takes one, and it is back when that construct has cooled down. The free ones first, then the next one back
-const usesNow = f => { const L = f.slots.filter(Boolean).map(o => ({o, left: leftOf(f, o), p: clamp(1 - o.t / o.dur, 0, 1)})).sort((a, b) => a.left - b.left); return {free: f.slots.length - L.length, back: L, next: L.length && L[0].left < Infinity ? secsOf(f, L[0].o) : 0}; };
+const usesNow = f => { const L = f.slots.filter(Boolean).map(o => ({o, left: coolLeft(f, o), p: clamp(1 - o.t / o.dur, 0, 1)})).sort((a, b) => a.left - b.left); return {free: f.slots.length - L.length, back: L, next: L.length && L[0].left < Infinity ? secsOf(f, L[0].o) : 0}; };
 const useCell = '<span class="use"><i><s></s></i><b></b></span>', usesHide = () => PT.on || T.mode && !tMatch() && !T.cool && TUT.indexOf(T.step) < TUT.indexOf('match');   // (the first lessons do without: she explains cooldowns after the hand's, tutCool)
 const USES = {key: '', free: 0, g: null};
 function usesUI() {
