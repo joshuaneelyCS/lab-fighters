@@ -1692,7 +1692,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=121"></script>
-<script src="js/balance.js?v=63"></script>
+<script src="js/balance.js?v=64"></script>
 <script src="js/mycelium.js?v=6"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=4"></script>
@@ -2654,7 +2654,7 @@ function arcScatter(d, what, k = 1) {   // it hit (d.struck): it is over, and it
 }
 // ---- the Thorn Bulb (the owner, 2026-12-29: "it grows the more it's on the field. So if you throw it farther back, it grows bigger", "it starts small and it swells and grows up as it crosses the arena, does more
 // damage the longer it's on the field"): thrown as a star is, it leaves the hand weak and small and grows evenly with every step of the way it flies, whichever way it goes, until it has flown bulb.full of the
-// arena's length: then it is bulb.peak times as strong as it was. d.grow: how grown it is, 0 to 1. It stands still while it waits, is held, or is stopped by the striped wall, so it doesn't grow then (bulb.wait) ----
+// arena's length: then it is bulb.peak times as strong as it was. d.grow: how grown it is, 0 to 1. It stands still while it waits or is held, so it doesn't grow then (bulb.wait) ----
 const bulbK = g => 1 + (CARDS.bulb.peak - 1) * (g || 0);   // how many times what it started with it is worth
 const bulbBig = g => 1 + (CARDS.bulb.big - 1) * (g || 0);  // ...and how many times as big
 function bulbGrow(d, L) {          // it grows by as much as L of flight is worth. Each phone in a duel does its own; the host's word settles it
@@ -5286,7 +5286,7 @@ function launch(f, ux, uy, d = newestStar(f), cv = null, off = 0) {   // a flick
   if (!d || !d.staged || !c || G.phase !== 'play') return false;
   ux /= c; uy /= c;                // any way at all: a star shatters on whatever it meets, a ball comes off it
   d.staged = false; d.touch = 0; d.last = null; d.ux = ux; d.uy = uy; d.born = G.t; d.formed = true; setVel(d);
-  d.cv = d.el !== 'ball' && d.el !== 'crayon' && d.el !== 'bunny' && cv ? cv : null; if (d.el === 'crayon') d.wig = d.lay = 0; if (d.el === 'bulb') d.offN = 0; if (d.el === 'bunny') hopFrom(d, off);   // a bent swipe: it curves the same way (off: how far a bunny scampers before it hops)
+  d.cv = d.el !== 'ball' && d.el !== 'crayon' && d.el !== 'bunny' && cv ? cv : null; if (d.el === 'crayon') d.wig = d.lay = 0; if (d.el === 'bulb') d.offN = d.hopU = d.roll = 0; if (d.el === 'bunny') hopFrom(d, off);   // a bent swipe: it curves the same way (off: how far a bunny scampers before it hops)
   if (f.side === 'p') d.seen = G.t + botReact();   // when the bot "sees" it
   fxShot(d.x, d.y, f.side, ux, uy, d.el, d);
   log(d.el === 'ball' ? 'ball' : 'spear', Object.assign({own: f.side, id: d.id, x: +d.x.toFixed(1), y: +d.y.toFixed(1), ux: r3(ux), uy: r3(uy), dmg: d.dmg}, d.cv ? {curve: +((d.cv.h[d.cv.h.length - 1] - d.cv.h[0]) / DEG).toFixed(1), len: Math.round(d.cv.len)} : {})); netEv('l', f.side, r1(d.x), r1(d.y), Math.round(ux * 1000), Math.round(uy * 1000), ELN.indexOf(d.el));
@@ -6652,7 +6652,7 @@ function fling(d, h) {            // off the loop the way it was going (one of t
   const K = CARDS.hand, sw = d.sw, s = sw ? sw.own : h ? h.own : d.own, mine = d.own === s;
   d.passes = (d.passes || 0) + 1;   // hand to hand, the boost stacks: ×1.2, ×1.44, ×1.73…
   d.held = null; d.sw = null; d.own = s; d.from = sw ? sw.hid : h ? h.id : null; d.fast = K.speed; d.slow = 1; const was = d.dmg; d.dmg = Math.round((d.base || d.dmg) * K.power ** d.passes); if (d.el === 'crayon') { d.full = d.dmg; d.dmg = Math.max(1, Math.round(d.full * waxK(d.hits))); d.met1 = []; d.wig = d.lay = 0; } if (d.el !== 'ball') { const g = d.dmg / (was || 1); d.hp = (d.hp == null ? was : d.hp) * g; if (d.max) d.max *= g; }   // a star's health goes up with its damage (a bomb's is its own)
-  d.ux = sw ? sw.ux : 0; d.uy = sw ? sw.uy : s === 'p' ? -1 : 1; d.cv = sw && sw.cv && d.el !== 'ball' ? sw.cv : null; d.born = G.t; d.gk = 1; d.gb = 0; d.gin = 0; d.gw = 0; d.caught = 0; if (d.el === 'bulb') d.offN = 0; setVel(d); if (d.el === 'bunny') hopFrom(d, 0);
+  d.ux = sw ? sw.ux : 0; d.uy = sw ? sw.uy : s === 'p' ? -1 : 1; d.cv = sw && sw.cv && d.el !== 'ball' ? sw.cv : null; d.born = G.t; d.gk = 1; d.gb = 0; d.gin = 0; d.gw = 0; d.caught = 0; if (d.el === 'bulb') { d.offN = 0; d.hopU = 0.63; } setVel(d); if (d.el === 'bunny') hopFrom(d, 0);
   d.noticed = false; d.seen = s === 'p' ? G.t + botReact() : Infinity;
   log('fling', {hand: d.from, own: s, id: d.id, mine, dmg: d.dmg, passes: d.passes, x: +d.x.toFixed(1), y: +d.y.toFixed(1), ux: r3(d.ux), uy: r3(d.uy), curve: !!d.cv}); netEv('t', s, r1(d.x), r1(d.y), mine ? 1 : 0, d.passes);
   fxFling(d.x, d.y, s, mine, d.passes);
@@ -8751,7 +8751,7 @@ function update(dt, rdt) {
     if (d.el === 'crayon' && d.held == null) layFire(d, x0, y0);
     if (d.el === 'arc') { arcRun(d, x0, y0); if (what && live && net.role !== 'guest') { SLIMY = 'arc'; arcScatter(d, what); SLIMY = ''; } }   // it struck something
     if (d.el === 'springtail') d.trav = (d.trav || 0) + Math.hypot(d.x - x0, d.y - y0);   // how far it has rolled (tailLook)
-    if (d.el === 'bulb' && d.held == null && h0 == null) { const L = Math.hypot(d.x - x0, d.y - y0); d.trav = (d.trav || 0) + L; if (!what && live) bulbGrow(d, L); }   // it grows with every step
+    if (d.el === 'bulb' && d.held == null && h0 == null) { const L = Math.hypot(d.x - x0, d.y - y0); d.trav = (d.trav || 0) + L; bulbStep(d, L, dt); if (!what && live) bulbGrow(d, L); }   // it rolls, and grows with every step
     if (d.el === 'spear' && d.held == null) mycCut(d, x0, y0);   // a star's salt cuts a line through it as it goes
     if (net.role === 'guest' && d.held != null && d.sw) { const p = swingAt(d.sw, d.ht); d.x = p.x; d.y = p.y; }   // round the hand's loop
     if (net.role === 'guest' && d.el === 'ball' && d.held == null) { const r = CARDS.ball.r; if (d.x < r && d.vx < 0 || d.x > C.W - r && d.vx > 0) { d.vx = -d.vx; d.x = clamp(d.x, r, C.W - r); } }   // until the host's next word
@@ -9193,10 +9193,14 @@ const SAPC = ['#d9ff45', '#b4e51c', '#f3ffb4', '#8ccb14'], VINEC = ['#4d7a1c', '
 function sap(x, y, n, v, h = 6) {  // drops of glowing sap, and now and then a scrap of its vines turning over in the air
   for (let i = 0; i < n; i++) { const a = fr(0, 6.28), q = fr(v * 0.25, v); if (i % 4 === 3) spawn({kind: 'leaf', x, y, h: h + fr(0, 8), vx: Math.cos(a) * q * 0.6, vy: Math.sin(a) * q * 0.6, drag: 1.8, life: fr(0.6, 1.2), size: fr(1.4, 2.8), rot: fr(0, 6.28), vr: fr(-9, 9), up: fr(10, 50), col: VINEC[(Math.random() * 5) | 0]}); else spawn({kind: 'drop', col: SAPC[(Math.random() * 4) | 0], x, y, h: h + fr(0, 5), vh: fr(6, 24 + v * 0.25), vx: Math.cos(a) * q, vy: Math.sin(a) * q, drag: 3, life: fr(0.3, 0.7), size: fr(1.1, 3.1)}); }
 }
-function bulbTrail(d) {            // behind it as it flies: a drop of sap or two, the more the fuller it is, and now and then a scrap of leaf
-  const R = shotR(d), g = d.grow || 0, v = Math.hypot(d.vx || 0, d.vy || 0) || 1, bx = d.x - (d.vx || 0) / v * R, by = d.y - (d.vy || 0) / v * R;
-  if (Math.random() < 0.35 + 0.6 * g) spawn({kind: 'drop', col: SAPC[(Math.random() * 4) | 0], x: bx + fr(-R, R) * 0.6, y: by + fr(-R, R) * 0.6, h: STARZ * 0.8 + R * 0.4, vh: fr(0, 14), vx: fr(-12, 12), vy: fr(-12, 12), drag: 2, life: fr(0.35, 0.8), size: fr(0.9, 1.5 + 1.4 * g)});
-  if (Math.random() < 0.04 + 0.12 * g) spawn({kind: 'leaf', x: bx, y: by, h: STARZ + R * 0.5, vx: fr(-18, 18), vy: fr(-18, 18), drag: 1, life: fr(0.8, 1.5), size: fr(1.2, 2.4), rot: fr(0, 6.28), vr: fr(-7, 7), up: 8, col: VINEC[(Math.random() * 5) | 0]});
+function fxBulbLand(d) {           // a bounce: a few drops of sap knocked out of it, and a ring of dust as it grows heavy
+  const R = shotR(d), g = d.grow || 0; for (let i = 0; i < 3 + 5 * g; i++) { const a = fr(0, 6.28), v = fr(30, 60 + 60 * g); spawn({kind: 'drop', col: SAPC[(Math.random() * 4) | 0], x: d.x + Math.cos(a) * R * 0.8, y: d.y + Math.sin(a) * R * 0.8, h: 2, vh: fr(20, 46 + 30 * g), vx: Math.cos(a) * v + (d.vx || 0) * 0.35, vy: Math.sin(a) * v + (d.vy || 0) * 0.35, drag: 2, life: fr(0.25, 0.5), size: fr(0.9, 1.5 + 1.2 * g)}); }
+  if (g > 0.3) for (let i = 0; i < 2 + 5 * g; i++) { const a = fr(0, 6.28), v = fr(24, 60); spawn({kind: 'dust', x: d.x + Math.cos(a) * R * 0.9, y: d.y + Math.sin(a) * R * 0.9, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 3, life: fr(0.25, 0.45), size: fr(3, 4 + 4 * g)}); }
+}
+function bulbTrail(d) {            // behind it as it goes: a drop of sap or two, the more the fuller it is, and now and then a scrap of leaf
+  const R = shotR(d), g = d.grow || 0, v = Math.hypot(d.vx || 0, d.vy || 0) || 1, bx = d.x - (d.vx || 0) / v * R, by = d.y - (d.vy || 0) / v * R, up = bulbHop(d).z;
+  if (Math.random() < 0.35 + 0.6 * g) spawn({kind: 'drop', col: SAPC[(Math.random() * 4) | 0], x: bx + fr(-R, R) * 0.6, y: by + fr(-R, R) * 0.6, h: up + R * 0.7, vh: fr(0, 14), vx: fr(-12, 12), vy: fr(-12, 12), drag: 2, life: fr(0.35, 0.8), size: fr(0.9, 1.5 + 1.4 * g)});
+  if (Math.random() < 0.04 + 0.12 * g) spawn({kind: 'leaf', x: bx, y: by, h: up + R, vx: fr(-18, 18), vy: fr(-18, 18), drag: 1, life: fr(0.8, 1.5), size: fr(1.2, 2.4), rot: fr(0, 6.28), vr: fr(-7, 7), up: 8, col: VINEC[(Math.random() * 5) | 0]});
 }
 function fxBulbUp(x, y) { ring(x, y, EL.bulb.main, 3, 24, 0.36, 3); spawn({kind: 'flash', x, y, size: 48, life: 0.22, el: 'bulb'}); sap(x, y, 10, 80, 1); sfx('bulb-summon'); }   // it sprouts
 function fxBulbGo(x, y, ux, uy) {  // it is off
@@ -12724,9 +12728,9 @@ function drawSlime(x, y, r) {      // a slime where there is no 3D: its picture 
   else { ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fillStyle = EL.slime.main; ctx.fill(); ctx.strokeStyle = EL.slime.dark; ctx.lineWidth = 1.4; ctx.stroke(); }
 }
 const BULBIMG = new Image(); if (BULBSPR.length > 40) BULBIMG.src = BULBSPR;
-function drawBulb(d, x, y, r) {    // a Thorn Bulb where there is no 3D: its picture, its leaves streaming out behind it
+function drawBulb(d, x, y, r) {    // a Thorn Bulb where there is no 3D: its picture, rolling and bouncing
   if (!(BULBIMG.complete && BULBIMG.naturalWidth)) { ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fillStyle = EL.bulb.main; ctx.fill(); ctx.strokeStyle = EL.bulb.dark; ctx.lineWidth = 1.4; ctx.stroke(); return; }
-  const h = r * 3.1, w = h * BULBIMG.naturalWidth / BULBIMG.naturalHeight, fly = !d.staged && d.held == null; ctx.save(); ctx.translate(x, y); if (fly) ctx.rotate(Math.atan2(d.vy || 0, d.vx || 0) + Math.PI * 0.75); ctx.drawImage(BULBIMG, -w / 2, -h * 0.56, w, h); ctx.restore();
+  const h = r * 3.1, w = h * BULBIMG.naturalWidth / BULBIMG.naturalHeight, fly = !d.staged && d.held == null, q = fly ? bulbHop(d) : {z: 0, sq: 1}; ctx.save(); ctx.translate(x, y - q.z * 0.6); if (fly) { ctx.scale(1 + (1 - q.sq) * 0.7, q.sq); ctx.rotate((d.roll || 0) * ((d.vx || 0) < 0 ? -1 : 1)); } ctx.drawImage(BULBIMG, -w / 2, -h * 0.56, w, h); ctx.restore();
 }
 const TAILIMG = new Image(); if (SPRINGTAILSPR.length > 40) TAILIMG.src = SPRINGTAILSPR;
 function drawTail(x, y, r, a) {   // a springtail where there is no 3D: its picture as it waits (a null), a rolling ball of its colours in flight
@@ -13675,7 +13679,7 @@ function modFloor() {              // the playfield's floor as the modular arena
 const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'graze', 'climb', 'feed', 'chew', 'gnaw', 'held', 'fly']);   // the crawler states it is seen in (a model in each)
 let engine = null;
 function engine3d() {              // the 3D engine and its models (window.LFArena3D, LFArenaModels): fetched once, for whoever asks first (the arena, the progression cases); asked again if it couldn't be
-  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=86'), loadJs('js/arena-models.js?v=20')]).catch(e => { engine = null; throw e; }));
+  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=87'), loadJs('js/arena-models.js?v=20')]).catch(e => { engine = null; throw e; }));
 }
 const MODELS3 = {bulb: ['bulb'], strider: ['strider', 'spore'], bunny: ['bunny'], octo: ['octo'], spear: ['star'], wall: ['ridge'], crawler: ['egg', 'crawler'], hand: ['hand', 'arm', 'socket', 'cap'], ball: ['bomb'], laser: ['cannon'], mirror: ['mirror'], bear: ['bear'], battery: ['battery'], frog: ['frog', 'tongue'], well: ['well'],
   fungus: ['fungus'], tree: ['tree'], puffs: ['puff', 'pufftop', 'puffs'], slime: ['slime'], crayon: ['crayon'], springtail: ['springtail'], duplicator: ['duplicator', 'duppane'], elytra: ['elytra', 'elydome'], disco: ['disco'], rift: ['riftshard', 'riftglass']};   // each construct's 3D models: those you own are got ready first (the rest of them right after)
@@ -13969,6 +13973,19 @@ function arc3d(d, t, line) {  // a Lightning Arc, in light (the owner's picture)
 const WAXS = 5.4;                  // a crayon's radius: it is eleven of them long (the owner's own Meshy model)
 const waxLeft = d => clamp(1 - 0.7 * (d.hits || 0) / Math.max(1, CARDS.crayon.hits), 0.25, 1);   // how much of it is left: it wears down with every hit
 const bulbS = d => shotR(d) / 1.16;   // a Thorn Bulb's ball: its vines reach out to where it hits, its thorns past that
+// It rolls, and bounces as it rolls (the owner, 2026-12-30: "make it look like it's rolling... kind of bouncy rather than just like kind of floating"). Looks only: it meets what is in its way as it always did.
+// d.roll: how far it has turned over (radians), as far as it goes without slipping; d.hopU: how many bounces it has done, the fraction where it is in this one: BULBDOWN of it on the floor, squashed, the rest in the air
+const BULBDOWN = 0.26, bulbHopT = d => CARDS.bulb.hopT * lerp(0.82, 1.2, d.grow || 0);   // (the bigger, the heavier: higher, and slower about it)
+function bulbStep(d, L, dt) {      // it has gone L in dt
+  const u0 = d.hopU || 0; d.roll = (d.roll || 0) + L / (bulbS(d) * 1.1); if (!(CARDS.bulb.hop > 0)) { d.hopU = 0; return; }
+  d.hopU = u0 + dt / bulbHopT(d); if (Math.floor(d.hopU) > Math.floor(u0)) fxBulbLand(d);
+}
+function bulbHop(d) {              // where it is in its bounce: z: how high off the floor, sq: how tall it is (1: round, less: squashed, more: stretched), wob: how much its vines still shake from landing
+  const K = CARDS.bulb, u = (d.hopU || 0) % 1, S = Math.min(1, K.hop / 0.9); if (!(S > 0)) return {z: 0, sq: 1, wob: 0.25};
+  const wob = Math.exp(-3.2 * u) * S; if (u < BULBDOWN) return {z: 0, sq: 1 - 0.36 * S * Math.sin(Math.PI * u / BULBDOWN), wob: S * (d.hopU > 1 || u > 0.1 ? 1 : u / 0.1)};
+  const v = (u - BULBDOWN) / (1 - BULBDOWN); return {z: 4 * v * (1 - v) * K.hop * (4 + bulbS(d)), sq: 1 + 0.20 * S * Math.sin(3 * Math.PI * v) * (1 - v), wob};
+}
+const bulbSlap = d => { const t = d.sideT == null ? 9 : G.t - d.sideT; return t < 0.6 ? Math.exp(-7 * t) * Math.cos(22 * t) : 0; };   // just off a side: flattened against it, then springing out and back
 function shotLook(d) {            // a star or a bomb: where it is, how high, how big, how it turns
   if (d.staged && forming(d)) return {m: 'star', z: 13, s: 0, yaw: 0, pop: 0, t: 0};   // no star yet: its crystals are gathering (drawForm)
   if (d.el === 'springtail') return tailLook(d);
@@ -13983,12 +14000,12 @@ function shotLook(d) {            // a star or a bomb: where it is, how high, ho
     }
     if (d.el === 'crayon') return {m: 'crayon', z: 3 + bob * 0.8, s: WAXS * 1.08, pop, tz: 24, t, pose: {dir: f * Math.PI / 2 + 0.16 * Math.sin(t * 1.7), el: 0.95 + 0.06 * Math.sin(t * 2.3), roll: t * 0.8, left: waxLeft(d), up: pop}};   // on its tip, ready to draw
     if (d.el === 'slime') { const r = shotR(d) * 1.12; return {m: 'slime', z: r * 0.86, s: r, pop: Math.min(1, t / 0.3), tz: 13 + r, t, pose: {dir: f * Math.PI / 2, roll: 0.22 * Math.sin(t * 2.1), go: 0, t: G.t, ate: d.ate || 0, up: clamp(t / 0.55, 0, 1) ** 0.6 * (1 + 0.14 * Math.sin(Math.min(1, t / 0.8) * Math.PI * 3) * (1 - Math.min(1, t / 0.8))), gulp: gulpK(d), seed: (+d.id || 0) * 1.7}}; }
-    if (d.el === 'bulb') { const r = bulbS(d); return {m: 'bulb', z: r * 1.18, s: r, pop: Math.min(1, t / 0.3), tz: 13 + r, t, pose: {dir: f * Math.PI / 2, grow: d.grow || 0, spin: 0.3 * Math.sin(t * 0.9), lean: 0.1 + 0.06 * Math.sin(t * 1.7), go: 0, t: G.t, surge: ripeK(d), up: clamp(t / 0.5, 0, 1) ** 0.6 * (1 + 0.16 * Math.sin(Math.min(1, t / 0.75) * Math.PI * 3) * (1 - Math.min(1, t / 0.75))), seed: (+d.id || 0) * 1.7}}; }   // sat on the floor where it sprouted
+    if (d.el === 'bulb') { const r = bulbS(d); const sq = 1 + 0.055 * Math.sin(t * 5.2) * Math.min(1, t); return {m: 'bulb', z: r * 1.1 * sq, s: r, pop: Math.min(1, t / 0.3), tz: 13 + r, t, pose: {dir: f * Math.PI / 2, grow: d.grow || 0, floor: true, sq, wob: 0.18, roll: 0.16 * Math.sin(t * 1.9), go: 0, t: G.t, surge: ripeK(d), up: clamp(t / 0.5, 0, 1) ** 0.6 * (1 + 0.16 * Math.sin(Math.min(1, t / 0.75) * Math.PI * 3) * (1 - Math.min(1, t / 0.75))), seed: (+d.id || 0) * 1.7}}; }   // sat on the floor where it sprouted, rocking, its vines springy under it
     return {m: 'star', z: 13 + bob, s: C.starR * 1.1 * pop, yaw: t * 2.4 * -f, pop, t};
   }
   if (d.el === 'crayon') { const held = d.held != null, b = Math.atan2(d.uy || d.vy || 0, d.ux || d.vx || 0), w = held || d.noWig ? 0 : wigAt(d.wig || 0)[0] / Math.max(1, CARDS.crayon.wide) * (d.flip ? -1 : 1); return {m: 'crayon', z: held ? HANDZ : 0.6, s: WAXS, pop: 1, pose: {dir: held ? G.t * 14 : b + w * 0.5, el: 0.72, roll: w * 0.5 + (d.wig || 0) * 0.006, left: waxLeft(d), up: 1, kick: d.hitT == null ? 0 : clamp(1 - (G.t - d.hitT) / 0.25, 0, 1)}}; }   // its tip on the floor, its other end swung about by the hand you can't see
   if (d.el === 'slime') { const r0 = shotR(d) * 1.12, k = gulpK(d), r = k > 0 ? lerp(r0, CARDS.slime.r * slimeBig((d.ate || 1) - 1) * 1.12, k * k) : r0; return {m: 'slime', z: r * 0.86, s: r, pop: 1, pose: {dir: Math.atan2(d.vy || 0, d.vx || 0), track: true, go: d.held != null ? 0 : 1, t: G.t, ate: d.ate || 0, gulp: k, seed: (+d.id || 0) * 1.7}}; }   // rolling, bigger for each it has eaten
-  if (d.el === 'bulb') { const r = bulbS(d), held = d.held != null; return {m: 'bulb', z: held ? HANDZ : Math.max(STARZ, r * 1.2), s: r, pop: 1, pose: {dir: held ? G.t * 12 : bulbDir(d), grow: d.grow || 0, spin: (d.trav || 0) * 0.045, lean: 0.5, go: held ? 0 : 1, t: G.t, surge: ripeK(d), up: 1, seed: (+d.id || 0) * 1.7}}; }   // turning over as it flies, its leaves streaming behind it
+  if (d.el === 'bulb') { const r = bulbS(d), held = d.held != null, h = held ? {z: 0, sq: 1, wob: 0.4} : bulbHop(d); return {m: 'bulb', z: held ? HANDZ : h.z + r * 1.1 * h.sq, bz: held ? HANDZ : r * 1.1, s: r, pop: 1, pose: {dir: held ? G.t * 12 : bulbDir(d), grow: d.grow || 0, floor: !held, sq: h.sq, wob: h.wob, slap: held ? 0 : bulbSlap(d), roll: d.roll || 0, side: held ? 0 : clamp((d.trav || 0) / 30, 0, 1), go: held ? 0 : 1, t: G.t, surge: ripeK(d), up: 1, seed: (+d.id || 0) * 1.7}}; }   // rolling over and over, bouncing (bz: its middle's height, were it only rolling)
   if (d.el === 'ball') {          // rolling on the floor (its middle a radius up), squashed for a moment where it bounced
     const pop = t < 0.14 ? 0.6 + 0.4 * t / 0.14 : 1, r = CARDS.ball.r * pop, k = d.sqT != null ? clamp(1 - (G.t - d.sqT) / 0.12, 0, 1) : 0;
     return {m: 'bomb', z: r, s: r, pop, pose: {dir: Math.atan2(d.vy || 0, d.vx || 0), track: true, sq: k, n: d.sqN || [0, 1]}};
@@ -14886,7 +14903,7 @@ function over3d() {               // over the scene: what has no model yet, stoo
     if (d.staged) { const grab = drawing && drawing.star === d; tag(d, d.x, d.y - (d.own === 'p' && !grab ? C.starR + 24 : C.starR + 9), d.el, d.el !== 'spear' ? hpOf(d) : null, clamp(L.pop, 0, 1)); const hf = hpOf(d); if (d.el === 'spear' && hf < 0.995) hpRing(d.x, d.y, L.s * 1.32, hf, d.own); continue; }   // a waiting bomb's health bar; a star hit while it waited: its health ring
     if (d.el === 'crayon' || d.el === 'springtail' || d.el === 'bunny' || d.el === 'arc') { flyTag(d, L.s * 1.6 || 9); continue; }
     if (d.el === 'slime') { if (d.fast) spr('hand', d.x, d.y, L.s * 4, 0.5); at(d.x, d.y, L.z); tag(d, d.x, d.y - L.s - 5, 'slime', hpOf(d)); at(d.x, d.y, 0); continue; }
-    if (d.el === 'bulb') { if (d.fast) spr('hand', d.x, d.y, L.s * 4, 0.5); at(d.x, d.y, L.z); tag(d, d.x, d.y - L.s * 1.4 - 5, 'bulb', hpOf(d)); at(d.x, d.y, 0); continue; }
+    if (d.el === 'bulb') { if (d.fast) spr('hand', d.x, d.y, L.s * 4, 0.5); at(d.x, d.y, L.bz); tag(d, d.x, d.y - L.s * 1.75 - 5, 'bulb', hpOf(d)); at(d.x, d.y, 0); continue; }
     if (d.el !== 'ball') flyTag(d, L.s);   // (a bomb has its chip and health bar over it, below)
     if (d.fast && !(gl && d.el !== 'ball')) spr('hand', d.x, d.y, L.s * (d.el === 'ball' ? 5 : 4.6), 0.55);   // thrown by a rubber hand: faster and harder
     if (d.el === 'ball') {        // its lit fuse, where the cap is (unless round the back), and its health over it
@@ -15262,7 +15279,7 @@ function fx3d() {                  // this frame's light, for js/arena3d.js
     if (d.el === 'ball') { const q = LFArena3D.tip(d), L = shotLook(d); if (q) { const fl = 0.8 + 0.2 * Math.sin(t * 37 + d.x) * Math.sin(t * 23 + d.y); fq(FXK.flare, q.x, q.y, q.z, L.s * 0.9 * fl, FXC.fuse, 0.95, t * 4); } continue; }
     if (d.el === 'springtail') { const L = shotLook(d); if (d.fast) fq(FXK.orb, d.x, d.y, L.z, L.s * 2.4, col01(EL.hand.main), 0.5); continue; }   // (no light of its own: it has to stand out on the pink mycelium)
     if (d.el === 'slime') { const L = shotLook(d); fq(FXK.pool, d.x, d.y, 0, L.s * 4.6, FXC.slime, 0.5 + 0.6 * gulpK(d)); if (d.fast) fq(FXK.orb, d.x, d.y, L.z, L.s * 2.4, col01(EL.hand.main), 0.5); continue; }   // its light on the floor
-    if (d.el === 'bulb') { const L = shotLook(d), g = d.grow || 0; fq(FXK.pool, d.x, d.y, 0, L.s * (4.2 + 1.2 * ripeK(d)), FXC.sap, 0.2 + 0.45 * g + 0.5 * ripeK(d)); if (d.fast) fq(FXK.orb, d.x, d.y, L.z, L.s * 2.6, col01(EL.hand.main), 0.5); continue; }   // the light of its sap on the floor, brighter as it fills
+    if (d.el === 'bulb') { const L = shotLook(d), g = d.grow || 0, h = clamp((L.z - L.bz) / Math.max(1, L.s * 1.4), 0, 1); fq(FXK.pool, d.x, d.y, 0, L.s * (4.2 + 1.2 * ripeK(d) + 0.9 * h), FXC.sap, (0.2 + 0.45 * g) * (1.15 - 0.55 * h) + 0.5 * ripeK(d)); if (d.fast) fq(FXK.orb, d.x, d.y, L.z, L.s * 2.6, col01(EL.hand.main), 0.5); continue; }   // the light of its sap on the floor, brighter as it fills, and as it comes down
     const L = shotLook(d), tr = d.ftr || (d.ftr = []);
     if (!tr.length || t > tr[tr.length - 1]) tr.push(d.x, d.y, t); while (tr.length > 3 && t - tr[2] > 0.3) tr.splice(0, 3);   // (not while the game stands still)
     if (tr.length >= 6) { const pts = []; for (let i = 0; i < tr.length; i += 3) pts.push(tr[i], tr[i + 1], STARZ); line(3, pts, C.starR * 0.7, FXC.ice, 1, 0, (+d.id || 0) * 1.3); }
