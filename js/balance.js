@@ -166,7 +166,7 @@
       st('ability', 'drain', 'Energy a shot takes', 75, 0, 2000, 1, '', 'from the battery whose ring it stands in'),
       st('react', 'kObject', 'Damage to objects', 3, 0, 20, 0.1, '×', 'the 8 Ball (a mirror has its own; a beam passes over batteries)'),
       burns(false),
-      st('react', 'kSpecimen', 'Damage to specimens', 3, 0, 20, 0.1, '×', 'crawlers, water bears, croakers'),
+      st('react', 'kSpecimen', 'Damage to specimens', 3, 0, 20, 0.1, '×', 'crawlers, water bears, croakers, springtails'),
       st('react', 'kStructure', 'Damage to structures', 2, 0, 20, 0.1, '×', 'walls, cannons, rubber hands (a wall resists on top)'),
       st('react', 'kProjectile', 'Damage to projectiles', 4, 0, 20, 0.1, '×', 'not in the almanac: as before'),
       st('feel', 'width', 'Beam width', 14, 2, 80, 1, 'units'),
@@ -220,6 +220,7 @@
       ...grows('ability', 'stomach', 'Stomach breaking point', 100, 1, 5000, 1, '', 'the health it can eat before it bursts', STEADY, {to: 'lv'}),
       st('ability', 'reach', 'Tongue reach', 0.4, 0.05, 1.2, 0.01, 'arena'),
       onoff('ability', 'eatFrog', 'Eats other Croakers', true),
+      onoff('ability', 'eatTail', 'Eats Springtails', true, 'waiting or in the air: a Springtail is a specimen too'),
       onoff('ability', 'eatShot', 'Eats Salt Ninja Stars', false, 'off since the almanac: only specimens and batteries, and bombs that blow it up'),
       onoff('ability', 'eatCell', 'Eats Lithium Batteries', true, 'charge and all: its health comes off the stomach, as a specimen\u2019s does'),
       onoff('ability', 'spring', 'Springs into what it can\u2019t eat', true, 'walls, mirrors, cannons and hands. Off: its tongue goes past them'),
@@ -443,8 +444,9 @@
       burns(false),
       st('move', 'speed', 'Speed', 0.85, 0.1, 5, 0.05, '×', 'of a star’s'),
       st('feel', 'r', 'Hit radius', 9, 2, 40, 0.5, 'units', 'before it has eaten')]},
-    // The springtail: a quick, weak shot that is back soon, but only from mycelium (the owner, 2026-12-21: only on mycelium, a projectile, pretty fast, a low cooldown). About half a star's damage, at a third of its wait or so
-    {id: 'springtail', name: 'Springtail', short: 'Springtail', also: 'Springtail', formula: 'C₃H₈O₃', need: {C: 3, H: 8, O: 3}, stat: 'Damage', rarity: 'Variant', type: 'Projectile', stats: [
+    // The springtail: a quick, weak shot that is back soon, but only from mycelium (the owner, 2026-12-21: only on mycelium, a projectile, pretty fast, a low cooldown). About half a star's damage, at a third of its wait or so.
+    // Special and a Specimen since 2026-12-30 (the owner: "move the springtail to the special, not as a projectile, and... be a specimen as well"): still thrown, but a Croaker eats it (frog.eatTail) and a beam burns it as one (laser.kSpecimen)
+    {id: 'springtail', name: 'Springtail', short: 'Springtail', also: 'Springtail', formula: 'C₃H₈O₃', need: {C: 3, H: 8, O: 3}, stat: 'Damage', rarity: 'Variant', type: 'Specimen', stats: [
       ...health(20),
       ...grows('basics', 'dmg', 'Damage', 24, 0, 5000, 1, '', '', STEADY, {to: 'lv'}),
       cool(5), ...lives(10, -20),
