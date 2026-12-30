@@ -534,6 +534,7 @@
   //   elytra      both arms crossed on the chest, then swept up and out wide, as its wings open
   //   duplicator  both hands together, then pulled apart: one becomes two
   //   bunny       both hands up by its head for ears, a crouch, a hop in place, and down with a stamp of heat
+  //   strider  runs on the spot for a moment, arms pumping, then bites the air with both hands
   //   rift     both hands take hold of the air in front of it and tear it open, then one hand slams the floor
   //   octo     sways its hand up off the floor and back like a tentacle, wrist rolling, then reaches out and closes it on something
   //   disco    turns a ball between its hands before its face, then a hip out and a finger up at the lights
@@ -617,6 +618,13 @@
     const down = C(plusP(b, {right: {at: [12.4, 8.2, 20.2], elbow: [0.9, -0.3, -0.2], palm: 'down', hand: 'open'}, left: REST})), up = C({hips: {drop: 1.0, bend: 0}, torso: {bend: -3, turn: -6, puff: 0.3}, head: {nod: -10}, right: {at: [14.6, 5.4, 25.8], elbow: [1, -0.4, -0.5], palm: 'down', hand: 'open'}, left: REST, visor: 0.6});
     const roll = C({hips: {drop: 1.6, bend: 4}, torso: {bend: 4, turn: 5}, head: {nod: -12}, right: {at: [11.8, 7.4, 22.4], elbow: [1, -0.3, -0.4], palm: 'up', hand: 'open'}, left: REST, visor: 0.6}), grab = C({hips: {drop: 1.4, bend: 6, fwd: 0.4}, torso: {bend: 9, turn: 8}, head: {nod: -13}, right: {at: [10.4, 10.0, 21.4], elbow: [0.9, -0.5, -0.4], palm: 'down', hand: 'fist'}, left: REST, visor: 0.8});
     cast('octo', {len: 1.3, fade: [0.12, 0.34], follow: {head: 0.05, wrists: 0.09}, keys: [[0, down], [0.26, up, 'io'], [0.5, roll, 'io'], [0.72, up, 'io'], [0.92, grab, 'out'], [1.3, grab]], fx: t => Math.max(0.5 * pulse(t, [0.26, 0.72], 0.2), pulse(t, [0.9], 0.3))});
+  }
+  {                                                      // sets the Spore Strider off: two quick running pumps of its arms on the spot, then both hands snap shut in front like a bite
+    const run = (r, l, w) => C({hips: {drop: 1.8, bend: 6, turn: 5 * w}, torso: {bend: 10, turn: 10 * w}, head: {nod: -14, turn: -6 * w}, right: {at: r, elbow: [0.7, -0.9, -0.4], palm: 'in', hand: 'fist'}, left: {at: l, elbow: [0.7, -0.9, -0.4], palm: 'in', hand: 'fist'}, visor: 0.45});
+    const fr = [8.6, 9.4, 25.2], bk = [11.6, -1.6, 18.8], A1 = run(fr, bk, 1), B1 = run(bk, fr, -1);
+    const wide = C({hips: {drop: 1.2, fwd: 0.4}, torso: {bend: 2, puff: 0.4}, head: {nod: -14}, both: {at: [11.4, 9.4, 25.2], elbow: [1, -0.2, -0.5], palm: 'in', hand: 'open'}, visor: 0.7});
+    const snap = C({hips: {drop: 2.4, bend: 8, fwd: 0.6}, torso: {bend: 13}, head: {nod: -16}, both: {at: [2.6, 11.0, 22.8], elbow: [1, -0.2, -0.5], palm: 'in', hand: 'cup'}, visor: 0.85});
+    cast('strider', {hits: [0.86], len: 1.3, fade: [0.1, 0.34], follow: {head: 0.05, wrists: 0.04}, keys: [[0, A1], [0.16, B1, 'io'], [0.32, A1, 'io'], [0.48, B1, 'io'], [0.7, wide, 'out'], [0.86, snap, 'in'], [1.3, snap]], add: t => ({drop: 0.7 * pulse(t, [0.08, 0.24, 0.4], 0.07)}), fx: t => Math.max(pulse(t, [0.86], 0.3), 0.3 * pulse(t, [0.16, 0.32, 0.48], 0.09))});
   }
   {                                                      // tears the air open: both hands meet in front of its chest, haul apart, then a hand comes down on the floor
     const grip = C({hips: {drop: 1.8, bend: 4}, torso: {bend: 10}, head: {nod: 6}, both: {at: [2.2, 9.8, 23.6], elbow: [1, -0.1, -0.5], palm: 'in', knuckles: [0, 0.8, 0.5], hand: 'grip'}, visor: 0.3}), strain = plus(grip, {drop: 0.8});
@@ -708,7 +716,7 @@
     return seq(t, [[0, wind], [0.04, wind], [0.13, plus(aim, {cb: 0.05, ct: 0.08}), 'in'], [0.3, aim, 'settle']]);
   }, fx: [[0.13, 0.6, 0.15]]});
 
-  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'throw', 'lob', 'send'];
+  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'strider', 'throw', 'lob', 'send'];
   const actLen = k => A.len('cast-' + k);
   function act(base, kind, t, o = {}) {
     const id = 'cast-' + kind, d = A.get(id); if (!d || !(t >= 0) || t >= d.len) return base;

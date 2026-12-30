@@ -1,6 +1,6 @@
 # The 3D arena's models: each card's own Meshy model, made small enough to draw live (js/arena-models.js, by tools/arena3d/embed.mjs).
 #
-#   Blender -b --factory-startup --python tools/blender/arena_models.py -- <source_assets dir> <out dir> [bomb star ridge crawler egg cannon battery mirror hand bear frog crayon springtail duplicator elytra octopus disco]
+#   Blender -b --factory-startup --python tools/blender/arena_models.py -- <source_assets dir> <out dir> [bomb star ridge crawler egg cannon battery mirror hand bear frog crayon springtail duplicator elytra octopus strider disco]
 #
 # Runs in the background (no window). Writes <out dir>/<name>.glb for each model asked for (all of them when none is named).
 # Every model follows the same rules, so the arena can stand any of them on its floor the same way (glTF axes, as three.js reads them):
@@ -37,7 +37,7 @@ from mathutils import Vector, Matrix
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT = argv[0], argv[1]
-WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'egg', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'crayon', 'springtail', 'duplicator', 'elytra', 'octopus', 'disco', 'dummy']
+WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'egg', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'crayon', 'springtail', 'duplicator', 'elytra', 'octopus', 'strider', 'disco', 'dummy']
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -870,6 +870,49 @@ def octopus():
     print("arms", [len(i) for i in isles], "mouth", rim.min(0), rim.max(0), "high", co.max(0), "low", co.min(0))
     json.dump({"arms": [[gl(p) for p in l] for l in lines], "mouth": gl([rim[:, 0].max(), (rim[:, 1].min() + rim[:, 1].max()) / 2, (rim[:, 2].min() + rim[:, 2].max()) / 2]), "high": round(float(co[:, 2].max()), 3)}, open(os.path.join(OUT, 'octo.json'), 'w'))
     export(os.path.join(OUT, 'octo.glb'), ob)
+
+
+def strider():
+    """The Spore Strider (the 'strider' card): the owner's Meshy model, the Glowcap Sproutbot (2026-12-29), in its own paint, made light. One unit is how tall it stands;
+    the floor under the middle of its jar is at the origin, and it faces glTF +Z (the back of its jar has no paint: the game never shows it). It comes as one solid
+    skin, so here its parts are found: _part is 0 for its jar, 1 its cap, 2 and 3 its legs (the planted one, the lifted one), 4 and 5 its arms, and _along how far along
+    that part a point is (0 where it leaves the jar, 1 where it moves freely). json: where each joint is, which tools/arena3d/strider.mjs hangs its bones on."""
+    U = 1.5905; JX = 0.11                                                             # how tall the file's model is, and where its jar's middle is
+    def place(co):
+        return Matrix.Scale(1 / U, 4) @ Matrix.Translation(Vector((-JX, 0, -float(co[:, 2].min())))), {}
+    ob, info = meshy(os.path.join(SRC, 'strider', 'strider.blend'), place, 15000, 768)
+    me = ob.data; co = coords(ob).astype(np.float64); n = len(co); x, y, z = co.T
+    lip = lambda x, y: 0.553 - 0.62 * y                                               # its jar's lip: a slanting plane, higher in front
+    up = z - lip(x, y)
+    jar = (np.hypot(x, y) < 0.262) & (z > 0.195) & (up < 0.02)
+    near = [[] for _ in range(n)]
+    for e in me.edges:
+        a, b = e.vertices; near[a].append(b); near[b].append(a)
+    seen, isles = np.zeros(n, bool), []
+    for i in np.where(~jar)[0]:
+        if seen[i]: continue
+        isle, todo = [i], [i]; seen[i] = True
+        while todo:
+            for j in near[todo.pop()]:
+                if not jar[j] and not seen[j]: seen[j] = True; isle.append(j); todo.append(j)
+        isles.append(np.array(isle))
+    cl = lambda v: np.clip(v, 0, 1)
+    part, along = np.zeros(n), np.zeros(n)
+    for i in isles:                                                                   # (some of its root tips are loose pieces: they go with the foot they lie by)
+        m = co[i].mean(0)
+        part[i] = 1 if m[2] > 0.5 else (5 if m[2] > 0.36 else 4) if m[2] > 0.25 else 2 if m[0] < 0.03 else 3
+    for k, a in ((1, cl((up - 0.01) / 0.10)), (2, np.maximum(cl((-0.10 - x) / 0.19), cl((0.13 - z) / 0.07))), (3, np.maximum(cl((x - 0.09) / 0.13), cl((0.12 - z) / 0.06))), (4, cl((-0.25 - x) / 0.2)), (5, cl((-0.25 - x) / 0.12))):
+        along[part == k] = (a * a * (3 - 2 * a))[part == k]
+    print("parts", [int((part == k).sum()) for k in range(6)])
+    for name, v in (("_part", part), ("_along", along)):
+        at = me.attributes.new(name, 'FLOAT', 'POINT'); at.data.foreach_set("value", v.astype(np.float32))
+    gl = lambda p: [round(float(p[0]), 3), round(float(p[2]), 3), round(float(-p[1]), 3)]
+    mid = lambda m: co[m].mean(0)
+    foot = [mid((part == 2) & (np.abs(x + 0.30) < 0.05) & (z > 0.05)), mid((part == 3) & (np.abs(x - 0.24) < 0.03))]
+    arm = [mid((part == k) & (x > -0.30)) for k in (4, 5)]
+    json.dump({"hip": [0, 0.21, 0], "neck": [0, 0.56, 0.0], "feet": [gl(p) for p in foot], "arms": [gl(p) for p in arm]}, open(os.path.join(OUT, 'strider.json'), 'w'))
+    print("feet", [gl(p) for p in foot], "arms", [gl(p) for p in arm])
+    export(os.path.join(OUT, 'strider.glb'), ob)
 
 
 def disco():

@@ -32,10 +32,10 @@ function cutAt(B, n, melt, x, z) {    // how much of the rock is gone at (x, z),
 }
 const CUT = /* glsl */`
 #define LF_BITES ${BITES}
-uniform vec4 uBite[LF_BITES]; uniform float uWet[LF_BITES]; uniform vec4 uEat;   // uEat: how many bites, melt, the rock's height, how much it has been gnawed at all
+uniform vec4 uBite[LF_BITES]; uniform float uWet[LF_BITES]; uniform vec4 uEat;   // uEat: how many bites, melt, the rock's height, 1 if there is acid in it (0: a Spore Strider's bites, dry)
 ${RAGGED}${PATCH}
 float lfCut(vec2 p, out float wet) {  // how much of the rock is gone here, and how wet with acid
-  float g = lfRag(p), gone = uEat.y > 0.0 ? lfPatch(uEat.y, p) : 0.0, left = 1.0 - gone; wet = 0.8 * gone * (0.7 + 0.3 * g);
+  float g = lfRag(p), gone = uEat.y > 0.0 ? lfPatch(uEat.y, p) : 0.0, left = 1.0 - gone; wet = 0.8 * gone * (0.7 + 0.3 * g) * uEat.w;
   for (int i = 0; i < LF_BITES; i++) {
     if (float(i) >= uEat.x) break;
     float d = distance(p, uBite[i].xy) / uBite[i].z;
@@ -99,7 +99,7 @@ export const freshEat = uniforms;
 export function setEat(u, t, tall) {   // a wall's bites (things3d's) into its uniforms, in the model's own units (tall: the rock's height there)
   const B = t.bites, n = B ? Math.min(BITES, B.length) : 0, sx = t.sc[0], sz = t.sc[2];
   for (let i = 0; i < n; i++) { const b = B[i]; u.uBite.value[i].set(b[0] / sx, b[1] / sz, b[2] / Math.abs(sx), b[3]); u.uWet.value[i] = b[4] || 0; }
-  u.uEat.value.set(n, t.melt || 0, tall, 1);
+  u.uEat.value.set(n, t.melt || 0, tall, t.dry ? 0 : 1);
 }
 
 // ---------------------------------------------------------------- how high the ground is: the floor, and every wall standing on it

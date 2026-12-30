@@ -265,7 +265,7 @@ What you win from other players is **Chemical X** (a win is 30, `LF_CONFIG.ratin
 | Clearance | Chemical X | Cards |
 | --- | --- | --- |
 | 1 Foundation | 0 | training's nine: Salt Ninja Star, Silica Wall, Acid Crawler, Rubber Hand, Bouncy Bomb, Lithium Battery, Laser Cannon, Mirror, Water Bear. On the way through it: **Molten Bunny** (30, the first win), **Croaker** (75), **Duplicator** (175) |
-| 2 Chain Reaction | 300 | Sentient Slime, Elytra Shield, Disco Ball Refractor, Foxfire Fungus |
+| 2 Chain Reaction | 300 | Sentient Slime, Elytra Shield, Disco Ball Refractor, Foxfire Fungus, Spore Strider |
 | 3 Ricochet | 700 | Springtail, Mimic Octopus, Flaming Crayon |
 | 4 High Voltage | 1200 | Dimension Rift |
 | 5 Quantum | 1800 | Gravity 8 Ball (a Hyper) |
@@ -438,6 +438,17 @@ A **heart** sets down an octopus (`CARDS.octo`, 2026-12-22) in the middle of its
 - **Sounds:** none yet; the hooks are in [SOUNDS_TO_MAKE.md](SOUNDS_TO_MAKE.md).
 - **Test:** `node tests/octo.test.mjs` (`ONLY=1` to `ONLY=7` for one part of it).
 
+## The Spore Strider
+
+A Specimen (`CARDS.strider`, 2026-12-29; the owner: "This is a specimen card that when it eats a wall it leaves a spore and mycelium starts to spread"). Set it down, swipe, and it runs at the other side the way an Acid Crawler does. It eats the first **wall** of theirs it meets (a Tree Wall too). Where that wall stood it leaves a **spore**, and **mycelium** spreads from it, for its owner. Then it runs on: to the next wall, or to their end, which it hits once.
+
+- **The spore** is a small mushroom in `G.fungi` (`m.spore`), so its mycelium is the Foxfire Fungus's in everything it does (slowing, wearing down, burning, feeding Springtails), only smaller and slower: `seedGrow`, `seedReach`. It has little health (`seedHp`) and a time (`seedLife`); when it goes, its mycelium dies back. It grows no other mushrooms.
+- **What it isn't:** it has no acid, never fills up and eats nothing but walls (it walks round the rest). It is a crawler to the rest of the code (`G.crawlers`, `c.el === 'strider'`): `KC(c)` gives the right numbers, `crawlK(c)` the right card.
+- **Its settings** are in `js/balance.js`; switches: `goesOn`, `spore`, `home`. The rules are in `index.html`: `nibble`, `wallGulp`, `plantSpore`, `striderGone`. In a duel the host decides (snapshot `cw`, its last number, and `fu`, flag 16; events `Wk`, `Ws`, `Wg`).
+- **How it looks:** the owner's own Meshy model (the Glowcap Sproutbot), `source_assets/strider/strider.blend` (not in git), made light by `tools/blender/arena_models.py strider`, then `node tools/arena3d/embed.mjs` and `node tools/arena3d/build.mjs`. `tools/arena3d/strider.mjs` hangs it on bones (jar, cap, feet, arms) and makes the spore from the same cap and roots. The back of its jar has no paint, so it always shows its front, and is turned over left for right to run left. Its bites are dry rock (`dry`), with no acid in them. The 2D picture: `tools/strider/sprite.mjs`. The card is the owner's picture.
+- **Sounds:** none yet; the hooks are in [SOUNDS_TO_MAKE.md](SOUNDS_TO_MAKE.md).
+- **Test:** `node tests/strider.test.mjs` (`ONLY=1` to `ONLY=6` for one part of it).
+
 ## The Springtail
 
 A **ribbon loop** (one stroke: up from one foot, round, and down across itself: its round body and forked tail) brings a springtail (`CARDS.springtail`, 2026-12-21), but **only on mycelium**: grow a Foxfire Fungus first. Hold it, slide, let go: its tail snaps down on the ground and flings it, it curls into a ball in the air like a pill bug, and rolls there nearly twice as fast as a star. It does about half a star's damage and its cooldown is the shortest of all.
@@ -476,7 +487,7 @@ Every construct has a rarity (the owner, 2026-12-18), and it decides the level t
 | Rarity | Starts at level | An upgrade gives | Frame | Worth | Constructs today |
 |---|---|---|---|---|---|
 | Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery, Molten Bunny, Disco Ball Refractor |
-| Variant | 3 | 3 levels | blue: polished sapphire | 6 | Rubber Hand, Croaker, Foxfire Fungus, Sentient Slime, Springtail, Elytra Shield, Duplicator |
+| Variant | 3 | 3 levels | blue: polished sapphire | 6 | Rubber Hand, Croaker, Foxfire Fungus, Sentient Slime, Springtail, Elytra Shield, Duplicator, Spore Strider |
 | Prime | 7 | 5 levels | yellow: bright gold | 25 | Laser Cannon, Flaming Crayon, Mimic Octopus, Dimension Rift |
 | Hyper | 10 | 10 levels | pink: cut crystal, lit from inside | 100 | Gravity 8 Ball, Tree Wall, Hazard Puffs |
 | Secret | 10 | 10 levels | purple | 100 | Construct X, not out yet: its numbers are Hyper's until the owner decides |

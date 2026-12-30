@@ -5,7 +5,7 @@
 import { createRequire } from 'module'; import { pathToFileURL } from 'url'; import fs from 'fs'; import os from 'os'; import path from 'path'; import vm from 'vm';
 const ROOT = new URL('..', import.meta.url).pathname; vm.runInThisContext(fs.readFileSync(path.join(ROOT, 'js/core/slots.js'), 'utf8'));
 let pass = 0, fail = 0; const check = (n, ok, d = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}${!ok && d !== '' ? '  — ' + JSON.stringify(d) : ''}`); }, sleep = ms => new Promise(r => setTimeout(r, ms));
-const S = globalThis.LFSlots, KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift'], all = v => Object.fromEntries(KS.map(k => [k, v]));
+const S = globalThis.LFSlots, KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'strider'], all = v => Object.fromEntries(KS.map(k => [k, v]));
 
 // ---------- 1. the rules ----------
 check('four core slots, a line, a check mark, an X and an H; then an L, a U, a 2 and a lightning bolt', S.SHAPES.join() === 'dash,tick,cross,aitch,ell,cup,two,bolt' && S.CORE.map(c => c.id).join() === 'wall,projectile,specimen,trap');

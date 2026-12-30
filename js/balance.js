@@ -358,6 +358,27 @@
       st('feel', 'wither', 'Withers over', 2.5, 0.1, 20, 0.1, 's'),
       st('feel', 'size', 'Hit radius', 13, 4, 40, 0.5, 'units')]},
 
+    // The owner, 2026-12-29: "This is a specimen card that when it eats a wall it leaves a spore and mycelium starts to spread". The rest here (its numbers, that it eats only walls, walks on
+    // to the next one, and what it does at the far end) is a first go at it. Its mycelium is the Foxfire Fungus's: how it slows and wears things down is set there
+    {id: 'strider', name: 'Spore Strider', short: 'Strider', also: 'Spore Strider, walking mushroom, spore, mycelium', formula: 'C₄H₄O₄', need: {C: 4, H: 4, O: 4}, stat: 'Damage', rarity: 'Variant', type: 'Specimen', stats: [
+      ...health(45),
+      ...grows('basics', 'hit', 'Damage', 20, 0, 5000, 1, '', 'at the far end', STEADY, {to: 'lv'}),
+      cool(22), ...lives(5, 20, 'it finishes the wall it is eating first'),
+      st('move', 'speed', 'Speed', 0.1, 0.01, 0.6, 0.005, 'arena/s'),
+      st('move', 'climb', 'Before it starts to eat', 0.35, 0.05, 5, 0.05, 's', 'once it has reached a wall'),
+      st('ability', 'feed', 'Eating a wall', 3, 0.5, 20, 0.1, 's', 'when both are the same level. It eats nothing else, and walks round everything else'),
+      st('ability', 'eatLd', 'Eating, per level of difference', 0.2, 0, 3, 0.05, 's', 'longer for higher level food, shorter for lower'),
+      onoff('ability', 'goesOn', 'Walks on once it has eaten', true, 'to the next wall, or their end. Off: it is spent on the first wall it eats'),
+      onoff('ability', 'spore', 'Leaves a spore where the wall stood', true, 'and mycelium spreads from it. Off: it only eats'),
+      ...grows('ability', 'seedHp', 'The spore’s health', 30, 1, 5000, 1, '', 'killed, its mycelium dies with it', STEADY),
+      st('ability', 'seedLife', 'The spore lives', 40, 1, 180, 0.5, 's', 'then it withers, and its mycelium with it'),
+      st('ability', 'seedGrow', 'Its mycelium creeps out at', 0.01, 0, 0.2, 0.0001, '', 'thousandths of the arena’s length a second. A Foxfire Fungus’s: 14', {show: 1000}),
+      st('ability', 'seedReach', 'How far it spreads', 18, 1, 400, 1, '% of the arena', 'from the spore', {pct: true}),
+      onoff('react', 'home', 'At home in mycelium', true, 'theirs neither slows it nor wears it down'),
+      burns(true),
+      st('feel', 'size', 'Hit radius', 11, 4, 40, 0.5, 'units'),
+      st('feel', 'aim', 'Widest aim', 60, 5, 90, 1, '°')]},
+
     {id: 'tree', name: 'Tree Wall', short: 'Tree', also: 'Living wall', formula: 'C₆H₁₀O₅', need: {C: 6, H: 10, O: 5}, stat: 'Health', rarity: 'Hyper', type: 'Structure', stats: [
       ...grows('basics', 'hp', 'Health, mature', 240, 1, 9000, 1, '', 'once it is fully grown', [15, 30, 50], {also: 'lv'}),
       st('basics', 'young', 'Health as a sapling', 25, 1, 100, 1, '%', 'of that: it gets the rest as it grows', {pct: true}),
@@ -536,6 +557,7 @@
     laser: {aim: 180},
     bear: {look: 0.34},
     crawler: {stride: 12, look: 1.15},
+    strider: {stride: 32, tall: 54, seed: 38},   // how far a cycle of its legs takes it, how tall it stands, and its spore, grown
     hand: {loop: 24, low: 20, air: 22},
     well: {r: 10, reach: 120}
   };
