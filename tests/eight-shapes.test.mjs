@@ -27,7 +27,7 @@ for (const [mess, name, avg, low, wrong] of [[0.5, 'tidy', 0.96, 0.9, 0.02], [1,
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core'));
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell') });
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await ctx.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
-const KS = LFSlots.CORE.flatMap(c => c.cards).concat('laser', 'mirror', 'battery', 'puffs', 'duplicator', 'elytra', 'disco'), all1 = Object.fromEntries(KS.map(k => [k, 1]));
+const KS = LFSlots.CORE.flatMap(c => c.cards).concat('laser', 'mirror', 'battery', 'puffs', 'duplicator', 'elytra', 'disco', 'springtail'), all1 = Object.fromEntries(KS.map(k => [k, 1]));
 await ctx.addInitScript(own => localStorage.setItem('labfighters', JSON.stringify({ sv: 4, rec: { w: 1, l: 0 }, muted: true, name: 'T', ob: { v: 9, step: 'done', got: true, won: 3, opened: 3, chest: 0, clr: 1, mats: {}, lvl: own, own, bp: own }, pro: { tutorial: true, tutorialPaid: true } })), all1);
 const page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message)); await page.goto(pathToFileURL(path.join(ROOT, 'index.html')).href); await page.waitForFunction(() => window.LF && LF.G && LF.ob);
 const P = crowd(30, 3, 0.4), drawn = Object.fromEntries(SHAPES.map(s => [s, P.map(p => draw(p, EIGHT[s]).strokes)]));

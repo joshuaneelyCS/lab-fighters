@@ -276,10 +276,10 @@ if (want(3)) {
   const e1 = await E(t.page, () => {
     const G = LF.G, H = LF.H, free = () => { G.p.slots = G.p.slots.map(() => null); };
     LF.hand('b', 200, H * 0.3); LF.crawl('p', 195, H * 0.8); const c = G.crawlers[0], h = G.hands[0];
-    h.hp = 0.005;   // a hand that can't catch it just now (busy with something else) lets a crawler walk in: here, as if it had nothing left to throw with
+    const r0 = h.r; h.r = 1;   // a hand that can't catch it just now (busy with something else) lets a crawler walk in: here, as if it had no reach
     let t = 0; while (c.st === 'crawl' && t < 10) { LF.step(1 / 30); t += 1 / 30; }
     const at = { st: c.st, t, y: +(c.y / H).toFixed(3), hy: +(h.y / H).toFixed(3) };
-    LF.step(0.2); free(); LF.shoot('p', 200, H * 0.53, 0, -1);   // your star through their hand while it is being eaten
+    h.r = r0; LF.step(0.2); free(); LF.shoot('p', 200, H * 0.53, 0, -1);   // your star through their hand while it is being eaten
     let mid = null; for (let i = 0; i < 60; i++) { LF.step(1 / 60); if (!mid && G.hands.length && LF.handEat(h) > 0.5) mid = { eat: +LF.handEat(h).toFixed(2), ch: +c.charge.toFixed(2), st: c.st }; }
     let k = 0; while (G.hands.length && k < 120) { LF.step(1 / 30); k++; }
     const gone = { hands: G.hands.length, st: c.st, ch: +c.charge.toFixed(2), text: G.texts.map(x => x.s), log: G.log.filter(e => ['chew', 'gulp'].includes(e.type)).map(e => e.type), chewT: +(G.log.find(e => e.type === 'gulp').t - G.log.find(e => e.type === 'chew').t).toFixed(2) };
@@ -290,12 +290,12 @@ if (want(3)) {
   check('your crawler walks into their Rubber Hand (busy, so it doesn\'t catch it) and starts eating it', e1.at.st === 'chew' && e1.at.y > e1.at.hy, e1.at);
   check('while it is being eaten the hand catches nothing: your star goes straight through to their end', e1.through.caught === 0 && e1.through.hit && e1.through.beforeGulp, e1.through);
   check('the crawler fills up as the hand goes', e1.mid && e1.mid.ch > 0.2 && e1.mid.ch < 0.5, e1.mid);
-  check('after 1.2 s the hand is gone: Hand eaten!', e1.gone.hands === 0 && near(e1.gone.chewT, 1.2, 0.05) && e1.gone.text.includes('Hand eaten!') && e1.gone.log.join() === 'chew,gulp', e1.gone);
+  check('after 1.8 s (33 of its 60 health a second) the hand is gone: Hand eaten!', e1.gone.hands === 0 && near(e1.gone.chewT, 60 / 33, 0.06) && e1.gone.text.includes('Hand eaten!') && e1.gone.log.join() === 'chew,gulp', e1.gone);
   check('it walks on half full (half a wall\'s worth) and explodes that hard at their end', e1.gone.st === 'crawl' && near(e1.gone.ch, 0.5, 0.01) && e1.arrive && near(e1.arrive.ch, 0.5, 0.01) && e1.arrive.dmg === 30, { gone: e1.gone.ch, arrive: e1.arrive });
 
   await fresh(t);
   const e2 = await E(t.page, () => {
-    const G = LF.G, H = LF.H; LF.hand('b', 200, H * 0.3); LF.crawl('p', 195, H * 0.8); const c = G.crawlers[0]; c.charge = 0.7; G.hands[0].hp = 0.005;
+    const G = LF.G, H = LF.H; LF.hand('b', 200, H * 0.3); LF.crawl('p', 195, H * 0.8); const c = G.crawlers[0]; c.charge = 0.7; G.hands[0].r = 1;
     let t = 0; while (G.crawlers.length && t < 12) { LF.step(1 / 30); t += 1 / 30; }
     const b = G.log.find(e => e.type === 'burst');
     return { hands: G.hands.length, burst: b && { hand: b.hand, y: +(b.y / H).toFixed(2) }, acids: G.acids.length, text: G.texts.map(x => x.s), gulp: G.log.filter(e => e.type === 'gulp').map(e => e.full) };
@@ -314,21 +314,21 @@ if (want(3)) {
   await fresh(t);
   const e4 = await E(t.page, () => {
     LF.CARDS.crawler.meltAll = false;   // (what it leaves would melt the hand too, since 2026-12-22: tests/crawler-acid)
-    const G = LF.G, H = LF.H; LF.hand('b', 200, H * 0.3); LF.crawl('p', 195, H * 0.8); const c = G.crawlers[0], h = G.hands[0], hp1 = h.hp; h.hp = 0.005;
+    const G = LF.G, H = LF.H; LF.hand('b', 200, H * 0.3); LF.crawl('p', 195, H * 0.8); const c = G.crawlers[0], h = G.hands[0], hp1 = h.hp, r1 = h.r; h.r = 1;   // (no reach for now: it doesn't catch the crawler)
     let t = 0; while (c.st === 'crawl' && t < 10) { LF.step(1 / 30); t += 1 / 30; }
-    LF.step(0.3); LF.shoot('b', 200, H * 0.15, 0, 1);   // their own star down onto the crawler on their hand
+    h.r = r1; LF.step(0.3); LF.shoot('b', 200, H * 0.15, 0, 1);   // their own star down onto the crawler on their hand
     let k = 0; while (G.crawlers.length && k < 60) { LF.step(1 / 60); k++; }
-    const saved = { hands: G.hands.length, eat: G.hands[0] ? LF.handEat(G.hands[0]) : null, killed: G.log.some(e => e.type === 'pop') };
-    h.hp = hp1; G.p.slots = G.p.slots.map(() => null); LF.step(0.5); LF.shoot('p', 200, H * 0.86, 0, -1);   // free to catch again
+    const saved = { hands: G.hands.length, eat: G.hands[0] ? LF.handEat(G.hands[0]) : null, killed: G.log.some(e => e.type === 'pop'), left: h.hp / hp1 };
+    G.p.slots = G.p.slots.map(() => null); LF.step(0.5); LF.shoot('p', 200, H * 0.86, 0, -1);   // free to catch again
     let j = 0; while (!G.log.some(e => e.type === 'grab') && j < 300) { LF.step(1 / 60); j++; }
     LF.CARDS.crawler.meltAll = true;
     return { saved, caught: G.log.some(e => e.type === 'grab') };
   });
   check('their star through their own hand (being eaten, it catches nothing) kills the crawler on it', e4.saved.killed && e4.saved.hands === 1, e4.saved);
-  check('...and the hand, saved, gets its strength back and catches again', e4.saved.eat === 0 && e4.caught, e4);
+  check('...and the hand, saved, has the health the crawler left it, and catches again', e4.saved.eat === 0 && e4.saved.left > 0.3 && e4.saved.left < 0.9 && e4.caught, e4);
   if (SHOTS) {
     await fresh(t);
-    await E(t.page, () => { const H = LF.H; LF.hand('b', 200, LF.H * 0.3); LF.crawl('p', 195, H * 0.8); const c = LF.G.crawlers[0]; LF.G.hands[0].hp = 0.005; let t = 0; while (c.st === 'crawl' && t < 10) { LF.step(1 / 30); t += 1 / 30; } LF.step(0.6); });
+    await E(t.page, () => { const H = LF.H; LF.hand('b', 200, LF.H * 0.3); LF.crawl('p', 195, H * 0.8); const c = LF.G.crawlers[0]; LF.G.hands[0].r = 1; let t = 0; while (c.st === 'crawl' && t < 10) { LF.step(1 / 30); t += 1 / 30; } LF.step(0.6); });
     await shot(t, 'hand-eaten');
   }
   check('no errors (the crawler)', t.errors.length === 0, t.errors.join(' | '));

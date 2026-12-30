@@ -175,7 +175,7 @@ const ln = await E(t.page, () => {
   return { seen, lasers: G.lasers.length, gone: L.st, charge: Math.round(c.charge * 100) / 100, eat: g0 != null && g1 != null ? +(g1 - g0).toFixed(2) : null, txt: [...txt], log: G.log.filter(e => e.type === 'gnaw' || e.type === 'munched').map(e => e.type + ':' + e.of) };
 });
 check('your crawler walks into their laser cannon and stops to eat it', ln.seen.slice(0, 3).join() === 'crawl,gnaw,crawl' && ln.log.join() === 'gnaw:b,munched:b', ln);
-check('it takes 3 s, as a wall does: the cannon is gone and the crawler walks on half full', ln.eat >= 2.9 && ln.eat <= 3.1 && ln.lasers === 0 && ln.gone === 'gone' && ln.charge === 0.5 && ln.txt.includes('Cannon eaten!'), ln);
+check('it takes 1.5 s, 33 of its 50 health a second: the cannon is gone and the crawler walks on half full', ln.eat >= 1.4 && ln.eat <= 1.65 && ln.lasers === 0 && ln.gone === 'gone' && ln.charge === 0.5 && ln.txt.includes('Cannon eaten!'), ln);
 
 await fresh();
 const lc = await E(t.page, () => {

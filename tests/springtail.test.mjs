@@ -1,4 +1,4 @@
-// Headless checks for the Springtail (the owner, 2026-12-21: only placed on mycelium; a projectile, pretty fast, a low cooldown; it whips itself away with its tail and curls into a ball).
+// Headless checks for the Springtail (the owner, 2026-12-21: only placed on mycelium, thrown, pretty fast, a low cooldown; it whips itself away with its tail and curls into a ball. 2026-12-30: a special construct, not a projectile, and a specimen as well).
 // Where it may stand, its numbers, its settings, thrown things, a finger, the bot and its card, a duel's guest, how it looks. Chrome headless shell, no windows.
 // Usage: node tests/springtail.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=1,3 runs just those sections)
 import { createRequire } from 'module';
@@ -97,6 +97,12 @@ if (want(3)) {
     { const G = again(), w = put('b', 'wall', 200, H * 0.4); LF.step(2.4); w.hp = 1; const d = go(); run(d, G); o.weak = { up: up(w), foe: 5000 - G.b.hp }; }
     { const G = again(), h = put('b', 'hand', 200, H * 0.4); LF.step(1.8); const d = go(); let n = 0; while (d.own === 'p' && G.shots.includes(d) && n++ < 600) LF.step(1 / 60); LF.step(0.1); o.hand = { own: d.own, m: LF.shotLook(d).m, curl: LF.shotLook(d).pose.curl }; }
     { const G = again(), b = put('p', 'bear', 200, H * 0.5); LF.step(1); const d = go(); run(d, G); o.salt = G.log.filter(e => /ion/i.test(e.type)).length; }
+    // a specimen: a Croaker of theirs eats it, waiting or on its way, and its health comes off the stomach
+    const lick = (fly, more) => { use({ 'springtail.myc': false, ...more }); const G = again(), fr = put('b', 'frog', 200, H * 0.44); LF.step(0.6); const d = tail('p', fly ? 232 : 200, H * (fly ? 0.7 : 0.62)); LF.step(0.4); const g0 = fr.gut, hp = d.hp;
+      if (fly) { LF.launch('p', 0, -1); let n = 0; while (d.y > H * 0.52 && n++ < 200) LF.step(1 / 60); LF.lick('b', d.x - fr.x, d.y - 12 - fr.y, fr); } else LF.lick('b', 0, 1, fr);
+      LF.step(0.15); let prey = null; for (let i = 0; i < 30 && !prey; i++) { prey = fr.prey && fr.prey.kind; LF.step(1 / 60); } LF.step(1.4); return { eat: logs('eat').map(e => e.what).join(), prey, there: G.shots.includes(d), ate: Math.round(g0 - fr.gut), hp: Math.round(hp), st: fr.st, foe: 5000 - G.b.hp }; };
+    o.eaten = lick(false); o.caught = lick(true); o.past = lick(false, { 'frog.eatTail': false }); o.star = (() => { const G = again(), fr = put('b', 'frog', 200, H * 0.44); LF.step(0.6); const d = put('p', 'spear', 200, H * 0.62); LF.step(0.4); LF.lick('b', 0, 1, fr); LF.step(1.4); return G.shots.includes(d); })();
+    use({ 'springtail.myc': false }); o.type = LF.CARDS.springtail.type;
     { again(); const d = tail('p', 200, H * 0.75); LF.step(0.3); LF.G.shots.length; o.wait = LF.G.shots.includes(d); }
     return o;
   });
@@ -104,6 +110,10 @@ if (want(3)) {
   check('...one that was nearly gone it goes through, as a star does', !r.weak.up && r.weak.foe > 0, r.weak);
   check('a rubber hand throws it back, still a ball', r.hand.own === 'b' && r.hand.m === 'springtail' && r.hand.curl === 1, r.hand);
   check('there is no salt in it', r.salt === 0);
+  check('it is a specimen: a Croaker\'s tongue takes one that waits, swallows it, and its health comes off the stomach', r.eaten.eat === 'springtail' && r.eaten.prey === 'springtail' && !r.eaten.there && r.eaten.ate === r.eaten.hp && r.eaten.st === 'idle', r.eaten);
+  check('...and one on its way', r.caught.eat === 'springtail' && !r.caught.there && r.caught.foe === 0 && r.caught.ate === r.caught.hp, r.caught);
+  check('...not with that switched off, and never a star', r.past.eat === '' && r.past.there && r.star, [r.past, r.star]);
+  check('its type, which a beam goes by, is Specimen', r.type === 'Specimen', r.type);
 }
 
 // ---------- 4. a finger, the bot, its card ----------
@@ -111,17 +121,23 @@ if (want(4)) {
   await E(() => { again(); LF.showScr('arena'); myc('p', 200, 0.68, 12); LF.manual(false); free(); });
   const at = await E(() => ({ w: innerWidth, H: innerHeight, fx: LF.G.fungi[0].x }));
   const cdp = await context.newCDPSession(page), touch = async (pts, ms = 10) => { for (const [i, q] of pts.entries()) { await cdp.send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', touchPoints: [{ x: q[0], y: q[1] }] }); await page.waitForTimeout(ms); } await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
-  await E(() => { LF.G.p.deck = LFSlots.put(LFSlots.fill([], null, LFSlots.START), 'springtail', 1); });   // (in the check mark's slot)
-  const X = at.w / 2 + 42, Y = at.H * 0.66, tick = [[-28, 6], [-19, 16], [-10, 27], ...Array.from({ length: 12 }, (_, i) => [-10 + 38 * (i + 1) / 12, 27 - 60 * (i + 1) / 12])].map(q => [X + q[0], Y + q[1]]);
-  await touch(tick); await page.waitForTimeout(500);
+  await E(() => { LF.G.p.deck = LFSlots.put(LFSlots.fill([], null, LFSlots.START), 'springtail', 4); });   // (in the L's slot: it is a special one)
+  const X = at.w / 2 + 42, Y = at.H * 0.66, ell = [...Array.from({ length: 13 }, (_, i) => [-20, -36 + 72 * i / 12]), ...Array.from({ length: 10 }, (_, i) => [-20 + 44 * (i + 1) / 10, 36])].map(q => [X + q[0], Y + q[1]]);
+  await touch(ell); await page.waitForTimeout(500);
   const d = await E(() => LF.G.shots.map(q => ({ el: q.el, st: !!q.staged, x: q.x, y: q.y })));
-  check('a check mark by a real finger, on mycelium, brings one up', d.length === 1 && d[0].el === 'springtail' && d[0].st, d);
+  check('an L by a real finger, on mycelium, brings one up', d.length === 1 && d[0].el === 'springtail' && d[0].st, d);
   const s = await E(() => { const c = document.querySelector('#scr-arena canvas, canvas').getBoundingClientRect(), q = LF.G.shots[0]; return LF.toScreen ? LF.toScreen(q.x, q.y - 8) : null; });
   await touch(Array.from({ length: 8 }, (_, i) => [(s ? s.x : X), (s ? s.y : Y) - i * 14])); await page.waitForTimeout(120);
   const g = await E(() => LF.G.shots.map(q => ({ el: q.el, st: !!q.staged, vy: q.vy }))); check('...and a hold, slide and let go flings it', g.length === 0 || !g[0].st && g[0].vy < 0, g);
   const b = await E(() => { LF.manual(true); const o = { with: 0, on: 0, without: 0, hit: 0 }; for (let i = 0; i < 6; i++) for (const has of [1, 0]) { const G = again(); if (has) myc('b', 200, 0.3, 14); LF.bot(true); if (G.bot.deck) { for (const k in G.bot.deck) G.bot.deck[k] = false; G.bot.deck.springtail = true; } LF.step(9); const c = logs('stage').filter(e => e.own === 'b' && e.el === 'springtail').length; if (has) { o.with += c; } else o.without += c; } LF.bot(false); return o; });
   check('a bot throws them from its mycelium, and has none without it', b.with >= 4 && b.without === 0, b);
   const m = await E(() => { let bad = 0, n = 0; for (let i = 0; i < 400; i++) { const o = LFMatch && LFMatch.makeOpponent ? LFMatch.makeOpponent({ rp: 5200, matches: 50 }) : null; if (!o) return null; if (o.deck.springtail) { n++; if (!o.deck.fungus) bad++; } } return { n, bad }; }).catch(() => null);
+  // the Lab: on the Special screen, not in the projectiles' line, and its panel says it is a specimen. A save with it in the check mark's slot, from when it was a projectile, is put right
+  const lab = await E(async () => { const o = {}, on = () => !!document.querySelector('#cardsL .hcell.here[data-k="springtail"]'), wait = ms => new Promise(r => setTimeout(r, ms)); LF.showScr('build'); await wait(400); LF.labTab('core'); await wait(300); o.core = on(); LF.labTab('special'); await wait(300); o.special = on() || LF.ob.deck.indexOf('springtail') > 3; o.deck = LF.ob.deck.slice();
+    const c = document.querySelector('.hcell.here[data-k="springtail"] button, #deckL .hcell[data-k="springtail"] button'); if (c) c.click(); await wait(500); const s = document.querySelectorAll('#dpChips .dpc')[1]; o.type = s && s.innerText.replace(/\s+/g, ' '); const r = s && s.getBoundingClientRect(), q = document.querySelector('#dpChips').getBoundingClientRect(); o.fits = !!r && r.right <= q.right + 1 && [...document.querySelectorAll('#dpChips .dpc span')].every(e => e.scrollWidth <= e.clientWidth + 1); return o; });
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'springtail-panel.png') });
+  check('the Lab has it on the Special screen, not among the projectiles', !lab.core && lab.special, lab);
+  check('its panel says it is a Specimen', /type specimen$/i.test(lab.type || '') && lab.fits, lab);
   if (m) check('a ranked bot that has one always has the fungus it needs', m.n > 0 && m.bad === 0, m);
 }
 
@@ -217,6 +233,8 @@ async function tap(t, sel) {
     await at(host, () => LF.launch('p', 0, -1)); check('...and flies there', await until(guest, () => LF.G.shots.some(d => d.el === 'springtail' && d.own === 'b' && !d.staged && d.vy > 0)));
     await sleep(1500); await at(guest, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); }); await at(host, () => { LF.G.b.slots = LF.G.b.slots.map(() => null); });
     check('the guest can place one on its mycelium, and it comes up on both phones', await at(guest, () => LF.cast('p', 'springtail', 200, LF.H * 0.68)) && await until(host, () => LF.G.shots.some(d => d.el === 'springtail' && d.own === 'b' && d.staged && LFMyc.at(LF.myc, d.x, d.y) === 2)));
+    const ate = await at(host, () => { const G = LF.G, d = G.shots.find(q => q.el === 'springtail' && q.own === 'b' && q.staged); if (!d) return null; G.p.slots = G.p.slots.map(() => null); LF.frog('p', 200, LF.H * 0.6); const o = G.frogs.find(q => q.own === 'p'); LF.lick('p', d.x - o.x, d.y - 13 - o.y, o); return true; });
+    check('a Croaker of the host\'s eats it, and the guest sees a springtail on its tongue', ate && await until(guest, () => LF.G.frogs.some(o => o.own === 'b' && o.prey && o.prey.kind === 'springtail')) && await until(guest, () => !LF.G.shots.some(d => d.el === 'springtail')) && await until(host, () => LF.G.log.some(e => e.type === 'eat' && e.what === 'springtail')), ate);
     check('...not on bare floor', await at(guest, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); return LF.cast('p', 'springtail', 30, LF.H * 0.9) === false; }));
   }
   check('no page errors on either phone', !host.errors.length && !guest.errors.length, [host.errors, guest.errors]);
