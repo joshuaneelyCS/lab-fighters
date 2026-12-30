@@ -35,7 +35,7 @@
     ['Faster Gameplay', 'Everything moves a quarter faster and cools down a quarter sooner', () => ({...speeds(1.25), 'match.cdAll': 0.56})],
     ['Experimental Physics', 'A heavier 8 Ball, harder knocks, livelier bounces', {'well.force': 0.045, 'well.heavyK': 0.4, 'well.heavyTop': 0.32, 'well.bend': 2, 'well.bounce': 0.7, 'ball.knock': 300, 'ball.speed': 1.35, 'hand.speed': 1.8}],
     ['Reduced Cooldowns', 'The almanac\u2019s cooldowns, not doubled', {'match.cdAll': 0.5}],
-    ['Tournament Balance', 'Levels change nothing: every card plays as level 1', () => Object.fromEntries(B.CONSTRUCTS.flatMap(c => B.stats(c.id).filter(s => s.up || ['costLd', 'eatLd', 'strengthUp', 'strengthLd'].includes(s.k)).map(s => [c.id + '.' + s.k, 0])))]
+    ['Tournament Balance', 'Levels change nothing: every card plays as level 1', () => Object.fromEntries(B.CONSTRUCTS.flatMap(c => B.stats(c.id).filter(s => s.up || ['costLd', 'eatLd', 'eatGap', 'strengthUp', 'strengthLd'].includes(s.k)).map(s => [c.id + '.' + s.k, 0])))]
   ].map(([name, note, p]) => ({name, note, cfg: B.unpack(typeof p === 'function' ? p() : p, name)}));
 
   // ---------- the server ----------

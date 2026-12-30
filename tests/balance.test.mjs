@@ -49,7 +49,7 @@ for (const [id, a] of Object.entries(ALMANAC)) {
   }
   check(`${B.of(id).name}: the almanac's numbers`, !bad.length, bad);
 }
-check('a wall takes half of a laser\'s damage, a crawler eats in 3 s and 0.2 a level, its acid lasts 2 to 7 s', D.cards.wall.laserK === 0.5 && D.cards.crawler.feed === 3 && D.cards.crawler.eatLd === 0.2 && D.cards.crawler.zoneMin === 2 && D.cards.crawler.zone === 7);
+check('a wall takes half of a laser\'s damage, a crawler eats 33 health a second and 2% slower a level, its acid lasts 2 to 7 s', D.cards.wall.laserK === 0.5 && D.cards.crawler.eat === 33 && D.cards.crawler.eatGap === 2 && !['feed', 'gnaw', 'sip', 'chew', 'eatLd'].some(k => k in D.cards.crawler) && D.cards.crawler.zoneMin === 2 && D.cards.crawler.zone === 7);
 check('the second half of a match has half the cooldowns', D.match.clock === 120 && D.match.late === 60 && D.match.cdAll === ALL && D.match.cdEarly === 1 && D.match.cdLate === 0.5 && D.match.lateOn === true);
 const odd = B.paths().filter(p => { const s = B.statOf(p), v = B.get(D, p); return s.type === 'bool' ? typeof v !== 'boolean' : !(Number.isFinite(v) && v >= s.min && v <= s.max && s.min < s.max && s.step > 0 && s.label && s.group in B.GROUPS); });
 check(`every number (${B.paths().length}) has a name, a place and sensible limits`, B.paths().length > 250 && !odd.length && new Set(B.paths()).size === B.paths().length, odd);
@@ -61,7 +61,7 @@ const C2 = B.clean({ cards: { spear: { hp: 61.5 }, hand: { on: false } } }).cfg,
 check('a configuration packs to what is different, and comes back the same', JSON.stringify(P2) === '{"spear.hp":61.5,"hand.on":false}' && B.hash(B.unpack(P2)) === B.hash(C2) && B.hash(C2) !== B.hash(D) && B.diff(D, C2).length === 2, P2);
 const g = (id, gap) => B.gaps(D, id, 1)[0].at(gap);
 check('levels apart: a bomb\'s hit and a hand\'s throw take 33% and 3.5 more for each level the other is above them', near(g('ball', 0), 33) && near(g('ball', 2), 40) && near(g('hand', 2), 40) && near(g('ball', -2), 26), [g('ball', 0), g('ball', 2)]);
-check('...a meal 0.2 s more, and an 8 Ball\'s pull a level less', near(g('crawler', 0), 3) && near(g('crawler', 5), 4) && near(g('crawler', -5), 2) && g('well', 0) - g('well', 9) === 9, [g('well', 0), g('well', 9)]);
+check('...a crawler eats 2% slower, never under a fifth of its pace, and an 8 Ball\'s pull is a level less', near(g('crawler', 0), 33) && near(g('crawler', 5), 29.7) && near(g('crawler', -5), 36.3) && near(g('crawler', 60), 6.6) && g('well', 0) - g('well', 9) === 9, [g('well', 0), g('well', 9)]);
 check('...and never below nothing, however far apart', [-999, 999].every(x => g('ball', x) >= 5 && g('ball', x) <= 100 && g('crawler', x) >= 0.5 && g('well', x) >= 3 && g('well', x) <= 45));
 const lv = (id, k, n) => B.at(D, id, n).find(s => s.k === k).value;
 check('levels grow them as before: 50, 55, 60, 66, then 6 a level', [1, 2, 3, 4, 5, 6].map(n => lv('spear', 'dmg', n)).join() === '50,55,60,66,72,78' && [1, 2, 3, 4].map(n => lv('wall', 'hp', n)).join() === '100,115,130,150', [1, 2, 3, 4, 5, 6].map(n => lv('spear', 'dmg', n)));
@@ -120,7 +120,23 @@ check('a card\'s page gives its own cooldown, whatever the last match had come t
 r = await E(() => [1, 3].map(lv => { const G = fresh(); G.b.lv.wall = lv; LF.cast('b', 'wall', 195, LF.H * 0.3); LF.ball('p', 195, LF.H * 0.6); const d = G.shots[0]; for (let i = 0; i < 200 && d.hp === 50; i++) LF.step(1 / 60); return d.hp; }));
 check('a bomb off a wall of its level loses 33%, off one two levels higher 40%', near(r[0], 33.5) && near(r[1], 30), r);
 r = await E(() => [1, 3].map(lv => { const G = fresh(); G.b.lv.wall = lv; LF.cast('b', 'wall', 195, LF.H * 0.35); LF.crawl('p', 195, LF.H * 0.6); const c = G.crawlers[0], w = G.b.walls[0]; let t0, t1; for (let i = 0; i < 1500 && !t1; i++) { LF.step(1 / 60); if (!t0 && c.st === 'feed') t0 = G.t; if (t0 && !G.b.walls.includes(w)) t1 = G.t; } return t1 - t0; }));
-check('a crawler eats a wall of its level in 3 s, one two levels higher in 3.4', near(r[0], 3, 0.05) && near(r[1], 3.4, 0.05), r);
+check('a crawler eats a wall of its level in 3 s, one two levels higher (130 health, 4% slower) in 4.1', near(r[0], 100 / 33, 0.05) && near(r[1], 130 / (33 * 0.96), 0.05), r);
+r = await E(() => {   // whatever it eats, so much of its health goes every second. put: how each is set down; st: the state it is eaten in; f: where its health is
+  const H = LF.H, food = { cannon: [() => LF.laser('b', 200, H * 0.35), G => G.lasers[0]], battery: [() => LF.battery('b', 200, H * 0.35), G => G.cells[0]], hand: [() => LF.hand('b', 200, H * 0.35), G => G.hands[0]], mushroom: [() => LF.fungus('b', 200, H * 0.35), G => G.fungi[0]], wall: [() => LF.castWall('b', 'wall', 200, H * 0.35), G => G.b.walls[0]] };
+  const eat = (k, mine = 1, theirs = 1, part = 1) => {
+    const G = fresh(); for (const q of ['laser', 'battery', 'hand', 'fungus', 'wall']) G.b.lv[q] = theirs; G.p.lv.crawler = mine; food[k][0](); LF.step(1.6); const o = food[k][1](G); if (o.r && k === 'hand') o.r = 1;   // (a reach of nothing: it can't catch the crawler)
+    o.hp *= part; const hp0 = o.hp; LF.crawl('p', 200, o.y + 60); const c = G.crawlers[0]; let n = 0; while ((c.st === 'crawl' || c.st === 'climb') && n++ < 600) LF.step(1 / 60);
+    const st = c.st, a = o.hp, t0 = G.t; LF.step(0.5); const rate = (a - o.hp) / (G.t - t0); n = 0; while (c.st === st && n++ < 1800) LF.step(1 / 60); return { st, hp0: +hp0.toFixed(1), rate: +rate.toFixed(1), secs: +(G.t - t0).toFixed(2), left: +Math.max(0, o.hp).toFixed(2), charge: +c.charge.toFixed(2) };
+  };
+  const o = {}; for (const k in food) o[k] = eat(k); o.high = eat('wall', 1, 10); o.low = eat('wall', 10, 1); o.same = eat('wall', 10, 10); o.half = eat('cannon', 1, 1, 0.5);
+  { const G = fresh(); LF.laser('b', 200, H * 0.35); LF.step(1.6); const L = G.lasers[0]; LF.crawl('p', 200, L.y + 60); const c = G.crawlers[0]; let n = 0; while (c.st === 'crawl' && n++ < 600) LF.step(1 / 60); LF.step(0.75); c.st = 'gone'; LF.step(0.5); o.killed = { up: G.lasers.includes(L), hp: +L.hp.toFixed(1), max: L.max }; }
+  return o;
+});
+check('it eats everything at the same pace: 33 health a second off a wall, a cannon, a battery, a hand and a mushroom alike', ['wall', 'cannon', 'battery', 'hand', 'mushroom'].every(k => near(r[k].rate, 33, k === 'mushroom' ? 2.5 : 1)), r);   // (the mushroom is still growing, and gets a little health with it)
+check('so what has less health is gone sooner, all of it: a cannon and a battery (50) in 1.5 s, a hand (60) in 1.8, a wall (100) in 3', near(r.cannon.secs, 50 / 33, 0.06) && near(r.battery.secs, 50 / 33, 0.06) && near(r.hand.secs, 60 / 33, 0.06) && near(r.wall.secs, 100 / 33, 0.06) && ['wall', 'cannon', 'battery', 'hand', 'mushroom'].every(k => r[k].left <= 0.01), r);
+check('what is hurt already goes sooner, and fills it less', near(r.half.secs, 25 / 33, 0.06) && near(r.half.charge, 0.25, 0.02) && near(r.cannon.charge, 0.5, 0.02), [r.half, r.cannon]);
+check('a level 1 crawler eats a level 10 wall slower (18% less a second, of 270 health); a level 10 one eats a level 1 wall much faster, and one of its own level in the usual 3 s', near(r.high.rate, 33 * 0.82, 1) && near(r.high.secs, 270 / (33 * 0.82), 0.15) && r.low.secs < 1.1 && r.low.secs >= 0.49 && near(r.same.secs, 3, 0.1), [r.high, r.low, r.same]);
+check('killed halfway, it leaves the cannon standing with the health it had left', r.killed.up && near(r.killed.hp, 25, 2) && r.killed.max === 50, r.killed);
 r = await E(() => { const G = fresh(); LF.hand('p', 195, LF.H * 0.7); LF.step(1); LF.shoot('p', 195, LF.H * 0.88); const h = G.hands[0]; for (let i = 0; i < 300 && !logs('fling').length; i++) LF.step(1 / 60); return { hp: h.hp, f: logs('fling')[0], fast: G.shots[0] && G.shots[0].fast }; });
 check('a rubber hand throws a star on 1.2 times as hard and 1.5 times as fast, for a third of its health', near(r.hp, 40.2) && r.f.dmg === 60 && r.fast === 1.5, r);
 

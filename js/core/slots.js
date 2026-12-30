@@ -27,9 +27,9 @@
     {id: 'bolt', name: 'Lightning bolt', a: 'a lightning bolt', say: 'Draw a lightning bolt', pts: [[[0.66, 0.06], [0.24, 0.52], [0.74, 0.46], [0.36, 0.94]]]}
   ];
   const SHAPES = SLOTS.map(s => s.id), at = shape => SHAPES.indexOf(shape);
-  const CORE = [
+  const CORE = [   // (the Springtail is on none of these, though it is thrown: it is a special one, and a Specimen by its type in js/balance.js. The owner, 2026-12-30)
     {id: 'wall', name: 'Walls', one: 'Wall', cards: ['wall', 'tree']},
-    {id: 'projectile', name: 'Projectiles', one: 'Projectile', cards: ['spear', 'ball', 'bunny', 'slime', 'springtail', 'crayon', 'arc', 'bulb']},
+    {id: 'projectile', name: 'Projectiles', one: 'Projectile', cards: ['spear', 'ball', 'bunny', 'slime', 'crayon', 'arc', 'bulb']},
     {id: 'specimen', name: 'Specimens', one: 'Specimen', cards: ['crawler', 'bear', 'frog', 'fungus', 'octo', 'strider']},
     {id: 'trap', name: 'Traps', one: 'Trap', cards: ['hand', 'rift', 'well']}
   ];
