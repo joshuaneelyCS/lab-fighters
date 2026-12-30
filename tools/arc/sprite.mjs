@@ -1,6 +1,6 @@
 // node tools/arc/sprite.mjs [index.html] [preview.png]
-// The Lightning Arc's picture (ARCSPR in index.html). It has no model: it is all light. So this asks the game for the very light a thrown one is made of (LF.arcFx: arc3d, three hops in), and draws it with the
-// arena's own shaders (tools/arena3d/fx.mjs) on nothing, from the side, so its hops show as they do in the owner's picture.
+// The Lightning Arc's picture (ARCSPR in index.html). It has no model: it is all light. So this asks the game for the very light a thrown one is made of (LF.arcFx: arc3d, three bounces in), and draws it with the
+// arena's own shaders (tools/arena3d/fx.mjs) on nothing, from the side, so its bounces show as they do in the owner's picture.
 // Runs headless (chrome-headless-shell, GPU on). three and esbuild as in tools/arena3d/build.mjs.
 import { createRequire } from 'module'; import { pathToFileURL } from 'url'; import path from 'path'; import os from 'os'; import fs from 'fs';
 const NM = process.env.LF_NODE_MODULES || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules'), require = createRequire(import.meta.url);
@@ -24,8 +24,9 @@ await page.waitForFunction(() => window.LF && window.LF.G);
 await page.evaluate(lib);
 const out = await page.evaluate(({ W }) => {
   LF.reset(3, true); LF.manual(true); let k = 0; Math.random = () => (k = (k * 16807 + 12345) % 2147483647) / 2147483647;   // (the same crackle every time)
-  const end = 176, atr = []; for (let s = 0; s <= end; s += 4) atr.push(s, 0, s);
-  const fx = LF.arcFx({ id: 5, own: 'p', el: 'arc', born: LF.G.t - 9, x: end, y: 0, trav: end, atr }, 0.4), S = 2240, cv = arcDraw(fx, S, { x: end / 2, y: 14 });
+  const K = LF.CARDS.arc, end = K.hop * 2.36, atr = []; K.tail = 2.6; K.thick = 1.5;   // (nearly three whole bounces, all of them shown, and a little bolder than in the arena: it is seen small)
+  for (let s = 0; s <= end; s += 4) atr.push(s, 0, s);
+  const fx = LF.arcFx({ id: 5, own: 'p', el: 'arc', born: LF.G.t - 9, x: end, y: 0, ux: 1, uy: 0, bow: -1, trav: end, atr }, 0.4), S = 2240, cv = arcDraw(fx, S, { x: end / 2, y: 14 });
   const c = document.createElement('canvas'); c.width = S; c.height = S / 2; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(cv, 0, 0);
   const I = g.getImageData(0, 0, S, S / 2), d = I.data; for (let i = 0; i < d.length; i += 4) { const m = Math.max(d[i], d[i + 1], d[i + 2]); d[i + 3] = m; if (m) for (let j = 0; j < 3; j++) d[i + j] = Math.round(d[i + j] * 255 / m); } g.putImageData(I, 0, 0);
   const b = [S, S, 0, 0]; for (let y = 0; y < S / 2; y++) for (let x = 0; x < S; x++) if (d[(y * S + x) * 4 + 3] > 14) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); }
