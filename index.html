@@ -1730,7 +1730,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=121"></script>
-<script src="js/balance.js?v=67"></script>
+<script src="js/balance.js?v=68"></script>
 <script src="js/mycelium.js?v=6"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=4"></script>
@@ -2889,7 +2889,7 @@ function bounce(m, ux, uy) {      // a beam off a mirror: it leaves at the angle
 // by side. The one that went in stays what it was; its copy has the Duplicator's own level (ownLv; the owner, 2026-12-22: "it duplicates at the level of the duplicator"). A laser's beam comes out
 // as two as well, side by side, for as long as it burns (beams, beamFork). A thing is doubled by one Duplicator once. Each copy is made out of the Duplicator's own health (cost), the last of it with whatever it has left; and what could
 // break any construct breaks it too: fire, a shock, mould, its time. The host decides; a guest's phone is told (Dc, Dx) and sent both halves ----------
-const DUP = {beam: 19, lean: 0.55, out: 0.55, tall: 1.19, tint: 0.7, big: {crawler: 46, strider: 44, bear: 40}};   // how high a beam goes through; how far its hologram leans back (looks only); seconds it takes to go out; its top, in widths; seconds what came out glows; how far apart what is big must come out
+const DUP = {beam: 19, lean: 0.55, out: 0.55, tall: 1.19, tint: 0.7, big: {crawler: 46, strider: 32, bear: 40}};   // how high a beam goes through; how far its hologram leans back (looks only); seconds it takes to go out; its top, in widths; seconds what came out glows; how far apart what is big must come out
 const DHOW = ['spent', 'broke', 'shock'];   // how one goes: its last copy made, hurt till it broke, a battery's shock
 function duplicator(f, x, y) {    // the 2 stands it up
   const [lo, hi] = half(f), K = CARDS.duplicator, w = K.w, lv = f.lv.duplicator || 1, hw = w * 0.6;
@@ -3029,7 +3029,7 @@ function dupGone(o, how, d) {      // how: one of DHOW
 // it. The first thing of its own side's that moves into the bubble puts it on, and from then on the bubble goes where that goes. Whatever of its side's is inside the bubble, the thing that wears
 // it, a wall, a robot, isn't hurt: the shield takes it out of its own health instead (guard), until that is gone. What the other side throws, and its beams, break on the bubble's skin (elyMeet,
 // beamHits). If what wore it is destroyed it drops there, ready for the next. The host decides; a guest's phone is sent each shield and who wears it (ely), and what happens to it (Eu, Ee, Eh, Eg) ----------
-const ELY = {clip: 0.32, out: 0.45, big: 27, worn: 0.62, rips: 5, back: 13, top: {spear: 11, ball: 21, slime: 20, crayon: 10, springtail: 12, crawler: 17, strider: 40, bear: 38, frog: 18, well: 31, bunny: 19, arc: 14, bulb: 19}};   // seconds it takes to jump onto what puts it on, and to go out; how big it is on the floor, and that much of it worn; hits its skin shows at once; how far back on a crawler (its place is its head), and how high it sits on each
+const ELY = {clip: 0.32, out: 0.45, big: 27, worn: 0.62, rips: 5, back: 13, top: {spear: 11, ball: 21, slime: 20, crayon: 10, springtail: 12, crawler: 17, strider: 22, bear: 38, frog: 18, well: 31, bunny: 19, arc: 14, bulb: 19}};   // seconds it takes to jump onto what puts it on, and to go out; how big it is on the floor, and that much of it worn; hits its skin shows at once; how far back on a crawler (its place is its head), and how high it sits on each
 const EHOW = ['broke', 'done'];   // how one goes: hurt till it broke; it got to the far end with what wore it
 function elytra(f, x, y) {         // the 3 sets it down
   const [lo, hi] = half(f), lv = f.lv.elytra || 1, hp = hpAt('elytra', lv);
@@ -6414,22 +6414,25 @@ function squash(c, d) {           // a star or bomb broke it: it bursts where it
 }
 // ---- the Spore Strider's own (crawlStep runs it as it does an Acid Crawler)
 const STRIDERBITS = ['#17b6b0', '#ff9a2e', '#fff1dc'];   // its cap, its gills, its feet: what flies off it
+const STRIDERBITE = 0.34;         // seconds from one of its bites to the next: slow enough to see it draw back and come down (looks only)
 const SHOW = ['broke', 'burst', 'burnt', 'in', 'spent'];   // how one goes: a star broke it, a bomb did, fire did, it reached the far end, it was spent on the wall it ate (goesOn off)
 const mycWalk = c => c.el && CARDS.strider.home ? 1 : mycSlow(c.own, c.x, c.y, c.el ? 0 : grazeNear());   // how fast mycelium lets it walk (a Strider is at home in anyone's)
 function nibble(c, dt) {           // a Strider at a wall: it shuffles along its foot, and on each bite a piece of the wall goes, from this side to that (look only: crawlStep takes the health)
-  const w = c.st === 'feed' ? wallById(c) : null, N = c.nib;
-  if (!w) { if (N) { N.x += -N.x * Math.min(1, dt * 7); N.out = (N.out || 0) + dt; if (N.out > 0.7) c.nib = null; } return; }
-  const n = N && N.w === w ? N : c.nib = {w, t: 0, x: 0, hit: -9, at: 0.12, n: 0, sd: (c.seed || 0) % 2 < 1 ? 1 : -1};
-  const mid = (w.x1 + w.x2) / 2, half = Math.max(6, (w.x2 - w.x1) / 2 - 7), gone = 1 - clamp(w.hp / w.max, 0, 1), to = clamp(mid + half * n.sd * Math.sin(n.t * 2.1) - c.x, -20, 20);
-  n.t += dt; n.out = 0; n.x += (to - n.x) * Math.min(1, dt * 5);
+  const w = c.st === 'feed' || c.st === 'climb' ? wallById(c) : null, N = c.nib;
+  if (!w) { if (N) { N.x += -N.x * Math.min(1, dt * 5); N.y += -N.y * Math.min(1, dt * 5); N.out = (N.out || 0) + dt; if (N.out > 0.9) c.nib = null; } return; }
+  const n = N && N.w === w ? N : c.nib = {w, t: 0, x: 0, y: 0, hit: -9, at: 0.12, n: 0, sd: (c.seed || 0) % 2 < 1 ? 1 : -1};
+  const mid = (w.x1 + w.x2) / 2, half = Math.max(6, (w.x2 - w.x1) / 2 - 7), gone = 1 - clamp(w.hp / w.max, 0, 1), to = clamp(mid + half * n.sd * Math.sin(n.t * 1.9) - c.x, -20, 20);
+  n.out = 0; n.y += (c.dir * lerp(-(c.dir < 0 ? 0.36 : 0.1) * CARDS.strider.tall, 9, gone) - n.y) * Math.min(1, dt * (c.st === 'climb' ? 9 : 7));   // it steps back from the rock before its first bite (its cap lies up the screen: more so from below), and in again as that goes
+  if (c.st !== 'feed') return;
+  n.t += dt; n.x += (to - n.x) * Math.min(1, dt * 5);
   if (n.t < n.at) return;
-  n.at = n.t + 0.24; n.hit = G.t; n.n++; sfx('strider-bite');
-  const tree = isTree(w), x = clamp(mid + half * n.sd * Math.sin(n.t * 2.1) + fr(-5, 5), w.x1, w.x2), y = w.y - c.dir * lerp(13, -11, gone) + fr(-3, 3);
+  n.at = n.t + STRIDERBITE; n.hit = G.t; n.n++; sfx('strider-bite');
+  const tree = isTree(w), x = clamp(c.x + n.x + fr(-6, 6), w.x1, w.x2), y = w.y - c.dir * lerp(13, -11, gone) + fr(-3, 3);
   if (!w.bites) w.bites = [];
   biteRoom(w.bites);
   if (tree) { w.bites.push({x: x - mid, y: y - w.y, r: fr(10, 14) * lerp(0.75, 1.1, w.grow), d: 1, e: true, dry: 1, t: G.t}); treeChips(w, x, y, 0.45); }
   else {
-    w.bites.push({x: x - mid, y: clamp(y - w.y, MEALR - 17, MEALR + 17), r: 12 * fr(0.9, 1.15), d: fr(0.5, 0.65), e: true, dry: 1, t: G.t});
+    w.bites.push({x: x - mid, y: clamp(y - w.y, MEALR - 17, MEALR + 17), r: 14 * fr(0.9, 1.15), d: fr(0.5, 0.65), e: true, dry: 1, t: G.t});
     w.bg = G; w.bt = G.t; if (!BITTEN.includes(w)) { BITTEN.push(w); if (BITTEN.length > 8) BITTEN.shift(); }
     for (let i = 0; i < 4; i++) { const a = fr(0, 6.28), v = fr(18, 62); spawn({kind: 'clod', x: x + Math.cos(a) * 3, y: y + Math.sin(a) * 3, h: 14, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 1.4, life: fr(0.45, 0.75), size: fr(1.4, 3.2), up: 95}); }
     spawn({kind: 'dust', x, y, h: 8, vx: fr(-6, 6), vy: fr(-6, 6), drag: 2, life: fr(0.4, 0.65), size: fr(4, 7)});
@@ -6469,8 +6472,8 @@ function striderGone(c, how, d, x, y) {   // how: one of SHOW
 }
 function fxStrider(x, y, s) {      // it pushes up out of the floor, spores and all
   castAct(s, 'strider', x, y);
-  ring(x, y, SIDE[s].main, 4, 24, 0.3, 2.5); ring(x, y, EL.strider.main, 5, 32, 0.45, 3);
-  for (let i = 0; i < 10; i++) fxSpore(x + fr(-9, 9), y + fr(-9, 9), 1.4);
+  ring(x, y, SIDE[s].main, 3, 17, 0.3, 2.2); ring(x, y, EL.strider.main, 4, 23, 0.45, 2.5);
+  for (let i = 0; i < 6; i++) fxSpore(x + fr(-9, 9), y + fr(-7, 7), 0.8);
   for (let i = 0; i < 8; i++) { const a = fr(0, 6.28), v = fr(30, 90); spawn({kind: 'drop', col: STRIDERBITS[i % 3], x, y: y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, drag: 3.4, life: fr(0.3, 0.55), size: fr(1.4, 2.6)}); }
   sfx('strider');
 }
@@ -6483,7 +6486,7 @@ function fxStriderGone(x, y, how) {
   const quiet = how === 4, k = how === 3 ? 1.3 : 1;
   ring(x, y, EL.strider.main, 5, 34 * k, 0.4, quiet ? 1.5 : 3.5);
   if (!quiet) { spawn({kind: 'flash', x, y: y - 8, size: 60 * k, life: 0.16, el: 'strider'}); for (let i = 0; i < 14; i++) { const a = fr(0, 6.28), v = fr(40, 150) * k; spawn({kind: 'drop', col: how === 2 ? CRUMBS[i % 3] : STRIDERBITS[i % 3], x, y: y - 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, drag: 3, life: fr(0.35, 0.7), size: fr(1.8, 3.4)}); } }
-  for (let i = 0; i < 12; i++) fxSpore(x + fr(-12, 12), y + fr(-10, 10), 1.5);
+  for (let i = 0; i < 9; i++) fxSpore(x + fr(-10, 10), y + fr(-8, 8), 1.1);
   if (how < 2) { G.shake = Math.max(G.shake, 2.5); if (!how) { burst('spear', x, y, 8, 160); salt('hit'); } }
   sfx(quiet ? 'strider-spent' : 'strider-broken');
 }
@@ -13807,7 +13810,7 @@ function modFloor() {              // the playfield's floor as the modular arena
 const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'graze', 'climb', 'feed', 'chew', 'gnaw', 'held', 'fly']);   // the crawler states it is seen in (a model in each)
 let engine = null;
 function engine3d() {              // the 3D engine and its models (window.LFArena3D, LFArenaModels): fetched once, for whoever asks first (the arena, the progression cases); asked again if it couldn't be
-  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=87'), loadJs('js/arena-models.js?v=20')]).catch(e => { engine = null; throw e; }));
+  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=88'), loadJs('js/arena-models.js?v=20')]).catch(e => { engine = null; throw e; }));
 }
 const MODELS3 = {bulb: ['bulb'], strider: ['strider', 'spore'], bunny: ['bunny'], octo: ['octo'], spear: ['star'], wall: ['ridge'], crawler: ['egg', 'crawler'], hand: ['hand', 'arm', 'socket', 'cap'], ball: ['bomb'], laser: ['cannon'], mirror: ['mirror'], bear: ['bear'], battery: ['battery'], frog: ['frog', 'tongue'], well: ['well'],
   fungus: ['fungus'], tree: ['tree'], puffs: ['puff', 'pufftop', 'puffs'], slime: ['slime'], crayon: ['crayon'], springtail: ['springtail'], duplicator: ['duplicator', 'duppane'], elytra: ['elytra', 'elydome'], disco: ['disco'], rift: ['riftshard', 'riftglass']};   // each construct's 3D models: those you own are got ready first (the rest of them right after)
@@ -13972,16 +13975,18 @@ function wallLook(w) {            // how a wall's rock stands now: risen, worn, 
 }
 const STRIDEN = new WeakMap();    // when each was last drawn (kept off the thing itself: it is no part of the match)
 function striderLook(c) {         // where a Spore Strider is in the scene and what it is doing: running, waiting on its toes, biting at a wall, kicking in a hand's grip or in the air
-  const K = CARDS.strider, t = G.t - c.born, u = clamp(t / 0.45, 0, 1), up = u < 1 ? 0.2 + 0.8 * u + 0.28 * Math.sin(u * Math.PI) : 1, air = aloft(c), goes = c.st === 'crawl', N = c.nib, eat = c.st === 'feed' || c.st === 'climb';
+  const K = CARDS.strider, t = G.t - c.born, u = clamp(t / 0.45, 0, 1), up = u < 1 ? 0.12 + 0.88 * u * u * (3 - 2 * u) + 0.24 * Math.sin(u * Math.PI) * u : 1, air = aloft(c), goes = c.st === 'crawl', N = c.nib, eat = c.st === 'feed' || c.st === 'climb';
   const ux = goes ? (c.go ? c.go[0] : c.ux || 0) : air ? c.ux || 0 : 0, uy = goes ? (c.go ? c.go[1] : c.uy == null ? c.dir : c.uy) : c.dir;
   let to = c.st === 'held' ? gripYaw(c, c.age) - Math.PI / 2 : Math.atan2(uy, ux) + (eat && N ? -0.022 * N.x * c.dir : 0);
   if (c.st === 'idle' && drawing && drawing.star === c && drawing.pts.length > 1) { const a = drawing.pts[0], b = drawing.pts[drawing.pts.length - 1], q = crawlAim({side: c.own}, b.x - a.x, b.y - a.y, K); if (q && Math.hypot(b.x - a.x, b.y - a.y) > C.throwMin * C.W) to = Math.atan2(q.y, q.x); }
   const dt = clamp(G.t - (STRIDEN.has(c) ? STRIDEN.get(c) : G.t), 0, 0.1); STRIDEN.set(c, G.t);   // (it turns, never flips)
   const was = c.face == null ? to : c.face, d = Math.atan2(Math.sin(to - was), Math.cos(to - was)); c.face = was + d * (c.st === 'held' ? 1 : 1 - Math.exp(-dt * 12));
   c.runK = (c.runK || 0) + ((goes || air ? 1 : 0) - (c.runK || 0)) * (1 - Math.exp(-dt * 10));
-  const e = N ? G.t - N.hit : 9, go = N && c.st === 'feed' ? clamp(1 - (N.at - N.t) / 0.12, 0, 1) : 0, bite = Math.max(0, Math.exp(-e / 0.08)) - 0.45 * go, ow = c.hitT != null && G.t >= c.hitT ? Math.exp(-(G.t - c.hitT) * 9) : 0;
-  return {x: c.x + (N ? N.x : 0) + 2.2 * ow * Math.sin(c.age * 62), y: c.y + c.dir * (bite * 5 - 4 * ow), z: air ? c.z || 0 : 0,
-    pose: {dir: c.face + (c.st === 'fly' ? c.age * 11 : 0), t: G.t + c.seed, seed: c.seed, up, run: c.runK, ph: air ? c.age * 3 : (c.walk || 0) / K.stride, bite, eat: c.st === 'feed' ? 1 : c.st === 'climb' ? clamp(c.t / Math.max(0.05, K.climb), 0, 1) : 0, air: air ? 1 : 0, ow}};
+  // its bites: it draws back (-1), its cap comes down as the piece goes (1), and it is up again. Drawing back for the first takes it as long as it stands there before it eats
+  const e = N && c.st === 'feed' ? G.t - N.hit : 9, left = c.st === 'climb' ? Math.max(0, K.climb - c.t) + 0.12 : c.st === 'feed' ? (N ? Math.max(0, N.at - N.t) : 0.12) : 9, sm = v => v * v * (3 - 2 * v), back = sm(clamp(((e > 1 ? 0.42 : 0.24) - left) / (e > 1 ? 0.3 : 0.15), 0, 1));
+  const bite = left < 0.06 ? lerp(-back, 1, Math.pow(1 - left / 0.06, 1.6)) : e < 0.18 ? 1 - sm(clamp((e - 0.03) / 0.13, 0, 1)) : -back, ow = c.hitT != null && G.t >= c.hitT ? Math.exp(-(G.t - c.hitT) * 9) : 0;
+  return {x: c.x + (N ? N.x : 0), y: c.y + (N ? N.y : 0), z: air ? c.z || 0 : 0,
+    pose: {dir: c.face + (c.st === 'fly' ? c.age * 11 : 0), t: G.t + c.seed, seed: c.seed, up, stride: K.stride * K.tall, run: c.runK, ph: air ? c.age * 3 : (c.walk || 0) / (K.stride * K.tall), bite, eat: c.st === 'feed' ? 1 : c.st === 'climb' ? clamp(c.t / Math.max(0.05, Math.min(K.climb, 0.2)), 0, 1) : 0, air: air ? 1 : 0, ow}};
 }
 function crawlLook(c) {           // where a crawler is in the scene and how it moves: walking, eating, swelling as it fills
   const K = CARDS.crawler, p = crawlPos(c), ch = eatOf(c), age = c.age, pre = ch > 0.7 ? (ch - 0.7) / 0.3 : 0;
@@ -14856,7 +14861,7 @@ function floor3d() {              // what of the models lies on the floor: whose
   for (const c of G.crawlers) {
     if (!A3DRAWN.has(c.st) || c.st === 'chew' || c.st === 'gnaw' || aloft(c)) continue;   // up on what it is eating, or in the air: no ring on the floor
     const p = crawlPos(c), h = hatchOf(c); if (p.on || (h && h.v == null)) continue;   // (nor while it's in its egg)
-    ownMark(p.x + (c.el && c.nib ? c.nib.x : 0), p.y, 14, 14, SIDE[c.own], 0.9 * (h ? clamp((h.v - 0.2) / 0.4, 0, 1) : 1));   // whose it is
+    const N = c.el && c.nib, r = c.el ? clamp(CARDS.strider.tall * 0.36, 7, 30) : 14; ownMark(p.x + (N ? N.x : 0), p.y + (N ? N.y : 0), r, r, SIDE[c.own], 0.9 * (h ? clamp((h.v - 0.2) / 0.4, 0, 1) : 1));   // whose it is
   }
   for (const w of G.b.walls.concat(G.p.walls)) {
     if (!glfx() && !isTree(w)) wallGround(w, w.y, C.wallT * 0.9, 15, 1);   // the floor heaving over it as it rumbles, then split open along its foot as it breaks through (in light: rift3d)
@@ -15263,7 +15268,7 @@ function blaze3d(b, t) {
   if (Math.random() < 0.3 * a) { const th = fr(0, 6.28), d = R * Math.sqrt(Math.random()); spawn({kind: 'drop', col: CRUMBS[(Math.random() * 3) | 0], x: b.x + Math.cos(th) * d, y: b.y + Math.sin(th) * d - 8, h: 12, vx: fr(-14, 14), vy: fr(-44, -14), drag: 1.2, life: fr(0.35, 0.7), size: fr(0.8, 1.5)}); }
   if (Math.random() < 0.05 * a) spawn({kind: 'smoke', x: b.x + fr(-R, R) * 0.5, y: b.y - 14, h: 26, vh: fr(14, 24), vx: fr(-8, 8), vy: fr(-22, -10), drag: 1, life: fr(0.7, 1.1), size: fr(5, 8)});
 }
-const FLAMEZ = {strider: 26, octo: 26, wall: 42, mirror: 34, disco: 34, battery: 28, laser: 26, hand: 14, spear: 12, ball: 14, crawler: 12, bear: 18, frog: 12, well: 18, puffs: 9, fungus: 24};   // how tall each construct stands: what the flames come up over
+const FLAMEZ = {strider: 15, octo: 26, wall: 42, mirror: 34, disco: 34, battery: 28, laser: 26, hand: 14, spear: 12, ball: 14, crawler: 12, bear: 18, frog: 12, well: 18, puffs: 9, fungus: 24};   // how tall each construct stands: what the flames come up over
 function flames3d(T, t) {          // fire on a thing: tongues of flame standing round its edges and along its top, its light on the floor, and now and then an ember and a curl of smoke
   const f = T.o.flame, [x0, y0, x1, y1, R] = T.p, dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), a = clamp(f.age / 0.2, 0, 1) * (T.k === 'battery' && burnsOut(T.k) ? 1 : clamp(f.t / 0.5, 0, 1)), sd = ((+String(T.o.id).replace(/\D/g, '') || 0) * 0.618) % 1;
   const tall = FLAMEZ[T.k] || 14, ux = L ? dx / L : 1, uy = L ? dy / L : 0, n = clamp(Math.round((L + R * 3) / 8), 5, 13), hot = clamp(f.age / 0.5, 0.25, 1);

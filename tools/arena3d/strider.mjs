@@ -1,14 +1,12 @@
 // The Spore Strider (the 'strider' card, 2026-12-29): the owner's own Meshy model, the Glowcap Sproutbot (source_assets/strider/strider.blend), made light by tools/blender/arena_models.py
 // strider and packed in js/arena-models.js. It comes as one solid skin; here it is hung on bones (made at load: strider.json says where its joints are) and moved:
-//   its jar      lies back up the screen, so that a match, seen from almost straight above, always sees its face (the back of it has no paint); the furball in it looks to the right, so
-//                going left it is turned over, left for right
-//   its cap      flops behind each step, and comes down over the wall it eats, gills first
-//   its feet     go the way it runs, one down and carried back, the other lifted through; the lifted one of the model is laid flat when it is down
-//   its arms     stream about behind it
+//   its jar lies back up the screen, so that a match, seen from almost straight above, always sees its face (the back of it has no paint); the furball in it looks to the right, so going left it is
+//   turned over, left for right. Its feet, its arms and its cap: "How it moves", below
 // and the spore it leaves where a wall stood: a small toadstool, that same cap on a stem over that same foot's roots.
 //
-// t (index.html's striderLook, things3d): x, y, z (the floor under it), s (how tall it is), pose: {dir: the way it goes (radians on the board: 0 is +x, 90 degrees is +y), t: its clock (s), seed,
-// up: 0-1 how far it has come up, run: 0-1 running, ph: its steps (1 is a left and a right), bite: -0.45 (drawing back) to 1 (its cap down on what it eats), eat: 0-1 at a wall, air: 1 held or thrown}
+// t (index.html's striderLook, things3d): x, y, z (the floor under it), s (how tall it is), pose: {dir: the way it faces (radians on the board: 0 is +x, 90 degrees is +y), t: its clock (s), seed,
+// up: 0-1 how far it has come up, stride: how far a cycle of its legs takes it, bite: -1 (drawn back) to 1 (its cap down on what it eats), eat: 0-1 at a wall, air: 1 held or thrown, ow: 1 as it is hit,
+// then dying away, show: 1 for its picture}. How it runs is worked out from where it is, frame by frame
 // The spore's t (fungus3d): x, y, z, sc: its size each way, roll, seam: how bright it glows, alpha, tint: [r, g, b, how much]
 import { Mesh, SkinnedMesh, Skeleton, Bone, Group, Vector3, Matrix4, Color, BufferGeometry, Uint16BufferAttribute, Float32BufferAttribute, LatheGeometry, Vector2, MeshStandardMaterial, SRGBColorSpace } from 'three';
 
@@ -39,34 +37,74 @@ function skin(K, U) {                    // its own paint, wet and glossy as Mes
   m.customProgramCacheKey = () => 'strider'; return m;
 }
 const _v = new Vector3();
+// How it moves (2026-12-30, the owner: "He looks really janky", "I was imagining he'd be a smaller guy"). Nothing swings on a clock of its own:
+//   its feet    stand on the floor: each is set down on a spot and stays on it, whatever its body does, until its next step carries it to the next. It steps as fast as it really goes, whoever moves it
+//   its body    rocks from foot to foot, dips as each lands, leans into its run, and draws back before every bite
+//   its cap and arms  ride on springs: they lag, overshoot and settle when it starts, stops, bites, lands or is hit
+//   a turn      is a hop: feet and arms tucked in, over in the air, and down again
+const spring = () => ({ x: 0, v: 0 }), go = (S, to, hz, z, dt) => { const w = hz * TAU, n = Math.max(1, Math.ceil(dt * 200)), h = dt / n; for (let i = 0; i < n; i++) { S.v += (w * w * (to - S.x) - 2 * z * w * S.v) * h; S.x += S.v * h; } return S.x; };
+const ease = w => w * w * (3 - 2 * w), fr1 = x => ((x % 1) + 1) % 1;
+const DUTY = 0.48, HOP = 0.2;             // how much of each of its steps a foot is down; seconds a turn takes
 export const STRIDER = {
   glb: 'strider',                        // (it is made from this model: tpl)
   make(tpl) {
     const K = kit(tpl), g = new Group(), turn = new Group(), U = { value: 0.8 }, bones = K.rest.map(p => { const b = new Bone(); b.position.copy(p); return b; });
     const o = new SkinnedMesh(K.g, skin(K, U)); o.castShadow = true; o.frustumCulled = false; for (const b of bones) o.add(b);
-    o.bind(new Skeleton(bones, K.inv), new Matrix4()); turn.add(o); g.add(turn); g.userData = { turn, o, bones, K, U, flip: 0, side: 1 };
+    o.bind(new Skeleton(bones, K.inv), new Matrix4()); turn.add(o); g.add(turn);
+    g.userData = { turn, o, bones, K, U, side: 0, hop: 1, ph: 0, gait: 0, vx: 0, vy: 0, ow: 0, up: 1, air: 0, bit: 0, feet: [0, 1].map(() => ({ x: 0, y: 0, fx: 0, fy: 0, sw: false, lift: 0, u: 0.3 })), q: spring(), lx: spring(), lz: spring(), cx: spring(), cz: spring(), ch: spring(), a: [spring(), spring()], b: [spring(), spring()] };
     return g;
   },
   pose(I, t) {
-    const D = I.root.userData, K = D.K, B = D.bones, p = t.pose || t, s = t.s || 1, c = p.t || 0, sd = p.seed || 0, up = p.up == null ? 1 : Math.max(0.02, p.up), run = p.run || 0, ph = p.ph || 0, bite = p.bite || 0, eat = p.eat || 0, air = p.air || 0, dir = p.dir || 0;
-    const X = Math.cos(dir), Z = Math.sin(dir), still = 1 - run, bob = Math.abs(Math.sin(ph * TAU)), sway = Math.sin(ph * TAU);
-    // the way it faces, left or right: over it goes in a quick turn (not while it shuffles about at a wall)
-    if (!air && !eat && Math.abs(X) > 0.22) D.side = X < 0 ? -1 : 1; const dt = D.t == null ? 9 : cl(c - D.t, 0, 0.1); D.t = c; D.flip = D.flip ? D.flip + cl(D.side - D.flip, -dt * 16, dt * 16) : D.side; const F = Math.abs(D.flip) < 0.12 ? (D.side < 0 ? -0.12 : 0.12) : D.flip;
-    I.hold.position.set(t.x || 0, t.z || 0, t.y || 0); I.hold.scale.set(s * (0.6 + 0.4 * up) * F, s * up, s * (0.6 + 0.4 * up));
-    D.turn.rotation.set(0, air ? (-dir - Math.PI / 2) * Math.sign(F) : 0, 0);   // (in the air it goes round whole)
-    const dx = air ? 0 : X * Math.sign(F), dz = air ? -1 : Z, go = 0.03 * run + 0.06 * bite * eat, breathe = Math.sin(c * 2.4 + sd) * still;
-    const b = B[0]; b.position.set(dx * go, K.rest[0].y + 0.03 * run * bob + 0.005 * breathe - 0.03 * Math.max(0, bite) * eat + 0.05 * air, dz * go);
-    b.rotation.set(-LEAN - 0.35 * air + 0.10 * run * dz + 0.13 * bite * eat * dz, 0.16 * dx, -(0.10 * run + 0.18 * bite * eat) * dx - 0.07 * run * sway + 0.03 * Math.sin(c * 1.6 + sd) * still);
-    b.scale.set(1 + 0.03 * bite * eat - 0.006 * breathe, 1 - 0.05 * run * (bob - 0.5) + 0.012 * breathe - 0.06 * Math.max(0, bite) * eat, 1 + 0.02 * bite * eat); b.updateMatrix();
-    const hang = (i, f) => { const o = B[i]; f(o); o.position.copy(_v.subVectors(K.rest[i], K.rest[0]).applyMatrix4(b.matrix)); o.quaternion.setFromEuler(o.rotation).premultiply(b.quaternion); };   // (what rides on its jar)
-    hang(1, o => { o.rotation.set(-0.10 + 0.07 * run * Math.sin(ph * TAU * 2 + 1) + 0.30 * bite * eat * dz, 0, -0.38 * bite * eat * dx + 0.08 * run * Math.sin(ph * TAU - 0.9) + 0.03 * Math.sin(c * 1.6 + sd - 0.7) * still); o.scale.set(1 + 0.04 * bite * eat, 1 + 0.05 * run * Math.sin(ph * TAU * 2 - 0.8) - 0.03 * bite * eat, 1 + 0.04 * bite * eat); });
-    for (const i of [4, 5]) hang(i, o => { const w = c * (4 + run * 5) + sd + i * 1.7; o.rotation.set(0.25 * Math.sin(w * 0.8) * (0.4 + run), 0.30 * Math.sin(w * 0.7 + 1) * (0.3 + run), (i === 4 ? 0.10 : -0.14) + 0.24 * Math.sin(w) * (0.45 + 0.75 * run) - 0.45 * eat * Math.max(0, bite)); });
-    // its feet: one down and carried back under it, the other lifted through to the front
+    const D = I.root.userData, K = D.K, B = D.bones, p = t.pose || t, s = t.s || 1, c = p.t || 0, sd = p.seed || 0, up = p.up == null ? 1 : Math.max(0.02, p.up), bite = p.bite || 0, eat = p.eat || 0, air = p.air || 0, dir = p.dir || 0, X = t.x || 0, Y = t.y || 0;
+    const fx = Math.cos(dir), fy = Math.sin(dir), new_ = D.t == null || c < D.t - 1e-6 || c - D.t > 0.3, dt = new_ ? 0 : Math.min(0.05, c - D.t); D.t = c;
+    // how it really goes over the floor
+    const px = D.X, py = D.Y; D.X = X; D.Y = Y; let kx = 0, ky = 0;
+    if (new_) { D.vx = D.vy = D.gait = 0; for (const k of ['q', 'lx', 'lz', 'cx', 'cz', 'ch']) D[k].x = D[k].v = 0; }
+    else if (dt > 1e-5) { const vx = (X - px) / dt, vy = (Y - py) / dt, far = Math.hypot(X - px, Y - py) > 16, k = 1 - Math.exp(-dt * 22), wx = D.vx, wy = D.vy; if (!far) { D.vx += (vx - D.vx) * k; D.vy += (vy - D.vy) * k; } else for (const f of D.feet) { f.x += X - px; f.y += Y - py; f.fx += X - px; f.fy += Y - py; } kx = (D.vx - wx) / s; ky = (D.vy - wy) / s; }
+    const sp = Math.hypot(D.vx, D.vy), moves = sp > 7 && !air, mx = sp > 3 ? D.vx / sp : 0, my = sp > 3 ? D.vy / sp : 0; D.gait += ((moves ? cl(sp / 60, 0.35, 1) : 0) - D.gait) * (1 - Math.exp(-dt * 13)); const G = D.gait;
+    // the way it faces, left or right: a hop turns it over (not while it shuffles about at a wall)
+    if (!D.side) D.side = fx < -0.22 ? -1 : 1; const want = !air && !eat && Math.abs(fx) > 0.22 ? (fx < 0 ? -1 : 1) : D.want || D.side; D.want = want;
+    if (want !== D.side && D.hop >= 1) { if (new_) D.side = want; else D.hop = 0; }
+    const rest = i => [K.rest[2 + i].x * D.side * s * up * (1 - G * (0.14 + 0.38 * Math.abs(mx))), (K.rest[2 + i].z + 0.05) * s * up];
+    if (D.hop < 1) { const was = D.hop; D.hop = Math.min(1, D.hop + dt / HOP); if (was < 0.5 && D.hop >= 0.5) { D.side = -D.side; for (const i of [0, 1]) { const r = rest(i), f = D.feet[i]; f.x = f.fx = X + r[0]; f.y = f.fy = Y + r[1]; } } if (D.hop >= 1) { D.q.v -= 3.2; D.ch.v -= 2.5; } }
+    const tuck = D.hop < 1 ? Math.sin(D.hop * Math.PI) : 0, F = D.side * (1 - 0.22 * tuck), sg = D.side;
+    // its feet
+    const ST = p.stride || 0.74 * s, off = D.feet.some((f, i) => { const r = rest(i); return f.sw || Math.hypot(f.x - X - r[0], f.y - Y - r[1]) > 0.09 * s; }), rate = moves ? Math.max(1.3, sp / ST) : off ? 2.6 : 0;
+    if (new_ || air || up < 1 && !moves) { D.ph = p.ph && !air ? 0 : 0.24; D.feet.forEach((f, i) => { const r = rest(i); f.x = f.fx = X + r[0]; f.y = f.fy = Y + r[1]; f.sw = false; f.lift = 0; f.u = 0.3; }); }
+    else {
+      D.ph += dt * rate;
+      D.feet.forEach((f, i) => {
+        const u = fr1(D.ph + i * 0.5), r = rest(i), lead = rate ? DUTY / rate / 2 : 0, tx = X + r[0] + (moves ? D.vx * lead : 0), ty = Y + r[1] + (moves ? D.vy * lead : 0); f.u = u;
+        if (u < DUTY || !rate) { if (f.sw) { f.sw = false; f.x = tx; f.y = ty; } f.lift = 0; }
+        else { if (!f.sw) { f.sw = true; f.fx = f.x; f.fy = f.y; } const w = (u - DUTY) / (1 - DUTY), e = ease(w); f.x = mix(f.fx, tx, e); f.y = mix(f.fy, ty, e); f.lift = Math.sin(w * Math.PI) * (moves ? 0.6 + 0.4 * G : 0.6); }
+        const ox = f.x - X - r[0], oy = f.y - Y - r[1], l = Math.hypot(ox, oy), m = 0.31 * s; if (l > m) { f.x = X + r[0] + ox * m / l; f.y = Y + r[1] + oy * m / l; }   // (no leg is longer than that)
+      });
+    }
+    // what it feels: a start, a stop, a landing, a hit
+    const kick = Math.hypot(kx, ky); D.q.v -= kick * 1.3; D.cz.v += kx * 2.4; D.cx.v -= ky * 2.4; for (const i of [0, 1]) D.a[i].v += kx * (2.2 + i);
+    const ow = p.ow || 0; if (ow > D.ow + 0.3) { D.q.v -= 6; D.cz.v += (sd % 2 < 1 ? 5 : -5); D.lz.v += (sd % 2 < 1 ? -3 : 3); } D.ow = ow;
+    if (D.up < 1 && up >= 1 || D.air && !air) { D.q.v -= 5; D.ch.v -= 5; } D.up = up; D.air = air;
+    const hit = Math.max(0, bite) * eat, wind = Math.max(0, -bite) * eat; if (hit > 0.9 && !D.bit) { D.ch.v -= 4.5; D.q.v -= 2; } D.bit = hit > 0.9 ? 1 : 0;
+    // its body. Rolls and pitches are the screen's (roll: + tips it to the left; pitch: + tips it toward you), and turned over with it when it is
+    const w1 = TAU * (D.ph - DUTY / 2), rock = Math.cos(w1), dip = Math.cos(2 * (TAU * D.ph) - 0.9), calm = (1 - G) * (1 - eat) * (1 - air), br = Math.sin(c * 3.1 + sd), perk = fr1((c + sd * 0.7) / 3.4) * 3.4, hopk = perk < 0.56 ? Math.abs(Math.sin(perk / 0.28 * Math.PI)) * calm : 0;
+    go(D.lz, -0.17 * G * mx, 3, 0.42, dt); go(D.lx, G * my * (my > 0 ? 0.12 : 0.15), 3, 0.42, dt); go(D.q, 0, 4.4, 0.32, dt);
+    const roll = D.lz.x + 0.15 * G * rock * sg + calm * (0.05 * Math.sin(c * 1.25 + sd) + 0.02 * Math.sin(c * 2.9 + sd)) - 0.24 * fx * hit + 0.12 * fx * wind, pitch = D.lx.x + (fy < 0 ? -0.20 * hit + 0.24 * wind : 0.42 * hit - 0.16 * wind) * Math.abs(fy);
+    go(D.cz, roll, 3.4, 0.27, dt); go(D.cx, pitch, 3.4, 0.27, dt); const Q = cl(D.q.x - 0.075 * G * dip + 0.022 * br * calm + 0.09 * hopk + 0.10 * hit - 0.15 * wind + 0.03 * tuck, -0.32, 0.34); go(D.ch, Q * 1.2, 4.2, 0.26, dt);
+    if (new_) { D.cz.x = roll; D.cx.x = pitch; }
+    I.hold.position.set(X, t.z || 0, Y); I.hold.scale.set(s * up * F, s * up, s * up); D.turn.rotation.set(0, air ? (-dir - Math.PI / 2) * sg : 0, 0);   // (in the air it goes round whole)
+    const b = B[0]; b.position.set(sg * (-0.035 * G * rock * sg + fx * (0.12 * hit - 0.05 * wind)), K.rest[0].y - 0.022 * G * dip + 0.07 * hopk + 0.13 * tuck + 0.05 * air, fy * (0.15 * hit - 0.09 * wind));
+    b.rotation.set(-LEAN + pitch - 0.35 * air, sg * (0.10 * G * Math.sin(w1) * sg + 0.22 * G * mx), sg * roll); b.scale.set(1 - 0.5 * Q, 1 + Q, 1 - 0.4 * Q); b.updateMatrix();
+    const hang = (i, x, y, z) => { const o = B[i]; o.rotation.set(x, y, z); o.position.copy(_v.subVectors(K.rest[i], K.rest[0]).applyMatrix4(b.matrix)); o.quaternion.setFromEuler(o.rotation).premultiply(b.quaternion); return o; };   // (what rides on its jar)
+    const lagZ = cl((D.cz.x - roll) * 1.5, -0.5, 0.5), lagX = cl((D.cx.x - pitch) * 1.4, -0.45, 0.45), H = cl(D.ch.x, -0.3, 0.32);
+    hang(1, -0.10 + lagX - 0.10 * hit * (fy < 0 ? 1 : -2) + 0.16 * wind, 0, sg * lagZ).scale.set(1 - 0.42 * H, 1 + H, 1 - 0.42 * H);
+    for (const i of [0, 1]) { const A = D.a[i], C2 = D.b[i]; go(A, roll * 1.3 + 0.13 * G * Math.cos(w1 * 2 - 0.8 - i), 2.5 + 0.5 * i, 0.24, dt); go(C2, pitch + 0.12 * G * Math.sin(w1 * 2 - i * 1.4), 2.2 + 0.4 * i, 0.26, dt); const w = c * (2.1 + i * 0.5) + sd + i * 1.9, f = air * Math.sin(c * 17 + i * 2);
+      hang(4 + i, cl((C2.x - pitch) * 1.8, -0.7, 0.7) + 0.10 * Math.sin(w * 0.8), 0.14 * Math.sin(w * 0.7 + 1), sg * cl((A.x - roll) * 2.1, -0.8, 0.8) + (i ? -0.14 : 0.10) + 0.09 * Math.sin(w) + 0.45 * f - 0.35 * hit + 0.3 * wind).scale.setScalar(1 - 0.6 * tuck); }
+    // its feet, where they stand; the lifted one of the model is laid flat (show: as the model stands, one foot up, for its picture)
     for (const i of [0, 1]) {
-      const o = B[2 + i], r = K.rest[2 + i], u = ((ph + i * 0.5) % 1 + 1) % 1, down = u < 0.5, k = down ? 1 - u * 4 : -1 + (u - 0.5) * 4, lift = (down ? 0 : Math.sin((u - 0.5) * TAU)) * run, S = mix(0.20, 0.12, Math.abs(dx)) * run, flat = i && !p.show ? 1 - 0.8 * lift - 0.35 * air : 0;   // (show: as the model stands, one foot up, for its picture)
-      const tap = 0.10 * Math.max(0, Math.sin(c * 2.2 + sd + i * 3)) * still * (1 - eat);
-      o.position.set(r.x + dx * k * S, r.y + 0.16 * lift + 0.08 * air - (i ? 0.055 * flat : 0), r.z + dz * (k * S + 0.02 * run) + 0.05);
-      B[6 + i].position.copy(o.position); o.rotation.set(i ? -1.15 * flat : 0, (i ? -0.25 : 0.25) * run * dz * k * 0.6, (i ? 1 : -1) * (0.45 * lift + tap + 0.3 * air) - (i ? 0.10 * flat : 0)); o.scale.setScalar(1 - 0.12 * lift);
+      const o = B[2 + i], r = K.rest[2 + i], f = D.feet[i], flat = i && !p.show ? 1 : 0, land = f.u < DUTY ? Math.exp(-f.u / 0.07) * G : 0, kickz = air ? Math.sin(c * 15 + i * Math.PI) : 0, tap = i ? calm * (perk > 1.7 && perk < 2.4 ? Math.max(0, Math.sin((perk - 1.7) / 0.35 * Math.PI)) : 0) : 0;
+      let lx = p.show ? r.x : (f.x - X) / (s * up) * sg, lz = p.show ? r.z + 0.05 : (f.y - Y) / (s * up); if (tuck) { lx *= 1 - 0.75 * tuck; lz *= 1 - 0.3 * tuck; } if (air) lz += 0.13 * kickz;
+      const L = Math.max(f.lift, tuck, 0.5 * tap, 0.7 * air); o.position.set(lx, r.y + 0.17 * f.lift + 0.15 * tuck + 0.05 * tap + 0.10 * air - 0.055 * flat, lz); B[6 + i].position.copy(o.position);
+      o.rotation.set(flat ? -1.15 + 0.35 * f.lift : 0.30 * f.lift + 0.25 * kickz * air, 0, (i ? 1 : -1) * 0.22 * L - 0.10 * flat); o.scale.setScalar((1 - 0.24 * L + 0.13 * land) * (flat ? 1.18 : 1));
     }
     D.U.value = 0.75 + 0.12 * Math.sin(c * 2.3 + sd) + 0.45 * eat;
   }

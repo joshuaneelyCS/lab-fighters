@@ -146,7 +146,7 @@ When a chat adds one of these, it ticks it off here.
 |---|---|---|
 | Strider Deploy | it is set down: a glass jar set on concrete, liquid sloshing, a small curious chirp, about 0.7 s | silent |
 | Strider Run | you swipe and it runs off: quick, soft, rooty little footsteps, about 0.5 s | silent |
-| Strider Bite | each bite of a wall, four a second: a dry crunch of stone | silent |
+| Strider Bite | each bite of a wall, three a second: a dry crunch of stone | silent |
 | Spore Land | the wall is gone and the spore stays: a soft puff and a wet little pop, about 0.5 s | silent |
 | Strider Break | it is broken: glass and a splash, about 0.6 s | silent |
 | Strider Spent | it reaches their end, or its time is up: a puff of spores, about 0.5 s | silent |

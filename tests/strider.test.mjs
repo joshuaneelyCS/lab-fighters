@@ -115,6 +115,13 @@ if (want(5)) {
   check('the strider is drawn with its own model, not the crawler\'s', r.run.filter(m => m === 'strider').length === 1 && !r.run.includes('crawler') && !r.run.includes('egg'), r.run);
   check('its bites are broken rock, with no acid in them', r.dry[0] > 3 && r.dry[1], r.dry);
   check('its spore is drawn as a spore, not a Foxfire Fungus', r.after.includes('spore') && !r.after.includes('fungus'), r.after);
+  // how it runs (the owner, 2026-12-30: "He looks really janky", "I was imagining he'd be a smaller guy"): a foot that is down stays where it was put, and it is a small thing
+  const run = await B.E(async () => { const G = again(), H = LF.H, c = send('p', 90, H * 0.75, 1, [0.6, -0.8]), at = [null, null], slides = [], frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); let steps = 0, up = 0, tall = 0;
+    for (let i = 0; i < 100 && G.crawlers.includes(c); i++) { LF.step(1 / 60); await frame(); const f = LFArena3D.feet(c); if (!f) continue; const e = LF.things3d().find(e => e.m === 'strider'); tall = Math.max(tall, e ? e.s : 0);
+      f.forEach((q, k) => { if (!q[3]) { if (at[k]) slides.push(+at[k][2].toFixed(2)); at[k] = null; up = Math.max(up, q[2]); return; } if (!at[k]) { at[k] = [q[0], q[1], 0]; steps++; } at[k][2] = Math.max(at[k][2], Math.hypot(q[0] - at[k][0], q[1] - at[k][1])); }); }
+    return { steps, slides, up: +up.toFixed(1), tall, want: LF.CARDS.strider.tall }; });
+  check('it steps, and a foot that is down stays on its spot', run.steps >= 6 && run.up > 1 && Math.max(...run.slides.slice(2)) < 0.1 && Math.max(...run.slides) < 3, run);   // (its first two are dragged a little as it leaps off)
+  check('it stands as tall as its setting says: a small one', run.tall === run.want && run.want <= 34, [run.tall, run.want]);
   check('no page errors in 3D', !B.errors.length, B.errors);
 }
 // ---------- 6. a duel: both phones see the same ----------
