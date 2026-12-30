@@ -46,7 +46,7 @@ async function open(viewport = { width: 390, height: 844 }, ob = OB) {
   return t;
 }
 
-const t = await open(), was = await t.order(), LANE = ['ball', 'bunny', 'slime', 'springtail', 'crayon', 'arc', 'bulb'], full = () => t.saved().then(c => c.filter(k => LANE.includes(k)));
+const t = await open(), was = await t.order(), LANE = ['ball', 'bunny', 'slime', 'crayon', 'arc', 'bulb'], full = () => t.saved().then(c => c.filter(k => LANE.includes(k)));
 check('the Lab starts in the order you come by them, each kind in its line', was.join() === [...LANE].sort((a, b) => was.indexOf(a) - was.indexOf(b)).join() && was.length === LANE.length && was[0] === 'ball' && await t.tidy() && (await t.saved()).length === 0, was);
 
 // ---------- 1. holding and swapping ----------

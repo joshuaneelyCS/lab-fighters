@@ -108,12 +108,11 @@
       cool(20), ...lives(5, -20),
       st('move', 'speed', 'Speed', 0.085, 0.01, 0.6, 0.005, 'arena/s'),
       st('move', 'climb', 'Climbing onto a wall', 0.45, 0.05, 5, 0.05, 's'),
-      st('ability', 'feed', 'Eating a wall', 3, 0.5, 20, 0.1, 's', 'when both are the same level'),
-      st('ability', 'gnaw', 'Eating a cannon', 3, 0.5, 20, 0.1, 's'),
-      st('ability', 'sip', 'Eating a battery', 3, 0.5, 20, 0.1, 's'),
-      st('ability', 'chew', 'Eating a rubber hand', 1.2, 0.2, 20, 0.1, 's', 'rubber is neither metal nor rock: as before'),
-      st('ability', 'eatLd', 'Eating, per level of difference', 0.2, 0, 3, 0.05, 's', 'longer for higher level food, shorter for lower'),
-      st('ability', 'meal', 'What a hand or cannon fills', 0.5, 0, 1, 0.05, 'full', 'a wall or battery fills it whole'),
+      // One pace for all it eats, in health a second (the owner, 2026-12-30: "instead of having separate times for each individual thing, his ability is eating health per second"; until then
+      // a wall, a cannon and a battery took 3 s, a hand and a mushroom 1.2 s). It grows as a wall's health does, so a wall of its own level takes it 3 s at any level
+      ...grows('ability', 'eat', 'Eats', 33, 1, 5000, 1, 'health/s', 'whatever it is eating, when both are the same level', [15, 30, 50]),
+      st('ability', 'eatGap', 'Per level of difference, it eats', 2, 0, 30, 0.5, '% slower', 'on higher level food, which has more health too; as much faster on lower', {pct: true}),
+      st('ability', 'meal', 'What a hand, cannon or mushroom fills', 0.5, 0, 1, 0.05, 'full', 'eaten whole; a whole wall fills it up'),
       st('react', 'zoneMin', 'Acid lasts, empty', 2, 0.2, 60, 0.5, 's', 'no wall comes up in it'),
       burns(true),
       st('react', 'zone', 'Acid lasts, full', 7, 0.2, 60, 0.5, 's'),
@@ -167,7 +166,7 @@
       st('ability', 'drain', 'Energy a shot takes', 75, 0, 2000, 1, '', 'from the battery whose ring it stands in'),
       st('react', 'kObject', 'Damage to objects', 3, 0, 20, 0.1, '×', 'the 8 Ball (a mirror has its own; a beam passes over batteries)'),
       burns(false),
-      st('react', 'kSpecimen', 'Damage to specimens', 3, 0, 20, 0.1, '×', 'crawlers, water bears, croakers'),
+      st('react', 'kSpecimen', 'Damage to specimens', 3, 0, 20, 0.1, '×', 'crawlers, water bears, croakers, springtails'),
       st('react', 'kStructure', 'Damage to structures', 2, 0, 20, 0.1, '×', 'walls, cannons, rubber hands (a wall resists on top)'),
       st('react', 'kProjectile', 'Damage to projectiles', 4, 0, 20, 0.1, '×', 'not in the almanac: as before'),
       st('feel', 'width', 'Beam width', 14, 2, 80, 1, 'units'),
@@ -221,6 +220,7 @@
       ...grows('ability', 'stomach', 'Stomach breaking point', 100, 1, 5000, 1, '', 'the health it can eat before it bursts', STEADY, {to: 'lv'}),
       st('ability', 'reach', 'Tongue reach', 0.4, 0.05, 1.2, 0.01, 'arena'),
       onoff('ability', 'eatFrog', 'Eats other Croakers', true),
+      onoff('ability', 'eatTail', 'Eats Springtails', true, 'waiting or in the air: a Springtail is a specimen too'),
       onoff('ability', 'eatShot', 'Eats Salt Ninja Stars', false, 'off since the almanac: only specimens and batteries, and bombs that blow it up'),
       onoff('ability', 'eatCell', 'Eats Lithium Batteries', true, 'charge and all: its health comes off the stomach, as a specimen\u2019s does'),
       onoff('ability', 'spring', 'Springs into what it can\u2019t eat', true, 'walls, mirrors, cannons and hands. Off: its tongue goes past them'),
@@ -446,8 +446,9 @@
       burns(false),
       st('move', 'speed', 'Speed', 0.85, 0.1, 5, 0.05, '×', 'of a star’s'),
       st('feel', 'r', 'Hit radius', 9, 2, 40, 0.5, 'units', 'before it has eaten')]},
-    // The springtail: a quick, weak shot that is back soon, but only from mycelium (the owner, 2026-12-21: only on mycelium, a projectile, pretty fast, a low cooldown). About half a star's damage, at a third of its wait or so
-    {id: 'springtail', name: 'Springtail', short: 'Springtail', also: 'Springtail', formula: 'C₃H₈O₃', need: {C: 3, H: 8, O: 3}, stat: 'Damage', rarity: 'Variant', type: 'Projectile', stats: [
+    // The springtail: a quick, weak shot that is back soon, but only from mycelium (the owner, 2026-12-21: only on mycelium, a projectile, pretty fast, a low cooldown). About half a star's damage, at a third of its wait or so.
+    // Special and a Specimen since 2026-12-30 (the owner: "move the springtail to the special, not as a projectile, and... be a specimen as well"): still thrown, but a Croaker eats it (frog.eatTail) and a beam burns it as one (laser.kSpecimen)
+    {id: 'springtail', name: 'Springtail', short: 'Springtail', also: 'Springtail', formula: 'C₃H₈O₃', need: {C: 3, H: 8, O: 3}, stat: 'Damage', rarity: 'Variant', type: 'Specimen', stats: [
       ...health(20),
       ...grows('basics', 'dmg', 'Damage', 24, 0, 5000, 1, '', '', STEADY, {to: 'lv'}),
       cool(5), ...lives(10, -20),
@@ -516,6 +517,8 @@
       st('move', 'speed', 'Speed', 0.85, 0.1, 5, 0.05, '×', 'of a star’s; it curves as a star does'),
       onoff('move', 'sides', 'Comes off the arena’s sides', true, 'and flies on, still growing. Off: it bursts on the first one it reaches'),
       st('move', 'bounces', 'At most this many times', 3, 0, 20, 1, '', 'the next side it reaches, it bursts on. A Rubber Hand’s throw starts the count again'),
+      st('feel', 'hop', 'It bounces this high', 0.9, 0, 4, 0.05, '×', 'of its size, as it rolls. Only how it looks: it still hits whatever is in its way. 0: it rolls flat along the floor'),
+      st('feel', 'hopT', 'A bounce takes', 0.44, 0.15, 2, 0.01, 's', 'a little less while it is small, more full grown. Only how it looks'),
       st('feel', 'r', 'Hit radius', 7, 2, 40, 0.5, 'units', 'before it has grown')]},
     {id: 'duplicator', name: 'Duplicator', short: 'Duplicator', also: 'Duplicator, hologram', formula: 'AgCl', need: {Ag: 1, Cl: 1}, stat: 'Health', rarity: 'Variant', type: 'Object', stats: [
       ...grows('basics', 'hp', 'Health', 100, 1, 5000, 1, '', 'each copy it makes is taken out of it', STEADY, {also: 'lv'}),
@@ -710,14 +713,18 @@
   // nothing and works in this one's favour). Every answer stays inside sensible limits, however wide the gap. The fight and the Balance Lab both use these.
   const RULES = {
     share: (K, gap, min) => Math.min(1, Math.max(min, K.cost + K.costLd * gap)),          // the share of its health a bomb's hit, or a hand's throw, takes
-    eat: (secs, per, gap, min) => Math.max(min, secs + per * gap),                         // seconds a crawler takes over a meal
+    eat: (secs, per, gap, min) => Math.max(min, secs + per * gap),                         // seconds a Spore Strider takes over a wall
+    bite: (rate, per, gap) => rate * Math.max(0.2, 1 - per * gap),                         // health a second an Acid Crawler eats: rate on food of its own level, never under a fifth of it
     pull: (K, lv, gap, start = 1) => Math.min(K.strengthMost, Math.max(K.strengthMin, K.strength + K.strengthUp * Math.max(0, lv - start) - K.strengthLd * gap))   // an 8 Ball's strength against something (start: the level its card starts at)
   };
   /** What those come to for a construct of a level: [{label, unit, at(gap)}] */
   function gaps(cfg, id, lv = 1) {
     const v = cfg.cards[id], m = cfg.match, pct = {cost: v.cost / 100, costLd: v.costLd / 100};
     if (id === 'ball' || id === 'hand') return [{label: BY.get(id).stats.find(s => s.k === 'cost').label, unit: '%', at: g => 100 * RULES.share(pct, g, m.costMin / 100)}];
-    if (id === 'crawler') return ['feed', 'gnaw', 'sip', 'chew'].map(k => ({label: BY.get(id).stats.find(s => s.k === k).label, unit: 's', at: g => RULES.eat(v[k], v.eatLd, g, m.eatMin)}));
+    if (id === 'crawler') {
+      const pace = g => RULES.bite(grown(v, statOf('crawler.eat'), lv), v.eatGap / 100, g), food = (k, g) => grown(cfg.cards[k], statOf(k + '.hp'), Math.max(1, lv + g), rarityOf(k).start);
+      return [{label: 'Health it eats a second', unit: '', at: pace}, ...['wall', 'laser', 'battery', 'hand'].map(k => ({label: 'A whole ' + BY.get(k).name, unit: 's', at: g => Math.max(m.eatMin, food(k, g) / pace(g))}))];
+    }
     if (id === 'well') return [{label: 'Pull strength', unit: '', at: g => RULES.pull(v, lv, g, rarityOf(id).start)}];
     return [];
   }
