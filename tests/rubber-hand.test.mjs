@@ -314,21 +314,21 @@ if (want(3)) {
   await fresh(t);
   const e4 = await E(t.page, () => {
     LF.CARDS.crawler.meltAll = false;   // (what it leaves would melt the hand too, since 2026-12-22: tests/crawler-acid)
-    const G = LF.G, H = LF.H; LF.hand('b', 200, H * 0.3); LF.crawl('p', 195, H * 0.8); const c = G.crawlers[0], h = G.hands[0], hp1 = h.hp; h.hp = 0.005;
+    const G = LF.G, H = LF.H; LF.hand('b', 200, H * 0.3); LF.crawl('p', 195, H * 0.8); const c = G.crawlers[0], h = G.hands[0], hp1 = h.hp, r1 = h.r; h.r = 1;   // (no reach for now: it doesn't catch the crawler)
     let t = 0; while (c.st === 'crawl' && t < 10) { LF.step(1 / 30); t += 1 / 30; }
-    LF.step(0.3); LF.shoot('b', 200, H * 0.15, 0, 1);   // their own star down onto the crawler on their hand
+    h.r = r1; LF.step(0.3); LF.shoot('b', 200, H * 0.15, 0, 1);   // their own star down onto the crawler on their hand
     let k = 0; while (G.crawlers.length && k < 60) { LF.step(1 / 60); k++; }
-    const saved = { hands: G.hands.length, eat: G.hands[0] ? LF.handEat(G.hands[0]) : null, killed: G.log.some(e => e.type === 'pop') };
-    h.hp = hp1; G.p.slots = G.p.slots.map(() => null); LF.step(0.5); LF.shoot('p', 200, H * 0.86, 0, -1);   // free to catch again
+    const saved = { hands: G.hands.length, eat: G.hands[0] ? LF.handEat(G.hands[0]) : null, killed: G.log.some(e => e.type === 'pop'), left: h.hp / hp1 };
+    G.p.slots = G.p.slots.map(() => null); LF.step(0.5); LF.shoot('p', 200, H * 0.86, 0, -1);   // free to catch again
     let j = 0; while (!G.log.some(e => e.type === 'grab') && j < 300) { LF.step(1 / 60); j++; }
     LF.CARDS.crawler.meltAll = true;
     return { saved, caught: G.log.some(e => e.type === 'grab') };
   });
   check('their star through their own hand (being eaten, it catches nothing) kills the crawler on it', e4.saved.killed && e4.saved.hands === 1, e4.saved);
-  check('...and the hand, saved, gets its strength back and catches again', e4.saved.eat === 0 && e4.caught, e4);
+  check('...and the hand, saved, has the health the crawler left it, and catches again', e4.saved.eat === 0 && e4.saved.left > 0.3 && e4.saved.left < 0.9 && e4.caught, e4);
   if (SHOTS) {
     await fresh(t);
-    await E(t.page, () => { const H = LF.H; LF.hand('b', 200, LF.H * 0.3); LF.crawl('p', 195, H * 0.8); const c = LF.G.crawlers[0]; LF.G.hands[0].hp = 0.005; let t = 0; while (c.st === 'crawl' && t < 10) { LF.step(1 / 30); t += 1 / 30; } LF.step(0.6); });
+    await E(t.page, () => { const H = LF.H; LF.hand('b', 200, LF.H * 0.3); LF.crawl('p', 195, H * 0.8); const c = LF.G.crawlers[0]; LF.G.hands[0].r = 1; let t = 0; while (c.st === 'crawl' && t < 10) { LF.step(1 / 30); t += 1 / 30; } LF.step(0.6); });
     await shot(t, 'hand-eaten');
   }
   check('no errors (the crawler)', t.errors.length === 0, t.errors.join(' | '));

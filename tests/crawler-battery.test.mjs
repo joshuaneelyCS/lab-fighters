@@ -220,8 +220,9 @@ if (want(4)) {
     await E(host.page, () => LF.crawl('p', 200, LF.H * 0.7));      // the host's crawler walks at it
     await host.page.waitForFunction(() => LF.G.crawlers.some(c => c.st === 'cell'), null, { timeout: 12000 }).catch(() => {});
     await sleep(300);
-    const g1 = await E(guest.page, () => ({ st: LF.G.crawlers.map(c => c.st), cells: LF.G.cells.length }));
+    const g1 = await E(guest.page, () => ({ st: LF.G.crawlers.map(c => c.st), cells: LF.G.cells.length, hp: LF.G.cells.map(b => +(b.hp / b.max).toFixed(2)), left: LF.G.crawlers.map(c => LF.eatLeft(c)) }));
     check('the guest sees the host\'s crawler eating its battery', g1.st.includes('cell') && g1.cells === 1, g1);
+    check('...its health going, bite by bite, and as long to go as that says', g1.hp[0] > 0 && g1.hp[0] < 0.97 && Math.abs(g1.left[0] - g1.hp[0] * 50 / 33) < 0.1, g1);
     await host.page.waitForFunction(() => LF.G.crawlers.some(c => c.volt), null, { timeout: 4000 }).catch(() => {});
     await sleep(500);
     const g2 = await E(guest.page, () => ({ volt: LF.G.crawlers.map(c => c.volt && c.volt.r), cells: LF.G.cells.length, text: LF.G.texts.map(x => x.s) }));

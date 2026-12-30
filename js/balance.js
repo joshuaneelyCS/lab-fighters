@@ -717,7 +717,7 @@
     if (id === 'ball' || id === 'hand') return [{label: BY.get(id).stats.find(s => s.k === 'cost').label, unit: '%', at: g => 100 * RULES.share(pct, g, m.costMin / 100)}];
     if (id === 'crawler') {
       const pace = g => RULES.bite(grown(v, statOf('crawler.eat'), lv), v.eatGap / 100, g), food = (k, g) => grown(cfg.cards[k], statOf(k + '.hp'), Math.max(1, lv + g), rarityOf(k).start);
-      return [{label: 'Eats', unit: 'health/s', at: pace}, ...['wall', 'laser', 'battery', 'hand'].map(k => ({label: 'A whole ' + BY.get(k).name, unit: 's', at: g => Math.max(m.eatMin, food(k, g) / pace(g))}))];
+      return [{label: 'Health it eats a second', unit: '', at: pace}, ...['wall', 'laser', 'battery', 'hand'].map(k => ({label: 'A whole ' + BY.get(k).name, unit: 's', at: g => Math.max(m.eatMin, food(k, g) / pace(g))}))];
     }
     if (id === 'well') return [{label: 'Pull strength', unit: '', at: g => RULES.pull(v, lv, g, rarityOf(id).start)}];
     return [];
