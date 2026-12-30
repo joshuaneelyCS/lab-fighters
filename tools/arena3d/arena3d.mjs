@@ -73,6 +73,8 @@ import { ELYTRA, DOME } from './elytra.mjs';
 import { OCTO } from './octo.mjs';
 import { STRIDER, SPORE } from './strider.mjs';
 import { BULB } from './bulb.mjs';
+import { TIDEW, WAVE } from './water.mjs';
+import { PLASMA } from './plasma.mjs';
 import { SHARD, GLASS } from './rift.mjs';
 import { DISCO } from './disco.mjs';
 import { LIT, SUNLIT, WORLD_VERT, lit, litAll, aimCamera, RIG } from './look.mjs';
@@ -783,6 +785,9 @@ const MADE = {
   elydome: DOME,
   octo: OCTO,                         // the Mimic Octopus: octo.mjs
   bulb: BULB,                         // the Thorn Bulb: bulb.mjs
+  tide: TIDEW,                        // one section of a Tide Wall, and the Wave: water.mjs
+  wave: WAVE,
+  plasma: PLASMA,                     // the Plasma Wall: plasma.mjs
   strider: STRIDER,                   // the Spore Strider, and the spore it leaves: strider.mjs
   spore: SPORE,
   riftshard: SHARD,                   // the Dimension Rift's shard, and the panes round its hole: rift.mjs

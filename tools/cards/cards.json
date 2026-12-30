@@ -24,5 +24,8 @@
   "rift": {"const": "RIFTPIC", "art": "rift_card.webp", "hex": [575, 610, 455]},
   "strider": {"const": "STRIDERPIC", "art": "strider_card.webp", "hex": [622, 605, 505]},
   "arc": {"const": "ARCPIC", "art": "arc_card.webp", "hex": [636, 612, 530]},
-  "bulb": {"const": "BULBPIC", "art": "bulb_card.webp", "hex": [595, 580, 490]}
+  "bulb": {"const": "BULBPIC", "art": "bulb_card.webp", "hex": [595, 580, 490]},
+  "tide": {"const": "TIDEPIC", "art": "tide_card.webp", "hex": [700, 700, 590]},
+  "wave": {"const": "WAVEPIC", "art": "wave_card.webp", "hex": [700, 690, 590]},
+  "plasma": {"const": "PLASMAPIC", "art": "plasma_card.webp", "hex": [700, 680, 640]}
 }

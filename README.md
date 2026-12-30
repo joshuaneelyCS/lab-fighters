@@ -283,8 +283,8 @@ What you win from other players is **Chemical X** (a win is 30, `LF_CONFIG.ratin
 | 1 Foundation | 0 | training's nine: Salt Ninja Star, Silica Wall, Acid Crawler, Rubber Hand, Bouncy Bomb, Lithium Battery, Laser Cannon, Mirror, Water Bear. On the way through it: **Molten Bunny** (30, the first win), **Croaker** (75), **Duplicator** (175) |
 | 2 Chain Reaction | 300 | Sentient Slime, Elytra Shield, Disco Ball Refractor, Foxfire Fungus, Spore Strider |
 | 3 Ricochet | 700 | Springtail, Mimic Octopus, Flaming Crayon, Thorn Bulb |
-| 4 High Voltage | 1200 | Lightning Arc, Dimension Rift |
-| 5 Quantum | 1800 | Gravity 8 Ball (a Hyper) |
+| 4 High Voltage | 1200 | Lightning Arc, Dimension Rift, Plasma Wall, Tide Wall |
+| 5 Quantum | 1800 | Gravity 8 Ball (a Hyper), Wave |
 | 6 Volatile | 2500 | Hazard Puffs (a Hyper) |
 | 7 Critical Mass | 3200 | Tree Wall (a Hyper) |
 | 8 Meltdown | 4000 | none yet: room for the next ones |
@@ -474,6 +474,31 @@ A small ball of sap in thorned vines that grows as it flies (`CARDS.bulb`, 2026-
 - **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
 - **Test:** `node tests/bulb.test.mjs` (`ONLY=1` to `ONLY=9` for one part of it).
 
+## The Plasma Wall
+
+Two posts with lightning between them (`CARDS.plasma`, 2026-12-30, the owner's idea: "a wall that when placed near another wall combines and adds to each other's health... they'll just like morph into one wall"; the name and the numbers are first guesses). It is a wall like the others, in the wall's slot or any special one.
+
+- **Joining** (`plasmaStep`, `plasmaJoin` in `index.html`): two of one side's whose nearest ends are within `near` of each other become one, `wait` seconds after both stand. The new wall reaches from the far end of one to the far end of the other, on a line between theirs, never wider than `wideMost`, with the health of both. What one had lost stays lost. The older one goes on as the new wall, the other is taken into it.
+- **Up to `most` in one** (3). One more stands by itself. Joining starts its lifetime again (`renew`).
+- **Only with other Plasma Walls,** never with one of the other side's.
+- **It stops things as one wall from the first moment.** The bending over (`morph` seconds) is only how it looks: `w.was` is where the two stood, `plasmaLook` the lightning's way from there.
+- **It never comes up in acid,** joined or not: with acid between them, two stay two (`plasmaSpot`).
+- **Bots** set a second one where it joins the first.
+- **In a duel** the host joins them and says so (event `Vj`); walls carry their kind, width and count in the snapshot.
+- **How it looks:** `tools/arena3d/plasma.mjs`. The 2D pictures of all three of these: `node tools/soft/pictures.mjs index.html`.
+- **Test:** `node tests/plasma-tide-wave.test.mjs` (`ONLY=1` to `ONLY=7` for one part of it; the Tide Wall and the Wave are in it too).
+
+## The Tide Wall and the Wave
+
+Both were in the game for the two days of the elemental classes, and are back without them (2026-12-30, the owner). `CARDS.tide`, `CARDS.wave`.
+
+- **The Tide Wall** is a wall of standing water in `parts` sections side by side, each a wall with its own health (`wallParts`; `w.grp`, `w.part`). A hit hurts only the ones it touches; the rest stand on, with a gap between them. An Acid Crawler fills up on a section only as far as that section's health goes against a Silica Wall's (`fillOf`).
+- **The Wave** is held and let go like a star, and leaves as `parts` projectiles side by side, as wide as a wall (`volley`; `d.vol`, `d.part`), which share its health and its damage. What is stopped is gone, the rest rolls on. `waveSets` puts the parts that are still together into one wave to draw.
+- **Both are water** (`wet`): they never catch fire, no fire gets past the wall, and the Wave puts out what it rolls over.
+- **The Duplicator** takes a whole Wave for the price of one projectile (`CARDS.duplicator.one`).
+- **How they look:** `tools/arena3d/water.mjs`.
+- **Sounds** of all three are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
+
 ## The Mimic Octopus
 
 A **heart** sets down an octopus (`CARDS.octo`, 2026-12-22) in the middle of its reach, a dashed ring on the floor. Swipe from it at something in that ring, yours or theirs, standing or flying: an arm goes out, brings it back and puts it in its mouth. Out it comes again where it was, still its owner's, with **half of what it had** (health, and damage for anything thrown). Then a **copy** of it takes the octopus's own place (the owner, 2026-12-22; `spot`), on the octopus's side, waiting to be sent if it is that kind of thing, and the octopus is gone in a puff of ink. Something snatched out of the air flies on past its copy (`pass`).
@@ -538,8 +563,8 @@ Every construct has a rarity (the owner, 2026-12-18), and it decides the level t
 | Rarity | Starts at level | An upgrade gives | Frame | Worth | Constructs today |
 |---|---|---|---|---|---|
 | Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery, Molten Bunny, Disco Ball Refractor |
-| Variant | 3 | 3 levels | blue: polished sapphire | 6 | Rubber Hand, Croaker, Foxfire Fungus, Sentient Slime, Springtail, Elytra Shield, Duplicator, Spore Strider, Thorn Bulb |
-| Prime | 7 | 5 levels | yellow: bright gold | 25 | Laser Cannon, Lightning Arc, Flaming Crayon, Mimic Octopus, Dimension Rift |
+| Variant | 3 | 3 levels | blue: polished sapphire | 6 | Rubber Hand, Croaker, Foxfire Fungus, Sentient Slime, Springtail, Elytra Shield, Duplicator, Spore Strider, Thorn Bulb, Tide Wall, Wave |
+| Prime | 7 | 5 levels | yellow: bright gold | 25 | Laser Cannon, Lightning Arc, Flaming Crayon, Mimic Octopus, Dimension Rift, Plasma Wall |
 | Hyper | 10 | 10 levels | pink: cut crystal, lit from inside | 100 | Gravity 8 Ball, Tree Wall, Hazard Puffs |
 | Secret | 10 | 10 levels | purple | 100 | Construct X, not out yet: its numbers are Hyper's until the owner decides |
 

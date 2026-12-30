@@ -37,7 +37,10 @@ const ALMANAC = {
   springtail: { hp: 20, dmg: 24, myc: true, own: false, cd: 5, p: 10, life: null },   // (nor these: Claude's first numbers, 2026-12-21; fast and soon back, and only on mycelium, are the owner's)
   octo: { hp: 55, cd: 24, reach: 200, hpK: 0.5, dmgK: 0.5, cdK: 0.5, wait: true, spot: true, p: 12, life: null },   // (nor these: Claude's first numbers, 2026-12-22; the three halves and the cooldown that waits are the owner's)
   rift: { radius: 72, hold: 15, warn: 0.8, reach: 1, flying: true, mine: false, cd: 34, p: 12 },   // (nor these: Claude's first numbers, 2026-12-22; that things are away for 15 s is the owner's)
-  disco: { hp: 60, reach: 0.55, most: 0.75, fan: 60, power: 1.4, rays: 14, laserK: 0.3, cd: 18, p: null, life: 14 }   // (nor these: Claude's first numbers, 2026-12-21; a wide spread that reaches less far is the owner's)
+  disco: { hp: 60, reach: 0.55, most: 0.75, fan: 60, power: 1.4, rays: 14, laserK: 0.3, cd: 18, p: null, life: 14 },   // (nor these: Claude's first numbers, 2026-12-21; a wide spread that reaches less far is the owner's)
+  tide: { hp: 50, parts: 4, w: 0.3, wet: true, laserK: 0.5, cd: 16, p: null, life: 14 },   // (Claude's numbers, 2026-12-30; that it and the Wave are back is the owner's)
+  wave: { hp: 60, dmg: 55, parts: 5, wide: 100, wet: true, speed: 0.85, cd: 16, p: 10, life: null },
+  plasma: { hp: 70, join: true, near: 56, wait: 0.3, most: 3, wideMost: 0.6, renew: true, w: 0.2, laserK: 1, cd: 14, p: null, life: 18 }   // (Claude's first numbers, 2026-12-30; two close together become one with the health of both is the owner's)
 };
 
 // ---------- 1. the numbers, as they are written down ----------

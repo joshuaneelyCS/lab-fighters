@@ -28,8 +28,8 @@
   ];
   const SHAPES = SLOTS.map(s => s.id), at = shape => SHAPES.indexOf(shape);
   const CORE = [   // (the Springtail is on none of these, though it is thrown: it is a special one, and a Specimen by its type in js/balance.js. The owner, 2026-12-30)
-    {id: 'wall', name: 'Walls', one: 'Wall', cards: ['wall', 'tree']},
-    {id: 'projectile', name: 'Projectiles', one: 'Projectile', cards: ['spear', 'ball', 'bunny', 'slime', 'crayon', 'arc', 'bulb']},
+    {id: 'wall', name: 'Walls', one: 'Wall', cards: ['wall', 'tree', 'tide', 'plasma']},
+    {id: 'projectile', name: 'Projectiles', one: 'Projectile', cards: ['spear', 'ball', 'bunny', 'slime', 'crayon', 'arc', 'bulb', 'wave']},
     {id: 'specimen', name: 'Specimens', one: 'Specimen', cards: ['crawler', 'bear', 'frog', 'fungus', 'octo', 'strider']},
     {id: 'trap', name: 'Traps', one: 'Trap', cards: ['hand', 'rift', 'well']}
   ];
