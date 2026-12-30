@@ -5,7 +5,9 @@
 //   3. take a signed update that doesn't start, and go back to the copy that did; refuse one signed with another key, downloading nothing;
 //   4. do what only Android needs: Back closes what is open, then goes Home, then puts the app away; a friend's link adds the friend; the
 //      account's key is kept; a newer build of the app is offered, once; and a page Android ended comes back by itself.
-// Usage: node tests/web-update-emulator.test.mjs [path/to/app-debug.apk]   (builds it if no path)
+// Online play is off in every copy of the game here, the one built in too: a test never makes accounts on the live server (it did until
+// 2026-12-29).
+// Usage: node tests/web-update-emulator.test.mjs [path/to/app-debug.apk]   (builds it if no path; the game inside one of your own goes online)
 import { execFile, execFileSync } from 'child_process';
 import { promisify } from 'util';
 import http from 'http';
@@ -22,26 +24,33 @@ const check = (name, ok, info = '') => { ok ? pass++ : fail++; console.log(`${ok
 
 // ---------- the app, the phone and the updates, all at once ----------
 let APK = process.argv[2];
+function offline(out) {              // the game in this folder stays off the live server; gives back what undoes it
+  const f = path.join(out, 'index.html'), html = fs.readFileSync(f, 'utf8'), at = html.indexOf('<script>window.LF_APP='); if (at < 0) throw new Error('no LF_APP in ' + f);
+  fs.writeFileSync(f, html.slice(0, at) + "<script>localStorage.setItem('lf.online.url','off')</script>\n" + html.slice(at)); return () => fs.writeFileSync(f, html);
+}
 async function build() {
   if (APK) return;
   await run(process.execPath, ['tools/app/build-web.mjs'], { cwd: ROOT });
   await run('npx', ['cap', 'sync', 'android'], { cwd: ROOT });
-  await run(path.join(ROOT, 'android/gradlew'), ['--console=plain', '-q', 'assembleDebug'], { cwd: path.join(ROOT, 'android'), env: androidEnv(), maxBuffer: 64 << 20 });
+  const back = offline(path.join(ROOT, 'android/app/src/main/assets/public'));
+  try { await run(path.join(ROOT, 'android/gradlew'), ['--console=plain', '-q', 'assembleDebug'], { cwd: path.join(ROOT, 'android'), env: androidEnv(), maxBuffer: 64 << 20 }); } finally { back(); }
   APK = path.join(ROOT, 'android/app/build/outputs/apk/debug/app-debug.apk');
 }
 const key = newKey(), other = newKey(), now = Math.floor(Date.now() / 1000), dir = n => path.join(TMP, 'serve', n);
-const pem = (n, k) => { const f = path.join(TMP, n); fs.writeFileSync(f, k.privatePem); return f; }, keyFile = pem('key.pem', key);
 async function real(tag, time) {     // today's game, under another name
-  await run(process.execPath, ['tools/app/build-web.mjs', '--out', path.join(TMP, 'app-' + tag), '--pack', dir(tag), '--key', keyFile],
-    { cwd: ROOT, env: { ...process.env, GITHUB_SHA: 'cafe0000f00d1234', LF_APP_TAG: tag, LF_APP_TIME: String(time), LF_UPDATE_TEST: '1', LF_UPDATE_KEY: '' } });
-  return 'cafe0000f00d-' + tag;
+  const out = path.join(TMP, 'app-' + tag);
+  await run(process.execPath, ['tools/app/build-web.mjs', '--out', out], { cwd: ROOT, env: { ...process.env, GITHUB_SHA: 'cafe0000f00d1234', LF_APP_TAG: tag, LF_APP_TIME: String(time) } });
+  offline(out); return serve(out, tag, time, key);
 }
-function dud(tag, time, by) {        // a page without the game: it never says it started
-  const out = path.join(TMP, 'app-' + tag); fs.mkdirSync(out, { recursive: true }); fs.mkdirSync(dir(tag), { recursive: true });
-  fs.writeFileSync(path.join(out, 'index.html'), '<!doctype html><title>broken</title><p>no game here');
+function serve(out, tag, time, by) { // a folder as an update, signed
+  fs.mkdirSync(dir(tag), { recursive: true });
   const buf = pack(out), m = manifest({ version: 'cafe0000f00d-' + tag, time, runtime: 1, buf });
   fs.writeFileSync(path.join(dir(tag), m.file), buf); fs.writeFileSync(path.join(dir(tag), 'update.json'), sign(m, by.privatePem));
   return m.version;
+}
+function dud(tag, time, by) {        // a page without the game: it never says it started
+  const out = path.join(TMP, 'app-' + tag); fs.mkdirSync(out, { recursive: true });
+  fs.writeFileSync(path.join(out, 'index.html'), '<!doctype html><title>broken</title><p>no game here'); return serve(out, tag, time, by);
 }
 let serving = null, newest = 0; const log = [];
 const server = http.createServer((q, r) => {
@@ -71,6 +80,7 @@ try {
   p.done(); p = await T.page();
   await p.until(() => window.LF && LF.prog && window.LFUI && document.readyState === 'complete' && !LFIntro.on, 45000);
   check('...which runs from there', await p.run(() => LF_APP.web) === v1 && copies().join() === v1, copies());
+  check('...and stays off the live server', await p.run(() => !LFOnline.url && !LFOnline.up));
   const s = await p.run(() => ({ w: innerWidth, h: innerHeight, sw: screen.width, sh: screen.height, size: (() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;font:20px/1 monospace'; d.textContent = 'x'.repeat(20); document.body.append(d); const w = d.offsetWidth; d.style.fontSize = '10px'; const r = w / d.offsetWidth; d.remove(); return r; })(), gl: !!document.createElement('canvas').getContext('webgl2') }));
   check('the game has the whole screen, under any text size, and WebGL2', s.w === s.sw && s.h >= s.sh - 60 && Math.abs(s.size - 2) < 0.05 && s.gl, s);
   await p.run(() => { LF.prog.HOST.dev.skipTutorial(); }); await p.until(() => document.querySelector('#tdone [data-act="go"]'), 8000);
