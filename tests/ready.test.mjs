@@ -100,6 +100,8 @@ if (want(1)) parts.push(async () => {
   check('...and the moment the first has cooled down, a use is back and all the others can be drawn again', r[1].uses.startsWith('on ') && r[1].cards.wall === 'ready' && held.every(k => r[1].cards[k] === 'ready') && r[1].lit.length === 6, r[1]);
   r = await E(() => { go(); const out = []; for (const k of ['spear', 'wall', 'ball']) { if (k === 'wall') LF.castWall('p', 'wall', 200, LF.H * 0.7); else LF.cast('p', k, 100, LF.H * 0.85); LF.step(0); out.push(see().uses); } return { out, slots: LF.G.p.slots.map(o => o && o.card) }; });
   check('making one takes one use, one at a time, until none is left', r.out[0].startsWith('on on ') && /^on \d/.test(r.out[1]) && /^\d+ - -$/.test(r.out[2]), r);
+  r = await E(() => { const G = go(); G.clock0 = 120; G.clock = LF.C.late + 0.2; cool({ spear: 6, wall: 3, ball: 9 }); const a = see().uses; LF.step(0.5); const b = see(); return { a, b: b.uses, card: b.cards.wall, k: LF.C.cdLate / LF.C.cdEarly }; });
+  check('the last minute makes cooldowns quicker: the uses and the cards say so at once, and the same', r.a === '3 - -' && r.k < 1 && r.b === `${Math.ceil((3 - 0.2) * r.k - 0.3)} - -` && r.card === 'cool' + r.b[0], r);
   // the same three uses whatever is in your deck; a Mimic Octopus keeps its one, its clock standing still, till it has copied something
   r = await E(() => { go(['wall', 'spear', 'octo', 'hand', 'laser', 'ball', 'mirror', 'battery']); LF.cast('p', 'octo', 200, LF.H * 0.7); LF.step(0); const a = see(); LF.G.p.slots[1] = { card: 'spear', t: 5, dur: 7 }; LF.G.p.slots[2] = { card: 'wall', t: 4, dur: 7 }; LF.step(0); return [a, see()]; });
   check('a Mimic Octopus waiting to copy: a use taken with no seconds to show, and none on its card', r[0].uses === 'on on -' && r[0].cards.octo === 'cool' && r[1].uses === '4 - -', r);
@@ -210,7 +212,8 @@ if (want(5)) parts.push(async () => {
   if (ok) for (const [t, o, name] of [[host, guest, 'the host'], [guest, host, 'the guest']]) {
     await t.E(() => { LF.G.p.slots = LF.G.p.slots.map(() => null); }); if (t === guest) await host.E(() => { LF.G.b.slots = LF.G.b.slots.map(() => null); }); await sleep(250);
     let r = await t.E(() => see()); check(`${name} sees three uses`, r.uses === 'on on on', r.uses);
-    await t.draw('wall', 90, 0.8); await t.draw('ball', 200, 0.85); await t.draw('hand', 300, 0.7); r = await t.E(() => { LF.G.p.slots.forEach((o, i) => { if (o) o.t = 9 + i; }); LF.step(0); return see(); });   // (a slow computer: as if just made)
+    const fresh = () => t.E(() => { LF.G.p.slots.forEach((o, i) => { if (o) { o.t = 40 + i; o.dur = 50; } }); LF.step(0); return see(); });   // (a slow computer: as if just made)
+    for (const [k, x, y] of [['wall', 90, 0.8], ['ball', 200, 0.85], ['hand', 300, 0.7]]) { await t.draw(k, x, y); r = await fresh(); }
     check(`...three made, all three taken, the soonest with its seconds`, /^\d+ - -$/.test(r.uses) && ['wall', 'ball', 'hand'].every(k => /^cool\d+$/.test(r.cards[k])) && r.cards.spear === 'full', r);
     r = await t.draw('spear', 200, 0.72); check(`...and a fourth: the plate, on that phone only`, r.plate && r.plate.pic === 'uses' && /^\d+ s$/.test(r.plate.text) && r.red && !(await o.E(() => see().plate)), r.plate);
     await o.E(() => { LF.G.p.slots = LF.G.p.slots.map(() => null); });
