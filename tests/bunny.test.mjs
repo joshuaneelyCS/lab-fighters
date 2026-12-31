@@ -135,9 +135,26 @@ if (want(3)) {
 // ---------- 4. drawing it, and the bot ----------
 if (want(4)) {
   const r = await E(() => { const o = {}; again(); free(); LF.draw('bunny', 200, LF.H * 0.75); o.slot = LFSlots.SLOTS[LF.G.p.deck.indexOf('bunny')].id; o.cast = LF.G.shots.map(d => d.el).join(); return o; });
-  check('its slot\'s shape, a check mark as for any projectile, brings one', r.slot === 'tick' && r.cast === 'bunny', r);
+  check('its slot\'s shape, an X as for any specimen, brings one', r.slot === 'cross' && r.cast === 'bunny', r);
   const b = await E(kinds => { const o = { cast: 0, on: 0, of: 0 }; for (let k = 0; k < 14; k++) { LF.reset(100 + k); LF.manual(true); const G = LF.G; G.wait = 0; G.phase = 'play'; G.gate = 0; G.p.hp = G.p.max = 9000; G.bot.deck = Object.fromEntries(kinds.map(q => [q, q === 'bunny'])); LF.bot(true); const w = put('p', 'wall', 90 + (k * 53) % 220, LF.H * 0.66); w.hp = w.max = 9000; let n = 0; steps(60 * 12, () => { G.b.slots = G.b.slots.map(() => null); }); o.cast += logs('botcast').filter(q => q.kind === 'bunny').length; o.of += logs('hop').length; o.on += logs('hop').filter(q => q.hits.length).length; } LF.bot(false); return o; }, KS);
   check('it throws them, and they come down on your things', b.cast >= 8 && b.on >= 5, b);
+}
+
+// ---------- 4b. it is a specimen (the owner, 2026-12-30) ----------
+if (want(4)) {
+  // a Croaker of yours licks straight up at a bunny of theirs: waiting on the floor, or made to be in the air there
+  const r = await E(() => {
+    const go = (what, on = true) => { use({ 'frog.eatBunny': on }); again(); const G = LF.G, H = LF.H; free(); LF.frog('p', 200, H * 0.75); const o = G.frogs[0]; free(); LF.cast('b', 'bunny', 200, H * 0.45); free(); LF.step(0.6); const d = G.shots[0], hp = d.hp, g0 = o.gut;
+      if (what === 'air') { LF.launch('b', 0, 1, null, 0); d.run = d.off + LF.hopLen() * 0.2; d.x = 200; d.y = H * 0.6; }   // (over the tongue as it goes by)
+      const up = LF.hopUp(d), reach = LF.lick('p', 0, -1); LF.step(0.2); const ate = logs('eat').map(e => [e.what, e.el]); LF.step(1.5); return { up, reach, ate, took: g0 - o.gut, hp, meals: o.meals, left: G.shots.length }; };
+    const o = { floor: go('floor'), air: go('air'), off: go('floor', false) }; use({}); return o;
+  });
+  check('a Croaker eats one on the floor, as any specimen: its health comes off its stomach', r.floor.ate.join() === 'shot,bunny' && r.floor.took === r.floor.hp && r.floor.hp > 0 && r.floor.meals === 1 && r.floor.left === 0, r.floor);
+  check('...not one in the air, and none with that switched off', r.air.up && !r.air.ate.length && !r.off.ate.length && r.off.left === 1, [r.air, r.off]);
+  const bot = await E(() => { again(); const G = LF.G, H = LF.H; LF.frog('b', 200, H * 0.3); free(); LF.cast('p', 'bunny', 200, H * 0.56); free(); LF.step(0.6); const t = LF.frogTarget(G.frogs[0]); return t && [t.kind, Math.round(t.x)]; });
+  check('...and a bot\'s goes for one that waits in its reach', bot && bot[0] === 'bunny' && Math.abs(bot[1] - 200) < 3, bot);
+  const k = await E(() => ({ type: LFBalance.of('bunny').type, list: LFSlots.kind('bunny'), beam: LF.burnK({ kind: 'shot', o: { el: 'bunny' } }), want: LF.CARDS.laser.kSpecimen }));
+  check('the balance has it as a specimen, and a laser burns it as one', k.type === 'Specimen' && k.list === 'specimen' && k.beam === k.want, k);
 }
 
 // ---------- 5. how it looks ----------

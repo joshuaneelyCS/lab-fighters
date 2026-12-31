@@ -19,7 +19,7 @@
   const upBy = path => (B.statOf(path) || {}).show || 1, shown = (path, v) => num(typeof v === 'number' ? v * upBy(path) : v);   // a number as it is read and typed here: a tiny one is shown bigger (show, js/balance.js)
   const when = t => new Date(t).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'});
 
-  const S = {token: mem(sessionStorage, TOKEN), live: null, test: null, presets: [], versions: [], cfg: B.defaults(), sel: 'spear', tab: 'edit', q: '', lv: 10, a: 'live', b: 'editor', busy: false};
+  const S = {token: mem(sessionStorage, TOKEN), live: null, test: null, presets: [], versions: [], cfg: B.defaults(), sel: 'spear', tab: 'edit', q: '', lv: 10, a: 'live', b: 'editor', busy: false, every: false, sort: {}};
   const set = Object.assign({mode: 'sandbox', bot: 'easy', cd: 'none', me: 1, foe: 1}, mem(localStorage, SET));
   const played = new Set(mem(localStorage, PLAYED) || []);
   // Testing numbers from the two days of the eight classes (B.ours, js/balance.js) were for another game: instead of them come those of before, if this browser put them by then (OLD), or what is live
@@ -134,13 +134,13 @@
     $('undo').disabled = !past.length; $('discard').disabled = !n && S.cfg.name === LIVE.name; $('publish').disabled = S.busy || !n;
     playing();
   }
-  const ART = {};
+  const ART = {}, TYPES = [...new Set(B.CONSTRUCTS.map(c => c.type))];   // the types there are, as js/balance.js has them: a new one is here by itself
   const pic = c => `<span class="pic">${ART[c.id] ? `<img src="${ART[c.id]}" alt="">` : esc(c.formula || '')}</span>`;
   function list() {
     const q = S.q.trim().toLowerCase(), hit = c => !q || [c.name, c.short, c.also, c.formula, c.rarity, c.type].join(' ').toLowerCase().includes(q);
     const it = (id, name, sub, p, off) => { const n = changed(id); return `<button type="button" class="it${off ? ' off' : ''}" data-sel="${id}" aria-current="${S.sel === id}">${p}<span><b>${esc(name)}</b><small>${esc(sub)}</small></span>${n ? `<span class="n" title="Changed">${n}</span>` : ''}</button>`; };
     $('list').innerHTML = (!q || 'match cooldown clock'.includes(q) ? it('match', 'Match', 'Clock and cooldowns', '<span class="pic clk"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="8"/><path d="M12 13.5V9M9.5 2.5h5M12 2.5v3"/></svg></span>') : '')
-      + B.CONSTRUCTS.filter(hit).map(c => it(c.id, c.name, S.cfg.cards[c.id].on ? `${c.rarity} · ${c.type}` : 'Switched off', pic(c), !S.cfg.cards[c.id].on)).join('') || '<p class="say">Nothing found.</p>';
+      + TYPES.map(t => { const l = B.CONSTRUCTS.filter(c => c.type === t && hit(c)); return l.length ? `<h2>${esc(t)}s</h2>` + l.map(c => it(c.id, c.name, S.cfg.cards[c.id].on ? `${c.rarity} · ${c.type}` : 'Switched off', pic(c), !S.cfg.cards[c.id].on)).join('') : ''; }).join('') || '<p class="say">Nothing found.</p>';
   }
   $('find').addEventListener('input', e => { S.q = e.target.value; list(); });
   $('list').addEventListener('click', e => { const b = e.target.closest('[data-sel]'); if (!b) return; S.sel = b.dataset.sel; S.tab = 'edit'; draw(); page.scrollTop = 0; });
@@ -161,7 +161,7 @@
     const [lo, hi] = span(s, v, w, s.def), up = x => num(x * upBy(path));
     return `<div class="row" data-p="${path}">${name}<input type="range" min="${up(lo)}" max="${up(hi)}" step="${up(s.step)}" value="${up(v)}" aria-label="${esc(s.label)}" tabindex="-1"><span class="num"><input id="${f}" type="number" min="${up(s.min)}" max="${up(s.max)}" step="any" value="${up(v)}" title="${up(s.min)} to ${up(s.max)}">${esc(s.unit)}</span><span class="was">${up(w)}</span><button type="button" class="rs" title="What players have" aria-label="${esc(s.label)}: what players have">↺</button></div>`;
   }
-  function mark(r) { const p = r.dataset.p; r.classList.toggle('ch', B.get(S.cfg, p) !== B.get(LIVE, p)); }   // a row: changed from what players have
+  function mark(r) { const p = r.dataset.p; r.classList.toggle('ch', B.get(S.cfg, p) !== B.get(LIVE, p)); }   // a row, or a cell of the tables by type: changed from what players have
   function edit() {
     const id = S.sel, c = B.of(id), st = B.stats(id);
     const by = Object.keys(B.GROUPS).map(g => [g, st.filter(s => s.group === g)]).filter(([, l]) => l.length);
@@ -180,7 +180,7 @@
       return `<tr><td>${esc(c.name)}</td><td class="${a[0] !== b[0] ? 'hi' : 'z'}">${num(a[0])} s</td><td class="${a[1] !== b[1] ? 'hi' : 'z'}">${num(a[1])} s</td><td class="a">${num(b[0])} → ${num(b[1])}</td></tr>`; }).join('')}</tbody></table>`;
   }
   function levels() {                  // what the growing numbers come to at a level, and what the level between two things does
-    cools();
+    cools(); comes();
     const box = $('lvls'); if (!box) return;
     page.querySelectorAll('.row .at').forEach(e => { e.innerHTML = atOf(S.sel, e.closest('.row').dataset.p.split('.')[1]); });
     const id = S.sel, a = B.at(S.cfg, id, S.lv), b = B.at(LIVE, id, S.lv), g = B.gaps(S.cfg, id, S.lv), G = [-3, -1, 0, 1, 2, 5, 9];
@@ -190,7 +190,7 @@
       + (g.length ? `<table><thead><tr><th>Against something this many levels higher</th>${G.map(x => `<th>${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x)}</th>`).join('')}</tr></thead><tbody>${g.map(q => `<tr><td>${esc(q.label)}</td>${G.map(x => `<td class="${x ? 'a' : 'z'}">${Math.round(q.at(x) * 100) / 100}${q.unit}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '');
   }
   function put(path, v, from) {        // a number changed (from: the field it was changed in, left as it is typed)
-    const r = page.querySelector(`.row[data-p="${CSS.escape(path)}"]`); const was = B.get(S.cfg, path); if (!B.set(S.cfg, path, v)) return;
+    const r = page.querySelector(`[data-p="${CSS.escape(path)}"]`); const was = B.get(S.cfg, path); if (!B.set(S.cfg, path, v)) return;
     const x = B.get(S.cfg, path); if (x !== was) note(path, was);
     if (r) {
       const s = r.querySelector('.sw'), a = r.querySelector('[type=range]'), n = r.querySelector('[type=number]');
@@ -200,25 +200,62 @@
     touched(); levels(); list(); heads();
   }
   page.addEventListener('input', e => {
-    const t = e.target, r = t.closest('.row');
+    const t = e.target, r = t.closest('[data-p]');
     if (t.id === 'lvS') { S.lv = +t.value; return levels(); }
     if (r && (t.type === 'range' || t.type === 'number' && t.value !== '' && Number.isFinite(+t.value))) put(r.dataset.p, +t.value / upBy(r.dataset.p), t);
   });
   page.addEventListener('change', e => {
-    const t = e.target, r = t.closest('.row');
+    const t = e.target, r = t.closest('[data-p]');
     if (r && t.type === 'number') t.value = shown(r.dataset.p, B.get(S.cfg, r.dataset.p));   // (what it came to: inside its limits)
     if (t.id === 'cmpA' || t.id === 'cmpB') { S[t.id === 'cmpA' ? 'a' : 'b'] = t.value; compare(); }
     if (t.id === 'file' && t.files[0]) { const f = t.files[0]; t.value = ''; f.text().then(s => bring(s, f.name)); }
   });
   page.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    const r = b.closest('.row'), d = b.dataset;
+    const r = b.closest('[data-p]'), d = b.dataset;
     if (r && b.classList.contains('sw')) return put(r.dataset.p, b.getAttribute('aria-checked') !== 'true');
     if (r && b.classList.contains('rs')) return put(r.dataset.p, B.get(LIVE, r.dataset.p));
     const from = d.do === 'tolive' ? LIVE : d.do === 'todef' ? B.defaults() : null;
     if (from) { note(); for (const s of B.stats(S.sel)) B.set(S.cfg, S.sel + '.' + s.k, B.get(from, S.sel + '.' + s.k)); touched(); return draw(); }
     if (d.do && DO[d.do]) DO[d.do](d, b);
   });
+
+  // ---------- side by side, type by type ----------
+  // One table for each type: its constructs down the side, their numbers across, to be changed right here. Two numbers share a column only if they are the same thing in the same unit: the
+  // basics and lifetimes every construct has go by their key (Health, or a shield's), the rest by key and name (one word may mean one thing on one card and another on the next)
+  const colOf = (id, s) => { const o = s.up ? B.stats(id).find(q => q.k === s.up) : s; return [o.k, o.group === 'basics' || o.group === 'life' ? '' : o.label, o.unit || '', o.show || 1, o.type, s.up ? s.n : ''].join('|'); };
+  function colsOf(t) {                 // the columns of a type, in the order of the groups and, in each, of the constructs' own numbers: [{key, group, label, unit, by: {id: stat}}]
+    const m = new Map(), G = Object.keys(B.GROUPS);
+    for (const c of B.CONSTRUCTS) if (c.type === t) for (const s of B.stats(c.id)) { const key = colOf(c.id, s); if (!m.has(key)) m.set(key, {key, group: s.group, unit: s.unit || '', by: {}}); m.get(key).by[c.id] = s; }
+    const l = [...m.values()]; for (const c of l) { const n = Object.values(c.by).map(s => s.label); c.label = n.reduce((a, b) => n.filter(x => x === b).length > n.filter(x => x === a).length ? b : a); }
+    return l.sort((a, b) => G.indexOf(a.group) - G.indexOf(b.group));
+  }
+  const COLS = Object.fromEntries(TYPES.map(t => [t, colsOf(t)]));
+  function cell(c, s) {
+    if (!s) return '<td></td>';        // it has no such number
+    const path = c.id + '.' + s.k, v = B.get(S.cfg, path), up = x => num(x * upBy(path)), name = esc(`${c.name}: ${s.label}`), tip = [s.label, s.note].filter(Boolean).join('. ');
+    const was = `<button type="button" class="rs" title="What players have" aria-label="${name}: what players have">↺ ${shown(path, B.get(LIVE, path))}</button>`;
+    if (s.type === 'bool') return `<td data-p="${path}" title="${esc(tip)}"><button type="button" class="sw" role="switch" aria-checked="${v}" aria-label="${name}"></button>${was}</td>`;
+    return `<td data-p="${path}" title="${esc(tip)}"><input type="number" min="${up(s.min)}" max="${up(s.max)}" step="any" value="${up(v)}" aria-label="${name}">${s.grows ? '<small class="lv"></small>' : ''}${was}</td>`;
+  }
+  function types() {
+    const at = Object.fromEntries([...page.querySelectorAll('.wide')].map(w => [w.dataset.t, w.scrollLeft]));   // (drawn again, each table stays where it was scrolled to)
+    page.innerHTML = `<div class="tools"><h2>By type</h2><div class="seg" role="group" aria-label="Which numbers"><button type="button" data-do="every" data-k="" aria-pressed="${!S.every}">Shared</button><button type="button" data-do="every" data-k="1" aria-pressed="${S.every}">All</button></div><span class="say">${S.every ? 'Every number' : 'Numbers two or more have'}. Growing ones are at level 1.</span></div>`
+      + TYPES.map(t => {
+        const all = COLS[t], cols = S.every ? all : all.filter(c => Object.keys(c.by).length > 1), G = Object.keys(B.GROUPS).map(g => [g, cols.filter(c => c.group === g).length]).filter(g => g[1]), o = S.sort[t], by = o && cols.find(c => c.key === o.key);
+        const val = c => by && by.by[c.id] ? +B.get(S.cfg, c.id + '.' + by.by[c.id].k) : null, items = B.CONSTRUCTS.filter(c => c.type === t);
+        if (by) items.sort((a, b) => { const x = val(a), y = val(b); return x === null || y === null ? (x === null) - (y === null) : (x - y) * o.dir; });   // (one without the number stands last, either way)
+        const first = new Set(G.map(([g]) => cols.find(c => c.group === g).key));
+        return `<h3>${esc(t)}s</h3><div class="wide" data-t="${esc(t)}"><table class="ty"><thead><tr><th></th>${G.map(([g, n]) => `<th class="g" colspan="${n}"><span>${B.GROUPS[g]}</span></th>`).join('')}</tr><tr><th></th>${cols.map(c => `<th${first.has(c.key) ? ' class="g"' : ''} aria-sort="${by === c ? o.dir > 0 ? 'ascending' : 'descending' : 'none'}"><button type="button" data-do="sort" data-t="${esc(t)}" data-k="${esc(c.key)}">${esc(c.label)}${c.unit ? `&nbsp;<small>${esc(c.unit)}</small>` : ''}</button></th>`).join('')}</tr></thead>
+          <tbody>${items.map(c => `<tr${S.cfg.cards[c.id].on ? '' : ' class="off"'} data-id="${c.id}"><th scope="row"><button type="button" data-do="open" data-k="${c.id}">${esc(c.name)}</button></th>${cols.map(q => cell(c, q.by[c.id])).join('')}</tr>`).join('')}</tbody></table></div>`;
+      }).join('');
+    page.querySelectorAll('[data-p]').forEach(mark); comes();
+    page.querySelectorAll('.wide').forEach(w => { w.scrollLeft = at[w.dataset.t] || 0; });
+  }
+  function comes() {                   // under a growing number of a card that never is at level 1: what it has at the level it comes at
+    page.querySelectorAll('.ty tbody tr').forEach(r => { const id = r.dataset.id, lv = B.rarityOf(id).start, l = lv > 1 ? B.at(S.cfg, id, lv) : []; r.classList.toggle('off', !S.cfg.cards[id].on);
+      r.querySelectorAll('.lv').forEach(e => { const x = l.find(q => q.k === e.closest('td').dataset.p.split('.')[1]); e.textContent = x && x.value !== x.base ? `Lv ${lv}: ${num(x.value)}` : ''; }); });
+  }
 
   // ---------- comparing ----------
   const sources = () => [['editor', 'Testing', S.cfg], ['live', 'What players have', LIVE], ['built', 'Built-in values', B.defaults()],
@@ -247,6 +284,9 @@
     ask('Import ' + file, `<p class="say">${esc(cfg.name)}: ${n} number${n === 1 ? '' : 's'} away from the built-in values.</p>${problems.length ? `<h3>Left out or changed</h3><ul>${problems.slice(0, 40).map(p => `<li>${esc(p)}</li>`).join('')}${problems.length > 40 ? `<li>and ${problems.length - 40} more</li>` : ''}</ul>` : ''}`, 'Load it').then(y => { if (y) { take(cfg, 'Loaded'); S.tab = 'compare'; S.a = 'live'; S.b = 'editor'; draw(); } });
   }
   const DO = {
+    every: d => { S.every = !!d.k; types(); },
+    open: d => { S.sel = d.k; S.tab = 'edit'; draw(); page.scrollTop = 0; },
+    sort: d => { const o = S.sort[d.t]; S.sort[d.t] = !o || o.key !== d.k ? {key: d.k, dir: -1} : o.dir < 0 ? {key: d.k, dir: 1} : null; types(); },   // the most first, then the least, then as they were
     use: d => take(source(d.k), 'Loaded'),
     cmp: d => { S.a = 'live'; S.b = d.k; S.tab = 'compare'; draw(); page.scrollTop = 0; },
     keep: () => ask('Save as a preset', nameBox(S.cfg.name === 'Standard Balance' ? '' : S.cfg.name), 'Save').then(y => { if (y && y.name.trim()) act(async () => { const c = copy(S.cfg); c.name = y.name.trim(); await call('preset', same(c)); await load(); toast('Preset saved'); }); }),
@@ -352,7 +392,7 @@
   function draw() {
     document.querySelectorAll('#tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === S.tab));
     $('puts').hidden = S.tab !== 'edit' || S.sel === 'match';
-    list(); heads(); ({edit, compare, presets, history})[S.tab]();
+    list(); heads(); ({edit, types, compare, presets, history})[S.tab]();
     fitPhone();
   }
   addEventListener('beforeunload', kept); document.addEventListener('visibilitychange', () => { if (document.hidden) send(); });

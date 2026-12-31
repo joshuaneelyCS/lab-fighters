@@ -104,7 +104,7 @@ const fresh = (t, s = 3) => E(t.page, s => { LF.reset(s); LF.G.bot.sk = null; LF
 // ---------- 1. drawn with its slot's shape ----------
 if (want(1)) {
   const t = await arena(OWNED()); await fresh(t);
-  const r = await E(t.page, () => { LF.draw('fungus', 200, LF.H * 0.72); const m = LF.G.fungi[0]; return { n: LF.G.fungi.length, x: m && m.x, y: m && m.y / LF.H, cool: LF.G.p.slots.filter(Boolean).map(s => s.card) }; });
+  const r = await E(t.page, () => { LF.G.p.deck = LFSlots.put(LF.G.p.deck, 'fungus', 7); LF.draw('fungus', 200, LF.H * 0.72); const m = LF.G.fungi[0]; return { n: LF.G.fungi.length, x: m && m.x, y: m && m.y / LF.H, cool: LF.G.p.slots.filter(Boolean).map(s => s.card) }; });
   check('drawn, it is set down there and its card cools', r.n === 1 && Math.abs(r.x - 200) < 16 && Math.abs(r.y - 0.72) < 0.04 && r.cool.join() === 'fungus', r);
   check('no errors (drawn)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
@@ -210,7 +210,7 @@ if (want(3)) {
 // ---------- 4. by hand, and the bot ----------
 if (want(4)) {
   const t = await arena(OWNED());
-  await fresh(t); await E(t.page, () => LF.manual(false));
+  await fresh(t); await E(t.page, () => { LF.manual(false); LF.G.p.deck = LFSlots.put(LF.G.p.deck, 'fungus', 7); });   // (in the lightning bolt's slot, whose middle is the spot)
   for (const q of await E(t.page, () => LF.pen('fungus', 150, LF.H * 0.72).map(q => q.map(p => LF.toScreen(p.x, p.y))))) await stroke(t, q, 200); await sleep(700);
   const h = await E(t.page, () => ({ f: LF.G.fungi.map(m => [m.own, Math.round(m.x), +(m.y / LF.H).toFixed(2)]), slots: LF.G.p.slots.filter(Boolean).map(s => s.card) }));
   check('its slot\'s shape drawn with a finger sets one down there, and its card cools', h.f.length === 1 && h.f[0][0] === 'p' && Math.abs(h.f[0][1] - 150) < 16 && Math.abs(h.f[0][2] - 0.72) < 0.04 && h.slots.join() === 'fungus', h);
@@ -278,11 +278,11 @@ if (want(5)) {
 if (want(6)) {
   const t = await open(OWNED());
   await E(t.page, () => LF.showScr('build')); await sleep(500); await E(t.page, () => LF.openSheet('fungus')); await sleep(500);
-  const txt = await E(t.page, () => document.body.innerText);
-  check('its card in the Lab: its name, a Variant, a Specimen, what it does', /Foxfire Fungus/.test(txt) && /Variant/.test(txt) && /Specimen/.test(txt) && /spreads over the floor/.test(txt), (txt.match(/Foxfire[\s\S]{0,120}/) || [''])[0].replace(/\n/g, ' '));
+  const txt = await E(t.page, () => document.body.innerText), chips = await E(t.page, () => document.getElementById('dpChips').textContent);
+  check('its card in the Lab: its name, a Variant, a special one (no Specimen since 2026-12-30), what it does', /Foxfire Fungus/.test(txt) && /Variant/.test(chips) && /Special/.test(chips) && !/Specimen/.test(chips) && /spreads over the floor/.test(txt), (txt.match(/Foxfire[\s\S]{0,120}/) || [''])[0].replace(/\n/g, ' '));
   await shot(t, 'fungus-lab');
   const bal = await E(t.page, () => { const c = LFBalance.CONSTRUCTS.find(q => q.id === 'fungus'); return { r: c.rarity, t: c.type, f: c.formula }; });
-  check('the balance sheet has it: Variant, Specimen', bal.r === 'Variant' && bal.t === 'Specimen', bal);
+  check('the balance sheet has it: Variant, Object', bal.r === 'Variant' && bal.t === 'Object', bal);
   check('no errors (Lab)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }

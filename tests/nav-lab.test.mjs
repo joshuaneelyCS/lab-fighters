@@ -240,25 +240,25 @@ if (want(3)) {
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
   const look = () => E(t.page, () => {
     const R = e => { const r = e.getBoundingClientRect(); return { k: e.dataset.k || null, x: r.left, y: r.top, w: r.width, h: r.height, cx: r.left + r.width / 2 }; }, on = q => [...document.querySelectorAll(q)].filter(e => e.getClientRects().length), pane = document.getElementById('cardsL').getBoundingClientRect(), head = document.querySelector('.lab-head');
-    return { tabs: [...document.querySelectorAll('.lab-head [role=tab]')].map(b => b.innerText.trim() + (b.getAttribute('aria-selected') === 'true' ? '*' : '')), craftList: /Craft &|Upgrade<small/.test(document.getElementById('build').innerHTML), slots: on('#deckL .hcell').map(R), cells: on('#cardsL .hcell').map(R), kinds: Object.fromEntries(LFSlots.CORE.map(c => [c.id, c.cards])), all: LF.prog.HOST.CRAFT.length, special: LF.prog.HOST.CRAFT.filter(k => LFSlots.core(k) < 0),
+    return { tabs: [...document.querySelectorAll('.lab-head [role=tab]')].map(b => b.innerText.trim() + (b.getAttribute('aria-selected') === 'true' ? '*' : '')), craftList: /Craft &|Upgrade<small/.test(document.getElementById('build').innerHTML), slots: on('#deckL .hcell').map(R), cells: on('#cardsL .hcell').map(R), kinds: Object.fromEntries(LFSlots.CORE.filter(c => c.cards.length).map(c => [c.id, c.cards])), all: LF.prog.HOST.CRAFT.length, special: LF.prog.HOST.CRAFT.filter(k => LFSlots.core(k) < 0),
       pane: { l: pane.left, r: pane.right }, inv: !!document.querySelector('#inv,#labInv,#labMake'), headAtoms: head.querySelectorAll('.atile,.ab,.inv-i').length, headH: Math.round(head.getBoundingClientRect().height) };
   });
   await t.page.waitForFunction(() => { const r = document.getElementById('build').getBoundingClientRect(); return Math.abs(r.left) < 0.5; }); const lab = await look(), kinds = Object.keys(lab.kinds);
   check('two screens, Core and Special, Core first, and no Create tab nor crafting list', lab.tabs.length === 2 && /^Core/.test(lab.tabs[0]) && /\*$/.test(lab.tabs[0]) && /^Special/.test(lab.tabs[1]) && !lab.craftList && !lab.inv, lab.tabs);
-  check('Core: four slots across, the wall, the projectile, the specimen and the trap in them', lab.slots.map(c => c.k).join() === 'wall,spear,crawler,hand' && lab.slots.every((c, i) => Math.abs(c.y - lab.slots[0].y) < 1 && (!i || c.x > lab.slots[i - 1].x + c.w * 0.8)), lab.slots);
+  check('Core: three slots across, the wall, the projectile and the specimen in them', lab.slots.map(c => c.k).join() === 'wall,spear,crawler' && lab.slots.every((c, i) => Math.abs(c.y - lab.slots[0].y) < 1 && (!i || c.x > lab.slots[i - 1].x + c.w * 0.8)), lab.slots);
   const lanes = kinds.map((n, i) => lab.cells.filter(c => lab.kinds[n].includes(c.k)));
   check('...and under each, in one line going down, every other one of its kind; nothing else', lanes.every((L, i) => L.length === lab.kinds[kinds[i]].length - 1 && L.every((c, j) => Math.abs(c.cx - lab.slots[i].cx) < 2 && c.y > (j ? L[j - 1].y + L[j - 1].h * 0.9 : lab.slots[i].y + lab.slots[i].h * 0.9))) && lab.cells.length === lanes.flat().length, lanes.map(L => L.map(c => [c.k, Math.round(c.cx), Math.round(c.y)])));
   check('it fits the screen width', lab.slots.concat(lab.cells).every(c => c.x >= 0 && c.x + c.w <= 390), lab.pane);
   check('no atoms bar above them: just the title and the tabs', lab.headAtoms === 0 && lab.headH < 125, lab.headH);
   await tap(t, '#labSpec'); await sleep(500); const sp8 = await look(), extra = sp8.cells.filter(c => c.k && !sp8.special.includes(c.k)).map(c => c.k), out = sp8.special.filter(k => !sp8.slots.some(c => c.k === k));
-  check('Special: the other four slots, and under them every special construct that is in none', /\*$/.test(sp8.tabs[1]) && sp8.slots.length === 4 && sp8.slots.map(c => c.k).join() === 'laser,bear,mirror,battery' && out.every(k => sp8.cells.some(c => c.k === k)) && sp8.cells.filter(c => sp8.special.includes(c.k)).length === out.length, { slots: sp8.slots.map(c => c.k), cells: sp8.cells.map(c => c.k) });
+  check('Special: the other five slots, and under them every special construct that is in none', /\*$/.test(sp8.tabs[1]) && sp8.slots.length === 5 && sp8.slots.every(c => c.x >= 0 && c.x + c.w <= 390) && sp8.slots.map(c => c.k).join() === 'hand,laser,bear,mirror,battery' && out.every(k => sp8.cells.some(c => c.k === k)) && sp8.cells.filter(c => sp8.special.includes(c.k)).length === out.length, { slots: sp8.slots.map(c => c.k), cells: sp8.cells.map(c => c.k) });
   check('...then the core ones you could put there too: yours, and in no slot', extra.every(k => !['wall', 'spear', 'crawler', 'hand', 'bear'].includes(k)), extra);
   const rows = {}; for (const c of sp8.cells) (rows[Math.round(c.y)] ||= []).push(c); check('...in a honeycomb that fits the screen', Object.values(rows).every(r => r.length <= 4) && sp8.cells.every(c => c.x >= 0 && c.x + c.w <= 390), Object.values(rows).map(r => r.map(c => c.k)));
   await shot(t, '02-special'); await tap(t, '#labCore'); await sleep(500);
   let sp = await cardOf(t.page, 'spear');
   const wall = await cardOf(t.page, 'wall'), crawler = await cardOf(t.page, 'crawler'), ball = await cardOf(t.page, 'ball');
   check('the cards show no atoms: just the level, and how far it is to the next', [sp, wall, crawler, ball].every(c => c.atoms.length === 0) && await E(t.page, () => document.querySelectorAll('#cardsL .hb .ha,#cardsL .hb .ab').length === 0), { sp: sp.atoms, wall: wall.atoms });
-  check('the star: Lv 3, 3/10 toward the next (its 3 cards of the 10 Level 4 takes), the bar 30% full and blue', sp.lv === 'Lv 3' && sp.t === '3/10' && +sp.p === 0.3 && /115, 228, 247/.test(sp.green) && !sp.ok && !sp.arrow && !/ready/.test(sp.cls) && sp.label === 'Check mark: Salt Ninja Star: level 3, 3 of 10 cards to level 4', sp);
+  check('the star: Lv 3, 3/10 toward the next (its 3 cards of the 10 Level 4 takes), the bar 30% full and blue', sp.lv === 'Lv 3' && sp.t === '3/10' && +sp.p === 0.3 && /115, 228, 247/.test(sp.green) && !sp.ok && !sp.arrow && !/ready/.test(sp.cls) && sp.label === 'Arrowhead: Salt Ninja Star: level 3, 3 of 10 cards to level 4', sp);
   check('the wall: 6 cards of the 4 it needs: Lv 2 with a full green bar, 6/4, an upgrade arrow, and it glows', wall.lv === 'Lv 2' && wall.t === '6/4' && +wall.p === 1 && wall.ok && wall.arrow && /ready/.test(wall.cls) && /134, 247, 166/.test(wall.green) && /upgrade available/.test(wall.label), wall);
   check('the crawler: an upgrade arrow too', crawler.arrow && crawler.ok && /ready/.test(crawler.cls), crawler);
   check('blueprint state on the Bouncy Bomb', /hb bp/.test(ball.cls) && ball.lv === 'Blueprint' && await E(t.page, () => !!document.querySelector('.hcell[data-k="ball"] .hx.st-bp .hx-grid svg') && getComputedStyle(document.querySelector('.hcell[data-k="ball"] .hx-bp')).mixBlendMode === 'color'), ball);
@@ -348,8 +348,8 @@ if (want(3)) {
   check('closing: the panel goes, the card in the Lab never left, now Lv 4 with no Max bar', cl.closing === 'closing' && cl.stay === '1' && cl2.hidden && sp.lv === 'Lv 4' && !/max/.test(sp.cls) && sp.t === '10/20' && sp.atoms.length === 0, { cl, cl2, sp });
 
   // a Variant: ten cards for its upgrade, three levels at once
-  await E(t.page, () => { LF.ob.cards.hand = 10; LF.ob.mats.C = 4; LF.ob.mats.H = 8; LF.openBuild(); });
-  await tap(t, '.hcell[data-k="hand"] .hex'); await sleep(450);
+  await E(t.page, () => { LF.ob.cards.hand = 10; LF.ob.mats.C = 4; LF.ob.mats.H = 8; LF.openBuild(); LF.labTab('special'); });   // (the hand is a special one)
+  await sleep(300); await tap(t, '.hcell[data-k="hand"] .hex'); await sleep(450);
   pan = await panelInfo(t.page);
   check('the Ninja Star stands smaller over the panel than the others', starH < pan.hero.h * 0.75, { starH, handH: pan.hero.h });
   check('the hand: ten of the 2 it takes, Upgrade 1,100 for its three levels', pan.lv === 'Level 3' && pan.bar.t === '10/2' && pan.bar.ready && pan.up.t === 'Upgrade 1,100' && pan.up.ready && /Level 6 is ready/.test(pan.foot), pan);
@@ -359,6 +359,7 @@ if (want(3)) {
   check('the hand\'s upgrade takes its cards alone: the atoms stay, and the crawler\'s arrow with them', hd.lv === 6 && hd.C === 4 && hd.H === 8 && cr.t === '4/4' && cr.arrow && /ready/.test(cr.cls), { hd, cr });
 
   // blueprint → manufactured
+  await E(t.page, () => LF.labTab('core')); await sleep(300);
   await tap(t, '.hcell[data-k="ball"] .hex'); await sleep(450);
   const bp = await panelInfo(t.page);
   const bpArt = await E(t.page, () => !!document.querySelector('#dpArt .hx.st-bp'));
@@ -395,7 +396,7 @@ if (want(4)) {
   check('locked panel has nothing to craft', lp.btns === 0, lp);
   await shot(t, '07-panel-locked');
   await tap(t, '#dpX'); await sleep(450);
-  await tap(t, '.hcell[data-k="hand"] .hex'); await sleep(450);
+  await E(t.page, () => LF.labTab('special')); await sleep(300); await tap(t, '.hcell[data-k="hand"] .hex'); await sleep(450);
   await tap(t, '#dpMake'); await forgeThrough(t);
   const hd = await E(t.page, () => ({ own: LF.ob.own.hand, step: LF.ob.step, learn: (document.getElementById('dpLearn') || {}).textContent, up: !!document.getElementById('dpUp') }));
   check('the Rubber Hand made: its panel offers its lesson, beside Upgrade', hd.own === 1 && hd.step === 'done' && hd.learn === 'Learn' && hd.up, hd);

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Bad Chemistry</title>
-<meta name="claude:search" content="A one-thumb lab duel for phones on a white laboratory floor: eight slots, each with a shape to draw (a line, a check mark, L, U, 2, H, X, a lightning bolt), and any construct in any slot: a Salt Ninja Star, a spinning three-bladed star of salt crystal (NaCl), that you hold, slide to aim and let go to throw at your opponent; a Silica Wall (SiO2) that blocks stars until it breaks; an Acid Crawler that eats a wall; a Water Bear (H2O), a cub of living water you swipe to send walking over walls, leaving puddles, and more. Every cast holds one of three shared cooldown slots. A short tutorial ends in a first chest of elements (sodium, chlorine, silicon, oxygen); craft card copies from them and spend copies to upgrade card levels in the Lab. Duel a bot, or a friend live from another phone. Arcade gesture-casting game, mobile canvas prototype.">
+<meta name="claude:search" content="A one-thumb lab duel for phones on a white laboratory floor: eight slots, each with a shape to draw (a line, an arrowhead, L, U, 2, H, X, a lightning bolt), and any construct in any slot: a Salt Ninja Star, a spinning three-bladed star of salt crystal (NaCl), that you hold, slide to aim and let go to throw at your opponent; a Silica Wall (SiO2) that blocks stars until it breaks; an Acid Crawler that eats a wall; a Water Bear (H2O), a cub of living water you swipe to send walking over walls, leaving puddles, and more. Every cast holds one of three shared cooldown slots. A short tutorial ends in a first chest of elements (sodium, chlorine, silicon, oxygen); craft card copies from them and spend copies to upgrade card levels in the Lab. Duel a bot, or a friend live from another phone. Arcade gesture-casting game, mobile canvas prototype.">
 <meta name="theme-color" content="#eef2f3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -435,15 +435,16 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 .hcell{position:absolute}   /* (no shadow or filter of its own: its badge has to stand over the cards of the next row) */
 .hs{position:absolute;inset:0;display:block;filter:drop-shadow(0 8px 12px #12324a40);transition:transform .16s cubic-bezier(.3,.7,.4,1)}
 /* the eight slots, over every construct there is: each with the shape that makes what is in it */
-.eight{position:relative;z-index:1;--cw:80px;grid-area:2/1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 14px;width:min(100%,560px);margin:0 auto;padding:11px 11px 34px;border-radius:22px;background:#07030fb3;box-shadow:inset 0 0 0 1.5px #d9b8ff33}
+.eight{position:relative;z-index:1;--cw:80px;grid-area:2/1;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:12px 14px;width:min(100%,var(--full,560px));margin:0 auto;padding:11px 11px 34px;border-radius:22px;background:#07030fb3;box-shadow:inset 0 0 0 1.5px #d9b8ff33}
 .eight .hcell{position:relative;aspect-ratio:100/115.47}
 #build .hcell:not(.here){display:none}
-/* the Core screen: a lane for each of the four kinds, its slot at the top and the rest of them in a line underneath (combLayout: LANE) */
-.lanes{grid-area:2/1/4/2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:min(100%,560px);margin:0 auto;pointer-events:none}
+/* the Core screen: a lane for each kind there is (--n of them), its slot at the top and the rest of them in a line underneath (combLayout: LANE) */
+.lanes{grid-area:2/1/4/2;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:6px;width:min(100%,var(--full,560px));margin:0 auto;pointer-events:none}
 .lanes>div::before{content:"";position:absolute;inset:0 0 auto;padding-bottom:calc((100% - 8px)*1.1547 + 64px);border-radius:20px 20px 16px 16px;background:linear-gradient(#7a45cc8c,#43218073);box-shadow:inset 0 1.5px 0 #ecd2ff73,inset 0 0 0 1.5px #d9b8ff66,0 4px 14px #0006}   /* its slot */
 .lanes>div{position:relative;padding-top:10px;border-radius:20px 20px 0 0;background:linear-gradient(#2b1a50d9,#170c2ec7 150px,#120924a6);box-shadow:inset 0 1.5px 0 #ecd2ff40,inset 0 0 0 1.5px #d9b8ff2b;text-align:center}
 .lanes b{position:relative;font:800 13.5px/1 var(--text);color:#e9dcff;text-shadow:0 1.5px 0 var(--ol)}
 #build[data-tab="special"] .lanes{display:none}
+#build[data-tab="special"] .eight{column-gap:min(14px,2.2vw)}
 #build[data-tab="core"] .eight{padding:32px 4px 36px;border-radius:0;background:none;box-shadow:none}
 /* on a card this small its level and its cards go under it, off the art */
 #build[data-tab="core"] .hb.own,.eight .hb.own{top:89%;bottom:auto;width:100%;min-width:0;padding:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font-size:12.5px;animation:none}
@@ -1268,7 +1269,7 @@ window.LOAD = (() => {
 
   <div id="stage">
     <div id="arena">
-      <canvas id="cv" aria-label="Duel arena. Draw on the lower half: each of your eight constructs is made by drawing its slot's shape (a line, a check mark, L, U, 2, H, X or a lightning bolt), as the row below shows. A star, a bomb, a crawler or a bear waits where you drew it: start a swipe on it to throw or send it. Walls stand until something breaks them. Each cast holds one of your three cooldown slots. What reaches the far end does damage."></canvas>
+      <canvas id="cv" aria-label="Duel arena. Draw on the lower half: each of your eight constructs is made by drawing its slot's shape (a line, an arrowhead, L, U, 2, H, X or a lightning bolt), as the row below shows. A star, a bomb, a crawler or a bear waits where you drew it: start a swipe on it to throw or send it. Walls stand until something breaks them. Each cast holds one of your three cooldown slots. What reaches the far end does damage."></canvas>
       <div class="hpw bot" id="hpwBot"><span class="hplv" id="lvBot" hidden>LV 1</span><span class="hpn" id="hpBotN">250</span><div class="hp" id="hpBot" role="meter" aria-label="Lab Bot health" aria-valuemin="0" aria-valuemax="250" aria-valuenow="250"><b></b><i></i></div></div>
       <div id="sbHits" aria-hidden="true"></div>
       <div class="hpw you" id="hpwYou"><span class="hplv" id="lvYou" hidden>LV 1</span><span class="hpn" id="hpYouN">250</span><div class="hp" id="hpYou" role="meter" aria-label="Your health" aria-valuemin="0" aria-valuemax="250" aria-valuenow="250"><b></b><i></i></div></div>
@@ -1736,8 +1737,8 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=122"></script>
-<script src="js/balance.js?v=69"></script>
+<script src="js/config.js?v=123"></script>
+<script src="js/balance.js?v=70"></script>
 <script src="js/mycelium.js?v=6"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=4"></script>
@@ -1751,20 +1752,20 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/goals.js?v=3"></script>
 <script src="js/core/heap.js?v=1"></script>
 <script src="js/core/strokes-net.js?v=10"></script>
-<script src="js/core/strokes.js?v=13"></script>
-<script src="js/core/slots.js?v=6"></script>
+<script src="js/core/strokes.js?v=14"></script>
+<script src="js/core/slots.js?v=7"></script>
 <script src="js/core/drawn.js?v=1"></script>
 <script src="js/core/gl.js?v=4"></script>
 <script src="js/core/back.js?v=3"></script>
 <script src="js/core/save.js?v=24"></script>
-<script src="js/core/carry.js?v=2"></script>
+<script src="js/core/carry.js?v=3"></script>
 <script src="js/core/inventory.js?v=11"></script>
 <script src="js/core/milestones.js?v=12"></script>
 <script src="js/core/rewards.js?v=9"></script>
 <script src="js/core/deals.js?v=8"></script>
 <script src="js/core/racks.js?v=1"></script>
 <script src="js/core/botskill.js?v=8"></script>
-<script src="js/core/matchmaking.js?v=27"></script>
+<script src="js/core/matchmaking.js?v=28"></script>
 <script src="js/core/store.js?v=4"></script>
 <script src="js/net/online.js?v=40"></script>
 <script src="js/core/friends.js?v=2"></script>
@@ -2147,7 +2148,7 @@ const deckOf = s => s === 'b' ? botSlots() : G && G.p && G.p.deck || deckNow();
 const slotCard = (s, shape) => deckOf(s)[SHAPES.indexOf(shape)] || null;
 const shapeOf = (s, card) => SHAPES[deckOf(s).indexOf(card)] || null;
 const UNREAD = () => ({bad: 'Draw it again'});
-function spotOf(shape, strokes) {  // where a drawing puts its construct: an X where it crosses, a check mark and an L at their corner, a U and a line between their ends; the others at their middle
+function spotOf(shape, strokes) {  // where a drawing puts its construct: an X where it crosses, an arrowhead and an L at their corner, a U and a line between their ends; the others at their middle
   const all = strokes.flat(), bb = bbox(all), mid = {x: bb.x0 + bb.w / 2, y: bb.y0 + bb.h / 2};
   if (shape === 'cross') return crossing(strokes) || mid;
   if (shape !== 'tick' && shape !== 'ell' && shape !== 'dash' && shape !== 'cup') return mid;
@@ -2183,10 +2184,10 @@ function gesture(raw, s, how) {   // one stroke: what it makes ({card, shape, x,
   const g = LFStrokes.read([enemyUp(s, raw)], how); if (g.card) return madeOf(g, [raw], s);
   return Object.assign(UNREAD(), {half: g.as === 'line' && Math.max(bb.w, bb.h) >= C.halfMin * C.W});
 }
-function readMark(s, pts, noX, how) {  // a finished stroke, read together with the one before when that one was half of something: an X's first stroke, or one side of an H, an L or a check mark
+function readMark(s, pts, noX, how) {  // a finished stroke, read together with the one before when that one was half of something: an X's first stroke, the stem of an h, or one side of a capital H, an L or an arrowhead
   const xp = G.xp[s]; G.xp[s] = null;
   if (xp && !noX && (xp.on || G.t - xp.t <= C.xWait)) {
-    const all = (xp.all || [xp.pts]).concat([pts]), h = !how || !how.can || how.can('aitch') ? LFStrokes.aitch(all.map(q => enemyUp(s, q))) : null;   // an H stroke by stroke: its two sides and its bar, in any order
+    const all = (xp.all || [xp.pts]).concat([pts]), h = !how || !how.can || how.can('aitch') ? LFStrokes.aitch(all.map(q => enemyUp(s, q))) : null;   // an h whose stem and hump are two strokes, or a capital H, its two sides and its bar in any order
     if (h === 'done') return Object.assign(madeOf({card: 'aitch'}, all, s), {all});
     if (h === 'half') { G.xp[s] = {pts, all, t: G.t}; return {pend: true}; }
     const g = LFStrokes.two(enemyUp(s, xp.pts), enemyUp(s, pts), how); if (g) return Object.assign(madeOf(g, [xp.pts, pts], s), {all: [xp.pts, pts]});
@@ -2237,7 +2238,7 @@ function botDeck() {
 function sixOf(ks) {                // six of these at the most: with its star and its wall that fills a bot's eight slots. A cannon comes with its battery, a springtail with a fungus to live on
   const most = SHAPES.length - 2; if (ks.length <= most) return ks;
   const with2 = {laser: 'battery', springtail: 'fungus'}, out = new Set(), was = rs, pool = ks.filter(k => k !== 'battery').map(k => [rnd(), k]).sort((a, b) => a[0] - b[0]).map(q => q[1]); rs = was;   // (by the match's own chance, which goes on as if nothing had been asked of it)
-  for (const c of LFSlots.CORE.slice(2)) { const k = pool.find(k => c.cards.includes(k)); if (k) out.add(k); }   // (its core slots are full too: a specimen and a trap)
+  for (const c of LFSlots.CORE.slice(2)) { const k = pool.find(k => c.cards.includes(k)); if (k) out.add(k); }   // (its core slots are full too: a specimen, and a trap once there are any)
   for (const k of pool) { const set = [k, with2[k]].filter(q => q && ks.includes(q) && !out.has(q)); if (out.size + set.length <= most) set.forEach(q => out.add(q)); }
   return ks.filter(k => out.has(k));
 }
@@ -2480,6 +2481,7 @@ const hopFrom = (d, off) => { d.off = clamp(off || 0, 0, hopLen()); d.run = 0; d
 const hopU = d => d.el !== 'bunny' || d.staged || d.held != null || d.caught || d.rest > 0 || !(d.run > d.off) ? 0 : clamp((d.run - d.off) / hopLen() - d.hop, 0, 1);   // how far through a hop it is (0: on the floor)
 const hopZ = d => { const u = hopU(d); return 4 * CARDS.bunny.high * u * (1 - u); };
 const hopUp = d => d.el === 'bunny' && hopU(d) > 0;
+const bunDown = d => d.el === 'bunny' && !d.dead && d.held == null && !hopUp(d);   // one standing or scampering on the floor, where a tongue can reach it
 const hopNext = d => (d.run < d.off ? d.off : d.off + (d.hop + 1) * hopLen()) - d.run;   // to its next landing, or to where the first hop starts
 const hopFire = (d, n) => ({id: d.id + '.' + n, own: d.own, lv: d.lv, dps: CARDS.bunny.burn[clamp((d.lv || 1) | 0, 1, MAXLV) - 1]});
 function hopPlan(x, y, ux, uy, off) {   // thrown from (x, y) that way: the way it goes, corner by corner ([x, y, is it a hop]), and where it comes down. Nothing in its way counts, only the arena
@@ -3752,7 +3754,7 @@ function octoPlace() {             // the bot: somewhere for one, in reach of so
 
 // ---------- Croaker: a poison frog of purple slime (the owner's, 2026-12-18). The C sets it down where it was drawn and it waits there; a swipe from it shoots its sticky
 // tongue that way, any way at all, out to its reach. The first thing of the other side's the tongue touches, it takes: it eats other specimens, an Acid Crawler, a Water
-// Bear, a Springtail (waiting or flying: eatTail) or another Croaker, each one's health coming off what its stomach can still hold (gut); with none of that left it swallows that last meal and bursts. A bomb it can
+// Bear, a Springtail (waiting or flying: eatTail), a Molten Bunny that is on the floor (eatBunny) or another Croaker, each one's health coming off what its stomach can still hold (gut); with none of that left it swallows that last meal and bursts. A bomb it can
 // pull in too, but it goes off in its mouth. Stars its tongue goes past. A wall, a mirror, a cannon or a rubber hand it can't pull in: it tugs, finds it
 // can't, and its tongue springs it into that instead: it hits it for its smash and is gone, leaving a small pool of acid where it hit (no wall comes up in
 // it for a while; the wall it hit is only hurt by the smash). The owner had that springing taken out on 2026-12-20
@@ -4045,6 +4047,7 @@ function tongueHit(o) {           // the first thing of the other side's its ton
   };
   const box = (q, kind, x0, y0, x1, y1) => { const s = sweepBox(m.x, m.y, ux * len, uy * len, x0 - R, y0 - R, x1 + R, y1 + R); if (s) put(s.t * len, kind, q, true); };
   for (const d of G.shots) if (!d.dead && d.own !== own && d.held == null && (d.el === 'ball' || frogEats(d))) disc(d, frogEats(d) || 'shot', d.x, d.staged ? d.y - 13 : d.y, d.el === 'spear' ? C.shotR + 2 : shotR(d), false);
+  if (CARDS.frog.eatBunny) for (const d of G.shots) if (bunDown(d) && d.own !== own) disc(d, 'shot', d.x, d.y - 6, shotR(d), false);   // a Molten Bunny is a specimen as well, though it is thrown
   for (const c of G.crawlers) if (c.own !== own && c.st !== 'gone' && c.st !== 'held') { const p = crawlPos(c); disc(c, 'crawler', p.x, p.y, KC(c).size, false); }
   for (const b of G.bears) if (b.own !== own && b.st !== 'gone' && b.st !== 'held') disc(b, 'bear', b.x, b.y - 6 - b.lift, CARDS.bear.size, false);
   if (CARDS.frog.eatFrog) for (const q of G.frogs) if (q.own !== own && q.st !== 'gone' && q.st !== 'leap') disc(q, 'frog', q.x, q.y - 6, CARDS.frog.size, false);
@@ -5139,6 +5142,7 @@ function beamHits(x0, y0, ux, uy, len, hw, skip, self, by) {   // everything a b
   for (const m of G.fungi) if (m.st !== 'gone') disc(m, 'fungus', m.x, m.y, CARDS.fungus.size);
   for (const w of G.wells) if (w.st !== 'gone') disc(w, 'well', w.x, w.y, CARDS.well.r);   // an 8 Ball: it burns the ball, if its pull hasn't bent the beam round it
   for (const b of G.bags) if (b.st !== 'gone') disc(b, 'puffs', b.x, b.y, BAG.size);
+  if (CARDS.laser.hitCell) for (const b of G.cells) if (CARDS.laser.ownCell || !by || b.own !== by.own) disc(b, 'cell', b.x, b.y, 12);   // a battery, as a star meets it. Its own side's a beam passes over: a cannon stands in its battery's ring, and draws on it as it burns
   if (by && G.elys.length) for (const s of G.elys) if (s.own !== by.own && elyUp(s) && Math.hypot(x0 - s.x, y0 - s.y) > CARDS.elytra.r) disc(s, 'elytra', s.x, s.y, CARDS.elytra.r - hw);   // the other side's shield: its skin (by: the cannon it comes from)
   let tEnd = len, end = null;
   const at = (t, k) => { if (t >= 0 && t < tEnd) { tEnd = t; end = k; } };
@@ -5170,6 +5174,7 @@ function zap(e, c) {              // the beam touches it: gone. A crawler is vap
   const o = e.o; let x = o.x, y = o.y;
   if (e.kind === 'well') { log('zap', {what: 'well', id: o.id, own: o.own, x: +x.toFixed(1), y: +y.toFixed(1), by: c.id}); if (o.st !== 'gone') wellGone(o, 'beam', c); return; }   // an 8 Ball burnt through: it implodes (its own word to the other phone)
   if (e.kind === 'elytra') { log('zap', {what: 'elytra', id: o.id, own: o.own, x: +x.toFixed(1), y: +y.toFixed(1), by: c.id}); elyGone(o, 'broke', c); return; }   // a shield burnt through
+  if (e.kind === 'cell') { log('zap', {what: 'battery', id: o.id, own: o.own, x: +x.toFixed(1), y: +y.toFixed(1), by: c.id}); cellOut(o, 'hit'); return; }   // a battery burnt to nothing breaks, as a star breaks it: its charge is gone with it
   if (e.kind === 'fungus') { log('zap', {what: 'fungus', id: o.id, own: o.own, x: +x.toFixed(1), y: +y.toFixed(1), by: c.id}); fungusGone(o, 'burnt'); return; }   // and so does a mushroom
   if (isTree(o)) { log('zap', {what: 'tree', id: o.id, own: o.own, x: +((o.x1 + o.x2) / 2).toFixed(1), y: +o.y.toFixed(1), by: c.id}); treeGone(G[o.own], o, 2); return; }   // a tree burnt through
   if (e.kind === 'puffs') { log('zap', {what: 'puffs', id: o.id, own: o.own, x: +x.toFixed(1), y: +y.toFixed(1), by: c.id}); if (o.st !== 'gone') bagGone(o, 'beam', c); return; }   // a bag burnt through: the same
@@ -5247,7 +5252,7 @@ function beamStep(c, dt, live) {  // a firing cannon: its beam burns hotter and 
     for (let i = 0; i < 16 && dmg > 1e-9 && q.hit && c.st === 'fire'; i++) {   // what it breaks, it reaches past at once (unless that was its own cannon)
       const was = dmg, e = q.hit, sg = q.segs[q.segs.length - 1];
       dmg = burn(e, dmg, c); if (e.kind === 'elytra' && e.o.st !== 'gone') { e.o.wornT = null; elyTouch(e.o, sg[2], sg[3], 0.05); }
-      hitNote('laser', c.own, e.kind === 'shot' ? e.o.el : e.kind === 'laser' ? 'cannon' : e.kind, e.o.id, (was - dmg) * burnK(e), sg[2], sg[3]);   // what it took (the Sandbox shows it)
+      hitNote('laser', c.own, e.kind === 'shot' ? e.o.el : e.kind === 'laser' ? 'cannon' : CARDOF[e.kind] || e.kind, e.o.id, (was - dmg) * burnK(e), sg[2], sg[3]);   // what it took (the Sandbox shows it)
       if (c.st === 'fire') { tr = beamTrace(c); q = now(); if (!q) break; }
     }
     if (!q) continue;
@@ -7776,7 +7781,7 @@ cv.addEventListener('pointerdown', e => {
     return;
   }
   if (!SB && p.y < H / 2 - 0.04 * H) { ring(p.x, p.y, '#e0364c', 3, 18, 0.3, 2); refuse(p.x, p.y, 'Draw on your half', {up: 34, always: true}); return; }
-  const half1 = G.xp.p; if (half1) { half1.on = true; for (const q of half1.inks || []) q.life += 1.2; }   // the next stroke of an X or an H has begun: however long it takes, they are read together
+  const half1 = G.xp.p; if (half1) { half1.on = true; for (const q of half1.inks || []) q.life += 1.2; }   // the next stroke of an X or an h has begun: however long it takes, they are read together
   drawing = {id: e.pointerId, pts: [p], top: !!SB && p.y < H / 2, xp: half1};   // top: the Sandbox, drawing on their half
   if (T.mode) T.idle = T.clock;
   try { cv.setPointerCapture(e.pointerId); } catch (err) {}
@@ -8051,7 +8056,7 @@ const BOTPEN = {dash: [0.16, 0.24], tick: [0.2, 0.28], ell: [0.24, 0.32], cup: [
 function botDraw(card, s) {
   const shape = shapeOf('b', card) || SHAPES[LFSlots.home(card)], line = shape === 'dash', long = !!WALLK[card];   // (s is how long a wall is, how tall the others)
   const w = (line && !long ? s * 1.6 : s) * rr(0.9, 1.1), h = line ? 0 : (long ? s * 0.5 : s) * rr(0.9, 1.1), wide = line ? w : long ? w * 0.5 : w * 0.85;
-  const lines = shape === 'aitch' ? [[[0.2, 0.08], [0.2, 0.92], [0.2, 0.5], [0.8, 0.5], [0.8, 0.08], [0.8, 0.92]]] : LFSlots.SLOTS[SHAPES.indexOf(shape)].pts, [d0, d1] = BOTPEN[shape];
+  const lines = LFSlots.SLOTS[SHAPES.indexOf(shape)].pts, [d0, d1] = BOTPEN[shape];
   const strokes = lines.map(p => ({pts: path(p.map(([u, v]) => ({x: (u - 0.5) * wide, y: (0.5 - v) * h})), p.length > 8 ? 2 : 6), dur: rr(d0, d1), part: true}));
   const at = spotOf(shape, strokes.map(q => q.pts)), last = strokes[strokes.length - 1];
   for (const q of strokes) q.pts = q.pts.map(p => ({x: p.x - at.x, y: p.y - at.y}));
@@ -8148,13 +8153,14 @@ function laserAim(c) {            // where to aim its cannon: at your end, round
   const o = opts.sort((p, q) => q.sc - p.sc)[0] || {a: rr(-10, 10)};
   return {x: c.x + Math.sin(o.a * DEG) * 100, y: c.y + Math.cos(o.a * DEG) * 100};
 }
-function frogTarget(o) {          // what the bot's croaker at o would go for, as a point to aim at: a crawler, bear, croaker or springtail of yours (a star, where the balance lets it eat them; never a bomb, which would blow it up), else something of yours to spring into. null: nothing in reach
+function frogTarget(o) {          // what the bot's croaker at o would go for, as a point to aim at: a crawler, bear, bunny, croaker or springtail of yours (a star, where the balance lets it eat them; never a bomb, which would blow it up), else something of yours to spring into. null: nothing in reach
   const lick = CARDS.frog.lick * H, opts = [];
   const add = (x, y, sc, kind) => opts.push({x, y, sc, kind});
   for (const d of G.shots) if (d.own === 'p' && frogEats(d) && !d.dead && d.held == null) {
     if (d.staged) { add(d.x, d.y - 13, 2, 'shot'); continue; }
     const t = 0.12 + Math.hypot(d.x - o.x, d.y - o.y) / lick; add(d.x + (d.vx || 0) * t, d.y + (d.vy || 0) * t, d.vy < 0 ? 4 : 1.5, 'shot');   // where it will be when the tongue gets there
   }
+  if (CARDS.frog.eatBunny) for (const d of G.shots) if (d.own === 'p' && d.staged && bunDown(d)) add(d.x, d.y - 6, 2.5, 'bunny');   // (one still waiting: on its way it is only down for a moment)
   for (const c of G.crawlers) if (c.own === 'p' && c.st !== 'gone' && c.st !== 'held' && !aloft(c)) { const p = crawlPos(c); add(p.x, p.y, 3, 'crawler'); }
   for (const b of G.bears) if (b.own === 'p' && b.st !== 'gone' && b.st !== 'held' && !aloft(b)) add(b.x, b.y - 6, 2.5, 'bear');
   if (CARDS.frog.eatFrog) for (const q of G.frogs) if (q.own === 'p' && q.st !== 'gone' && q.st !== 'leap') add(q.x, q.y - 6, 2.5, 'frog');
@@ -8181,6 +8187,7 @@ function frogSpot() {             // somewhere for a croaker of its own: in reac
   for (const c of G.crawlers) if (c.own === 'p' && (c.st === 'idle' || c.st === 'crawl')) tg.push({x: c.x, y: c.y});
   for (const b of G.bears) if (b.own === 'p' && (b.st === 'idle' || b.st === 'walk')) tg.push({x: b.x, y: b.y - 6});
   for (const d of G.shots) if (d.own === 'p' && d.staged && frogEats(d)) tg.push({x: d.x, y: d.y - 13});
+  if (CARDS.frog.eatBunny) for (const d of G.shots) if (d.own === 'p' && d.staged && bunDown(d)) tg.push({x: d.x, y: d.y - 6});
   if (CARDS.frog.eatCell) for (const c of G.cells) if (c.own === 'p') tg.push({x: c.x, y: c.y});
   if (CARDS.frog.spring) { for (const w of G.p.walls) tg.push({x: (w.x1 + w.x2) / 2 + rr(-20, 20), y: w.y}); for (const c of G.lasers) if (c.own === 'p') tg.push({x: c.x, y: c.y}); }
   const ok = tg.filter(q => q.y - (H / 2 - 24) <= frogReach() * 0.85);
@@ -8922,7 +8929,7 @@ function update(dt, rdt) {
     const xp = G.xp[s];
     if (!xp || G.t - xp.t <= C.xWait || xp.on && drawing && drawing.xp === xp && G.t - xp.t < C.xWait + 3) continue;   // (the stroke for it is being drawn: it waits till that is done)
     G.xp[s] = null;
-    if (s === 'p') { const m = xp.pts[xp.pts.length - 1]; refuse(m.x, m.y, 'Draw it again'); log('reject', {msg: xp.all ? 'half an H' : 'half an X'}); }
+    if (s === 'p') { const m = xp.pts[xp.pts.length - 1]; refuse(m.x, m.y, 'Draw it again'); log('reject', {msg: xp.all ? 'half an h' : 'half an X'}); }
     else log('botmiss', {bad: 'half an X'});
   }
   for (const a of G.acids) a.t += dt;   // a crawler's acid: a pool where no wall can stand until it fades
@@ -9897,7 +9904,7 @@ function sendSnap(away) {         // host: the whole duel, as it is now. away: s
     mr: G.mirrors.map(m => [m.id, m.own === 'p' ? 0 : 1, r1(m.x), r1(m.y), m.w, 1, Math.round((m.a || 0) * 1000), Math.ceil(m.hp), m.max, ...knockOut(m), tlOut(m)]),   // (1: the beams it turns, for an older phone)
     ds: G.discos.map(m => [m.id, m.own === 'p' ? 0 : 1, r1(m.x), r1(m.y), Math.ceil(m.hp), m.max, levelOf(m, 'disco'), ...knockOut(m), tlOut(m)]),   // disco balls (each phone works out the fan for itself)
     br: G.bears.filter(b => b.st !== 'gone').map(b => [b.id, b.own === 'p' ? 0 : 1, r1(b.x), r1(b.y), BST.indexOf(b.st), Math.round(b.ux * 1000), Math.round(b.uy * 1000), Math.round(b.t * 100) / 100, b.wet, b.ion ? 1 : 0, Math.round(b.z || 0), share(b), swingOut(b), tlOut(b), levelOf(b, 'bear')]),
-    fg: G.frogs.filter(o => o.st !== 'gone').map(o => [o.id, o.own === 'p' ? 0 : 1, r1(o.x), r1(o.y), FST.indexOf(o.st), Math.round(o.ux * 1000), Math.round(o.uy * 1000), Math.round(o.t * 100) / 100, r1(o.len), share(o), o.meals, o.prey ? PREY.indexOf(o.prey.kind) : -1, o.prey && o.prey.el === 'ball' ? 1 : o.prey && o.prey.el === 'strider' ? 2 : 0, o.at ? r1(o.at.x) : 0, o.at ? r1(o.at.y) : 0, o.at ? STUCK.indexOf(o.at.kind) : -1, Math.max(0, Math.round(o.gut || 0)), o.gutMax || 0, tlOut(o)]),
+    fg: G.frogs.filter(o => o.st !== 'gone').map(o => [o.id, o.own === 'p' ? 0 : 1, r1(o.x), r1(o.y), FST.indexOf(o.st), Math.round(o.ux * 1000), Math.round(o.uy * 1000), Math.round(o.t * 100) / 100, r1(o.len), share(o), o.meals, o.prey ? PREY.indexOf(o.prey.kind) : -1, o.prey ? {ball: 1, strider: 2, bunny: 3}[o.prey.el] || 0 : 0, o.at ? r1(o.at.x) : 0, o.at ? r1(o.at.y) : 0, o.at ? STUCK.indexOf(o.at.kind) : -1, Math.max(0, Math.round(o.gut || 0)), o.gutMax || 0, tlOut(o)]),
     oc: G.octos.length ? G.octos.filter(o => o.st !== 'gone').map(o => [o.id, o.own === 'p' ? 0 : 1, r1(o.x), r1(o.y), OST.indexOf(o.st), Math.round(o.t * 100) / 100, r1(o.tx), r1(o.ty), Math.round((o.k || 0) * 100), share(o), o.prey ? [KINDS.indexOf(o.prey.k), o.prey.id, r1(o.prey.x), r1(o.prey.y), r1(o.prey.cx), r1(o.prey.cy)] : 0, r1(o.r), tlOut(o), o.lv]) : undefined,   // Mimic Octopuses (an older phone passes them by)
     rf: riftOut(),
     bt: G.cells.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), c.r, ...knockOut(c), Math.ceil(c.hp || 0), c.max || 0, Math.ceil(c.pow || 0), c.cap || 0, tlOut(c)]),   // its health after its knock, then its charge
@@ -10696,7 +10703,7 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     if (st === 'reel' && o.st !== 'reel') o.len0 = len;
     if (st === 'back' && o.st !== 'back') o.len0 = len;
     const pk = PREY[num(q[11], -1) | 0];
-    o.prey = pk && (st === 'reel' || st === 'gulp') ? {kind: pk, el: pk === 'shot' ? (q[12] ? 'ball' : 'spear') : pk === 'crawler' && q[12] === 2 ? 'strider' : pk, id: 0} : null;
+    o.prey = pk && (st === 'reel' || st === 'gulp') ? {kind: pk, el: pk === 'shot' ? (q[12] === 3 ? 'bunny' : q[12] ? 'ball' : 'spear') : pk === 'crawler' && q[12] === 2 ? 'strider' : pk, id: 0} : null;
     o.at = STUCK[num(q[15], -1) | 0] ? {kind: STUCK[num(q[15], -1) | 0], id: null, x: clamp(num(q[13], 0), 0, C.W), y: mapY(num(q[14], Hs / 2), Hs, H)} : null;
     if (st === 'leap' && o.st !== 'leap') { o.x0 = o.x; o.y0 = o.y; o.len0 = o.len; }
     o.st = st; o.staged = st === 'idle'; o.own = own;
@@ -14669,6 +14676,7 @@ function prey3d(T, o, tp, yaw) {   // what its tongue caught, stuck to the tip a
   const q = o.prey; if (!q) return;
   const k = subKey(o, 'prey'), back = yaw + Math.PI;
   if (q.el === 'ball') T.push({key: k, m: 'bomb', x: tp.x, y: tp.y, z: FROG.tz, s: CARDS.ball.r * 0.85, pose: {dir: 0}});
+  else if (q.el === 'bunny') T.push({key: k, m: 'bunny', x: tp.x, y: tp.y, z: 1, s: bunS() * 0.85, pose: {dir: yaw - Math.PI / 2, u: 0.5, load: 0, run: 0, sq: 0, t: G.t, up: 1, seed: 1}});
   else if (q.kind === 'shot') T.push({key: k, m: 'star', x: tp.x, y: tp.y, z: FROG.tz + 2, s: C.starR, yaw: G.t * 9});
   else if (q.kind === 'springtail') T.push({key: k, m: 'springtail', x: tp.x, y: tp.y, z: FROG.tz + 2, s: tailS(), pose: {dir: yaw - Math.PI / 2, curl: 0, roll: 0, tail: 1 + Math.sin(G.t * 18), load: 0, t: G.t, up: 1, seed: 1}});   // its tail beating
   else if (q.el === 'strider') T.push({key: k, m: 'strider', x: tp.x, y: tp.y, z: 1, s: CARDS.strider.tall * 0.8, pose: {dir: yaw - Math.PI / 2, t: G.t, seed: 1, up: 1, run: 1, ph: G.t * 3, bite: 0, eat: 0, air: 1, ow: 0}});
@@ -14698,7 +14706,7 @@ function drawTongue(o) {           // where there is no 3D: its tongue, a thick 
   ctx.strokeStyle = '#a3245f'; ctx.lineWidth = FROG.r * 2 + 1.6; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(z.x, z.y); ctx.stroke();
   ctx.strokeStyle = '#ff6fb5'; ctx.lineWidth = FROG.r * 2; ctx.stroke();
   ctx.fillStyle = '#ff6fb5'; ctx.beginPath(); ctx.arc(z.x, z.y, FROG.r * 1.4, 0, 6.2832); ctx.fill();
-  if (o.prey) spr(o.prey.el === 'ball' ? 'ball' : o.prey.kind === 'shot' ? 'spear' : o.prey.kind === 'frog' ? 'frog' : o.prey.kind === 'cell' ? 'battery' : o.prey.kind, z.x, z.y, 26, 0.9);
+  if (o.prey) spr(o.prey.el === 'ball' || o.prey.el === 'bunny' ? o.prey.el : o.prey.kind === 'shot' ? 'spear' : o.prey.kind === 'frog' ? 'frog' : o.prey.kind === 'cell' ? 'battery' : o.prey.kind, z.x, z.y, 26, 0.9);
   ctx.restore();
 }
 const SQZ = [0.38, 0.7, 1.25];   // a hand squeezing through its hole: its model this thin across, this flat, drawn out this long
@@ -16301,7 +16309,7 @@ function foeName(n, person = !!net.role) {   // person: with the icon a player h
 const BEARLATE = ['bear', 'match3', 'bye', 'done'];
 const startDeck = bear => LFSlots.START.map(k => k === 'ball' && bear ? 'bear' : k);
 const tutDeck = () => startDeck(T.lesson ? T.lesson === 'bear' : BEARLATE.includes(T.step));
-const slotFor = k => LFSlots.SLOTS[Math.max(0, tutDeck().indexOf(k))], drawIt = k => slotFor(k).say, sha = k => slotFor(k).a;   // the lessons' words: how to draw it ("Draw an H"), and its shape ("an H")
+const slotFor = k => LFSlots.SLOTS[Math.max(0, tutDeck().indexOf(k))], drawIt = k => slotFor(k).say, sha = k => slotFor(k).a;   // the lessons' words: how to draw it ("Draw an L"), and its shape ("an L")
 let coachKey = '';
 function coach(text, tone = '') {   // one short line at a time, over the centre line, its colour going by its tone. Only words: Dr. Sky's face beside them covered the battle (the owner, 2026-12-20)
   const c = $('coach');
@@ -16862,7 +16870,7 @@ function tutMiss(off) {             // a stroke that made nothing: show the move
   if (tMatch() || !T.hint) return;
   T.hintT = 0; T.hold = T.clock + 1.4;
   const sh = HOLDS[T.hint.kind] ? T.hint.kind : slotFor(T.hint.kind).id;
-  coach({flick: 'Keep holding. Slide further, then let go', curve: 'Keep holding. Slide it in a curve, then let go', bank: 'Keep holding. Slide at the side, then let go', turn: 'Hold one end of the mirror and drag it round', tick: 'Almost! Short line down, long line up', cross: 'Two crossing lines, each on a slant', cup: 'Almost! Down, round, and up again', aitch: 'Almost! Two lines down, and one across', ell: 'Almost! Straight down, then across', two: 'Almost! Over the top, down, then across', bolt: 'Almost! Down, back a little, down again'}[sh] || 'Almost! One quick sideways swipe', 'warn');
+  coach({flick: 'Keep holding. Slide further, then let go', curve: 'Keep holding. Slide it in a curve, then let go', bank: 'Keep holding. Slide at the side, then let go', turn: 'Hold one end of the mirror and drag it round', tick: 'Almost! Up to a point, then down again', cross: 'Two crossing lines, each on a slant', cup: 'Almost! Down, round, and up again', aitch: 'Almost! Down, back up, then over and down', ell: 'Almost! Straight down, then across', two: 'Almost! Over the top, down, then across', bolt: 'Almost! Down, back a little, down again'}[sh] || 'Almost! One quick sideways swipe', 'warn');
 }
 const TUTAIM = {                    // what the words say while your finger slides: what to line up with
   spear: 'Slide up at their robot', curve: 'Slide in a curve, round the wall', hand: 'Slide up, through your hand', ball: 'Slide at the side, not the walls', laser: 'Slide up at their robot', bear: 'Slide up at their robot'
@@ -17122,8 +17130,8 @@ function hintPaths(h) {             // the strokes the guide draws: a construct'
   if (h.kind === 'curve') return [P(Array.from({length: 13}, (_, i) => [-Math.sin(Math.PI * i / 12) * 0.32 * (h.dir || 1), -i / 12]))];   // up, bowed out to one side
   if (h.kind === 'turn') return [P(Array.from({length: 17}, (_, i) => [Math.cos((h.k || 0) * i / 16), Math.sin((h.k || 0) * i / 16)]))];   // one end of a mirror, dragged round
   if (h.kind === 'bank') return [P([[0, 0], [(h.k || 0.55) * (h.dir || 1), -1]])];
-  const S = slotFor(h.kind), k = S.id === 'tick' ? 1 : HINTK, mid = S.id === 'tick' ? 0.38 : 0.5;   // (a check mark's corner, where its star comes up, goes on the spot)
-  return S.pts.map(p => P(p.map(([u, v]) => [(u - mid) * k, (v - 0.5) * k])));
+  const S = slotFor(h.kind), k = S.id === 'tick' ? 1 : HINTK, mid = S.id === 'tick' ? S.pts[0][1][1] : 0.5;   // (an arrowhead's point, where its star comes up, goes on the spot)
+  return S.pts.map(p => P(p.map(([u, v]) => [(u - 0.5) * k, (v - mid) * k])));
 }
 function partial(P, k) {            // the first k (0..1) of a path, by length
   const L = pathLen(P) * k, out = [P[0]];
@@ -17161,7 +17169,7 @@ function drawMove() {               // the move being taught, drawn over and ove
   }
   if (!h || drawing || T.clock < T.quiet) return null;
   const hold = HOLDS[h.kind] ? 0.75 : 0, still = hold ? 0.6 : 0.55;   // a throw: the finger rests on it first, slides, stops, lifts. Then (or after a drawn shape) a moment's rest
-  const PS = hintPaths(h), dur = {flick: 0.85, curve: 1.15, bank: 0.85, turn: 1.3}[h.kind] || {dash: 0.7, tick: 0.9, ell: 0.9, cup: 1, two: 1.2, aitch: 1.7, cross: 1.3, bolt: 0.9}[slotFor(h.kind).id], cyc = hold + dur + still + 0.45, t = T.hintT % cyc, k = clamp((t - hold) / dur, 0, 1), e = k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2, a = t < cyc - 0.45 ? 1 : (cyc - t) / 0.45;
+  const PS = hintPaths(h), dur = {flick: 0.85, curve: 1.15, bank: 0.85, turn: 1.3}[h.kind] || {dash: 0.7, tick: 0.9, ell: 0.9, cup: 1, two: 1.2, aitch: 1.4, cross: 1.3, bolt: 0.9}[slotFor(h.kind).id], cyc = hold + dur + still + 0.45, t = T.hintT % cyc, k = clamp((t - hold) / dur, 0, 1), e = k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2, a = t < cyc - 0.45 ? 1 : (cyc - t) / 0.45;
   const word = !hold ? '' : t < hold ? 'HOLD' : k < 1 ? (h.kind === 'turn' ? 'TURN' : 'SLIDE') : 'LET GO';
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.setLineDash([2, 9]); ctx.lineDashOffset = -T.clock * 12; ctx.strokeStyle = EL[{flick: 'spear', curve: 'spear', bank: 'ball', turn: 'mirror'}[h.kind] || h.kind].dark; ctx.globalAlpha = 0.6; ctx.lineWidth = 3.5;
@@ -18415,7 +18423,7 @@ const rarOf = k => LFRarity.of(k), hexCard = (k, st) => `<span class="hx st-${st
   (st === 'bp' ? `<span class="hx-bp"></span><span class="hx-grid">${BPLINES}</span>` : st === 'lock' ? '<span class="hx-lk"><svg><use href="#i-lock"/></svg></span>' : st === 'own' && SHINES.has(rarKey(k)) ? '<i class="hx-gl"></i>' : '') + '</span>';
 const SOON = `<span class="hx hx-soon"><svg viewBox="0 0 100 115.47" preserveAspectRatio="none" aria-hidden="true"><path d="${hexD(0.95)}" fill="#ffffff8c" stroke="#a9c1c9" stroke-width="1.1" stroke-dasharray="3.2 3"/><text x="50" y="61" text-anchor="middle" font-family="Exo,'Barlow Condensed',sans-serif" font-weight="800" font-size="8.5" letter-spacing="1.2" fill="#8ea6ae">MORE SOON</text></svg></span>`;
 const cellOf = k => $('build').querySelector(`.hcell.here[data-k="${k}"]`);   // where it is on the screen that is open: in its slot, or in the list
-// The Lab's two screens (the owner, 2026-12-29). Core: the four core slots side by side, each with every other construct of its kind in a line underneath. Special: the other four
+// The Lab's two screens (the owner, 2026-12-29). Core: the core slots side by side (LFSlots.isCore), each with every other construct of its kind in a line underneath. Special: the other
 // slots, and under them the special constructs, then the core ones you have to spare, as those slots take anything. What is in a slot of the screen isn't in the list as well
 let LABT = 'core';                   // the screen that is open: 'core' | 'special'
 const tabOf = k => LFSlots.core(k) < 0 ? 'special' : 'core';
@@ -18423,18 +18431,19 @@ function inList(k) {
   const c = LFSlots.core(k), i = slotOf(k);
   return LABT === 'core' ? c >= 0 && i !== c : i < 0 && (c < 0 || !!ob.own[k] && LFProgress.tutorialDone());
 }
-const LANE = {most: 560, pad: 4, gap: 6};   // the core slots' lanes (the same in the page's style: .lanes, .eight)
+const KINDS1 = LFSlots.CORE.map((_, i) => i).filter(LFSlots.isCore), LANE = {most: 560, bars: 334, room: 2.8, pad: 4, gap: 6};   // the kinds there are cards of, by their slots; the core slots' lanes (the same in the page's style: .lanes, .eight): this wide at most, and on a short screen narrower, so that under a slot there is still room for a card and a third (room: how tall that and the slot are, for each unit a card is wide; bars: all the rest of the screen, above and below)
 function combLayout() {
   const D = $('deckL'), L = $('cardsL'), W = L.clientWidth, core = LABT === 'core';
-  [...D.children].forEach((c, i) => c.classList.toggle('here', i < LFSlots.CORE.length === core));
+  [...D.children].forEach((c, i) => c.classList.toggle('here', LFSlots.isCore(i) === core)); D.style.setProperty('--n', D.querySelectorAll('.here').length);
+  const full = Math.min(W, LANE.most, Math.round(KINDS1.length * (Math.max(40, (($('build').clientHeight || innerHeight) - LANE.bars) / LANE.room) + 2 * LANE.pad + LANE.gap) - LANE.gap)); for (const e of [D, $('lanes')]) e.style.setProperty('--full', core ? full + 'px' : LANE.most + 'px');
   for (const c of L.children) c.classList.toggle('here', !!c.dataset.k && inList(c.dataset.k));
   if (!W) return;                    // (the page isn't there yet: which are on it is known, where is not)
   const s = D.querySelector('.here'), sw = s && s.offsetWidth; if (sw) D.style.setProperty('--cw', sw + 'px');
   const all = [...L.children], of = t => all.filter(c => c.classList.contains('here') && (!t || tabOf(c.dataset.k) === t)); let w, bottom = 0;
   const put = (c, x, y) => Object.assign(c.style, {left: x + 'px', top: y + 'px', width: w + 'px', height: w * 1.1547 + 'px'}), on = new Set();
-  if (core) {                        // four lines
-    const full = Math.min(W, LANE.most), step = (full + LANE.gap) / 4, y = [0, 0, 0, 0]; w = step - LANE.gap - 2 * LANE.pad;
-    for (const c of of()) { const i = LFSlots.core(c.dataset.k); put(c, (W - full) / 2 + i * step + LANE.pad, y[i]); y[i] += w * 1.1547 + 34; on.add(c); }
+  if (core) {                        // a line for each kind
+    const step = (full + LANE.gap) / KINDS1.length, y = KINDS1.map(() => 0); w = step - LANE.gap - 2 * LANE.pad;
+    for (const c of of()) { const i = KINDS1.indexOf(LFSlots.core(c.dataset.k)); put(c, (W - full) / 2 + i * step + LANE.pad, y[i]); y[i] += w * 1.1547 + 34; on.add(c); }
     bottom = Math.max(...y);
   } else {                           // a honeycomb each: rows of three and two, each row nested into the gaps of the last
     const gap = Math.round(clamp(W * 0.022, 6, 10)); w = Math.min(172, (W - 2 * gap) / 3);
@@ -18511,7 +18520,7 @@ function putIn(k, i, from) {        // from: where it is let go, if it was carri
   buzz(10); if (!muted) smpPlay(SMP.lcard, cardRate());
   return true;
 }
-const useOf = k => !ob.own[k] || P.mk || !LFProgress.tutorialDone() ? '' : LABT === 'core' ? LFSlots.may(ob.deck, k, LFSlots.core(k)) ? 'Use' : '' : slotOf(k) < 0 ? 'Use' : slotOf(k) < LFSlots.CORE.length ? '' : 'Move';   // what its panel offers on this screen
+const useOf = k => !ob.own[k] || P.mk || !LFProgress.tutorialDone() ? '' : LABT === 'core' ? LFSlots.may(ob.deck, k, LFSlots.core(k)) ? 'Use' : '' : slotOf(k) < 0 ? 'Use' : LFSlots.isCore(slotOf(k)) ? '' : 'Move';   // what its panel offers on this screen
 function pickSlot(k) {              // k: choose its slot now; null: never mind
   PICK = k; $('build').classList.toggle('pick', !!k); $('bdT').textContent = k ? 'Pick a slot' : 'The Lab';
 }
@@ -18622,7 +18631,7 @@ function cardsUI() {
   combLayout(); sc.scrollTop = top;   // rebuilt in place: the list stays where you had scrolled it
   const at = g && cellOf(g.k); if (at) at.classList.add('guide');
 }
-$('lanes').innerHTML = LFSlots.CORE.map(c => `<div><b>${c.name}</b></div>`).join('');
+$('lanes').innerHTML = KINDS1.map(i => `<div><b>${LFSlots.CORE[i].name}</b></div>`).join(''); $('lanes').style.setProperty('--n', KINDS1.length);
 function labTab(t, quiet) {
   if (LABT === t) return;
   arOff(); if (PICK) pickSlot(null); LABT = t; buildUI(); $('paneCards').scrollTop = 0;
@@ -19210,7 +19219,7 @@ window.LF = {
   dup: (s, x, y) => cast(G[s], 'duplicator', x, y), ely: (s, x, y) => cast(G[s], 'elytra', x, y), elyStep, dupStep, lift: (x, y) => { const e = mineAt({x, y}, [G.p]); if (e) takeAway(e); },
   laser: (s, x, y) => cast(G[s], 'laser', x, y), aim: (s, ux, uy) => net.role === 'guest' && s === 'p' ? netAim(ux, uy, newestCannon(G.p)) : aimCannon(G[s], ux, uy), mirror: (s, x, y) => cast(G[s], 'mirror', x, y), beamPath, disco: (s, x, y) => cast(G[s], 'disco', x, y), fanTrace, discoLook, tipOf, turnMirror, dragMirror: (m, pts) => { const d = turnGrab(m, pts[0]); for (const p of pts.slice(1)) { d.pts.push(p); turnDrag(d); } turnEnd(d); }, bounce, aimSeen,
   battery: (s, x, y) => cast(G[s], 'battery', x, y), ionize: (x, y) => ionize(x, y, C.shotR + 4), ionWater, discharge: c => discharge(c), pudHit,
-  frog: (s, x, y) => cast(G[s], 'frog', x, y), octo: (s, x, y) => cast(G[s], 'octo', x, y), octoAim: (s, ux, uy, o) => net.role === 'guest' && s === 'p' ? netOcto(ux, uy, o || newestOcto(G.p)) : sendOcto(G[s], ux, uy, o || newestOcto(G[s])), octoPick, octoHurt, octoGone, octoLook, octoWants, OCTO, things, makeOne, cdOf, slotFor: (s, k) => cooling(G[s], k) || null, lick: (s, ux, uy, o) => net.role === 'guest' && s === 'p' ? netLick(ux, uy, o || newestFrog(G.p)) : sendFrog(G[s], ux, uy, o || newestFrog(G[s])), frogLook, tongueOf, FROG,   // the Croaker
+  frog: (s, x, y) => cast(G[s], 'frog', x, y), octo: (s, x, y) => cast(G[s], 'octo', x, y), octoAim: (s, ux, uy, o) => net.role === 'guest' && s === 'p' ? netOcto(ux, uy, o || newestOcto(G.p)) : sendOcto(G[s], ux, uy, o || newestOcto(G[s])), octoPick, octoHurt, octoGone, octoLook, octoWants, OCTO, things, makeOne, cdOf, slotFor: (s, k) => cooling(G[s], k) || null, lick: (s, ux, uy, o) => net.role === 'guest' && s === 'p' ? netLick(ux, uy, o || newestFrog(G.p)) : sendFrog(G[s], ux, uy, o || newestFrog(G[s])), frogLook, frogTarget, burnK, tongueOf, FROG,   // the Croaker
   rift: (s, x, y) => cast(G[s], 'rift', x, y), riftAt: (s, x, y, o) => { o = o || newestRift(G[s]); if (!o) return false; const dx = x - o.x, dy = y - o.y, D = Math.hypot(dx, dy) || 1, m = riftTo(o, dx / D, dy / D, D); return net.role === 'guest' && s === 'p' ? netRift(m, o) : openRift(G[s], m, o); }, riftAim, riftTo, riftReach, riftLook, riftWants, RIFT, RIFTAGE,   // a Dimension Rift: set down, opened round (x, y)
   bear: (s, x, y) => cast(G[s], 'bear', x, y), send: (s, ux, uy) => net.role === 'guest' && s === 'p' ? netSend(ux, uy, newestBear(G.p)) : sendBear(G[s], ux, uy), bearRoute,
   fungus: (s, x, y) => cast(G[s], 'fungus', x, y), get myc() { return G.myc; }, mycBurn, mycSlow, fungusReach, FGONE, colOf, colony,   // the Foxfire Fungus

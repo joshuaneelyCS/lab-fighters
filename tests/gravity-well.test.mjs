@@ -377,7 +377,7 @@ if (want(8)) {
   const cell = await E(t.page, () => { const c = document.querySelector('.hcell[data-k="well"]'); return c && { cls: c.className, img: !!c.querySelector('img.hx-pic') }; });
   check('the Lab shows the Gravity 8 Ball, its card the owner\'s picture in the hex frame', cell && cell.img, cell);
   if (cell) {
-    await tap(t, '.hcell[data-k="well"] .hex'); await sleep(450);
+    await E(t.page, () => LF.labTab('special')); await sleep(300); await tap(t, '.hcell[data-k="well"] .hex'); await sleep(450);
     const p = await E(t.page, () => ({ stats: [...document.querySelectorAll('.sg div')].map(d => d.innerText.replace(/\s+/g, ' ')), text: document.getElementById('dpWrap').innerText }));
     check('its panel: what it does, in its rows and words', /Field/.test(p.stats.join('|')) && /Pulls for/.test(p.stats.join('|')) && /8/.test(p.text), { stats: p.stats, text: p.text.slice(0, 300) });
     await shot(t, 'well-panel');

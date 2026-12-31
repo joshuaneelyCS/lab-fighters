@@ -24,7 +24,7 @@ async function open(viewport = { width: 390, height: 844 }, ob = OB) {
   const page = await context.newPage(), errors = []; page.on('pageerror', e => errors.push(String(e.stack || e.message).slice(0, 300)));
   await page.addInitScript(ob => { if (!localStorage.getItem('labfighters')) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 2, rp: 400, best: 400, coins: 500, xp: 60 } })); }, ob);
   await page.goto(URL_); await page.waitForFunction(() => window.LF && LF.G && LFProgress.pro);
-  const lab = async () => { await page.evaluate(() => { document.querySelectorAll('body > .ov').forEach(e => e.remove()); LF.showScr('build'); }); await sleep(500); };
+  const lab = async () => { await page.evaluate(() => { document.querySelectorAll('body > .ov').forEach(e => e.remove()); LF.showScr('build'); }); await sleep(500); await page.waitForFunction(() => Math.abs(document.getElementById('build').getBoundingClientRect().left) < 0.5); };   // (on a busy computer it may still be sliding in)
   await lab();
   const cdp = await context.newCDPSession(page); let at = null;
   const touch = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1], id: 1 }] : [] });
@@ -33,7 +33,7 @@ async function open(viewport = { width: 390, height: 844 }, ob = OB) {
     down: p => { at = p; return touch('touchStart', p); },
     move: async (p, n = 12) => { const [x, y] = at; for (let i = 1; i <= n; i++) { await touch('touchMove', [x + (p[0] - x) * i / n, y + (p[1] - y) * i / n]); await sleep(16); } at = p; },
     up: () => touch('touchEnd'),
-    // i: a space of the line under the check mark (or of the special honeycomb, while that is open), or a construct in the list
+    // i: a space of the line under the arrowhead (or of the special honeycomb, while that is open), or a construct in the list
     mid: i => page.evaluate(i => { const L = [...document.querySelectorAll('#cardsL .hcell.here')].filter(c => document.getElementById('labSpec').getAttribute('aria-selected') === 'true' ? LFSlots.core(c.dataset.k) < 0 : LFSlots.core(c.dataset.k) === 1), c = typeof i === 'number' ? L[i] : document.querySelector(`#cardsL .hcell.here[data-k="${i}"]`), r = c.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, i),
     order: () => page.evaluate(() => { const sp = document.getElementById('labSpec').getAttribute('aria-selected') === 'true'; return [...document.querySelectorAll('#cardsL .hcell.here[data-k]')].map(c => c.dataset.k).filter(k => sp ? LFSlots.core(k) < 0 : LFSlots.core(k) === 1); }),
     saved: () => page.evaluate(() => JSON.parse(localStorage.getItem('labfighters')).ob.comb),
@@ -46,10 +46,10 @@ async function open(viewport = { width: 390, height: 844 }, ob = OB) {
   return t;
 }
 
-const t = await open(), was = await t.order(), LANE = ['ball', 'bunny', 'slime', 'crayon', 'arc', 'bulb', 'wave'], full = () => t.saved().then(c => c.filter(k => LANE.includes(k)));
+const t = await open({ width: 390, height: 1000 }), was = await t.order(), LANE = ['ball', 'slime', 'crayon', 'arc', 'bulb', 'wave'], full = () => t.saved().then(c => c.filter(k => LANE.includes(k)));
 check('the Lab starts in the order you come by them, each kind in its line', was.join() === [...LANE].sort((a, b) => was.indexOf(a) - was.indexOf(b)).join() && was.length === LANE.length && was[0] === 'ball' && await t.tidy() && (await t.saved()).length === 0, was);
 
-// ---------- 1. holding and swapping ----------
+// ---------- 1. holding and swapping ----------   (on a tall phone, where the third of a line stands clear of the bottom bar: near that, the list scrolls by itself, which is part 3)
 await t.down(await t.mid(0)); await sleep(200);
 const early = await t.E(() => !!document.querySelector('.held')); await sleep(250);
 const held = await t.E(() => document.querySelector('.held') && document.querySelector('.held').dataset.k);
@@ -103,12 +103,13 @@ check('no page errors', !t.errors.length, t.errors); await t.context.close();
 
 // ---------- 3. a small phone: the list scrolls ----------
 const s = await open({ width: 320, height: 568 }), top = () => s.E(() => document.getElementById('paneCards').scrollTop);
-await s.down([160, 330]); await s.move([160, 200]); await s.up(); await sleep(700);
+const list = await s.E(() => document.getElementById('paneCards').getBoundingClientRect().top), nav = await s.E(() => document.getElementById('nav').getBoundingClientRect().top);   // (the list is what scrolls: it starts under the slots)
+await s.down([160, list + 20]); await s.move([160, list - 110]); await s.up(); await sleep(700);
 const sc = await top(); check('a finger that moves at once scrolls the list, and picks nothing up', sc > 60 && (await s.saved()).length === 0 && await s.tidy(), [sc, await s.saved()]);
 await s.E(() => { document.getElementById('paneCards').scrollTop = 0; }); await sleep(200);
-p = await s.mid(0); await s.down(p); await sleep(450); await s.move([p[0] + 40, p[1] + 60]); const s1 = await top();
+p = await s.mid(0); await s.down(p); await sleep(450); await s.move([p[0] + 40, Math.min(p[1] + 60, nav - 68)]); const s1 = await top();
 check('a held card moves without the list scrolling along', s1 === 0, s1);
-const nav = await s.E(() => document.getElementById('nav').getBoundingClientRect().top); await s.move([p[0], nav - 12]); await sleep(1500); const s2 = await top(); await s.shot('small');
+await s.move([p[0], nav - 12]); await sleep(1500); const s2 = await top(); await s.shot('small');
 check('held near the bottom, the list scrolls on by itself', s2 > 80, s2);
 const k0 = (await s.order())[0]; await s.move([p[0], nav - 80], 6); await sleep(300); await s.up(); await sleep(500); const o2 = await s.order();
 check('...and it lands in the row that came up', o2.indexOf(k0) >= 2 && await s.tidy(), o2);

@@ -120,7 +120,7 @@ if (want(2)) parts.push(async () => {
   await E(() => { go(); }); let r = await t.draw('hand');
   check('ready: a finger makes it, and nothing is refused', !r.plate && !r.ink && /^on on \d+$/.test(r.uses) && r.log.type !== 'reject', r);
   await E(() => { go(); cool({ spear: 6, wall: 3, ball: 9 }); }); r = await t.draw('hand');
-  check('all three in use: the plate by the finger shows the three uses and the seconds till the next, the drawing turns red, your uses flash', r.plate && r.plate.pic === 'uses' && r.plate.text === '3 s' && r.plate.why === 'Wait for a cooldown' && r.ink === 3 && r.red && r.log.type === 'full' && r.log.next === 3, r);
+  check('all three in use: the plate by the finger shows the three uses and the seconds till the next, the drawing turns red, your uses flash', r.plate && r.plate.pic === 'uses' && r.plate.text === '3 s' && r.plate.why === 'Wait for a cooldown' && r.ink === 1 && r.red && r.log.type === 'full' && r.log.next === 3, r);
   const up = await E(() => { const c = LF.toScreen(200, LF.H * 0.72 - 45), n = document.getElementById('nope').getBoundingClientRect(); return { x: Math.round(n.left + n.width / 2 - (c.x ?? c[0])), y: Math.round((c.y ?? c[1]) - n.bottom) }; });
   check('...right over the drawing, not on it', Math.abs(up.x) < 12 && up.y >= 0 && up.y < 50, up);
   r = await E(() => { LF.step(1.2); const a = see().plate; LF.step(2); return [a, see().plate]; });

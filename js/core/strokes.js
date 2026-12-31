@@ -148,9 +148,16 @@
   }
   const PAIR = {cross: 0.55, ell: 0.8, tick: 0.8};   // what people draw in two strokes, and how sure it must be that these are
   function two(a, b, how = {}) { const q = odds([a, b]), k = Object.keys(PAIR).filter(c => !how.only || how.only(c)).reduce((m, c) => q[c] > q[m] ? c : m); if (k === 'tick' && check([a, b]) && (!how.can || how.can('tick'))) return {card: 'tick', p: Math.max(q.tick, PLAIN), odds: q}; return q[k] >= PAIR[k] && (!how.can || how.can(k)) ? {card: k, p: q[k], odds: q} : null; }
-  // A capital H, stroke by stroke (its two sides and its bar, in any order): 'done', 'half' (it could still become one), or null
+  // A lowercase h (the shape of its slot) whose stem and hump are drawn as two strokes: the hump starts on the stem and comes down beside it, and the two put together read as an h
+  function humped([a, b]) {
+    const ends = p => [p[0], p[p.length - 1]], s = a[0].y > ends(a)[1].y ? a.slice().reverse() : a, [t, f] = ends(s), T = f.y - t.y, q = b[0].x > ends(b)[1].x ? b.slice().reverse() : b, [c, e] = ends(q);
+    if (T < 5 || Math.abs(f.x - t.x) > T * 0.35 || Math.abs(c.x - f.x) > T * 0.3 || c.y < t.y + T * 0.15 || e.x - f.x < T * 0.15 || Math.abs(e.y - f.y) > T * 0.35) return false;
+    const y = Math.min(...q.map(p => p.y)); return y > t.y + T * 0.1 && y < f.y - T * 0.25 && odds([s.concat(q)]).aitch >= PLAIN;
+  }
+  // An h, or a capital H, stroke by stroke (the capital's two sides and its bar in any order): 'done', 'half' (it could still become one), or null
   function aitch(strokes) {
     if (strokes.length < 2 || strokes.length > 3) return null;
+    if (strokes.length === 2 && humped(strokes)) return 'done';
     const up = [], bar = [];
     for (const p of strokes) {
       const a = p[0], b = p[p.length - 1], w = Math.abs(b.x - a.x), h = Math.abs(b.y - a.y), c = hyp(w, h); let L = 0; for (let i = 1; i < p.length; i++) L += hyp(p[i].x - p[i - 1].x, p[i].y - p[i - 1].y);

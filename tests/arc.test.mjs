@@ -150,10 +150,10 @@ if (want(4)) {
 
 // ---------- 5. a finger, the bot, its card ----------
 if (want(5)) {
-  await E(() => { again(); LF.showScr('arena'); LF.manual(false); free(); LF.G.p.deck = LFSlots.put(LFSlots.fill([], null, LFSlots.START), 'arc', 1); });   // (in the check mark's slot)
+  await E(() => { again(); LF.showScr('arena'); LF.manual(false); free(); LF.G.p.deck = LFSlots.put(LFSlots.fill([], null, LFSlots.START), 'arc', 1); });   // (in the arrowhead's slot)
   const at = await E(() => ({ w: innerWidth, H: innerHeight }));
   const cdp = await context.newCDPSession(page), touch = async (pts, ms = 10) => { for (const [i, q] of pts.entries()) { await cdp.send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', touchPoints: [{ x: q[0], y: q[1] }] }); await page.waitForTimeout(ms); } await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
-  const X = at.w / 2 + 42, Y = at.H * 0.66, tick = [[-28, 6], [-19, 16], [-10, 27], ...Array.from({ length: 12 }, (_, i) => [-10 + 38 * (i + 1) / 12, 27 - 60 * (i + 1) / 12])].map(q => [X + q[0], Y + q[1]]);
+  const X = at.w / 2 + 42, Y = at.H * 0.66, tick = Array.from({ length: 21 }, (_, i) => [-10 + 3 * (i - 10), 27 + 5.6 * Math.abs(i - 10)]).map(q => [X + q[0], Y + q[1]]);
   await touch(tick); await page.waitForTimeout(500);
   const d = await E(() => LF.G.shots.map(q => ({ el: q.el, st: !!q.staged, x: q.x, y: q.y })));
   check('its slot\'s shape by a real finger brings one up, waiting', d.length === 1 && d[0].el === 'arc' && d[0].st, d);

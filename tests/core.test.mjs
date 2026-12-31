@@ -203,7 +203,7 @@ ok(true, 'matchmaking loop');
     ok(a.every(o => has(o).concat(Object.keys(o.levels)).every(k => LFLabs.opensAt(k) <= Math.min(o.rp, mid(l)))), `Clearance ${l.n}: nor any that takes more Chemical X than it has, or you`);
     ok(a.every(o => has(o).length <= Math.max(Q.count[o.lab][1], 6) && has(o).length >= Math.min(Q.count[o.lab][0] - 4, opened(o.lab).length)), `Clearance ${l.n}: as many cards as it says`);
     ok(a.every(o => has(o).every(k => o.levels[k] >= LFRarity.of(k).start) && Object.keys(o.levels).every(k => opened(o.lab).includes(k))), `Clearance ${l.n}: every card it plays has a level, and none it could not have`);
-    ok(LFSlots.CORE.every((c, i) => a.every(o => has(o).some(k => LFSlots.fits(k, i)))), `Clearance ${l.n}: its four core slots are always full`);
+    ok(LFSlots.CORE.every((c, i) => !LFSlots.isCore(i) || a.every(o => has(o).some(k => LFSlots.fits(k, i)))), `Clearance ${l.n}: its core slots are always full`);
     ok(m >= last - 0.12, `more cards at Clearance ${l.n}: ${m.toFixed(1)} after ${last.toFixed(1)}`); last = m;
     const h = avg(a.map(hypers)); ok(h >= rare - 0.08, `Hypers get commoner: ${h.toFixed(2)} at Clearance ${l.n} after ${rare.toFixed(2)}`); rare = h;
     if (open.some(k => R(k) === 'Hyper')) ok(a.some(o => !hypers(o)) && a.some(o => hypers(o)), `Clearance ${l.n}: some have a Hyper, some don't`);

@@ -60,7 +60,7 @@ const FULL = 250;
   const say = await E(page, () => TT.talk());
   check('she says what drawing does, and hands you the Salt Ninja Star', /comes to life/.test(say) && /Salt Ninja Star/.test(say), say);
   const w = await E(page, () => { LF.release(TT.swipe(200, LF.H * 0.75)); return { walls: LF.G.p.walls.length, coach: TT.coach() }; });
-  check('the star lesson makes only stars: a swipe raises no wall, and the guide says what to draw', w.walls === 0 && /Draw a check mark/.test(w.coach), w);
+  check('the star lesson makes only stars: a swipe raises no wall, and the guide says what to draw', w.walls === 0 && /Draw an arrowhead/.test(w.coach), w);
 
   const s0 = await E(page, () => {
     LF.release(TT.hat(200, LF.H * 0.75)); const at = s => { while (LF.T.clock < t0 + s) LF.step(1 / 30, 30); return [TT.coach(), LF.T.hint && LF.T.hint.kind, LFUI.guide.talking]; }, t0 = LF.T.clock;
@@ -219,7 +219,7 @@ const FULL = 250;
   await context.close();
 }
 
-// ---------- 3. the later cards' lessons: the hand lesson takes only an H; the laser lesson a lightning bolt, then an L inside its ring ----------
+// ---------- 3. the later cards' lessons: the hand lesson takes only an h; the laser lesson a lightning bolt, then an L inside its ring ----------
 {
   const { page, context, errors } = await open();
   const r = await E(page, () => {
@@ -236,8 +236,8 @@ const FULL = 250;
     L(180, y + 25); const l2 = LF.G.lasers.filter(c => c.own === 'p').length;
     return { sane, zOk, h0, h1, l0, l1, lz, lb, lf, l2 };
   });
-  check('the lessons have slots of their own: a line, a check mark and an H; then the lightning bolt, the L and the 2', r.sane, r);
-  check('the hand lesson: a check mark makes no star, an H makes the hand', r.h0.stars === 0 && /Draw an H/.test(r.h0.coach) && r.h1 === 1, r);
+  check('the lessons have slots of their own: a line, an arrowhead and an h; then the lightning bolt, the L and the 2', r.sane, r);
+  check('the hand lesson: an arrowhead makes no star, an h makes the hand', r.h0.stars === 0 && /Draw a lowercase h/.test(r.h0.coach) && r.h1 === 1, r);
   check('the laser lesson starts with the battery: no wall, no hand, no cannon yet; a lightning bolt makes the battery', r.zOk && r.l0.walls === 0 && /Draw a lightning bolt/.test(r.l0.coach) && r.l1 === 0 && r.lz.lasers === 0 && r.lb.cells === 1 && /an L inside its ring/.test(r.lb.coach), r);
   check('an L far from the battery makes no cannon (and spends no slot); one inside its ring does', r.lf.lasers === 0 && r.lf.slots === 0 && /inside your battery.s ring/.test(r.lf.coach) && r.l2 === 1, r);
   check('the later lessons: no page errors', errors.length === 0, errors.join(' | '));
@@ -362,7 +362,7 @@ for (const [what, mats, want] of [['a card still to upgrade', { Si: 2, O: 4 }, '
   check('someone who trained before gets the other six blueprints and the atoms to make them, then a lesson each', b.got.every(Boolean) && b.no === null && b.ok.every(Boolean) && b.learn.join() === 'hand,ball,laser,laser,laser,bear', b);
   await E(page, () => { document.querySelectorAll('.ov').forEach(e => e.remove()); LF.openSheet('hand'); }); await page.waitForTimeout(500);
   const c = await E(page, () => { const l = document.getElementById('dpLearn'); if (!l) return null; l.click(); return { mode: LF.T.mode, step: LF.T.step, coach: TT.coach() }; });
-  check('its panel has Learn: the hand lesson starts', c && c.mode === 'tut' && c.step === 'hand' && /Draw an H/.test(c.coach), c);
+  check('its panel has Learn: the hand lesson starts', c && c.mode === 'tut' && c.step === 'hand' && /Draw a lowercase h/.test(c.coach), c);
   const d = await E(page, () => { const won = [LF.ob.won, LF.ob.opened]; LF.tutGo('match4'); const les = LF.ob.les.hand; LF.prog.hurt('b', 999); TT.until(() => !document.getElementById('over').hidden, 4);
     const t = document.getElementById('over').textContent; document.getElementById('rematch').click(); return { les, t, scr: LF.scr, step: LF.ob.step, same: LF.ob.won === won[0] && LF.ob.opened === won[1], learn: LF.toLearn('hand') }; });
   check('the lesson, then a match: learnt once, no case, and Home again', d.les === 1 && /Lesson complete/.test(d.t) && d.scr === 'home' && d.step === 'done' && d.same && d.learn === null, d);

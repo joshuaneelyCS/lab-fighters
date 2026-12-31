@@ -121,7 +121,8 @@ if (want(5)) {
   await touch(S); await page.waitForTimeout(700);
   const d = await E(() => LF.G.shots.map(q => ({ el: q.el, own: q.own, st: !!q.staged, x: q.x, y: q.y })));
   check('its slot\'s shape by a real finger brings one up, waiting', d.length === 1 && d[0].el === 'slime' && d[0].st, d);
-  await touch(Array.from({ length: 8 }, (_, i) => [at.w / 2, at.H * 0.68 - i * 14])); await page.waitForTimeout(250);
+  await touch(Array.from({ length: 8 }, (_, i) => [at.w / 2, at.H * 0.68 - 27 - i * 14]));   // (from the arrowhead's point, where it stands)
+  await page.waitForTimeout(250);
   const g = await E(() => LF.G.shots.map(q => ({ el: q.el, st: !!q.staged, vy: q.vy }))); check('...and a hold, slide and let go sends it', g.length === 1 && !g[0].st && g[0].vy < 0, g);
   const b = await E(() => { let n = 0, ate = 0; for (let i = 0; i < 12; i++) { again(i); const g = LF.G; LF.bot(true); for (const k in g.bot.deck) g.bot.deck[k] = false; g.bot.deck.slime = g.bot.deck.wall = true; g.b.lv.slime = 3; const w = put('p', 'wall', 200, LF.H * 0.7); LF.step(2.5); w.hp = 8; LF.step(9); n += logs('botcast').filter(e => e.kind === 'slime').length; ate += logs('slurp').length; } LF.bot(false); return { n, ate }; });
   check('a bot that has one sends it at a wall of yours that is nearly gone, and it eats it', b.n >= 3 && b.ate >= 1, b);

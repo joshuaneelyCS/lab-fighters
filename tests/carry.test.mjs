@@ -47,7 +47,7 @@ async function one(id) {
     if (a.tut) say(`trained: the training is behind them, with its nine constructs (${n}, level ${a.lv}, best card ${a.top})`, a.step === 'done' && n >= 9 && a.lv >= 1 && a.top <= a.lv + 12, [a.step, a.own, a.lvl]);
     else say('still in training: it goes on', a.step !== 'done', a.step);
     say(`credits on this game's scale (${from.pro.coins}, now ${a.coins})`, a.coins > 0 && a.coins <= from.pro.coins, a.coins);
-    if (id === 'began-played') { say('as far on as they had come', a.lv >= 2 && a.xp > 0 && a.xp >= await x.p.evaluate(() => LFLevel.fromCards(LF.ob.lvl)), [a.xp, a.lv]); say('what stood in their last four slots stands under the same shape (their H is for traps now: its laser is on the U)', a.deck[4] === 'battery' && a.deck[5] === 'laser', a.deck); }
+    if (id === 'began-played') { say('as far on as they had come', a.lv >= 2 && a.xp > 0 && a.xp >= await x.p.evaluate(() => LFLevel.fromCards(LF.ob.lvl)), [a.xp, a.lv]); say('what stood in their last four slots stands under the same shape (their H takes anything while there are no traps: its laser is still on it)', a.deck[4] === 'battery' && a.deck[3] === 'laser', a.deck); }
   }
   await x.go(); const c = await x.read();
   say('opened again, nothing is turned back twice', same([a.xp, a.coins, a.lvl, a.mats, a.deck, a.cards], [c.xp, c.coins, c.lvl, c.mats, c.deck, c.cards]) && !x.errors.length, [a.coins, c.coins, x.errors]);

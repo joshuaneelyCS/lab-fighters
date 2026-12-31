@@ -50,7 +50,7 @@ try {
   const l = await E(() => [...document.querySelectorAll('.it')].map(b => [b.dataset.sel, b.querySelector('b').textContent, b.querySelector('small').textContent, !!b.querySelector('.pic img')]));
   check(`every construct (${ids.length}) is there by itself, with its card, name, rarity and type`, ids.every(id => l.some(x => x[0] === id && x[3] && / · /.test(x[2]))), l);
   await p.fill('#find', 'shuriken'); check('searched by any name it goes by', await E(() => [...document.querySelectorAll('.it')].map(b => b.dataset.sel).join()) === 'spear');
-  await p.fill('#find', 'prime'); check('...or its rarity', await E(() => [...document.querySelectorAll('.it')].map(b => b.dataset.sel).sort().join()) === 'arc,crayon,laser,octo,plasma,rift'); await p.fill('#find', 'hyper'); check('...the 8 Ball, the Tree Wall and Hazard Puffs are the Hypers', await E(() => [...document.querySelectorAll('.it')].map(b => b.dataset.sel).join()) === 'well,tree,puffs'); await p.fill('#find', '');
+  await p.fill('#find', 'prime'); check('...or its rarity', await E(() => [...document.querySelectorAll('.it')].map(b => b.dataset.sel).sort().join()) === 'arc,crayon,laser,octo,plasma,rift'); await p.fill('#find', 'hyper'); check('...the 8 Ball, the Tree Wall and Hazard Puffs are the Hypers', await E(() => [...document.querySelectorAll('.it')].map(b => b.dataset.sel).sort().join()) === 'puffs,tree,well'); await p.fill('#find', '');
   for (const id of ['match', ...ids]) { await p.click(`[data-sel="${id}"]`); const r = await E(id => [document.querySelectorAll('.row').length, LFBalance.stats(id).length], id); if (r[0] !== r[1]) check(`${id}: every number has its row`, false, r); }
   check('every number of every one can be changed', true);
 
@@ -75,6 +75,31 @@ try {
   check('each growing number says which level it is for, and what a rarer card has at the level it comes at', r[0] === 'At level 1' && r[1] === `At level 1. It comes at level 10, with ${await treeAt()}` && / · comes at level 10$/.test(r[2]), r);
   await p.fill(box('tree.hp'), '300'); r = await at('tree.hp'); check('...as you change it', r === `At level 1. It comes at level 10, with ${await treeAt(300)}`, r); await p.click('.row[data-p="tree.hp"] .rs');
   await p.click('[data-sel="well"]'); r = await at('well.R').catch(() => null) || await E(() => [...document.querySelectorAll('.row .at')].map(e => e.textContent)); check('...a size is already the one it comes with', /At level 10, as it comes/.test([].concat(r).join()), r);
+
+  // 3b. side by side, type by type (the owner, 2026-12-30: "separated ... to where I can compare stats")
+  const G0 = await E(() => [...document.querySelectorAll('#list h2')].map(h => { const l = []; for (let e = h.nextElementSibling; e && e.matches('.it'); e = e.nextElementSibling) l.push(e.dataset.sel); return [h.textContent, l]; }));
+  const T0 = await E(() => { const B = LFBalance, m = []; for (const c of B.CONSTRUCTS) { const t = m.find(x => x[0] === c.type + 's'); if (t) t[1].push(c.id); else m.push([c.type + 's', [c.id]]); } return m; });
+  check('the list has the constructs under their types', JSON.stringify(G0) === JSON.stringify(T0), G0);
+  await p.click('[data-tab=types]'); const tables = () => E(() => [...document.querySelectorAll('.wide')].map(w => [w.previousElementSibling.textContent, [...w.querySelectorAll('tbody tr')].map(r => r.dataset.id)]));
+  r = await tables(); check('By type: a table for each type the constructs have, each one in its own and in no other', JSON.stringify(r) === JSON.stringify(T0), r);
+  check('...the bunny among the specimens; the hand, the Rift, the 8 Ball and the fungus not', ['bunny'].every(k => r.find(t => t[0] === 'Specimens')[1].includes(k)) && !['hand', 'rift', 'well', 'fungus'].some(k => r.find(t => t[0] === 'Specimens')[1].includes(k)) && !r.some(t => /trap/i.test(t[0])), r);
+  const cols = () => E(() => [...document.querySelectorAll('.wide')].map(w => { const h = [...w.querySelectorAll('thead tr:last-child th')].slice(1), R = [...w.querySelectorAll('tbody tr')];
+    return { n: h.length, even: R.every(q => q.children.length === h.length + 1), lone: h.filter((_, i) => R.filter(q => q.children[i + 1].dataset.p).length < 2).length, groups: [...w.querySelectorAll('thead tr:first-child th')].slice(1).map(q => q.textContent),
+      odd: h.filter((_, i) => new Set(R.map(q => q.children[i + 1].dataset.p).filter(Boolean).map(k => { const s = LFBalance.statOf(k); return [s.unit || '', s.show || 1, s.type, s.group].join(); })).size > 1).length,
+      blank: R.flatMap(q => [...q.children]).every(q => q.tagName === 'TH' || q.dataset.p || q.textContent === '' && !q.children.length) }; }));
+  r = await cols(); check('...the numbers two or more of them have, in the same order for all, one unit to a column; one that lacks a number has a blank, not a 0', r.every(t => t.n > 5 && t.even && !t.lone && !t.odd && t.blank && t.groups[0] === 'Basics'), r);
+  await p.click('[data-do=every][data-k="1"]'); r = await cols(); const every = await E(() => { const l = [...document.querySelectorAll('.wide [data-p]')].map(q => q.dataset.p); return [l.length, new Set(l).size, LFBalance.paths().filter(k => !k.startsWith('match.')).length]; });
+  check('...or all of them: every number of every construct once', every[0] === every[2] && every[1] === every[2] && r.every(t => t.even && !t.odd && t.blank), [every, r]);
+  await p.click('[data-do=every][data-k=""]'); const cel = k => `.wide [data-p="${k}"]`; await p.fill(`${cel('bunny.hp')} input`, String(n + 41)); await p.press(`${cel('bunny.hp')} input`, 'Tab');
+  r = await E(() => { const q = document.querySelector('.wide [data-p="bunny.hp"]'); return [q.className, q.querySelector('.rs').textContent, document.querySelector('.it[data-sel=bunny] .n').textContent]; });
+  check('a number changed right there: marked, with what players have under it', r[0] === 'ch' && r[1] === '↺ ' + (l0.pack['bunny.hp'] ?? 40) && r[2] === '1', r);
+  await saved(); r = await p.waitForFunction(v => document.getElementById('game').contentWindow.LF.CARDS.bunny.hp[0] === v, n + 41, { timeout: 8000 }).then(() => true, () => game('LF => LF.CARDS.bunny.hp[0]')); check('...saved, and in the game beside it', r === true, r);
+  await nap(1300); await p.click(`${cel('bunny.hp')} .rs`); check('...the arrow puts it back', await p.inputValue(`${cel('bunny.hp')} input`) === String(l0.pack['bunny.hp'] ?? 40)); await p.click('#undo'); check('...and Undo undoes that, on the same page', await p.inputValue(`${cel('bunny.hp')} input`) === String(n + 41) && await p.isVisible('.wide')); await p.click(`${cel('bunny.hp')} .rs`);
+  const sw = `${cel('frog.burns')} .sw`, b0 = await p.getAttribute(sw, 'aria-checked'); await p.click(sw); check('...a switch too', await p.getAttribute(sw, 'aria-checked') !== b0 && await E(() => document.querySelector('.wide [data-p="frog.burns"]').className === 'ch')); await p.click(`${cel('frog.burns')} .rs`);
+  const col = '.wide[data-t=Projectile] [data-k^="cd|"]', cds = () => E(() => [...document.querySelectorAll('.wide[data-t=Projectile] [data-p$=".cd"] input')].map(q => +q.value)); const c0 = await cds(); await p.click(col); const c1 = await cds(); await p.click(col); const c2 = await cds(); await p.click(col);
+  check('a column\'s name sorts by it: the most first, then the least, then as they were', c1.join() === c0.slice().sort((a, b) => b - a).join() && c2.join() === c0.slice().sort((a, b) => a - b).join() && (await cds()).join() === c0.join(), [c0, c1, c2]);
+  r = await txt(`${cel('tree.hp')} .lv`); check('a rarer card\'s growing number has under it what it is at the level it comes at', r === `Lv 10: ${await treeAt(l0.pack['tree.hp'])}`, r);
+  await p.click('.wide [data-do=open][data-k=bear]'); check('its name opens its own page', await txt('.head h2') === 'Water Bear' && await p.isVisible('.row[data-p="bear.hp"]'));
 
   // 4. the real game, beside it
   await p.click('[data-set=bot] [data-v=off]'); await p.click('#go'); await nap(400);

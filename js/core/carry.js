@@ -54,7 +54,7 @@ window.LFCarry = (() => {
     } else if (!w) Object.assign(n, {step: 'spear', kits: 1, clr: 1, nine: 1});   // never got through any training: from the beginning
     if (pts) { n.mats = obj(n.mats); for (const a in ATOMS) n.mats[a] = n0(n.mats[a]) + Math.ceil(pts * ATOMS[a]); }
     if (w) { n.cards = obj(n.cards); for (const k in obj(o.cards)) if (known(k)) n.cards[k] = n0(n.cards[k]) + n0(o.cards[k]); }
-    if (Array.isArray(o.deck)) { n.deck = Array(8).fill(null); for (const i in EXTRA) { const k = String(o.deck[i]), m = /_mirror$/.test(k) ? 'mirror' : k, at = LFSlots.at(EXTRA[i]); if (known(m)) n.deck[LFSlots.fits(m, at) ? at : LFSlots.at('cup')] = m; } }   // (the H is for traps now: anything else that was in it goes to the U)
+    if (Array.isArray(o.deck)) { n.deck = Array(8).fill(null); for (const i in EXTRA) { const k = String(o.deck[i]), m = /_mirror$/.test(k) ? 'mirror' : k, at = LFSlots.at(EXTRA[i]); if (known(m)) n.deck[LFSlots.fits(m, at) ? at : LFSlots.at('cup')] = m; } }   // (while there are traps the h is theirs, and anything else that was in it goes to the U)
     const some = v => Object.fromEntries(Object.entries(obj(v)).filter(([, x]) => +x > 0)), up = Object.fromEntries(Object.entries(obj(o.lvl)).filter(([k, x]) => k.includes('_') && x > 1));
     n.alpha = {spec: typeof o.spec === 'string' ? o.spec : null, lvl: up, xp: some(o.xp), mats: some(o.mats), cats: some(o.cats), deck: Array.isArray(o.deck) ? o.deck.slice(0, 8) : []};
     // the record: nothing in it is of the classes any more

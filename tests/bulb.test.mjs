@@ -179,7 +179,8 @@ if (want(5)) {
   await touch(S); await page.waitForTimeout(700);
   const d = await E(() => LF.G.shots.map(q => ({ el: q.el, own: q.own, st: !!q.staged })));
   check('its slot\'s shape by a real finger brings one up, waiting', d.length === 1 && d[0].el === 'bulb' && d[0].st, d);
-  await touch(Array.from({ length: 8 }, (_, i) => [at.w / 2, at.H * 0.68 - i * 14])); await page.waitForTimeout(250);
+  await touch(Array.from({ length: 8 }, (_, i) => [at.w / 2, at.H * 0.68 - 27 - i * 14]));   // (from the arrowhead's point, where it stands)
+  await page.waitForTimeout(250);
   const g = await E(() => LF.G.shots.map(q => ({ el: q.el, st: !!q.staged, vy: q.vy, grow: q.grow }))); check('...and a hold, slide and let go sends it, growing', g.length === 1 && !g[0].st && g[0].vy < 0 && g[0].grow > 0, g);
   const b = await E(() => { const ys = []; let hit = 0; for (let i = 0; i < 10; i++) { again(i); const g = LF.G; LF.bot(true); for (const k in g.bot.deck) g.bot.deck[k] = false; g.bot.deck.bulb = true; g.b.lv.bulb = 3; LF.step(14); ys.push(...logs('stage').filter(e => e.own === 'b' && e.el === 'bulb').map(e => +(e.y / LF.H).toFixed(2))); hit += logs('hit').filter(e => e.own === 'b' || e.by === 'b' || e.dmg >= 70).filter(e => e.dmg >= 70).length; } return { n: ys.length, ys: ys.slice(0, 12), hit }; });
   const k = await E(() => { let n = 0, sides = 0; for (let i = 0; i < 8; i++) { again(i + 40); const g = LF.G; for (const x of [130, 200, 270]) put('p', 'wall', x, LF.H * 0.62, 9); LF.bot(true); for (const q in g.bot.deck) g.bot.deck[q] = false; g.bot.deck.bulb = true; LF.step(12); n += logs('botcast').filter(e => e.kind === 'bulb').length; sides += new Set(logs('side').filter(e => e.own === 'b').map(e => e.id)).size; } return { n, sides }; });

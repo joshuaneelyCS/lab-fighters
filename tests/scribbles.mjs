@@ -8,8 +8,8 @@ import { rng } from './strokes.mjs';
 
 const D = Math.PI / 180, lerp = (a, b, t) => a + (b - a) * t;
 export const CARDS = ['spear', 'wall', 'ball', 'crawler', 'bear', 'laser', 'mirror', 'battery', 'frog', 'tree', 'hand', 'fungus', 'well', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift'];
-// The eight slots' shapes (js/core/slots.js), and which of these scribbles each is: seven of them were a construct's of its own before there were slots
-export const EIGHT = {dash: 'wall', tick: 'tick', ell: 'laser', cup: 'hand', two: 'duplicator', aitch: 'aitch', cross: 'crawler', bolt: 'battery'};
+// The eight slots' shapes (js/core/slots.js), and which of these scribbles each is: seven of them were a construct's of its own before there were slots. (tick, the projectiles', is an arrowhead: the star's old ^. A check mark, SHAPE.tick, is still read as one)
+export const EIGHT = {dash: 'wall', tick: 'spear', ell: 'laser', cup: 'hand', two: 'duplicator', aitch: 'small', cross: 'crawler', bolt: 'battery'};
 export const JUNK = ['tail', 'squiggle'];   // and drawings that are nothing
 
 export function crowd(n, seed = 1, mess = 1) {
@@ -145,7 +145,13 @@ const SHAPE = {
     if (p.id % 5 === 4) return {two: [line(c[0], c[1], 16), line([c[1][0] + r.g() * 0.02, c[1][1]], c[2], 30)], w, h, t: 0.18};
     return {q: poly(c), w, h, t: 0.3};
   },
-  aitch(p, r, s) {                 // an H: its two sides and its bar, one after the other, or all in one line without lifting
+  small(p, r, s) {                 // a lowercase h: down the stem, back up it, over the hump and down its leg. One in six lifts the finger after the stem
+    const m = r.u(0.42, 0.6), k = r.u(0.05, 0.16), foot = 1 + r.g() * 0.05, w = r.u(0.5, 0.85), h = r.u(0.9, 1.2), x = r.g() * 0.04 * s, c = 0.5 + r.g() * 0.04, stem = line([x, r.g() * 0.03], [0, 1], 40), top = m + k + 0.06;
+    const hump = [...arc(c, top, c, top - m, -Math.PI, 0, 30).map(([X, Y]) => [X * 0.98 + 0.01, Y]), ...line([2 * c * 0.98, top], [2 * c + r.g() * 0.05 * s, foot], 26)];
+    if (p.id % 6 === 5) return {two: [stem, [...line([0, Math.min(0.95, top + r.u(0, 0.2))], [0.01, top], 8), ...hump]], w, h, t: 0.24};
+    return {q: [...stem, ...line([0, 1], [r.u(0, 0.06), top], 24), ...hump], w, h, t: 0.55};
+  },
+  aitch(p, r, s) {                 // a capital H, the traps' shape until 2026-12-30: its two sides and its bar, one after the other, or all in one line without lifting
     const b = 0.5 + r.g() * 0.06, c = bump(r, s, [[0, 0], [0, 1], [1, 0], [1, 1], [0, b], [1, b + r.g() * 0.04]], 0.035), w = r.u(0.6, 0.95), h = r.u(0.9, 1.2);
     if (p.id % 4 === 3) return {q: poly([c[0], c[1], c[4], c[5], c[2], c[3]]), w, h, t: 0.55};   // down, back up to the middle, across, up and down
     const L = line(c[0], c[1]), R = line(c[2], c[3]), B = line([c[4][0] - 0.04, c[4][1]], [c[5][0] + 0.04, c[5][1]]); return {two: p.id % 4 === 1 ? [L, B, R] : [L, R, B], w, h, t: 0.18};

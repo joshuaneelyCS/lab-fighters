@@ -135,6 +135,30 @@ if (want(1)) {
   await t.context.close();
 }
 
+// ---------- 1b. a beam and a battery (the owner, 2026-12-30: "I shot a laser at it and it went right through"; of whose it should hit: "Other side's only") ----------
+{
+  const t = await arena(OWNED());
+  // a cannon of one side, a battery of either in its line (at: how far down the board), and what the beam does to it and to the other player; none: no battery there
+  const beamAt = async (own, whose, set = {}) => { await fresh(t); return E(t.page, ([own, whose, set]) => {
+    Object.assign(LF.CARDS.laser, { hitCell: true, ownCell: false }, set); const G = LF.G, H = LF.H, K = LF.CARDS.laser, up = own === 'p', foe = up ? G.b : G.p, c = cannon(own, 200, H * (up ? 0.72 : 0.28)); LF.aim(own, 0, up ? -1 : 1);
+    let b = null; if (whose) { free(whose); LF.battery(whose, 200, H * (whose === 'p' ? 0.6 : 0.4)); b = G.cells[G.cells.length - 1]; } const full = b && b.hp, near = G.cells.find(q => q !== b), hp0 = foe.hp; LF.step(K.charge + K.beam + 0.3);
+    return { own, whose, hp: b && b.hp, full, stands: G.cells.includes(b), zap: G.log.filter(e => e.type === 'zap').map(e => e.what), out: b ? G.log.filter(e => e.type === 'cellout' && e.id === b.id).map(e => e.how) : [], hurt: hp0 - foe.hp, k: K.kObject, power: near && near.hp === near.max };
+  }, [own, whose, set]); };
+  for (const [own, foe, who] of [['p', 'b', 'your'], ['b', 'p', 'their']]) {
+    const none = await beamAt(own, null), hit = await beamAt(own, foe), over = await beamAt(own, own);
+    check(`${who} laser hits the other side's battery: it burns down to nothing and breaks, as a star breaks it`, none.hurt > 0 && !hit.stands && hit.hp === 0 && hit.zap.join() === 'battery' && hit.out.join() === 'hit', hit);
+    check(`...and the beam spends on it what an object costs it (its health over ${hit.k}), the rest reaching past it`, Math.abs((none.hurt - hit.hurt) - 2 * hit.full / hit.k) <= 2, { none: none.hurt, past: hit.hurt, full: hit.full });
+    check(`${who} laser passes over ${who} own battery: not hurt, and the beam not held up`, over.stands && over.hp === over.full && over.hurt === none.hurt && !over.zap.length, over);
+  }
+  const both = await beamAt('p', 'p', { ownCell: true }), off = await beamAt('p', 'b', { hitCell: false });
+  check('the Balance Lab can have it hit its own side\'s too', !both.stands && both.zap.join() === 'battery', both);
+  check('...or no batteries at all', off.stands && off.hp === off.full, off);
+  const eight = {}; for (const k of ['spear', 'ball', 'slime', 'springtail', 'crayon', 'arc', 'bulb', 'bunny', 'wave']) { await fresh(t); eight[k] = await E(t.page, k => { LF.CARDS.springtail.myc = false; const G = LF.G, H = LF.H; free('b'); LF.battery('b', 200, H * 0.4); const b = G.cells[0], hp = b.hp; free('p'); LF.cast('p', k, 200, H * 0.75); LF.step(1.2); LF.launch('p', 0, -1); let least = hp; for (let i = 0; i < 360; i++) { LF.step(1 / 60); least = Math.min(least, b.hp); } return [hp, least]; }, k); }
+  check('every projectile hits a battery too', Object.values(eight).every(q => q[1] < q[0]), eight);
+  check('no errors (a beam and a battery)', t.errors.length === 0, t.errors.join(' | '));
+  await t.context.close();
+}
+
 // ---------- 2. a bomb knocks batteries and cannons about; a star shatters on a battery ----------
 if (want(2)) {
   const t = await arena(OWNED());
@@ -239,6 +263,13 @@ if (want(3)) {
     const g2 = await E(guest.page, () => ({ fire: window.__fire, hps: window.__hps, hp: LF.G.p.hp }));
     check('on the host: its beam burns the guest for its whole damage', h2.ends === 1 && dmg.hp - h2.hp === dmg.dmg, { dmg, h2 });
     check('the guest sees the beam burning and its health going down in steps, to the same', g2.fire > 10 && g2.hps.length >= 4 && g2.hp === h2.hp, g2);
+    // ...and one at the guest's battery: it breaks on both phones
+    const c1 = await E(host.page, () => { const G = LF.G, H = LF.H, fr = s => { G[s].slots = G[s].slots.map(() => null); }; for (const q of G.lasers) q.st = 'gone'; G.cells.length = 0; fr('b'); LF.battery('b', 120, H * 0.3); fr('p'); LF.battery('p', 150, H * 0.8); fr('p'); LF.laser('p', 120, H * 0.8); LF.aim('p', 0, -1); return { theirs: G.cells.filter(q => q.own === 'b').length }; });
+    await guest.page.waitForFunction(() => LF.G.cells.some(q => q.own === 'p') && LF.G.cells.some(q => q.own === 'b'), null, { timeout: 4000 }).catch(() => {});
+    const g3 = await E(guest.page, () => LF.G.cells.filter(q => q.own === 'p').length);
+    await host.page.waitForFunction(() => !LF.G.cells.some(q => q.own === 'b'), null, { timeout: 12000 }).catch(() => {}); await guest.page.waitForFunction(() => !LF.G.cells.some(q => q.own === 'p'), null, { timeout: 4000 }).catch(() => {});
+    const left = [await E(host.page, () => LF.G.cells.map(q => q.own).join()), await E(guest.page, () => LF.G.cells.map(q => q.own).join())];
+    check('the host\'s beam breaks the guest\'s battery, on both phones; the host\'s own stands', c1.theirs === 1 && g3 === 1 && left[0] === 'p' && left[1] === 'b', { c1, g3, left });
   }
   check('no errors on the host', host.errors.length === 0, host.errors.join(' | '));
   check('no errors on the guest', guest.errors.length === 0, guest.errors.join(' | '));

@@ -164,9 +164,11 @@
       st('ability', 'charge', 'Charge time', 5, 0.2, 30, 0.1, 's'),
       st('ability', 'beam', 'Beam lasts', 3, 0.2, 15, 0.1, 's'),
       st('ability', 'drain', 'Energy a shot takes', 75, 0, 2000, 1, '', 'from the battery whose ring it stands in'),
-      st('react', 'kObject', 'Damage to objects', 3, 0, 20, 0.1, '×', 'the 8 Ball (a mirror has its own; a beam passes over batteries)'),
+      st('react', 'kObject', 'Damage to objects', 3, 0, 20, 0.1, '×', 'the 8 Ball, batteries (a mirror has its own)'),
+      onoff('react', 'hitCell', 'Hits batteries', true, 'off: its beam passes over them'),
+      onoff('react', 'ownCell', 'Hits its own side\u2019s batteries', false, 'a cannon stands by its own battery, so most shots across it would break it'),
       burns(false),
-      st('react', 'kSpecimen', 'Damage to specimens', 3, 0, 20, 0.1, '×', 'crawlers, water bears, croakers, springtails'),
+      st('react', 'kSpecimen', 'Damage to specimens', 3, 0, 20, 0.1, '×', 'crawlers, water bears, croakers, springtails, bunnies'),
       st('react', 'kStructure', 'Damage to structures', 2, 0, 20, 0.1, '×', 'walls, cannons, rubber hands (a wall resists on top)'),
       st('react', 'kProjectile', 'Damage to projectiles', 4, 0, 20, 0.1, '×', 'not in the almanac: as before'),
       st('feel', 'width', 'Beam width', 14, 2, 80, 1, 'units'),
@@ -221,6 +223,7 @@
       st('ability', 'reach', 'Tongue reach', 0.4, 0.05, 1.2, 0.01, 'arena'),
       onoff('ability', 'eatFrog', 'Eats other Croakers', true),
       onoff('ability', 'eatTail', 'Eats Springtails', true, 'waiting or in the air: a Springtail is a specimen too'),
+      onoff('ability', 'eatBunny', 'Eats Molten Bunnies', true, 'on the floor: its tongue goes under one in the air. They are specimens too. Off: it goes past them'),
       onoff('ability', 'eatShot', 'Eats Salt Ninja Stars', false, 'off since the almanac: only specimens and batteries, and bombs that blow it up'),
       onoff('ability', 'eatCell', 'Eats Lithium Batteries', true, 'charge and all: its health comes off the stomach, as a specimen\u2019s does'),
       onoff('ability', 'spring', 'Springs into what it can\u2019t eat', true, 'walls, mirrors, cannons and hands. Off: its tongue goes past them'),
@@ -306,7 +309,7 @@
       st('feel', 'fast', 'Fastest a shot gets', 1.5, 1, 5, 0.05, '×'),
       st('feel', 'slack', 'Slowest a shot gets', 0.55, 0.1, 1, 0.05, '×')]},
 
-    {id: 'fungus', name: 'Foxfire Fungus', short: 'Fungus', also: 'Foxfire, mushroom, mycelium', formula: 'C₂H₂O₄', need: {C: 2, H: 2, O: 4}, stat: 'Spread', rarity: 'Variant', type: 'Specimen', stats: [
+    {id: 'fungus', name: 'Foxfire Fungus', short: 'Fungus', also: 'Foxfire, mushroom, mycelium', formula: 'C₂H₂O₄', need: {C: 2, H: 2, O: 4}, stat: 'Spread', rarity: 'Variant', type: 'Object', stats: [
       ...health(60, 'the mushroom\u2019s, once it is fully grown'),
       st('basics', 'sprout', 'Health as it sprouts', 40, 1, 100, 1, '%', 'of that: it gets the rest as it spreads', {pct: true}),
       cool(30), ...lives(null, 75, 'then it withers'),
@@ -561,7 +564,7 @@
       st('react', 'gnaw', 'A crawler\u2019s acid eats', 12, 0, 500, 1, 'a second', 'of the shield, when it tries to eat something inside')]},
     // The bunny: hops over everything and lands in fire (the owner, 2026-12-22: a hopping pattern, every hop the same distance, causing fire; how far you slide moves where the hops land).
     // What it does over its three landings is about a star and a half's damage, round each of them
-    {id: 'bunny', name: 'Molten Bunny', short: 'Bunny', also: 'Bunny', formula: 'Na₂SiO₃', need: {Na: 2, Si: 1, O: 3}, stat: 'Damage', rarity: 'Standard', type: 'Projectile', stats: [
+    {id: 'bunny', name: 'Molten Bunny', short: 'Bunny', also: 'Bunny', formula: 'Na₂SiO₃', need: {Na: 2, Si: 1, O: 3}, stat: 'Damage', rarity: 'Standard', type: 'Specimen', stats: [
       ...health(40, 'only on the floor: nothing reaches it in the air'),
       ...grows('basics', 'dmg', 'Damage', 32, 0, 5000, 1, '', 'each landing, to everything of theirs round it, and to the player at the far end', STEADY, {to: 'lv'}),
       cool(20), ...lives(10, -20),

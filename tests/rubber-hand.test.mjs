@@ -338,7 +338,7 @@ if (want(3)) {
 // ---------- 4. the Lab says so ----------
 if (want(4)) {
   const t = await open(OWNED());
-  await tap(t, '.nv[data-go="build"]'); await sleep(400);
+  await tap(t, '.nv[data-go="build"]'); await sleep(400); await tap(t, '#labSpec'); await sleep(500);   // (it is a special construct)
   const read = async k => { await tap(t, `.hcell[data-k="${k}"] .hex`); await sleep(450); const s = await E(t.page, () => document.getElementById('dpWrap').innerText); await E(t.page, () => document.querySelector('#dp .dpX, #dpClose, [data-act="close"]')?.click()); await sleep(300); return s; };
   const hand = await read('hand');
   check('the Rubber Hand\'s panel: it catches things and throws them on, faster and harder', /throws it on, ×1\.5 as fast and ×1\.2 as hard/i.test(hand), hand.slice(0, 300));

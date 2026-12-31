@@ -106,7 +106,7 @@ if (want(3)) {
 if (want(4)) {
   const d = await E(() => { again(); free(); LF.draw('elytra', 203, LF.H * 0.72); return { n: LF.G.elys.length, x: LF.G.elys[0] && LF.G.elys[0].x, slots: LF.G.p.slots.filter(Boolean).map(q => q.card) }; });
   check('its slot\'s shape sets one down where it was drawn', d.n === 1 && Math.abs(d.x - 180) < 14 && d.slots.join() === 'elytra', d);
-  const b = await E(() => { let casts = 0, on = 0; for (let k = 0; k < 10; k++) { LF.reset(3); LF.manual(true); LF.bot(true); const G = LF.G; G.bot.sk = null; G.wait = 0; G.phase = 'play'; G.gate = 0; for (const f of [G.p, G.b]) f.hp = f.max = 50000; G.bot.deck = { elytra: 1, ball: 1 }; G.b.lv.elytra = 7; steps(60 * 25); casts += logs('elytra').filter(e => e.own === 'b').length; on += logs('equip').filter(e => e.own === 'b').length; } LF.bot(false); return { casts, on }; });
+  const b = await E(() => { let casts = 0, on = 0; for (let k = 0; k < 10; k++) { LF.reset(k + 1); LF.manual(true); LF.bot(true); const G = LF.G; G.bot.sk = null; G.wait = 0; G.phase = 'play'; G.gate = 0; for (const f of [G.p, G.b]) f.hp = f.max = 50000; G.bot.deck = { elytra: 1, ball: 1 }; G.b.lv.elytra = 7; steps(60 * 25); casts += logs('elytra').filter(e => e.own === 'b').length; on += logs('equip').filter(e => e.own === 'b').length; } LF.bot(false); return { casts, on }; });
   check('the bot draws one, and what it throws puts it on', b.casts >= 4 && b.on >= 2, b);
   const s = await E(() => ({ rarity: LFRarity.of('elytra'), lab: LF_CONFIG.labs.findIndex(l => l.cards.includes('elytra')) + 1 }));
   check('it is a Variant, opened at Clearance 2', JSON.stringify(s.rarity).includes('Variant') && s.lab === 2, s);

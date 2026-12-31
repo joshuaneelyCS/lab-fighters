@@ -322,7 +322,7 @@ window.LF_CONFIG = (() => {
     // card in the game... hyper cards are hard to get, so not all of them will have them"). js/core/matchmaking.js: cardsFor
     cards: {
       // how many it plays with, by its own clearance: [as the clearance opens, as the next one does], climbing like its level, give or take vary (picked at random). Its four
-      // core ones always (a wall, a projectile, a specimen and a trap), and what is left are special ones: hardly any at first, all eight slots full from Clearance 6 on (js/core/slots.js).
+      // core ones always (a wall, a projectile, a specimen, and a trap once there are any), and what is left are special ones: hardly any at first, all eight slots full from Clearance 6 on (js/core/slots.js).
       // Fewer, if its clearance hasn't opened that many. A cannon and its battery count as two
       count: {1: [4, 5], 2: [5, 6], 3: [6, 7], 4: [6, 8], 5: [7, 8], 6: [8, 8], 7: [8, 8], 8: [8, 8], 9: [8, 8], 10: [8, 8]}, vary: [-1, 0, 0, 1],
       // how likely it has a card at all, by rarity: [as the card's clearance opens, how much likelier with each clearance since], never more than most (a Standard: always)
@@ -581,7 +581,7 @@ window.LF_CONFIG = (() => {
       {id: 'thorn-bulb', tag: 'new', name: 'Thorn Bulb', card: 'bulb'},
       {id: 'lightning-arc', tag: 'new', name: 'Lightning Arc', card: 'arc'},
       {id: 'spore-strider', tag: 'new', name: 'Spore Strider', card: 'strider'},
-      {id: 'eight-slots', tag: 'new', name: 'Four core slots, four special', card: 'battery', to: 'build'},
+      {id: 'eight-slots', tag: 'new', name: 'Eight slots, core and special', card: 'battery', to: 'build'},
       {id: 'originals-back', tag: 'new', name: 'The original constructs are back', card: 'laser'},
       {id: 'daily-goals', tag: 'new', name: 'Daily goals', pic: 'media/shop/cr-m.webp', to: 'gifts'},
       {id: 'records-4', tag: 'new', name: 'Eleven new records', pic: 'media/station/tab-music.webp', look: 'music'},

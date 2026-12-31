@@ -65,9 +65,9 @@ await Promise.all([[390, 844], [375, 667], [320, 568]].map(async ([w, h]) => {  
   await tap('.hcell[data-k="wall"] .hex'); await tap('#dpSw'); p = await pan(); await tap('#dpNew');
   const no = await E(() => [document.getElementById('toast').textContent, LF.ob.mats.Si, LF.ob.cards.wall]);
   check(`${tag}: nothing is made of atoms you don't have, and it says which are missing`, p.off === (p.rows.some(r => /short/.test(r[2]))) && p.off && /Needs .*Silicon|Needs .*Oxygen/.test(no[0]) && no[1] === 0 && no[2] === 0, [p, no]);
-  await tap('#dpX'); await tap('.hcell[data-k="hand"] .hex'); await tap('#dpSw'); p = await pan(); await tap('[data-q="max"]');
+  await tap('#dpX'); await tap('#labSpec'); await tap('.hcell.here[data-k="hand"] .hex'); await tap('#dpSw'); p = await pan(); await tap('[data-q="max"]');
   check(`${tag}: a Variant takes six recipes a card, and what a blueprint waits for is left alone`, p.mk && (await pan()).n === 1, p);
-  await tap('#dpX'); await tap('#labSpec'); await tap('.hcell.here[data-k="mirror"] .hex'); p = await pan();
+  await tap('#dpX'); await tap('.hcell.here[data-k="mirror"] .hex'); p = await pan();
   check(`${tag}: a special one has it in its panel too`, p.sw === 'Create' && fits(p), p);
   check(`${tag}: no page errors`, !errors.length, errors);
   await context.close();

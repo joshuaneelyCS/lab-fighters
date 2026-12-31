@@ -237,7 +237,7 @@ async function tap(t, sel) {
     const g = await at(guest, () => ({ most, jump, rip: LF.G.dups[0] && LF.G.dups[0].rip.length }));
     check('the host\'s star comes out as two on the guest\'s phone, without a jump', g.most === 2 && g.jump < 60 && g.rip >= 1, g);
     await at(guest, () => { window.whose = 'p'; most = 0; jump = 0; LF.G.p.slots = LF.G.p.slots.map(() => null); }); await at(host, () => { LF.G.b.slots = LF.G.b.slots.map(() => null); });
-    await at(guest, () => { LF.draw('spear', 211, LF.H * 0.76); });   // (its corner, so the star, at 200: between the two that are still flying)
+    await at(guest, () => { LF.draw('spear', 200, LF.H * 0.76); });   // (its point, so the star, at 200: between the two that are still flying)
     const up = await until(host, () => LF.G.shots.some(d => d.own === 'b' && d.staged)); await sleep(900);
     await at(guest, () => { const st = LF.G.shots.find(d => d.own === 'p' && d.staged); if (st) LF.flickStar(Array.from({ length: 8 }, (_, i) => ({ x: st.x, y: st.y - i * 14, t: i * 12 })), st); }); await sleep(2200);
     const h = await at(guest, () => { clearInterval(watch); return { most, jump: Math.round(jump) }; }), hs = await at(host, () => LF.G.log.filter(e => e.type === 'duplicate' && e.of === 'b').length);
