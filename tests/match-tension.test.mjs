@@ -1,6 +1,7 @@
 // Headless checks for what makes the end of a match tense (the owner, 2026-12-30): the late cooldowns announced ("2× cooldown speed" slams
 // down on the arena with the horn, then flies up into the clock, which says 2× from then on), and the health bars: yellow from half, red and
-// beating like a heart near the end, the edges of the screen with it when it is yours. And their settings in the Balance Lab.
+// beating like a heart near the end, the edges of the screen with it when it is yours. The announcer's "Double speed!" on the first and a heartbeat
+// you hear with the second (the owner's picks). And their settings in the Balance Lab.
 // Chrome's headless shell, no windows.
 // Usage: node tests/match-tension.test.mjs   (PLAYWRIGHT_CORE / CHROME_SHELL as in the other tests)
 import { createRequire } from 'module';
@@ -25,6 +26,7 @@ async function open(still = false) {
   const page = await context.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
+  await page.addInitScript(() => { window.HEARD = []; const st = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (when = 0, off = 0, ...a) { HEARD.push({ buf: this.buffer, at: performance.now() + (when - this.context.currentTime) * 1000, rate: this.playbackRate.value, off }); return st.call(this, when, off, ...a); }; });   // every sound that plays, and when
   await page.addInitScript(s => { localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: false, name: '', ob: s, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins: 5000, claimed: { lab1: 1 } } })); }, OWNED);
   await page.goto(pathToFileURL(FILE).href + '?frame=0');
   await page.waitForFunction(() => window.LF && LF.G && LF.scr === 'home', null, { timeout: 30000 });
@@ -40,7 +42,7 @@ async function open(still = false) {
 const t = await open(), { E } = t;
 const call = (set, from = 5, nudge = false) => E(([set, from, nudge]) => {
   fight(set); const G = LF.G, late = LF.C.late, clock = document.getElementById('clock'), out = { painted: null, early: 0, set: [], fast: null, said: [] };
-  G.p.slots[0] = { card: 'spear', t: 9, dur: 9 }; LF.step(1 / 60); G.clock = late + from; const n0 = LF.countSnds.chorn.n; let seen = G.log.length;
+  G.p.slots[0] = { card: 'spear', t: 9, dur: 9 }; LF.step(1 / 60); G.clock = late + from; const n0 = LF.countSnds.chorn.n, v0 = LF.smpN['double-speed']; let seen = G.log.length;
   for (let i = 0; i < 60 * (from + 1); i++) {
     LF.step(1 / 60);
     if (out.painted == null && LF.CALL.art) out.painted = +(G.clock - late).toFixed(2);
@@ -48,7 +50,7 @@ const call = (set, from = 5, nudge = false) => E(([set, from, nudge]) => {
     for (const e of G.log.slice(seen)) {
       if (e.type === 'call') { const a = el.getAnimations()[0]; a.pause(); a.currentTime = 600; const q = el.getBoundingClientRect(), r = document.getElementById('arena').getBoundingClientRect(); out.set.push({ x: e.x, at: +(G.clock - late).toFixed(2), off: Math.round(q.left + q.width / 2 - r.left - r.width / 2), offY: Math.round(q.top + q.height / 2 - r.top - r.height / 2), wide: +(q.width / r.width).toFixed(2), see: +getComputedStyle(el).opacity });
         a.currentTime = a.effect.getTiming().duration - 1; const f = el.getBoundingClientRect(), c = clock.getBoundingClientRect(); out.lands = [Math.round(f.left + f.width / 2 - c.left - c.width / 2), Math.round(f.top + f.height / 2 - c.top - c.height / 2)]; }
-      if (e.type === 'fast') out.fast = { k: e.k, at: +(G.clock - late).toFixed(2), horn: LF.countSnds.chorn.n - n0 };
+      if (e.type === 'fast') out.fast = { k: e.k, at: +(G.clock - late).toFixed(2), horn: LF.countSnds.chorn.n - n0, voice: LF.smpN['double-speed'] - v0 };
     }
     if (nudge && !out.back && G.clock < late - 0.3) { G.clock = late + 0.4; out.back = true; }   // a duel's clock put back by the host
     seen = G.log.length; out.said.push(...G.texts.map(q => q.s).filter(s => s === 'Fast cooldowns!'));
@@ -57,6 +59,7 @@ const call = (set, from = 5, nudge = false) => E(([set, from, nudge]) => {
 }, [set, from, nudge]);
 const mark = () => E(() => { const c = document.getElementById('clock'); return { x: c.dataset.x || '', text: c.textContent, seen: getComputedStyle(c, '::before').content }; });
 {
+  await E(() => fight()); await t.page.waitForFunction(() => { const S = LF.moments().SMP; return S['double-speed'].buf && S['hp-low'].buf; }, null, { timeout: 20000 });
   const a = await call({}); await sleep(120);
   check('with a minute left, "2×" is announced, once', a.set.length === 1 && a.set[0].x === '2×', a.set);
   check('it sets off a moment early, so it lands as the cooldowns drop', a.set[0].at > 0.05 && a.set[0].at <= 0.14 && a.fast && a.fast.k === 0.5 && Math.abs(a.fast.at) < 0.03, a);
@@ -64,6 +67,7 @@ const mark = () => E(() => { const c = document.getElementById('clock'); return 
   check('and it flies into the clock', Math.abs(a.lands[0]) < 40 && Math.abs(a.lands[1]) < 30, a.lands);
   check('painted beforehand, not shown before', a.painted > 3 && a.painted <= 4 && a.early === 0, a);
   check('with the horn', a.fast.horn === 1, a.fast);
+  check('and the announcer over it, "Double speed!", once', a.fast.voice === 1, a.fast);
   check('not the old small line as well', a.said === 0, a.said);
   const m = await mark();
   check('the clock says 2× from then on, beside the time', m.x === '2×' && /2×/.test(m.seen) && /^\d:\d\d$/.test(m.text), m);
@@ -72,8 +76,10 @@ const mark = () => E(() => { const c = document.getElementById('clock'); return 
   check('...in the last ten seconds too', (await mark()).x === '2×');
   await E(() => { fight(); LF.step(1); }); await sleep(120); check('a new match: gone', (await mark()).x === '', await mark());
   const third = await call({ cdLate: 0.4 }); check('the number is what the cooldowns really do', third.set[0] && third.set[0].x === '2.5×', third.set);
+  check('...and "Double speed!" is not said of another number', third.fast.voice === 0 && third.fast.horn === 1, third.fast);
+  const mute = await call({ callVoice: false }); check('the announcer can be switched off alone', mute.set.length === 1 && mute.fast.horn === 1 && mute.fast.voice === 0, mute.fast);
   const back = await call({}, 5, true); check('a duel\'s clock put back a little by the host: still once', back.set.length === 1 && back.fast.horn === 1, back);
-  const off = await call({ callLate: false }); check('switched off: the small line, no slam, no horn', !off.set.length && off.said > 0 && off.fast.horn === 0 && off.fast.k === 0.5, off);
+  const off = await call({ callLate: false }); check('switched off: the small line, no slam, no horn', !off.set.length && off.said > 0 && off.fast.horn === 0 && off.fast.voice === 0 && off.fast.k === 0.5, off);
   const none = await call({ lateOn: false }); check('no late cooldowns: nothing to announce', !none.set.length && !none.fast && (await mark()).x === '', none);
   const slow = await call({ cdLate: 1 }); check('late cooldowns no quicker: nothing to announce', !slow.set.length, slow);
 }
@@ -101,14 +107,41 @@ const mark = () => E(() => { const c = document.getElementById('clock'); return 
   await E(() => fight({ warnEdge: false })); const noEdge = await at('p', 0.1); check('the edges can be switched off alone', noEdge.bar.low && !noEdge.edge.on, noEdge);
   await E(() => fight({ warnOn: false })); const off = await at('p', 0.1); check('switched off: the bars keep their colours', !off.bar.low && !off.bar.half && !off.edge.on, off);
 }
+
+// ---------- 3. the heartbeat you hear ----------
+// what was heard over ms, and how far each thump was from the bar's own (its first jump, 10% into each beat)
+const listen = (page, ms) => page.evaluate(async ms => {
+  const S = LF.moments().SMP['hp-low'], el = document.querySelector('#hpwYou .hpn'), n = HEARD.length; await new Promise(r => setTimeout(r, ms));
+  const a = el.getAnimations().find(q => q.animationName === 'hpbeat'), T = a && a.effect.getTiming().duration, own = HEARD.slice(n).filter(h => h.buf === S.buf);
+  return { n: own.length, gaps: own.slice(1).map((h, i) => Math.round(h.at - own[i].at)), off: a ? own.map(h => { const x = h.at + LF.HEART.lead - a.startTime - T * 0.1; return Math.round(x - Math.round(x / T) * T); }) : null, same: own.every(h => h.rate === 1 && !h.off) };
+}, ms);
+{
+  const low = async (u, set) => { await E(([u, set]) => { fight(set); LF.health('p', u); }, [u, set]); };
+  await low(0.5); check('a yellow bar: no heartbeat', (await listen(t.page, 1200)).n === 0);
+  await low(0.25); const slow = await listen(t.page, 4400);
+  check('in the red you hear it, once a beat', slow.n >= 4 && slow.n <= 5 && slow.gaps.every(g => Math.abs(g - 1000) < 45) && slow.same, slow);
+  check('each thump with the bar\'s own', slow.off.every(d => Math.abs(d) < 30), slow.off);
+  await E(() => LF.health('p', 0.03)); await sleep(700); const quick = await listen(t.page, 3000);
+  check('nearly gone: faster, still with the bar', quick.n >= 4 && quick.gaps.every(g => Math.abs(g - 580) < 45) && quick.off.every(d => Math.abs(d) < 30), quick);
+  const change = await E(async () => { const S = LF.moments().SMP['hp-low'], n = HEARD.length; for (let i = 0; i < 24; i++) { LF.health('p', [0.2, 0.12, 0.05][i % 3]); await new Promise(r => setTimeout(r, 130)); } const h = HEARD.slice(n).filter(q => q.buf === S.buf); return h.slice(1).map((q, i) => Math.round(q.at - h[i].at)); });
+  check('its pace changing at every hit: never two on top of each other', change.length > 1 && change.every(g => g > 260), change);
+  await E(() => LF.health('p', 0.9)); await sleep(150); check('health back: it stops', (await listen(t.page, 1200)).n === 0);
+  await E(() => { LF.health('p', 0.1); LF.G.phase = 'ko'; }); await sleep(150); check('knocked out: it stops', (await listen(t.page, 1200)).n === 0);
+  await low(1); await E(() => LF.health('b', 0.1)); check('theirs in the red: you hear nothing', (await listen(t.page, 1200)).n === 0);
+  await low(0.1, { warnBeat: false }); const still = await listen(t.page, 1200); check('it can be switched off alone', still.n === 0 && (await E(() => bar('p').low && edge().on)), still);
+  await low(0.1, { warnOn: false }); check('no red bar: no heartbeat', (await listen(t.page, 1200)).n === 0);
+  await low(0.1); await E(() => { window.was = LF.moments().mute(true); }); await sleep(150); check('sound turned off: silent', (await listen(t.page, 1200)).n === 0); await E(() => LF.moments().mute(was));
+  await low(0.1); await E(() => LF.goHome()); await sleep(300); check('Home: silent', (await listen(t.page, 1200)).n === 0);
+}
 check('no page errors', t.errors.length === 0, t.errors.slice(0, 3));
 await t.context.close();
 
-// ---------- 3. less motion asked for: red, but still ----------
+// ---------- 4. less motion asked for: red, but still ----------
 {
   const q = await open(true);
   const r = await q.E(() => { fight(); LF.health('p', 0.1); return { low: bar('p').low, bar: getComputedStyle(document.querySelector('#hpwYou .hpn')).animationName, edge: getComputedStyle(document.getElementById('danger')).animationName, op: +getComputedStyle(document.getElementById('danger')).opacity }; });
   check('with less motion asked for, red without the beat', r.low && r.bar === 'none' && r.edge === 'none' && r.op > 0.2, r);
+  const h = await listen(q.page, 2600); check('...and the heartbeat all the same', h.n >= 3 && h.gaps.every(g => Math.abs(g - h.gaps[0]) < 45), h);
   await q.context.close();
 }
 

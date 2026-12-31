@@ -1,6 +1,6 @@
 # ElevenLabs sounds for the moments that had a code-made beep
 
-**None of these is in the game until the owner has said yes to it.** 56 are, 55 since 18 December 2026 and the fungus's death since the 19th (`js/sounds.js`); 10 were turned down and made again; the menus' are still to be picked. The victory films' are the exception: the owner asked for them outright on 21 December 2026, so they are in (`js/cine-sounds.js`) before being picked, and may still be sent back. So are the Sentient Slime's four (`TRIAL` in `picks.mjs`), in "for now" at the owner's request the same day: they are on the page too, and move to `MATCH` once picked.
+**None of these is in the game until the owner has said yes to it.** 58 are, 55 since 18 December 2026, the fungus's death since the 19th and the end of a match's two since the 30th (`js/sounds.js`); 10 were turned down and made again; the menus' are still to be picked. The victory films' are the exception: the owner asked for them outright on 21 December 2026, so they are in (`js/cine-sounds.js`) before being picked, and may still be sent back. So are the Sentient Slime's four (`TRIAL` in `picks.mjs`), in "for now" at the owner's request the same day: they are on the page too, and move to `MATCH` once picked.
 
 | File | What it does |
 |---|---|
@@ -10,7 +10,7 @@
 | `embed.mjs` | puts the ones they said yes to in the game: `js/sounds.js` |
 | `listen.swift` | Apple's sound classifier, on this Mac; `make.mjs` ranks with it. Nobody has heard a take until the owner does |
 | `victory.mjs` | the victory films' music, photo and movement: asks, cuts, lines them up with the films and builds `js/cine-sounds.js` (CINEMATICS_GUIDE.md, section 7) |
-| `tension.mjs` | the end of a match (2026-12-30): the announcer's "Double speed!" and the heartbeat of health in the red. Asks, cuts, treats and puts them in `ready/`; both wait for the owner's pick |
+| `tension.mjs` | the end of a match (2026-12-30): the announcer's "Double speed!" and the heartbeat of health in the red. Asks, cuts, treats and puts them in `ready/`; both in the game since that day |
 | `films.mjs` | the victory films as they look and sound in the game, as videos (headless) |
 | `page.mjs`, `page.html` | the owner's listening page, as a folder to put up as a **private** artifact (film the victory films first, with `films.mjs`, so it shows them as they are now) |
 
@@ -40,12 +40,12 @@ Each pick is a document in the page's database, `picks/<sound id>`: `pick` is `a
 3. **No, or out:** into `NO` in `picks.mjs`, and embed again.
 4. Tick it off in `SOUNDS_TO_MAKE.md`, build the page again and put up what changed.
 
-## The end of a match, once picked
+## The end of a match
 
-`double-speed` and `hp-low` go into `MATCH` like any other, then:
+The owner ticked both on 30 December 2026: the announcer's first take ("Double speed!") and the heartbeat's third (dark, an electric edge).
 
-- `callHit()` in `index.html` plays `sfx('double-speed')` with the horn. Only when the number is 2×: the Balance Lab can make it another.
-- One heartbeat is one beat. It plays on every beat of the bar (`hpBeat`: 1, 0.78 or 0.58 s; its first jump comes 10% in), so the hook in `tenseIn` becomes a beat kept by `tenseUI`, stopping with the red.
+- `callHit()` in `index.html` plays `double-speed` with the horn, only when the number is 2×: the Balance Lab can make it another.
+- `hp-low` is one beat, its two thumps 0.2 s apart as the bar's two jumps are. `heartSnd()` plays it on every beat of the bar. Change `hpbeat` or `hpBeat` and the sound has to follow (`GAP` in `tension.mjs`; a beat is never shorter than the sound).
 - What the page plays for a heartbeat is ten beats, quickening; the single one is the WAV in `ready/`, which `embed.mjs` takes.
 
 ## The licence

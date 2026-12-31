@@ -1739,7 +1739,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=123"></script>
-<script src="js/balance.js?v=71"></script>
+<script src="js/balance.js?v=72"></script>
 <script src="js/mycelium.js?v=6"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=4"></script>
@@ -1778,7 +1778,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/net/balance.js?v=6"></script>
 <script src="js/plays.js?v=9"></script>
 <script src="js/highlights.js?v=2"></script>
-<script src="js/sounds.js?v=3"></script>
+<script src="js/sounds.js?v=4"></script>
 <script src="js/core/ranked.js?v=12"></script>
 <script src="js/progress.js?v=36"></script>
 <script src="js/anim.js?v=5"></script>
@@ -8825,6 +8825,7 @@ function callFx() {                // it sets off: it lands COUNT.land s from no
 }
 function callHit() {               // it lands, just as the cooldowns drop
   G.shake = Math.max(G.shake, 5); buzz(35); if (!muted && AC) smpPlay(SMP.chorn);
+  if (C.callVoice && callX() === '2\u00d7') sfx('double-speed');   // the announcer, "Double speed!" (the owner's pick, 2026-12-30): not when the Balance Lab makes it another number
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, jump = (e, d) => { if (e.animate && !still) e.animate([{transform: 'none'}, {transform: 'scale(1.24)', offset: 0.3}, {transform: 'scale(.95)', offset: 0.65}, {transform: 'none'}], {duration: 480, delay: d, easing: 'ease-out'}); };
   for (const s of ['p', 'b']) slotEl[s].filter(e => e.sp.classList.contains('on')).forEach((e, i) => jump(e.sp, i * 70));
   setTimeout(() => { if (scr === 'arena' && !clockEl.hidden) jump(clockEl, 0); }, (CALL.len - COUNT.land) * 1000 - 40);   // (the words reaching the clock)
@@ -8832,7 +8833,7 @@ function callHit() {               // it lands, just as the cooldowns drop
 
 // ---------- the last of someone's health (the owner, 2026-12-30: "kind of like Pokemon, they're in the red, you're like, uh-oh") ----------
 // Half their health gone, a side's bar turns yellow; near the end it is red and beats like a heart, faster the less there is, and when it is yours the
-// edges of the screen beat with it. How much is half and near, and each part on or off: the Balance Lab, Match (C.warnOn, warnHalf, warnLow, warnEdge)
+// edges of the screen beat with it. How much is half and near, and each part on or off: the Balance Lab, Match (C.warnOn, warnHalf, warnLow, warnEdge, warnBeat)
 const hpWarn = f => { const u = f.hp / (f.max || C.hp); return !C.warnOn || !(f.hp > 0) ? 0 : u <= C.warnLow ? 2 : u <= C.warnHalf ? 1 : 0; };
 const hpBeat = f => { const u = f.hp / (f.max || C.hp) / (C.warnLow || 1); return u > 0.66 ? 1 : u > 0.33 ? 0.78 : 0.58; };   // seconds a heartbeat
 const TENSE = {p: '', b: '', edge: ''};
@@ -8849,10 +8850,23 @@ function tenseUI() {
 }
 function tenseIn(s, w, el) {       // the hit that takes a side there: its bar jumps, harder into the red
   log('warn', {side: s, to: w === 2 ? 'low' : 'half', hp: G[s].hp});
-  if (w === 2) { if (s === 'p') { G.shake = Math.max(G.shake, 8); buzz(90); } sfx(s === 'p' ? 'hp-low' : 'foe-low'); }   // (no sound of either yet: SOUNDS_TO_MAKE.md)
+  if (w === 2) { if (s === 'p') { G.shake = Math.max(G.shake, 8); buzz(90); } else sfx('foe-low'); }   // (theirs has no sound yet: SOUNDS_TO_MAKE.md; yours: heartSnd)
   if (!el.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const k = w === 2 ? 1 : 0.5, at = (x, z) => `translateX(${x * k}px) scale(${1 + z * k})`;
   el.animate([{transform: at(0, 0)}, {transform: at(-9, 0.2), offset: 0.12}, {transform: at(8, 0.16), offset: 0.28}, {transform: at(-6, 0.1), offset: 0.46}, {transform: at(3, 0.05), offset: 0.7}, {transform: at(0, 0)}], {duration: 520, easing: 'ease-out'});
+}
+
+// The heartbeat of your own health in the red (the owner's pick, 2026-12-30): a thump with each of the bar's, so quicker the less there is. Where the bar is in its
+// beat is read off its own animation, as a thump comes near, and each is set down a moment ahead, for its exact time, as frames are too coarse for a steady heart.
+const HEART = {beat: 0, t0: 0, at: -1e9, see: 0.1, lead: 35, ahead: 50, late: 60, gap: 300};   // see: how far into a beat the bar jumps (hpbeat); the rest in ms. lead: the sound's own way to its loudest
+function heartSnd(now) {
+  const b = document.body.classList, on = C.warnBeat && scr === 'arena' && (G.phase === 'play' || G.phase === 'time') && !(T.mode && !tMatch()) && !b.contains('scov') && !b.contains('mcov');
+  const beat = on && hpWarn(G.p) === 2 ? hpBeat(G.p) * 1000 : 0; if (beat && !HEART.beat) HEART.t0 = now; HEART.beat = beat; if (!beat) return;
+  const due = () => { const from = HEART.t0 + HEART.see * beat - HEART.lead; return from + Math.max(0, Math.ceil((now - from - HEART.late) / beat)) * beat; };
+  if (due() - now > HEART.ahead || due() - HEART.at < HEART.gap) return;   // (not yet, or it has been: a change of pace never makes two on top of each other)
+  const a = hpN.p.getAnimations && hpN.p.getAnimations().find(q => q.animationName === 'hpbeat'); if (a && a.currentTime != null) HEART.t0 = now - a.currentTime;   // (none with less motion asked for: its own time, then)
+  const at = due(); if (at - now > HEART.ahead || at - HEART.at < HEART.gap) return;
+  HEART.at = at; sfx('hp-low', (at - performance.now()) / 1000);
 }
 
 // ---------- simulation ----------
@@ -12140,6 +12154,7 @@ const SFXREC = {bad: 'not-allowed', up: 'card-upgrade', craft: 'card-create', ki
 // how some are played, by the number sfx is given: r its speed, k its loudness (of its own), at: from so far into it (under 0), T cut to this many seconds, gap: no sooner than this after the last (s)
 const SFXHOW = {'ball8-knock': v => ({k: 0.35 + 0.65 * v, r: 1.04 - 0.08 * v}), pxWhoosh: v => ({r: 1 + 0.04 * Math.min(v, 5)}), pxReward: v => ({r: 2 ** (Math.min(v, 7) * 1.5 / 12)}),
   kitCount: v => ({r: 2 ** (9 * v / 12), gap: 0.05}), cxPour: v => ({T: v || 3.2}), cxFill: v => ({T: v || 1.9}), 'mirror-tick': () => ({gap: 0.04, r: 0.97 + Math.random() * 0.06}),
+  'double-speed': () => ({r: 1, k: 1.2}), 'hp-low': v => ({r: 1, at: Math.max(0, v)}),   // (a voice, and a heart, are the same every time; the heart so many seconds from now)
   'fungus-die': v => v > 1 ? {at: -0.45, k: 0.6, T: v > 2 ? 0.9 : 0} : v ? {T: 0.8, k: 0.85, r: 1.05 + Math.random() * 0.08} : {gap: 0}};   // the whole colony: all of it; a mushroom while others live (1): the burst; its time up (2): no burst, the crackle; one tapped away (3): a little of that
 function sfx(n, v = 0) {
   if (n === 'tick') { if (!muted) { sfxAt = performance.now(); clickSnd(); } return; }   // a button acting: its click
@@ -15923,7 +15938,7 @@ function frame(now) {
   waitUI(foeWait || !!(net.role && RESUME.wait && !RESUME.hold));   // (back in, the board shown, the server not answering yet)
   part(laserSnd); part(deploySnd); part(rollSnd); part(wellSnd); part(crawlSnd); part(auxTick);
   if (scr === 'arena' && !document.body.classList.contains('scov')) { part(render); part(slotUI); } else shakeScreen(0, scr === 'arena' ? STILL : '');   // (not under a scene that fills the screen, a victory film or the results: LFUI.cover)
-  part(clockUI); part(tenseUI); part(afterTick, now); part(LFUI.talk.tick, now); part(LFUI.notes.tick, now);
+  part(clockUI); part(tenseUI); part(heartSnd, now); part(afterTick, now); part(LFUI.talk.tick, now); part(LFUI.notes.tick, now);
   part(resumeTick, now);
 }
 
@@ -19182,7 +19197,7 @@ window.LF = {
   get wallSnds() { return {up: SMP.wallup.n, smash: SMP.smash.n, upAt: SMP.wallup.at0, playing: WALLSND.length}; }, WALL: {CRACK: WALLCRACK, SET: WALLSET, THUMP: WALLTHUMP, LURCH: WALLLURCH, LAND: WALLLAND}, wallLook: w => wallLook(w), handLook: h => handLook(h), cannonLook: c => { const b = cannonAge(c); return {b, build: cannonBuild(b), yaw: cannonYaw(c), pop: cannonPop(b)}; }, cannonBuild: b => cannonBuild(b),
   CANNON: {SET: CANNONSET, LOCK: CANNONLOCK, POWER: CANNONPOWER, STEP: CANNONSTEP, LIT: CANNONLIT, RUSH: CANNONRUSH, UP: CANNONUP, PARTS: CANNONPARTS, HATCH: CANNONHATCH},
   DOWN: {OFF: CANNONOFF, SINK: CANNONSINK, SHUT: CANNONSHUT, GONE: CANNONGONE, PARTS: CANNONDOWN, SPUTTER: CANNONSPUTTER}, get downs() { return G.downs.map(d => Object.assign({id: d.c.id, own: d.own, x: d.x, y: d.y, yaw: d.yaw, beats: (d.beats || []).slice()}, downLook(d))); }, downLight: t => cannonDownLight(t),
-  CALL, TENSE, health: (s, share) => { G[s].hp = G[s].max * share; hud(); part(tenseUI); },   // (the tests: a side's health, as a share of all it has)
+  CALL, TENSE, HEART, health: (s, share) => { G[s].hp = G[s].max * share; hud(); part(tenseUI); },   // (the tests: a side's health, as a share of all it has)
   get countSnds() { return Object.fromEntries(['cbeep', 'chorn', 'ann3', 'ann2', 'ann1', 'ann0'].map(k => [k, {n: SMP[k].n, len: SMP[k].buf ? +SMP[k].buf.duration.toFixed(2) : 0}])); }, countArt: () => countArt(), COUNT, ENDC,
   suits: () => ({me: robotPaint('p').suit, foe: robotPaint('b').suit}),   // what each robot in the arena wears (null: the robot's own white)
   koSaid: () => KO.said, hits: () => HITS.list.map(q => ({by: q.by, own: q.own, what: q.what, dmg: Math.round(q.dmg * 10) / 10, x2: q.x2, shown: q.txt.s})),   // the knockout line said last (null: none), the Sandbox's list of hits
