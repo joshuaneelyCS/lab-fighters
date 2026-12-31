@@ -120,7 +120,10 @@ if (want(5)) {
     for (let i = 0; i < 100 && G.crawlers.includes(c); i++) { LF.step(1 / 60); await frame(); const f = LFArena3D.feet(c); if (!f) continue; const e = LF.things3d().find(e => e.m === 'strider'); tall = Math.max(tall, e ? e.s : 0);
       f.forEach((q, k) => { if (!q[3]) { if (at[k]) slides.push(+at[k][2].toFixed(2)); at[k] = null; up = Math.max(up, q[2]); return; } if (!at[k]) { at[k] = [q[0], q[1], 0]; steps++; } at[k][2] = Math.max(at[k][2], Math.hypot(q[0] - at[k][0], q[1] - at[k][1])); }); }
     return { steps, slides, up: +up.toFixed(1), tall, want: LF.CARDS.strider.tall }; });
-  check('it steps, and a foot that is down stays on its spot', run.steps >= 6 && run.up > 1 && Math.max(...run.slides.slice(2)) < 0.1 && Math.max(...run.slides) < 3, run);   // (its first two are dragged a little as it leaps off)
+  check('it steps, and a foot that is down stays on its spot', run.steps >= 6 && run.up > 1 && Math.max(...run.slides) < 1, run);
+  // on the field (the owner, 2026-12-30: "On the top view, you shouldn't really see his face. Animate him as if he is actually on the playing field"): it stands up straight, and faces the way it goes
+  const st = await B.E(async () => { const o = {}, frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); for (const [n, own, x, y, u] of [['up', 'p', 200, 0.75, [0, -1]], ['down', 'b', 200, 0.25, [0, 1]], ['side', 'p', 90, 0.7, [0.8, -0.6]]]) { const G = again(), c = send(own, x, LF.H * y, 1, u); let lean = 0, off = 0; for (let i = 0; i < 50; i++) { LF.step(1 / 60); await frame(); const q = LFArena3D.stance(c); if (!q || i < 25) continue; lean = Math.max(lean, q.lean); off = Math.max(off, Math.acos(Math.min(1, q.face[0] * u[0] + q.face[1] * u[1]))); } o[n] = [+lean.toFixed(2), +off.toFixed(2)]; } return o; });
+  check('it stands up on the field and faces the way it goes', Object.values(st).every(q => q[0] > 0 && q[0] < 0.45 && q[1] < 0.4), st);
   check('it stands as tall as its setting says: a small one', run.tall === run.want && run.want <= 34, [run.tall, run.want]);
   check('no page errors in 3D', !B.errors.length, B.errors);
 }

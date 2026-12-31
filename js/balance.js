@@ -642,7 +642,7 @@
     laser: {aim: 180},
     bear: {look: 0.34},
     crawler: {stride: 12, look: 1.15},
-    strider: {stride: 0.74},   // how far a cycle of its legs takes it, in its own heights
+    strider: {stride: 1.02},   // how far a cycle of its legs takes it, in its own heights
     hand: {loop: 24, low: 20, air: 22},
     well: {r: 10, reach: 120}
   };

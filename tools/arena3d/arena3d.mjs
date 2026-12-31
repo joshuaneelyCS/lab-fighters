@@ -2022,6 +2022,10 @@ function feet(key) {                 // a Spore Strider's feet as last drawn (bo
   const I = live.get(key), D = I && I.root.userData; if (!D || !D.feet || !D.bones) return null; I.hold.updateMatrixWorld(true);
   return D.feet.map((f, i) => { const v = _tw.setFromMatrixPosition(D.bones[2 + i].matrixWorld); return [v.x, v.z, v.y, f.sw ? 0 : 1]; });
 }
+function stance(key) {               // how a Spore Strider stands, as last drawn: lean, how far its jar is from upright (radians), and face, the way over the board it looks: for the tests
+  const I = live.get(key), D = I && I.root.userData; if (!D || !D.feet || !D.bones) return null; I.hold.updateMatrixWorld(true);
+  const e = D.bones[0].matrixWorld.elements, u = Math.hypot(e[4], e[5], e[6]), f = Math.hypot(e[8], e[10]); return { lean: Math.acos(Math.min(1, e[5] / u)), face: [e[8] / f, e[10] / f] };
+}
 function tip(key) {                  // the bomb's fuse cap where it is now (board units: x, y, z up), or null when it's round the back
   const I = live.get(key), t = I && tpl[I.name]; if (!t || !t.top) return null;
   I.hold.updateMatrixWorld(true);
@@ -2110,7 +2114,7 @@ const RUBBER = () => rubber(new MeshStandardMaterial({ vertexColors: true, rough
 
 const TIDE = tideSettings(() => ROOM);   // Quantum Tide's settings on this device (js/ui/tide.js, the developer's panel)
 window.LFArena3D = { cases: CASES, tide: TIDE, kit: kitStage({ b64 }),   // (kit: a case opening, kit.mjs)
-  labPicture: backdrop, start, add, get warming() { return warming; }, roomReady, draw, nap, restore, get lostN() { return lostN; }, get whole() { return back; }, get lost() { return !!R && R.getContext().isContextLost(); }, project, info, size, tip, has, lightMask, parts, legs, feet, seen, ground: (x, y) => GROUND.at(x, y), bits, portrait, treeInfo, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, wear, mark, fx: true, lab: LAB,
+  labPicture: backdrop, start, add, get warming() { return warming; }, roomReady, draw, nap, restore, get lostN() { return lostN; }, get whole() { return back; }, get lost() { return !!R && R.getContext().isContextLost(); }, project, info, size, tip, has, lightMask, parts, legs, feet, stance, seen, ground: (x, y) => GROUND.at(x, y), bits, portrait, treeInfo, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, wear, mark, fx: true, lab: LAB,
   room: { set: roomSet, show: roomShow, clear: roomClear, bake: roomBake, info: roomInfo, get on() { return roomOn; }, get built() { return !!(ROOM && ROOM.spec); }, get dbg() { return { ROOM, scene, hemi, sun, R, LIT }; } }, get ready() { return ready; }, get error() { return err; },
   get sunK() { return LIT.k.value; }, set sunK(k) { LIT.k.value = k; },   // how much the sunny patches brighten what's in them (0: not at all; the tests turn it off)
   set lite(on) { liteOn = !!on; }, get lite() { return !!(FIG && FIG.lite) && liteOn; },   // the matches' lighter robot (js/bot-lod.js): off only to test it
