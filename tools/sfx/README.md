@@ -10,6 +10,7 @@
 | `embed.mjs` | puts the ones they said yes to in the game: `js/sounds.js` |
 | `listen.swift` | Apple's sound classifier, on this Mac; `make.mjs` ranks with it. Nobody has heard a take until the owner does |
 | `victory.mjs` | the victory films' music, photo and movement: asks, cuts, lines them up with the films and builds `js/cine-sounds.js` (CINEMATICS_GUIDE.md, section 7) |
+| `tension.mjs` | the end of a match (2026-12-30): the announcer's "Double speed!" and the heartbeat of health in the red. Asks, cuts, treats and puts them in `ready/`; both wait for the owner's pick |
 | `films.mjs` | the victory films as they look and sound in the game, as videos (headless) |
 | `page.mjs`, `page.html` | the owner's listening page, as a folder to put up as a **private** artifact (film the victory films first, with `films.mjs`, so it shows them as they are now) |
 
@@ -38,6 +39,14 @@ Each pick is a document in the page's database, `picks/<sound id>`: `pick` is `a
    - Raise `js/sounds.js?v=` in `index.html`, and run `tests/picked-sounds.test.mjs`.
 3. **No, or out:** into `NO` in `picks.mjs`, and embed again.
 4. Tick it off in `SOUNDS_TO_MAKE.md`, build the page again and put up what changed.
+
+## The end of a match, once picked
+
+`double-speed` and `hp-low` go into `MATCH` like any other, then:
+
+- `callHit()` in `index.html` plays `sfx('double-speed')` with the horn. Only when the number is 2×: the Balance Lab can make it another.
+- One heartbeat is one beat. It plays on every beat of the bar (`hpBeat`: 1, 0.78 or 0.58 s; its first jump comes 10% in), so the hook in `tenseIn` becomes a beat kept by `tenseUI`, stopping with the red.
+- What the page plays for a heartbeat is ten beats, quickening; the single one is the WAV in `ready/`, which `embed.mjs` takes.
 
 ## The licence
 

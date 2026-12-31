@@ -8,6 +8,7 @@ const END = ' Close, dry, punchy, polished mobile game sound effect. No music, n
 const REAL = ' Realistic foley recording, close and dry. No music, no voice.';
 // Round 2, after the owner's first listen (2026-12-18): horns, jingles, chimes and comic sounds are cheesy; the new card's burst (forge-burst: a boom, then
 // a glitter of sparks) is their favourite. ways: different ideas of the sound, the best take of each kept; ban: what must not be heard in it.
+// own: made by a script of its own, so make.mjs leaves it alone.
 // use: which take of each way, when Claude has chosen it by its measurements over the ranking; start: s into it that it begins (a number
 // for each way too). trail: a burst and what dies away after it: how far under the burst that starts and ends, dB, so it is heard to the end.
 // (=: said the way forge-burst was)
@@ -15,6 +16,10 @@ const BIG = ' Modern cinematic sound design, punchy and clean.';
 const HORNS = ['brass_instrument', 'trumpet', 'trombone', 'tuba', 'french_horn', 'saxophone', 'air_horn', 'car_horn', 'orchestra', 'singing', 'harmonica', 'accordion', 'organ', 'guitar', 'piano', 'violin_fiddle'], CHIMES = [...HORNS, 'chime', 'bell', 'glockenspiel', 'marimba_xylophone', 'wind_chime'];
 const TUNE = ' Short, dry, polished mobile game jingle. No vocals.';
 export const SECTIONS = [
+  ['End of a match', [            // (2026-12-30: "2× cooldown speed" slams on, and health in the red. Asked for, cut and treated by tension.mjs, not make.mjs)
+    ['double-speed', 'Announcer', '“2× cooldown speed” slams on, over your horn', 'double-speed', 2, '', {own: true, takes: 3}],
+    ['hp-low', 'Heartbeat', 'Your health is in the red: faster as it runs out', 'hp-low', 6, '', {own: true, takes: 3}]
+  ]],
   ['Bouncy Bomb', [
     ['bomb-dud', 'Dud', 'It runs out of bounce and stops', 'flat', 0.9, 'A heavy rubber ball drops on the floor with a dull thud, bounces once weakly and stops.', {real: true, keep: 0.9, shape: 'hit', hear: ['thump_thud', 'basketball_bounce', 'knock']}],
     ['knock-over', 'Knock over', 'A bomb knocks a battery or cannon over', 'wall', 1, 'A heavy metal lab machine knocked over by a blast: a solid metal clunk on concrete, then it rocks back upright with one lighter clank.', {keep: 1, shape: 'hit', hear: ['thump_thud', 'hammer', 'door_slam', 'tools']}]

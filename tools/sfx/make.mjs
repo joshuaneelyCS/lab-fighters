@@ -13,7 +13,7 @@ for (const d of [T, R, W]) fs.mkdirSync(d, {recursive: true});
 const argv = process.argv.slice(2), opt = n => { const i = argv.indexOf('--' + n); return i < 0 ? null : argv[i + 1]; };
 const per = +(opt('takes') || 4), again = argv.includes('--again'), only = argv.filter((a, i) => !a.startsWith('--') && argv[i - 1] !== '--takes');
 for (const o of only) if (!SOUNDS.some(s => s.id === o)) throw new Error(`No sound called ${o}`);
-const todo = SOUNDS.filter(s => !only.length || only.includes(s.id)), dB = x => 20 * Math.log10(Math.max(x, 1e-7));
+const todo = SOUNDS.filter(s => !s.own && (!only.length || only.includes(s.id))), dB = x => 20 * Math.log10(Math.max(x, 1e-7));
 const LIST = path.join(OUT, 'list.json'), list = fs.existsSync(LIST) ? JSON.parse(fs.readFileSync(LIST, 'utf8')) : {};
 const ff = (...a) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...a], {maxBuffer: 1 << 28});
 
