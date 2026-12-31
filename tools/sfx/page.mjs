@@ -6,7 +6,7 @@ import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url
 const here = path.dirname(fileURLToPath(import.meta.url)), OUT = process.env.LF_SFX || path.join(here, '../../source_assets/sounds/elevenlabs'), P = path.join(OUT, 'page');
 const list = JSON.parse(fs.readFileSync(path.join(OUT, 'list.json'), 'utf8')), F = process.env.LF_FILMS || path.join(OUT, 'films');
 const FILMS = [['showoff', 'The Showoff'], ['eureka', 'Experiment Gone Right'], ['punk', 'The Punk'], ['chill', 'The Unbothered'], ['superhero', 'The Superhero'], ['smooth', 'The Smooth One'], ['overload', 'The Overload'], ['highlight', 'The Highlight'], ['ninja', 'The Ninja']];   // (film them first: films.mjs)
-const NOTE = {'End of a match': 'New. The announcer says “Double speed!” in 1 and 2, “Double cooldown speed!” in 3.'};   // a line over a group, which also puts it first
+const NOTE = {};   // {'<a group in sounds.mjs>': 'a line over it, which also puts it first'}, for new takes the owner is asked about
 const OLD = s => /^(Every victory film|Film: )/.test(s.section);      // the films' first sounds, never picked: victory.mjs made new ones, heard in the films themselves
 fs.rmSync(P, {recursive: true, force: true}); for (const d of ['audio', 'films']) fs.mkdirSync(path.join(P, d), {recursive: true});
 const IN = new Set([...MATCH, ...REST]), gone = new Set(NO), open = SOUNDS.filter(s => list[s.id] && !IN.has(s.id) && !gone.has(s.id) && !OLD(s)), trial = new Set(TRIAL);
