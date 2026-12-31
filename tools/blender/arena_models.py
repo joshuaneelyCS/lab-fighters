@@ -34,6 +34,7 @@
 import bpy, bmesh, sys, os, json, math, struct
 import numpy as np
 from mathutils import Vector, Matrix
+from mathutils.bvhtree import BVHTree
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT = argv[0], argv[1]
@@ -872,6 +873,46 @@ def octopus():
     export(os.path.join(OUT, 'octo.glb'), ob)
 
 
+def relay(ob, cap, n):
+    """The Spore Strider's own paint laid out again on n pixels square. Meshy packs it as hundreds of scraps in an orange filler, and at the size it is drawn those run into each other: orange cracks all over
+    its cap, which is most of what a match sees of it. Here the top of its cap is one whole piece, its gills another, and what is left is cut up afresh, each piece with its own colour carried on past its edge."""
+    me = ob.data; sc = bpy.context.scene; co = coords(ob).astype(np.float64); old = me.uv_layers.active.name
+    pv = np.empty((len(me.polygons), 3), np.int32); me.polygons.foreach_get('vertices', pv.ravel()); nor = np.empty((len(pv), 3)); me.polygons.foreach_get('normal', nor.ravel())
+    up = np.array([0, 0.528, 0.849]); side = np.array([1.0, 0, 0]); back = np.cross(up, side)   # its cap as the model wears it: pushed back
+    of = cap[pv].all(1); k = (nor * up).sum(1); mid = co[pv].mean(1); tree = BVHTree.FromPolygons(co.tolist(), pv.tolist()); U = Vector(up); seen = np.zeros(len(pv), bool)
+    for i in np.where(of)[0]: seen[i] = tree.ray_cast(Vector(mid[i]) + U * (1e-4 if k[i] > 0 else -1e-4), U if k[i] > 0 else -U)[0] is None                    # nothing of it over the cap's top, nothing under its gills
+    c0 = mid[of & (k > 0)].mean(0); in_ = np.hypot(((mid - c0) * side).sum(1), ((mid - c0) * back).sum(1)) < 0.2
+    top, gill = of & seen & (k > 0.0), of & (k <= 0.0) & ~(in_ & (~seen | (k > -0.35))); of = top | gill                                                              # (its neck, and the lip of the jar under it, go with what is left)
+    turn = lambda a: (a + math.pi) % (2 * math.pi) - math.pi
+    new = me.uv_layers.new(name='laid'); me.uv_layers.active = new; new.active_render = True; only(ob)
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_mode(type='FACE'); bpy.ops.mesh.select_all(action='DESELECT'); bpy.ops.object.mode_set(mode='OBJECT')
+    me.polygons.foreach_set('select', ~of); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.008, scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT')
+    new = me.uv_layers['laid']; uv = np.empty((len(me.loops), 2), np.float32); new.data.foreach_get('uv', uv.ravel()); uv = uv.reshape(-1, 3, 2).astype(np.float64); P = co[pv]
+    rest = uv[~of]; lo, hi = rest.reshape(-1, 2).min(0), rest.reshape(-1, 2).max(0); uv[~of] = (rest - lo) / (hi - lo) * [0.66, 0.47] + [0.33, 0.01]                  # what is left: bottom right
+    for m, box in ((top, (0.01, 0.52, 0.97, 0.47)), (gill, (0.01, 0.01, 0.30, 0.30))):                                                                              # the cap: the whole upper half; its gills: bottom left
+        q = np.stack([(P[m] * side).sum(-1), (P[m] * back).sum(-1)], -1);   # (let out toward its rim, where it turns down and would be squeezed)
+        mid_ = (q.reshape(-1, 2).min(0) + q.reshape(-1, 2).max(0)) / 2; q = q - mid_; an = np.arctan2(q[..., 1], q[..., 0]); r = np.hypot(q[..., 0], q[..., 1]); bins = np.linspace(-math.pi, math.pi, 49); R = np.array([r[np.abs(turn(an - b)) < 0.10].max() for b in bins]); q *= (1 + 0.20 * np.clip(r / np.interp(an, bins, R), 0, 1) ** 7)[..., None]
+        lo, hi = q.reshape(-1, 2).min(0), q.reshape(-1, 2).max(0); uv[m] = (q - lo) / (hi - lo) * [box[2], box[3]] + [box[0], box[1]]
+    new.data.foreach_set('uv', uv.astype(np.float32).ravel())
+    mat = ob.material_slots[0].material; nt = mat.node_tree; out = next(q for q in nt.nodes if q.type == 'OUTPUT_MATERIAL'); bs = next(q for q in nt.nodes if q.type == 'BSDF_PRINCIPLED')
+    um = nt.nodes.new('ShaderNodeUVMap'); um.uv_map = old; em = nt.nodes.new('ShaderNodeEmission'); nt.links.new(em.outputs['Emission'], out.inputs['Surface'])
+    gpu(sc); sc.cycles.samples = 16; bk = sc.render.bake; bk.target = 'IMAGE_TEXTURES'; bk.use_selected_to_active = False; bk.margin = 10; bk.margin_type = 'EXTEND'; bk.use_clear = False; made = {}
+    for node, size, data in (('Image Texture', n, False), ('Image Texture.001', n // 2, True)):
+        tx = nt.nodes[node]; nt.links.new(um.outputs['UV'], tx.inputs['Vector']); nt.links.new(tx.outputs['Color'], em.inputs['Color'])
+        im = bpy.data.images.new('laid_' + ('mr' if data else 'colour'), size, size, alpha=True); im.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; im.pixels.foreach_set(np.zeros(size * size * 4, np.float32))
+        to = nt.nodes.new('ShaderNodeTexImage'); to.image = im; nt.nodes.active = to; only(ob); bpy.ops.object.bake(type='EMIT')
+        a = np.empty(size * size * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(size, size, 4); w = (a[..., 3:] > 0.5).astype(np.float32); print('painted', float(w.mean())); lv = [(a[..., :3] * w, w)]            # the gaps between: whatever lies nearest
+        while lv[-1][1].shape[0] % 2 == 0: c_, w_ = lv[-1]; h_ = len(c_) // 2; lv.append((c_.reshape(h_, 2, h_, 2, 3).sum((1, 3)), w_.reshape(h_, 2, h_, 2, 1).sum((1, 3))))
+        c_, w_ = lv[-1]; fill = c_ / np.maximum(w_, 1e-6)
+        for c_, w_ in lv[-2::-1]: fill = np.where(w_ > 0, c_ / np.maximum(w_, 1e-6), fill.repeat(2, 0).repeat(2, 1))
+        a[..., :3] = fill; a[..., 3] = 1; made[node] = image('mr' if data else 'colour', a, data); nt.nodes.remove(to)
+    for node, im in made.items():
+        tx = nt.nodes[node]; tx.image = im
+        for l in list(tx.inputs['Vector'].links): nt.links.remove(l)
+    nt.nodes.remove(em); nt.nodes.remove(um); nt.links.new(bs.outputs['BSDF'], out.inputs['Surface']); me.uv_layers.remove(me.uv_layers[old])
+    print('laid out again: top', int(top.sum()), 'gills', int(gill.sum()), 'rest', int((~of).sum()))
+
+
 def strider():
     """The Spore Strider (the 'strider' card): the owner's Meshy model, the Glowcap Sproutbot (2026-12-29), in its own paint, made light. One unit is how tall it stands;
     the floor under the middle of its jar is at the origin, and it faces glTF +Z (the back of its jar has no paint: the game never shows it). It comes as one solid
@@ -880,7 +921,7 @@ def strider():
     U = 1.5905; JX = 0.11                                                             # how tall the file's model is, and where its jar's middle is
     def place(co):
         return Matrix.Scale(1 / U, 4) @ Matrix.Translation(Vector((-JX, 0, -float(co[:, 2].min())))), {}
-    ob, info = meshy(os.path.join(SRC, 'strider', 'strider.blend'), place, 15000, 768)
+    ob, info = meshy(os.path.join(SRC, 'strider', 'strider.blend'), place, 15000, 2048)
     me = ob.data; co = coords(ob).astype(np.float64); n = len(co); x, y, z = co.T
     lip = lambda x, y: 0.553 - 0.62 * y                                               # its jar's lip: a slanting plane, higher in front
     up = z - lip(x, y)
@@ -912,6 +953,7 @@ def strider():
     arm = [mid((part == k) & (x > -0.30)) for k in (4, 5)]
     json.dump({"hip": [0, 0.21, 0], "neck": [0, 0.56, 0.0], "feet": [gl(p) for p in foot], "arms": [gl(p) for p in arm]}, open(os.path.join(OUT, 'strider.json'), 'w'))
     print("feet", [gl(p) for p in foot], "arms", [gl(p) for p in arm])
+    relay(ob, np.round(part) == 1, 768)
     export(os.path.join(OUT, 'strider.glb'), ob)
 
 
