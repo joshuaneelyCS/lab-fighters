@@ -7,7 +7,7 @@ import { fileURLToPath } from 'url';
 import path from 'path';
 import os from 'os';
 import fs from 'fs';
-import { spawnSync, execFileSync } from 'child_process';
+import { spawn, spawnSync, execFileSync } from 'child_process';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, '..'), T = path.join(root, 'tools/content');
 const dir = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'lf-content-'));
@@ -72,7 +72,32 @@ check('a recipe\'s song, arena and robot are the ones filmed, and the song stays
 const no = spawnSync('node', [path.join(T, 'film.mjs'), '--out', path.join(dir, 'no'), '--seconds', '2', '--song', 'raw-contour', '--here', '--quiet'], {encoding: 'utf8'});
 check('and a song that is not in the game stops the film, saying which there are', no.status === 1 && /no song "raw-contour"/.test(no.stdout) && /daybreak/.test(no.stdout), (no.stdout || '').slice(-300));
 
-// 1d. recipes with the game's opening: each "both" one marks where its own story starts, and that story starts with a shot of its own
+// 1d. the sound, to the last second of a long match (43 s): a star every 2 s, then an empty board for 3 s with nothing on it to hear, then a
+// wall in the last second. Filmed with --music there is never a quiet moment, the cleared board included; without it the match's music is
+// left out (make.mjs lays it), so the empty board is silent, and what does sound is heard to the end all the same.
+{
+  const long = [{wait: 'go'}];
+  for (let i = 0; i < 17; i++) long.push({js: "for (const s of ['p', 'b']) LF.G[s].hp = LF.G[s].max"}, {b: 'shoot', at: [0.5, 0.2], to: [0.5, 1]}, {wait: 2});
+  long.push({clear: true}, {mark: 'empty'}, {wait: 3}, {mark: 'wall'}, {b: 'wall', at: [0.5, 0.3]}, {wait: 1});
+  fs.writeFileSync(path.join(dir, 'long.json'), JSON.stringify(long));
+  const filmed = (name, wait, ...more) => new Promise(done => setTimeout(() => spawn('node', [path.join(T, 'film.mjs'), '--out', path.join(dir, name), '--seconds', '60', '--seed', '3', '--dsf', '1',
+    '--every', '600', '--scene', path.join(dir, 'long.json'), '--song', 'daybreak', '--here', '--quiet', ...more], {stdio: 'ignore'}).on('close', done), wait));
+  await Promise.all([filmed('long-music', 0, '--music'), filmed('long', 1000)]);   // (together, a second apart: they share the script that starts the browser)
+  const heard = name => {          // how loud each half second is (dB), when the marks were, how long the film is
+    const w = path.join(dir, name, 'game.wav'), j = path.join(dir, name, 'track.json'); if (!fs.existsSync(w) || !fs.existsSync(j)) return null;
+    const b = fs.readFileSync(w).subarray(44), t = JSON.parse(fs.readFileSync(j, 'utf8')), step = 24000 * 4, db = [];
+    for (let a = 0; a + step <= b.length; a += step) { let e = 0; for (let i = a; i < a + step; i += 2) e += (b.readInt16LE(i) / 32767) ** 2; db.push(Math.round(10 * Math.log10(e / (step / 2) + 1e-12))); }
+    const at = m => t.events.find(e => e.type === 'mark' && e.name === m).f / t.fps;
+    return {db, secs: t.frames.length / t.fps, empty: db.slice(Math.ceil(at('empty') * 2) + 3, Math.floor(at('wall') * 2)), end: db.slice(Math.ceil(at('wall') * 2)), errors: t.errors};
+  };
+  const M = heard('long-music'), N = heard('long');
+  check('a long match filmed with --music has sound to its last second, never a silence (over 40 s)', M && M.secs > 40 && !M.errors.length && M.db.slice(3).every(d => d > -50) && M.end.length && M.end.every(d => d > -40), M);
+  check('its music is there on its own too, on an empty board, and plays on when the board is cleared', M && M.empty.length >= 2 && M.empty.every(d => d > -45), M && M.empty);
+  check('without --music the match\'s music is left out (the editor lays it), and every sound on the board is still heard to the end',
+    N && N.secs > 40 && !N.errors.length && N.empty.length >= 2 && N.empty.every(d => d < -90) && N.end.length && N.end.at(-1) > -40, N);   // (the wall's own sound swells in)
+}
+
+// 1e. recipes with the game's opening: each "both" one marks where its own story starts, and that story starts with a shot of its own
 const RD = path.join(T, 'recipes'), OPEN = JSON.parse(fs.readFileSync(path.join(RD, 'parts/opening.json'), 'utf8'));
 const opened = fs.readdirSync(RD).filter(f => f.endsWith('.json')).map(f => JSON.parse(fs.readFileSync(path.join(RD, f), 'utf8'))).filter(R => R.opening);
 const partOf = R => JSON.parse(fs.readFileSync(path.join(RD, 'parts', ((R.opener || {}).part || 'opening') + '.json'), 'utf8'));
@@ -95,7 +120,7 @@ check('clips with an opener of their own: its words are for shots that opening h
   own.length >= 10 && own.every(R => Object.keys(R.opener.say).every(m => partOf(R).shots.some(s => s.mark === m))) && new Set(firsts).size === firsts.length &&
   new Set(own.map(R => R.outro)).size === own.length && new Set(own.map(R => R.song)).size === own.length, {firsts, songs: own.map(R => R.song)});
 
-// 1e. the tight cut (tools/content/tight.mjs), on made-up footage: 7 s where nothing moves for 5, then a star flies for 2 and hits.
+// 1f. the tight cut (tools/content/tight.mjs), on made-up footage: 7 s where nothing moves for 5, then a star flies for 2 and hits.
 // Two lines: one, then "boom" on the hit. The words run on with no pause; the still part is cut, the flight played faster, and the
 // hit still lands on "boom" (its sound starting "lead", 0.05 s, before it)
 {

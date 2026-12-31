@@ -5,11 +5,12 @@
 // flicking it, the way a player does.
 // Writes, in --out DIR:
 //   frames/000000.jpg ...  every frame, 1080x1920
-//   game.wav               the game's sound (sound effects, the match's music, the announcer), 48 kHz stereo
+//   game.wav               the game's sound (sound effects, the announcer, the winner's film), 48 kHz stereo. Not the match's music, unless
+//                          --music: so it is silent wherever nothing on the board makes a sound
 //   track.json             frame by frame: the match's time, both health bars, where the action is (for the editor's camera),
 //                          the screen; and the game's log of what happened (hits, blocks, knockouts), each with its frame
 //   game.json              which game it was filmed from ({id, from: 'main' | 'here', commit}: game.mjs)
-// Usage: node tools/content/film.mjs --out DIR [--seconds 75] [--fps 60] [--seed 7] [--name NAME] [--scene FILE] [--song ID] [--arena JSON] [--suit ID] [--dsf 2.5] [--here | --game DIR] [--every N] [--no-gpu] [--quiet]
+// Usage: node tools/content/film.mjs --out DIR [--seconds 75] [--fps 60] [--seed 7] [--name NAME] [--scene FILE] [--song ID] [--arena JSON] [--suit ID] [--music] [--dsf 2.5] [--here | --game DIR] [--every N] [--no-gpu] [--quiet]
 // The game filmed is the game as it is now on GitHub's main (game.mjs: a fresh copy in clips/game), never this folder's copy, which
 // may be behind it. --here films this folder's copy instead (a change not on main yet, the tests); --game DIR one already copied.
 // --dsf: pixels per CSS pixel (2.5: 1080x1920 frames; 4: 1728x3072, for close-ups). Over 2.5, the game's own limits on how sharp
@@ -17,6 +18,8 @@
 // --every N: a picture only every N frames (a quick look at a scene while writing it; the clips need every frame).
 // The match is a ranked one against a bot you outrank, so it is fought in your own arena (the classic lab), with the game's own sound.
 // --song ID: the song on Aux (LF_CONFIG.songs; the arena's light show plays to it), instead of one the game picks.
+// --music: the match's music in game.wav too, as a player hears it, for a film shown as it is. Without it the music is left out, because
+//   make.mjs lays the song under the whole clip itself, unbroken by its cuts (so never film its footage with --music: the song twice).
 // --arena JSON: your arena, as Edit Lab makes one: parts of js/arena-kit.js's catalogue ({"theme": "night-shift"}, {"floor": "concrete-pad",
 //   "setting": "night-lab", ...}); a part the game doesn't have stops the film. --suit ID: your robot's look (LF_CONFIG.skins).
 // --scene FILE: a staged match instead (the bot off, one thing at a time): a list of steps, done in order, places as fractions of
@@ -48,7 +51,7 @@ const args = process.argv.slice(2), flag = f => args.includes('--' + f), opt = (
 const OUT = opt('out'); if (!OUT) { console.log('Usage: node tools/content/film.mjs --out DIR [--seconds 75] [--fps 60] [--seed 7]'); process.exit(1); }
 const FPS = +opt('fps', 60), MAXS = +opt('seconds', 75), SEED = +opt('seed', 7), NAME = opt('name', 'LabRat'), QUIET = flag('quiet'), EVERY = Math.max(1, +opt('every', 1) | 0);
 const SCENE = opt('scene') ? JSON.parse(fs.readFileSync(opt('scene'), 'utf8')) : null;
-const SONG = opt('song', null), ARENA = opt('arena') ? JSON.parse(opt('arena')) : null, SUIT = opt('suit', null);
+const SONG = opt('song', null), ARENA = opt('arena') ? JSON.parse(opt('arena')) : null, SUIT = opt('suit', null), MUSIC = flag('music');
 const VIEW = {width: 432, height: 768}, DSF = +opt('dsf', 2.5);   // 2.5: 1080x1920
 const say = (...a) => { if (!QUIET) console.log(...a); };
 const GAME = opt('game') ? (d => ({dir: d, id: fs.existsSync(path.join(d, '.id')) ? fs.readFileSync(path.join(d, '.id'), 'utf8').trim() : filesId(d), from: 'main',
@@ -137,13 +140,13 @@ await page.waitForFunction(() => LF.scr === 'arena' && LF.arena3d().drawn, null,
 await page.waitForTimeout(2500);
 await page.evaluate(() => LF.goHome());   // (out of the warm-up match, so nothing of it is left over the real one)
 await page.waitForTimeout(1500);
-await page.evaluate(([o, staged, song]) => {
+await page.evaluate(([o, staged, song, music]) => {
   __film.start();
   const ob = LF.save(); for (const k in ob.own) ob.own[k] = 1;   // every card made (the save's own list is trimmed to the clearances claimed)
   startRanked(o);                  // a fresh board, the striped wall up, on the film's clock
   if (song) LF.G.aux.id = song;    // (this song on Aux, whoever's it is)
   if (staged) LF.bot(false);       // a staged match: their moves are the scene's
-  LF.aux.vol = 0; LF.music.vol = 0;   // no music in the film's sound: the editor lays the same song under the whole clip, unbroken by its cuts
+  if (!music) LF.aux.vol = LF.music.vol = 0;   // no music in the film's sound: the editor lays the same song under the whole clip, unbroken by its cuts
   LF.prog.HOST.setMuted(false);    // the sound starts with the film (its clock is the film's)
   const st = document.createElement('style');
   st.textContent = '#toast{display:none!important} #film-finger{position:fixed;z-index:99;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;pointer-events:none;' +
@@ -151,7 +154,7 @@ await page.evaluate(([o, staged, song]) => {
   document.head.appendChild(st);
   if (staged) st.textContent += ' #auxB,#talkB,#talkP,#arena>.talk{display:none!important}';   // (one thing at a time: no banners, no chat)
   const f = document.createElement('div'); f.id = 'film-finger'; document.body.appendChild(f);
-}, [opp, !!SCENE, SONG]);
+}, [opp, !!SCENE, SONG, MUSIC]);
 say(`Filming a ranked match against ${opp.name} (${opp.personality}), up to ${MAXS} s at ${FPS} fps`);
 
 // ---------- the bottom side's player ----------
@@ -277,12 +280,12 @@ async function scene(f) {          // does the scene's next steps, up to one tha
       }, [s.b, x, y, (to[0] - x) / d, (to[1] - y) / d, !!s.to]);
       if (!ok) say(`  (their ${s.b} didn't go down at step ${si})`);
     }
-    if (s.clear) await page.evaluate(seed => {   // the Sandbox's Clear (an empty board), keeping both health bars and the clock
+    if (s.clear) await page.evaluate(([seed, music]) => {   // the Sandbox's Clear (an empty board), keeping both health bars and the clock
       const G0 = LF.G, hp = [G0.p.hp, G0.b.hp], clock = G0.clock, aux = G0.aux;
       LF.reset(seed); const G = LF.G; G.p.hp = hp[0]; G.b.hp = hp[1]; G.clock = clock; window.__logN = 0;
       if (aux) G.aux = aux;        // (and the song: a new board would pick another, and the light show would play to that)
-      LF.aux.vol = 0; LF.music.vol = 0;
-    }, SEED);
+      if (music) LF.aux.g = G;     // (and it plays on: for a new board the game would start it again)
+    }, [SEED, MUSIC]);
     if (s.js) await page.evaluate(s.js);
   }
   if (SCENE && si >= SCENE.length && !plan.length && sceneEnd == null && waitTo <= f && !waitFor) sceneEnd = f;
@@ -359,7 +362,7 @@ wav.write('RIFF', 0); wav.writeUInt32LE(36 + pcm.length, 4); wav.write('WAVEfmt 
 wav.writeUInt32LE(48000, 24); wav.writeUInt32LE(48000 * 4, 28); wav.writeUInt16LE(4, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(pcm.length, 40);
 fs.writeFileSync(path.join(OUT, 'game.wav'), Buffer.concat([wav, pcm]));
 let peak = 0; for (let i = 0; i < pcm.length; i += 2) peak = Math.max(peak, Math.abs(pcm.readInt16LE(i)));
-say(`Sound: ${(pcm.length / 4 / 48000).toFixed(1)} s, peak ${(20 * Math.log10(peak / 32767 || 1e-9)).toFixed(1)} dB`);
+say(`Sound: ${(pcm.length / 4 / 48000).toFixed(1)} s, peak ${(20 * Math.log10(peak / 32767 || 1e-9)).toFixed(1)} dB, ${MUSIC ? 'the match\'s music in it' : 'without the match\'s music (silent where nothing sounds; --music keeps it)'}`);
 track.errors = errors;
 track.soft = [...new Set(soft)];
 track.probe = await page.evaluate(() => window.__filmProbe ? window.__filmProbe() : undefined);   // (a scene's {"js"} can leave a report for the track)
