@@ -239,6 +239,50 @@ if (want(6)) for (const [name, width, height] of [['iPhone', 390, 844], ['small 
   await done(t, name);
 });
 
+// ---------- 7. drawn a moment too early: it waits, and is made (the owner, 2027-01-01) ----------
+if (want(7)) parts.push(async () => {
+  const t = await phone(), E = t.E, N = k => E(k => LF.G[k].filter(o => o.own === 'p').map(o => Math.round(o.x)), k), step = s => E(s => { LF.step(s); return see(); }, s);
+  const bal = o => E(o => { const cfg = LFBalance.defaults(); for (const k in o) LFBalance.set(cfg, k, o[k]); LF.balanceSet('live', { cfg, src: 'a test' }); return [LF.C.earlyOn, LF.C.early]; }, o), waits = () => E(() => LF.G.inks.filter(q => q.mode === 'hold').map(q => q.el));
+  let r = await bal({}); check('on as it ships, half a second', r[0] === true && r[1] === 0.5, r);
+  await E(() => { go(); cool({ spear: 0.4, wall: 6, ball: 9 }); }); r = await t.draw('hand');
+  check('all three in use, one back in 0.4 s: no refusal, the drawing waits', !r.plate && !r.ink && !r.red && r.log.type === 'held' && (await waits()).join() === 'hand' && !(await N('hands')).length, r);
+  r = await step(0.3); check('...not made before its use is back', !(await N('hands')).length && (await waits()).length === 1, r);
+  r = await step(0.2); let n = await N('hands'); check('...made the moment it is, where it was drawn, for that use', n.length === 1 && Math.abs(n[0] - 200) < 25 && !r.plate && !(await waits()).length && /^cool/.test(r.cards.hand) && !r.uses.includes('on'), [n, r]);
+  r = await step(2); check('...once only', (await N('hands')).length === 1, r);
+  await E(() => { go(); cool({ spear: 0.8, wall: 6, ball: 9 }); }); r = await t.draw('hand'); const late = await step(1); check('earlier than that it is refused as before, and never made', r.plate && r.plate.pic === 'uses' && r.red && !(await N('hands')).length && late.uses.startsWith('on'), r);
+  await E(() => { go(); cool({ hand: 0.4 }); }); r = await t.draw('hand'); const own = await waits(); await step(0.5); check('its own cooldown nearly over: the same', !r.plate && own.join() === 'hand' && (await N('hands')).length === 1, [r, own]);
+  await E(() => { go(); cool({ hand: 3 }); }); r = await t.draw('hand'); check('...and with three seconds to go, refused with its seconds', r.plate && r.plate.pic === 'card' && r.plate.text === '3 s', r);
+  await E(() => { go(); cool({ spear: 0.3, wall: 0.45, ball: 9 }); }); await t.draw('hand', 110); r = await t.draw('battery', 300); const two = await waits(); const third = await t.draw('crawler', 200, 0.85); await step(0.35); const a = [(await N('hands')).length, (await N('cells')).length]; await step(0.2); const b = [(await N('hands')).length, (await N('cells')).length];
+  check('two uses on their way keep two drawings, made in turn; a third is refused', two.join() === 'hand,battery' && !r.plate && third.plate && third.plate.pic === 'uses' && a.join() === '1,0' && b.join() === '1,1', [two, third, a, b]);
+  await E(() => { go(); cool({ spear: 0.4, wall: 6, ball: 9 }); }); await t.draw('hand', 100); await t.draw('hand', 300); const one = await waits(); await step(0.5); n = await N('hands'); check('drawn again elsewhere, it is made at the new place only', one.length === 1 && n.length === 1 && Math.abs(n[0] - 300) < 25, [one, n]);
+  await E(() => { go(['tree', 'spear', 'octo', 'hand', 'springtail', 'fungus']); cool({ spear: 0.4, tree: 6, hand: 9 }); }); r = await t.draw('springtail'); const then = await step(0.5); check('one that can\'t stand there is refused as it would be made: "Needs mycelium", and no use taken', !r.plate && then.plate && then.plate.text === 'Needs mycelium' && then.ink === 1 && then.uses.startsWith('on'), [r, then]);
+  await E(() => { go(); cool({ spear: 0.4, wall: 6, ball: 9 }); }); await t.draw('hand'); await E(() => { LF.G.p.slots[0].t = 6; }); r = await step(1.7); check('held up after all, it is refused, not left lying there', r.plate && r.plate.pic === 'uses' && !(await waits()).length && !(await N('hands')).length, r);
+  await E(() => { go(); cool({ spear: 0.4, wall: 6, ball: 9 }); }); await t.draw('hand'); r = await E(() => { go(); LF.step(1); return [LF.G.hands.length, LF.G.inks.length]; }); check('a new match knows nothing of it', !r[0] && !r[1], r);
+  await E(() => { go(); cool({ spear: 0.4, wall: 6, ball: 9 }); }); await t.draw('hand'); r = await E(() => { LF.G.phase = 'ko'; LF.step(0.6); return [LF.G.hands.length, LF.G.inks.filter(q => q.mode === 'hold').length]; }); check('a match that is decided makes nothing more', !r[0] && !r[1], r);
+  await E(() => { go(); cool({ spear: 0.4, wall: 6, ball: 9 }); }); await t.draw('hand', 200, 0.72); await t.page.setViewportSize({ width: 390, height: 700 }); await sleep(400); await step(0.5); r = await E(() => { const h = LF.G.hands.find(o => o.own === 'p'); return h && h.y / LF.H; }); check('the screen changing size while it waits: still at its place on the board', r > 0.62 && r < 0.8, r);
+  await bal({ 'match.earlyOn': false }); await E(() => { go(); cool({ spear: 0.4, wall: 6, ball: 9 }); }); r = await t.draw('hand'); await step(0.5); check('switched off in the Balance Lab: refused as before', r.plate && r.red && !(await N('hands')).length, r);
+  await bal({ 'match.early': 2 }); await E(() => { go(); cool({ spear: 1.8, wall: 6, ball: 9 }); }); r = await t.draw('hand'); await step(1.9); check('...and set to two seconds, it waits that long', !r.plate && (await N('hands')).length === 1, r); await bal({});
+  // the Sandbox, and training
+  await E(() => { LFUI.H.sandbox({ bot: 'off', cd: 'normal' }); LF.manual(true); LF.bot(false); LF.G.p.deck = ['wall', 'spear', 'crawler', 'hand', 'ball', 'battery']; cool({ spear: 0.4, wall: 6, ball: 9 }); }); await sleep(600);
+  r = await t.draw('hand', 200, 0.25); await step(0.5); check('the Sandbox: the same, and drawn on their half it is made for them', !r.plate && await E(() => LF.G.hands.some(h => h.own === 'b')), r);
+  await E(() => { LF.tutStart(true); LF.manual(true); LFUI.guide.clear(); LF.tutGo('match'); LFUI.guide.clear(); LF.manual(true); LF.bot(false); const G = LF.G; G.gate = 0; G.gdown = 9; G.phase = 'play'; cool({ wall: 0.4, hand: 6, ball: 9 }); });
+  r = await t.draw('spear'); await step(0.5); check('a training match: the same', !r.plate && await E(() => LF.G.shots.some(d => d.own === 'p' && d.el === 'spear')), r);
+  await done(t, 'drawn too early');
+});
+if (want(7)) parts.push(async () => {   // ...and in a live duel: each phone keeps its own, and the other hears of it as it is made
+  const host = await phone({ peer: true }); await tap(host, '.nv[data-go="social"]'); await sleep(400); await tap(host, '#socS [data-act="duel"]');
+  await host.page.waitForFunction(() => LF.net.state === 'link' && !document.getElementById('link').hidden, null, { timeout: 5000 }); await host.page.fill('#lnName', 'Hosty'); await tap(host, '#lnGo'); await host.page.waitForFunction(() => LF.link.state === 'waiting', null, { timeout: 5000 });
+  const guest = await phone({ peer: true, query: '?duel=' + await host.E(() => LF.link.code) }); await guest.page.waitForFunction(() => LF.net.state === 'link' && !document.getElementById('link').hidden, null, { timeout: 5000 }); await guest.page.fill('#lnName', 'Guesty'); await tap(guest, '#lnGo');
+  const ok = await Promise.all([[host, 'host'], [guest, 'guest']].map(([t, role]) => t.page.waitForFunction(role => LF.net.role === role && LF.G.phase === 'play' && !(LF.G.gate > 0), role, { timeout: 30000 }))).then(() => true, () => false); check('two phones in a duel', ok);
+  const S = [['spear', 0.45, 9], ['wall', 20, 20], ['ball', 20, 20]].map(([card, t, dur]) => ({ card, t, dur }));
+  if (ok) for (const [t, o, name] of [[host, guest, 'the host'], [guest, host, 'the guest']]) {
+    await o.E(S => { LF.G.b.slots = S; }, S); const r = await t.E(S => { LF.G.p.slots = S; LF.draw('hand', 200, LF.H * 0.72, 90); return { ...see(), hold: LF.G.inks.filter(q => q.mode === 'hold').length, made: LF.G.hands.filter(h => h.own === 'p').length }; }, S);
+    const both = await Promise.all([t.page.waitForFunction(() => LF.G.hands.some(h => h.own === 'p'), null, { timeout: 6000 }), o.page.waitForFunction(() => LF.G.hands.some(h => h.own === 'b'), null, { timeout: 6000 })]).then(() => true, () => false);
+    await sleep(500); const after = await t.E(() => see()); check(`${name} draws 0.45 s early: it waits, then stands on both phones, and nothing is refused`, !r.plate && r.hold === 1 && !r.made && both && !after.plate && /^cool/.test(after.cards.hand), [r, both, after]);
+  }
+  check('the duel: no script errors', !host.errors.length && !guest.errors.length, [host.errors, guest.errors]); await host.context.close(); await guest.context.close();
+});
+
 let i = 0; const run = async () => { while (i < parts.length) { const f = parts[i++]; try { await f(); } catch (e) { check('a section ran to its end', false, String(e && e.stack || e).slice(0, 400)); } } };
 await Promise.all([run(), run(), run()]);   // three at a time
 await browser.close();

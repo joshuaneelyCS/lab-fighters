@@ -1741,7 +1741,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=125"></script>
-<script src="js/balance.js?v=75"></script>
+<script src="js/balance.js?v=76"></script>
 <script src="js/mycelium.js?v=6"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=4"></script>
@@ -7954,7 +7954,7 @@ function release(pts) {          // the stroke is gone the moment the finger lif
   if (T.mode) { T.quiet = T.clock + 0.4; T.idle = T.clock; }
   for (const q of xp && xp.inks || []) q.t = q.life;   // the first stroke of an X is used up either way
   const allow = T.mode && tutAllow();
-  const own = top0 => top0 ? 'b' : 'p', red = () => { for (const q of g.all || [pts]) G.inks.push({pts: q, mode: 'no', t: 0, life: 0.6, own: own(!!SB && q.reduce((t, a) => t + a.y, 0) / q.length < H / 2)}); };   // what came to nothing: it turns red, and fades
+  const red = () => redInk(g, pts);
   if (g.card && allow && !allow.includes(g.card)) return tutOff(pts) ? (sfx('bad'), tutMiss(true)) : tutWrong(mx, my);   // a lesson makes only the move it is teaching
   const top = !!SB && pts.reduce((t, q) => t + q.y, 0) / pts.length < H / 2, f = SB && (g.card ? g.y < H / 2 : top) ? G.b : G.p;   // the Sandbox: drawn on their half, it is made for them (your slots still pay)
   if (g.pend) { const X = G.xp.p; X.inks = (X.all || [pts]).map(q => ({pts: q, mode: 'hold', el: slotCard('p', X.all ? 'aitch' : 'cross') || slotCard('p', 'ell') || 'crawler', t: 0, life: C.xWait + 0.1, own: top ? 'b' : 'p'})); G.inks.push(...X.inks); return; }
@@ -7964,13 +7964,47 @@ function release(pts) {          // the stroke is gone the moment the finger lif
     if (T.mode) tutMiss(off);
     return;
   }
-  const cl = locks() && cooling(G.p, g.card);
-  if (cl) { red(); return cardCooling(mx, my, g.card, cl); }   // that card is still cooling: nothing is used up
-  if (freeSlot(G.p) < 0) { red(); return slotsFull(mx, my); }   // every slot busy: nothing is used up
-  nopeOff(); NOPE.top = my; const made = cast(f, g.card, g.x, g.y, G.p); NOPE.top = null;   // (a construct that can't stand there says so over the drawing, not on it)
-  if (!made) return red();
+  const d = {g, f, pts, mx, my}, busy = locks() && cooling(G.p, g.card) || freeSlot(G.p) < 0;
+  if (busy && !canHold(g.card)) return tooSoon(d);
+  nopeOff(); if (busy) holdDrawn(d); else makeDrawn(d);
+}
+const inkOwn = q => SB && q.reduce((t, a) => t + a.y, 0) / q.length < H / 2 ? 'b' : 'p';   // whose half a stroke is on
+const redInk = (g, pts) => { for (const q of g.all || [pts]) G.inks.push({pts: q, mode: 'no', t: 0, life: 0.6, own: inkOwn(q)}); };   // what came to nothing: it turns red, and fades
+function makeDrawn({g, f, pts, my}) {   // what was drawn is made, and its strokes snap into it
+  NOPE.top = my; const made = cast(f, g.card, g.x, g.y, G.p); NOPE.top = null;   // (a construct that can't stand there says so over the drawing, not on it)
+  if (!made) return redInk(g, pts);
   const mode = g.shape === 'dash' && WALLK[g.card] ? 'wall' : 'shot';
   for (const q of g.all || [pts]) G.inks.push({pts: q, el: g.card, mode, t: 0, life: mode === 'wall' ? 0.24 : g.all ? 0.22 : 0.2, mx: g.x, my: g.y, own: f.side});
+}
+function tooSoon({g, pts, mx, my}) {   // it can't be made yet, and nothing is used up: that card is still cooling, or every use is taken
+  const cl = cooling(G.p, g.card); redInk(g, pts);
+  if (cl) cardCooling(mx, my, g.card, cl); else slotsFull(mx, my);
+}
+// ---------- drawn a moment too early (the owner, 2027-01-01) ----------
+// Something drawn when its use, or its own cooldown, is back within C.early seconds isn't refused: it waits where it was drawn, in its construct's colour, and is made the moment it can be. Every use on
+// its way back keeps one drawing, the first to ask; the same construct drawn again takes its own place. Where it can't stand is found out as it is made, as ever. Only on the phone it was drawn on: in a
+// duel the other one hears of it as it is made. Not in the lessons. The Balance Lab, Match: early, earlyOn (off: refused, as before)
+const HELD = {g: null, list: []};
+const heldNow = () => { if (HELD.g !== G) { HELD.g = G; HELD.list = []; } return HELD.list; };
+const backSoon = o => !o || coolLeft(G.p, o) <= C.early;
+function canHold(card) {           // card null: whether anything drawn now could
+  if (!C.earlyOn || !(C.early > 0) || T.mode && !tMatch()) return false;
+  const cl = cooling(G.p, card); if (cl && !backSoon(cl)) return false;
+  return G.p.slots.filter(backSoon).length > heldNow().filter(d => d.g.card !== card).length;
+}
+function holdDrawn(d) {
+  const was = heldNow().find(q => q.g.card === d.g.card); if (was) heldDrop(was);
+  d.at = G.t; d.inks = (d.g.all || [d.pts]).map(q => ({pts: q, mode: 'hold', el: d.g.card, t: 0, life: 60, own: inkOwn(q)}));
+  HELD.list.push(d); G.inks.push(...d.inks); log('held', {card: d.g.card});
+}
+function heldDrop(d) { HELD.list = HELD.list.filter(q => q !== d); G.inks = G.inks.filter(q => !d.inks.includes(q)); }
+function heldStep() {
+  if (HELD.g !== G || !HELD.list.length || net.tk && netWait()) return;
+  for (const d of HELD.list.slice()) {
+    if (G.phase !== 'play') { heldDrop(d); continue; }
+    if (!cooling(G.p, d.g.card) && freeSlot(G.p) >= 0) { heldDrop(d); makeDrawn(d); }
+    else if (G.t - d.at > C.early * 2 + 0.5) { heldDrop(d); tooSoon(d); }   // (held up after all: their mycelium has just reached your platform, say)
+  }
 }
 function flickStar(pts, held) {   // a touch that began on one of your waiting stars: a long enough swipe throws it that way; a tap leaves it be (in the Sandbox, theirs too)
   if (G.phase !== 'play') return;
@@ -9089,6 +9123,7 @@ function fxStep(dt) {              // the effects, rings, words and ink: they pl
   G.fx = G.fx.filter(q => q.t < q.life);
   for (const a of [G.rings, G.texts, G.inks]) for (const o of a) o.t += dt;
   G.rings = G.rings.filter(o => o.t < o.life); G.texts = G.texts.filter(o => o.t < o.life); G.inks = G.inks.filter(o => o.t < o.life);
+  heldStep();                      // what was drawn a moment too early, made as soon as it can be
 }
 function sweepBox(x0, y0, ex, ey, bx0, by0, bx1, by1) {   // first moment (0..1) a point moving by (ex, ey) enters the box, and the face it crosses (no face: it started inside)
   let t0 = 0, t1 = 1, nx = 0, ny = 0;
@@ -13651,7 +13686,7 @@ function drawInks() {
     clipHalf(k.own === 'p');
     if (k.mode === 'shot') stroke(k.pts.map(q => ({x: lerp(q.x, k.mx, p), y: lerp(q.y, k.my, p)})), EL[k.el].main, 5, 1 - p);
     else if (k.mode === 'no') stroke(k.pts, '#ff3b5c', 5, 1 - p * p);   // it came to nothing (refuse says why)
-    else if (k.mode === 'hold') stroke(k.pts, EL[k.el].main, 5, 0.7 * (1 - p * p));   // half an X, waiting for the stroke that crosses it
+    else if (k.mode === 'hold') stroke(k.pts, EL[k.el].main, 5, 0.7 * (1 - p * p));   // half an X, waiting for the stroke that crosses it; or the whole of something drawn a moment too early (holdDrawn)
     else stroke(k.pts.map(q => ({x: q.x, y: lerp(q.y, k.my, p)})), EL.wall.main, 6 + p * 5, 1 - p);
     ctx.restore();
   }
@@ -13662,7 +13697,7 @@ function drawInks() {
     for (const k of net.foeInk) stroke(k.pts, SIDE.b.main, 5, 0.9);
     ctx.restore();
   }
-  if (drawing) { if (drawing.grab) stroke(drawing.pts, SIDE[drawing.star && drawing.star.own || 'p'].main, 3, 0.35); else { clipHalf(!drawing.top); stroke(drawing.pts, freeSlot(G.p) < 0 ? '#a29bb3' : SIDE[drawing.top ? 'b' : 'p'].main, 5, 1); ctx.restore(); } }   // (grey: every use is taken, so nothing can come of it yet)
+  if (drawing) { if (drawing.grab) stroke(drawing.pts, SIDE[drawing.star && drawing.star.own || 'p'].main, 3, 0.35); else { clipHalf(!drawing.top); stroke(drawing.pts, freeSlot(G.p) < 0 && !canHold(null) ? '#a29bb3' : SIDE[drawing.top ? 'b' : 'p'].main, 5, 1); ctx.restore(); } }   // (grey: every use is taken, and none is about to be back, so nothing can come of it yet)
 }
 function drawTexts(at) {         // the words that pop up over the arena (Charged!, Thrown back!, −12…) are still kept in G.texts, which the tests read, but not drawn: the owner found them distracting. Only a duel's ending note (keep) shows, and in the Sandbox each hit's damage (hitNote)
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
@@ -15944,6 +15979,7 @@ function fit() {
     const P = G.bot.pen; if (P) for (const s of P.strokes) if (s.pts) s.pts.forEach(sy); else if (s.flick && typeof s.flick !== 'function') sy(s.flick);   // (a flick has no points till it starts)
     for (const q of G.fx) q.y *= k;
     for (const o of G.inks) { o.pts.forEach(sy); o.my *= k; }
+    for (const d of heldNow()) { d.g.y *= k; d.my *= k; }   // (its strokes are among the inks)
     G.texts.length = 0; G.rings.length = 0; drawing = null;
   }
   buildFloor(); if (PT.on || camMode === 'tilt') buildPtFloor(); setCam();
