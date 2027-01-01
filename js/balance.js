@@ -696,6 +696,8 @@
     st('feel', 'styleK', 'How much they stick to it', 1, 0, 1.5, 0.05, '×', 'how often an attack is one of their own cards. 0: as if off'),
     onoff('feel', 'botDefend', 'Bots mind their robot', true, 'they leave a drawing to block a shot, throw a star at one they can\u2019t block, or at your charging cannon (or wall its beam off), meet a crayon or a kangaroo with a water bear, and wall up once hurt. Off: they look at each shot once', {c: 'botDefend'}),
     st('feel', 'botBlockK', 'How much bots block', 1, 0, 3, 0.05, '×', 'how likely they are to stop a shot they see coming, on top of their skill', {c: 'botBlockK'}),
+    st('feel', 'botRest', 'How long bots rest between moves', 1, 0, 4, 0.05, '×', 'they look at the board before they make the next thing: about 3 seconds, a little less the better they are, half that after a block. 0: the next thing comes as soon as they can make it', {c: 'botRest'}),
+    st('feel', 'botOut', 'Most a bot sends at you at once', 2, 1, 20, 1, '', 'while this much of its own is flying, walking or charging at you, it sends nothing more. It still blocks', {type: 'int', c: 'botOut'}),
     st('level', 'costMin', 'Least health a hit or throw takes', 5, 1, 100, 1, '%', 'however much lower the other\u2019s level is', {pct: true}),
     st('level', 'eatMin', 'Shortest meal', 0.5, 0.1, 10, 0.1, 's', 'however much lower the food\u2019s level is')
   ];

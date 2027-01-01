@@ -20,7 +20,7 @@ window.LFBotSkill = (() => {
     s.walls = Math.max(0, Math.round(s.walls));
     if (s.react1 < s.react0) s.react1 = s.react0;
     if (s.gap1 < s.gap0) s.gap1 = s.gap0;
-    s.pen = Math.max(0.8, s.pen); s.think = Math.max(0, s.think);
+    s.pen = Math.max(0.8, s.pen); s.think = Math.max(0, s.think); s.rest = Math.max(0, s.rest || 0);
     return s;
   }
   // A personality's way to play goes with its numbers (s.style, s.play, s.focus, s.swap), so that whatever keeps a bot's skill keeps that too: a rematch, a match
@@ -36,7 +36,7 @@ window.LFBotSkill = (() => {
   function forPlayer(rp, personality = 'balanced', matches = 99) {
     const s = personalize(blend(rp), personality), N = D().newcomer;
     if (matches < N.matches) {
-      s.block *= N.block; s.gap0 *= N.gap; s.gap1 *= N.gap; s.react0 *= N.react; s.react1 *= N.react; s.aimErr *= N.aimErr;
+      s.block *= N.block; s.gap0 *= N.gap; s.gap1 *= N.gap; s.rest *= N.gap; s.react0 *= N.react; s.react1 *= N.react; s.aimErr *= N.aimErr;
     }
     return tidy(s);
   }

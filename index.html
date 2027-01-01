@@ -1754,8 +1754,8 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=129"></script>
-<script src="js/balance.js?v=81"></script>
+<script src="js/config.js?v=130"></script>
+<script src="js/balance.js?v=82"></script>
 <script src="js/mycelium.js?v=6"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=5"></script>
@@ -1781,7 +1781,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/rewards.js?v=9"></script>
 <script src="js/core/deals.js?v=9"></script>
 <script src="js/core/racks.js?v=1"></script>
-<script src="js/core/botskill.js?v=8"></script>
+<script src="js/core/botskill.js?v=9"></script>
 <script src="js/core/matchmaking.js?v=30"></script>
 <script src="js/core/store.js?v=4"></script>
 <script src="js/net/online.js?v=42"></script>
@@ -1878,7 +1878,7 @@ const C = {
   pudMax: 1500,                                        // the most puddles kept
   gate: 5, gateT: 14, gateH: 21,                       // the striped wall across the middle as a match starts: seconds it stands while both sides set up (the last three beep), its thickness and height
   aspectMin: 0.4, aspectMax: 0.75,
-  reactMin: 0.28, reactMax: 0.5, botBlock: 0.5, botBlockK: 1, botDefend: true, botGuard: 0.25, botGapMin: 1.4, botGapMax: 2.8, botPen: 1.1, botWallErr: 10, botCrawl: 0.35, botHunt: 0.6, botHand: 0.22, botBall: 0.3, botLaser: 0.14, botMirror: 0.7, botBear: 0.35, botWell: 0.6, botFungus: 0.6, botWeed: 0.8, botTree: 1.6, botPuffs: 1.2, botSlime: 0.75, botCrayon: 0.7, botTail: 0.45, botArc: 0.8, botBulb: 0.8, botPiranha: 0.8, botBunny: 0.8, botDup: 1.1, botEly: 1.1, botOcto: 1.1, botDisco: 0.75, botRift: 1.1,
+  reactMin: 0.28, reactMax: 0.5, botBlock: 0.5, botBlockK: 1, botDefend: true, botRest: 1, botOut: 2, botGuard: 0.25, botGapMin: 1.4, botGapMax: 2.8, botPen: 1.1, botWallErr: 10, botCrawl: 0.35, botHunt: 0.6, botHand: 0.22, botBall: 0.3, botLaser: 0.14, botMirror: 0.7, botBear: 0.35, botWell: 0.6, botFungus: 0.6, botWeed: 0.8, botTree: 1.6, botPuffs: 1.2, botSlime: 0.75, botCrayon: 0.7, botTail: 0.45, botArc: 0.8, botBulb: 0.8, botPiranha: 0.8, botBunny: 0.8, botDup: 1.1, botEly: 1.1, botOcto: 1.1, botDisco: 0.75, botRift: 1.1,
   botRobot: 0.4, botGuardRobot: 0.35                   // how often the bot throws straight at your robot when its way is open, and guards its own with a wall
 };
 // The cards. Who they are and every number of theirs live in js/balance.js, which the Balance Lab edits; useBalance builds them into this
@@ -8185,6 +8185,23 @@ function botAim() {                 // where to throw: into the gaps between you
   if (K.aimErr > 0) x += gauss() * K.aimErr;
   return clamp(x, 12, C.W - 12);
 }
+// A bot takes its time as a person does (the owner, 2027-01-01: "they just instantly put cards every second they can... I can't even react and make plays"). Once it has done something it
+// looks at the board for a while (rest, by its skill) before it makes the next thing: half as long after a block, or after sending what stood there already, and it may send such a thing
+// (a puff, a lick, a waiting star) after half the rest. Nothing new either while as much as C.botOut of its own is still on its way at you. Its hand needs a moment (HANDT) even to block.
+// A bot without a rest (training, the standard bot) plays as it did. Balance Lab, match: botRest, botOut
+const HANDT = 0.35;
+function botRests(P) {
+  const B = G.bot, r = (bk().rest || 0) * C.botRest * (P.def || P.strokes.every(q => q.flick) ? 0.5 : 1) * rr(0.7, 1.4);
+  B.hand = G.t + Math.min(r, HANDT); B.half = Math.max(B.half || 0, G.t + r / 2); B.rest = Math.max(B.rest || 0, G.t + r);
+}
+function botOut() {                 // how many things of its own are on their way at you (a pack counts once)
+  const out = new Set();
+  for (const d of G.shots) if (d.own === 'b' && !d.staged && !d.dead && d.held == null) out.add(d.vol != null ? 'v' + d.vol : d.id);
+  for (const o of G.crawlers.concat(G.bears, G.wells)) if (o.own === 'b' && o.st !== 'idle' && o.st !== 'gone') out.add(o.id);
+  for (const o of G.lasers) if (o.own === 'b' && (o.st === 'charge' || o.st === 'fire')) out.add(o.id);
+  return out.size;
+}
+const botFull = () => bk().rest > 0 && botOut() >= C.botOut;
 function botPen(strokes, pause = 0) {   // starts drawing; sometimes (a less skilled bot) the gesture comes out wrong and makes nothing
   const K = bk();
   G.bot.pen = {strokes, i: 0, k: 0, pause, fumble: K.fumble > 0 && strokes.some(s => !s.flick) && rnd() < K.fumble};
@@ -8396,7 +8413,7 @@ function penStep(dt) {            // the bot's pen: one stroke at a time, read b
   const s = P.strokes[P.i];
   if (s.flick && !s.pts) {        // a flick starts on the star the ^ just made (or the cannon the L set down)
     const st = s.cannon ? newestCannon(G.b) : s.octo ? (s.octo.kind === 'octo' && s.octo.st === 'idle' && G.octos.includes(s.octo) ? s.octo : newestOcto(G.b)) : s.frog ? (s.frog.kind === 'frog' && s.frog.st === 'idle' && G.frogs.includes(s.frog) ? s.frog : newestFrog(G.b)) : s.bag ? (bagReady(s.bag) && G.bags.includes(s.bag) ? s.bag : null) : s.rift ? newestRift(G.b) : s.bear ? newestBear(G.b) : s.crawler ? newestCrawler(G.b) : s.well ? newestWell(G.b) : newestStar(G.b);
-    if (!st) { P.i++; P.k = 0; if (P.i >= P.strokes.length) B.pen = null; return true; }
+    if (!st) { P.i++; P.k = 0; if (P.i >= P.strokes.length) { B.pen = null; botRests(P); } return true; }
     P.star = st;
     if (s.arc) s.pts = s.arc(st);  // a bent flick: a curve shot
     else if (s.bag) {               // a pull from its bag: the further off the mark, the longer (puffAim)
@@ -8414,7 +8431,7 @@ function penStep(dt) {            // the bot's pen: one stroke at a time, read b
     if (s.flick) { const a = s.pts[0], z = s.pts[s.pts.length - 1], k = s.arc && curveOf(s.pts, P.star, G.b); if (riftHas(q => q === P.star)) ; else if (!(s.bag ? firePuff(G.b, s.m, P.star) : s.rift ? openRift(G.b, s.m, P.star) : s.cannon ? aimCannon(G.b, z.x - a.x, z.y - a.y, P.star) : s.frog ? sendFrog(G.b, z.x - a.x, z.y - a.y, P.star) : s.octo ? sendOcto(G.b, z.x - a.x, z.y - a.y, P.star) : s.bear ? sendBear(G.b, z.x - a.x, z.y - a.y, P.star) : s.crawler ? sendCrawler(G.b, z.x - a.x, z.y - a.y, P.star) : s.well ? rollWell(G.b, z.x - a.x, z.y - a.y, s.D != null ? s.D : rollDist(dist(a, z)), P.star) : k ? launch(G.b, k.ux, k.uy, P.star, k.cv) : launch(G.b, z.x - a.x, z.y - a.y, P.star, null, P.star && P.star.el === 'bunny' ? hopOff(dist(a, z)) : 0))) log('botmiss', {bad: 'flick'}); }
     else if (P.fumble) log('botmiss', {bad: 'fumble'});   // drawn wrong: nothing comes of it
     else if (s.make) { if (botSour({card: s.make, x: s.at.x, y: s.at.y})) log('botmiss', {bad: 'in acid'}); else cast(G.b, s.make, s.at.x, s.at.y); }   // (part: one stroke of two)
-    P.i++; P.k = 0; P.pause = (P.strokes[P.i] && P.strokes[P.i].wait) || rr(0.05, 0.1); if (P.i >= P.strokes.length) B.pen = null;
+    P.i++; P.k = 0; P.pause = (P.strokes[P.i] && P.strokes[P.i].wait) || rr(0.05, 0.1); if (P.i >= P.strokes.length) { B.pen = null; botRests(P); }
   }
   return true;
 }
@@ -8481,7 +8498,7 @@ function bot(dt) {
   if (b.hp < (B.hpWas == null ? b.hp : B.hpWas) - 1) B.sore = G.t + 8;   // just been hit
   B.hpWas = b.hp;
   botDrop();
-  if (penStep(dt)) return;
+  if (penStep(dt) || G.t < (B.hand || 0)) return;
   if (K.think > 0) { if (G.t < (B.wake || 0)) return; B.wake = G.t + K.think * rr(0.6, 1.4); }   // a slower mind looks at the board only now and then
   const set = G.gate > 0;        // the striped wall still standing: anything thrown would break on it, so it only sets up (and gets a star ready)
   const free = b.slots.filter(o => !o).length, st = stagedOf(b), feeding = G.crawlers.find(c => c.own === 'b' && c.st !== 'crawl' && c.st !== 'chew' && c.st !== 'cell' && c.st !== 'idle');
@@ -8554,6 +8571,8 @@ function bot(dt) {
     botPen(place(strokes, clamp(lx(wy) + gauss() * K.wallErr, ww, C.W - ww), wy)); B.pen.def = true; log('botcast', {kind: 'fend', with: wk, for: c.id});
     return;
   }
+  const lane = B.lane && G.t < B.lane.until;   // its crawler just opened a lane: throw into it
+  if (G.t < (B.half || 0) && !lane) return;    // it has just done something: it looks at what came of it (botRests)
   for (const c of G.crawlers) {   // a crawler coming at it: cut it down with a star
     const hk = (c.st === 'crawl' ? 'walk' : 'eat') + (c.hits || 0);   // once while it walks, again once it is eating, and again each time a star has hurt it and it walks on
     if (c.own !== 'p' || c.st === 'idle' || aloft(c) || c.hunted === hk || G.t < (c.seen || 0) || set) continue;   // it hunts one once it is sent (not while a hand has it)
@@ -8592,7 +8611,7 @@ function bot(dt) {
     const tg = puffTarget(bg);
     if (tg) { botPen([{flick: q => puffTarget(q) || tg, bag: bg, dur: rr(0.35, 0.6), wait: 0.05}], rr(0.1, 0.35)); log('botcast', {kind: 'puff', x: +tg.x.toFixed(1), y: +tg.y.toFixed(1)}); return; }
   }
-  const lane = B.lane && G.t < B.lane.until;   // its crawler just opened a lane: throw into it
+  if (!lane && botFull()) return;              // enough of its own on its way for now
   if (st && !feeding && !set && (lane || G.t >= B.next)) {   // a star already waiting: throw it
     const weed = lane ? null : botWeed(st);
     if (weed) {                    // your mushroom has spread: its star (or bomb) at that, through the mycelium on the way
@@ -8607,7 +8626,7 @@ function bot(dt) {
     log('botcast', {kind: 'flick', x: +tx.toFixed(1)});
     return;
   }
-  if (G.t < B.next || !free) return;
+  if (G.t < B.next || G.t < (B.rest || 0) && !lane || !free) return;
   if (feeding && feeding.ready == null) feeding.ready = K.combo >= 1 || rnd() < K.combo;   // does it know to get a star ready for the gap?
   if (feeding && feeding.ready && !st && B.deck.spear !== false && !cooling(b, 'spear')) {  // its crawler is eating one of your walls: get a star ready for the gap
     const s = rr(0.11, 0.14) * C.W, x = clamp((feeding.wx == null ? feeding.x : feeding.wx) + rr(-20, 20), s * 0.6 + 4, C.W - s * 0.6 - 4), strokes = botSpear(x, rr(H * 0.22, H / 2 - s * 0.6 - 14), s);
@@ -19441,6 +19460,7 @@ window.LF = {
   well: (s, x, y) => cast(G[s], 'well', x, y), roll: (s, ux, uy, D) => net.role === 'guest' && s === 'p' ? netRoll(ux, uy, D == null ? rollDist(CARDS.well.reach) : D, newestWell(G.p)) : rollWell(G[s], ux, uy, D == null ? rollDist(CARDS.well.reach) : D), wellPull: (x, y, o, what) => wellPull(x, y, o, what), wellLook: w => wellLook(w), wellOn: w => wellOn(w), rollDist, wellRoute, wellShape,
   puffs: (s, x, y) => cast(G[s], 'puffs', x, y), puff: (s, dx, dy, o) => { o = o || newestBag(G[s]); const m = o && puffAim(o, dx, dy); return !!m && (net.role === 'guest' && s === 'p' ? netPuff(m, o) : firePuff(G[s], m, o)); },   // Hazard Puffs: set down; (dx, dy) the pull that aims one
   puffAt: (s, x, y, o) => { o = o || newestBag(G[s]); const dx = x - o.x, dy = y - o.y, D = Math.hypot(dx, dy), m = puffTo(o, dx / D, dy / D, D); return net.role === 'guest' && s === 'p' ? netPuff(m, o) : firePuff(G[s], m, o); }, puffAim, puffTo, puffTarget, targets, ignite, blaze, scorch, mycFire, wetAt, dryWay, cellLook, BAG, bagLook, bagAims,
+  botOut: () => botOut(),
   reset: (seed, gate) => { reset(seed); if (!gate) G.gate = 0; }, manual: on => { manual = on; }, bot: on => { botOn = on; },   // the checks start without the striped wall unless they ask for it
   gateCut,
   STAND, standY, onStand, inAcid: s => inAcid(s) || null, sickOf, burstAt: t => { BURSTAT = t; if (G) render(); }, robot: s => Object.assign({}, ROBOT[s], {on: robotOn(), y: standY(s), act: actInfo(s)}),   // each player's robot on its platform: double damage there

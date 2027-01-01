@@ -389,25 +389,28 @@ window.LF_CONFIG = (() => {
   // hole their crawler made, a star ready while it eats, a hand where your stars come through); keepFree: how often they hold their last slot back for a block;
   // odd: chance of an unusual move (chaotic bots). wits: how likely they are to mind their robot as a person does (the owner, 2026-12-25): leave a drawing to
   // block a shot, throw a star at one they can't block, wall up once hurt (botDrop and bot() in index.html). None in training.
+  // rest: seconds they look at what came of a move before the next one (the owner, 2027-01-01: "they just instantly put cards every second they can... there's so much stuff on the board I
+  // can't even react and make plays"). Until then only a throw was followed by a gap; after a wall, a creature, a cannon or a plant the next thing came within a second. Measured at the
+  // top: something new every 2.6 s, every 1.9 in the last minute, four within five seconds. Half as long after a block, or after sending what already stands there. None in training, whose bots are slow
   // That day they came to block more, most of all at the first clearances, and to attack a little less often and less well for it, so
   // that people win about as often as before and matches last longer: a middling scripted player, about nine in ten at first, about half at the top.
   // The tiers below are spread over the whole climb, so that bots get better at every clearance up to the last, along with their cards (matchmaking.cards) and their
   // level (the owner, 2026-12-20: "balance things along with the game skill"). Until then they stopped getting better at the fifth, and carried so many cards that
   // they threw fewer stars: the third clearance was the hardest and the last ones easier. Placed by playing thousands of matches headless against scripted people
   // of three skills: an average one wins about 9 in 10 at first, 2 in 3 halfway and a little under half at the top. A tier up wins more at every clearance.
-  const skillKeys = ['react0', 'react1', 'pen', 'block', 'wallErr', 'aimErr', 'lanePick', 'guard', 'walls', 'gap0', 'gap1', 'think', 'fumble', 'hunt', 'mirror', 'crawl', 'hand', 'ball', 'ballCool', 'laser', 'curve', 'combo', 'keepFree', 'odd', 'wits'];
+  const skillKeys = ['react0', 'react1', 'pen', 'block', 'wallErr', 'aimErr', 'lanePick', 'guard', 'walls', 'gap0', 'gap1', 'think', 'fumble', 'hunt', 'mirror', 'crawl', 'hand', 'ball', 'ballCool', 'laser', 'curve', 'combo', 'keepFree', 'odd', 'wits', 'rest'];
   const sk = (a) => Object.fromEntries(skillKeys.map((k, i) => [k, a[i]]));
-  //                       react0 react1 pen  block wallE aimE lane guard walls gap0 gap1 think fumb hunt mirr crawl hand ball bCool laser curve combo keep odd
+  //                       react0 react1 pen  block wallE aimE lane guard walls gap0 gap1 think fumb hunt mirr crawl hand ball bCool laser curve combo keep odd wits rest
   const anchors = [
-    {rp: 0, tier: 'Very Easy', s: sk([1.1, 1.6, 1.9, 0.3, 34, 51, 0.2, 0.14, 1, 4.6, 6.6, 0.6, 0.2, 0.05, 0.05, 0.05, 0.03, 0.1, 0.4, 0.02, 0, 0, 0, 0, 0.3])},
-    {rp: 100, tier: 'Easy', s: sk([0.9, 1.3, 1.7, 0.34, 28, 44, 0.35, 0.15, 1, 4.1, 6.0, 0.5, 0.15, 0.12, 0.12, 0.1, 0.06, 0.14, 0.5, 0.04, 0.02, 0.05, 0.1, 0, 0.4])},
-    {rp: 340, tier: 'Easy to Moderate', s: sk([0.75, 1.1, 1.55, 0.38, 22, 40, 0.5, 0.16, 2, 3.8, 5.6, 0.42, 0.11, 0.22, 0.22, 0.15, 0.1, 0.18, 0.6, 0.06, 0.06, 0.15, 0.2, 0, 0.45])},
-    {rp: 690, tier: 'Moderate', s: sk([0.6, 0.9, 1.4, 0.41, 18, 30, 0.62, 0.18, 2, 3.0, 4.6, 0.35, 0.08, 0.32, 0.35, 0.2, 0.13, 0.22, 0.7, 0.08, 0.12, 0.3, 0.35, 0, 0.5])},
-    {rp: 1150, tier: 'Moderate to Advanced', s: sk([0.48, 0.75, 1.28, 0.45, 14, 20, 0.75, 0.2, 2, 2.2, 3.7, 0.28, 0.05, 0.45, 0.5, 0.27, 0.17, 0.26, 0.8, 0.1, 0.2, 0.5, 0.5, 0, 0.5])},
-    {rp: 1715, tier: 'Advanced', s: sk([0.38, 0.62, 1.18, 0.51, 11, 14, 0.85, 0.22, 2, 1.8, 3.3, 0.22, 0.03, 0.58, 0.65, 0.33, 0.21, 0.3, 0.9, 0.13, 0.28, 0.7, 0.5, 0, 0.5])},
-    {rp: 2160, tier: 'Expert', s: sk([0.3, 0.52, 1.1, 0.58, 9, 10, 0.93, 0.26, 3, 1.6, 3.0, 0.16, 0.015, 0.68, 0.78, 0.37, 0.24, 0.32, 1, 0.15, 0.34, 0.85, 0.4, 0, 0.5])},
-    {rp: 2580, tier: 'Master', s: sk([0.24, 0.42, 1.0, 0.66, 7, 8, 0.97, 0.3, 3, 1.4, 2.9, 0.12, 0.005, 0.78, 0.88, 0.4, 0.26, 0.34, 1, 0.17, 0.4, 1, 0.25, 0, 0.5])},
-    {rp: 2950, tier: 'Grandmaster', s: sk([0.2, 0.34, 0.92, 0.75, 5, 6, 1, 0.34, 3, 1.2, 2.5, 0.08, 0, 0.86, 0.95, 0.45, 0.31, 0.38, 1, 0.21, 0.46, 1, 0.1, 0, 0.5])}
+    {rp: 0, tier: 'Very Easy', s: sk([1.1, 1.6, 1.9, 0.3, 34, 51, 0.2, 0.14, 1, 4.6, 6.6, 0.6, 0.2, 0.05, 0.05, 0.05, 0.03, 0.1, 0.4, 0.02, 0, 0, 0, 0, 0.3, 4.0])},
+    {rp: 100, tier: 'Easy', s: sk([0.9, 1.3, 1.7, 0.34, 28, 44, 0.35, 0.15, 1, 4.1, 6.0, 0.5, 0.15, 0.12, 0.12, 0.1, 0.06, 0.14, 0.5, 0.04, 0.02, 0.05, 0.1, 0, 0.4, 3.9])},
+    {rp: 340, tier: 'Easy to Moderate', s: sk([0.75, 1.1, 1.55, 0.38, 22, 40, 0.5, 0.16, 2, 3.8, 5.6, 0.42, 0.11, 0.22, 0.22, 0.15, 0.1, 0.18, 0.6, 0.06, 0.06, 0.15, 0.2, 0, 0.45, 3.8])},
+    {rp: 690, tier: 'Moderate', s: sk([0.6, 0.9, 1.4, 0.41, 18, 30, 0.62, 0.18, 2, 3.0, 4.6, 0.35, 0.08, 0.32, 0.35, 0.2, 0.13, 0.22, 0.7, 0.08, 0.12, 0.3, 0.35, 0, 0.5, 3.7])},
+    {rp: 1150, tier: 'Moderate to Advanced', s: sk([0.48, 0.75, 1.28, 0.45, 14, 20, 0.75, 0.2, 2, 2.2, 3.7, 0.28, 0.05, 0.45, 0.5, 0.27, 0.17, 0.26, 0.8, 0.1, 0.2, 0.5, 0.5, 0, 0.5, 3.6])},
+    {rp: 1715, tier: 'Advanced', s: sk([0.38, 0.62, 1.18, 0.51, 11, 14, 0.85, 0.22, 2, 1.8, 3.3, 0.22, 0.03, 0.58, 0.65, 0.33, 0.21, 0.3, 0.9, 0.13, 0.28, 0.7, 0.5, 0, 0.5, 3.5])},
+    {rp: 2160, tier: 'Expert', s: sk([0.3, 0.52, 1.1, 0.58, 9, 10, 0.93, 0.26, 3, 1.6, 3.0, 0.16, 0.015, 0.68, 0.78, 0.37, 0.24, 0.32, 1, 0.15, 0.34, 0.85, 0.4, 0, 0.5, 3.4])},
+    {rp: 2580, tier: 'Master', s: sk([0.24, 0.42, 1.0, 0.66, 7, 8, 0.97, 0.3, 3, 1.4, 2.9, 0.12, 0.005, 0.78, 0.88, 0.4, 0.26, 0.34, 1, 0.17, 0.4, 1, 0.25, 0, 0.5, 3.3])},
+    {rp: 2950, tier: 'Grandmaster', s: sk([0.2, 0.34, 0.92, 0.75, 5, 6, 1, 0.34, 3, 1.2, 2.5, 0.08, 0, 0.86, 0.95, 0.45, 0.31, 0.38, 1, 0.21, 0.46, 1, 0.1, 0, 0.5, 3.2])}
   ];
   // the tier names by Chemical X, as shown (the numbers above blend smoothly between their anchors, so difficulty never jumps)
   const tiers = anchors.map(a => [a.rp, a.tier]);
