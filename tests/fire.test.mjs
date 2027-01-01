@@ -351,7 +351,7 @@ if (want(8)) {
     { again(); const w = oldTree(); TP.put('p', 'crawler', 200, w.y - 30); LF.step(0.3); const c = LF.G.crawlers[0], d = bomb('b', 200, H * 0.45, 1); for (let i = 0; i < 400 && !TP.logs('boom').length; i++) { c.x = 200; c.y = w.y - 5; LF.step(1 / 60, 60); } const b = TP.logs('boom')[0]; out.near = { on: b && b.on, far: b && Math.round(w.y - b.y), fire: w.fire > 4, off: TP.logs('rebound').length }; }
     LF.CARDS.tree.lifeOn = true; return out;
   });
-  check('a bomb of theirs that bounces off a Tree Wall doesn\'t light it, or hurt it', r.theirs.off >= 1 && r.theirs.on && !r.theirs.booms && r.theirs.fire === 0 && r.theirs.lit === 0 && r.theirs.hurt === 0, r.theirs);
+  check('a bomb of theirs that bounces off a Tree Wall hurts it (the owner, 2027-01-01), but doesn\'t light it', r.theirs.off >= 1 && r.theirs.on && !r.theirs.booms && r.theirs.fire === 0 && r.theirs.lit === 0 && r.theirs.hurt > 0 && r.theirs.hurt <= 20, r.theirs);   // (20 at level 1, less what it has healed since)
   check('...nor does one of your own, which flies past it', r.yours.off === 0 && r.yours.fire === 0 && r.yours.lit === 0, r.yours);
   check('one that goes off on it does', r.blast.on.join() === 'true' && r.blast.fire && r.blast.lit === 1 && r.blast.hurt, r.blast);
   check('...and so does one that goes off on something close by', r.near.on === 'crawler' && r.near.far <= 40 && r.near.fire && r.near.off === 0, r.near);
