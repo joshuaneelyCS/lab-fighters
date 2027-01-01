@@ -1741,7 +1741,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=125"></script>
-<script src="js/balance.js?v=75"></script>
+<script src="js/balance.js?v=76"></script>
 <script src="js/mycelium.js?v=6"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=4"></script>
@@ -5408,6 +5408,28 @@ function volley(d) {
     q.x = clamp(x - uy * p.side + ux * p.fore, 3, C.W - 3); q.y = y + ux * p.side + uy * p.fore; setVel(q); if (q !== d) G.shots.push(q);
   }
 }
+// They go for what they pass (the owner, 2027-01-01: "the piranhas don't seem to interact with anything"; one of five met a small thing, and the rest swam past it). Something of the other side's that stands or walks
+// near a piranha's way: it turns in and bites it, as many of the pack as it takes to break it, the nearest first. The rest, and any whose prey is gone, swim on the way they were sent (d.way)
+const NOPREY = {hand: 1, well: 1, duplicator: 1, rift: 1};   // what they don't turn for: it catches them, pulls them in by itself, or is for swimming through (nor for walls: those are in the way or not)
+const preyHp = o => o.hp != null ? o.hp : o.dmg || 1, preyAt = t => t.o.staged ? [t.o.x, t.o.y - 13] : midOf(t.p);   // (one that waits hovers over its spot)
+function preyOf(d, w) {           // what piranha d, sent the way w, goes for now
+  const K = CARDS.piranha, foe = d.own === 'p' ? G.b : G.p, mates = G.shots.filter(q => q.el === 'piranha' && q.vol === d.vol && q.own === d.own && !q.staged && !q.dead && q.held == null); let best = null, bd = 1e9;
+  for (const t of targets()) {
+    if (t.o.own === d.own || WALLK[t.k] || NOPREY[t.k] || t.o.dead || !(preyHp(t.o) > 0)) continue;
+    const [x, y] = preyAt(t), far = q => Math.hypot(x - q.x, y - q.y), D = far(d); if (D > K.near || D >= bd || (x - d.x) * w.x + (y - d.y) * w.y <= 0) continue;   // (past it: it doesn't turn round)
+    const on = q => q.prey === t.o, first = q => on(q) !== on(d) ? on(q) : far(q) < D || far(q) === D && q.part < d.part, need = preyHp(t.o) - mates.reduce((n, q) => n + (q !== d && first(q) ? starHit(q) : 0), 0);   // what those before it leave of it (first the ones on their way to it already, then the nearest)
+    if (need <= 0 || !clearPath([d, {x, y}], foe.walls, K.r)) continue;
+    bd = D; best = t;
+  }
+  return best;
+}
+function pirHunt(d, dt) {
+  const K = CARDS.piranha; if (!K.hunt || d.caught || d.gw) { d.way = d.prey = null; return; }   // (an 8 Ball has hold of it)
+  if (d.way && (d.way.own !== d.own || d.way.from !== d.from)) d.way = null;   // a hand threw it on: that is its way now
+  const w = d.way || {x: d.ux, y: d.uy, own: d.own, from: d.from}, t = preyOf(d, w); d.prey = t ? t.o : null; if (!t && !d.way) return;
+  d.way = w; d.cv = null; const [x, y] = t ? preyAt(t) : [d.x + w.x, d.y + w.y], a = Math.atan2(d.uy, d.ux), to = Math.atan2(y - d.y, x - d.x), off = Math.atan2(Math.sin(to - a), Math.cos(to - a)), m = K.turn * DEG * dt * (d.wet ? K.wetSpeed : 1), b = a + clamp(off, -m, m);
+  d.ux = Math.cos(b); d.uy = Math.sin(b); if (!t && Math.abs(off) <= m) d.way = null; setVel(d);
+}
 function pirWet(d, x0, y0) {      // through water on its way from (x0, y0), anyone's: a puddle, or a Tide Wall. From there on it is that much quicker and bites that much harder, once (the owner: "Cyber piranhas that go through water get 50% speed and 20% increase in damage")
   const K = CARDS.piranha, m = K.r * 0.5; if (!K.wetOn || d.wet || ![[d.x, d.y], [(d.x + x0) / 2, (d.y + y0) / 2]].some(([x, y]) => pudHit(x, y, m) || tideWet(x, y, m))) return;
   d.wet = true; d.wetT = G.t; for (const a of ['dmg', 'base']) d[a] = Math.round(d[a] * K.wetDmg * 10) / 10; setVel(d); fxPirWet(d.x, d.y); log('wet', {own: d.own, id: d.id, dmg: d.dmg, x: r1(d.x), y: r1(d.y)});
@@ -7708,7 +7730,7 @@ function sparks(x, y, n, v, cols = BITE) { for (let i = 0; i < n; i++) { const a
 function bubbles(x, y, n, v, r = 5) { for (let i = 0; i < n; i++) { const a = fr(0, 6.28), u = fr(v * 0.2, v); spawn({kind: 'drop', col: FOAM[i % 4], x: x + fr(-r, r), y: y + fr(-r, r), h: fr(3, 12), vh: fr(8, 26), vx: Math.cos(a) * u, vy: Math.sin(a) * u, drag: 3, life: fr(0.35, 0.8), size: fr(1, 3.2)}); } }
 function fxPirUp(x, y) { const w = CARDS.piranha.wide, n = Math.max(1, CARDS.piranha.parts); ring(x, y, EL.piranha.main, 6, w * 0.55, 0.4, 3); for (let i = 0; i < n; i++) { const p = packAt(i, n); bubbles(x + p.side, y, 6, 60); } sfx('piranha-summon'); }   // each comes up out of a burst of bubbles
 function fxPirGo(x, y, ux, uy) {   // they are off: each kicks its bubbles out behind it
-  const n = Math.max(1, CARDS.piranha.parts); for (let i = 0; i < n; i++) { const p = packAt(i, n), bx = x - uy * p.side + ux * (p.fore - 18), by = y + ux * p.side + uy * (p.fore - 18);
+  const n = Math.max(1, CARDS.piranha.parts); for (let i = 0; i < n; i++) { const p = packAt(i, n), bx = x - uy * p.side + ux * (p.fore - CARDS.piranha.long * 0.375), by = y + ux * p.side + uy * (p.fore - CARDS.piranha.long * 0.375);
     for (let j = 0; j < 5; j++) spawn({kind: 'drop', col: FOAM[j % 4], x: bx + fr(-4, 4), y: by + fr(-4, 4), h: 8, vh: fr(4, 24), vx: -ux * fr(40, 140) + fr(-34, 34), vy: -uy * fr(40, 140) + fr(-34, 34), drag: 3.2, life: fr(0.35, 0.7), size: fr(1.4, 3.8)}); }
   G.shake = Math.max(G.shake, 1.5); sfx('piranha-throw');
 }
@@ -9131,7 +9153,7 @@ function fly(d, dt, live, on) {  // move one star or ball: the first thing in it
   if (d.held != null) return holdStep(d, dt);   // in a rubber hand's grip
   if (!on) gravShot(d, dt);       // any 8 Ball's field it is in pulls it (a force: its momentum carries it on)
   if (!on) d.wheel = null; if (d.cv && !on) curveStep(d, Math.hypot(d.vx, d.vy) * dt);
-  if (d.el === 'crayon' && !on) wigStep(d, dt);
+  if (d.el === 'crayon' && !on) wigStep(d, dt); else if (d.el === 'piranha' && !on) pirHunt(d, dt);
   const ball = d.el === 'ball', R = shotR(d), sp = d.sp && !on ? splitBit(d, dt) : null, wh = on ? null : d.wheel, ex = d.vx * dt + (sp ? sp[0] : 0) + (wh ? wh[0] : 0), ey = d.vy * dt + (sp ? sp[1] : 0) + (wh ? wh[1] : 0), L2 = ex * ex + ey * ey, foe = d.own === 'p' ? G.b : G.p;   // (sp: just out of a Duplicator, it drifts apart from its twin)
   const s = firstSurface(d.x, d.y, ex, ey, d.own, R, d.last, live, d.el, !!d.caught, d.met1);
   let tt = s.t, what = s.k, hc = null, hh = null, hb = null, hf = null, ho = null, hm = null, hg = null;
@@ -13148,7 +13170,7 @@ function drawShot(d) {            // a Salt Ninja Star: three blades of salt cry
   if (d.el === 'crayon') { drawCrayon(d.x, d.y, WAXS, Math.atan2(d.vy || 0, d.vx || 0)); flyTag(d, 10); return; }
   if (d.el === 'bunny') { stand(d.x, d.y, bunS()); drawBunny(d.x, d.y - hopZ(d) * 0.6, bunS()); flyTag(d, bunS() + 4 + hopZ(d) * 0.6); return; }
   if (d.el === 'arc') { drawArc(d, 1); flyTag(d, 8); return; }
-  if (d.el === 'piranha') { drawPiranha(d.x, d.y, PIRL, Math.atan2(d.vy || 0, d.vx || 0), 1); if (packLead(d)) tag(d, d.x, d.y - 14 - Math.max(0, -(d.uy || 0)) * PIRL * 0.42, 'piranha', packHp(d)); return; }
+  if (d.el === 'piranha') { drawPiranha(d.x, d.y, CARDS.piranha.long, Math.atan2(d.vy || 0, d.vx || 0), 1); if (packLead(d)) tag(d, d.x, d.y - 14 - Math.max(0, -(d.uy || 0)) * CARDS.piranha.long * 0.42, 'piranha', packHp(d)); return; }
   if (d.el === 'bulb') { const r = shotR(d); stand(d.x, d.y, r); drawBulb(d, d.x, d.y, r); tag(d, d.x, d.y - r - 12, 'bulb', hpOf(d)); return; }
   if (d.el === 'springtail') { stand(d.x, d.y, tailS()); drawTail(d.x, d.y, tailS(), (d.trav || 0) / tailS()); flyTag(d, tailS() + 2); return; }
   if (d.el === 'slime') { const r = shotR(d) * 1.12; stand(d.x, d.y, r); drawSlime(d.x, d.y, r); tag(d, d.x, d.y - r - 12, 'slime', hpOf(d)); return; }
@@ -13254,7 +13276,7 @@ function drawStaged(d) {          // a star waiting where its ^ was drawn: hover
   if (d.el === 'crayon') { drawCrayon(d.x, d.y - 8, WAXS * pop, d.own === 'p' ? -Math.PI / 2 : Math.PI / 2); return; }
   if (d.el === 'springtail') { drawTail(d.x, d.y - 6, tailS() * 1.15 * pop, null); return; }
   if (d.el === 'arc') { drawArc(d, pop); return; }
-  if (d.el === 'piranha') { const L = shotLook(d), a = L.yaw - Math.PI / 2; for (const q of packOf(d)) drawPiranha(d.x + q.x, d.y + q.y, PIRL * pop, a, 0); return; }
+  if (d.el === 'piranha') { const L = shotLook(d), a = L.yaw - Math.PI / 2; for (const q of packOf(d)) drawPiranha(d.x + q.x, d.y + q.y, CARDS.piranha.long * pop, a, 0); return; }
   if (d.el === 'bulb') { const r = shotR(d) * 1.1 * pop; drawBulb(d, d.x, d.y + 3 - r * 0.86, r); return; }
   if (d.el === 'bunny') { drawBunny(d.x, d.y, bunS() * 1.15 * pop); return; }
   if (d.el === 'slime') { const r = shotR(d) * 1.12 * pop; drawSlime(d.x, d.y + 3 - r * 0.86, r); return; }
@@ -14236,7 +14258,7 @@ function roomPic(c, r, bw, bh) {   // the 3D arena's room round the board and th
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, bw, bh); g.setTransform(r, 0, 0, r, BM.l * r, BM.t * r);
   chamberKey = key;
 }
-const PIRL = 48, TIDEH = 25, PLASH = 21;   // how long a piranha is; how high the water of a Tide Wall and the coils of a Plasma Wall stand
+const TIDEH = 25, PLASH = 21;   // how high the water of a Tide Wall and the coils of a Plasma Wall stand
 const PACK = new WeakMap();       // a waiting pack's piranhas in the scene: a key for each (kept off the thing itself: it is no part of the match)
 const packMates = d => G.shots.filter(q => q.vol === d.vol && q.own === d.own && !(q.copy || q.twin) === !(d.copy || d.twin) && !q.dead && q.held == null), packLead = d => d.held != null || packMates(d)[0] === d, packHp = d => d.held != null ? hpOf(d) : clamp(packMates(d).reduce((v, q) => v + hpOf(q), 0) / d.parts, 0, 1);   // what is left of the pack this piranha is of; whether it is the one that carries its chip (a Duplicator's copy of a pack is another one, with a chip of its own)
 function packOf(d) {           // where each piranha of a pack that waits stands, from its middle, as it is turned now
@@ -14447,7 +14469,7 @@ function shotLook(d) {            // a star or a bomb: where it is, how high, ho
   if (d.el === 'piranha') {          // a piranha on its way, its nose where it goes; waiting, all of them stand in their arrowhead and turn to where you aim (drawn by things3d: packOf)
     const t = G.t - d.born, sd = ((+d.id || 0) % 97) * 1.7 + (d.part || 0) * 2.3;
     const wet = d.wet ? clamp((G.t - (d.wetT || 0)) / 0.15, 0, 1) : 0;
-    if (!d.staged) return {m: 'piranha', z: (d.held != null ? HANDZ : 12) + 1.2 * Math.sin(G.t * 5 + sd), s: PIRL * Math.min(1, 0.8 + t * 2), r: 10, yaw: (d.held != null ? -Math.PI / 2 : Math.atan2(d.vy || 0, d.vx || 0)) + Math.PI / 2, pop: 1, t, pose: {t: G.t, seed: sd, go: d.held != null ? 0.4 : 1, bank: 0.12 * Math.sin(G.t * 3.4 + sd), flash: 0, wet}};
+    if (!d.staged) return {m: 'piranha', z: (d.held != null ? HANDZ : 12) + 1.2 * Math.sin(G.t * 5 + sd), s: CARDS.piranha.long * Math.min(1, 0.8 + t * 2), r: 10, yaw: (d.held != null ? -Math.PI / 2 : Math.atan2(d.vy || 0, d.vx || 0)) + Math.PI / 2, pop: 1, t, pose: {t: G.t, seed: sd, go: d.held != null ? 0.4 : 1, bank: 0.12 * Math.sin(G.t * 3.4 + sd), flash: 0, wet}};
     const k = clamp(t / 0.35, 0, 1), me = drawing && drawing.star === d ? drawing.pts : null, dx = me ? me[me.length - 1].x - me[0].x : 0, dy = me ? me[me.length - 1].y - me[0].y : 0, to = me && Math.hypot(dx, dy) > C.throwMin * C.W ? Math.atan2(dy, dx) : d.own === 'p' ? -Math.PI / 2 : Math.PI / 2;
     const was = d.face == null ? to : d.face; d.face = was + Math.atan2(Math.sin(to - was), Math.cos(to - was)) * 0.35;
     return {m: 'piranha', z: 11, s: 0, r: CARDS.piranha.wide / 2 + 12, yaw: d.face + Math.PI / 2, pop: k, tz: 22, t};
@@ -15057,7 +15079,7 @@ function things3d() {             // the models in the scene this frame
       tint: L.bit ? null : L.eat ? [0.42, 0.75, 0.33, 0.45 * L.eat] : wear > 0 ? [0.38, 0.28, 0.16, wear * 0.35] : null,
       glow: fl || gl ? [fl + gl, fl + gl * 0.97, fl + gl * 0.91] : null, alpha: !L.bit && L.k < 0.2 ? 0.4 + L.k * 3 : 1});
   }
-  softs3d(T); for (const d of G.shots) if (d.el === 'piranha' && d.staged) { const L = shotLook(d), k = L.pop, big = PIRL * (0.2 + 0.8 * k * (2 - k)); for (const q of packOf(d)) T.push({key: q.key, m: 'piranha', x: d.x + q.x, y: d.y + q.y, z: L.z + 1.6 * Math.sin(L.t * 3 + q.i * 1.3), s: big, yaw: L.yaw, pose: {t: L.t, seed: q.i, go: 0.2 + 0.3 * (drawing && drawing.star === d ? 1 : 0), bank: 0, flash: 0}}); }
+  softs3d(T); for (const d of G.shots) if (d.el === 'piranha' && d.staged) { const L = shotLook(d), k = L.pop, big = CARDS.piranha.long * (0.2 + 0.8 * k * (2 - k)); for (const q of packOf(d)) T.push({key: q.key, m: 'piranha', x: d.x + q.x, y: d.y + q.y, z: L.z + 1.6 * Math.sin(L.t * 3 + q.i * 1.3), s: big, yaw: L.yaw, pose: {t: L.t, seed: q.i, go: 0.2 + 0.3 * (drawing && drawing.star === d ? 1 : 0), bank: 0, flash: 0}}); }
   for (const c of G.crawlers) {
     const h = hatchOf(c);
     if (!A3DRAWN.has(c.st) || (h && h.v == null)) continue;   // (still in its egg)
@@ -15362,7 +15384,7 @@ function over3d() {               // over the scene: what has no model yet, stoo
       ctx.globalAlpha = 0.95; ctx.strokeStyle = EL.acid.dark; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(p.x, p.y, 21, -Math.PI / 2, -Math.PI / 2 + 6.2832 * L.ch); ctx.stroke(); ctx.restore();
     }
   }
-  for (const d of G.shots) if (d.el === 'piranha' && !d.staged && packLead(d)) { at(d.x, d.y, 13); tag(d, d.x, d.y - 14 - Math.max(0, -(d.uy || 0)) * PIRL * 0.42, 'piranha', packHp(d)); }   // one chip for what is left of a pack, over whichever of it is furthest on
+  for (const d of G.shots) if (d.el === 'piranha' && !d.staged && packLead(d)) { at(d.x, d.y, 13); tag(d, d.x, d.y - 14 - Math.max(0, -(d.uy || 0)) * CARDS.piranha.long * 0.42, 'piranha', packHp(d)); }   // one chip for what is left of a pack, over whichever of it is furthest on
   for (const d of G.shots) {
     if (d.el === 'piranha' && !d.staged) continue;
     if (d.staged && forming(d)) { if (!gl) drawForm(d, at); continue; }   // (in light: form3d)
@@ -18447,7 +18469,7 @@ const BLURB = {                                          // a line or two each, 
   puffs: () => `${CARDS.puffs.ammo} explosive puffs that fly over walls. The bag charges for each one. Where it lands the floor burns, and the fire jumps to whatever stands close. Set the bag near the middle to reach their robot.`,
   slime: () => `It rolls the way you throw it and eats every construct of theirs it breaks, even one that was nearly gone. Each meal makes it ${CARDS.slime.grow === 2 ? 'twice' : times(CARDS.slime.grow)} as strong${CARDS.slime.heal ? ' and fills its health' : ''}.`,
   tide: () => `A wall of standing water in ${CARDS.tide.parts} sections, each with its own health. A hit hurts only the ones it touches, and the rest stand on.${CARDS.tide.wet ? ' Fire can’t get past it.' : ''}`,
-  piranha: () => `${CARDS.piranha.parts} robot piranhas, thrown as one. Each is stopped by itself.${CARDS.piranha.wetOn ? ' Water makes them faster and stronger.' : ''}`,
+  piranha: () => `${CARDS.piranha.parts} robot piranhas, thrown as one. ${CARDS.piranha.hunt ? 'They go for whatever they pass.' : 'Each is stopped by itself.'}${CARDS.piranha.wetOn ? ' Water makes them faster and stronger.' : ''}`,
   plasma: () => `Two posts with lightning between them.${CARDS.plasma.join ? ` Set another one close by and the lightning bends across: the two become one longer wall, with the health of both. Up to ${CARDS.plasma.most} can join.` : ''}`,
   bulb: () => `It leaves your hand small and grows the whole way across. The further it flies, the harder it hits, up to ${CARDS.bulb.peak === 4 ? 'four times' : times(CARDS.bulb.peak)} as hard, so throw it from the very back.${CARDS.bulb.wait ? ' It grows while it waits, too.' : ''}`,
   arc: () => `Lightning, much faster than a star, and it bends the same way. It ends on the first thing it hits${CARDS.arc.scatter ? ', and scatters: it jumps to everything of theirs close by, and on from each of those, a little weaker every time' : ''}.${CARDS.arc.grab ? '' : ' A Rubber Hand can’t catch it.'}${CARDS.arc.water ? ' Ionized water carries it as it does a battery’s charge.' : ''}`,
