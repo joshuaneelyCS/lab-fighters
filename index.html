@@ -801,7 +801,7 @@ button.dpc.use:active{transform:translateY(2px)}
 <link rel="stylesheet" href="css/sandbox.css?v=7">
 <link rel="stylesheet" href="css/customize.css?v=10">
 <link rel="stylesheet" href="css/look.css?v=14">
-<link rel="stylesheet" href="css/panels.css?v=10">
+<link rel="stylesheet" href="css/panels.css?v=11">
 <link rel="stylesheet" href="css/avatar.css?v=10">
 <link rel="stylesheet" href="css/aux.css?v=6">
 <link rel="stylesheet" href="css/launch.css?v=10">
@@ -1323,6 +1323,7 @@ window.LOAD = (() => {
         <div class="lab-head">
           <div class="lab-top"><h1 id="bdT">The Lab</h1><span id="labCount"></span></div>
           <div class="lab-tabs" role="tablist" aria-label="Your constructs"><button id="labCore" type="button" role="tab" data-tab="core" aria-selected="true">Core<i hidden></i></button><button id="labSpec" type="button" role="tab" data-tab="special" aria-selected="false">Special<i hidden></i></button></div>
+          <div class="lab-flt" id="labFlt" role="group" aria-label="Show" hidden></div>
         </div>
         <div class="lanes" id="lanes" aria-hidden="true"></div>
         <div class="spots" id="deckL" role="group" aria-label="Your six slots"></div>
@@ -16340,7 +16341,7 @@ function showScr(n, o = {}) {       // 'arena' (a battle), or a page: it slides 
   const fresh = sh.hidden;
   if (fresh) { sh.hidden = false; sh.classList.remove('in'); void sh.offsetWidth; sh.classList.add('in'); }
   if (P.k) panelClose(true);
-  if (n === 'home') renderHome(); else if (n === 'build') { if (prev !== 'build') LABT = 'core'; if (PICK) pickSlot(null); buildUI(); } else if (n === 'duel') duelUI(); else LFUI.page(n);
+  if (n === 'home') renderHome(); else if (n === 'build') { if (prev !== 'build') { LABT = 'core'; filtOff(); } if (PICK) pickSlot(null); buildUI(); } else if (n === 'duel') duelUI(); else LFUI.page(n);
   const a = PAGES.indexOf(fromSb ? 'sandbox' : prev), b = PAGES.indexOf(n);
   pageTo(n, fresh || o.instant || a < 0 ? 0 : Math.sign(b - a), o.fromX || 0);
   navUI();
@@ -18615,10 +18616,17 @@ const rarOf = k => LFRarity.of(k), hexCard = (k, st) => `<span class="hx st-${st
 const SOON = `<span class="hx hx-soon"><svg viewBox="0 0 100 115.47" preserveAspectRatio="none" aria-hidden="true"><path d="${hexD(0.95)}" fill="#ffffff8c" stroke="#a9c1c9" stroke-width="1.1" stroke-dasharray="3.2 3"/><text x="50" y="61" text-anchor="middle" font-family="Exo,'Barlow Condensed',sans-serif" font-weight="800" font-size="8.5" letter-spacing="1.2" fill="#8ea6ae">MORE SOON</text></svg></span>`;
 const cellOf = k => $('build').querySelector(`.hcell.here[data-k="${k}"]`);   // where it is on the screen that is open: in its slot, or in the list
 // The Lab's two screens (the owner, 2026-12-29). Core: the core slots side by side (LFSlots.isCore), each with every other construct of its kind in a line underneath. Special: the other
-// slots, and under them the special constructs, then the core ones you have to spare, as those slots take anything. What is in a slot of the screen isn't in the list as well
+// slots, and under them one list (the owner, 2027-01-01: "just make everything 1 section"): the special constructs and the core ones you have to spare, as those slots take anything, in your
+// own order. What is in a slot of the screen isn't in the list as well
 let LABT = 'core';                   // the screen that is open: 'core' | 'special'
 const tabOf = k => LFSlots.core(k) < 0 ? 'special' : 'core';
+// The filters over both screens (#labFlt, the owner, 2027-01-01): one rarity, the special constructs alone (on the Special screen), and by level, the highest or the lowest first. They only
+// change what you look at: your own order (ob.comb) is as it was once they are off, and they are off each time you come into the Lab. None during training
+const FILT = {rar: '', lv: 0, sp: false}, filtOn = () => !!(FILT.rar || FILT.lv || FILT.sp && LABT === 'special');   // rar: a key of LFBalance.RARITIES, in small letters; lv: 1 the highest first, -1 the lowest, 0 your own order
+const filtOk = k => (!FILT.rar || rarKey(k) === FILT.rar) && (!FILT.sp || LABT === 'core' || LFSlots.core(k) < 0), filtOff = () => Object.assign(FILT, {rar: '', lv: 0, sp: false});
+const byLevel = L => !FILT.lv ? L : L.filter(k => ob.own[k]).sort((a, b) => FILT.lv * (ob.lvl[b] - ob.lvl[a])).concat(L.filter(k => !ob.own[k]));   // (those you have yet to build have no level: they come last)
 function inList(k) {
+  if (!filtOk(k)) return false;
   const c = LFSlots.core(k), i = slotOf(k);
   return LABT === 'core' ? c >= 0 && i !== c : i < 0 && (c < 0 || !!ob.own[k] && canSwap());
 }
@@ -18626,23 +18634,22 @@ const KINDS1 = LFSlots.CORE.map((_, i) => i).filter(LFSlots.isCore), LANE = {mos
 function combLayout() {
   const D = $('deckL'), L = $('cardsL'), W = L.clientWidth, core = LABT === 'core';
   [...D.children].forEach((c, i) => c.classList.toggle('here', LFSlots.isCore(i) === core)); D.style.setProperty('--n', D.querySelectorAll('.here').length);
-  const full = Math.min(W, LANE.most, Math.round(KINDS1.length * (Math.max(40, (($('build').clientHeight || innerHeight) - LANE.bars) / LANE.room) + 2 * LANE.pad + LANE.gap) - LANE.gap)); for (const e of [D, $('lanes')]) e.style.setProperty('--full', core ? full + 'px' : LANE.most + 'px');
+  const full = Math.min(W, LANE.most, Math.round(KINDS1.length * (Math.max(40, (($('build').clientHeight || innerHeight) - LANE.bars - ($('labFlt').hidden ? 0 : $('labFlt').offsetHeight + 10)) / LANE.room) + 2 * LANE.pad + LANE.gap) - LANE.gap)); for (const e of [D, $('lanes')]) e.style.setProperty('--full', core ? full + 'px' : LANE.most + 'px');
   for (const c of L.children) c.classList.toggle('here', !!c.dataset.k && inList(c.dataset.k));
   if (!W) return;                    // (the page isn't there yet: which are on it is known, where is not)
   const s = D.querySelector('.here'), sw = s && s.offsetWidth; if (sw) D.style.setProperty('--cw', sw + 'px');
-  const all = [...L.children], of = t => all.filter(c => c.classList.contains('here') && (!t || tabOf(c.dataset.k) === t)); let w, bottom = 0;
+  const all = [...L.children], of = () => all.filter(c => c.classList.contains('here')); let w, bottom = 0;
   const put = (c, x, y) => Object.assign(c.style, {left: x + 'px', top: y + 'px', width: w + 'px', height: w * 1.1547 + 'px'}), on = new Set();
   if (core) {                        // a line for each kind
     const step = (full + LANE.gap) / KINDS1.length, y = KINDS1.map(() => 0); w = step - LANE.gap - 2 * LANE.pad;
     for (const c of of()) { const i = KINDS1.indexOf(LFSlots.core(c.dataset.k)); put(c, (W - full) / 2 + i * step + LANE.pad, y[i]); y[i] += w * 1.1547 + 34; on.add(c); }
     bottom = Math.max(...y);
-  } else {                           // a honeycomb each: rows of three and two, each row nested into the gaps of the last
-    const gap = Math.round(clamp(W * 0.022, 6, 10)); w = Math.min(172, (W - 2 * gap) / 3);
-    const comb = cells => { let i = 0, row = 0; const y0 = bottom, py = w * 1.1547 * 0.75 + gap * 0.866; while (i < cells.length) { const n = row % 2 ? 2 : 3, x0 = (W - n * w - (n - 1) * gap) / 2; for (let c = 0; c < n && i < cells.length; c++, i++) { put(cells[i], x0 + c * (w + gap), y0 + row * py); on.add(cells[i]); } bottom = y0 + row * py + w * 1.1547; row++; } };
-    const own = of('special'), spare = of('core'), soon = all.filter(c => c.classList.contains('soon')); let n = 0, row = 0; while (n < own.length) n += row++ % 2 ? 2 : 3;   // its last row is completed with empty frames
-    comb(own.concat(soon.slice(0, n - own.length)));
-    if (spare.length) { bottom += 30; comb(spare); }
+  } else {                           // one honeycomb: rows of three and two, each row nested into the gaps of the last
+    const gap = Math.round(clamp(W * 0.022, 6, 10)), mine = of(), soon = all.filter(c => c.classList.contains('soon')); w = Math.min(172, (W - 2 * gap) / 3);
+    let n = 0, row = 0; while (n < mine.length) n += row++ % 2 ? 2 : 3; const cells = filtOn() ? mine : mine.concat(soon.slice(0, n - mine.length)), py = w * 1.1547 * 0.75 + gap * 0.866;   // its last row is completed with empty frames
+    for (let i = 0, r = 0; i < cells.length; r++) { const m = r % 2 ? 2 : 3, x0 = (W - m * w - (m - 1) * gap) / 2; for (let c = 0; c < m && i < cells.length; c++, i++) { put(cells[i], x0 + c * (w + gap), r * py); on.add(cells[i]); } bottom = r * py + w * 1.1547; }
   }
+  L.classList.toggle('bare', filtOn() && !on.size); if (!on.size) bottom = 90;
   for (const c of all) c.classList.toggle('here', on.has(c));
   L.style.height = Math.ceil(bottom) + 'px'; L.style.setProperty('--cw', w + 'px');
 }
@@ -18715,7 +18722,7 @@ const useOf = k => !ob.own[k] || P.mk || !canSwap() ? '' : LABT === 'core' ? LFS
 function pickSlot(k) {              // k: choose its slot now; null: never mind
   PICK = k; $('build').classList.toggle('pick', !!k); $('bdT').textContent = k ? 'Pick a slot' : 'The Lab';
 }
-// Arranging the Lab: hold a construct and it comes up under your finger. Carried over another of its line (or of its honeycomb), the two change places as you watch, and
+// Arranging the Lab: hold a construct and it comes up under your finger. Carried over another of its line (on the Special screen: of the whole list), the two change places as you watch, and
 // letting go keeps it so (ob.comb). A quick tap still opens it, and so does a slow one that never moved (TAP).
 function combSlots() {              // every construct, in the order you left them (ob.comb). One you never placed (a new one) comes after those that open before it
   const seen = new Set(), out = ob.comb.filter(k => ORDER.includes(k) && !seen.has(k) && seen.add(k));
@@ -18731,7 +18738,7 @@ for (const n of ['cardsL', 'deckL']) $(n).addEventListener('pointerdown', e => {
 function arUp() {                   // held long enough: it comes up
   if (!AR.cell.isConnected || P.k || scr !== 'build') return arOff();
   const mid = c => { const q = c.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2, q.width]; }, r = AR.cell.getBoundingClientRect(), g = document.createElement('div');
-  const kin = c => { const q = LFSlots.core(c.dataset.k), o = LFSlots.core(AR.k); return LABT === 'core' ? q === o : q < 0 === o < 0; };
+  const kin = c => c === AR.cell || !FILT.lv && (LABT !== 'core' || LFSlots.core(c.dataset.k) === LFSlots.core(AR.k));   // (by level, the level says where each one stands: it can only go onto a slot)
   const cells = AR.deck < 0 ? [...$('cardsL').children].filter(c => c.dataset.k && c.classList.contains('here') && kin(c)) : []; SW.dead = true;   // (and the page doesn't swipe away under it)
   g.id = 'carry'; g.appendChild(AR.cell.querySelector('.hs').cloneNode(true)); Object.assign(g.style, {width: r.width + 'px', height: r.height + 'px'}); $('build').appendChild(g);
   Object.assign(AR, {on: true, ghost: g, slots: ob.own[AR.k] && canSwap() ? [...$('deckL').children].map((c, i) => LFSlots.may(myDeck(), AR.k, i) ? mid(c) : [0, 0, 0]) : [], cells, at: cells.map(c => [c.offsetLeft, c.offsetTop]), from: cells.indexOf(AR.cell), x0: AR.x, y0: AR.y, r0: [r.left, r.top], s0: $('paneCards').scrollTop, last: performance.now()});
@@ -18816,7 +18823,7 @@ function cardsUI() {
     want.forEach((h, i) => { const e = box.children[i]; if (e && e.__h === h) return; const t = document.createElement('template'); t.innerHTML = h; const n = t.content.firstElementChild; n.__h = h; if (e) e.replaceWith(n); else box.appendChild(n); }); }
   const sc = $('paneCards'), top = sc.scrollTop, g = guide();
   // only what has changed is made again: a card that is as it was keeps what the iPhone has painted of it (making them all again each time the Lab opened had it paint the whole page twice, 2026-12-22)
-  const list = $('cardsL'), old = [...list.children], want = combSlots().filter(cardOn).map(k => cellHTML(k)).concat(Array(2).fill(`<div class="hcell soon" aria-hidden="true">${SOON}</div>`)), kept = new Set();
+  const list = $('cardsL'), old = [...list.children], want = byLevel(combSlots().filter(cardOn)).map(k => cellHTML(k)).concat(Array(2).fill(`<div class="hcell soon" aria-hidden="true">${SOON}</div>`)), kept = new Set();
   const cells = want.map(h => { const e = old.find(e => e.__h === h && !kept.has(e)); if (e) { kept.add(e); cellRest(e); return e; } const t = document.createElement('template'); t.innerHTML = h; const n = t.content.firstElementChild; n.__h = h; return n; });
   if (cells.length !== list.childNodes.length || cells.some((e, i) => list.childNodes[i] !== e)) list.replaceChildren(...cells);
   combLayout(); sc.scrollTop = top;   // rebuilt in place: the list stays where you had scrolled it
@@ -18830,9 +18837,24 @@ function labTab(t, quiet) {
   if (!reduce) for (const n of ['lanes', 'deckL', 'cardsL']) $(n).animate([{transform: `translateX(${t === 'core' ? -34 : 34}px)`, opacity: 0}, {transform: 'none', opacity: 1}], {duration: 200, easing: 'cubic-bezier(.2,.8,.3,1)'});
 }
 for (const id of ['labCore', 'labSpec']) $(id).addEventListener('click', () => { unlockAudio(); labTab($(id).dataset.tab); });
+const RARS = Object.entries(LFBalance.RARITIES).filter(([n, R]) => !R.secret && ORDER.some(k => rarKey(k) === n.toLowerCase()));
+$('labFlt').innerHTML = `<div class="lf-r">${RARS.map(([n, R]) => `<button type="button" data-r="${n.toLowerCase()}" aria-pressed="false" aria-label="${R.name}" style="--rc:${R.col}"><i></i></button>`).join('')}</div>
+  <button type="button" class="lf-b" id="lfLv" aria-pressed="false">Level<svg viewBox="0 0 14 12" aria-hidden="true"><path d="M1.2 1.5H12.8M1.2 6H8.8M1.2 10.5H4.8"/></svg></button><button type="button" class="lf-b" id="lfSp" aria-pressed="false">Special</button>`;
+function filtUI() {
+  const F = $('labFlt'), lv = $('lfLv'); F.hidden = !LFProgress.tutorialDone(); if (F.hidden) filtOff();
+  F.classList.toggle('one', !!FILT.rar); for (const b of F.querySelectorAll('[data-r]')) b.setAttribute('aria-pressed', String(FILT.rar === b.dataset.r));
+  lv.setAttribute('aria-pressed', String(!!FILT.lv)); lv.classList.toggle('low', FILT.lv < 0); lv.setAttribute('aria-label', FILT.lv ? `Level: ${FILT.lv > 0 ? 'highest' : 'lowest'} first` : 'Level');
+  $('lfSp').setAttribute('aria-pressed', String(FILT.sp));
+}
+$('labFlt').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; unlockAudio();
+  if (b.dataset.r) FILT.rar = FILT.rar === b.dataset.r ? '' : b.dataset.r; else if (b.id === 'lfSp') FILT.sp = !FILT.sp; else FILT.lv = FILT.lv > 0 ? -1 : FILT.lv < 0 ? 0 : 1;
+  if (PICK) pickSlot(null); buildUI(); $('paneCards').scrollTop = 0; sfx('tick'); buzz(6);
+  if (!reduce) $('cardsL').animate([{transform: 'translateY(10px)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 180, easing: 'cubic-bezier(.2,.8,.3,1)'});
+});
 function buildUI() {
   const g = guide(); if (g) LABT = tabOf(g.k);   // (in training: the screen with the one to tap)
-  $('build').dataset.tab = LABT;
+  $('build').dataset.tab = LABT; filtUI();
   for (const id of ['labCore', 'labSpec']) { const b = $(id), t = b.dataset.tab; b.setAttribute('aria-selected', String(LABT === t)); b.querySelector('i').hidden = LABT === t || !CRAFT.some(k => tabOf(k) === t && labWaits(k)); }   // (a dot: something waits on the other one)
   cardsUI();
   { const all = ORDER.filter(cardOn); $('labCount').innerHTML = `<b>${all.filter(k => ob.own[k]).length}</b> / ${all.length} built`; }
@@ -19115,6 +19137,7 @@ function openPanel(k, o = {}) {     // the panel pops up with the card in it, ov
   if (dpDone) dpDone();
   if (P.k) panelClose(true);
   if (PICK) pickSlot(null);
+  if (!filtOk(k)) { filtOff(); buildUI(); }
   if (!cellOf(k)) labTab(tabOf(k), true);
   const g = guide();
   Object.assign(P, {k, busy: false, pg: o.page ?? 0, mk: !!o.mk && !!ob.own[k]}); if (P.mk) P.n = mkFirst(k);

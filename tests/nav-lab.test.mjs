@@ -249,10 +249,10 @@ if (want(3)) {
   const lanes = kinds.map((n, i) => lab.cells.filter(c => lab.kinds[n].includes(c.k)));
   check('...and under each, in one line going down, every other one of its kind; nothing else', lanes.every((L, i) => L.length === lab.kinds[kinds[i]].length - 1 && L.every((c, j) => Math.abs(c.cx - lab.slots[i].cx) < 2 && c.y > (j ? L[j - 1].y + L[j - 1].h * 0.9 : lab.slots[i].y + lab.slots[i].h * 0.9))) && lab.cells.length === lanes.flat().length, lanes.map(L => L.map(c => [c.k, Math.round(c.cx), Math.round(c.y)])));
   check('it fits the screen width', lab.slots.concat(lab.cells).every(c => c.x >= 0 && c.x + c.w <= 390), lab.pane);
-  check('no atoms bar above them: just the title and the tabs', lab.headAtoms === 0 && lab.headH < 125, lab.headH);
+  check('no atoms bar above them: just the title, the tabs and the filters', lab.headAtoms === 0 && lab.headH < 150, lab.headH);
   await tap(t, '#labSpec'); await sleep(500); const sp8 = await look(), extra = sp8.cells.filter(c => c.k && !sp8.special.includes(c.k)).map(c => c.k), out = sp8.special.filter(k => !sp8.slots.some(c => c.k === k));
   check('Special: the other three slots, and under them every special construct that is in none', /\*$/.test(sp8.tabs[1]) && sp8.slots.length === 3 && sp8.slots.every(c => c.x >= 0 && c.x + c.w <= 390) && sp8.slots.map(c => c.k).join() === 'laser,mirror,battery' && out.every(k => sp8.cells.some(c => c.k === k)) && sp8.cells.filter(c => sp8.special.includes(c.k)).length === out.length, { slots: sp8.slots.map(c => c.k), cells: sp8.cells.map(c => c.k) });
-  check('...then the core ones you could put there too: yours, and in no slot', extra.every(k => !['wall', 'spear', 'crawler'].includes(k)), extra);
+  check('...and among them the core ones you could put there too: yours, and in no slot', extra.every(k => !['wall', 'spear', 'crawler'].includes(k)), extra);
   const rows = {}; for (const c of sp8.cells) (rows[Math.round(c.y)] ||= []).push(c); check('...in a honeycomb that fits the screen', Object.values(rows).every(r => r.length <= 4) && sp8.cells.every(c => c.x >= 0 && c.x + c.w <= 390), Object.values(rows).map(r => r.map(c => c.k)));
   await shot(t, '02-special'); await tap(t, '#labCore'); await sleep(500);
   let sp = await cardOf(t.page, 'spear');
@@ -415,7 +415,7 @@ if (want(6)) {
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
   const back = await E(t.page, () => document.getElementById('paneCards').scrollTop);
   check('Lab scroll position kept across Home and back', Math.abs(back - max) < 1, { max, back });
-  const cell = await E(t.page, () => { const c = [...document.querySelectorAll('.hcell[data-k]')].filter(e => { const r = e.getBoundingClientRect(); return r.top > 100 && r.bottom < innerHeight - 90; }).pop(); return c && c.dataset.k; });
+  const cell = await E(t.page, () => { const c = [...document.querySelectorAll('.hcell[data-k]')].filter(e => { const r = e.getBoundingClientRect(), at = r.width && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return at && e.contains(at); }).pop(); return c && c.dataset.k; });   // (one whose middle is in sight: tapping one that isn't would scroll to it)
   await tap(t, `.hcell[data-k="${cell}"] .hex`); await sleep(450);
   await tap(t, '#dpX'); await sleep(450);
   const after = await E(t.page, () => document.getElementById('paneCards').scrollTop);
