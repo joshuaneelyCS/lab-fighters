@@ -97,8 +97,8 @@ When a chat adds one of these, it ticks it off here.
 
 | Export as | Plays when | Now |
 |---|---|---|
-| Plasma Summon | its two posts come up and the lightning catches between them, about 0.6 s | silent |
-| Plasma Join | two of them bend over into one: a rising electric surge that locks in, about 0.6 s | silent |
+| Plasma Summon | its two towers come up and the lightning catches between them, about 0.6 s | silent |
+| Plasma Join | arcs leap from one to another close by: a quick, bright electric snap that settles into a buzz, about 0.5 s | silent |
 | Plasma Break | it is broken: the lightning snaps and is gone, about 0.4 s | silent |
 | Plasma Gone | its time is up: it flickers out, about 0.4 s | silent |
 | Brick Summon | four heavy bricks thud up out of the floor, one right after another, and lock together, about 0.5 s | silent |

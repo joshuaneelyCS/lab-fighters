@@ -27,5 +27,5 @@
   "bulb": {"const": "BULBPIC", "art": "bulb_card.webp", "hex": [595, 580, 490]},
   "brick": {"const": "BRICKPIC", "art": "brick_card.webp", "hex": [635, 655, 478]},
   "piranha": {"const": "PIRANHAPIC", "art": "piranha_card_owner.webp", "hex": [1003, 486, 418]},
-  "plasma": {"const": "PLASMAPIC", "art": "plasma_card.webp", "hex": [700, 680, 640]}
+  "plasma": {"const": "PLASMAPIC", "art": "plasma_card_owner.webp", "hex": [638, 645, 630]}
 }
