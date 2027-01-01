@@ -31,8 +31,9 @@ AR = eval(os.environ.get('AR', '((-.2,.265),(1.2,.265),(1.2,1.2),(-.2,1.2))'))
 def tone(a, sat=1.10):
     a = np.clip(a, 0, None); g = a.mean(-1, keepdims=True); return np.clip(g + (a - g) * sat, 0, 1)
 def save(n, a, q=86): im = Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)); p = os.path.join(OUT, n + '.webp'); im.save(p, quality=q, method=6); print(n, im.size, os.path.getsize(p) // 1024, 'KB')
-vault = Image.open(os.path.join(R, 'vault.png')); piles = Image.open(os.path.join(R, 'piles.png')); bot = Image.open(os.path.join(A, 'bot-point.png')); ar = arena(Image.open(os.path.join(A, 'arena.png')))
+bot = Image.open(os.path.join(A, 'bot-point.png')); ar = arena(Image.open(os.path.join(A, 'arena.png')))
 def offer():
+    vault, piles = (Image.open(os.path.join(R, n + '.png')) for n in ('vault', 'piles'))
     v = a_(cover(vault, W, H, .5, .5))[..., :3] ** 2.2; v = np.roll(v, -round(.045 * H), 0); cx, cy = W * .5, H * .40; bl, ry = rays(v, cx, cy); a = (v + bl * .4 + ry * .55); y = np.linspace(0, 1, H)[:, None, None]
     a = np.clip(a, 0, None) ** (1 / 2.2); a = a * (1 - .62 * np.clip((y - .56) / .2, 0, 1))                                                    # (into the dark behind the arena)
     a = ground(a, ar, .47)
@@ -40,7 +41,11 @@ def offer():
     a = lay(a, bot, .40, .915, .865, .62, (.55, .20, .52)); q = piles
     a = lay(a, q.crop((0, 0, q.width // 2, q.height)), .150, .985, .185, .6); a = lay(a, q.crop((q.width // 2, 0, q.width, q.height)), .845, .985, .185, .6)
     page = np.array([15, 9, 27], np.float32) / 255; f = np.clip((y - .90) / .10, 0, 1) ** 1.6; a = tone(a); a = a * (1 - f) + page * f; save('offer', a)
-def hero():                                                                            # the screen's: the same vault, further to the left (the rubber hand hangs at the right), the suit in front of it
-    w, h = 1240, 954; v = a_(cover(vault, round(w * 1.2), round(h * 1.2), .5, .5))[..., :3] ** 2.2; x0 = round(w * .2 - w * 0); v = v[round(h * .1):round(h * .1) + h, x0:x0 + w]; bl, ry = rays(v, w * .40, h * .5); a = np.clip(v + bl * .34 + ry * .42, 0, None) ** (1 / 2.2)
-    a = lay(a, bot, .30, 1.10, 1.02, .5, (.45, .16, .42)); save('hero', tone(a))
+def hero():                                                                            # the screen's: the suit standing whole in its arena, the vault's light behind it; the right is left dark for the gold pass (its rubber hand hangs there), and the foot goes into the page
+    w, h = 1240, 760; y = np.linspace(0, 1, h)[:, None, None]; x = np.linspace(0, 1, w)[None, :, None]
+    v = a_(cover(Image.open(os.path.join(R, 'wide.png')), round(w * 1.15), round(h * 1.15), .5, .5))[:h, round(w * .035):round(w * .035) + w, :3] ** 2.2 * (1 - .60 * np.clip((x - .52) / .22, 0, 1)); bl, ry = rays(v, w * .29, h * .53)
+    a = np.clip(v * .92 + bl * .30 + ry * .40, 0, None) ** (1 / 2.2); a = a * (1 - .66 * np.clip((y - .68) / .14, 0, 1))
+    g = ar.resize((round(ar.width * 1.34), ar.height), Image.LANCZOS); c = Image.new('RGBA', ar.size); c.paste(g, (round(ar.width * .335 - g.width / 2), 0)); a = ground(a, c, .62)                     # (the arena's middle under the suit)
+    a = lay(a, bot, .285, 1.06, .69, .62, (.50, .18, .46))
+    page = np.array([15, 9, 27], np.float32) / 255; f = np.clip((y - .86) / .14, 0, 1) ** 1.5; a = tone(a); save('hero', a * (1 - f) + page * f)
 for n in sys.argv[4:] or ('offer', 'hero'): globals()[n]()

@@ -575,6 +575,7 @@ window.LF_CONFIG = (() => {
     // seen). tag: new, event or offer. card: the construct it shows, whose page it opens; or pic, its picture, and to, the page it opens
     // ('build', 'pass', 'shop', 'social'), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
     news: [
+      {id: 'molten-kangaroo', tag: 'new', name: 'Molten Kangaroo', card: 'bunny'},
       {id: 'cyber-piranhas', tag: 'new', name: 'Cyber Piranhas', card: 'piranha'},
       {id: 'six-slots', tag: 'new', name: 'Six slots: three core, three special', card: 'battery', to: 'build'},
       {id: 'plasma-wall', tag: 'new', name: 'Plasma Wall', card: 'plasma'},
@@ -586,7 +587,6 @@ window.LF_CONFIG = (() => {
       {id: 'daily-goals', tag: 'new', name: 'Daily goals', pic: 'media/shop/cr-m.webp', to: 'gifts'},
       {id: 'records-4', tag: 'new', name: 'Eleven new records', pic: 'media/station/tab-music.webp', look: 'music'},
       {id: 'elytra-shield', tag: 'new', name: 'Elytra Shield', card: 'elytra'},
-      {id: 'molten-bunny', tag: 'new', name: 'Molten Bunny', card: 'bunny'},
       {id: 'rift', tag: 'new', name: 'Dimension Rift', card: 'rift'},
       {id: 'octo', tag: 'new', name: 'Mimic Octopus', card: 'octo'},
       {id: 'springtail', tag: 'new', name: 'Springtail', card: 'springtail'},

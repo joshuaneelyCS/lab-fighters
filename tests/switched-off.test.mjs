@@ -103,6 +103,7 @@ const none = L => !L.some(k => OFF.includes(k));
   check('no page errors', !t.errors.length, t.errors); await t.context.close();
 }
 
+const LATER = ['frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'strider', 'arc', 'bulb', 'tide', 'piranha', 'plasma'];   // (what nobody in training has yet)
 // ---------- 3. a whole kind, a whole rarity, and training ----------
 {
   const t = await phone([]), E = t.E, hyper = await E(() => LFBalance.ids().filter(k => LFBalance.of(k).rarity === 'Hyper'));
@@ -125,6 +126,12 @@ const none = L => !L.some(k => OFF.includes(k));
   const m = await t.E(() => { LF.prog.practice(); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.gdown = 0; LF.G.gate = 0; const o = { on: LF.cardOn('mirror') || LF.cardOn('hand'), deck: LF.G.p.deck.slice(), cast: LF.cast('p', 'hand', 200, LF.H * 0.7) }; LF.showScr('home'); return { ...o, home: LF.cardOn('mirror') }; });
   check('...but not in any other match a new player gets into: off is off there, and back on the menus the lessons have theirs', !m.on && !m.cast && !m.deck.includes('mirror') && !m.deck.includes('hand') && m.home, m);
   await t.E(() => { LF.ob.step = 'done'; LFProgress.finishTutorial(); }); check('...until it is over', await t.E(() => !LF.cardOn('mirror') && !LF.cardOn('hand')));
+  check('no page errors', !t.errors.length, t.errors); await t.context.close();
+}
+{ // the lesson where a new player chooses their own six (the swap), with two of the nine off: both are there to choose, and go into the last match of training
+  const t = await phone(['laser', 'hand'], { not: LATER, ob: { step: 'swap', won: 2, opened: 2, deck: null }, pro: { tutorial: false, tutorialPaid: false, labMax: 1, rp: 0, best: 0 } });
+  const r = await t.E(() => { LF.showScr('build'); const i = LFSlots.home('hand'), put = LF.putIn('laser', i); const o = { put, step: LF.ob.step, at: LF.ob.deck[i] }; return o; });
+  check('choosing your own six in training: one that is switched off can still be chosen', r.put && r.step === 'match3' && r.at === 'laser', r);
   check('no page errors', !t.errors.length, t.errors); await t.context.close();
 }
 await browser.close();
