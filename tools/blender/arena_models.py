@@ -38,7 +38,7 @@ from mathutils.bvhtree import BVHTree
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT = argv[0], argv[1]
-WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'egg', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'crayon', 'springtail', 'duplicator', 'elytra', 'octopus', 'strider', 'disco', 'bulb', 'dummy']
+WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'egg', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'crayon', 'springtail', 'duplicator', 'elytra', 'octopus', 'strider', 'disco', 'bulb', 'piranha', 'dummy']
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -955,6 +955,53 @@ def strider():
     print("feet", [gl(p) for p in foot], "arms", [gl(p) for p in arm])
     relay(ob, np.round(part) == 1, 768)
     export(os.path.join(OUT, 'strider.glb'), ob)
+
+
+def relaid(ob, n, sharp=35):
+    """A model's own paint laid out again on n pixels square, in as few pieces as it takes, each with its own colour carried on past its edge (relay, above, says why), and its plates' edges kept crisp."""
+    me = ob.data; sc = bpy.context.scene; old = me.uv_layers.active.name; me.set_sharp_from_angle(angle=math.radians(sharp))
+    new = me.uv_layers.new(name='laid'); me.uv_layers.active = new; new.active_render = True; only(ob)
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(70), island_margin=0.006, scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT')
+    mat = ob.material_slots[0].material; nt = mat.node_tree; out = next(q for q in nt.nodes if q.type == 'OUTPUT_MATERIAL'); bs = next(q for q in nt.nodes if q.type == 'BSDF_PRINCIPLED')
+    um = nt.nodes.new('ShaderNodeUVMap'); um.uv_map = old; em = nt.nodes.new('ShaderNodeEmission'); nt.links.new(em.outputs['Emission'], out.inputs['Surface'])
+    gpu(sc); sc.cycles.samples = 16; bk = sc.render.bake; bk.target = 'IMAGE_TEXTURES'; bk.use_selected_to_active = False; bk.margin = 8; bk.margin_type = 'EXTEND'; bk.use_clear = False; made = {}
+    for node, size, data in (('Image Texture', n, False), ('Image Texture.001', n // 2, True)):
+        tx = nt.nodes[node]; nt.links.new(um.outputs['UV'], tx.inputs['Vector']); nt.links.new(tx.outputs['Color'], em.inputs['Color'])
+        im = bpy.data.images.new('laid_' + ('mr' if data else 'colour'), size, size, alpha=True); im.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; im.pixels.foreach_set(np.zeros(size * size * 4, np.float32))
+        to = nt.nodes.new('ShaderNodeTexImage'); to.image = im; nt.nodes.active = to; only(ob); bpy.ops.object.bake(type='EMIT')
+        a = np.empty(size * size * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(size, size, 4); w = (a[..., 3:] > 0.5).astype(np.float32); print('painted', float(w.mean())); lv = [(a[..., :3] * w, w)]
+        while lv[-1][1].shape[0] % 2 == 0: c_, w_ = lv[-1]; h_ = len(c_) // 2; lv.append((c_.reshape(h_, 2, h_, 2, 3).sum((1, 3)), w_.reshape(h_, 2, h_, 2, 1).sum((1, 3))))
+        c_, w_ = lv[-1]; fill = c_ / np.maximum(w_, 1e-6)
+        for c_, w_ in lv[-2::-1]: fill = np.where(w_ > 0, c_ / np.maximum(w_, 1e-6), fill.repeat(2, 0).repeat(2, 1))
+        a[..., :3] = fill; a[..., 3] = 1; made[node] = image('mr' if data else 'colour', a, data); nt.nodes.remove(to)
+    for node, im in made.items():
+        tx = nt.nodes[node]; tx.image = im
+        for l in list(tx.inputs['Vector'].links): nt.links.remove(l)
+    nt.nodes.remove(em); nt.nodes.remove(um); nt.links.new(bs.outputs['BSDF'], out.inputs['Surface']); me.uv_layers.remove(me.uv_layers[old])
+
+
+def piranha():
+    """One of the Cyber Piranhas (the 'piranha' card): the owner's Meshy model, the "Cybernetic War Beast" (2027-01-01), in its own paint, made light: a pack is so many of them. One unit is its length,
+    its middle is at the origin and its nose points to glTF -Z. It comes as one solid skin, so here its moving parts are found: _part is 0 for its body, 1 its lower jaw, 2 and 3 the fins at its sides
+    (+x, -x), and _along how far that part moves with its own bone (0 where it joins the body, 1 where it moves freely). Its tail needs no marks: it bends along its length. json: where the joints are,
+    which tools/arena3d/piranha.mjs hangs its bones on."""
+    U = 1.9062
+    def place(co):
+        return Matrix.Scale(1 / U, 4) @ Matrix.Rotation(math.pi, 4, 'Z') @ Matrix.Translation(Vector((0.0005, 0.0017, 0.0007))), {}   # (its nose is toward -Y in the file)
+    ob, info = meshy(os.path.join(SRC, 'piranha', 'piranha.blend'), place, 6500, 2048)
+    me = ob.data; co = coords(ob).astype(np.float64); n = len(co); x, y, z = co.T; cl = lambda v: np.clip(v, 0, 1); sm = lambda v: cl(v) * cl(v) * (3 - 2 * cl(v))
+    HINGE = np.array([0.0, 0.215, -0.095])                                            # the bolt in its cheek
+    part, along = np.zeros(n), np.zeros(n)
+    # its jaw: all that lies in front of the hinge and under a line that runs between its two rows of teeth
+    low = np.interp(y, [0.20, 0.28, 0.325, 0.36, 0.42], [-0.143, -0.143, -0.131, -0.138, -0.143]) - z; jaw = (low > 0) & (y > 0.185); part[jaw] = 1; along[jaw] = np.where(y > 0.30, 1, sm(np.minimum(low / 0.02, (y - 0.185) / 0.06)))[jaw]
+    side = np.abs(x) - 0.118; fin = (side > 0) & (z < -0.135) & (y < 0.20) & (y > -0.12); part[fin] = np.where(x > 0, 2, 3)[fin]; along[fin] = sm(side / 0.02)[fin]
+    print("parts", [int((part == k).sum()) for k in range(4)], "of", n)
+    for name, v in (("_part", part), ("_along", along)):
+        at = me.attributes.new(name, 'FLOAT', 'POINT'); at.data.foreach_set("value", v.astype(np.float32))
+    relaid(ob, 768)
+    gl = lambda p: [round(float(p[0]), 3), round(float(p[2]), 3), round(float(-p[1]), 3)]
+    json.dump({"hinge": gl(HINGE), "fins": [gl([0.118, 0.13, -0.11]), gl([-0.118, 0.13, -0.11])], "tail": [gl([0, v, 0.0]) for v in (0.02, -0.13, -0.27)]}, open(os.path.join(OUT, 'piranha.json'), 'w'))
+    export(os.path.join(OUT, 'piranha.glb'), ob)
 
 
 def disco():

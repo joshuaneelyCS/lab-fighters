@@ -32,7 +32,7 @@
   const SHAPES = SLOTS.map(s => s.id), at = shape => SHAPES.indexOf(shape);
   const CORE = [   // (the Springtail is on none of these, though it is thrown: it is a special one, and a Specimen by its type in js/balance.js. The owner, 2026-12-30)
     {id: 'wall', name: 'Walls', one: 'Wall', cards: ['wall', 'tree', 'tide', 'plasma']},
-    {id: 'projectile', name: 'Projectiles', one: 'Projectile', cards: ['spear', 'ball', 'slime', 'crayon', 'arc', 'bulb', 'wave']},
+    {id: 'projectile', name: 'Projectiles', one: 'Projectile', cards: ['spear', 'ball', 'slime', 'crayon', 'arc', 'bulb', 'piranha']},
     {id: 'specimen', name: 'Specimens', one: 'Specimen', cards: ['crawler', 'bear', 'frog', 'bunny', 'octo', 'strider']}
   ];
   const core = k => CORE.findIndex(c => c.cards.includes(k)), kind = k => core(k) < 0 ? 'special' : CORE[core(k)].id, isCore = i => i >= 0 && i < CORE.length && CORE[i].cards.length > 0;
@@ -40,8 +40,15 @@
   const HOME = {hand: 'ell', laser: 'ell', ball: 'two', mirror: 'two', duplicator: 'two', battery: 'bolt'};
   const home = k => core(k) >= 0 ? core(k) : HOME[k] ? at(HOME[k]) : CORE.length;
   const START = ['wall', 'spear', 'crawler', 'laser', 'mirror', 'battery'], WAS = ['dash', 'tick', 'cross', 'aitch', 'ell', 'cup', 'two', 'bolt'];   // (WAS: the eight slots of 2026-12-29 to 31)
+  const NEW = {wave: 'piranha'};       // a construct that took another's place: who had the old one has the new one, as far on as it was (loadOb in index.html too). The Cyber Piranhas, 2027-01-01
+  const fresh = k => Object.hasOwn(NEW, k) ? NEW[k] : k, keys = o => o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [fresh(k), v])) : o;
+  function record(o) {               // the same in a player's record (js/core/save.js): what is waiting to be shown, the last cases, today's deals and goals
+    const list = v => Array.isArray(v) ? v.map(x => typeof x === 'string' ? fresh(x) : x) : v, of = (r, f) => r && Array.isArray(r.list) ? {...r, list: r.list.map(x => x && typeof x === 'object' ? f(x) : x)} : r;
+    return {...o, won: list(o.won), opened: Array.isArray(o.opened) ? o.opened.map(x => x && typeof x === 'object' ? {...x, cards: keys(x.cards), bp: list(x.bp)} : x) : o.opened, deals: of(o.deals, d => d.cards ? {...d, cards: keys(d.cards)} : d), goals: of(o.goals, g => g.c ? {...g, c: fresh(g.c)} : g)};
+  }
   function now(deck) {
-    if (!Array.isArray(deck) || deck.length !== WAS.length) return deck;
+    if (!Array.isArray(deck)) return deck;
+    if (deck.some(k => fresh(k) !== k)) deck = deck.map(fresh); if (deck.length !== WAS.length) return deck;
     const D = SHAPES.map(s => deck[WAS.indexOf(s)] || null);
     for (const k of deck.filter((k, i) => k && at(WAS[i]) < 0)) { const i = D.findIndex((q, j) => !q && !isCore(j)); if (i >= 0) D[i] = k; }
     return D;
@@ -74,5 +81,5 @@
     return D;
   }
   const glyph = i => `<svg class="gly" viewBox="0 0 1 1" aria-hidden="true">${SLOTS[i].pts.map(p => `<polyline points="${p.map(q => q.map(v => +v.toFixed(3)).join(',')).join(' ')}"/>`).join('')}</svg>`;
-  return {SLOTS, SHAPES, CORE, HOME, START, at, core, isCore, kind, fits, home, now, clean, fill, may, put, glyph};
+  return {SLOTS, SHAPES, CORE, HOME, START, NEW, record, at, core, isCore, kind, fits, home, now, clean, fill, may, put, glyph};
 })();

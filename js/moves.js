@@ -541,7 +541,7 @@
   //   octo     sways its hand up off the floor and back like a tentacle, wrist rolling, then reaches out and closes it on something
   //   disco    turns a ball between its hands before its face, then a hip out and a finger up at the lights
   //   tide     finds the water at the floor with both palms and draws it up over its head in one long heave
-  //   wave     swings both arms back, then sweeps them round to the front and pushes the water ahead of them
+  //   pack    swings both arms back, then sweeps them round to the front and holds them out: up, all of you
   //   plasma   knocks its knuckles together till they catch, then hauls the lightning apart between its hands, shaking with it
   //   throw    whips a star, a crayon, a springtail or a Lightning Arc away, sidearm (a flick); lob: bowls a bomb, a slime or a Thorn Bulb, underarm; send: points a crawler, a bear or a cannon's
   //            aim the way it goes (its arm on that side)
@@ -741,10 +741,10 @@
     cast('tide', {hits: [0.62], len: 1.35, fade: [0.12, 0.36], follow: {head: 0.07, wrists: 0.09}, keys: [[0, low], [0.18, low], [0.4, mid, 'in'], [0.62, high, 'out'], [1.35, high]],
       add: t => { const w = cl((t - 0.6) / 0.2, 0, 1) * cl((1.35 - t) / 0.3, 0, 1); return {lu: 2.4 * w * S(t * 9), ru: 2.4 * w * S(t * 9 + 0.8), cs: 0.05 * w * S(t * 9), glow: 0.5 * pulse(t, [0.62], 0.3)}; }, fx: t => pulse(t, [0.6], 0.35)});
   }
-  {                                                      // gathers the wave: its arms swing back low on both sides, then sweep round to the front and up, as if to push a whole pool of water ahead of them
+  {                                                      // calls the piranhas up: its arms swing back low on both sides, then sweep round to the front and up, every finger spread, and hold them there
     const back = C({hips: {drop: 3.6, bend: 12, fwd: -1}, torso: {bend: 16}, head: {nod: -14}, both: {at: [14.6, -4.6, 13.6], elbow: [0.8, -1, 0], palm: 'fwd', hand: 'open'}, visor: 0.4});
     const push = C({hips: {drop: 1.8, bend: 6, fwd: 1.4}, torso: {bend: 10}, head: {nod: -12}, both: {at: [7.4, 14.8, 24.6], elbow: [1, -0.3, -0.4], palm: 'fwd', hand: 'spread'}, visor: 0.85});
-    cast('wave', {hits: [0.44], len: 1.15, fade: [0.12, 0.36], follow: {head: 0.06, wrists: 0.08}, keys: [[0, back], [0.2, back], [0.44, push, 'in'], [0.62, push], [1.15, push]],
+    cast('piranha', {hits: [0.44], len: 1.15, fade: [0.12, 0.36], follow: {head: 0.06, wrists: 0.08}, keys: [[0, back], [0.2, back], [0.44, push, 'in'], [0.62, push], [1.15, push]],
       add: t => { const w = cl((t - 0.44) / 0.12, 0, 1) * cl((1.15 - t) / 0.4, 0, 1); return {lu: 2 * w * S(t * 10), ru: 2 * w * S(t * 10 + 1), cs: 0.06 * w * S(t * 5), glow: 0.4 * pulse(t, [0.44], 0.25)}; }, fx: t => pulse(t, [0.42], 0.32)});
   }
   {                                                      // strikes the plasma: its knuckles meet and catch, then it hauls them apart with the lightning stretched between them, shaking with it, and holds it there
@@ -753,7 +753,7 @@
     cast('plasma', {hits: [0.16], len: 1.25, fade: [0.08, 0.34], follow: {head: 0.05, wrists: 0.04}, keys: [[0, meet], [0.16, meet], [0.42, wide, 'out'], [1.25, wide]],
       add: t => { const w = cl((t - 0.14) / 0.08, 0, 1) * cl((1.15 - t) / 0.35, 0, 1); return {lu: quake(t, 0.55 * w, 67), ru: quake(t + 0.04, 0.55 * w, 71), cs: quake(t, 0.03 * w, 41), glow: w * 0.6 * Math.abs(S(t * 43))}; }, fx: t => Math.max(pulse(t, [0.14], 0.4), 0.6 * pulse(t, [0.42], 0.3))});
   }
-  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'arc', 'bulb', 'tide', 'wave', 'plasma', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'strider', 'throw', 'lob', 'send'];
+  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'arc', 'bulb', 'tide', 'piranha', 'plasma', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'strider', 'throw', 'lob', 'send'];
   const actLen = k => A.len('cast-' + k);
   function act(base, kind, t, o = {}) {
     const id = 'cast-' + kind, d = A.get(id); if (!d || !(t >= 0) || t >= d.len) return base;

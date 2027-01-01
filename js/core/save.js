@@ -54,6 +54,7 @@ window.LFSave = (() => {
   function clean(o) {                  // only known fields and sane values, so a damaged save can't hand out extras
     const n = fresh();
     if (!o || typeof o !== 'object') return n;
+    if (window.LFSlots) o = LFSlots.record(o);   // (a construct that took another's place)
     if (/^p[a-z0-9]{6,20}$/.test(o.id)) n.id = o.id;
     if (LF_CONFIG.icons.some(i => i.id === o.icon)) n.icon = o.icon;
     n.created = int(o.created) || n.created;
