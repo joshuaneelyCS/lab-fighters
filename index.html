@@ -87,59 +87,71 @@ body.pt .hpw{display:none}
 .hud.bot .slot{--w:25px}
 .hud.bot .slot::after{inset:1.6px}
 .hud.bot .slot b{display:none}
-/* Six slots (the owner, 2027-01-01; eight until then): along the bottom, all six of your constructs, each under the shape that makes it. What can be drawn right now is what has its shape lit
-   (the owner, 2026-12-30: "it's hard to really tell"). A card cooling down does it where it stands: dark, its seconds on it. One that is itself ready but can't be made, mostly as all C.slots
-   uses are taken (#uses), is pale and has no seconds (.shut). The row fills what the keys beside it leave (your phrases, a tester's flag) */
-#slotsYou{--sg:3px;flex:0 1 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--sg);width:min(100%,424px)}
+/* Six slots (the owner, 2027-01-01; eight until then): along the bottom, all six of your constructs, each under the shape that makes it. Two looks and no third (the owner, 2027-01-01: "still not completely
+   clear ... I thought I still had some cards left and I didn't"): bright, full size, lit round its edge, its shape's key lit = draw it now. Small and dark with a number = wait that many seconds, whatever the
+   reason: its own cooldown, or all C.slots uses taken (#uses). It stays as dark till the very moment it is back; only the line round it fills. With one use left the light is yellow, on the uses and on
+   the cards alike: the next one you make is the last for now. The row fills what the keys beside it leave (your phrases, a tester's flag) */
+#slotsYou{--sg:3px;--go:#7cf03a;--go2:#35b512;--goi:#0c2a05;flex:0 1 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--sg);width:min(100%,424px)}
 .hud.you>:is(#talkB,#exitB,#flagB){width:46px;border-image-width:0 21px;background-size:calc(100% - 37px) 100%}
 .hud.you>:is(#talkB,#exitB){left:max(8px,env(safe-area-inset-left))}.hud.you>#flagB{right:max(8px,env(safe-area-inset-right))}
 .hud.you:has(>#talkB:not([hidden]),>#exitB:not([hidden])){padding-left:calc(max(8px,env(safe-area-inset-left)) + 52px)}
 .hud.you:has(>#flagB:not([hidden])){padding-right:calc(max(8px,env(safe-area-inset-right)) + 52px)}
 #slotsYou .sc{position:relative;display:grid;justify-items:center}
 #slotsYou .slot{--w:100%;height:auto;aspect-ratio:100/115.47;margin-top:-6px}
-#slotsYou .sy{position:relative;z-index:2;display:grid;place-items:center;width:24px;height:24px;border-radius:8px;background:linear-gradient(#4b3478,#241740);box-shadow:inset 0 1.5px 0 #e9d4ff73,0 0 0 2px #07030f,0 3px 5px #0007}
-#slotsYou .sy .gly{width:66%;height:66%;stroke-width:.16}
-#slotsYou .slot.has::before,#slotsYou .slot.has::after{display:none}
-#slotsYou .slot.has .sl-art{display:block}
-#slotsYou .slot b{font-size:21px}
-#slotsYou .sc.dim .sy{background:#221a33;box-shadow:0 0 0 2px #07030f}
-#slotsYou .sc.dim .gly{opacity:.38}
-#slotsYou .slot.shut .sl-art{filter:grayscale(1) contrast(.55) brightness(1.25);opacity:.5}
-#slotsYou .slot.off .sl-art{opacity:.2}
-#slotsYou .slot .nd{position:absolute;z-index:1;left:19%;top:19%;width:62%;height:62%}   /* (what it needs first: a springtail its mycelium) */
+#slotsYou.last{--go:#ffdc3d;--go2:#f0a400;--goi:#352000}   /* (your last use) */
+#slotsYou .sy{position:relative;z-index:2;display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:linear-gradient(var(--go),var(--go2));box-shadow:inset 0 1.5px 0 #ffffffa6,0 0 0 2px #07030f,0 3px 5px #0007}
+#slotsYou .sy .gly{width:68%;height:68%;stroke:var(--goi);stroke-width:.19}
+#slotsYou .slot.has::after{display:none}
+#slotsYou .slot.has::before{display:block;inset:-1.5px;background:linear-gradient(var(--go),var(--go2))}
+#slotsYou .slot.has .sl-art{display:block;transform:scale(.93)}
+#slotsYou .slot b{font-size:24px}
+#slotsYou .sc.dim .sy{background:#1b1429;box-shadow:0 0 0 2px #07030f}
+#slotsYou .sc.dim .gly{stroke:#fff;stroke-width:.15;opacity:.34}
+/* (waiting: the dark copy of the card in place of the bright one. Never a filter put on and taken off the bright one: the iPhone's web view kept the old one, and cards stayed grey for the rest of the match) */
+#slotsYou .slot:is(.on,.shut) .sl-art{display:none}
+#slotsYou .sl-dim{-webkit-mask-image:none;mask-image:none;transform:scale(.72)}
+#slotsYou .slot:is(.on,.shut) .sl-dim{display:block}
+#slotsYou .sl-in{filter:brightness(.44) saturate(.55)}   /* (dark, but you can still tell which it is) */
+#slotsYou .slot:is(.on,.shut) b{display:block}
+#slotsYou .slot:is(.on,.shut)::before{inset:8.5%;background:conic-gradient(#b7a3e6 calc(var(--p,0)*1turn),#1b1429 0)}
+#slotsYou .slot .nd{position:absolute;z-index:1;left:25%;top:25%;width:50%;height:50%}   /* (what it needs first: a springtail its mycelium) */
 #slotsYou .slot .nd .hx{inset:0}
 #slotsYou.full .slot{animation:none}#slotsYou .slot.no{animation:full .55s}   /* (drawn while it cools: it jumps. With every use taken, #uses does) */
-#slotsYou .slot.back{animation:back .38s ease-out}   /* ready again */
-@keyframes back{0%{transform:scale(.86)}45%{transform:scale(1.16)}100%{transform:none}}
+#slotsYou .slot.down{animation:down .24s ease-out}   /* out of play: it drops */
+#slotsYou .slot.back{animation:back .42s ease-out}   /* in play again */
+@keyframes down{0%{transform:scale(1.22)}60%{transform:scale(.93)}100%{transform:none}}
+@keyframes back{0%{transform:scale(.8)}45%{transform:scale(1.18)}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){#slotsYou .slot{animation:none!important}}
 #app.sb #slotsYou .sc{pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}   /* (in the Sandbox a tap on a slot changes what is in it) */
-/* Your uses: C.slots of them, right of your robot, level with your health bar (placeHp). Green: one to spend. Taken: dark, filling up again from the bottom (never green till it is back), the next one back first, its seconds on it */
-#uses{--w:25px;position:absolute;z-index:2;left:50%;top:0;display:flex;gap:3px;transform:translateY(-50%);pointer-events:none}
+/* Your uses: a bar of C.slots pieces right of your robot, as your health is a bar left of it (placeHp). Lit: one to spend (yellow: the last). Taken: dark, filling up again from the left (never lit till it is back), the next one back first, its seconds on it */
+#uses{--go:#7cf03a;--go2:#35b512;position:absolute;z-index:2;left:50%;top:0;width:120px;display:flex;gap:5px;transform:translateY(-50%);pointer-events:none}
+#uses.last{--go:#ffdc3d;--go2:#f0a400}
 #uses[hidden],body.pt #uses,body:is(.mcov,.scov) :is(#uses,#nope){display:none}
-.use{position:relative;flex:none;width:var(--w);height:calc(var(--w) * 1.1547);display:grid;place-items:center;filter:drop-shadow(0 3px 0 #04141b59)}
-.use::before,.use i{content:"";position:absolute;inset:0;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
-.use::before{background:#07030f}
-.use i{inset:2.5px;overflow:hidden;background:#33284a}
-.use s{position:absolute;inset:0;background:linear-gradient(#a08fc4,#77649f);transform:translateY(calc((1 - var(--p,0)) * 100%))}
-.use.on s{background:linear-gradient(160deg,#f3ffc4,#b9f53f 34%,#4fd21a 72%,#2a9e12);transform:none}
-.use b{position:relative;font:900 calc(var(--w) * .68)/1 var(--num);color:#fff;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
-#uses .use.back{animation:back .38s ease-out}
+.use{position:relative;flex:1;height:22px;display:grid;place-items:center;border-radius:7px;background:#1b1429;box-shadow:0 0 0 2.5px #07030f,0 3.5px 0 2.5px #04141b59}
+.use i{position:absolute;inset:0;border-radius:inherit;overflow:hidden}
+.use s{position:absolute;inset:0;background:linear-gradient(#8f7cc0,#66529a);transform:translateX(calc((var(--p,0) - 1) * 100%))}
+.use.on s{background:linear-gradient(color-mix(in srgb,var(--go) 45%,#fff) 0 24%,var(--go) 24% 62%,var(--go2) 62%);transform:none}
+.use b{position:relative;font:900 20px/1 var(--num);color:#fff;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
+#uses .use.back{animation:back .42s ease-out}
 #uses.no{animation:uses .55s}
-@keyframes uses{0%,100%{transform:translateY(-50%)}30%{transform:translateY(-50%) scale(1.2)}}
-#uses.no .use::before,.np-u .use::before{background:#ff3b5c}
-@media (min-width:600px) and (min-height:700px){#uses{--w:34px;gap:4px}}
+@keyframes uses{0%,100%{transform:translateY(-50%)}30%{transform:translateY(-50%) scale(1.14)}}
+#uses.no .use,.np-u .use{box-shadow:0 0 0 2.5px #ff3b5c}
+@media (min-width:600px) and (min-height:700px){#uses .use{height:28px;border-radius:9px}#uses .use b{font-size:25px}}
 /* Why something you drew, or tried to throw, came to nothing: said where your finger was (refuse), a picture and its seconds wherever that will do, else two or three words */
 #nope{position:absolute;z-index:3;left:0;top:0;display:flex;align-items:center;gap:7px;height:42px;padding:0 13px 0 9px;border-radius:15px;background:linear-gradient(#2a1a47f5,#170e2bf5);box-shadow:inset 0 0 0 2px #ff5c7c,0 0 0 2.5px #07030f,0 8px 18px #0007;color:#fff;font:800 19px/1 var(--text);white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;will-change:transform,opacity}
 #nope.on{animation:nope 1.35s linear both}
+#nope.on.pen{animation:pen .16s ease-out both;box-shadow:inset 0 0 0 2px #a29bb3,0 0 0 2.5px #07030f,0 8px 18px #0007}   /* (still drawing, with every use taken: said at once, not when you are done. Not red yet: one may be back in time) */
 #nope b{font:900 23px/1 var(--num);font-variant-numeric:tabular-nums}
 #nope .np-w{padding-left:4px}
 .np-c{position:relative;flex:none;width:29px;height:33.5px}
 .np-c.cool .hx-face{filter:brightness(.72) saturate(.75)}
 .np-c .hx-gl,.np-c .hx::after{animation:none!important}
-.np-u{--w:21px;display:flex;gap:2px}
-.np-u .use{filter:none}
+.np-u{display:flex;gap:6px;padding:0 3px}
+.np-u .use{flex:none;width:17px;height:20px;border-radius:5px}
+#nope.pen .use{box-shadow:0 0 0 2.5px #07030f}
 .np-s{flex:none;display:grid;place-items:center;width:27px;height:27px;border-radius:8px;background:#221a33;box-shadow:0 0 0 2px #07030f}
 body.sky-on #nope{display:none}
+@keyframes pen{0%{opacity:0;visibility:visible;transform:scale(.7)}100%{opacity:1;visibility:visible;transform:none}}
 @keyframes nope{0%{opacity:0;visibility:visible;transform:scale(.7)}7%{opacity:1;transform:scale(1.08)}12%{transform:none}82%{opacity:1;transform:none}100%{opacity:0;visibility:visible;transform:none}}
 @media (prefers-reduced-motion:reduce){#uses.no,#uses .use.back{animation:none}@keyframes nope{0%,82%{opacity:1;visibility:visible}100%{opacity:0;visibility:visible}}}
 .gly{width:62%;height:62%;overflow:visible;fill:none;stroke:#fff;stroke-width:.15;stroke-linecap:round;stroke-linejoin:round}
@@ -796,7 +808,7 @@ button.dpc.use:active{transform:translateY(2px)}
 <link rel="stylesheet" href="css/station.css?v=17">
 <link rel="stylesheet" href="css/looks.css?v=1">
 <link rel="stylesheet" href="css/pass.css?v=3">
-<link rel="stylesheet" href="css/badpass.css?v=12">
+<link rel="stylesheet" href="css/badpass.css?v=13">
 <link rel="stylesheet" href="css/exhibits.css?v=8">
 <link rel="stylesheet" href="css/assistant.css?v=2">
 <link rel="stylesheet" href="css/news.css?v=1">
@@ -804,7 +816,7 @@ button.dpc.use:active{transform:translateY(2px)}
 <link rel="stylesheet" href="css/ranktube.css?v=7">
 <link rel="stylesheet" href="css/crate.css?v=3">
 <link rel="stylesheet" href="css/pour.css?v=2">
-<link rel="stylesheet" href="css/passfill.css?v=2">
+<link rel="stylesheet" href="css/passfill.css?v=3">
 <link rel="stylesheet" href="css/gift.css?v=4">
 <link rel="stylesheet" href="css/daily.css?v=7">
 <link rel="stylesheet" href="css/credits.css?v=3">
@@ -1324,7 +1336,7 @@ window.LOAD = (() => {
       <div id="homeName"></div>
       <div id="homeKeys"></div>
     </div>
-    <div class="pg pg-pass" id="pgPass"><section class="pscr" id="bpS" aria-label="Bad Pass"></section></div>
+    <div class="pg pg-pass" id="pgPass"><section class="pscr stx dusk" id="bpS" aria-label="Bad Pass"></section></div>
     <div class="pg pg-shop" id="pgShop"><section class="pscr" id="shopS" aria-label="Shop"></section></div>
     <div class="pg pg-soc" id="pgSoc"><section class="pscr" id="socS" aria-label="Social"></section></div>
     <div class="pg pg-duel stx" id="pgDuel">
@@ -1803,8 +1815,8 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/hub.js?v=32"></script>
 <script src="js/ui/news.js?v=7"></script>
 <script src="js/ui/assistant.js?v=9"></script>
-<script src="js/ui/badpass.js?v=20"></script>
-<script src="js/ui/pass.js?v=19"></script>
+<script src="js/ui/badpass.js?v=21"></script>
+<script src="js/ui/pass.js?v=20"></script>
 <script src="js/ui/ranktube.js?v=18"></script>
 <script src="js/ui/crate.js?v=7"></script>
 <script src="js/ui/pour.js?v=11"></script>
@@ -8014,6 +8026,7 @@ function canHold(card) {           // card null: whether anything drawn now coul
   const cl = cooling(G.p, card); if (cl && !backSoon(cl)) return false;
   return G.p.slots.filter(backSoon).length > heldNow().filter(d => d.g.card !== card).length;
 }
+const noUse = () => freeSlot(G.p) < 0 && !canHold(null);   // every use is taken and none is about to be back: nothing can come of what is being drawn (grey, and the plate: penWait)
 function holdDrawn(d) {
   const was = heldNow().find(q => q.g.card === d.g.card); if (was) heldDrop(was);
   d.at = G.t; d.inks = (d.g.all || [d.pts]).map(q => ({pts: q, mode: 'hold', el: d.g.card, t: 0, life: 60, own: inkOwn(q)}));
@@ -9624,7 +9637,7 @@ for (const [s, box] of [['p', $('slotsYou')], ['b', $('slotsBot')]]) for (let i 
   const sp = document.createElement('span'); let sc = sp;
   sp.className = 'slot'; sp.innerHTML = '<span class="sl-art"></span><span class="sl-dim"><span class="sl-in"></span></span><b></b>';
   if (s === 'p') { sc = document.createElement('span'); sc.className = 'sc'; sc.dataset.slot = i; sc.setAttribute('role', 'img'); sc.innerHTML = `<span class="sy">${LFSlots.glyph(i)}</span>`; sc.appendChild(sp); }
-  box.appendChild(sc); slotEl[s].push({sc, sp, art: sp.children[0], dim: sp.children[1].firstChild, n: sp.children[2], key: null, card: null});
+  box.appendChild(sc); slotEl[s].push({sc, sp, art: sp.children[0], dim: sp.children[1].firstChild, n: sp.children[2], key: null, card: null, out: null, was: null, dn: -9});
 }
 // puts text in an element by changing the text node it already has: textContent throws the node away for a new one, and the web view then paints
 // the whole screen's interface again (the cooldowns did that up to 12 times a second for every card cooling)
@@ -9648,20 +9661,23 @@ const secsOf = (f, o) => Math.max(1, Math.ceil(coolLeft(f, o)));
 const usesNow = f => { const L = f.slots.filter(Boolean).map(o => ({o, left: coolLeft(f, o), p: clamp(1 - o.t / o.dur, 0, 1)})).sort((a, b) => a.left - b.left); return {free: f.slots.length - L.length, back: L, next: L.length && L[0].left < Infinity ? secsOf(f, L[0].o) : 0}; };
 const useCell = '<span class="use"><i><s></s></i><b></b></span>', usesHide = () => PT.on || T.mode && !tMatch() && !T.cool && TUT.indexOf(T.step) < TUT.indexOf('match');   // (the first lessons do without: she explains cooldowns after the hand's, tutCool)
 const USES = {key: '', free: 0, g: null};
-function usesUI() {
-  const box = $('uses'), hide = usesHide(), u = usesNow(G.p), no = G.p.full > 0, key = hide ? '-' : u.free + '|' + u.next + '|' + u.back.map(q => Math.round(q.p * 30)).join() + (no ? '!' : '');
-  if (USES.key === key && USES.g === G) return;
-  const more = USES.g === G && u.free > USES.free; USES.key = key; USES.free = u.free; USES.g = G;
-  if (box.hidden !== hide) box.hidden = hide; if (hide) return;
+function usesUI() {                // (what it worked out, for the cards too: slotUI)
+  const box = $('uses'), hide = usesHide(), u = usesNow(G.p), no = G.p.full > 0, key = hide ? '-' : u.free + '|' + u.next + '|' + u.back.map(q => Math.round(q.p * 60)).join() + (no ? '!' : '');
+  if (USES.key === key && USES.g === G) return u;
+  const more = USES.g === G && u.free > USES.free, out = USES.free === 0; USES.key = key; USES.free = u.free; USES.g = G;
+  const last = !hide && u.free === 1; for (const e of [box, $('slotsYou')]) if (e.classList.contains('last') !== last) e.classList.toggle('last', last);
+  if (box.hidden !== hide) box.hidden = hide; if (hide) return u;
+  if (more && out && G.phase === 'play') buzz(12);   // you can make something again: a light tap in the hand, your eyes being on the arena
   const n = G.p.slots.length; if (box.children.length !== n) box.innerHTML = useCell.repeat(n);
   [...box.children].forEach((e, i) => {
     const q = u.back[i - u.free], cls = 'use' + (q ? '' : ' on') + (more && i === u.free - 1 ? ' back' : !q && e.classList.contains('back') ? ' back' : '');
     if (e.className !== cls) e.className = cls;
-    e.firstChild.firstChild.style.setProperty('--p', q ? Math.round(q.p * 30) / 30 : 1);
+    e.firstChild.firstChild.style.setProperty('--p', q ? Math.round(q.p * 60) / 60 : 1);
     setText(e.lastChild, q && i === u.free && u.next ? u.next : '');
   });
   if (box.classList.contains('no') !== no) box.classList.toggle('no', no);
   box.setAttribute('aria-label', `${u.free} of ${n} uses ready` + (u.next ? `, the next in ${u.next} s` : ''));
+  return u;
 }
 // Something you drew that can't be made, or a throw that can't be: the sound, and why, on a small plate where your finger was (#nope). words: why, for a screen reader and the tests, and shown when no
 // picture says it. o: card (what you drew), left (the seconds till it can, counted down as it shows; it goes the moment they are up), uses (all of them taken: shown), shape (its slot), wait: its clock
@@ -9672,34 +9688,47 @@ function refuse(x, y, words, o = {}) {
 function nope(x, y, words, o = {}) {
   if (T.mode && !tMatch() && !o.always) return;
   if (NOPE.top !== null) y = Math.min(y, NOPE.top);
+  NOPE.pen = !!o.pen;
   const el = $('nope'), u = o.uses && usesNow(G.p), secs = o.left ? o.left() : 0, t = secs ? `<b>${secs} s</b>` : `<span class="np-w">${words}</span>`; NOPE.left = secs ? o.left : null; NOPE.g = G;
   el.innerHTML = (u ? `<span class="np-u">${useCell.repeat(G.p.slots.length)}</span>` : o.card ? `<span class="np-c${secs || o.wait ? ' cool' : ''}">${hexCard(o.card, 'own')}</span>` : o.shape ? `<span class="np-s">${LFSlots.glyph(LFSlots.at(o.shape))}</span>` : '') + t;
   if (u) [...el.firstChild.children].forEach((e, i) => e.firstChild.firstChild.style.setProperty('--p', u.back[i] ? u.back[i].p : 1));
   el.dataset.why = words; el.setAttribute('aria-label', words);
-  const p = tilted() ? cam.project(x, y) : {x: x * cv.clientWidth / C.W, y: y * cv.clientHeight / H}, w = el.offsetWidth, W = cv.clientWidth;
-  el.style.left = Math.round(clamp(p.x - w / 2, 8, Math.max(8, W - w - 8))) + 'px'; el.style.top = Math.round(Math.max(64, p.y - (o.up || 16) - 42)) + 'px';
+  NOPE.w = el.offsetWidth; nopeAt(x, y, o.up); el.classList.toggle('pen', NOPE.pen);
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
 }
-const NOPE = {left: null, g: null, top: null}, nopeOff = () => { NOPE.left = null; $('nope').classList.remove('on'); };
-function nopeTick() { if (!NOPE.left) return; const n = NOPE.g === G ? NOPE.left() : 0; if (n) setText($('nope').lastElementChild, n + ' s'); else nopeOff(); }
-$('nope').addEventListener('animationend', e => { if (e.target === e.currentTarget) nopeOff(); });
-function slotUI(force) {           // each card cooling: dark, its colour sweeping back clockwise, and the seconds left. Yours are always all there, in their slots, their shapes lit while you can draw them; theirs come and go
-  if (force) USES.key = ''; usesUI(); nopeTick();
+function nopeAt(x, y, up) {       // over (x, y), a board spot, and on the screen
+  const el = $('nope'), p = tilted() ? cam.project(x, y) : {x: x * cv.clientWidth / C.W, y: y * cv.clientHeight / H}, w = NOPE.w, W = cv.clientWidth;
+  el.style.left = Math.round(clamp(p.x - w / 2, 8, Math.max(8, W - w - 8))) + 'px'; el.style.top = Math.round(Math.max(64, p.y - (up || 16) - 42)) + 'px';
+}
+const NOPE = {left: null, g: null, top: null, pen: false, w: 0}, nopeOff = () => { NOPE.left = null; NOPE.pen = false; $('nope').classList.remove('on'); };
+function nopeTick() { penWait(); if (!NOPE.left) return; const n = NOPE.g === G ? NOPE.left() : 0; if (n) setText($('nope').lastElementChild, n + ' s'); else nopeOff(); }
+// Drawing with every use taken: the plate is there from the first bit of it, with the seconds, over the drawing as it grows, so you know before you are done. A use back in time, or about to be (canHold), it goes, and what you draw counts
+function penWait() {
+  const d = drawing, P = d && !d.grab && !d.turn && G.phase === 'play' && noUse() && !(T.mode && !tMatch()) ? d.pts : null;
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of P || []) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+  if (!P || Math.max(x1 - x0, y1 - y0) < 10) { if (NOPE.pen) nopeOff(); return; }   // (not for a tap)
+  if (NOPE.pen) nopeAt((x0 + x1) / 2, y0); else nope((x0 + x1) / 2, y0, 'Wait for a cooldown', {uses: true, pen: true, left: () => noUse() ? usesNow(G.p).next : 0});
+}
+$('nope').addEventListener('animationend', e => { if (e.target === e.currentTarget && !NOPE.pen) nopeOff(); });
+function slotUI(force) {           // yours are always all there, in their slots: to be drawn now, or dark with the seconds till they can be, for either reason (cantPlay). Theirs come and go, their colour sweeping back as they cool
+  if (force) USES.key = ''; const u = usesUI(); nopeTick();
   for (const s of ['p', 'b']) {
     const f = G[s], me = s === 'p', deck = me ? deckOf(s) : null;
     slotEl[s].forEach((e, i) => {
       const k = me ? deck[i] && canSee(deck[i]) ? deck[i] : null : f.slots[i] && f.slots[i].card, o = me ? k && f.slots.find(q => q && q.card === k) : f.slots[i];
-      const sec = !o ? 0 : o.wait ? '' : secsOf(f, o), p = o ? Math.round(clamp(1 - o.t / o.dur, 0, 1) * 120) / 120 : 1, no = !!o && o.no > G.t, why = !me ? '' : k ? cantPlay(k) : 'none', shut = me && !!k && !o && !!why;
-      const key = (k || '') + (o ? sec + '|' + p + (no ? '!' : '') : shut ? '-' + why : '');
+      const why = !me ? '' : k ? cantPlay(k) : 'none', shut = me && !!k && !o && !!why, next = shut && why === 'full' && u.next ? u.back[0] : null;   // next: held back, so it waits for the use that is back first
+      const sec = o ? o.wait ? '' : secsOf(f, o) : next ? u.next : '', p = o ? o.wait && me ? 0 : Math.round(clamp(1 - o.t / o.dur, 0, 1) * 120) / 120 : next ? Math.round(next.p * 120) / 120 : shut ? 0 : 1, no = !!o && o.no > G.t;
+      const out = me && !!k && !!why; if (out && e.out !== k && e.was === k) e.dn = G.t; const down = out && G.t - e.dn >= 0 && G.t - e.dn < 0.3;   // (it drops as it goes)
+      const key = (k || '') + (o || shut ? why + '|' + sec + '|' + p + (no ? '!' : '') + (down ? 'v' : '') : '');
       if (!force && e.key === key) return;
-      const back = me && !!k && !o && !why && e.on === k;   // it has just cooled down
-      e.key = key; e.on = o ? k : null;
-      e.sp.className = 'slot' + (me && k ? ' has' : '') + (o ? ' on ' + o.card : '') + (no ? ' no' : '') + (shut ? ' shut ' + why : '') + (back ? ' back' : '');
+      const back = me && !!k && !why && e.out === k;   // it can be made again
+      e.key = key; e.out = out ? k : null; e.was = k;
+      e.sp.className = 'slot' + (me && k ? ' has' : '') + (o ? ' on ' + o.card : '') + (no ? ' no' : '') + (shut ? ' shut ' + why : '') + (back ? ' back' : '') + (down && !no ? ' down' : '');
       if (me && (why === 'myc') !== !!e.nd) { if (e.nd) { e.nd.remove(); e.nd = null; } else { e.nd = document.createElement('span'); e.nd.className = 'nd'; e.nd.innerHTML = hexCard('fungus', 'own'); e.sp.appendChild(e.nd); } }
-      if (k && e.card !== k) { e.art.innerHTML = e.dim.innerHTML = hexCard(k, 'own'); e.card = k; }   // the bright card, and a dark copy the sweep uncovers
-      setText(e.n, o ? sec : '');   // (no number on a Mimic Octopus's till it has copied something)
+      if (k && e.card !== k) { e.art.innerHTML = e.dim.innerHTML = hexCard(k, 'own'); e.card = k; }   // the bright card, and a dark copy
+      setText(e.n, sec);   // (no number on a Mimic Octopus's till it has copied something)
       e.sp.style.setProperty('--p', p);
-      const say = k ? CARDS[k].short + (!o ? !me ? '' : shut ? ': ' + WHY[why] : ': ready' : o.wait ? ': waiting to copy' : ': ' + sec + ' s') : me ? 'empty' : 'Open slot';
+      const say = k ? CARDS[k].short + (!o ? !me ? '' : shut ? ': ' + (next ? sec + ' s, ' : '') + WHY[why] : ': ready' : o.wait ? ': waiting to copy' : ': ' + sec + ' s') : me ? 'empty' : 'Open slot';
       if (me) { e.sc.classList.toggle('none', !k); e.sc.classList.toggle('dim', !!why); e.sc.setAttribute('aria-label', LFSlots.SLOTS[i].name + ': ' + say); } else e.sp.title = say;
     });
     const box = $(me ? 'slotsYou' : 'slotsBot'), full = f.full > 0;
@@ -13719,7 +13748,7 @@ function drawInks() {
     for (const k of net.foeInk) stroke(k.pts, SIDE.b.main, 5, 0.9);
     ctx.restore();
   }
-  if (drawing) { if (drawing.grab) stroke(drawing.pts, SIDE[drawing.star && drawing.star.own || 'p'].main, 3, 0.35); else { clipHalf(!drawing.top); stroke(drawing.pts, freeSlot(G.p) < 0 && !canHold(null) ? '#a29bb3' : SIDE[drawing.top ? 'b' : 'p'].main, 5, 1); ctx.restore(); } }   // (grey: every use is taken, and none is about to be back, so nothing can come of it yet)
+  if (drawing) { if (drawing.grab) stroke(drawing.pts, SIDE[drawing.star && drawing.star.own || 'p'].main, 3, 0.35); else { clipHalf(!drawing.top); stroke(drawing.pts, noUse() ? '#a29bb3' : SIDE[drawing.top ? 'b' : 'p'].main, 5, 1); ctx.restore(); } }   // (grey: every use is taken, and none is about to be back, so nothing can come of it yet)
 }
 function drawTexts(at) {         // the words that pop up over the arena (Charged!, Thrown back!, −12…) are still kept in G.texts, which the tests read, but not drawn: the owner found them distracting. Only a duel's ending note (keep) shows, and in the Sandbox each hit's damage (hitNote)
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
@@ -13869,7 +13898,7 @@ function placeHp() {               // each side's health bar beside its robot, o
   };
   const b = place('hpwBot', C.base, el => cam.project(C.W / 2, C.base).y - el.offsetHeight - 8);
   place('hpwYou', standY('p'), el => cam.project(C.W / 2, standY('p')).y - el.offsetHeight / 2);   // (on your line, behind the board you play on: out of the way)
-  const u = cam.project(C.W / 2 + STAND.pr + 4, standY('p')); Object.assign($('uses').style, {left: Math.round(u.x + 7) + 'px', top: Math.round(u.y) + 'px'});   // and your uses the other side of it
+  const u = cam.project(C.W / 2 + STAND.pr + 4, standY('p')); Object.assign($('uses').style, {left: Math.round(u.x + 7) + 'px', top: Math.round(u.y) + 'px', width: Math.round(Math.min(250, cam.cw - u.x - 7 - 15)) + 'px'});   // and your uses the other side of it, as long as your health
   const sl = $('slotsBot'); sl.style.left = sl.style.top = '';
 }
 // The board is always in an arena built in 3D from the kit (js/arena-kit.js; the modular arena, below), never in a picture. Your own
