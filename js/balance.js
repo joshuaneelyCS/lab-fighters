@@ -502,9 +502,10 @@
       onoff('react', 'waterEnds', 'The water takes all of it', true, 'off: it flies on'),
       st('move', 'speed', 'Speed', 2.6, 0.1, 6, 0.05, '×', 'of a star’s; it curves as a star does'),
       st('feel', 'r', 'Hit radius', 7.5, 2, 40, 0.5, 'units'),
-      st('feel', 'hop', 'Each bounce is this long', 72, 20, 300, 1, 'units', 'looks only, as the four below: it hits all along its way. Its first two are shorter'),
+      st('feel', 'hop', 'Each bounce is this long', 72, 20, 300, 1, 'units', 'looks only, as the five below: it hits all along its way. Its first two are shorter'),
       st('feel', 'high', 'Bounces this high', 24, 0, 120, 1, 'units'),
-      st('feel', 'lean', 'Bounces lean over', 0.75, 0, 3, 0.05, '× their height', 'so they are seen from above'),
+      st('feel', 'zig', 'Zigzags this far', 12, 0, 40, 0.5, 'units', 'it comes down this far to one side of its way, then to the other. 0: in a line'),
+      st('feel', 'lean', 'Bounces bow out', 0, 0, 3, 0.05, '× their height', 'left and right in turn, which rounds its corners. 0: straight from one to the next'),
       st('feel', 'tail', 'Bounces it still shows', 1.8, 0.3, 6, 0.1, '', 'behind it, going out'),
       st('feel', 'thick', 'Thickness', 1, 0.2, 4, 0.05, '×')]},
     // The Duplicator: whatever passes through its hologram, from either side and whoever's it is, comes out as two (the owner, 2026-12-21). Each copy is made out of its own health

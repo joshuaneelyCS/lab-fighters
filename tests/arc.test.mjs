@@ -230,8 +230,18 @@ if (want(6)) {
   check('...thin, and small: no wider than a waiting star\'s blade, and under two bounces long (it was over twice as wide)', c.wide <= 8.01 && c.far <= 135, c);
   check('its first bounces are smaller, then they are all alike', hz.top[0] < hz.top[1] && hz.top[1] < hz.top[2] && Math.abs(hz.top[2] - hz.top[3]) < 1, hz);
   const sz = await E(() => { const o = {}, K = LF.CARDS.arc, d = { id: 4, own: 'p', el: 'arc', born: LF.G.t - 9, ux: 0, uy: -1, bow: 1, x: 200, y: 100, trav: 400, atr: Array.from({ length: 101 }, (_, i) => [200, 500 - i * 4, i * 4]).flat() }, m = () => { const f = LF.arcFx(d, 1), P = LF.arcPts(d); return [Math.max(...f.rb.map(r => r.w)), P.length, Math.round(Math.max(...P.map(l => Math.max(...l.p.filter((_, i) => i % 3 === 2)))))]; };
-    o.was = m(); const t = (k, v) => { const w = K[k]; K[k] = v; const r = m(); K[k] = w; return r; }; o.thick = t('thick', 2); o.tail = t('tail', 4); o.high = t('high', 60); o.hop = t('hop', 40); o.names = ['hop', 'high', 'lean', 'tail', 'thick'].every(k => LFBalance.stats('arc').some(s => s.k === k)); return o; });
+    o.was = m(); const t = (k, v) => { const w = K[k]; K[k] = v; const r = m(); K[k] = w; return r; }; o.thick = t('thick', 2); o.tail = t('tail', 4); o.high = t('high', 60); o.hop = t('hop', 40); o.names = ['hop', 'high', 'zig', 'lean', 'tail', 'thick'].every(k => LFBalance.stats('arc').some(s => s.k === k)); return o; });
   check('how long, high and thick it is, and how many bounces it shows, are settings', sz.names && sz.thick[0] === sz.was[0] * 2 && sz.tail[1] > sz.was[1] && sz.high[2] > sz.was[2] * 1.8 && sz.hop[1] >= sz.was[1], sz);
+  // from above: how far to the side of its way it is, where it comes down and in between, going straight up, slanted, and with the other foot first
+  const zg = await E(() => { const K = LF.CARDS.arc, keep = [K.tail, K.zig], o = {}; K.tail = 9;
+    const run = (ux, uy, bow) => { const d = { id: 4, own: 'p', el: 'arc', born: LF.G.t - 9, ux, uy, bow, x: 200 + ux * 400, y: 500 + uy * 400, trav: 400, atr: Array.from({ length: 101 }, (_, i) => [200 + ux * i * 4, 500 + uy * i * 4, i * 4]).flat() }, off = (x, y) => (x - 200) * -uy + (y - 500) * ux, P = LF.arcPts(d).reverse();
+      const all = P.flatMap(l => Array.from({ length: l.p.length / 3 }, (_, i) => off(l.p[i * 3], l.p[i * 3 + 1]))); return { down: P.map(l => Math.round(off(l.p[0], l.p[1]) * 10) / 10), splash: P.every(l => l.from && Math.hypot(l.from[0] - l.p[0], l.from[1] - l.p[1]) < 0.01), left: Math.round(-Math.min(...all)), right: Math.round(Math.max(...all)) }; };
+    o.up = run(0, -1, 1); o.other = run(0, -1, -1); o.slant = run(0.6, -0.8, 1); K.zig = 0; o.none = run(0, -1, 1); [K.tail, K.zig] = keep; o.zig = K.zig; return o; });
+  const turns = q => q.down.length >= 5 && q.down[0] === 0 && q.down.slice(2).every((v, i) => Math.sign(v) === -Math.sign(q.down[i + 1])) && q.down.slice(2).every(v => Math.abs(Math.abs(v) - zg.zig) < 0.2);
+  check('it zigzags: it comes down on one side of its way, then on the other', turns(zg.up) && turns(zg.slant) && turns(zg.other), zg);
+  check('...a little, and as far to the left as to the right (it always bowed to one side)', [zg.up, zg.other, zg.slant].every(q => Math.abs(q.left - q.right) <= 4 && Math.max(q.left, q.right) <= 20), zg);
+  check('...with its splash of light where it comes down', [zg.up, zg.other, zg.slant].every(q => q.splash), zg);
+  check('...and 0 in the Balance Lab has it come down in a line', zg.none.down.every(v => Math.abs(v) < 0.05), zg.none);
   check('every point of it is a real place, and no line is longer than the arena can draw', [a, b, c].every(q => q.bad === 0 && q.most <= 64), [a, b, c]);
   check('it strikes in a burst of lightning', e.arc === 1 && e.bolts >= 8, e);
 }

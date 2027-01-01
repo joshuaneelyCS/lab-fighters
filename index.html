@@ -2663,10 +2663,13 @@ function arcHop(s) {               // s into its flight: which bounce it is on, 
 function arcRun(d, x0, y0) {       // it flew here from (x0, y0): where it has been (its shape: arc3d), and a splash of sparks where it came down on the floor. Each phone in a duel does its own
   if (d.held != null) { d.trav = 0; d.atr = null; return; }
   const L = Math.hypot(d.x - x0, d.y - y0), s0 = d.trav || 0, s1 = d.trav = s0 + L, tr = d.atr || (d.atr = [x0, y0, s0]);
-  if (L > 0) { if (tr.length < 6) { const dx = (d.x - x0) / L; d.bow = Math.abs(dx) > 0.04 ? -Math.sign(dx) : (+d.id || 0) % 2 ? 1 : -1; } tr.push(d.x, d.y, s1); }   // (bow: the side its bounces lean to, always up the screen, so that they are seen from above as well)
+  if (L > 0) { if (tr.length < 6) d.bow = (+d.id || 0) % 2 ? 1 : -1; tr.push(d.x, d.y, s1); }   // (bow: the side its first bounce goes to)
   while (tr.length > 6 && s1 - tr[5] > arcLen()) tr.splice(0, 3);
-  const h = arcHop(s1); if (h.n > arcHop(s0).n) { const k = clamp((h.at - s0) / L, 0, 1); fxArcTouch(lerp(x0, d.x, k), lerp(y0, d.y, k), ARCU[Math.min(h.n, 2)]); }
+  const h = arcHop(s1); if (h.n > arcHop(s0).n) { const k = clamp((h.at - s0) / L, 0, 1), z = arcZig(d, h.n); fxArcTouch(lerp(x0, d.x, k) - (d.y - y0) / L * z, lerp(y0, d.y, k) + (d.x - x0) / L * z, ARCU[Math.min(h.n, 2)]); }
 }
+// It zigzags a little as it goes (the owner, 2027-01-01: "bouncing in a minor zigzag"; before, every bounce bowed out to the same side, which looked "really awkward"): it comes down on one side of its way, then on the other, and
+// runs nearly straight between, so its corners stay sharp on the floor (bows to one side and the other, with the landings in line, would be a snake). Looks only: it flies, and hits, along the middle of it
+const arcZig = (d, n) => n > 0 ? (d.bow || 1) * (n % 2 ? 1 : -1) * CARDS.arc.zig * ARCU[Math.min(n, 2)] : 0;   // how far to the side of its way it comes down for the nth time (the 0th: where it was let go)
 function arcAt(d, o) {             // what its lightning leaves from: o, which it has just hit, with its whole footprint (a wall carries it end to end), or the bare spot it hit
   const t = o && targets().find(q => q.o === o);
   return {o: o || null, p: t ? t.p : o && G.elys.includes(o) ? [o.x, o.y, o.x, o.y, CARDS.elytra.r] : [d.x, d.y, d.x, d.y, 0]};
@@ -14362,12 +14365,12 @@ function arcPts(d, pop = 1) {      // the lines a Lightning Arc is made of, [{p:
   const f = Math.floor(G.t * 20), sd = (+d.id || 0) % 89, s1 = tr[tr.length - 1], full = arcLen(), s0 = Math.max(tr[2], s1 - full); let i = tr.length - 6;
   const at = s => { while (i > 0 && tr[i + 2] > s) i -= 3; while (i + 6 < tr.length && tr[i + 5] < s) i += 3; const L = tr[i + 5] - tr[i + 2] || 1, k = clamp((s - tr[i + 2]) / L, 0, 1); return [lerp(tr[i], tr[i + 3], k), lerp(tr[i + 1], tr[i + 4], k), (tr[i + 3] - tr[i]) / L, (tr[i + 4] - tr[i + 1]) / L]; };
   for (let h = arcHop(s1); ; h = arcHop(h.at - 1e-3)) {
-    const a = Math.max(h.at, s0), b = Math.min(h.at + h.len, s1), n = Math.max(1, Math.ceil((b - a) / 7)), p = [];
+    const a = Math.max(h.at, s0), b = Math.min(h.at + h.len, s1), n = Math.max(1, Math.ceil((b - a) / 7)), p = [], e0 = arcZig(d, h.n), e1 = arcZig(d, h.n + 1), side = Math.sign(e1 - e0) || (d.bow || 1) * (h.n % 2 ? -1 : 1);
     for (let j = 0; j <= n; j++) {
-      const s = lerp(a, b, j / n), u = (s - h.at) / h.len, w = Math.min(1, 5 * u * (1 - u)), q = at(s), g = Math.round(s / 7), z = u - 0.5 - 0.3 * jag(h.n, sd + 3), e = (d.bow || 1) * 4 * u * (1 - u) * h.top * CARDS.arc.lean + (Math.abs(z) < 0.12 ? z * 34 : 0) + (jag(g, sd) * 2.6 + jag(g * 3 + f, sd + 5) * 2.6) * w;
+      const s = lerp(a, b, j / n), u = (s - h.at) / h.len, w = Math.min(1, 5 * u * (1 - u)), q = at(s), g = Math.round(s / 7), z = u - 0.5 - 0.3 * jag(h.n, sd + 3), e = lerp(e0, e1, u) + side * 4 * u * (1 - u) * h.top * CARDS.arc.lean + (Math.abs(z) < 0.12 ? z * 34 : 0) + (jag(g, sd) * 2.6 + jag(g * 3 + f, sd + 5) * 2.6) * w;
       p.push(q[0] - q[3] * e, q[1] + q[2] * e, Math.max(0.7, 4 * u * (1 - u) * h.top + 0.7 + jag(g, sd + 11) * 4 * w));
     }
-    const k = clamp(1 - (s1 - b) / full, 0, 1); if (b - a > 0.5) out.push({p, k: out.length ? k * 0.8 : 1, w: out.length ? 0.45 + 0.35 * k : 1, v: out.length ? 1 : 0, from: h.at >= s0 ? at(h.at) : null});
+    const k = clamp(1 - (s1 - b) / full, 0, 1); if (b - a > 0.5) out.push({p, k: out.length ? k * 0.8 : 1, w: out.length ? 0.45 + 0.35 * k : 1, v: out.length ? 1 : 0, from: h.at >= s0 ? (q => [q[0] - q[3] * e0, q[1] + q[2] * e0])(at(h.at)) : null});
     if (h.at <= s0 || !h.n) return out;
   }
 }
