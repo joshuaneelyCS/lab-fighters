@@ -25,7 +25,7 @@ async function phone(off, { ob = {}, pro = {}, not = [] } = {}) {
     if (localStorage.getItem('labfighters')) return;
     localStorage.setItem('lf.online.url', 'off'); sessionStorage.setItem('lf.intro', '1');
     localStorage.setItem('lf.balance', JSON.stringify({ v: 23, t: 1, name: 'Off', pack: Object.fromEntries(off.map(k => [k + '.on', false])) }));
-    const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'strider', 'arc', 'bulb', 'tide', 'wave', 'plasma'];
+    const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'strider', 'arc', 'bulb', 'tide', 'piranha', 'plasma'];
     const all = f => Object.fromEntries(KS.map(k => [k, f(k)])), own = all(k => not.includes(k) ? 0 : 1);
     localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: 'Tess', sv: 2,
       ob: Object.assign({ v: 9, step: 'done', got: true, won: 3, opened: 3, chest: 0, mats: {}, lvl: all(() => 20), cards: all(() => 500), own, bp: own, les: { hand: 1, laser: 1, ball: 1, crawl: 1, bear: 1 }, kits: 1, nine: 1, clr: 1 }, ob),
@@ -119,7 +119,7 @@ const none = L => !L.some(k => OFF.includes(k));
   check('no page errors', !t.errors.length, t.errors); await t.context.close();
 }
 {
-  const t = await phone(['mirror', 'hand', 'rift'], { not: ['hand', 'ball', 'crawler', 'battery', 'laser', 'mirror', 'bear', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'strider', 'arc', 'bulb', 'tide', 'wave', 'plasma'], ob: { step: 'create2', won: 2, opened: 2, deck: null }, pro: { tutorial: false, tutorialPaid: false, labMax: 1, rp: 0, best: 0 } });
+  const t = await phone(['mirror', 'hand', 'rift'], { not: ['hand', 'ball', 'crawler', 'battery', 'laser', 'mirror', 'bear', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'strider', 'arc', 'bulb', 'tide', 'piranha', 'plasma'], ob: { step: 'create2', won: 2, opened: 2, deck: null }, pro: { tutorial: false, tutorialPaid: false, labMax: 1, rp: 0, best: 0 } });
   const r = await t.E(() => ({ step: LF.ob.step, mirror: LF.cardOn('mirror'), hand: LF.cardOn('hand'), rift: LF.cardOn('rift'), lab: (LF.showScr('build'), ['mirror', 'rift'].map(k => !!document.querySelector(`#build [data-k="${k}"]`))) }));
   check('in training its nine are there whatever the balance says, and nothing else that is off', r.step !== 'done' && r.mirror && r.hand && !r.rift && r.lab[0] && !r.lab[1], r);
   await t.E(() => { LF.ob.step = 'done'; LFProgress.finishTutorial(); }); check('...until it is over', await t.E(() => !LF.cardOn('mirror') && !LF.cardOn('hand')));

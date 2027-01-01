@@ -287,7 +287,7 @@ What you win from other players is **Chemical X** (a win is 30, `LF_CONFIG.ratin
 | 2 Chain Reaction | 300 | Sentient Slime, Elytra Shield, Disco Ball Refractor, Foxfire Fungus, Spore Strider |
 | 3 Ricochet | 700 | Springtail, Mimic Octopus, Flaming Crayon, Thorn Bulb |
 | 4 High Voltage | 1200 | Lightning Arc, Dimension Rift, Plasma Wall, Tide Wall |
-| 5 Quantum | 1800 | Gravity 8 Ball (a Hyper), Wave |
+| 5 Quantum | 1800 | Gravity 8 Ball (a Hyper), Cyber Piranhas |
 | 6 Volatile | 2500 | Hazard Puffs (a Hyper) |
 | 7 Critical Mass | 3200 | Tree Wall (a Hyper) |
 | 8 Meltdown | 4000 | none yet: room for the next ones |
@@ -491,18 +491,27 @@ Two posts with lightning between them (`CARDS.plasma`, 2026-12-30, the owner's i
 - **Bots** set a second one where it joins the first.
 - **In a duel** the host joins them and says so (event `Vj`); walls carry their kind, width and count in the snapshot.
 - **How it looks:** `tools/arena3d/plasma.mjs`. The 2D pictures of all three of these: `node tools/soft/pictures.mjs index.html`.
-- **Test:** `node tests/plasma-tide-wave.test.mjs` (`ONLY=1` to `ONLY=7` for one part of it; the Tide Wall and the Wave are in it too).
+- **Test:** `node tests/plasma-tide-piranha.test.mjs` (`ONLY=1` to `ONLY=7` for one part of it; the Tide Wall and the Cyber Piranhas are in it too).
 
-## The Tide Wall and the Wave
+## The Tide Wall
 
-Both were in the game for the two days of the elemental classes, and are back without them (2026-12-30, the owner). `CARDS.tide`, `CARDS.wave`.
+It was in the game for the two days of the elemental classes, and is back without them (2026-12-30, the owner). `CARDS.tide`. The Wave came back with it, and was replaced by the Cyber Piranhas two days later.
 
-- **The Tide Wall** is a wall of standing water in `parts` sections side by side, each a wall with its own health (`wallParts`; `w.grp`, `w.part`). A hit hurts only the ones it touches; the rest stand on, with a gap between them. An Acid Crawler fills up on a section only as far as that section's health goes against a Silica Wall's (`fillOf`).
-- **The Wave** is held and let go like a star, and leaves as `parts` projectiles side by side, as wide as a wall (`volley`; `d.vol`, `d.part`), which share its health and its damage. What is stopped is gone, the rest rolls on. `waveSets` puts the parts that are still together into one wave to draw.
-- **Both are water** (`wet`): they never catch fire, no fire gets past the wall, and the Wave puts out what it rolls over.
-- **The Duplicator** takes a whole Wave for the price of one projectile (`CARDS.duplicator.one`).
-- **How they look:** `tools/arena3d/water.mjs`.
-- **Sounds** of all three are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
+- **It is** a wall of standing water in `parts` sections side by side, each a wall with its own health (`wallParts`; `w.grp`, `w.part`). A hit hurts only the ones it touches; the rest stand on, with a gap between them. An Acid Crawler fills up on a section only as far as that section's health goes against a Silica Wall's (`fillOf`).
+- **It is water** (`wet`): it never catches fire, and no fire gets past it.
+- **How it looks:** `tools/arena3d/water.mjs`. **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
+
+## The Cyber Piranhas
+
+A pack of robot piranhas thrown as one, in the Wave's place since 2027-01-01 (the owner: "let's replace the wave projectile with something else, maybe like a multi group projectile", then "I want to be like a pack of piranhas, robot piranhas"). `CARDS.piranha`. That it is a pack of robot piranhas, their look and what water does to them are the owner's; the rest of the numbers are Claude's first guesses.
+
+- **What it does:** it waits, is aimed and is let go as one thing, and leaves as `parts` piranhas in an arrowhead (`packAt`: where each swims; `wide`, `deep`), opening out a little on the way (`fan`). Each is a projectile of its own with its share of the health and the damage (`volley`; `d.vol`, `d.part`, `d.parts`). What is stopped is gone, the rest swim on. What they do to a robot together is said as one number, and one chip goes with them (`packLead`).
+- **Water** (the owner: "Cyber piranhas that go through water get 50% speed and 20% increase in damage"): each one that goes through a puddle or a Tide Wall, anyone's, is 1.5 times as fast and does 1.2 times the damage from there on (`pirWet`; `wetOn`, `wetSpeed`, `wetDmg`). It counts once, and only for the piranhas that touched the water. They go through your own Tide Wall as everything of yours does; through theirs only if they break it.
+- **The Duplicator** takes a whole pack for the price of one projectile (`CARDS.duplicator.one`).
+- **In a duel** each piranha is sent as a projectile, with which throw it is of and which piranha it is (`vq`, as the Wave's parts were: the protocol is the same). The other phone sees the arrowhead from the other end, so the first is its last (`shotParts`). That one has been through water is flag 2048 of its projectile.
+- **A player who had the Wave** has the Cyber Piranhas, at the same level, with the same cards (`LFSlots.NEW`: a construct that took another's place. `loadOb`, `LFSlots.now` and `LFSlots.record` read it). It has the Wave's recipe, rarity and clearance.
+- **How it looks:** the owner's own Meshy model (the "Cybernetic War Beast"), `source_assets/piranha/piranha.blend` (not in git), made light by `tools/blender/arena_models.py piranha`, then `node tools/arena3d/embed.mjs` and `node tools/arena3d/build.mjs`. `tools/arena3d/piranha.mjs` hangs it on bones (body, jaw, side fins, three along its tail) and makes it swim and snap; `packOf` draws the pack while it waits. The card is the owner's picture; the two on its page (the pack, and the same from above in the little film) are drawn from the model: `node tools/soft/pictures.mjs index.html - piranha,piranhatop`.
+- **Sounds** are silent places till the owner's come.
 
 ## The Mimic Octopus
 
@@ -568,7 +577,7 @@ Every construct has a rarity (the owner, 2026-12-18), and it decides the level t
 | Rarity | Starts at level | An upgrade gives | Frame | Worth | Constructs today |
 |---|---|---|---|---|---|
 | Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery, Molten Bunny, Disco Ball Refractor |
-| Variant | 3 | 3 levels | blue: polished sapphire | 6 | Rubber Hand, Croaker, Foxfire Fungus, Sentient Slime, Springtail, Elytra Shield, Duplicator, Spore Strider, Thorn Bulb, Tide Wall, Wave |
+| Variant | 3 | 3 levels | blue: polished sapphire | 6 | Rubber Hand, Croaker, Foxfire Fungus, Sentient Slime, Springtail, Elytra Shield, Duplicator, Spore Strider, Thorn Bulb, Tide Wall, Cyber Piranhas |
 | Prime | 7 | 5 levels | yellow: bright gold | 25 | Laser Cannon, Lightning Arc, Flaming Crayon, Mimic Octopus, Dimension Rift, Plasma Wall |
 | Hyper | 10 | 10 levels | pink: cut crystal, lit from inside | 100 | Gravity 8 Ball, Tree Wall, Hazard Puffs |
 | Secret | 10 | 10 levels | purple | 100 | Construct X, not out yet: its numbers are Hyper's until the owner decides |
@@ -861,6 +870,8 @@ The game can tell the owner's own server three things, and only these: that it w
 
 **By type** (the owner, 2026-12-30) has a table for each type (`type` in `js/balance.js`, so a new one shows up by itself): its constructs down the side, their numbers across, changed right there. **Shared** has the numbers two or more of them have, **All** every one; a blank is a number that construct doesn't have. A column's name sorts by it, a construct's name opens its page.
 
+**Switching a construct off** (its switch, *In the game*, `on`; the owner, 2027-01-01: "I don't want it to show up in game") takes it out of the game, once published: it isn't in the Lab, a slot, the shop, a case, a deal, a goal, a gift, a clearance's tank, the news or the Lab Assistant's films, and no bot has it. `LFLabs.here(k)` (`js/core/labs.js`) is the one rule, set from `cardOn` in `index.html`: **whatever lists constructs asks it** (`LFLabs.cards(lab)` for a clearance's), except what only keeps them. Players lose nothing: copies, level and place in the deck stay in the save (`ob.deck`; `myDeck()` is what is shown and played), and are back when it is switched on again. Training has all nine of its constructs either way, or a new player would be stuck in a lesson.
+
 **Presets** keeps configurations by name and reads and writes them as JSON files. **Compare** lists what is different between any two.
 
 - **The key** is the server's secret `LAB_KEY`, 16 characters or more: `cd server && npx wrangler secret put LAB_KEY`. Until it is set nobody can sign in. The page keeps only a sign-in that ends after 12 hours; changing the key ends them all.
@@ -868,7 +879,7 @@ The game can tell the owner's own server three things, and only these: that it w
 - **On a phone** `js/net/balance.js` fetches the published numbers when the game opens, when it comes back after a while, and before every match (as FIGHT's search and a duel's versus begin, and as a menu page opens, at most every 30 seconds: `fresh`), and keeps them for when there is no connection. A match keeps the numbers it began with, and a live duel uses the host's on both phones. A linked phone also asks for the testing numbers every 3.5 seconds while the game is on its screen (the server takes 20 a minute from one place), and `tuneNow` in `index.html` puts them into the board being played.
 - **No server, or nothing published yet:** the numbers in `js/balance.js`. Change those only to change the defaults: once something has been published, that is what players have, whatever the file says.
 - **Try it on your own Mac:** `npm run server:dev`, then serve this folder (`npx http-server -p 8080`) and open `http://localhost:8080/balance-lab/?server=ws://127.0.0.1:8799/ws`. The local key is `local-balance-lab-key`.
-- **Tests:** `node tests/balance.test.mjs` (the numbers and the rules), and against `npm run server:dev`: `tests/balance-server.test.mjs` (who may do what), `tests/balance-duel.test.mjs` (two phones, one balance), `tests/balance-lab.test.mjs` (the whole page, to a player's phone), `tests/balance-live.test.mjs` (a number changed in the Lab while a match is open on a phone), `tests/balance-fight.test.mjs` (published while a phone has the game open: its next match has it). `tests/no-clocks.mjs` switches the lifetimes off for tests about something else. How drawings are read, and tested: "Drawing", above.
+- **Tests:** `node tests/balance.test.mjs` (the numbers and the rules), `tests/switched-off.test.mjs` (a construct switched off is nowhere in the game, and comes back whole), and against `npm run server:dev`: `tests/balance-server.test.mjs` (who may do what), `tests/balance-duel.test.mjs` (two phones, one balance), `tests/balance-lab.test.mjs` (the whole page, to a player's phone), `tests/balance-live.test.mjs` (a number changed in the Lab while a match is open on a phone), `tests/balance-fight.test.mjs` (published while a phone has the game open: its next match has it). `tests/no-clocks.mjs` switches the lifetimes off for tests about something else. How drawings are read, and tested: "Drawing", above.
 
 
 ## The Gravity 8 Ball

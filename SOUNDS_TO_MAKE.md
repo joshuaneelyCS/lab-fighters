@@ -93,7 +93,7 @@ When a chat adds one of these, it ticks it off here.
 | Arc Hit | it strikes the first thing: a hard, bright zap, about 0.4 s | silent |
 | Arc Jump | its lightning jumps on to the next things: quick, thin crackles, about 0.3 s | silent |
 
-### Plasma Wall, Tide Wall, Wave (none of yours yet, new 2026-12-30)
+### Plasma Wall, Tide Wall (none of yours yet, new 2026-12-30)
 
 | Export as | Plays when | Now |
 |---|---|---|
@@ -104,9 +104,15 @@ When a chat adds one of these, it ticks it off here.
 | Tide Summon | the water rises out of the floor and stands, about 0.7 s | silent |
 | Tide Break | a section of it is smashed: a hard splash, about 0.4 s | silent |
 | Tide Gone | its time is up: it sinks back, about 0.5 s | silent |
-| Wave Summon | the water gathers and waits, about 0.5 s | silent |
-| Wave Throw | you let go: it rolls off, about 0.6 s | silent |
-| Wave Hit | part of it breaks on something: a splash, about 0.3 s | silent |
+
+### Cyber Piranhas (none of yours yet, new 2027-01-01)
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Piranha Summon | the pack comes up and waits: metal jaws clicking, a burst of bubbles, about 0.5 s | silent |
+| Piranha Throw | you let go: they all dart off at once, a rush of water, about 0.6 s | silent |
+| Piranha Hit | one of them (or several at once) bites: steel teeth snapping shut, about 0.3 s | silent |
+| Piranha Wet | one of them goes through water and speeds up: a quick splash, about 0.4 s | silent |
 
 ### Thorn Bulb (none of yours yet, new 2026-12-29)
 

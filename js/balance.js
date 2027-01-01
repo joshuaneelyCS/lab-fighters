@@ -544,7 +544,7 @@
       st('ability', 'copyK', 'A copy has', 1, 0.05, 3, 0.05, '×', 'the damage and health its level gives it'),
       st('ability', 'gens', 'A thing can be doubled', 3, 1, 6, 1, 'times', 'by as many Duplicators, one after the other: 3 makes 8 of it', {type: 'int'}),
       onoff('ability', 'both', 'Works for either side\u2019s things', true, 'off: only its own side\u2019s'),
-      onoff('ability', 'one', 'A Wave costs as one', true, 'each part of it costs its share of a copy. Off: every part costs a whole one'),
+      onoff('ability', 'one', 'A pack of Cyber Piranhas costs as one', true, 'each piranha of it costs its share of a copy. Off: every one costs a whole copy'),
       onoff('ability', 'shots', 'Copies what is thrown', true, 'stars, bombs, slimes, crayons, springtails, bunnies, lightning arcs, thorn bulbs, waves'),
       onoff('ability', 'beams', 'Copies laser beams', true, 'a second beam beside the first, for as long as it burns. It costs as much as any copy, bit by bit'),
       onoff('ability', 'walkers', 'Copies what walks', true, 'crawlers and water bears'),
@@ -604,7 +604,7 @@
       st('react', 'laserK', 'Light damage taken', 0.3, 0, 5, 0.05, '×', 'of what the beam does to a player, for a whole beam'),
       burns(false),
       st('feel', 'r', 'Hit radius', 13, 3, 40, 0.5, 'units')]},
-    // The Tide Wall and the Wave: back since 2026-12-30 (the owner: "put the waves projectile back into the game. And also the wave wall"), from the two days of the elemental classes, without the classes.
+    // The Tide Wall (and the Wave, until the Cyber Piranhas took its place on 2027-01-01): back since 2026-12-30 (the owner: "put the waves projectile back into the game. And also the wave wall"), from the two days of the elemental classes, without the classes.
     // Their rules are as they were; their numbers are Claude's, for the game as it is now: a section is good for one star of its own level
     {id: 'tide', name: 'Tide Wall', short: 'Tide', also: 'Tide Wall, wave wall, water wall', formula: 'H₃O⁺', need: {H: 3, O: 1}, stat: 'Health', rarity: 'Variant', type: 'Structure', stats: [
       ...grows('basics', 'hp', 'Health of a section', 50, 1, 5000, 1, '', 'each has this much of its own', [15, 30, 50], {also: 'lv'}),
@@ -614,16 +614,23 @@
       st('ability', 'w', 'Width', 0.3, 0.05, 0.75, 0.01, 'arena', 'all its sections together: share of the arena’s width'),
       onoff('react', 'wet', 'Fire can’t touch it', true, 'it is water: it never catches fire, no fire gets past it, and a Flaming Crayon goes out on it. Off: like stone'),
       st('react', 'laserK', 'Laser damage taken', 0.5, 0, 5, 0.05, '×', 'on top of what a laser does to structures')]},
-    {id: 'wave', name: 'Wave', short: 'Wave', also: 'Wave, waves, water', formula: 'H₂O₂', need: {H: 2, O: 2}, stat: 'Damage', rarity: 'Variant', type: 'Projectile', stats: [
-      ...health(60, 'shared out evenly over its parts'),
-      ...grows('basics', 'dmg', 'Damage', 55, 0, 5000, 1, '', 'all its parts together, shared out evenly over them', STEADY, {to: 'lv'}),
+    // The Cyber Piranhas (the owner, 2027-01-01: "let's replace the wave projectile with something else, maybe like a multi group projectile", then "I want to be like a pack of piranhas, robot piranhas" and
+    // "Cyber piranhas that go through water get 50% speed and 20% increase in damage"). They have the Wave's recipe and place (hydrogen peroxide: what it touches bubbles). What water does is the owner's; the
+    // other numbers are Claude's first guesses
+    {id: 'piranha', name: 'Cyber Piranhas', short: 'Piranhas', also: 'Cyber Piranhas, robot piranhas, piranha, fish, pack, group', formula: 'H₂O₂', need: {H: 2, O: 2}, stat: 'Damage', rarity: 'Variant', type: 'Projectile', stats: [
+      ...health(50, 'shared out evenly over its piranhas'),
+      ...grows('basics', 'dmg', 'Damage', 50, 0, 5000, 1, '', 'all its piranhas together, shared out evenly over them', STEADY, {to: 'lv'}),
       cool(16), ...lives(10, -20),
-      st('ability', 'parts', 'Parts', 5, 1, 9, 1, '', 'each is stopped by itself: what is stopped is gone, the rest rolls on', {type: 'int'}),
-      st('ability', 'wide', 'Width', 100, 20, 300, 1, 'units', 'the arena is 400 wide'),
-      onoff('react', 'wet', 'Puts out fires', true, 'whatever it rolls over stops burning, the floor too. Off: it only hits'),
+      st('ability', 'parts', 'Piranhas', 5, 1, 9, 1, '', 'each is stopped by itself: what is stopped is gone, the rest swim on', {type: 'int'}),
+      st('ability', 'wide', 'Width', 104, 0, 300, 1, 'units', 'from the outermost on one side to the outermost on the other, as they leave; the arena is 400 wide'),
+      st('ability', 'deep', 'Arrowhead', 44, -120, 120, 1, 'units', 'how far the outermost swim behind the one in the middle. 0: side by side'),
+      st('ability', 'fan', 'Spreads out', 6, 0, 90, 0.5, '°', 'between the ways the two outermost go. 0: they stay as close as they left'),
       burns(false),
-      st('move', 'speed', 'Speed', 0.85, 0.1, 5, 0.05, '×', 'of a star’s'),
-      st('feel', 'r', 'Hit radius', 9, 2, 40, 0.5, 'units', 'how deep it is, front to back')]},
+      onoff('react', 'wetOn', 'Water speeds them up', true, 'each that goes through water, anyone\u2019s (a puddle or a Tide Wall), is quicker and bites harder from there on. It counts once'),
+      st('react', 'wetSpeed', 'After water, speed', 1.5, 0.2, 5, 0.05, '×', 'of what it was'),
+      st('react', 'wetDmg', 'After water, damage', 1.2, 0.2, 10, 0.05, '×', 'of what it was'),
+      st('move', 'speed', 'Speed', 1.1, 0.1, 5, 0.05, '×', 'of a star’s'),
+      st('feel', 'r', 'Hit radius', 9, 2, 40, 0.5, 'units', 'of each piranha')]},
     // The Plasma Wall (the owner, 2026-12-30: "a wall that when placed near another wall combines and adds to each other's health... an electric type wall. So two walls combine, if they're close enough, then they'll just like morph
     // into one wall"). The name and the numbers are Claude's first guesses
     {id: 'plasma', name: 'Plasma Wall', short: 'Plasma', also: 'Plasma Wall, electric wall', formula: 'H₂', need: {H: 2}, stat: 'Health', rarity: 'Prime', type: 'Structure', stats: [

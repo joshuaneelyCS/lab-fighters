@@ -27,9 +27,9 @@ window.LF_CONFIG = (() => {
     {n: 3, name: 'Ricochet', min: 700, tint: '#5aa9ff', glow: '#a9d6ff', liquid: '#1fb6ff', art: 'home', arena: null,
       cards: ['springtail', 'octo', 'crayon', 'bulb'], elements: []},   // the Thorn Bulb: ethylene, C2H4, the gas plants swell and ripen by; the Springtail, never before the fungus it needs: glycerol, C3H8O3, which real springtails make to live through frost; the Mimic Octopus: pyruvic acid, C3H4O3, what its muscles burn; the Flaming Crayon: wax is CH2 over and over
     {n: 4, name: 'High Voltage', min: 1200, tint: '#f0b429', glow: '#ffe08a', liquid: '#ff9a1f', art: 'home', arena: null,
-      cards: ['arc', 'rift', 'plasma', 'tide'], elements: []},   // (a clearance's tank on the clearances screen holds five things, its robot one of them: tests/exhibits.test.mjs) the Tide Wall: hydronium, H3O, what water makes of itself; the Wave: hydrogen peroxide, H2O2; the Plasma Wall: hydrogen, H2, what most of the plasma there is is made of; the Lightning Arc: ozone, O3, what lightning makes of the air it goes through; the Dimension Rift: lithium silicate, Li2SiO3, the glass that breaks into it
+      cards: ['arc', 'rift', 'plasma', 'tide'], elements: []},   // (a clearance's tank on the clearances screen holds five things, its robot one of them: tests/exhibits.test.mjs) the Tide Wall: hydronium, H3O, what water makes of itself; the Plasma Wall: hydrogen, H2, what most of the plasma there is is made of; the Lightning Arc: ozone, O3, what lightning makes of the air it goes through; the Dimension Rift: lithium silicate, Li2SiO3, the glass that breaks into it
     {n: 5, name: 'Quantum', min: 1800, tint: '#a66bff', glow: '#d6b8ff', liquid: '#ff2f6d', art: 'home', arena: null,
-      cards: ['well', 'wave'], elements: []},   // the Wave: hydrogen peroxide, H2O2; the Gravity 8 Ball, a Hyper: a singularity in a ball of polystyrene, C8H8
+      cards: ['well', 'piranha'], elements: []},   // the Cyber Piranhas: hydrogen peroxide, H2O2, which bubbles on what it touches; the Gravity 8 Ball, a Hyper: a singularity in a ball of polystyrene, C8H8
     {n: 6, name: 'Volatile', min: 2500, tint: '#9fc21a', glow: '#dcff7a', liquid: '#c4f51a', art: 'home', arena: null,
       cards: ['puffs'], elements: []},   // Hazard Puffs, a Hyper: corn starch, C6H10O5
     {n: 7, name: 'Critical Mass', min: 3200, tint: '#12b8a6', glow: '#84fff0', liquid: '#17f2d2', art: 'home', arena: null,
@@ -144,7 +144,7 @@ window.LF_CONFIG = (() => {
   const shop = [
     {id: 'kit-salt', name: 'Salt Kit', price: 80, mats: {Na: 4, Cl: 4}, pic: 'a-salt', for: ['spear', 'slime', 'duplicator', 'bunny']},
     {id: 'kit-silica', name: 'Silica Kit', price: 90, mats: {Si: 3, O: 6}, pic: 'a-silica', for: ['wall', 'elytra', 'bunny', 'rift', 'arc']},
-    {id: 'kit-acid', name: 'Acid Kit', price: 90, mats: {H: 4, F: 4}, pic: 'a-acid', for: ['crawler', 'tide', 'wave', 'plasma']},
+    {id: 'kit-acid', name: 'Acid Kit', price: 90, mats: {H: 4, F: 4}, pic: 'a-acid', for: ['crawler', 'tide', 'piranha', 'plasma']},
     {id: 'kit-polymer', name: 'Polymer Kit', price: 160, mats: {C: 9, H: 14}, pic: 'a-polymer', for: ['hand', 'ball', 'well', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'octo', 'strider', 'bulb']},
     {id: 'kit-optics', name: 'Optics Kit', price: 120, mats: {C: 3, O: 6, Ag: 3}, pic: 'a-optics', for: ['laser', 'mirror', 'duplicator', 'disco']},
     {id: 'kit-lithium', name: 'Lithium Kit', price: 170, mats: {Li: 3, C: 18}, pic: 'a-lithium', for: ['battery', 'rift']},
@@ -423,7 +423,7 @@ window.LF_CONFIG = (() => {
       deck: {mirror: 1.5, bear: 1.3, hand: 1.3, duplicator: 2, elytra: 1.5}},
     cannon: {label: 'Cannoneer', blurb: 'Laser cannons, lightning and batteries', odds: 1.4, key: ['laser'], play: {laser: 3, plasma: 1, arc: 1.6, spear: 1, hand: 0.4}, focus: 0.85, mul: {gap0: 1.2, gap1: 1.2, ball: 0.5, ballCool: 0.4}, add: {keepFree: -0.4},
       deck: {disco: 5, arc: 3, mirror: 2, octo: 1.5, tree: 1.5}},
-    bears: {label: 'Bear Tamer', blurb: 'Water Bears, one after another', odds: 1, key: ['bear'], play: {bear: 3, wave: 2.5, spear: 1.2, elytra: 0.8, hand: 0.5}, focus: 0.85, mul: {gap0: 1.3, gap1: 1.3, ball: 0.5, ballCool: 0.5}, add: {keepFree: -0.2},
+    bears: {label: 'Bear Tamer', blurb: 'Water Bears, one after another', odds: 1, key: ['bear'], play: {bear: 3, piranha: 2.5, spear: 1.2, elytra: 0.8, hand: 0.5}, focus: 0.85, mul: {gap0: 1.3, gap1: 1.3, ball: 0.5, ballCool: 0.5}, add: {keepFree: -0.2},
       deck: {elytra: 2.5, hand: 1.6, octo: 1.8}},
     crawlers: {label: 'Crawler Breeder', blurb: 'Crawlers through your walls, stars through the holes', odds: 1, key: ['crawler'], play: {crawler: 3, strider: 2.5, spear: 1, springtail: 0.8}, focus: 0.85, mul: {gap0: 0.85, gap1: 0.85, ball: 0.6, ballCool: 0.6}, add: {combo: 0.3, keepFree: -0.2},
       deck: {strider: 2, hand: 1.6, slime: 1.5, octo: 1.8, elytra: 1.5}},
@@ -575,9 +575,9 @@ window.LF_CONFIG = (() => {
     // seen). tag: new, event or offer. card: the construct it shows, whose page it opens; or pic, its picture, and to, the page it opens
     // ('build', 'pass', 'shop', 'social'), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
     news: [
+      {id: 'cyber-piranhas', tag: 'new', name: 'Cyber Piranhas', card: 'piranha'},
       {id: 'six-slots', tag: 'new', name: 'Six slots: three core, three special', card: 'battery', to: 'build'},
       {id: 'plasma-wall', tag: 'new', name: 'Plasma Wall', card: 'plasma'},
-      {id: 'wave-back', tag: 'new', name: 'The Wave is back', card: 'wave'},
       {id: 'tide-back', tag: 'new', name: 'The Tide Wall is back', card: 'tide'},
       {id: 'thorn-bulb', tag: 'new', name: 'Thorn Bulb', card: 'bulb'},
       {id: 'lightning-arc', tag: 'new', name: 'Lightning Arc', card: 'arc'},
