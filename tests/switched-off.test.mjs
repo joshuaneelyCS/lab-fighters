@@ -130,8 +130,8 @@ const LATER = ['frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'sp
 }
 { // the lesson where a new player chooses their own six (the swap), with two of the nine off: both are there to choose, and go into the last match of training
   const t = await phone(['laser', 'hand'], { not: LATER, ob: { step: 'swap', won: 2, opened: 2, deck: null }, pro: { tutorial: false, tutorialPaid: false, labMax: 1, rp: 0, best: 0 } });
-  const r = await t.E(() => { LF.showScr('build'); const i = LFSlots.home('hand'), put = LF.putIn('laser', i); const o = { put, step: LF.ob.step, at: LF.ob.deck[i] }; return o; });
-  check('choosing your own six in training: one that is switched off can still be chosen', r.put && r.step === 'match3' && r.at === 'laser', r);
+  const r = await t.E(() => { LF.showScr('build'); const i = LFSlots.home('hand'), was = LF.ob.deck[i], put = LF.putIn('hand', i); return { put, was, step: LF.ob.step, at: LF.ob.deck[i] }; });
+  check('choosing your own six in training: one that is switched off can still be chosen', r.was === 'laser' && r.put && r.step === 'match3' && r.at === 'hand', r);
   check('no page errors', !t.errors.length, t.errors); await t.context.close();
 }
 await browser.close();
