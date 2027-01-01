@@ -36,6 +36,9 @@ async function open(w = 393, h = 852, top = 59, o = {}) {
 }
 // Home as it stands once everything has come in: the Bad Pass's hand and the Lab Assistant's hologram too
 const up = page => until(page, () => { const p = LFUI.pass.state(), n = document.getElementById('homeName'); return n.getBoundingClientRect().height > 0 && +getComputedStyle(n).opacity === 1 && !n.getAnimations().length && p.shown && !p.away && Math.abs(p.slide) < .03 && !!document.querySelector('#labAst.open') && document.fonts.status === 'loaded'; }, null, 15000);
+// CANCEL, pressed once, as a player can: when it has come up (css/launch.css: mmX, .5 s). It sits out the first 0.4 s, as a double tap on FIGHT is not a
+// Cancel (js/ui/match.js), and Home's keys and badge are gone in .16 s: pressed the moment they are, it does nothing, and the search goes on.
+const cancel = async page => { const up = await until(page, () => { const c = document.querySelector('#mm [data-act="cancel"]'), a = c && !c.disabled ? c.getAnimations() : []; return a.length > 0 && a.every(x => x.playState === 'finished'); }); if (up) await page.click('#mm [data-act="cancel"]'); return up; };
 const words = page => E(page, () => { const t = q => document.querySelector('#homeName ' + q), i = t('.nm-bot img'); return { name: t('.nm-n').textContent.trim(), photo: i.getAttribute('src').replace(/.*bot-|\.webp.*/g, ''), seen: i.complete && i.naturalWidth > 0, label: t('.nm-n').getAttribute('aria-label'), all: document.getElementById('homeName').textContent.trim().replace(/\s+/g, ' ') }; });
 const tubes = page => E(page, () => ['lv', 'cr', 'bk'].map(c => { const e = document.querySelector('#resbar .tube.' + c), r = e.getBoundingClientRect(), s = getComputedStyle(e); return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), seen: s.visibility === 'visible' && +s.opacity === 1 }; }));
 const where = page => E(page, () => {
@@ -81,7 +84,7 @@ const shut = page => E(page, () => document.querySelectorAll('.ov,.sh').forEach(
   await E(page, () => { LFMatchmaking.use({ kind: 'test', find() { let no; return { promise: new Promise((a, b) => { no = b; }), cancel() { no(Object.assign(new Error('x'), { cancelled: true })); return true; } }; } }); return LFUI.tube.prepare(); });
   await page.click('.hbattle');
   check('FIGHT: it is gone within half a second', await until(page, () => +getComputedStyle(document.getElementById('homeName')).opacity === 0, null, 1500), await away());
-  await until(page, () => { const c = document.querySelector('#mm [data-act="cancel"]'); return c && !c.disabled; }); await page.click('#mm [data-act="cancel"]');
+  check('CANCEL comes up, and a press on it counts', await cancel(page) && await until(page, () => !document.querySelector('#mm:not(.back)'), null, 1000));
   check('back on Home it is there again', await up(page));
   await E(page, () => LFUI.station.ready(true)); await until(page, () => LFUI.station.state().out > .97); await E(page, () => document.getElementById('stArm').click());
   check('Customize: away too, and it takes no taps', await until(page, () => LFUI.station.state().open && +getComputedStyle(document.getElementById('homeName')).opacity === 0, null, 4000) && await E(page, () => getComputedStyle(document.querySelector('#homeName .nm-n')).pointerEvents === 'none'));

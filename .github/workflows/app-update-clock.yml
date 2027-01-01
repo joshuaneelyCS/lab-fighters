@@ -1,0 +1,25 @@
+# Starts the apps' daily update (app-web.yml) at 4 in the morning, Mountain time, on the minute. GitHub runs scheduled Actions hours
+# late, so this asks twice an hour; the first to start before 4 waits for it. How, and why: app-update-clock.mjs, next door.
+# It only starts app-web.yml on main: what is sent, and its signature, are that file's business.
+# When the testing is over and every push goes out again, delete this file, app-update-clock.mjs and its test.
+name: App update clock
+
+on:
+  schedule:
+    - cron: '23,53 * * * *'   # not on the hour: that is when GitHub is busiest. Twice, because it drops some altogether
+
+permissions:
+  actions: write              # to start app-web.yml
+  contents: read
+
+jobs:
+  clock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330      # it may wait up to 5 hours for 4:00
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+      - run: node .github/app-update-clock.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}

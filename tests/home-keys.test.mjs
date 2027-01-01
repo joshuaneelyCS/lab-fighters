@@ -35,6 +35,9 @@ async function open(w = 393, h = 852, top = 59, training = false) {
   return { context, page, errors };
 }
 const tap = async (page, q) => { const b = await page.evaluate(q => { const e = document.querySelector(q); e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, q); await page.touchscreen.tap(...b); };
+// CANCEL, pressed once, as a player can: when it has come up (css/launch.css: mmX, .5 s). It sits out the first 0.4 s, as a double tap on FIGHT is not a
+// Cancel (js/ui/match.js), and Home's keys and badge are gone in .16 s: pressed the moment they are, it does nothing, and the search goes on.
+const cancel = async page => { const up = await until(page, () => { const c = document.querySelector('#mm [data-act="cancel"]'), a = c && !c.disabled ? c.getAnimations() : []; return a.length > 0 && a.every(x => x.playState === 'finished'); }); if (up) await page.click('#mm [data-act="cancel"]'); return up; };
 const light = page => page.evaluate(() => !!document.querySelector('#homeKeys .hk-n i'));
 const gone = page => until(page, () => !document.querySelector('.sh'));
 
@@ -68,7 +71,7 @@ const gone = page => until(page, () => !document.querySelector('.sh'));
   const clear = () => until(page, () => +getComputedStyle(document.getElementById('homeKeys')).opacity === 0, null, 4000), back = () => until(page, () => +getComputedStyle(document.getElementById('homeKeys')).opacity === 1 && !document.getElementById('mm'), null, 8000);
   await page.evaluate(() => { LFMatchmaking.use({ kind: 'test', find() { let no; return { promise: new Promise((a, b) => { no = b; }), cancel() { no(Object.assign(new Error('x'), { cancelled: true })); return true; } }; } }); return LFUI.tube.prepare(); });
   await page.click('.hbattle'); check('FIGHT: they are gone', await clear());
-  await until(page, () => { const c = document.querySelector('#mm [data-act="cancel"]'); return c && !c.disabled; }); await page.click('#mm [data-act="cancel"]'); check('cancelled: they are back', await back());
+  check('CANCEL comes up, and a press on it counts', await cancel(page) && await until(page, () => !document.querySelector('#mm:not(.back)'), null, 1000)); check('cancelled: they are back', await back());
   await page.evaluate(() => LFUI.station.ready(true)); await until(page, () => LFUI.station.state().out > .97); await page.evaluate(() => document.getElementById('stArm').click());
   check('Customize: away, and they take no taps', await clear() && await page.evaluate(() => getComputedStyle(document.querySelector('.hk-n')).pointerEvents === 'none'));
   check('no page errors', !errors.length, errors.join(' | ')); await context.close();
