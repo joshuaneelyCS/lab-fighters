@@ -230,7 +230,7 @@ void main() {
   function placeUp() {                                              // on its own screen: in the space the screen keeps for it (.bp-hero), from the top of the page down
     const box = page('pass').querySelector('.bp-hero'), r = box && box.getBoundingClientRect(), p = page('pass').getBoundingClientRect(); if (!r || !r.width || !r.height) return false;
     u = Math.min(r.width / 1.80, r.height / 1.10); const x = r.left - p.left + r.width / 2 + 0.05 * u; oy = r.top - p.top + r.height / 2 - 0.02 * u;
-    ox = 1.12 * u; cw = ox + 1.02 * u; ch = oy + 1.35 * u; edge = -9;                // (room below for how far it bounces as it drops in)
+    ox = 1.24 * u; cw = ox + 1.06 * u; ch = oy + 1.35 * u; edge = -9;                // (room at the sides for when it comes at you, and below for how far it bounces as it drops in)
     return size(x - ox, 0);
   }
   function spot() {                                                 // on Home: left of the Lab Assistant, where the painting says: clear of it, of the screen's edge and of the bar along the top

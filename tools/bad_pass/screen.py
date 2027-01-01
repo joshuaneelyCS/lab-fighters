@@ -1,7 +1,7 @@
 # The Bad Pass screen's art (js/ui/badpass.js), made in Blender and never drawn by hand: its key art (the pass's three robots in front
 # of an open gold vault), the glass flask each tier stands in, and the walls of its two lanes.
 #   Blender -b --factory-startup -P tools/bad_pass/screen.py -- <art dir> <out dir> <what> [samples] [scale]
-#   art dir: source_assets/bad_pass/screen, the robots from tools/bad_pass/robots.mjs; what: hero, lanes, bar, flask, slime, lock or skins
+#   art dir: source_assets/bad_pass/screen, the robots from tools/bad_pass/robots.mjs; what: flask, lock or skins (hero, lanes, bar and slime made the screen of 2026: the floor is lanes.py's now, the key art offer.py's)
 # Headless, on the GPU where Cycles has one. tools/bad_pass/screen_pack.py turns the renders into media/badpass/*.webp.
 import bpy, bmesh, json, math, os, random, sys
 import numpy as np
@@ -226,7 +226,8 @@ def bar():                                                                      
     for z, rr in ((H / 2 - 0.12, 0.11), (-H / 2 + 0.11, 0.11)): lathe([(rr, -W), (rr, W)], G, 64, (0, 0, z), 'X'); box((-W, W), (0.0, 0.2), (z - 0.16, z + 0.16), GD, 0)
     flat(393, 76, (0, 0), 3); shoot('bar')
 def flask():                                                                          # a tier's flask, full and empty, and the tube between them. Each is taken twice, its liquid black then white: from the two, tools/bad_pass/screen_pack.py works out the glass alone, and the game pours your chapter's colour in behind it
-    lights(); area((-4, -6, 6), (0, 0, 0), 2.5, '#ffffff', 160); G, GD, S, SD = mat('gold', GOLD, 1.0, 0.16, wear=0.4), mat('gold2', GOLDDK, 1.0, 0.25), mat('steel', '#8d86a8', 1.0, 0.24, wear=0.4), mat('steel2', '#4a4266', 1.0, 0.3)
+    studio('#ffffff', '#1a0f33', 1.0, '#3a2268', '#7a46c8', '#efe2ff'); sun((-3, -5, 6), '#ffffff', 2.4); sun((4, -5, 1), '#c9a8ff', 0.8); sun((0, -1, -5), '#a06bff', 0.6)      # (a violet room: nothing warm to shine in the glass)
+    area((-4, -6, 6), (0, 0, 0), 2.5, '#ffffff', 160); G, GD, S, SD = mat('steel', '#6f6a86', 1.0, 0.20, wear=0.5), glow('line', '#a03cff', 1.5), mat('steel-off', '#4b4660', 1.0, 0.28, wear=0.4), mat('line-off', '#2a2044', 0.4, 0.4)   # the metal of Home's flask: dark steel, a violet line lit round it once you are there
     glass = mat('glass', (1, 1, 1), 0, 0.02, trans=1.0, ior=1.18); R = 0.66; NR = 0.20
     def collar(z, up, a, b): q = lambda p: [(r, z + up * h) for r, h in p]; return [lathe(q([(NR - 0.02, 0), (NR + 0.09, 0), (NR + 0.13, 0.03), (NR + 0.13, 0.10), (NR + 0.07, 0.13), (NR - 0.02, 0.13)]), a, 96, hollow=True), lathe(q([(NR - 0.02, 0.13), (NR + 0.05, 0.13), (NR + 0.05, 0.24), (NR - 0.02, 0.24)]), b, 96, hollow=True), lathe(q([(NR - 0.02, 0.24), (NR + 0.10, 0.24), (NR + 0.12, 0.27), (NR + 0.12, 0.31), (NR + 0.10, 0.34), (NR - 0.02, 0.34)]), a, 96, hollow=True)]
     def prof(R, NR, top): a = math.asin(NR / R); return [(R * math.sin(t), R * math.cos(t)) for t in [a + (math.pi - 2 * a) * i / 60 for i in range(61)]], R * math.cos(a)

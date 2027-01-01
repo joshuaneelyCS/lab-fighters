@@ -535,7 +535,7 @@
   //   springtail  coaxes it up with two fingers low over the floor, then snaps its hand up like a tail
   //   elytra      both arms crossed on the chest, then swept up and out wide, as its wings open
   //   duplicator  both hands together, then pulled apart: one becomes two
-  //   bunny       both hands up by its head for ears, a crouch, a hop in place, and down with a stamp of heat
+  //   bunny       (the Molten Kangaroo) both paws held up at its chest, a crouch, a hop in place, and down with a stamp of heat
   //   strider  runs on the spot for a moment, arms pumping, then bites the air with both hands
   //   rift     both hands take hold of the air in front of it and tear it open, then one hand slams the floor
   //   octo     sways its hand up off the floor and back like a tentacle, wrist rolling, then reaches out and closes it on something
@@ -662,12 +662,12 @@
     const two = C({hips: {drop: 1.0, bend: -1, fwd: 0.3}, torso: {bend: -5, puff: 0.5}, head: {nod: -12}, both: {at: [14.2, 7.4, 26.4], elbow: [0.8, -0.3, -0.8], palm: [-0.8, 0.2, 0.4], hand: 'open'}, visor: 0.8});
     cast('duplicator', {len: 1.3, fade: [0.12, 0.36], follow: {head: 0.05, wrists: 0.05}, keys: [[0, one], [0.14, one], [0.4, lift, 'out'], [0.52, lift], [0.72, two, 'out'], [1.3, two]], fx: t => Math.max(pulse(t, [0.7], 0.26), 0.4 * pulse(t, [0.36], 0.14))});
   }
-  {                                                      // calls the Molten Bunny: two hands up beside its head for ears, they bob twice, a crouch, a little spring onto its toes, and both hands come down on the floor's heat
-    const E = (y, z, x = 6.4) => ({at: [x, y, z], elbow: [1, 0.1, -0.5], palm: [0, -1, 0.1], hand: 'flat'});
-    const ears = C({hips: {drop: 1.4, bend: 2}, torso: {bend: 1, puff: 0.2}, head: {nod: -8}, both: E(5.6, 33.6, 7.0), visor: 0.5}), bob = C({hips: {drop: 2.6, bend: 5}, torso: {bend: 5}, head: {nod: -10}, both: E(7.6, 31.0, 7.4), visor: 0.4});
-    const coil = C({hips: {drop: 4.4, bend: 13}, torso: {bend: 14}, head: {nod: -18}, both: E(9.4, 24.0, 7.2), visor: 0.35}), hop = C({hips: {drop: 0.4, bend: -2, fwd: 0.4}, torso: {bend: -5, puff: 0.6}, head: {nod: -12}, both: E(5.2, 34.2, 7.0), visor: 0.85});
+  {                                                      // calls the Molten Kangaroo: both paws held up before its chest, hanging, they bob twice, a crouch with its elbows back, a spring onto its toes, and both hands come down on the floor's heat
+    const E = (y, z, x = 4.4) => ({at: [x, y, z], elbow: [1, -0.5, -0.5], palm: 'down', knuckles: [0, 0.8, -0.6], hand: 'cup'});
+    const paws = C({hips: {drop: 1.0, bend: -1}, torso: {bend: -3, puff: 0.4}, head: {nod: -8}, both: E(10.4, 26.4), visor: 0.5}), bob = C({hips: {drop: 2.6, bend: 5}, torso: {bend: 5}, head: {nod: -10}, both: E(11.2, 24.2), visor: 0.4});
+    const coil = C({hips: {drop: 4.8, bend: 14}, torso: {bend: 15}, head: {nod: -20}, both: E(10.6, 19.4, 5.2), visor: 0.35}), hop = C({hips: {drop: 0.4, bend: -2, fwd: 0.4}, torso: {bend: -5, puff: 0.6}, head: {nod: -12}, both: E(10.0, 27.2, 4.8), visor: 0.85});
     const land = C({hips: {drop: 3.0, bend: 9}, torso: {bend: 12}, head: {nod: -14}, both: {at: [10.2, 8.6, 20.4], elbow: [1, -0.3, -0.3], palm: 'down', hand: 'open'}, visor: 0.7});
-    cast('bunny', {len: 1.35, fade: [0.12, 0.36], follow: {head: 0.05, wrists: 0.05}, keys: [[0, ears], [0.12, bob], [0.24, ears], [0.36, bob], [0.5, coil], [0.68, hop, 'out'], [0.78, hop], [0.94, land, 'in'], [1.35, land]], fx: t => Math.max(pulse(t, [0.94], 0.3), 0.35 * pulse(t, [0.68], 0.16))});
+    cast('bunny', {len: 1.35, fade: [0.12, 0.36], follow: {head: 0.05, wrists: 0.05}, keys: [[0, paws], [0.12, bob], [0.24, paws], [0.36, bob], [0.5, coil], [0.68, hop, 'out'], [0.78, hop], [0.94, land, 'in'], [1.35, land]], fx: t => Math.max(pulse(t, [0.94], 0.3), 0.35 * pulse(t, [0.68], 0.16))});
   }
   {                                                      // opens the Elytra Shield: crouched over it, both forearms shut in front like wing cases, then swept up and out wide, chest first
     const shut = C({hips: {drop: 3.4, bend: 12}, torso: {bend: 16}, head: {nod: -14}, both: {at: [2.8, 9.8, 22.8], elbow: [1, -0.5, 0.1], palm: [0, -1, 0.2], hand: 'fist'}, visor: 0.3});

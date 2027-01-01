@@ -1,6 +1,6 @@
-// node tools/bunny/sprite.mjs [index.html] [preview.png]
-// The Molten Bunny's picture (BUNNYSPR in index.html): sitting, ears up, drawn by the game's own 3D renderer from its model (tools/arena3d/bunny.mjs)
-// on nothing, so the card's page shows the very bunny you get in a match.
+// node tools/kangaroo/sprite.mjs [index.html] [preview.png]
+// The Molten Kangaroo's picture (BUNNYSPR in index.html: its id is still bunny): standing, drawn by the game's own 3D renderer from its model (tools/arena3d/kangaroo.mjs)
+// on nothing, so the card's page shows the very one you get in a match.
 // Runs headless (chrome-headless-shell, GPU on). Needs js/arena3d.js built first.
 import { createRequire } from 'module'; import { pathToFileURL } from 'url'; import path from 'path'; import os from 'os'; import fs from 'fs';
 const require = createRequire(import.meta.url);
@@ -19,7 +19,7 @@ await page.evaluate(() => { LF.showScr('arena'); LF.reset(3, true); LF.manual(tr
 await page.waitForFunction(() => LF.arena3d().on || LF.arena3d().err, null, { timeout: 60000 });
 await page.waitForFunction(() => LFArena3D.has('bunny') && LFArena3D.info().warmed, null, { timeout: 60000 });
 const out = await page.evaluate(({ W, H }) => {
-  const S = 1536, r = LFArena3D.portrait({ m: 'bunny', pose: { x: 0, y: 0, z: 0, s: 40, pose: { dir: Math.PI / 2 - 0.62, t: 1, up: 1, seed: 0.4 } }, el: 22, az: 0, px: [S, S], span: 190, at: [0, 0, 44] });
+  const S = 1536, r = LFArena3D.portrait({ m: 'bunny', pose: { x: 0, y: 0, z: 0, s: 40, pose: { dir: Math.PI / 2 - 0.62, t: 1, up: 1, seed: 0.4 } }, el: 16, az: 0, px: [S, S], span: 230, at: [0, 0, 60] });
   const d = r.cv.getContext('2d').getImageData(0, 0, S, S).data, b = [S, S, 0, 0];
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (d[(y * S + x) * 4 + 3] > 8) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); }
   const bw = b[2] - b[0] + 1, bh = b[3] - b[1] + 1, k = Math.min(W * 0.98 / bw, H * 0.98 / bh);

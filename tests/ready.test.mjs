@@ -1,5 +1,5 @@
 // Headless checks for what you can play right now, and why something won't play (the owner, 2026-12-30: "when you play cards, it's hard to really tell or know when cooldowns are ... I'll play cards and then
-// it won't work, and I'll be like, why doesn't it work?"). Your eight cards (ready, cooling, held back), your three uses beside your robot (#uses), and the plate that says why a drawing came to nothing (#nope):
+// it won't work, and I'll be like, why doesn't it work?"; 2027-01-01: "still not completely clear ... I thought I still had some cards left and I didn't"). Your six cards (ready, or waiting with the seconds), your three uses beside your robot (#uses), and the plate that says why a drawing came to nothing (#nope):
 // each state, each refusal by a real finger, the Sandbox, training, a live duel, and that all of it fits on an iPhone and an iPad. Chrome headless shell, no windows.
 // Usage: node tests/ready.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=1,3 runs just those sections)
 import { createRequire } from 'module';
@@ -60,7 +60,7 @@ async function phone({ viewport = { width: 390, height: 844 }, query = '', peer 
     window.see = () => { const G = LF.G, u = document.getElementById('uses'), n = document.getElementById('nope'), at = [...document.querySelectorAll('#slotsYou .slot')];
       return {
         uses: vis(u) ? [...u.children].map(e => e.classList.contains('on') ? 'on' : e.textContent || '-').join(' ') : 'none', fill: [...u.children].map(e => +e.querySelector('s').style.getPropertyValue('--p')), red: u.classList.contains('no'), label: u.getAttribute('aria-label'),
-        cards: Object.fromEntries(at.map((e, i) => [G.p.deck[i] || 'empty' + i, e.classList.contains('on') ? 'cool' + e.querySelector('b').textContent : e.classList.contains('shut') ? [...e.classList].filter(c => /^(full|myc|tree|off)$/.test(c)).join() : e.classList.contains('has') ? 'ready' : 'none'])),
+        cards: Object.fromEntries(at.map((e, i) => [G.p.deck[i] || 'empty' + i, e.classList.contains('on') ? 'cool' + e.querySelector('b').textContent : e.classList.contains('shut') ? [...e.classList].filter(c => /^(full|myc|tree|off)$/.test(c)).join() + e.querySelector('b').textContent : e.classList.contains('has') ? 'ready' : 'none'])),
         lit: at.map((e, i) => e.parentElement.querySelector('.sy') && !e.parentElement.classList.contains('dim') ? G.p.deck[i] : null).filter(Boolean),
         plate: n.classList.contains('on') ? { why: n.dataset.why, text: n.textContent.trim(), pic: n.querySelector('.np-u') ? 'uses' : n.querySelector('.np-c') ? 'card' : n.querySelector('.np-s') ? 'shape' : '' } : null,
         ink: G.inks.filter(q => q.mode === 'no').length, log: G.log.slice(-1)[0] }; };
@@ -71,7 +71,7 @@ async function phone({ viewport = { width: 390, height: 844 }, query = '', peer 
   const put = pts => E(L => { return L.map(q => q.map(o => { const r = document.getElementById('cv').getBoundingClientRect(), s = LF.toScreen(o.x, o.y); return [r.left + (s.x ?? s[0]) - (LF.toScreen.page === false ? 0 : r.left), r.top + (s.y ?? s[1]) - (LF.toScreen.page === false ? 0 : r.top)]; })); }, pts);
   const draw = async (k, x = 200, y = 0.72, w = 90) => { for (const q of await put(await E(([k, x, y, w]) => LF.pen(k, x, y * LF.H, w).map(q => q.filter((_, i) => q.length < 40 || i % 5 === 0 || i === q.length - 1)), [k, x, y, w]))) await line(q); await E(() => LF.step(0)); return E(() => see()); };
   const drag = async (x, y, x2, y2) => { const H = await E(() => LF.H); await line((await put([Array.from({ length: 9 }, (_, i) => ({ x: x + (x2 - x) * i / 8, y: (y + (y2 - y) * i / 8) * H }))]))[0]); await E(() => LF.step(0)); return E(() => see()); };
-  return { context, page, cdp, errors, E, draw, drag, tap: (x, y) => drag(x, y, x, y) };
+  return { context, page, cdp, errors, E, draw, drag, touch, put, tap: (x, y) => drag(x, y, x, y) };
 }
 async function tap(t, sel) {
   const r = await t.E(s => { const e = document.querySelector(s); if (!e) return null; e.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, sel);
@@ -91,13 +91,20 @@ if (want(1)) parts.push(async () => {
   check('one cooling: its seconds on it and its shape out, the other five still ready; one use taken, the same seconds on it', r.uses === 'on on 6' && r.cards.spear === 'cool6' && r.lit.length === 5 && !r.lit.includes('spear'), r);
   r = await E(() => { cool({ spear: 6, wall: 3, ball: 4.4 }); return see(); });
   const held = ['crawler', 'hand', 'battery'];
-  check('all three in use: the three cooling show their own seconds, the other three are held back: another look, no seconds', r.cards.spear === 'cool6' && r.cards.wall === 'cool3' && r.cards.ball === 'cool5' && held.every(k => r.cards[k] === 'full') && !r.lit.length, r);
+  check('all three in use: the three cooling show their own seconds, the other three the seconds till the next use, and no shape is lit', r.cards.spear === 'cool6' && r.cards.wall === 'cool3' && r.cards.ball === 'cool5' && held.every(k => r.cards[k] === 'full3') && !r.lit.length, r);
   check('...and the uses say when the next one comes back: the soonest first, and only its seconds', r.uses === '3 - -' && r.fill[0] > r.fill[1] - 1 && r.label === '0 of 3 uses ready, the next in 3 s', r);
-  const look = await E(() => { const cs = q => { const e = document.querySelector(q); return e ? getComputedStyle(e.querySelector('.sl-art')) : null; }; const a = cs('#slotsYou .slot.on'), b = cs('#slotsYou .slot.shut'); return { cool: [a.opacity, a.filter], held: [b.opacity, b.filter] }; });
-  check('...a held back card is pale and grey, a cooling one isn\'t', +look.held[0] < 0.7 && /grayscale/.test(look.held[1]) && look.cool.join() !== look.held.join(), look);
+  const looks = () => E(() => [...document.querySelectorAll('#slotsYou .slot')].map(e => { const cs = q => getComputedStyle(e.querySelector(q)), on = q => cs(q).display !== 'none'; return { art: on('.sl-art'), dark: on('.sl-dim'), num: on('b') && !!e.textContent, f: cs('.sl-art').filter + cs('.sl-art').opacity + cs('.sl-in').filter, rim: getComputedStyle(e, '::before').backgroundImage.slice(0, 5) }; }));
+  const full = await looks(); await E(() => cool({ spear: 6 })); const one = await looks();
+  check('...all six look the same: small, dark, a number, not one of them bright', full.every(q => !q.art && q.dark && q.num && q.rim === 'conic') && new Set(full.map(q => q.f)).size === 1, full);
+  check('...and there are only two looks: five bright without a number, the one cooling as those were', one.filter(q => q.art && !q.dark && !q.num && q.rim === 'linea').length === 5 && one.filter(q => !q.art && q.dark && q.num && q.rim === 'conic').length === 1, one);
+  check('the bright card never has a filter put on or taken off: the iPhone keeps the old one, and cards stayed grey for the rest of the match (the owner, 2027-01-01)', one.every((q, i) => q.f === full[i].f), [one[0].f, full[0].f]);
+  r = await E(() => { const L = o => { cool(o); return ['#uses', '#slotsYou'].map(q => document.querySelector(q).classList.contains('last')).join() + getComputedStyle(document.querySelector('#slotsYou .sy')).getPropertyValue('--go'); }; return [L({}), L({ spear: 6 }), L({ spear: 6, wall: 3 }), L({ spear: 6, wall: 3, ball: 4.4 })]; });
+  check('one use left: the uses and the cards are lit yellow, both; with two or three, green', r[0] === r[1] && /^true,true/.test(r[2]) && r[2].slice(9) !== r[0].slice(11) && /^false,false/.test(r[3]), r);
   r = await E(() => { LF.step(1.5); const a = see(); LF.step(1.6); return [a, see()]; });
   check('it counts down as time goes by', r[0].uses === '2 - -' && r[0].cards.wall === 'cool2', r[0]);
   check('...and the moment the first has cooled down, a use is back and all the others can be drawn again', r[1].uses.startsWith('on ') && r[1].cards.wall === 'ready' && held.every(k => r[1].cards[k] === 'ready') && r[1].lit.length === 4, r[1]);
+  r = await E(() => { const n = []; navigator.vibrate = ms => { n.push(ms); return true; }; go(); cool({ spear: 6, wall: 1, ball: 2 }); n.length = 0; LF.step(1.2); const a = n.length; LF.step(1); return [a, n.length]; });
+  check('...with one light tap in the hand: for the first one back, not for the next', r[0] <= 1 && r[1] === r[0], r);
   r = await E(() => { go(); const out = []; for (const k of ['spear', 'wall', 'ball']) { if (k === 'wall') LF.castWall('p', 'wall', 200, LF.H * 0.7); else LF.cast('p', k, 100, LF.H * 0.85); LF.step(0); out.push(see().uses); } return { out, slots: LF.G.p.slots.map(o => o && o.card) }; });
   check('making one takes one use, one at a time, until none is left', r.out[0].startsWith('on on ') && /^on \d/.test(r.out[1]) && /^\d+ - -$/.test(r.out[2]), r);
   r = await E(() => { const G = go(); G.clock0 = 120; G.clock = LF.C.late + 0.2; cool({ spear: 6, wall: 3, ball: 9 }); const a = see().uses; LF.step(0.5); const b = see(); return { a, b: b.uses, card: b.cards.wall, k: LF.C.cdLate / LF.C.cdEarly }; });
@@ -166,6 +173,15 @@ if (want(2)) parts.push(async () => {
   check('it is gone by itself within a second and a half, and so is the red drawing', r.a && !r.b && !r.ink, r);
   r = await E(() => { const G = go(); cool({ spear: 6 }); LF.draw('spear', 200, LF.H * 0.72, 90); const said = G.texts.map(q => q.s), words = document.getElementById('nope').getAttribute('aria-label'), role = document.getElementById('nope').getAttribute('role'); return { said, words, role }; });
   check('read out for those who can\'t see it', r.role === 'status' && /ready in 6 s/.test(r.words), r);
+  // while you are still drawing: said from the first bit of it, not when you are done
+  const P = async (k, n) => (await t.put(await E(([k, n]) => [LF.pen(k, 200, 0.72 * LF.H, 90)[0].filter((_, i, a) => i % 4 === 0 || i === a.length - 1).slice(0, n)], [k, n])))[0];
+  await E(() => { go(); cool({ spear: 6, wall: 3, ball: 9 }); }); let L = await P('hand', 99); await t.touch('touchStart', L[0]); await E(() => LF.step(0)); r = [await E(() => see().plate)]; for (const q of L.slice(1, 6)) await t.touch('touchMove', q); await E(() => LF.step(0)); r.push(await E(() => ({ ...see(), pen: document.getElementById('nope').classList.contains('pen'), b: document.getElementById('nope').getBoundingClientRect().bottom })));
+  check('still drawing, all three in use: the uses and the seconds are there already, over the finger, and nothing is refused yet', !r[0] && r[1].plate && r[1].plate.text === '3 s' && r[1].pen && !r[1].ink && !r[1].red && r[1].b < L[0][1], r);
+  await sleep(1600); r = await E(() => { LF.step(0); return see().plate; }); check('...for as long as you draw', r && r.text === '3 s', r);
+  for (const q of L.slice(6)) await t.touch('touchMove', q); await t.touch('touchEnd'); await E(() => LF.step(0)); r = await E(() => ({ ...see(), pen: document.getElementById('nope').classList.contains('pen') }));
+  check('...and lifted too early: refused, in red, as before', r.plate && !r.pen && r.ink === 1 && r.red && r.log.type === 'full', r);
+  await E(() => { go(); cool({ spear: 6, wall: 1, ball: 9 }); }); await t.touch('touchStart', L[0]); for (const q of L.slice(1, 6)) await t.touch('touchMove', q); await E(() => LF.step(0)); const before = await E(() => !!see().plate); await E(() => LF.step(1.2)); const gone = await E(() => !see().plate); for (const q of L.slice(6)) await t.touch('touchMove', q); await t.touch('touchEnd'); await E(() => LF.step(0)); r = await E(() => see());
+  check('one back while you draw: the plate goes, and what you drew is made', before && gone && !r.plate && !r.ink && await E(() => LF.G.hands.length === 1), r);
   // the other side's refusals are theirs: nothing of theirs shows on your phone
   r = await E(() => { go(); LF.G.b.deck = null; LF.cast('b', 'springtail', 200, LF.H * 0.2); LF.G.b.slots = LF.G.b.slots.map(() => ({ card: 'spear', t: 5, dur: 7 })); LF.step(0.1); return see(); });
   check('what the other side can\'t make says nothing here', !r.plate && r.uses === 'on on on', r);
@@ -218,7 +234,7 @@ if (want(5)) parts.push(async () => {
     let r = await t.E(() => see()); check(`${name} sees three uses`, r.uses === 'on on on', r.uses);
     const fresh = () => t.E(() => { LF.G.p.slots.forEach((o, i) => { if (o) { o.t = 40 + i; o.dur = 50; } }); LF.step(0); return see(); });   // (a slow computer: as if just made)
     for (const [k, x, y] of [['wall', 90, 0.8], ['ball', 200, 0.85], ['hand', 300, 0.7]]) { await t.draw(k, x, y); r = await fresh(); }
-    check(`...three made, all three taken, the soonest with its seconds`, /^\d+ - -$/.test(r.uses) && ['wall', 'ball', 'hand'].every(k => /^cool\d+$/.test(r.cards[k])) && r.cards.spear === 'full', r);
+    check(`...three made, all three taken, the soonest with its seconds`, /^\d+ - -$/.test(r.uses) && ['wall', 'ball', 'hand'].every(k => /^cool\d+$/.test(r.cards[k])) && /^full\d+$/.test(r.cards.spear), r);
     r = await t.draw('spear', 200, 0.72); check(`...and a fourth: the plate, on that phone only`, r.plate && r.plate.pic === 'uses' && /^\d+ s$/.test(r.plate.text) && r.red && !(await o.E(() => see().plate)), r.plate);
     await o.E(() => { LF.G.p.slots = LF.G.p.slots.map(() => null); });
   }
@@ -236,7 +252,7 @@ if (want(6)) for (const [name, width, height] of [['iPhone', 390, 844], ['small 
   await E(() => { go(); LF.manual(false); }); await t.page.waitForFunction(() => LF.arena3d().on && LF.arena3d().drawn, null, { timeout: 60000 }); await sleep(600);
   await E(() => { LF.manual(true); cool({ spear: 6, wall: 3, ball: 9 }); });
   const m = await E(() => { const box = q => { const r = document.querySelector(q).getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; }, s = LF.toScreen(LF.C.W / 2, LF.H); return { u: box('#uses'), hp: box('#hpwYou'), rack: box('#slotsYou'), w: innerWidth, cell: box('#uses .use'), rob: s.x ?? s[0] }; });
-  check(`${name}: the uses stand beside your robot, clear of your health and your cards, all on the screen`, m.u.l > m.hp.r && m.u.l > m.rob + 14 && m.u.r <= m.w - 8 && m.u.b <= m.rack.t + 2 && m.cell.r - m.cell.l >= 18, m);
+  check(`${name}: the uses are a bar beside your robot, about as long as your health, clear of it and of your cards, all on the screen`, m.u.r - m.u.l > (m.hp.r - m.hp.l) * 0.6 && m.u.l > m.hp.r && m.u.l > m.rob + 14 && m.u.r <= m.w - 8 && m.u.b <= m.rack.t + 2 && m.cell.r - m.cell.l >= 18, m);
   for (const x of [50, 350]) { const r = await t.draw('hand', x, 0.7, 70), n = await E(() => { const r = document.getElementById('nope').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.top)]; }); check(`${name}: the plate stays on the screen at the ${x < 200 ? 'left' : 'right'} edge`, r.plate && n[0] >= 4 && n[1] <= width - 4 && n[2] > 40, [r.plate, n]); }
   if (SHOTS) await t.page.screenshot({ path: path.join(SHOTS, `ready-${name.replace(' ', '-')}.png`) });
   const cut = await E(() => { let bad = []; for (const e of document.querySelectorAll('#uses b, #slotsYou b')) if (e.textContent && e.scrollWidth > e.parentElement.clientWidth + 6) bad.push(e.textContent); return bad; }); check(`${name}: no number is cut off`, !cut.length, cut);
