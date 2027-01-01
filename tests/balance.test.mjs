@@ -39,7 +39,7 @@ const ALMANAC = {
   rift: { radius: 72, hold: 15, warn: 0.8, reach: 1, flying: true, mine: false, cd: 34, p: 12 },   // (nor these: Claude's first numbers, 2026-12-22; that things are away for 15 s is the owner's)
   disco: { hp: 60, reach: 0.55, most: 0.75, fan: 60, power: 1.4, rays: 14, laserK: 0.3, cd: 18, p: null, life: 14 },   // (nor these: Claude's first numbers, 2026-12-21; a wide spread that reaches less far is the owner's)
   tide: { hp: 50, parts: 4, w: 0.3, wet: true, laserK: 0.5, cd: 16, p: null, life: 14 },   // (Claude's numbers, 2026-12-30; that it is back is the owner's)
-  piranha: { hp: 50, dmg: 50, parts: 5, wide: 104, deep: 44, fan: 6, burns: false, wetOn: true, wetSpeed: 1.5, wetDmg: 1.2, speed: 1.1, r: 9, cd: 16, p: 10, life: null },   // (Claude's first numbers, 2027-01-01; that many go at once, and what water does to them, are the owner's)
+  piranha: { hp: 50, dmg: 50, parts: 5, wide: 104, deep: 44, fan: 6, hunt: true, near: 90, turn: 300, burns: false, wetOn: true, wetSpeed: 1.5, wetDmg: 1.2, speed: 1.1, r: 7.5, long: 38, cd: 16, p: 10, life: null },   // (Claude's first numbers, 2027-01-01; a fifth smaller the same day, the owner; that many go at once, and what water does to them, are the owner's)
   plasma: { hp: 70, join: true, near: 56, wait: 0.3, most: 3, wideMost: 0.6, renew: true, w: 0.2, laserK: 1, cd: 14, p: null, life: 18 }   // (Claude's first numbers, 2026-12-30; two close together become one with the health of both is the owner's)
 };
 

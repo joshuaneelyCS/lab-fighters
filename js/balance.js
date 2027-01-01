@@ -625,12 +625,16 @@
       st('ability', 'wide', 'Width', 104, 0, 300, 1, 'units', 'from the outermost on one side to the outermost on the other, as they leave; the arena is 400 wide'),
       st('ability', 'deep', 'Arrowhead', 44, -120, 120, 1, 'units', 'how far the outermost swim behind the one in the middle. 0: side by side'),
       st('ability', 'fan', 'Spreads out', 6, 0, 90, 0.5, '°', 'between the ways the two outermost go. 0: they stay as close as they left'),
+      onoff('ability', 'hunt', 'They go for what they pass', true, 'something of the other side’s near their way: they turn in and bite it, as many as it takes to break it. Not for walls, Rubber Hands, 8 Balls or Duplicators. Off: each swims straight on'),
+      st('ability', 'near', 'From how near', 90, 0, 400, 1, 'units', 'from a piranha to what it goes for; the arena is 400 wide'),
+      st('ability', 'turn', 'How fast they turn', 300, 20, 2000, 10, '°/s'),
       burns(false),
       onoff('react', 'wetOn', 'Water speeds them up', true, 'each that goes through water, anyone\u2019s (a puddle or a Tide Wall), is quicker and bites harder from there on. It counts once'),
       st('react', 'wetSpeed', 'After water, speed', 1.5, 0.2, 5, 0.05, '×', 'of what it was'),
       st('react', 'wetDmg', 'After water, damage', 1.2, 0.2, 10, 0.05, '×', 'of what it was'),
       st('move', 'speed', 'Speed', 1.1, 0.1, 5, 0.05, '×', 'of a star’s'),
-      st('feel', 'r', 'Hit radius', 9, 2, 40, 0.5, 'units', 'of each piranha')]},
+      st('feel', 'long', 'Length', 38, 10, 120, 1, 'units', 'of each piranha, nose to tail. Only how it looks: what it hits with is its hit radius'),
+      st('feel', 'r', 'Hit radius', 7.5, 2, 40, 0.5, 'units', 'of each piranha')]},
     // The Plasma Wall (the owner, 2026-12-30: "a wall that when placed near another wall combines and adds to each other's health... an electric type wall. So two walls combine, if they're close enough, then they'll just like morph
     // into one wall"). The name and the numbers are Claude's first guesses
     {id: 'plasma', name: 'Plasma Wall', short: 'Plasma', also: 'Plasma Wall, electric wall', formula: 'H₂', need: {H: 2}, stat: 'Health', rarity: 'Prime', type: 'Structure', stats: [
