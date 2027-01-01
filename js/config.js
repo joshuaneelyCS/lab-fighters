@@ -28,7 +28,7 @@ window.LF_CONFIG = (() => {
     {n: 3, name: 'Ricochet', min: 600, tint: '#5aa9ff', glow: '#a9d6ff', liquid: '#1fb6ff', art: 'home', arena: null,
       cards: ['springtail', 'octo', 'crayon', 'bulb'], elements: []},   // the Thorn Bulb: ethylene, C2H4, the gas plants swell and ripen by; the Springtail, after the fungus, whose mycelium has it back sooner: glycerol, C3H8O3, which real springtails make to live through frost; the Mimic Octopus: pyruvic acid, C3H4O3, what its muscles burn; the Flaming Crayon: wax is CH2 over and over
     {n: 4, name: 'High Voltage', min: 900, tint: '#f0b429', glow: '#ffe08a', liquid: '#ff9a1f', art: 'home', arena: null,
-      cards: ['arc', 'rift', 'plasma', 'tide'], elements: []},   // (a clearance's tank on the clearances screen holds five things, its robot one of them: tests/exhibits.test.mjs) the Tide Wall: hydronium, H3O, what water makes of itself; the Plasma Wall: hydrogen, H2, what most of the plasma there is is made of; the Lightning Arc: ozone, O3, what lightning makes of the air it goes through; the Dimension Rift: lithium silicate, Li2SiO3, the glass that breaks into it
+      cards: ['arc', 'rift', 'plasma', 'brick'], elements: []},   // (a clearance's tank on the clearances screen holds five things, its robot one of them: tests/exhibits.test.mjs) the Brick Wall: sodium disilicate, Na2Si2O5, the glaze fired onto coloured bricks; the Plasma Wall: hydrogen, H2, what most of the plasma there is is made of; the Lightning Arc: ozone, O3, what lightning makes of the air it goes through; the Dimension Rift: lithium silicate, Li2SiO3, the glass that breaks into it
     {n: 5, name: 'Quantum', min: 1200, tint: '#a66bff', glow: '#d6b8ff', liquid: '#ff2f6d', art: 'home', arena: null,
       cards: ['well', 'piranha'], elements: []},   // the Cyber Piranhas: hydrogen peroxide, H2O2, which bubbles on what it touches; the Gravity 8 Ball, a Hyper: a singularity in a ball of polystyrene, C8H8
     {n: 6, name: 'Volatile', min: 1500, tint: '#9fc21a', glow: '#dcff7a', liquid: '#c4f51a', art: 'home', arena: null,
@@ -145,9 +145,9 @@ window.LF_CONFIG = (() => {
   // price: in credits (at level 1: it grows with your level, player.costPerLevel), or with pay: 'bucks' in Platinum Credits. pic: a kit's picture (media/shop/a-*). for: the constructs it is for: it
   // goes on sale with the first of them your clearance opens
   const shop = [
-    {id: 'kit-salt', name: 'Salt Kit', price: 80, mats: {Na: 4, Cl: 4}, pic: 'a-salt', for: ['spear', 'slime', 'duplicator', 'bunny']},
-    {id: 'kit-silica', name: 'Silica Kit', price: 90, mats: {Si: 3, O: 6}, pic: 'a-silica', for: ['wall', 'elytra', 'bunny', 'rift', 'arc']},
-    {id: 'kit-acid', name: 'Acid Kit', price: 90, mats: {H: 4, F: 4}, pic: 'a-acid', for: ['crawler', 'tide', 'piranha', 'plasma']},
+    {id: 'kit-salt', name: 'Salt Kit', price: 80, mats: {Na: 4, Cl: 4}, pic: 'a-salt', for: ['spear', 'slime', 'duplicator', 'bunny', 'brick']},
+    {id: 'kit-silica', name: 'Silica Kit', price: 90, mats: {Si: 3, O: 6}, pic: 'a-silica', for: ['wall', 'elytra', 'bunny', 'rift', 'arc', 'brick']},
+    {id: 'kit-acid', name: 'Acid Kit', price: 90, mats: {H: 4, F: 4}, pic: 'a-acid', for: ['crawler', 'piranha', 'plasma']},
     {id: 'kit-polymer', name: 'Polymer Kit', price: 160, mats: {C: 9, H: 14}, pic: 'a-polymer', for: ['hand', 'ball', 'well', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'octo', 'strider', 'bulb']},
     {id: 'kit-optics', name: 'Optics Kit', price: 120, mats: {C: 3, O: 6, Ag: 3}, pic: 'a-optics', for: ['laser', 'mirror', 'duplicator', 'disco']},
     {id: 'kit-lithium', name: 'Lithium Kit', price: 170, mats: {Li: 3, C: 18}, pic: 'a-lithium', for: ['battery', 'rift']},
@@ -432,8 +432,8 @@ window.LF_CONFIG = (() => {
       deck: {strider: 2, hand: 1.6, slime: 1.5, octo: 1.8, elytra: 1.5}},
     bombs: {label: 'Bomber', blurb: 'Bouncy Bombs off every wall', odds: 1, key: ['ball'], play: {ball: 3, puffs: 2.5, bunny: 1, spear: 0.6, duplicator: 0.8}, focus: 0.85, mul: {block: 0.8, guard: 0.7, gap0: 0.9, gap1: 0.9}, add: {keepFree: -0.4},
       deck: {puffs: 3, duplicator: 2, bunny: 1.5, crayon: 1.3}},
-    fortress: {label: 'Fortress', blurb: 'Walls up first, then waits for openings', odds: 1, key: [], play: {wall: 3, tide: 3, plasma: 4, hand: 1.6, tree: 3, bulb: 1.6, duplicator: 0.6, elytra: 1, well: 1, spear: 2}, focus: 0.8, mul: {block: 1.3, guard: 1.8, mirror: 1.25, hunt: 1.25, gap0: 0.8, gap1: 0.8, ballCool: 0.6}, add: {walls: 1, keepFree: 0.2},
-      deck: {hand: 2, plasma: 5, tide: 2.5, tree: 4, bulb: 1.8, mirror: 2, bear: 1.5, elytra: 2, well: 1.6}},
+    fortress: {label: 'Fortress', blurb: 'Walls up first, then waits for openings', odds: 1, key: [], play: {wall: 3, brick: 3, plasma: 4, hand: 1.6, tree: 3, bulb: 1.6, duplicator: 0.6, elytra: 1, well: 1, spear: 2}, focus: 0.8, mul: {block: 1.3, guard: 1.8, mirror: 1.25, hunt: 1.25, gap0: 0.8, gap1: 0.8, ballCool: 0.6}, add: {walls: 1, keepFree: 0.2},
+      deck: {hand: 2, plasma: 5, brick: 2.5, tree: 4, bulb: 1.8, mirror: 2, bear: 1.5, elytra: 2, well: 1.6}},
     frogs: {label: 'Frog Keeper', blurb: 'Croakers that catch what you send', odds: 1.5, key: ['frog'], play: {frog: 3, spear: 1.2, crawler: 0.7, octo: 1}, focus: 0.85, mul: {gap0: 0.68, gap1: 0.68, ball: 0.5, ballCool: 0.5}, add: {keepFree: -0.2},
       deck: {octo: 3, crawler: 1.6, bear: 1.4, hand: 1.3}},
     slimes: {label: 'Slime Rancher', blurb: 'Wears things down, then feeds the slime', odds: 1.2, key: ['slime'], play: {slime: 3, spear: 1.6, crawler: 0.8}, focus: 0.85, mul: {gap0: 0.9, gap1: 0.9, ballCool: 0.6}, add: {keepFree: -0.2},
@@ -578,12 +578,12 @@ window.LF_CONFIG = (() => {
     // seen). tag: new, event or offer. card: the construct it shows, whose page it opens; or pic, its picture, and to, the page it opens
     // ('build', 'pass', 'shop', 'social', 'gifts', 'clearances'), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
     news: [
+      {id: 'brick-wall', tag: 'new', name: 'Brick Wall', card: 'brick'},
       {id: 'clearance-badges', tag: 'new', name: 'Faster clearances, new badges', pic: 'media/home/badge-5.webp', to: 'clearances'},
       {id: 'molten-kangaroo', tag: 'new', name: 'Molten Kangaroo', card: 'bunny'},
       {id: 'cyber-piranhas', tag: 'new', name: 'Cyber Piranhas', card: 'piranha'},
       {id: 'six-slots', tag: 'new', name: 'Six slots: three core, three special', card: 'battery', to: 'build'},
       {id: 'plasma-wall', tag: 'new', name: 'Plasma Wall', card: 'plasma'},
-      {id: 'tide-back', tag: 'new', name: 'The Tide Wall is back', card: 'tide'},
       {id: 'thorn-bulb', tag: 'new', name: 'Thorn Bulb', card: 'bulb'},
       {id: 'lightning-arc', tag: 'new', name: 'Lightning Arc', card: 'arc'},
       {id: 'spore-strider', tag: 'new', name: 'Spore Strider', card: 'strider'},

@@ -540,7 +540,7 @@
   //   rift     both hands take hold of the air in front of it and tear it open, then one hand slams the floor
   //   octo     sways its hand up off the floor and back like a tentacle, wrist rolling, then reaches out and closes it on something
   //   disco    turns a ball between its hands before its face, then a hip out and a finger up at the lights
-  //   tide     finds the water at the floor with both palms and draws it up over its head in one long heave
+  //   brick    gets both hands under the wall at the floor and hauls it up, straining, in one long heave to over its head
   //   pack    swings both arms back, then sweeps them round to the front and holds them out: up, all of you
   //   plasma   knocks its knuckles together till they catch, then hauls the lightning apart between its hands, shaking with it
   //   throw    whips a star, a crayon, a springtail or a Lightning Arc away, sidearm (a flick); lob: bowls a bomb, a slime or a Thorn Bulb, underarm; send: points a crawler, a bear or a cannon's
@@ -734,12 +734,12 @@
     return seq(t, [[0, wind], [0.04, wind], [0.13, plus(aim, {cb: 0.05, ct: 0.08}), 'in'], [0.3, aim, 'settle']]);
   }, fx: [[0.13, 0.6, 0.15]]});
 
-  {                                                      // raises the water: both palms go down to the floor, find it there, and draw it up in one long, rolling heave to over its head, where it stands
-    const low = C({hips: {drop: 4.6, bend: 24, fwd: -0.8}, torso: {bend: 26}, head: {nod: -26}, both: {at: [8.6, 12.2, 9.4], elbow: [1, -0.4, 0.2], palm: 'up', hand: 'open'}, visor: 0.4});
-    const mid = C({hips: {drop: 2.0, bend: 6}, torso: {bend: 4}, head: {nod: -8}, both: {at: [10.4, 13.2, 21], elbow: [1, -0.4, -0.2], palm: 'up', hand: 'open'}, visor: 0.6});
-    const high = C({hips: {drop: 0.4, bend: -4, fwd: 0.6}, torso: {bend: -10, puff: 0.5}, head: {nod: -18}, both: {at: [12.4, 6.0, 34], elbow: [1, 0, -0.5], palm: 'up', hand: 'spread'}, visor: 0.9});
-    cast('tide', {hits: [0.62], len: 1.35, fade: [0.12, 0.36], follow: {head: 0.07, wrists: 0.09}, keys: [[0, low], [0.18, low], [0.4, mid, 'in'], [0.62, high, 'out'], [1.35, high]],
-      add: t => { const w = cl((t - 0.6) / 0.2, 0, 1) * cl((1.35 - t) / 0.3, 0, 1); return {lu: 2.4 * w * S(t * 9), ru: 2.4 * w * S(t * 9 + 0.8), cs: 0.05 * w * S(t * 9), glow: 0.5 * pulse(t, [0.62], 0.3)}; }, fx: t => pulse(t, [0.6], 0.35)});
+  {                                                      // hauls the bricks up: down on its haunches, both hands under them, a strain as they come loose, then one long heave to over its head
+    const low = C({hips: {drop: 4.6, bend: 24, fwd: -0.8}, torso: {bend: 26}, head: {nod: -26}, both: {at: [8.6, 12.2, 9.4], elbow: [1, -0.4, 0.2], palm: 'up', hand: 'cup'}, visor: 0.4});
+    const mid = C({hips: {drop: 2.0, bend: 6}, torso: {bend: 4}, head: {nod: -8}, both: {at: [10.4, 13.2, 21], elbow: [1, -0.4, -0.2], palm: 'up', hand: 'cup'}, visor: 0.6});
+    const high = C({hips: {drop: 0.4, bend: -4, fwd: 0.6}, torso: {bend: -10, puff: 0.5}, head: {nod: -18}, both: {at: [12.4, 6.0, 34], elbow: [1, 0, -0.5], palm: 'up', hand: 'open'}, visor: 0.9});
+    cast('brick', {hits: [0.62], len: 1.35, fade: [0.12, 0.36], follow: {head: 0.07, wrists: 0.09}, keys: [[0, low], [0.24, low], [0.44, mid, 'in'], [0.62, high, 'out'], [1.35, high]],
+      add: t => { const w = cl(t / 0.15, 0, 1) * cl((0.75 - t) / 0.2, 0, 1); return {lu: 1.8 * w * S(t * 47), ru: 1.8 * w * S(t * 47 + 1.7), cs: 0.05 * w * S(t * 41), glow: 0.5 * pulse(t, [0.62], 0.3)}; }, fx: t => pulse(t, [0.6], 0.35)});
   }
   {                                                      // calls the piranhas up: its arms swing back low on both sides, then sweep round to the front and up, every finger spread, and hold them there
     const back = C({hips: {drop: 3.6, bend: 12, fwd: -1}, torso: {bend: 16}, head: {nod: -14}, both: {at: [14.6, -4.6, 13.6], elbow: [0.8, -1, 0], palm: 'fwd', hand: 'open'}, visor: 0.4});
@@ -753,7 +753,7 @@
     cast('plasma', {hits: [0.16], len: 1.25, fade: [0.08, 0.34], follow: {head: 0.05, wrists: 0.04}, keys: [[0, meet], [0.16, meet], [0.42, wide, 'out'], [1.25, wide]],
       add: t => { const w = cl((t - 0.14) / 0.08, 0, 1) * cl((1.15 - t) / 0.35, 0, 1); return {lu: quake(t, 0.55 * w, 67), ru: quake(t + 0.04, 0.55 * w, 71), cs: quake(t, 0.03 * w, 41), glow: w * 0.6 * Math.abs(S(t * 43))}; }, fx: t => Math.max(pulse(t, [0.14], 0.4), 0.6 * pulse(t, [0.42], 0.3))});
   }
-  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'arc', 'bulb', 'tide', 'piranha', 'plasma', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'strider', 'throw', 'lob', 'send'];
+  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'arc', 'bulb', 'brick', 'piranha', 'plasma', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'strider', 'throw', 'lob', 'send'];
   const actLen = k => A.len('cast-' + k);
   function act(base, kind, t, o = {}) {
     const id = 'cast-' + kind, d = A.get(id); if (!d || !(t >= 0) || t >= d.len) return base;

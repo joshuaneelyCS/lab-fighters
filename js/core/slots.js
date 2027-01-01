@@ -31,7 +31,7 @@
   ];
   const SHAPES = SLOTS.map(s => s.id), at = shape => SHAPES.indexOf(shape);
   const CORE = [
-    {id: 'wall', name: 'Walls', one: 'Wall', cards: ['wall', 'tree', 'tide', 'plasma']},
+    {id: 'wall', name: 'Walls', one: 'Wall', cards: ['wall', 'tree', 'brick', 'plasma']},
     {id: 'projectile', name: 'Projectiles', one: 'Projectile', cards: ['spear', 'ball', 'slime', 'springtail', 'crayon', 'arc', 'bulb', 'piranha']},
     {id: 'specimen', name: 'Specimens', one: 'Specimen', cards: ['crawler', 'bear', 'frog', 'bunny', 'octo', 'strider']}
   ];
@@ -40,7 +40,7 @@
   const HOME = {hand: 'ell', laser: 'ell', ball: 'two', mirror: 'two', duplicator: 'two', battery: 'bolt'};
   const home = k => core(k) >= 0 ? core(k) : HOME[k] ? at(HOME[k]) : CORE.length;
   const START = ['wall', 'spear', 'crawler', 'laser', 'mirror', 'battery'], WAS = ['dash', 'tick', 'cross', 'aitch', 'ell', 'cup', 'two', 'bolt'];   // (WAS: the eight slots of 2026-12-29 to 31)
-  const NEW = {wave: 'piranha'};       // a construct that took another's place: who had the old one has the new one, as far on as it was (loadOb in index.html too). The Cyber Piranhas, 2027-01-01
+  const NEW = {wave: 'piranha', tide: 'brick'};   // a construct that took another's place: who had the old one has the new one, as far on as it was (loadOb in index.html too). The Cyber Piranhas and the Brick Wall, 2027-01-01
   const fresh = k => Object.hasOwn(NEW, k) ? NEW[k] : k, keys = o => o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [fresh(k), v])) : o;
   function record(o) {               // the same in a player's record (js/core/save.js): what is waiting to be shown, the last cases, today's deals and goals
     const list = v => Array.isArray(v) ? v.map(x => typeof x === 'string' ? fresh(x) : x) : v, of = (r, f) => r && Array.isArray(r.list) ? {...r, list: r.list.map(x => x && typeof x === 'object' ? f(x) : x)} : r;

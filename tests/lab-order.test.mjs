@@ -15,7 +15,7 @@ const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--allow-file-access-from-files'] });
 
-const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'strider', 'arc', 'bulb', 'tide', 'piranha', 'plasma'], all = v => Object.fromEntries(KS.map(k => [k, v]));
+const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'strider', 'arc', 'bulb', 'brick', 'piranha', 'plasma'], all = v => Object.fromEntries(KS.map(k => [k, v]));
 const own = { ...all(0), spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1 };
 const OB = { v: 9, step: 'done', got: true, won: 2, opened: 2, chest: 0, old: false, clr: 1, mats: {}, lvl: all(1), cards: all(0), own, bp: own, les: { hand: 1, laser: 1 } };
 async function open(viewport = { width: 390, height: 844 }, ob = OB) {

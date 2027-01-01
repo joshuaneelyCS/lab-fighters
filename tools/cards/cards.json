@@ -25,7 +25,7 @@
   "strider": {"const": "STRIDERPIC", "art": "strider_card.webp", "hex": [622, 605, 505]},
   "arc": {"const": "ARCPIC", "art": "arc_card.webp", "hex": [636, 612, 530]},
   "bulb": {"const": "BULBPIC", "art": "bulb_card.webp", "hex": [595, 580, 490]},
-  "tide": {"const": "TIDEPIC", "art": "tide_card.webp", "hex": [700, 700, 590]},
+  "brick": {"const": "BRICKPIC", "art": "brick_card.webp", "hex": [635, 655, 478]},
   "piranha": {"const": "PIRANHAPIC", "art": "piranha_card_owner.webp", "hex": [1003, 486, 418]},
   "plasma": {"const": "PLASMAPIC", "art": "plasma_card.webp", "hex": [700, 680, 640]}
 }

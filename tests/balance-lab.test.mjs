@@ -123,11 +123,12 @@ try {
   await p.click('.row[data-p="wall.lifeOn"] .sw'); await p.click('.row[data-p="wall.hp"] .rs'); await nap(500);
   r = await barOf('wall'); check('...and back on, it counts again', r && r.bar > 0 && r.max === w0.max, r);
   r = [];
-  for (const id of ['spear', 'crawler', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'strider', 'arc', 'bulb', 'tide', 'piranha', 'plasma']) {
+  for (const id of ['spear', 'crawler', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'strider', 'arc', 'bulb', 'brick', 'piranha', 'plasma']) {
     await p.click('#go'); await nap(250); await p.click(`[data-sel="${id}"]`); await p.click('[data-put="p"]'); await nap(250);
+    const sw = `.row[data-p="${id}.lifeOn"] .sw`, off = id === 'brick'; if (off) { await p.click(sw); await nap(300); }   // (a Brick Wall's lifetime is off to begin with: switched on first)
     const before = await barOf(id), on = [];
     for (const k of ['pOn', 'lifeOn']) { const s = `.row[data-p="${id}.${k}"] .sw`; if (await p.$(s) && await p.getAttribute(s, 'aria-checked') === 'true') { await p.click(s); on.push(s); } }
-    await nap(400); const after = await barOf(id); for (const s of on) await p.click(s);
+    await nap(400); const after = await barOf(id); for (const s of on) await p.click(s); if (off) await p.click(sw);
     r.push([id, before && before.bar, after && after.bar]);
   }
   check('the same for every other construct', r.every(q => q[1] > 0 && q[2] === null), r);

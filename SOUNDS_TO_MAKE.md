@@ -93,7 +93,7 @@ When a chat adds one of these, it ticks it off here.
 | Arc Hit | it strikes the first thing: a hard, bright zap, about 0.4 s | silent |
 | Arc Jump | its lightning jumps on to the next things: quick, thin crackles, about 0.3 s | silent |
 
-### Plasma Wall, Tide Wall (none of yours yet, new 2026-12-30)
+### Plasma Wall, Brick Wall (none of yours yet, new 2026-12-30 and 2027-01-01)
 
 | Export as | Plays when | Now |
 |---|---|---|
@@ -101,9 +101,10 @@ When a chat adds one of these, it ticks it off here.
 | Plasma Join | two of them bend over into one: a rising electric surge that locks in, about 0.6 s | silent |
 | Plasma Break | it is broken: the lightning snaps and is gone, about 0.4 s | silent |
 | Plasma Gone | its time is up: it flickers out, about 0.4 s | silent |
-| Tide Summon | the water rises out of the floor and stands, about 0.7 s | silent |
-| Tide Break | a section of it is smashed: a hard splash, about 0.4 s | silent |
-| Tide Gone | its time is up: it sinks back, about 0.5 s | silent |
+| Brick Summon | four heavy bricks thud up out of the floor, one right after another, and lock together, about 0.5 s | silent |
+| Brick Hit | something hits a brick and it holds: a short, hard knock with a few chips, about 0.3 s | silent |
+| Brick Break | one brick smashes to pieces that clatter over the floor, about 0.7 s | silent |
+| Brick Gone | its time is up: it drops back into the floor, about 0.4 s | silent |
 
 ### Cyber Piranhas (none of yours yet, new 2027-01-01)
 

@@ -1,19 +1,21 @@
-// node tools/soft/pictures.mjs [index.html] [folder] [tide,piranha,piranhatop,plasma]
-// The pictures of the Tide Wall, the Cyber Piranhas and the Plasma Wall, drawn by the game's own 3D renderer (tools/arena3d/water.mjs, piranha.mjs, plasma.mjs), so the Lab shows the very things you get in a match:
-//   - TIDESPR, PIRSPR, PIRTOP, PLASMASPR in index.html (on nothing: the card's page);
-//   - with a folder: <folder>/tide_card.webp, plasma_card.webp, what their cards show (1400 x 1400: put them in source_assets/cards/, then tools/cards/make.py --all --embed --only tide). The Cyber Piranhas' card is the owner's picture.
+// node tools/soft/pictures.mjs [index.html] [folder] [brick,bricktop,piranha,piranhatop,plasma]
+// The pictures of the Brick Wall, the Cyber Piranhas and the Plasma Wall, drawn by the game's own 3D renderer (tools/arena3d/bricks.mjs, piranha.mjs, plasma.mjs), so the Lab shows the very things you get in a match:
+//   - BRICKSPR, BRICKTOP, PIRSPR, PIRTOP, PLASMASPR in index.html (on nothing: the card's page);
+//   - with a folder: <folder>/plasma_card.webp, what its card shows (1400 x 1400: put it in source_assets/cards/, then tools/cards/make.py --all --embed --only plasma). The Brick Wall's card and the Cyber Piranhas' are the owner's pictures.
 // Runs headless (chrome-headless-shell, GPU on). Needs js/arena3d.js built first. (One page for each: what a page has drawn once stays in its later pictures.)
 import { createRequire } from 'module'; import { pathToFileURL } from 'url'; import path from 'path'; import os from 'os'; import fs from 'fs';
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core'));
 const EXE = process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell');
-const FILE = path.resolve(process.argv[2] || 'index.html'), DIR = process.argv[3] && process.argv[3] !== '-' ? path.resolve(process.argv[3]) : null, ONLY = (process.argv[4] || 'tide,piranha,piranhatop,plasma').split(',');
+const FILE = path.resolve(process.argv[2] || 'index.html'), DIR = process.argv[3] && process.argv[3] !== '-' ? path.resolve(process.argv[3]) : null, ONLY = (process.argv[4] || 'brick,bricktop,piranha,piranhatop,plasma').split(',');
 
 // each: the models in it, back to front (at: where one stands along the wall; dx, dy: moved over the picture, as a share of it), how it is looked at. lit: how much of the portrait's extra light is taken off again
 const line = (n, len, f) => Array.from({ length: n + 1 }, (_, i) => { const v = i / n; return [(v - 0.5) * len, f(v)]; });
 const PICS = {
-  tide: { spr: 'TIDESPR', wh: [600, 236], el: 30, az: 0, span: 150, parts: [0, 1, 2, 3].map(i => ({ x: (i - 1.5) * 30, pose: { t: 1.3, seed: 2, k: 1, flash: 0 } })), lit: [1.12, 0.06],
-    card: { el: 24, az: -34, span: 128, up: 13, sky: ['#04172e', '#0c4f93', '#2ea8ee'], ray: '#9fe2ff', bits: ['#dff5ff', '#7fd0ff'], n: 6 } },
+  // as it stands in the owner's picture (which is its card), a little more from the side so that all four bricks are big
+  brick: { m: 'brickwall', spr: 'BRICKSPR', wh: [600, 300], el: 30, az: -24, span: 150, parts: [{ x: 0, pose: { K: [1, 1, 1, 1], seed: 2 } }], lit: [1.12, 0.06] },
+  // and straight on, a little from above, as it lies in the arena: what its page's little film puts down
+  bricktop: { m: 'brickwall', spr: 'BRICKTOP', wh: [420, 180], el: 62, az: 0, span: 150, parts: [{ x: 0, pose: { K: [1, 1, 1, 1], seed: 2 } }], lit: [1.12, 0.06] },
   // swimming to the right, as in the owner's picture (which is their card)
   piranha: { spr: 'PIRSPR', wh: [600, 360], el: 14, az: 114, span: 110, parts: [[-0.33, -0.005, 21, 4], [-0.225, -0.135, 21, 1], [-0.19, 0.115, 25, 2], [-0.03, 0.17, 27, 3], [0.04, -0.01, 56, 0]].map(([dx, dy, s, i]) => ({ dx, dy, s, pose: { t: 0.62 + i * 0.41, seed: i, go: 1, bite: [1, 0.85, 1, 0.9, 0.7][i], flash: 0 } })), lit: [1.12, 0.06] },
   // the same pack from above, in its arrowhead: what goes up its page's little film (it has no card)

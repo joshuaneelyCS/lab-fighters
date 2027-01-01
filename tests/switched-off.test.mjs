@@ -25,7 +25,7 @@ async function phone(off, { ob = {}, pro = {}, not = [] } = {}) {
     if (localStorage.getItem('labfighters')) return;
     localStorage.setItem('lf.online.url', 'off'); sessionStorage.setItem('lf.intro', '1');
     localStorage.setItem('lf.balance', JSON.stringify({ v: 23, t: 1, name: 'Off', pack: Object.fromEntries(off.map(k => [k + '.on', false])) }));
-    const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'strider', 'arc', 'bulb', 'tide', 'piranha', 'plasma'];
+    const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'strider', 'arc', 'bulb', 'brick', 'piranha', 'plasma'];
     const all = f => Object.fromEntries(KS.map(k => [k, f(k)])), own = all(k => not.includes(k) ? 0 : 1);
     localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: 'Tess', sv: 2,
       ob: Object.assign({ v: 9, step: 'done', got: true, won: 3, opened: 3, chest: 0, mats: {}, lvl: all(() => 20), cards: all(() => 500), own, bp: own, les: { hand: 1, laser: 1, ball: 1, crawl: 1, bear: 1 }, kits: 1, nine: 1, clr: 1 }, ob),
@@ -103,14 +103,14 @@ const none = L => !L.some(k => OFF.includes(k));
   check('no page errors', !t.errors.length, t.errors); await t.context.close();
 }
 
-const LATER = ['frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'strider', 'arc', 'bulb', 'tide', 'piranha', 'plasma'];   // (what nobody in training has yet)
+const LATER = ['frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'strider', 'arc', 'bulb', 'brick', 'piranha', 'plasma'];   // (what nobody in training has yet)
 // ---------- 3. a whole kind, a whole rarity, and training ----------
 {
   const t = await phone([]), E = t.E, hyper = await E(() => LFBalance.ids().filter(k => LFBalance.of(k).rarity === 'Hyper'));
   await t.live(hyper); let r = await E(() => { const out = []; for (const l of ['f', 'b']) LF_CONFIG.pass.tiers.forEach((_, i) => { const w = LFProgress.passReward(l, i + 1); if (w && w.cards) out.push([w.card, w.n, LFBalance.of(w.card).rarity === w.cards]); }); LF.showScr('pass'); LFUI.badpass.render(true); const n = document.querySelectorAll('.bpc').length; LF.goHome(); return { out, n }; });
   check('every Hyper off: the Bad Pass gives as much in something else, and still opens', r.out.every(x => x[0] && !hyper.includes(x[0]) && x[1] > 0 && x[2]) && r.n > 20, [hyper, r.out.filter(x => hyper.includes(x[0])), r.n]);
-  await t.live(['wall', 'tree', 'tide', 'plasma']); r = await t.lab(); check('every wall off: that slot is empty, and nothing breaks', r.slots[0] === null && r.slots.slice(1).every(Boolean) && !r.all.includes('wall'), r.slots);
-  await t.live(['wall']); r = await E(() => { const o = LFMatchmaking.makeOpponent({ rp: 1500, recent: [], matches: 50, level: 10 }); return ['tree', 'tide', 'plasma'].some(k => o.deck[k]); }); check('the Silica Wall off: a bot has another wall', r, r);
+  await t.live(['wall', 'tree', 'brick', 'plasma']); r = await t.lab(); check('every wall off: that slot is empty, and nothing breaks', r.slots[0] === null && r.slots.slice(1).every(Boolean) && !r.all.includes('wall'), r.slots);
+  await t.live(['wall']); r = await E(() => { const o = LFMatchmaking.makeOpponent({ rp: 1500, recent: [], matches: 50, level: 10 }); return ['tree', 'brick', 'plasma'].some(k => o.deck[k]); }); check('the Silica Wall off: a bot has another wall', r, r);
   check('no page errors', !t.errors.length, t.errors); await t.context.close();
 }
 {
@@ -120,7 +120,7 @@ const LATER = ['frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'sp
   check('no page errors', !t.errors.length, t.errors); await t.context.close();
 }
 {
-  const t = await phone(['mirror', 'hand', 'rift'], { not: ['hand', 'ball', 'crawler', 'battery', 'laser', 'mirror', 'bear', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'strider', 'arc', 'bulb', 'tide', 'piranha', 'plasma'], ob: { step: 'create2', won: 2, opened: 2, deck: null }, pro: { tutorial: false, tutorialPaid: false, labMax: 1, rp: 0, best: 0 } });
+  const t = await phone(['mirror', 'hand', 'rift'], { not: ['hand', 'ball', 'crawler', 'battery', 'laser', 'mirror', 'bear', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'strider', 'arc', 'bulb', 'brick', 'piranha', 'plasma'], ob: { step: 'create2', won: 2, opened: 2, deck: null }, pro: { tutorial: false, tutorialPaid: false, labMax: 1, rp: 0, best: 0 } });
   const r = await t.E(() => ({ step: LF.ob.step, mirror: LF.cardOn('mirror'), hand: LF.cardOn('hand'), rift: LF.cardOn('rift'), lab: (LF.showScr('build'), ['mirror', 'rift'].map(k => !!document.querySelector(`#build [data-k="${k}"]`))) }));
   check('in training its nine are there whatever the balance says, and nothing else that is off', r.step !== 'done' && r.mirror && r.hand && !r.rift && r.lab[0] && !r.lab[1], r);
   const m = await t.E(() => { LF.prog.practice(); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.gdown = 0; LF.G.gate = 0; const o = { on: LF.cardOn('mirror') || LF.cardOn('hand'), deck: LF.G.p.deck.slice(), cast: LF.cast('p', 'hand', 200, LF.H * 0.7) }; LF.showScr('home'); return { ...o, home: LF.cardOn('mirror') }; });

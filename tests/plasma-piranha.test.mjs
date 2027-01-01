@@ -1,7 +1,7 @@
 // Headless checks for the Plasma Wall (the owner, 2026-12-30: "A wall that when placed near another wall combines and adds to each other's health... So two walls combine, if they're close enough, then they'll just like
-// morph into one wall"), for the Tide Wall, back the same day, and for the Cyber Piranhas, in the Wave's place since 2027-01-01 ("let's replace the wave projectile with something else, maybe like a multi group
+// morph into one wall") and for the Cyber Piranhas, in the Wave's place since 2027-01-01 ("let's replace the wave projectile with something else, maybe like a multi group
 // projectile for now"). What each does, their settings, a finger, the bot, how they look, a live duel on two phones. Chrome headless shell, no windows.
-// Usage: node tests/plasma-tide-piranha.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=1,3 runs just those sections: they don't need each other, so they can run side by side)
+// Usage: node tests/plasma-piranha.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=1,3 runs just those sections: they don't need each other, so they can run side by side)
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
 import { levelOne } from './level-one.mjs';
@@ -17,7 +17,7 @@ const ONLY = (process.env.ONLY || '').split(',').filter(Boolean).map(Number), wa
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
 const SHOTS = process.argv[3];
 const browser = await chromium.launch({ executablePath: process.env.CHROME_SHELL || EXE, headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
-const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'puffs', 'fungus', 'tree', 'slime', 'springtail', 'crayon', 'octo', 'duplicator', 'bulb', 'tide', 'piranha', 'plasma'];
+const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'puffs', 'fungus', 'tree', 'slime', 'springtail', 'crayon', 'octo', 'duplicator', 'bulb', 'brick', 'piranha', 'plasma'];
 const all = v => Object.fromEntries(KS.map(k => [k, v]));
 const OB = { v: 9, clr: 1, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false, mats: { Na: 20, Cl: 20, Si: 6, O: 12, H: 20, F: 4, C: 20, Ag: 4, Li: 4 }, copies: all(0), lvl: all(1), own: all(1), bp: all(1) };
 
@@ -27,7 +27,7 @@ await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort(
 const page = await context.newPage(), errors = [];
 page.on('pageerror', e => errors.push(e.message));
 await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob: s, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins: 5000, claimed: { lab1: 1 } } })); } }, OB);
-await page.goto(pathToFileURL(FILE).href + (want(6) ? '?a3' : ''));   // (in 3D for how it looks)
+await page.goto(pathToFileURL(FILE).href + (want(5) ? '?a3' : ''));   // (in 3D for how it looks)
 await page.waitForFunction(() => window.LF && window.LF.G);
 const E = (fn, arg) => page.evaluate(fn, arg);
 await E(() => {
@@ -63,7 +63,7 @@ if (want(1)) {
     again(); stand('plasma', 150, 0.68); stand('plasma', 230, 0.73); LF.step(1); o.bent = W();
     again(); { const a = stand('plasma', 120, 0.7)[0]; LF.step(1); a.hp = 20; stand('plasma', 240, 0.7); LF.step(1); o.hurt = W(); }
     again(); { stand('plasma', 120, 0.7, 1); stand('plasma', 240, 0.7, 5); LF.step(1); o.lv = [LF.G.p.walls[0].lv, W()[0].hp, LF.CARDS.plasma.hp[0] + LF.CARDS.plasma.hp[4]]; }
-    again(); stand('plasma', 120, 0.7); stand('wall', 240, 0.7); stand('tide', 240, 0.8); LF.step(1.5); o.others = W().map(q => q.el).sort().join();
+    again(); stand('plasma', 120, 0.7); stand('wall', 240, 0.7); stand('brick', 240, 0.8); LF.step(1.5); o.others = W().map(q => q.el).sort().join();
     again(); stand('plasma', 200, 0.56); stand('plasma', 200, 0.44, 1, 'b'); LF.step(1); o.foe = [W().length, W('b').length];
     again(); { stand('plasma', 120, 0.7); LF.step(1); stand('plasma', 240, 0.7); LF.step(1); star(1, 180); const w = W(); o.shot = w; }   // straight at where nothing stood before they joined
     return o;
@@ -80,23 +80,8 @@ if (want(1)) {
   check('what is between them is wall now: a star at the gap stops there', r.shot.length === 1 && r.shot[0].hp < 2 * hp && r.shot[0].hp > 0, r.shot);
 }
 
-// ---------- 2. the Tide Wall: sections ----------
+// ---------- 2. the Cyber Piranhas: thrown as one, and each piranha for itself ----------
 if (want(2)) {
-  const r = await E(() => {
-    const o = { hp: LF.CARDS.tide.hp[0], parts: LF.CARDS.tide.parts };
-    again(); const T = stand('tide', 200, 0.7); LF.step(1); o.up = W(); o.count = LF.wallsUp('p'); star(1, T[1].x1 + 15); LF.step(0.2); o.one = W();
-    const foe = LF.G.p.hp; star(1, T[1].x1 + 15); LF.step(2.5); o.through = foe - LF.G.p.hp;
-    use({ 'tide.lifeOn': true }); again(); stand('tide', 200, 0.7); o.life = LF.CARDS.tide.life; LF.step(o.life - 1); o.before = W().length; LF.step(2); o.after = W().length; use({});
-    return o;
-  });
-  check('it comes up as one wall in sections, each with its own health', r.up.length === r.parts && r.up.every(q => q.hp === r.hp) && r.count === 1, r.up);
-  check('a hit hurts only the ones it touches: the others stand, whole', r.one.length >= r.parts - 2 && r.one.length < r.parts && r.one.filter(q => q.hp === r.hp).length >= r.parts - 2, r.one);
-  check('...and through the gap the next one comes', r.through > 0, r.through);
-  check('it goes when its time is up', r.before === r.parts && r.after === 0, [r.life, r.before, r.after]);
-}
-
-// ---------- 3. the Cyber Piranhas: thrown as one, and each piranha for itself ----------
-if (want(3)) {
   const r = await E(() => {
     const C = LF.CARDS.piranha, o = { K: { parts: C.parts, dmg: C.lv[0], hp: C.hp[0], wide: C.wide, deep: C.deep, fan: C.fan } }, S = () => LF.G.shots.filter(q => q.el === 'piranha'), sp = a => Math.round(Math.max(...a) - Math.min(...a));
     { const G = again(); toss('p', 200, 0.8); const P = S(), mid = P.find(q => q.part === (q.parts - 1) / 2); o.go = { n: P.length, w: sp(P.map(q => q.x)), ahead: Math.round(Math.max(...P.map(q => q.y)) - mid.y), first: P.every(q => q.y >= mid.y), dmg: P.reduce((v, q) => v + q.dmg, 0), hp: Math.round(P.reduce((v, q) => v + q.hp, 0)), ids: new Set(P.map(q => q.id)).size }; LF.step(0.6); o.later = sp(S().map(q => q.x)); let n = 0; while (S().length && n++ < 600) LF.step(1 / 60); o.end = 5000 - G.b.hp; o.says = G.texts.map(t => t.s); }
@@ -107,11 +92,10 @@ if (want(3)) {
     { const G = again(); LF.cast('b', 'hand', 200, LF.H * 0.4); free(); LF.step(1.4); const h = G.hands[0]; h.hp = h.max = 1000; LF.ignite(LF.targets().find(x => x.o === h), { id: 900, own: 'p', lv: 1, dps: 1 }); LF.step(0.3); const lit = !!h.flame; toss('p', 200, 0.62); LF.step(0.6); o.fire = [lit, !!h.flame]; }
     { const G = again(); stand('mirror', 120, 0.62); toss('b', 200, 0.2); LF.step(9); o.mine = 5000 - G.p.hp; }
     { const G = again(); use({ 'duplicator.w': 300 }); LF.cast('p', 'duplicator', 200, LF.H * 0.66); free(); LF.step(1.5); const dup = G.dups ? G.dups[0] : null; toss('p', 200, 0.85); LF.step(1.7); const P = S(); o.twice = [P.length, P.filter(q => q.copy).length, P.filter(q => LF.packLead(q)).length, dup ? Math.round(dup.max - dup.hp) : null, LF.CARDS.duplicator.cost]; use({}); }
-    // water: two of them over a puddle, the rest past it; all of them over a wide one, and through a Tide Wall of their own; the switch; and a copy of a wet one
+    // water: two of them over a puddle, the rest past it; all of them over a wide one; the switch; and a copy of a wet one
     const pud = (x, r, y = 0.6) => LF.G.puds.push({ x, y: LF.H * y, own: 'b', t: 0, r, seed: 1, bid: null, ion: false }), look = () => S().map(q => [!!q.wet, +Math.hypot(q.vx, q.vy).toFixed(1), q.dmg]).sort((a, b) => a[1] - b[1]), home = () => { let n = 0; while (S().length && n++ < 600) LF.step(1 / 60); return 5000 - LF.G.b.hp; };
     { const G = again(); pud(200 - C.wide / 2, 12); toss('p', 200, 0.8); const dry = look()[0]; LF.step(1.2); o.some = { dry, now: look() }; }
     { const G = again(); pud(200, 90); toss('p', 200, 0.8); const at = S().map(q => q.hp); LF.step(1.4); o.all = { now: look(), hp: [at[0], S()[0].hp] }; pud(200, 90, 0.35); LF.step(0.5); o.again = look(); o.wetEnd = home(); }
-    { const G = again(); stand('tide', 200, 0.6); LF.step(1.5); toss('p', 200, 0.8); LF.step(1.2); o.tide = look(); }
     { const G = again(); use({ 'piranha.wetOn': false }); pud(200, 90); toss('p', 200, 0.8); LF.step(1.2); o.off = look(); use({ 'piranha.wetSpeed': 2, 'piranha.wetDmg': 3 }); again(); pud(200, 90); toss('p', 200, 0.8); LF.step(1.0); o.set = look(); use({}); }
     { const G = again(); use({ 'duplicator.w': 300 }); LF.cast('p', 'duplicator', 200, LF.H * 0.5); free(); LF.step(1.5); pud(200, 90, 0.72); toss('p', 200, 0.88); LF.step(1.9); o.copies = S().map(q => [!!q.copy, !!q.wet, q.dmg]); use({}); }
     { const G = again(); pud(200, 90, 0.35); pud(200, 90, 0.5); toss('b', 200, 0.2); LF.step(1.6); o.theirs = look(); }
@@ -132,7 +116,7 @@ if (want(3)) {
   check('a piranha that goes through water is 1.5 times as fast and bites 1.2 times as hard; those that miss it are as they were', r.some.now.filter(fast).length === 1 && r.some.now.filter(q => !q[0] && Math.abs(q[1] - v0) < 0.5 && q[2] === d0).length === K.parts - 1, r.some);
   check('...all of them, if the water is wide enough; their health stays as it was', r.all.now.length === K.parts && r.all.now.every(fast) && r.all.hp[0] === r.all.hp[1], r.all); check('...and a second puddle adds nothing', r.again.every(fast), r.again);
   check('...so a whole pack through water does 1.2 times the damage at the end', Math.abs(r.wetEnd / r.end - 1.2) < 0.01, [r.end, r.wetEnd]);
-  check('their own Tide Wall is water too, and they swim through it', r.tide.length === K.parts && r.tide.some(fast), r.tide); check('the other side\'s pack gets the same from anyone\'s water', r.theirs.length === K.parts && r.theirs.every(fast), r.theirs);
+  check('the other side\'s pack gets the same from anyone\'s water', r.theirs.length === K.parts && r.theirs.every(fast), r.theirs);
   check('the Balance Lab: it can be switched off, and how much is a setting', r.off.every(q => !q[0] && Math.abs(q[1] - v0) < 0.5 && q[2] === d0) && r.set.every(q => q[0] && Math.abs(q[1] / v0 - 2) < 0.02 && Math.abs(q[2] / d0 - 3) < 0.01), [r.off, r.set]);
   check('a Duplicator\'s copies of wet ones are as strong, not stronger', r.copies.length === 2 * K.parts && r.copies.every(q => q[1] && Math.abs(q[2] / d0 - 1.2) < 0.01), r.copies);
   check('drawn by the side of the arena, all of it is in the arena', r.edgeN === K.parts && r.edge >= 3, [r.edge, r.edgeN]);
@@ -141,8 +125,8 @@ if (want(3)) {
   check('...for the price of one projectile', r.twice[3] > 0 && Math.abs(r.twice[3] - r.twice[4]) <= 1, r.twice);
 }
 
-// ---------- 8. they go for what they pass (the owner, 2027-01-01: "the piranhas don't seem to interact with anything"; the spore a Spore Strider leaves was bitten by one of the five) ----------
-if (want(8)) {
+// ---------- 7. they go for what they pass (the owner, 2027-01-01: "the piranhas don't seem to interact with anything"; the spore a Spore Strider leaves was bitten by one of the five) ----------
+if (want(7)) {
   const r = await E(() => { const H = LF.H, o = {}, mine = () => LF.G.shots.filter(q => q.own === 'p' && q.el === 'piranha'), over = () => { let n = 0; while (mine().length && n++ < 300) LF.step(1 / 60); };
     const spore = own => { const G = again(), foe = own === 'p' ? 'b' : 'p', y = own === 'b' ? 0.5 : 0.4; LF.castWall(foe, 'wall', 200, H * y); free(); LF.step(1.3); G[own].lv.strider = 1; LF.strider(own, 200, H * (own === 'p' ? y + 0.16 : y - 0.16)); free(); let n = 0; while (!G.fungi.length && n++ < 1500) LF.step(1 / 60); G.crawlers.length = 0; G[foe].walls.length = 0; return G.fungi[0]; };
     const at = (k, dx = 0, hp) => { const G = again(), q = put('b', k, 200, H * 0.35); LF.step(1.5); if (hp) q.hp = hp; const h = q.hp; toss('p', 200 + dx, 0.85); over(); return [h, Math.max(0, Math.round(q.hp)), Math.round(5000 - G.b.hp)]; };
@@ -161,8 +145,8 @@ if (want(8)) {
   check('hunting off, from how near, how fast they turn: settings', r.off[2] === 40 && r.near[2] === 40 && r.slow[2] > 0 && !r.keys.length, [r.off, r.near, r.slow, r.keys]);
 }
 
-// ---------- 4. their settings ----------
-if (want(4)) {
+// ---------- 3. their settings ----------
+if (want(3)) {
   const r = await E(() => {
     const o = {}, two = (x = 240) => { again(); stand('plasma', 120, 0.7); stand('plasma', x, 0.7); LF.step(1.5); return W(); };
     use({ 'plasma.join': false }); o.off = two().length;
@@ -173,7 +157,6 @@ if (want(4)) {
     use({ 'plasma.hp': 90 }); o.hp = two()[0].hp;
     use({ 'plasma.lifeOn': true, 'plasma.life': 6 }); again(); stand('plasma', 120, 0.7); LF.step(4); stand('plasma', 240, 0.7); LF.step(4); o.renew = W().length;
     use({ 'plasma.lifeOn': true, 'plasma.life': 6, 'plasma.renew': false }); again(); stand('plasma', 120, 0.7); LF.step(4); stand('plasma', 240, 0.7); LF.step(4); o.old = W().length;
-    use({ 'tide.parts': 6, 'tide.w': 0.45 }); again(); stand('tide', 200, 0.7); LF.step(1); o.tide = [W().length, Math.max(...W().map(q => q.x[1])) - Math.min(...W().map(q => q.x[0]))];
     use({ 'piranha.parts': 3, 'piranha.wide': 150, 'piranha.deep': 0, 'piranha.fan': 0 }); again(); toss('p', 200, 0.8); { const P = LF.G.shots.filter(q => q.el === 'piranha'), w = f => Math.round(Math.max(...P.map(f)) - Math.min(...P.map(f))); o.piranha = [P.length, w(q => q.x), w(q => q.y)]; LF.step(0.6); o.piranha.push(w(q => q.x)); }
     use({ 'piranha.parts': 1 }); again(); toss('p', 200, 0.8); { const P = LF.G.shots.filter(q => q.el === 'piranha'); o.single = [P.length, Math.round(P[0].x), P[0].dmg, LF.CARDS.piranha.lv[0]]; }
     use({}); return o;
@@ -181,36 +164,34 @@ if (want(4)) {
   check('Joins off: they stand side by side', r.off === 2, r.off);
   check('how close, how wide at most, how many, how long before', r.near === 2 && r.wideNear === 1 && r.most === 120 && r.two === 2 && r.wait === 2, r);
   check('its health; its lifetime starts again when it joins, or doesn\'t', r.hp === 180 && r.renew === 1 && r.old === 0, r);
-  check('the Tide Wall\'s sections and width', r.tide[0] === 6 && Math.abs(r.tide[1] - 180) <= 1, r.tide);
   check('how many piranhas, how wide, side by side, and as close as they left', r.piranha.join() === '3,150,0,150', r.piranha); check('a pack of one is one piranha with all of it', r.single[0] === 1 && r.single[1] === 200 && r.single[2] === r.single[3], r.single);
 }
 
-// ---------- 5. drawn with a finger; the bot ----------
-if (want(5)) {
+// ---------- 4. drawn with a finger; the bot ----------
+if (want(4)) {
   await E(() => { again(); LF.showScr('arena'); LF.manual(false); free(); });
   const at = await E(() => ({ w: innerWidth, H: innerHeight })), cdp = await context.newCDPSession(page);
   const touch = async (pts, ms = 12) => { for (const [i, q] of pts.entries()) { await cdp.send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', touchPoints: [{ x: q[0], y: q[1] }] }); await page.waitForTimeout(ms); } await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
   const draw = async (k, x, y, s = 90) => { const P = await E(k => { free(); LF.G.p.deck[LFSlots.home(k)] = k; return LFSlots.SLOTS[LFSlots.home(k)].pts[0]; }, k); await touch(P.flatMap((q, i) => i ? Array.from({ length: 8 }, (_, j) => [0, 1].map(c => P[i - 1][c] + (q[c] - P[i - 1][c]) * (j + 1) / 8)) : [q]).map(q => [at.w * x + (q[0] - 0.5) * s, at.H * y + (q[1] - 0.5) * s])); };
   await draw('plasma', 0.36, 0.62); await page.waitForTimeout(700); const a = await E(() => W()); await draw('plasma', 0.62, 0.62); await page.waitForTimeout(1300); const b = await E(() => W());
   check('drawn with a finger, twice, side by side: one wall with twice the health', a.length === 1 && a[0].el === 'plasma' && b.length === 1 && b[0].hp === 2 * a[0].hp, [a, b]);
-  await E(() => { again(); LF.manual(false); }); await draw('tide', 0.5, 0.62); await page.waitForTimeout(600); const t = await E(() => W()); check('a Tide Wall by a finger', t.length >= 2 && t.every(q => q.el === 'tide'), t);
   await E(() => { again(); LF.manual(false); }); await draw('piranha', 0.5, 0.68); await page.waitForTimeout(700); const st = await E(() => LF.G.shots.map(q => [q.el, !!q.staged])); await touch(Array.from({ length: 8 }, (_, i) => [at.w / 2, at.H * 0.68 - 27 - i * 14])); await page.waitForTimeout(250);   // (from the arrowhead's point, where it stands)
   const g = await E(() => LF.G.shots.map(q => [q.el, !!q.staged, q.vy < 0])); check('a pack of Cyber Piranhas by a finger waits, and a hold, slide and let go sends all of it', st.length === 1 && st[0][0] === 'piranha' && st[0][1] && g.length === 5 && g.every(q => q[0] === 'piranha' && !q[1] && q[2]), [st, g]);
-  const o = await E(() => { LF.manual(true); const o = { join: 0, plasma: 0, tide: 0, piranha: 0 }; for (let i = 0; i < 9; i++) { const k = ['plasma', 'tide', 'piranha'][i % 3]; again(i); const g = LF.G; LF.bot(true); for (const q in g.bot.deck) g.bot.deck[q] = false; g.bot.deck[k] = true; for (let j = 0; j < 16; j++) { if (k !== 'piranha' && j % 2 === 0) { free(); g.p.lv.spear = 1; LF.shoot('p', 200, LF.H * 0.7); g.p.slots = g.p.slots.map(() => null); } LF.step(1.5); } o[k] += g.log.filter(e => e.own === 'b' && (e.el === k || e.kind === k) && /^(wall|stage|botcast)$/.test(e.type)).length; o.join += logs('join').filter(e => e.own === 'b').length; } return o; });
-  check('a bot that has them uses them', o.plasma >= 3 && o.tide >= 3 && o.piranha >= 3, o); check('...and sets a second Plasma Wall where it joins the first', o.join >= 1, o);
+  const o = await E(() => { LF.manual(true); const o = { join: 0, plasma: 0, piranha: 0 }; for (let i = 0; i < 6; i++) { const k = ['plasma', 'piranha'][i % 2]; again(i); const g = LF.G; LF.bot(true); for (const q in g.bot.deck) g.bot.deck[q] = false; g.bot.deck[k] = true; for (let j = 0; j < 16; j++) { if (k !== 'piranha' && j % 2 === 0) { free(); g.p.lv.spear = 1; LF.shoot('p', 200, LF.H * 0.7); g.p.slots = g.p.slots.map(() => null); } LF.step(1.5); } o[k] += g.log.filter(e => e.own === 'b' && (e.el === k || e.kind === k) && /^(wall|stage|botcast)$/.test(e.type)).length; o.join += logs('join').filter(e => e.own === 'b').length; } return o; });
+  check('a bot that has them uses them', o.plasma >= 3 && o.piranha >= 3, o); check('...and sets a second Plasma Wall where it joins the first', o.join >= 1, o);
 }
 
-// ---------- 6. how they look ----------
-if (want(6)) {
-  await page.waitForFunction(() => LF.arena3d().on || LF.arena3d().err, null, { timeout: 60000 }); await page.waitForFunction(() => ['tide', 'piranha', 'plasma'].every(k => LFArena3D.has(k)) && LFArena3D.info().warmed, null, { timeout: 60000 });
+// ---------- 5. how they look ----------
+if (want(5)) {
+  await page.waitForFunction(() => LF.arena3d().on || LF.arena3d().err, null, { timeout: 60000 }); await page.waitForFunction(() => ['piranha', 'plasma'].every(k => LFArena3D.has(k)) && LFArena3D.info().warmed, null, { timeout: 60000 });
   const fr = n => page.evaluate(n => new Promise(r => { const f = () => n-- > 0 ? requestAnimationFrame(f) : r(); f(); }), n);
   await E(() => { LF.showScr('arena'); again(); stand('plasma', 110, 0.62); LF.step(1); stand('plasma', 230, 0.66); LF.step(0.45); }); await fr(4); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'plasma-joining.png') });
-  await E(() => { LF.step(1.2); stand('tide', 250, 0.8); LF.step(1); toss('b', 200, 0.2); LF.step(0.6); }); await fr(4); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'tide-piranha.png') });
-  const c = await E(() => ({ art: LF.ART ? ['tide', 'piranha', 'plasma'].map(k => (LF.ART[k] || '').length) : null, look: !!LF.plasmaLook(LF.G.p.walls[0]) })); check('each has its card, and the Plasma Wall its lightning', (!c.art || c.art.every(n => n > 5000)) && c.look, c);
+  await E(() => { LF.step(1.2); toss('b', 200, 0.2); LF.step(0.6); }); await fr(4); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'piranha.png') });
+  const c = await E(() => ({ art: LF.ART ? ['piranha', 'plasma'].map(k => (LF.ART[k] || '').length) : null, look: !!LF.plasmaLook(LF.G.p.walls[0]) })); check('each has its card, and the Plasma Wall its lightning', (!c.art || c.art.every(n => n > 5000)) && c.look, c);
 }
 
-// ---------- 7. a live duel on two phones ----------
-if (want(7)) {
+// ---------- 6. a live duel on two phones ----------
+if (want(6)) {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 // a stand-in for PeerJS: two headless phones joined through this script, so an invite-link duel runs for real
 const FAKE_PEER = () => {
@@ -289,10 +270,6 @@ async function tap(t, sel) {
     await clear(); await at(guest, () => LF.cast('p', 'plasma', 130, LF.H * 0.72)); await until(host, () => LF.G.b.walls.length === 1); await clear(); await at(guest, () => LF.cast('p', 'plasma', 250, LF.H * 0.72));
     check('the guest\'s own two join on both phones', await until(host, () => { const W = LF.G.b.walls; return W.length === 1 && W[0].n === 2; }) && await until(guest, () => { const W = LF.G.p.walls; return W.length === 1 && W[0].n === 2 && W[0].hp === 2 * LF.CARDS.plasma.hp[0]; }), await at(guest, () => LF.G.p.walls.map(w => [w.el, w.x1, w.x2, w.hp, w.n])));
     await at(host, () => { LF.G.p.walls = []; LF.G.b.walls = []; }); await until(guest, () => !LF.G.p.walls.length && !LF.G.b.walls.length); await clear();
-    await at(guest, () => LF.cast('p', 'tide', 200, LF.H * 0.7)); const nT = await at(host, () => LF.CARDS.tide.parts);
-    check('the guest\'s Tide Wall is in sections on both', await until(host, n => LF.G.b.walls.filter(w => w.el === 'tide').length === n, nT) && await until(guest, n => LF.G.p.walls.filter(w => w.el === 'tide').length === n, nT), await at(guest, () => LF.G.p.walls.map(w => [w.el, w.x1, w.x2, w.hp, w.part])));
-    await sleep(700); await clear(); await at(host, () => LF.shoot('p', LF.G.b.walls[1].x1 + 15, LF.H * 0.55)); await until(host, () => LF.G.b.walls.length < LF.CARDS.tide.parts); await sleep(500);
-    const [th, tg] = [await at(host, () => LF.G.b.walls.map(w => w.part).sort().join()), await at(guest, () => LF.G.p.walls.map(w => w.part).sort().join())]; check('...and what a star knocks out of it is gone on both, the rest stands', th === tg && th.length > 0 && th.split(',').length < nT, [th, tg]);
     await at(host, () => { LF.G.p.walls = []; LF.G.b.walls = []; LF.G.shots.length = 0; }); await clear();
     const sw = own => `LF.G.shots.filter(d => d.el === 'piranha' && !d.staged && d.own === '${own}')`, flying = (P, own) => at(P, new Function(`return ${sw(own)}.length`)), all = await at(host, () => LF.CARDS.piranha.parts);
     // where each piranha is, from the middle of them all, as the one who threw it sees it: the first is furthest to the left

@@ -294,7 +294,7 @@ What you win from other players is **Chemical X** (a win is 30, `LF_CONFIG.ratin
 | 1 Foundation | 0 | training's nine: Salt Ninja Star, Silica Wall, Acid Crawler, Rubber Hand, Bouncy Bomb, Lithium Battery, Laser Cannon, Mirror, Water Bear. On the way through it: **Molten Kangaroo** (30, the first win), **Croaker** (75), **Duplicator** (175) |
 | 2 Chain Reaction | 300 | Sentient Slime, Elytra Shield, Disco Ball Refractor, Foxfire Fungus, Spore Strider |
 | 3 Ricochet | 600 | Springtail, Mimic Octopus, Flaming Crayon, Thorn Bulb |
-| 4 High Voltage | 900 | Lightning Arc, Dimension Rift, Plasma Wall, Tide Wall |
+| 4 High Voltage | 900 | Lightning Arc, Dimension Rift, Plasma Wall, Brick Wall |
 | 5 Quantum | 1200 | Gravity 8 Ball (a Hyper), Cyber Piranhas |
 | 6 Volatile | 1500 | Hazard Puffs (a Hyper) |
 | 7 Critical Mass | 1800 | Tree Wall (a Hyper) |
@@ -501,16 +501,30 @@ Two posts with lightning between them (`CARDS.plasma`, 2026-12-30, the owner's i
 - **It never comes up in acid,** joined or not: with acid between them, two stay two (`plasmaSpot`).
 - **Bots** set a second one where it joins the first.
 - **In a duel** the host joins them and says so (event `Vj`); walls carry their kind, width and count in the snapshot.
-- **How it looks:** `tools/arena3d/plasma.mjs`. The 2D pictures of all three of these: `node tools/soft/pictures.mjs index.html`.
-- **Test:** `node tests/plasma-tide-piranha.test.mjs` (`ONLY=1` to `ONLY=7` for one part of it; the Tide Wall and the Cyber Piranhas are in it too).
+- **How it looks:** `tools/arena3d/plasma.mjs`. The 2D pictures of it, the Brick Wall and the Cyber Piranhas: `node tools/soft/pictures.mjs index.html`.
+- **Test:** `node tests/plasma-piranha.test.mjs` (`ONLY=1` to `ONLY=6` for one part of it; the Cyber Piranhas are in it too).
 
-## The Tide Wall
+## The Brick Wall
 
-It was in the game for the two days of the elemental classes, and is back without them (2026-12-30, the owner). `CARDS.tide`. The Wave came back with it, and was replaced by the Cyber Piranhas two days later.
+Four chunky bricks locked together by jigsaw joints, red, yellow, teal and purple, with steel corners on its two ends. `CARDS.brick`. It took the Tide Wall's place on 2027-01-01 (the owner: "replace the water wall with this. And how I want it, instead of the whole wall having a whole HP, let's have each individual brick have a certain amount of HP. So each brick has its own HP"). The picture and each brick's own health are the owner's; the name, how much health, and what each construct does to a brick are Claude's first guesses.
 
-- **It is** a wall of standing water in `parts` sections side by side, each a wall with its own health (`wallParts`; `w.grp`, `w.part`). A hit hurts only the ones it touches; the rest stand on, with a gap between them. An Acid Crawler fills up on a section only as far as that section's health goes against a Silica Wall's (`fillOf`).
-- **It is water** (`wet`): it never catches fire, and no fire gets past it.
-- **How it looks:** `tools/arena3d/water.mjs`. **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
+- **Each brick is a wall of its own** (`wallParts`): `w.grp` says which wall it is of, `w.part` of `w.parts` which brick, counted from the left on both phones of a duel. `parts` is how many, `hp` what each has.
+- **A hit hurts the one brick it lands on.** On a joint that is the one the middle of the thing is in front of (`offBrick`, in `firstSurface` and `beamHits`). `both` makes a hit on a joint hurt both, as the Tide Wall had it.
+- **A brick with no health left breaks and leaves a gap.** The others stand on with what they had. A star with more health than the brick it breaks flies on through the gap it has made, and its shoulders don't catch on the bricks beside it (`d.thru`).
+- **What the others do to it:**
+  - A laser beam hurts the brick it is on. A bomb, a Croaker's spring or a Lightning Arc's jump hurts one. A Hazard Puff's blast hurts each brick it reaches.
+  - An Acid Crawler gets up on the brick in its way, eats that one and goes on through. It fills up only as far as that brick's health goes against a Silica Wall's (`fillOf`). A Spore Strider eats one brick too.
+  - Acid melts the bricks it touches. A fire on a brick goes out by itself (`burns`). Mycelium gets under none of them and wears down those it reaches; where one broke, the floor stays bare for a while, as under any wall.
+  - An 8 Ball drags bricks that are still locked together as one piece (`brickRuns`, `run`). A gap makes two pieces of it.
+  - A Dimension Rift takes the bricks in its hole and puts them back as they were. A Mimic Octopus eats one brick, and its copy is that one brick in its colour. An Elytra Shield covers the bricks inside it.
+  - Two Brick Walls side by side stay two, and a Plasma Wall never joins one.
+- **Three taps, or its time up** (`lifeOn`, off as the owner had it for the Tide Wall), take the whole wall.
+- **Whoever had the Tide Wall has it,** at the same level, with the same cards, in the same place in the deck (`LFSlots.NEW`, as the Wave became the Cyber Piranhas). It has that card's rarity, clearance, width and cooldown, and its own recipe.
+- **You see how each brick is doing:** each has a small bar over it (`brickTag`; the level stands once, by the first), cracks run over it and its edges crumble as it loses health, and it stands askew. It flies to pieces of its own colour.
+- **In a duel** the host sends each brick with its health, its wall and its number (`wl`), as it sent the Tide Wall's sections: the protocol is the same.
+- **How it looks:** `tools/blender/bricks.py` makes the shapes (`tools/arena3d/brick-mesh.mjs`), `tools/arena3d/bricks.mjs` paints them, cracks them and breaks them. The card is the owner's picture (`source_assets/cards/brick_card.webp`, not in git). The two on its page (the wall, and the same straight on in the little film) are drawn from the model: `node tools/soft/pictures.mjs index.html - brick,bricktop`.
+- **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
+- **Test:** `node tests/brick-wall.test.mjs` (`ONLY=1` to `ONLY=6` for one part of it).
 
 ## The Cyber Piranhas
 
@@ -518,7 +532,7 @@ A pack of robot piranhas thrown as one, in the Wave's place since 2027-01-01 (th
 
 - **What it does:** it waits, is aimed and is let go as one thing, and leaves as `parts` piranhas in an arrowhead (`packAt`: where each swims; `wide`, `deep`), opening out a little on the way (`fan`). Each is a projectile of its own with its share of the health and the damage (`volley`; `d.vol`, `d.part`, `d.parts`). What is stopped is gone, the rest swim on. What they do to a robot together is said as one number, and one chip goes with them (`packLead`).
 - **They go for what they pass** (2027-01-01; the owner: "the piranhas don't seem to interact with anything", after throwing them at the spore a Spore Strider had left: one of the five bit it, and the rest swam by). Something of the other side's standing or walking within `near` of a piranha's way: it turns in (`turn`) and bites it, as many of the pack as it takes to break it, the nearest first; the others, and any whose prey is gone, swim on the way they were sent (`pirHunt`, `preyOf`). Together they never do more to it than the pack's whole damage. They don't turn for walls, Rubber Hands, 8 Balls or Duplicators (`NOPREY`), nor for what is behind a wall. `hunt` turns it off. In a duel the host steers them, and the other phone follows.
-- **Water** (the owner: "Cyber piranhas that go through water get 50% speed and 20% increase in damage"): each one that goes through a puddle or a Tide Wall, anyone's, is 1.5 times as fast and does 1.2 times the damage from there on (`pirWet`; `wetOn`, `wetSpeed`, `wetDmg`). It counts once, and only for the piranhas that touched the water. They go through your own Tide Wall as everything of yours does; through theirs only if they break it.
+- **Water** (the owner: "Cyber piranhas that go through water get 50% speed and 20% increase in damage"): each one that goes through a puddle, anyone's, is 1.5 times as fast and does 1.2 times the damage from there on (`pirWet`; `wetOn`, `wetSpeed`, `wetDmg`). It counts once, and only for the piranhas that touched the water.
 - **The Duplicator** takes a whole pack for the price of one projectile (`CARDS.duplicator.one`).
 - **In a duel** each piranha is sent as a projectile, with which throw it is of and which piranha it is (`vq`, as the Wave's parts were: the protocol is the same). The other phone sees the arrowhead from the other end, so the first is its last (`shotParts`). That one has been through water is flag 2048 of its projectile.
 - **A player who had the Wave** has the Cyber Piranhas, at the same level, with the same cards (`LFSlots.NEW`: a construct that took another's place. `loadOb`, `LFSlots.now` and `LFSlots.record` read it). It has the Wave's recipe, rarity and clearance.
@@ -590,7 +604,7 @@ Every construct has a rarity (the owner, 2026-12-18), and it decides the level t
 | Rarity | Starts at level | An upgrade gives | Frame | Worth | Constructs today |
 |---|---|---|---|---|---|
 | Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery, Molten Kangaroo, Disco Ball Refractor |
-| Variant | 3 | 3 levels | blue: polished sapphire | 6 | Rubber Hand, Croaker, Foxfire Fungus, Sentient Slime, Springtail, Elytra Shield, Duplicator, Spore Strider, Thorn Bulb, Tide Wall, Cyber Piranhas |
+| Variant | 3 | 3 levels | blue: polished sapphire | 6 | Rubber Hand, Croaker, Foxfire Fungus, Sentient Slime, Springtail, Elytra Shield, Duplicator, Spore Strider, Thorn Bulb, Brick Wall, Cyber Piranhas |
 | Prime | 7 | 5 levels | yellow: bright gold | 25 | Laser Cannon, Lightning Arc, Flaming Crayon, Mimic Octopus, Dimension Rift, Plasma Wall |
 | Hyper | 10 | 10 levels | pink: cut crystal, lit from inside | 100 | Gravity 8 Ball, Tree Wall, Hazard Puffs |
 | Secret | 10 | 10 levels | purple | 100 | Construct X, not out yet: its numbers are Hyper's until the owner decides |

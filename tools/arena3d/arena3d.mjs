@@ -73,7 +73,7 @@ import { ELYTRA, DOME } from './elytra.mjs';
 import { OCTO } from './octo.mjs';
 import { STRIDER, SPORE } from './strider.mjs';
 import { BULB } from './bulb.mjs';
-import { TIDEW } from './water.mjs'; import { PIRANHA } from './piranha.mjs';
+import { BRICK, BRICKWALL } from './bricks.mjs'; import { PIRANHA } from './piranha.mjs';
 import { PLASMA } from './plasma.mjs';
 import { SHARD, GLASS } from './rift.mjs';
 import { DISCO } from './disco.mjs';
@@ -785,7 +785,8 @@ const MADE = {
   elydome: DOME,
   octo: OCTO,                         // the Mimic Octopus: octo.mjs
   bulb: BULB,                         // the Thorn Bulb: bulb.mjs
-  tide: TIDEW,                        // one section of a Tide Wall: water.mjs
+  brick: BRICK,                       // one brick of a Brick Wall, and a wall of them for its pictures: bricks.mjs
+  brickwall: BRICKWALL,
   piranha: PIRANHA,                   // one of the Robot Piranhas: piranha.mjs
   plasma: PLASMA,                     // the Plasma Wall: plasma.mjs
   strider: STRIDER,                   // the Spore Strider, and the spore it leaves: strider.mjs

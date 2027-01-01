@@ -607,15 +607,17 @@
       st('react', 'laserK', 'Light damage taken', 0.3, 0, 5, 0.05, '×', 'of what the beam does to a player, for a whole beam'),
       burns(false),
       st('feel', 'r', 'Hit radius', 13, 3, 40, 0.5, 'units')]},
-    // The Tide Wall (and the Wave, until the Cyber Piranhas took its place on 2027-01-01): back since 2026-12-30 (the owner: "put the waves projectile back into the game. And also the wave wall"), from the two days of the elemental classes, without the classes.
-    // Their rules are as they were; their numbers are Claude's, for the game as it is now: a section is good for one star of its own level
-    {id: 'tide', name: 'Tide Wall', short: 'Tide', also: 'Tide Wall, wave wall, water wall', formula: 'H₃O⁺', need: {H: 3, O: 1}, stat: 'Health', rarity: 'Variant', type: 'Structure', stats: [
-      ...grows('basics', 'hp', 'Health of a section', 50, 1, 5000, 1, '', 'each has this much of its own', [15, 30, 50], {also: 'lv'}),
-      cool(16), ...lives(null, 14),
+    // The Brick Wall (the owner, 2027-01-01: "replace the water wall with this. And how I want it, instead of the whole wall having a whole HP, let's have each individual brick have a certain amount of HP. So each brick has
+    // its own HP"). It took the Tide Wall's place, and who had that has it: its rarity, its clearance and its width, and the cooldown and endless lifetime the owner had tuned for it. Its name, its health and its
+    // recipe (sodium disilicate, the glaze fired onto coloured bricks) are Claude's: a brick is good for one star of its own level
+    {id: 'brick', name: 'Brick Wall', short: 'Bricks', also: 'Brick Wall, bricks, toy bricks, blocks, tide wall', formula: 'Na₂Si₂O₅', need: {Na: 2, Si: 2, O: 5}, stat: 'Health', rarity: 'Variant', type: 'Structure', stats: [
+      ...grows('basics', 'hp', 'Health of a brick', 50, 1, 5000, 1, '', 'each has this much of its own', [15, 30, 50], {also: 'lv'}),
+      cool(7), ...lives(null, -14),
       burns(false),
-      st('ability', 'parts', 'Sections', 4, 1, 8, 1, '', 'a hit hurts only the ones it touches: the others stand on, with a gap between them', {type: 'int'}),
-      st('ability', 'w', 'Width', 0.3, 0.05, 0.75, 0.01, 'arena', 'all its sections together: share of the arena’s width'),
-      onoff('react', 'wet', 'Fire can’t touch it', true, 'it is water: it never catches fire, no fire gets past it, and a Flaming Crayon goes out on it. Off: like stone'),
+      st('ability', 'parts', 'Bricks', 4, 1, 8, 1, '', 'side by side, each with its own health: one that breaks leaves a gap, and the others stand on', {type: 'int'}),
+      st('ability', 'w', 'Width', 0.3, 0.05, 0.75, 0.01, 'arena', 'all its bricks together: share of the arena’s width'),
+      onoff('ability', 'both', 'A hit on a joint hurts both bricks', false, 'off: a hit only ever hurts the one brick it lands on. On: every brick a thrown thing touches takes all of it'),
+      onoff('ability', 'run', 'An 8 Ball drags it as one piece', true, 'bricks still locked to each other move together; a gap makes two pieces of it. Off: each brick is dragged by itself'),
       st('react', 'laserK', 'Laser damage taken', 0.5, 0, 5, 0.05, '×', 'on top of what a laser does to structures')]},
     // The Cyber Piranhas (the owner, 2027-01-01: "let's replace the wave projectile with something else, maybe like a multi group projectile", then "I want to be like a pack of piranhas, robot piranhas" and
     // "Cyber piranhas that go through water get 50% speed and 20% increase in damage"). They have the Wave's recipe and place (hydrogen peroxide: what it touches bubbles). What water does is the owner's; the
@@ -632,7 +634,7 @@
       st('ability', 'near', 'From how near', 90, 0, 400, 1, 'units', 'from a piranha to what it goes for; the arena is 400 wide'),
       st('ability', 'turn', 'How fast they turn', 300, 20, 2000, 10, '°/s'),
       burns(false),
-      onoff('react', 'wetOn', 'Water speeds them up', true, 'each that goes through water, anyone\u2019s (a puddle or a Tide Wall), is quicker and bites harder from there on. It counts once'),
+      onoff('react', 'wetOn', 'Water speeds them up', true, 'each that goes through water, anyone\u2019s (a puddle), is quicker and bites harder from there on. It counts once'),
       st('react', 'wetSpeed', 'After water, speed', 1.5, 0.2, 5, 0.05, '×', 'of what it was'),
       st('react', 'wetDmg', 'After water, damage', 1.2, 0.2, 10, 0.05, '×', 'of what it was'),
       st('move', 'speed', 'Speed', 1.1, 0.1, 5, 0.05, '×', 'of a star’s'),

@@ -245,13 +245,13 @@ if (want(5)) {
     window.again = () => { LF.reset(3); LF.manual(true); LF.bot(false); const G = LF.G; G.bot.sk = null; G.wait = 0; G.phase = 'play'; G.gate = 0; for (const f of [G.p, G.b]) f.hp = f.max = 5000; return G; };
     window.free = () => { for (const f of [LF.G.p, LF.G.b]) f.slots = f.slots.map(() => null); };
     window.put = (s, k, y = 0.4) => { free(); LF.cast(s, k, 200, LF.H * y); free(); LF.step(1.6); const G = LF.G;
-      const o = { mirror: G.mirrors, disco: G.discos, battery: G.cells, laser: G.lasers, well: G.wells, elytra: G.elys }[k] || G[s].walls; return k === 'tide' ? o[1] : o[o.length - 1]; };   // (a Tide Wall: one of its middle sections)
+      const o = { mirror: G.mirrors, disco: G.discos, battery: G.cells, laser: G.lasers, well: G.wells, elytra: G.elys }[k] || G[s].walls; return k === 'brick' ? o[1] : o[o.length - 1]; };   // (a Brick Wall: one of its middle bricks)
     // s's bomb at it, straight, stopped once it has come off it (or gone off); then how much it and its health have lost
     window.hit = (o, s = 'p', lastOne = false, x = 200) => { const G = LF.G, n0 = G.log.length, up = s === 'p'; let h0 = o.hp; free(); LF.ball(s, x, LF.H * (up ? 0.75 : 0.1), 0, up ? -1 : 1); const d = G.shots[G.shots.length - 1]; if (lastOne) { d.bnc = 0; d.hp = d.max / 3; }
       const ev = () => G.log.slice(n0).filter(e => e.type === 'rebound' || e.type === 'boom'); for (let i = 0; i < 400 && !ev().length; i++) { h0 = o.hp; LF.step(1 / 60, 60); }   // (h0: just before the hit, as a sapling grows meanwhile)
       return { on: ev().map(e => e.type + ':' + e.on).join(), lost: Math.round(h0 - o.hp), dmg: d.dmg, vy: Math.sign(d.vy), still: G.shots.includes(d), knock: G.log.slice(n0).filter(e => e.type === 'knock').length }; };
   });
-  const ON = { wall: 'wall', tree: 'wall', tide: 'wall', plasma: 'wall', mirror: 'mirror', disco: 'disco', well: 'well', elytra: 'elytra', battery: 'cell', laser: 'cannon' }, KS5 = Object.keys(ON);
+  const ON = { wall: 'wall', tree: 'wall', brick: 'wall', plasma: 'wall', mirror: 'mirror', disco: 'disco', well: 'well', elytra: 'elytra', battery: 'cell', laser: 'cannon' }, KS5 = Object.keys(ON);
   const r = await E(t.page, KS => {
     const o = {};
     // (none of it running out, growing, healing or pulling meanwhile)
@@ -269,7 +269,8 @@ if (want(5)) {
     use({});
     { const G = again(), w = put('b', 'wall'); w.hp = 15; o.broke = hit(w); o.gone = G.b.walls.length; o.says = G.texts.map(q => q.s); LF.step(0.3); }
     { const G = again(), w = put('b', 'mirror'); w.hp = 15; o.glass = hit(w); o.glassLeft = G.mirrors.length; }
-    { const G = again(); put('b', 'tide'); const S = G.b.walls, x = S[1].x1, h = S.map(q => q.hp); hit(S[1], 'p', false, x); o.tide = S.map((q, i) => Math.round(h[i] - q.hp)); }
+    const bricks = x => { const G = again(); put('b', 'brick'); const S = G.b.walls.slice(), h = S.map(q => q.hp); hit(S[1], 'p', false, x(S)); return S.map((q, i) => Math.round(h[i] - q.hp)); };
+    o.brick = [bricks(S => S[1].x1 + 2), bricks(S => S[1].x1 - 2), bricks(S => S[1].x1)]; use({ 'brick.both': true }); o.brick.push(bricks(S => S[1].x1)); use({});
     { const G = again(); LF.G.b.lv.ball = 1; const w = put('p', 'wall', 0.7); o.bot = hit(w, 'b'); }
     { const G = again(), me = G.p.hp, foe = G.b.hp, n0 = G.log.length; free(); LF.ball('p', 200, LF.H * 0.5, 0, 1); for (let i = 0; i < 200 && !G.log.slice(n0).some(e => e.type === 'rebound'); i++) LF.step(1 / 60, 60); o.home = [me - G.p.hp, foe - G.b.hp]; }
     return o;
@@ -278,7 +279,7 @@ if (want(5)) {
   check('...and with that switched off (ball.bounceOwn) it doesn\'t', ['wall', 'mirror', 'battery'].every(k => m[k][1].on === m[k][0].on && m[k][1].lost === 0), [m.wall[1], m.mirror[1], m.battery[1]]);
   check('a wall with less health than that breaks, and the bomb still comes off it', m.broke.on === 'rebound:wall' && m.broke.still && m.broke.vy > 0 && m.gone === 0 && m.says.includes('Wall broken'), [m.broke, m.gone, m.says]);
   check('a mirror shatters the same way', m.glass.on === 'rebound:mirror' && m.glass.still && m.glassLeft === 0, [m.glass, m.glassLeft]);
-  check('a Tide Wall: only the sections it touches', m.tide.filter(v => v === 20).length === 2 && m.tide.filter(v => v === 0).length === m.tide.length - 2, m.tide);
+  check('a Brick Wall: only the one brick it lands on, a joint or not', m.brick[0].join() === '0,20,0,0' && m.brick[1].join() === '20,0,0,0' && m.brick[2].filter(v => v === 20).length === 1 && m.brick[2].filter(v => v === 0).length === 3, m.brick.slice(0, 3)); check('...and with its switch on (brick.both), both bricks of a joint', m.brick[3].join() === '20,20,0,0', m.brick[3]);
   check('the bot\'s bomb does it to your wall', m.bot.on === 'rebound:wall' && m.bot.lost === m.bot.dmg, m.bot);
   check('a bounce off your own end hurts no one', m.home.join() === '0,0', m.home);
   check('no page errors (bounces)', t.errors.length === 0, t.errors.join(' | '));

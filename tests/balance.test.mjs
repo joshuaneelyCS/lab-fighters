@@ -38,7 +38,7 @@ const ALMANAC = {
   octo: { hp: 55, cd: 24, reach: 200, hpK: 0.5, dmgK: 0.5, cdK: 0.5, wait: true, spot: true, p: 12, life: null },   // (nor these: Claude's first numbers, 2026-12-22; the three halves and the cooldown that waits are the owner's)
   rift: { radius: 72, hold: 15, warn: 0.8, reach: 1, flying: true, mine: false, cd: 34, p: 12 },   // (nor these: Claude's first numbers, 2026-12-22; that things are away for 15 s is the owner's)
   disco: { hp: 60, reach: 0.55, most: 0.75, fan: 60, power: 1.4, rays: 14, laserK: 0.3, cd: 18, p: null, life: 14 },   // (nor these: Claude's first numbers, 2026-12-21; a wide spread that reaches less far is the owner's)
-  tide: { hp: 50, parts: 4, w: 0.3, wet: true, laserK: 0.5, cd: 16, p: null, life: 14 },   // (Claude's numbers, 2026-12-30; that it is back is the owner's)
+  brick: { hp: 50, parts: 4, w: 0.3, both: false, run: true, burns: false, laserK: 0.5, cd: 7, p: null, life: null },   // (in the Tide Wall's place since 2027-01-01, each brick with its own health: the owner's. Its health is Claude's; its cooldown and no lifetime are what the owner had set for the Tide Wall)
   piranha: { hp: 50, dmg: 50, parts: 5, wide: 104, deep: 44, fan: 6, hunt: true, near: 90, turn: 300, burns: false, wetOn: true, wetSpeed: 1.5, wetDmg: 1.2, speed: 1.1, r: 7.5, long: 38, cd: 16, p: 10, life: null },   // (Claude's first numbers, 2027-01-01; a fifth smaller the same day, the owner; that many go at once, and what water does to them, are the owner's)
   plasma: { hp: 70, join: true, near: 56, wait: 0.3, most: 3, wideMost: 0.6, renew: true, w: 0.2, laserK: 1, cd: 14, p: null, life: 18 }   // (Claude's first numbers, 2026-12-30; two close together become one with the health of both is the owner's)
 };
@@ -91,11 +91,12 @@ await E(() => {
 
 for (const k of KS) {
   if (k === 'rift') continue;      // its shard has no health and is not among the things in the arena: tests/rift.test.mjs
-  const a = ALMANAC[k], first = a.p != null ? a.p : a.life, hp = k === 'tree' ? 60 : a.hp;   // (a tree starts as a sapling, with a quarter of it: tests/tree-wall.test.mjs)
-  const r = await E(([k, T]) => {
-    fresh(); const G = LF.G; LF.cast('p', k, 195, LF.H * 0.72); const o = one(k), hp = o && [o.hp, o.max, o.pow, o.cap], cd = G.p.slots.find(Boolean).dur, me = G.p.hp; LF.step(T - 0.15); const there = !!one(k), tl = there && one(k).tl; LF.step(0.35);
+  const a = ALMANAC[k], still = a.p == null && a.life == null, first = a.p != null ? a.p : still ? B.get(D, k + '.life') : a.life, hp = k === 'tree' ? 60 : a.hp;   // (a tree starts as a sapling, with a quarter of it: tests/tree-wall.test.mjs)
+  const r = await E(([k, T, still]) => {
+    use(still ? { [k + '.lifeOn']: true } : {}); fresh();   // (one whose lifetime is off: with it switched on)
+    const G = LF.G; LF.cast('p', k, 195, LF.H * 0.72); const o = one(k), hp = o && [o.hp, o.max, o.pow, o.cap], cd = G.p.slots.find(Boolean).dur, me = G.p.hp; LF.step(T - 0.15); const there = !!one(k), tl = there && one(k).tl; LF.step(0.35);
     return { hp, cd, there, tl, gone: !one(k), hurt: me - G.p.hp, foe: G.b.max - G.b.hp, left: [G.acids.length, G.shots.length, G.crawlers.length], ev: logs('expire', 'wellgone', 'boom', 'burst', 'snap').map(l => l.type) };
-  }, [k, first]);
+  }, [k, first, still]);
   const cd = a.cd * (a.cdOff || 1) * ALL;   // (a springtail's, on bare floor)
   check(`${B.of(k).name}: health ${hp}, cooldown ${cd} s`, r.hp && r.hp[0] === hp * (a.sprout || 100) / 100 && r.hp[1] === hp * (a.sprout || 100) / 100 && r.cd === cd && (a.charge == null || k === 'laser' || r.hp[2] === a.charge), r);
   check(`...left alone it is there for ${first} s, then gone, without a bang or a scratch`, r.there && near(r.tl, 0.15, 0.06) && r.gone && !r.hurt && !r.foe && !r.left.some(Boolean) && !r.ev.some(x => ['boom', 'burst', 'snap'].includes(x)), r);

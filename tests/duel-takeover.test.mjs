@@ -75,7 +75,7 @@ const SCENES = [
   ['bunny', s => [['put', s, 'bunny', .5], ['throw', s]], [.5, 1.3]],
   ['arc', s => [['put', o(s), 'wall', .5], ['put', o(s), 'crawler', .7], ['put', s, 'arc', .5], ['throw', s]], [.2, .5, 1.2]],
   ['bulb', s => [['put', s, 'bulb', .8], ['throw', s]], [.3, 1.2, 2.4]],   // small, half grown, nearly full
-  ['tide', s => [['put', s, 'tide', .5], ['wait', .8], ['shoot', o(s), .5]], [.2, 1.5]],   // whole, and with a section gone
+  ['brick', s => [['put', s, 'brick', .5], ['wait', .8], ['shoot', o(s), .46], ['wait', .8], ['shoot', o(s), .46]], [.2, 1.5]],   // whole or hurt, and with a brick gone
   ['piranha', s => [['put', o(s), 'mirror', .3], ['put', s, 'piranha', .5], ['throw', s]], [.3, 1.4]],   // whole, and with a part of it stopped
   ['plasma', s => [['put', s, 'plasma', .35], ['wait', .6], ['put', s, 'plasma', .62], ['wait', .6], ['shoot', o(s), .5]], [.1, 1.5]],   // two that have joined
   ['springtail', s => [['put', s, 'fungus', .5], ['wait', 2], ['put', s, 'springtail', .5], ['throw', s]], [.5, 1.2]],
@@ -105,7 +105,7 @@ const act = (H, a) => H.evaluate(([what, s, q, fx, fy]) => {
   const C = LF.C, y = f => s === 'p' ? LF.H * f : LF.H * (1 - f), fw = s === 'p' ? -1 : 1;
   LF.G[s].slots = LF.G[s].slots.map(() => null);
   const put = (k, x, yy) => LF.cast(s, k, C.W * x, y(yy));
-  if (what === 'put') return !!put(q, fx, fy || (['wall', 'tree', 'tide', 'plasma'].includes(q) ? 0.62 : 0.76));
+  if (what === 'put') return !!put(q, fx, fy || (['wall', 'tree', 'brick', 'plasma'].includes(q) ? 0.62 : 0.76));
   if (what === 'shoot') return !!LF.shoot(s, C.W * q, y(0.78));
   if (what === 'ball') return !!LF.ball(s, C.W * q, y(0.78), 0, fw);
   if (what === 'throw') return !!LF.launch(s, 0, fw);
