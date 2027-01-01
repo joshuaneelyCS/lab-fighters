@@ -697,7 +697,7 @@
   ];
 
   // ---- reading the list ----
-  const AVAIL = {k: 'on', label: 'In the game', type: 'bool', def: true, group: 'basics', note: 'off: nobody can play it'};
+  const AVAIL = {k: 'on', label: 'In the game', type: 'bool', def: true, group: 'basics', note: 'off: it isn\u2019t shown anywhere, and nobody can play it. Players keep theirs for when it is back'};
   const BY = new Map(CONSTRUCTS.map(c => [c.id, c]));
   const STATS = new Map(CONSTRUCTS.map(c => [c.id, new Map([AVAIL, ...c.stats].map(s => [s.k, s]))])), MSTATS = new Map(MATCH.map(s => [s.k, s]));
   const ids = () => CONSTRUCTS.map(c => c.id);

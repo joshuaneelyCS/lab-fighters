@@ -5,7 +5,7 @@
 LFUI.add('news', (() => {
   const U = LFUI, KEY = 'lf_news', TAG = {new: 'New', event: 'Event', offer: 'Offer'};
   let box = null, was = '', open_ = null;
-  const list = () => LF_CONFIG.news.filter(n => !n.card || U.H.CRAFT.includes(n.card));
+  const list = () => LF_CONFIG.news.filter(n => !n.card || U.H.CRAFT.includes(n.card) && LFLabs.here(n.card));
   const seen = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (err) { return []; } };
   const fresh = () => { const s = seen(); return list().some(n => !s.includes(n.id)); };
   function init() {

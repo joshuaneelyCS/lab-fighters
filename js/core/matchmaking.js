@@ -24,19 +24,20 @@ window.LFMatchmaking = (() => {
   // those it has, by its taste (likes: its personality's). most: no card that takes more Chemical X than this. key: the cards its personality is built round, which it has and brings
   const ALWAYS = ['spear', 'wall'];
   function chance(k, rp) {             // how likely a bot with this much Chemical X has a card at all
+    if (k === 'laser' && !LFLabs.here('battery')) return 0;   // (no cannon without the battery it fires off)
     const at = LFLabs.opensAt(k), Q = M().cards, [p, more] = Q.has[LFBalance.of(k).rarity] || [0, 0];
     return at == null || at > rp ? 0 : p >= 1 ? 1 : Math.min(Q.most, p + more * (LFLabs.of(rp).n - LFLabs.withCard(k).n));
   }
   function cardsFor(rp, likes = {}, most = Infinity, key = []) {
-    const Q = M().cards, x = Math.min(rp, most), rar = k => LFBalance.of(k).rarity, open = LFLabs.constructs(x);
+    const Q = M().cards, x = Math.min(rp, most), rar = k => LFBalance.of(k).rarity, open = LFLabs.constructs(x), base = ALWAYS.filter(LFLabs.here);   // (constructs that are switched off are in none of these)
     const own = open.filter(k => key.includes(k) || k === 'battery' || Math.random() < chance(k, x));
     const {lo, hi, at} = LFLabs.climb(rp, Q.count, M().botTop), must = key.filter(k => open.includes(k)), one = P => { const W = P.map(k => (Q.play[rar(k)] || 1) * (likes[k] || 1)); let x = Math.random() * W.reduce((a, b) => a + b, 0), i = 0; while (i < P.length - 1 && x >= W[i]) x -= W[i++]; return P[i]; };
-    for (const c of LFSlots.CORE) if (!ALWAYS.concat(must).some(k => c.cards.includes(k))) { const of = L => L.filter(k => c.cards.includes(k)), P = of(own).length ? of(own) : of(open); if (P.length) must.push(one(P)); }   // its core slots are full, as yours are: a specimen, whatever else it has (js/core/slots.js)
-    const need = must.length + must.includes('laser'), n = Math.min(LFSlots.SLOTS.length, Math.max(lo, ALWAYS.length + need, Math.min(hi, Math.round(at) + pick(Q.vary))));   // (six slots, as you have)
+    for (const c of LFSlots.CORE) if (!base.concat(must).some(k => c.cards.includes(k))) { const of = L => L.filter(k => c.cards.includes(k)), P = of(own).length ? of(own) : of(open); if (P.length) must.push(one(P)); }   // its core slots are full, as yours are: a specimen, whatever else it has (js/core/slots.js)
+    const need = must.length + must.includes('laser'), n = Math.min(LFSlots.SLOTS.length, Math.max(lo, base.length + need, Math.min(hi, Math.round(at) + pick(Q.vary))));   // (six slots, as you have)
     const deck = Object.fromEntries(LFBalance.ids().filter(k => !ALWAYS.includes(k)).map(k => [k, false]));
     for (const k of must) deck[k] = true;
     const pool = own.filter(k => k in deck && !deck[k] && k !== 'battery' && (k !== 'laser' || own.includes('battery')) && (k !== 'springtail' || own.includes('fungus'))), w = k => (Q.play[rar(k)] || 1) * (likes[k] || 1);
-    for (let left = n - ALWAYS.length - need; left > 0 && pool.length;) {
+    for (let left = n - base.length - need; left > 0 && pool.length;) {
       let x = Math.random() * pool.reduce((t, k) => t + w(k), 0), i = 0;
       while (i < pool.length - 1 && x >= w(pool[i])) x -= w(pool[i++]);
       const k = pool.splice(i, 1)[0], cost = k === 'laser' || k === 'springtail' && !deck.fungus ? 2 : 1;   // (a cannon is nothing without a battery to fire off: the two count as two. And a springtail comes with a fungus, whose mycelium has it back sooner)
@@ -44,7 +45,7 @@ window.LFMatchmaking = (() => {
       deck[k] = true; left -= cost;
       if (k === 'springtail' && !deck.fungus) { deck.fungus = true; const j = pool.indexOf('fungus'); if (j >= 0) pool.splice(j, 1); }
     }
-    deck.battery = deck.laser;
+    deck.battery = deck.laser && LFLabs.here('battery');
     return {open, deck};
   }
   // req: {rp, recent, matches: ranked matches played, personality?, skillRp?} (and, for a real player's phone: levels, level)
