@@ -576,8 +576,9 @@ window.LF_CONFIG = (() => {
     assistant: {board: 9, plays: 2, rows: 5, fresh: 120},
     // the News key at the top of Home (js/ui/news.js), the newest first. id: its own for good (it is how a phone remembers what you have
     // seen). tag: new, event or offer. card: the construct it shows, whose page it opens; or pic, its picture, and to, the page it opens
-    // ('build', 'pass', 'shop', 'social'), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
+    // ('build', 'pass', 'shop', 'social', 'gifts', 'clearances'), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
     news: [
+      {id: 'clearance-badges', tag: 'new', name: 'Faster clearances, new badges', pic: 'media/home/badge-5.webp', to: 'clearances'},
       {id: 'cyber-piranhas', tag: 'new', name: 'Cyber Piranhas', card: 'piranha'},
       {id: 'six-slots', tag: 'new', name: 'Six slots: three core, three special', card: 'battery', to: 'build'},
       {id: 'plasma-wall', tag: 'new', name: 'Plasma Wall', card: 'plasma'},
