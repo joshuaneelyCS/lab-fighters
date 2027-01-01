@@ -38,7 +38,7 @@ from mathutils.bvhtree import BVHTree
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT = argv[0], argv[1]
-WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'egg', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'crayon', 'springtail', 'duplicator', 'elytra', 'octopus', 'strider', 'disco', 'bulb', 'piranha', 'kangaroo', 'dummy']
+WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'egg', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'crayon', 'springtail', 'duplicator', 'elytra', 'octopus', 'strider', 'disco', 'bulb', 'piranha', 'kangaroo', 'brick', 'dummy']
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -1037,6 +1037,170 @@ def kangaroo():
     bs = next(q for q in nt.nodes if q.type == 'BSDF_PRINCIPLED'); bs.inputs['Roughness'].default_value = 0.62; bs.inputs['Metallic'].default_value = 0
     json.dump({"bones": [[n, [r[0] for r in ROO].index(on) if on else -1, [round(a[0], 3), round(a[2], 3), round(-a[1], 3)]] for n, on, a, b in ROO]}, open(os.path.join(OUT, 'kangaroo.json'), 'w'))
     export(os.path.join(OUT, 'kangaroo.glb'), ob)
+
+
+def brick():
+    """The Brick Wall's bricks (the 'brick' card): the owner's Meshy model (2027-01-01, "this is the best"), its shape as it came but for what they asked: "a little too thick, like from front to back", and
+    "some of the colors got to be fixed". In board units: along glTF +X, the floor is y = 0, its front toward +Z. It comes as one solid skin; here it is
+      - made THIN as deep: only the plain stretch between its corners gives way, so its steel, its rounded edges, the ends of its bars and its joints keep their shape;
+      - cut along its own grooves into its four bricks, every cut closed (its tabs go to the left in front and to the right at the back, so each brick holds on to both its neighbours). A wall of four is the
+        whole model, each brick about the middle of its own fourth of it: first, a, b, last. solo: a wall of one brick (the first's outer half, twice);
+      - painted right: whatever on a brick has another's colour (the sides of its bars, the wall's two ends) gets that brick's own, as light or dark as it was, and the steel is plain steel;
+      - made light: BRICKTRIS triangles each, the full model's paint and shading laid on them.
+    rubble: brick a in pieces, each point with the middle of its piece (_mid) and whether it was inside (_in). json: its size and where its joints are. The game's side: tools/arena3d/bricks.mjs."""
+    import random
+    from mathutils.noise import noise_vector
+    THIN = float(os.environ.get('BRICK_THIN', 0.70)); TRIS = 1500; N = 1024
+    U = 120 / 1.9038; FLOOR = -0.2385; JOIN = (-0.449, 0.0, 0.448); TAB = 0.0665; BAND = (-0.0825, 0.030); KEEP = 0.196; HALF = 0.2977   # (in its own units: where its joints are, how far a tab goes, from how low to how high; from where out to its corners nothing is squeezed)
+    bpy.ops.wm.open_mainfile(filepath=os.path.join(SRC, 'brick_wall', 'brick_wall.blend'), load_ui=False); sc = bpy.context.scene
+    hi = [o for o in bpy.data.objects if o.type == 'MESH'][0]
+    for o in list(bpy.data.objects):
+        if o is not hi: bpy.data.objects.remove(o)
+    me = hi.data; me.transform(hi.matrix_world); hi.matrix_world = Matrix.Identity(4)
+    if me.has_custom_normals: only(hi); bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    co = coords(hi).astype(np.float64); y = co[:, 1]; less = HALF * (1 - THIN); k = (KEEP - less) / KEEP; assert k > 0.1, k
+    co[:, 1] = np.where(np.abs(y) < KEEP, y * k, y - np.sign(y) * less); set_coords(hi, co)
+    src = hi.material_slots[0].material; old = me.uv_layers.active.name; me.uv_layers.active.name = 'own'
+
+    def mat(name, rgb):
+        m = bpy.data.materials.new(name); m.use_nodes = True; m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (*rgb, 1); return m
+    CUT = mat('cut', (1, 1, 1))
+
+    def prism(x0, x1, t0, t1, y0, y1):           # from one joint to the next: t0, t1: how far the band at half height is pushed along at either
+        bm = bmesh.new(); a, b = BAND; o = 2.0
+        pts = [(x0, -o), (x1, -o), (x1, a), (x1 + t1, a), (x1 + t1, b), (x1, b), (x1, o), (x0, o), (x0, b), (x0 + t0, b), (x0 + t0, a), (x0, a)]
+        if not t1: pts = [q for i, q in enumerate(pts) if i not in (2, 3, 4, 5)]
+        if not t0: pts = [q for q in pts if q not in ((x0, b), (x0 + t0, a), (x0, a))] if t1 else pts[:4]
+        A = [bm.verts.new((u, y0, v)) for u, v in pts]; B = [bm.verts.new((u, y1, v)) for u, v in pts]; n = len(pts)
+        bm.faces.new(A); bm.faces.new(B[::-1])
+        for i in range(n): bm.faces.new((A[(i + 1) % n], A[i], B[i], B[(i + 1) % n]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); m = bpy.data.meshes.new('prism'); bm.to_mesh(m); bm.free(); m.materials.append(CUT)
+        ob = bpy.data.objects.new('prism', m); bpy.context.collection.objects.link(ob); return ob
+
+    def boolean(ob, other, op):
+        only(ob); m = ob.modifiers.new('b', 'BOOLEAN'); m.object = other; m.operation = op; m.solver = 'EXACT'; m.material_mode = 'TRANSFER'
+        bpy.ops.object.modifier_apply(modifier=m.name); bpy.data.objects.remove(other); return ob
+
+    NAMES = ['first', 'a', 'b', 'last']; J = (None, *JOIN, None); HI, LO = [], []
+    for i, name in enumerate(NAMES):
+        l, r = J[i], J[i + 1]; x0, x1 = (-2 if l is None else l), (2 if r is None else r)
+        cut = boolean(prism(x0, x1, 0 if l is None else -TAB, 0 if r is None else -TAB, -1, 0), prism(x0, x1, 0 if l is None else TAB, 0 if r is None else TAB, 0, 1), 'UNION')
+        ob = hi.copy(); ob.data = hi.data.copy(); ob.name = ob.data.name = name; bpy.context.collection.objects.link(ob); boolean(ob, cut, 'INTERSECT')
+        bm = bmesh.new(); bm.from_mesh(ob.data); print(name, 'cut: open edges', sum(e.is_boundary for e in bm.edges), 'faces', len(bm.faces), 'inside', sum(ob.data.materials[f.material_index].name == 'cut' for f in bm.faces)); bm.free()
+        ob.data.transform(Matrix.Scale(U, 4) @ Matrix.Translation(Vector((-((i - 1.5) * 30) / U - 0.0, 0, -FLOOR)))); smooth(ob); HI.append(ob)
+    bpy.data.objects.remove(hi)
+
+    # the light ones: their own faces, no bottom (never seen), crisp where the full one is
+    for ob in HI:
+        lo = ob.copy(); lo.data = ob.data.copy(); lo.name = lo.data.name = ob.name + '_lo'; bpy.context.collection.objects.link(lo)
+        bm = bmesh.new(); bm.from_mesh(lo.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bmesh.ops.triangulate(bm, faces=bm.faces); bm.to_mesh(lo.data); bm.free(); decimate(lo, TRIS)
+        LO.append(lo)
+    low = LO[1].copy(); low.data = LO[1].data.copy(); bpy.context.collection.objects.link(low); decimate(low, 440); low.data.validate()     # (what its pieces are cut from)
+    for lo in LO:
+        bm = bmesh.new(); bm.from_mesh(lo.data); bm.normal_update(); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z < -0.9 and f.calc_center_median().z < 0.9], context='FACES'); bm.to_mesh(lo.data); bm.free()
+        lo.data.validate(); lo.data.update(); smooth(lo); lo.data.set_sharp_from_angle(angle=math.radians(40))
+        while lo.data.uv_layers: lo.data.uv_layers.remove(lo.data.uv_layers[0])
+        lo.data.uv_layers.new(name='laid')
+    only(*LO); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(50), island_margin=0.004, scale_to_bounds=False)
+    bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=0.004, rotate=True); bpy.ops.object.mode_set(mode='OBJECT')
+
+    # the full model's paint, its roughness, and where each bit of it is, laid on the light ones
+    nt = src.node_tree; out = next(q for q in nt.nodes if q.type == 'OUTPUT_MATERIAL'); em = nt.nodes.new('ShaderNodeEmission'); nt.links.new(em.outputs[0], out.inputs['Surface'])
+    um = nt.nodes.new('ShaderNodeUVMap'); um.uv_map = 'own'; tc = nt.nodes['Image Texture']; tm = nt.nodes['Image Texture.001']
+    for t in (tc, tm): nt.links.new(um.outputs['UV'], t.inputs['Vector'])
+    ct = CUT.node_tree; co_ = next(q for q in ct.nodes if q.type == 'OUTPUT_MATERIAL'); ce = ct.nodes.new('ShaderNodeEmission'); ct.links.new(ce.outputs[0], co_.inputs['Surface'])
+    gs, gc = nt.nodes.new('ShaderNodeNewGeometry'), ct.nodes.new('ShaderNodeNewGeometry'); os_, oc = nt.nodes.new('ShaderNodeAmbientOcclusion'), ct.nodes.new('ShaderNodeAmbientOcclusion')
+    for q in (os_, oc): q.only_local = True; q.samples = 24; q.inputs['Distance'].default_value = 7.0
+    gpu(sc); sc.cycles.samples = 16; bk = sc.render.bake; bk.target = 'IMAGE_TEXTURES'; bk.use_selected_to_active = True; bk.cage_extrusion = 0.35; bk.max_ray_distance = 0.9; bk.margin = 0; bk.use_clear = False
+    tgt = bpy.data.materials.new('brick'); tgt.use_nodes = True; tn = tgt.node_tree.nodes.new('ShaderNodeTexImage'); tgt.node_tree.nodes.active = tn
+    for lo in LO: lo.data.materials.clear(); lo.data.materials.append(tgt)
+
+    def lay(a, b, what):                         # bake what a (the full one) has onto b (the light one): [pixels, which of them are b's]
+        im = bpy.data.images.new('t', N, N, alpha=True, float_buffer=True); im.colorspace_settings.name = 'Non-Color'; im.pixels.foreach_set(np.zeros(N * N * 4, np.float32)); tn.image = im
+        for l in list(em.inputs['Color'].links): nt.links.remove(l)
+        for l in list(ce.inputs['Color'].links): ct.links.remove(l)
+        ce.inputs['Color'].default_value = {'colour': (1, 1, 1, 1), 'mr': (0, 0.6, 0, 1), 'cut': (1, 1, 1, 1)}.get(what, (0, 0, 0, 1))
+        if what == 'colour': nt.links.new(tc.outputs['Color'], em.inputs['Color'])
+        elif what == 'mr': nt.links.new(tm.outputs['Color'], em.inputs['Color'])
+        elif what == 'ao': nt.links.new(os_.outputs['Color'], em.inputs['Color']); ct.links.new(oc.outputs['Color'], ce.inputs['Color'])
+        elif what == 'cut': em.inputs['Color'].default_value = (0, 0, 0, 1)
+        else: nt.links.new(gs.outputs['Position'], em.inputs['Color']); ct.links.new(gc.outputs['Position'], ce.inputs['Color'])
+        bpy.ops.object.select_all(action='DESELECT'); a.select_set(True); b.select_set(True); bpy.context.view_layer.objects.active = b; bpy.ops.object.bake(type='EMIT')
+        px = np.empty(N * N * 4, np.float32); im.pixels.foreach_get(px); bpy.data.images.remove(im); px = px.reshape(N, N, 4); return px[..., :3].astype(np.float64), px[..., 3] > 0.5
+    tosrgb = lambda c: np.where(c <= 0.0031308, c * 12.92, 1.055 * np.clip(c, 1e-9, None) ** (1 / 2.4) - 0.055)
+    def hsv(c):
+        mx, mn = c.max(-1), c.min(-1); d = np.maximum(mx - mn, 1e-9); r, g, b = c[..., 0], c[..., 1], c[..., 2]
+        h = np.where(mx == r, ((g - b) / d) % 6, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) * 60; return h, d / np.maximum(mx, 1e-9) * (mx > 1e-6), mx
+    def spin(c, d):                              # the same colours, their hue turned d degrees
+        h, sa, v = hsv(c); k = lambda n: (lambda f: v - v * sa * np.clip(np.minimum(f, 4 - f), 0, 1))((n + (h + d) / 60) % 6); return np.stack([k(5), k(3), k(1)], -1)
+    HUE = (358, 42, 187, 281)                        # each brick's hue in the owner's picture (its card): the model's purple was pinker, its teal greener
+    sm = lambda v, a, b: (lambda q: q * q * (3 - 2 * q))(np.clip((v - a) / (b - a), 0, 1))
+    got = [[lay(a, b, w) for w in ('colour', 'mr', 'cut', 'at', 'ao')] for a, b in zip(HI, LO)]
+    # each colour as its owner has it where it is right (its front): its hue, how strong and how light; and what its worn edges are
+    TRUE = []
+    for (c, on), _, (cut, _), (at, _), _ in got:
+        h, sa, v = hsv(tosrgb(c)); m = on & (cut[..., 0] < 0.5) & (at[..., 1] < -8) & (sa > 0.45); b = np.median(tosrgb(c)[m], 0); hb, sb, vb = [float(q) for q in hsv(b[None])]; e = m & (v > vb * 1.05) & (sa < sb * 0.72)
+        off = (h - hb + 180) % 360 - 180; TRUE.append((hb, sb, vb, b, np.median(tosrgb(c)[e], 0) if e.sum() > 40 else 1 - (1 - b) * 0.45)); print('colour', hb, sb, vb, 'edge', TRUE[-1][4], 'its hues', np.percentile(off[m], [1, 50, 99]))
+    HB = np.array(sorted([(t[0] % 360, t[2], t[1]) for t in TRUE])); ring = np.r_[HB[-1:] - [360, 0, 0], HB, HB[:1] + [360, 0, 0]]   # (how light and how strong a colour is, by its hue: a blend of two is judged between them)
+    tint = []; paint_, rough = np.zeros((N, N, 3)), np.zeros((N, N, 3)); mine = np.zeros((N, N), bool)
+    for i, ((c, on), (mr, _), (cut, _), (at, _), (ao, _)) in enumerate(got):
+        q = tosrgb(c); h, sa, v = hsv(q); hb, sb, vb, base, edge = TRUE[i]; x = at[..., 0] + (i - 1.5) * 30
+        corner = (np.abs(x) > 60 - 6.6) & (np.abs(at[..., 1]) > HALF * U * THIN - 6.2) & ((at[..., 2] < 6.9) | (at[..., 2] > 18.2)); steel = corner * (1 - sm(sa, 0.16, 0.34))
+        off = np.abs((h - hb + 180) % 360 - 180); wrong = sm(off, 5.5, 10) * sm(sa, 0.05, 0.14)
+        v0, s0 = np.interp(h, ring[:, 0], ring[:, 1]), np.interp(h, ring[:, 0], ring[:, 2]); dark = np.clip(v / v0, 0.72, 1.12); pale = np.clip((s0 * 0.94 - sa) / (s0 * 0.6), 0, 1) * sm(v / v0, 0.55, 0.95)
+        right = base * dark[..., None]; right = right + (edge - right) * pale[..., None]; new = q + (right - q) * wrong[..., None]
+        grey = q.mean(-1, keepdims=True) * np.array([0.985, 0.995, 1.02])
+        ins = cut[..., 0] > 0.5; n_ = np.sin(at[..., 1] * 0.7 + np.sin(at[..., 2] * 0.5)) * np.sin(at[..., 2] * 0.6 + 2); new[ins] = (base * (0.66 + 0.04 * n_[..., None]))[ins]     # (where its neighbour was: its own colour, in the shade)
+        new = spin(new, HUE[i] - hb); new = (new + (grey - new) * steel[..., None]) * (0.40 + 0.60 * np.clip(ao[..., :1], 0, 1) ** 1.3); tint.append([(lambda c: '#%02x%02x%02x' % tuple(int(round(float(q) * 255)) for q in np.clip(c, 0, 1)))(spin(np.array([w]), HUE[i] - hb)[0]) for w in (base, edge)])
+        print(NAMES[i], tint[-1], 'texels', int(on.sum()), 'painted over', round(float((wrong > 0.5)[on & ~ins].mean()), 3), 'steel', round(float((steel > 0.5)[on].mean()), 3), 'inside', round(float(ins[on].mean()), 3))
+        mr = mr.copy(); mr[..., 2] = np.maximum(mr[..., 2] * steel, 0.72 * steel); mr[..., 1] = np.where(ins, 0.6, mr[..., 1]); paint_[on] = np.clip(new, 0, 1)[on]; rough[on] = mr[on]; mine |= on
+
+    def spread(a, w):                            # each bit's colour carried on past its edge, all over what is left empty
+        w = w[..., None].astype(np.float64); lv = [(a * w, w)]
+        while len(lv[-1][0]) > 1: c_, w_ = lv[-1]; h_ = len(c_) // 2; lv.append((c_.reshape(h_, 2, h_, 2, 3).sum((1, 3)), w_.reshape(h_, 2, h_, 2, 1).sum((1, 3))))
+        f = lv[-1][0] / np.maximum(lv[-1][1], 1e-6)
+        for c_, w_ in lv[-2::-1]: f = np.where(w_ > 0, c_ / np.maximum(w_, 1e-6), f.repeat(2, 0).repeat(2, 1))
+        return f
+    full = lambda a: np.concatenate([a, np.ones((*a.shape[:2], 1))], -1)
+    col = image('colour', full(spread(paint_, mine))); half = spread(rough, mine).reshape(N // 2, 2, N // 2, 2, 3).mean((1, 3)); mrt = image('metal_rough', full(half), data=True)
+    nt2 = tgt.node_tree; bs = nt2.nodes['Principled BSDF']; nt2.nodes.remove(tn); a_ = nt2.nodes.new('ShaderNodeTexImage'); a_.image = col; nt2.links.new(a_.outputs['Color'], bs.inputs['Base Color'])
+    b_ = nt2.nodes.new('ShaderNodeTexImage'); b_.image = mrt; sp = nt2.nodes.new('ShaderNodeSeparateColor'); nt2.links.new(b_.outputs['Color'], sp.inputs['Color']); nt2.links.new(sp.outputs['Green'], bs.inputs['Roughness']); nt2.links.new(sp.outputs['Blue'], bs.inputs['Metallic'])
+    for a, b in zip(HI, LO):                     # and its shading: its big faces flat, its edges round
+        only(b); m = b.modifiers.new('nor', 'WEIGHTED_NORMAL'); m.mode = 'FACE_AREA'; m.weight = 100; m.keep_sharp = True; bpy.ops.object.modifier_apply(modifier=m.name); b.name = b.data.name = a.name + '_'
+
+    # a wall of one: the first's outer half, and the same turned round
+    mid = (-0.674 * U) + 45.0; parts = []
+    for turned in (False, True):
+        o = LO[0].copy(); o.data = LO[0].data.copy(); bpy.context.collection.objects.link(o); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(mid, 0, 0), plane_no=(1, 0, 0), clear_outer=True); bm.to_mesh(o.data); bm.free()
+        o.data.transform((Matrix.Rotation(math.pi, 4, 'Z') if turned else Matrix.Identity(4)) @ Matrix.Translation(Vector((-mid, 0, 0)))); parts.append(o)
+    only(*parts); bpy.ops.object.join(); solo = parts[0]; solo.name = solo.data.name = 'solo'
+
+    # brick a in pieces: the cells round a scatter of points
+    random.seed(5); cl = coords(low); lo_, hi_ = cl.min(0), cl.max(0); pts = []
+    for i in range(15): pts.append(max(([Vector([random.uniform(a, b) for a, b in zip(lo_, hi_)]) for _ in range(12)]), key=lambda p: min([(p - q).length for q in pts] or [0])))
+    P, M_, I_, F_ = [], [], [], []
+    for i, p in enumerate(pts):
+        bm = bmesh.new(); bm.from_mesh(low.data)
+        for f in bm.faces: f.material_index = 0
+        for j, q in enumerate(pts):
+            if i == j: continue
+            no = (q - p).normalized() + noise_vector((p + q) * 0.13) * 0.16; no.normalize(); r = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(p + q) / 2, plane_no=no, clear_outer=True, dist=1e-4)
+            e = [g for g in r['geom_cut'] if isinstance(g, bmesh.types.BMEdge)]
+            if e:
+                for f in bmesh.ops.holes_fill(bm, edges=e)['faces']: f.material_index = 1
+            if not bm.faces: break
+        if not bm.faces: bm.free(); continue
+        bmesh.ops.triangulate(bm, faces=bm.faces); bm.normal_update(); mid_ = sum((v.co for v in bm.verts), Vector()) / len(bm.verts)
+        for f in bm.faces:                       # (flat: it is broken stone)
+            F_.append((len(P), len(P) + 1, len(P) + 2)); P += [tuple(v.co) for v in f.verts]; M_ += [(mid_.x, mid_.z, -mid_.y)] * 3; I_ += [float(f.material_index)] * 3
+        bm.free()
+    m = bpy.data.meshes.new('rubble'); m.from_pydata(P, [], F_); m.update(); rb = bpy.data.objects.new('rubble', m); bpy.context.collection.objects.link(rb)
+    m.attributes.new('_mid', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', np.array(M_, np.float32).ravel()); m.attributes.new('_in', 'FLOAT', 'POINT').data.foreach_set('value', np.array(I_, np.float32))
+    for a in HI: bpy.data.objects.remove(a)
+    print('tris', {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in (*LO, solo, rb)}, 'deep', round(HALF * 2 * U * THIN, 2), 'high', round((0.2346 - FLOOR) * U, 2))
+    deep = HALF * 2 * U * THIN
+    json.dump({"deep": round(deep, 2), "body": round(0.5495 * U - 2 * less * U, 2), "high": round((0.2346 - FLOOR) * U, 2), "top": round((0.157 - FLOOR) * U, 2), "joints": [0, *[round(j * U + 60, 2) for j in JOIN], 120], "solo": round(2 * (0.9519 - 0.674) * U, 2), "tint": [t[0] for t in tint], "bare": [t[1] for t in tint]}, open(os.path.join(OUT, 'brick.json'), 'w'))
+    export(os.path.join(OUT, 'brick.glb'), *LO, solo, rb)
 
 
 def disco():

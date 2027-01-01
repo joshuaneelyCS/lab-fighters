@@ -209,6 +209,12 @@ if (want(5)) {
   const g = await E(() => { const T = LF.G.p.walls; free(); LF.G.b.lv.spear = 1; LF.shoot('b', mid(T[2]), LF.H * 0.45); for (let i = 0; i < 200 && LF.G.p.walls.length === 4; i++) LF.step(1 / 60); LF.step(0.1); const q = LF.things3d().filter(t => t.m === 'brick'); return { n: q.length, gone: q.filter(t => t.pose.gone != null).map(t => t.pose.i), up: LF.G.p.walls.length }; });
   check('a broken one flies to pieces of its own colour where it stood', g.n === 4 && g.gone.join() === '2' && g.up === 3, g); await shot('brick-breaking');
   const l = await E(() => { LF.step(1.4); return LF.things3d().filter(t => t.m === 'brick').length; }); check('...and a moment later there is only the gap', l === 3, l); await shot('brick-gap');
+  // a wall of any number of bricks (the Balance Lab's parts, 1 to 8) is joined up from end to end: seen from above, no floor shows through between its first brick and its last, and it is 30 long for each
+  const J = await E(() => [1, 2, 3, 4, 5, 8].map(n => {
+    const c = LFArena3D.portrait({ m: 'brickwall', pose: { x: 0, y: 0, z: 0, s: 1, pose: { K: Array(n).fill(1), seed: 2 } }, el: 90, az: 0, px: [600, 600], span: 300 }).cv, d = document.createElement('canvas'); d.width = d.height = 600; const g = d.getContext('2d'); g.drawImage(c, 0, 0); const a = g.getImageData(0, 0, 600, 600).data;
+    const on = Array.from({ length: 600 }, (_, x) => { let k = 0; for (let y = 0; y < 600; y++) if (a[(y * 600 + x) * 4 + 3] > 200) k++; return k; }), l = on.findIndex(v => v > 8), r = 599 - [...on].reverse().findIndex(v => v > 8), deep = Math.max(...on); return { n, wide: Math.round((r - l + 1) / 2), least: Math.min(...on.slice(l + 4, r - 3)), deep };
+  }));
+  check('a wall of 1 to 8 bricks is joined up from end to end, 30 long for each', J.every(q => Math.abs(q.wide - 30 * q.n) <= 3 && q.least > q.deep * 0.7), J);
 }
 
 // ---------- 6. a live duel on two phones ----------

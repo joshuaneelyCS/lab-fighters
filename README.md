@@ -522,7 +522,12 @@ Four chunky bricks locked together by jigsaw joints, red, yellow, teal and purpl
 - **Whoever had the Tide Wall has it,** at the same level, with the same cards, in the same place in the deck (`LFSlots.NEW`, as the Wave became the Cyber Piranhas). It has that card's rarity, clearance, width and cooldown, and its own recipe.
 - **You see how each brick is doing:** each has a small bar over it (`brickTag`; the level stands once, by the first), cracks run over it and its edges crumble as it loses health, and it stands askew. It flies to pieces of its own colour.
 - **In a duel** the host sends each brick with its health, its wall and its number (`wl`), as it sent the Tide Wall's sections: the protocol is the same.
-- **How it looks:** `tools/blender/bricks.py` makes the shapes (`tools/arena3d/brick-mesh.mjs`), `tools/arena3d/bricks.mjs` paints them, cracks them and breaks them. The card is the owner's picture (`source_assets/cards/brick_card.webp`, not in git). The two on its page (the wall, and the same straight on in the little film) are drawn from the model: `node tools/soft/pictures.mjs index.html - brick,bricktop`.
+- **How it looks:** the owner's own Meshy model (2027-01-01: "this is the best"), `source_assets/brick_wall/brick_wall.blend` (not in git). `tools/blender/arena_models.py brick` changes only what they asked for and what a match needs:
+  - **Thinner** from front to back, at 0.70 of what it was (`THIN`; the 0.70 is Claude's). Only the plain middle gives way, so its steel, the ends of its bars and its joints keep their shape.
+  - **Its colours put right:** the sides of the bars and the wall's two ends had their neighbours' colours on them. Each brick now has its own all over, in the hues of the owner's picture (`HUE`).
+  - **Cut along its own joints into four closed bricks**, light enough for a phone (about 1,400 triangles each, one picture for all of them). A wall of more or fewer than four begins with the red one, ends with the purple one, and has yellow and teal by turns between them.
+  - Then `node tools/arena3d/embed.mjs` and `node tools/arena3d/build.mjs`. `tools/arena3d/bricks.mjs` poses the bricks, cracks them and breaks them.
+  - The card is the owner's picture (`source_assets/cards/brick_card.webp`, not in git). The two on its page (the wall, and the same straight on in the little film) are drawn from the model: `node tools/soft/pictures.mjs index.html - brick,bricktop`.
 - **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
 - **Test:** `node tests/brick-wall.test.mjs` (`ONLY=1` to `ONLY=6` for one part of it).
 
