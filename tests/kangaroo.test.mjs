@@ -1,6 +1,6 @@
-// Headless checks for the Molten Bunny (the owner, 2026-12-22: "it has a hopping pattern... do bounces like hop, jump, and cause fire... the same distance hop every time, but just where the hop starts").
+// Headless checks for the Molten Kangaroo (the 'bunny' card: a kangaroo till 2027-01-01, and its id still is; the owner, 2026-12-22: "it has a hopping pattern... do bounces like hop, jump, and cause fire... the same distance hop every time, but just where the hop starts").
 // Chrome headless shell, no windows.
-// Usage: node tests/bunny.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=1,3 runs just those sections)
+// Usage: node tests/kangaroo.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=1,3 runs just those sections)
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
 import { levelOne } from './level-one.mjs';
@@ -55,7 +55,7 @@ await E(() => {
 });
 
 await E(() => {
-  // a bunny of s's thrown from (x, y share of the arena), sliding far enough to put its first hop off by off (of a hop); every landing noted
+  // a kangaroo of s's thrown from (x, y share of the arena), sliding far enough to put its first hop off by off (of a hop); every landing noted
   window.bun = (s, x, y, off = 0, lv = 1, ux = 0, uy = s === 'p' ? -1 : 1) => { const G = LF.G; free(); G[s].lv.bunny = lv; LF.cast(s, 'bunny', x, LF.H * y); free(); const d = G.shots[G.shots.length - 1]; d.x = x; d.y = LF.H * y; LF.launch(s, ux, uy, null, off * LF.hopLen()); return d; };
   window.lands = () => logs('hop').map(q => [q.x, q.y]);
   window.fly = (d, n = 900) => steps(n, () => LF.G.shots.includes(d));
@@ -142,7 +142,7 @@ if (want(4)) {
 
 // ---------- 4b. it is a specimen (the owner, 2026-12-30) ----------
 if (want(4)) {
-  // a Croaker of yours licks straight up at a bunny of theirs: waiting on the floor, or made to be in the air there
+  // a Croaker of yours licks straight up at a kangaroo of theirs: waiting on the floor, or made to be in the air there
   const r = await E(() => {
     const go = (what, on = true) => { use({ 'frog.eatBunny': on }); again(); const G = LF.G, H = LF.H; free(); LF.frog('p', 200, H * 0.75); const o = G.frogs[0]; free(); LF.cast('b', 'bunny', 200, H * 0.45); free(); LF.step(0.6); const d = G.shots[0], hp = d.hp, g0 = o.gut;
       if (what === 'air') { LF.launch('b', 0, 1, null, 0); d.run = d.off + LF.hopLen() * 0.2; d.x = 200; d.y = H * 0.6; }   // (over the tongue as it goes by)
@@ -161,7 +161,7 @@ if (want(4)) {
 if (want(5)) {
   await page.waitForFunction(() => LF.arena3d().on || LF.arena3d().err, null, { timeout: 60000 }); await page.waitForFunction(() => LFArena3D.has('bunny') && LFArena3D.info().warmed, null, { timeout: 60000 });
   await E(() => { LF.showScr('arena'); again(); });
-  const shot = async n => { await page.waitForTimeout(120); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `bunny-${n}.png`) }); };
+  const shot = async n => { await page.waitForTimeout(120); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `kangaroo-${n}.png`) }); };
   await E(() => { free(); use({ 'bunny.ring': true }); LF.cast('b', 'bunny', 130, LF.H * 0.25); free(); LF.step(1); LF.cast('p', 'bunny', 200, LF.H * 0.72); free(); LF.G.shots[1].x = 200; LF.step(0.6); }); await shot('waiting');
   // a finger really held on it, slid up
   const box = await E(() => { const r = document.getElementById('cv').getBoundingClientRect(); return [r.left, r.top, LF.S]; }), d0 = await E(() => { const d = LF.G.shots.find(q => q.own === 'p'); return [d.x, d.y]; });
@@ -173,6 +173,15 @@ if (want(5)) {
   await E(() => { const d = LF.G.shots.find(q => q.own === 'p'); steps(200, () => LF.hopU(d) < 0.3); }); await shot('air');
   await E(() => { const d = LF.G.shots.find(q => q.own === 'p'); steps(200, () => !(d.rest > 0)); }); await shot('land');
   await E(() => { steps(30); }); await shot('fire');
+  // its model (the owner's kangaroo, 2027-01-01) from its side: where it is drawn, [left, top, right, bottom] of a 400 px picture, and how much of it is lit melt
+  const look = await E(() => Object.fromEntries(Object.entries({ wait: {}, crouch: { load: 1 }, land: { sq: 1 }, off: { u: 0.13 }, air: { u: 0.45 }, near: { u: 0.97 } }).map(([n, p]) => {
+    const N = 400, d = LFArena3D.portrait({ m: 'bunny', pose: { x: 0, y: 0, z: 0, s: 40, pose: { dir: 0, t: 1, up: 1, seed: 0.4, ...p } }, el: 0, az: 0, px: [N, N], span: 300, at: [0, 0, 60] }).cv.getContext('2d').getImageData(0, 0, N, N).data, b = [N, N, 0, 0]; let lit = 0, all = 0;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = (y * N + x) * 4; if (d[i + 3] < 128) continue; all++; if (d[i] > 225 && d[i + 1] > 105) lit++; b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); }
+    return [n, { b, lit: +(lit / Math.max(1, all)).toFixed(2) }]; })));
+  const low = n => look[n].b[3], tall = n => low(n) - look[n].b[1], long = n => look[n].b[2] - look[n].b[0];
+  check('it stands on the floor, and its feet stay there as it crouches and as it lands', ['crouch', 'land'].every(n => Math.abs(low(n) - low('wait')) <= 4) && tall('crouch') < tall('wait') * 0.92 && tall('land') < tall('wait') * 0.92, look);
+  check('...it pushes off with its legs out under it, draws out long in the air, tail and all, and comes down on its feet', low('off') > low('wait') + 4 && long('air') > long('wait') * 1.1 && Math.abs(low('near') - low('wait')) <= 10, [low('wait'), low('off'), long('wait'), long('air'), low('near')]);
+  check('...and it is rock with melt in its cracks: some of it lit, not all', look.wait.lit > 0.05 && look.wait.lit < 0.7, look.wait.lit);
   const st = await E(() => LFArena3D.info());
   check('it is drawn in 3D', st !== undefined && await E(() => LF.arena3d().on));
 }
@@ -251,7 +260,7 @@ async function tap(t, sel) {
     const at = (t, fn, arg) => t.page.evaluate(fn, arg), until = (t, fn) => t.page.waitForFunction(fn, null, { timeout: 8000, polling: 40 }).then(() => true, () => false);
     await Promise.all([host, guest].map(q => at(q, () => { LF.bot(false); window.hopsSeen = []; window.track = own => { const m = { out: 0, n: 0, zs: 0, l: null, jump: 0 }; const f = () => { const d = LF.G.shots.find(q => q.el === 'bunny' && q.own === own && !q.staged); if (d) { m.n++; m.zs = Math.max(m.zs, LF.hopZ(d)); if (m.l) m.jump = Math.max(m.jump, Math.hypot(d.x - m.l[0], d.y - m.l[1])); m.l = [d.x, d.y]; m.last = [d.off / LF.H, d.run / LF.H, d.hits]; } m.id = requestAnimationFrame(f); }; f(); return window.m = m; }; })));
     await at(host, () => { for (const s of ['p', 'b']) { LF.G[s].slots = LF.G[s].slots.map(() => null); LF.G[s].lv.bunny = 1; LF.G[s].hp = LF.G[s].max = 5000; } LF.cast('p', 'bunny', 200, LF.H * 0.85); });
-    check('the host\'s bunny waits on the guest\'s phone', await until(guest, () => LF.G.shots.some(d => d.el === 'bunny' && d.own === 'b' && d.staged)));
+    check('the host\'s kangaroo waits on the guest\'s phone', await until(guest, () => LF.G.shots.some(d => d.el === 'bunny' && d.own === 'b' && d.staged)));
     await at(guest, () => { track('b'); }); await at(host, () => { track('p'); LF.launch('p', 0, -1, null, 0.5 * LF.hopLen()); });
     check('it hops there too', await until(guest, () => window.m.zs > 25 && window.m.n > 60), await at(guest, () => window.m)); await sleep(600);
     const h1 = await at(host, () => window.m), g1 = await at(guest, () => window.m);

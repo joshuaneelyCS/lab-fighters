@@ -288,7 +288,7 @@ What you win from other players is **Chemical X** (a win is 30, `LF_CONFIG.ratin
 
 | Clearance | Chemical X | Cards |
 | --- | --- | --- |
-| 1 Foundation | 0 | training's nine: Salt Ninja Star, Silica Wall, Acid Crawler, Rubber Hand, Bouncy Bomb, Lithium Battery, Laser Cannon, Mirror, Water Bear. On the way through it: **Molten Bunny** (30, the first win), **Croaker** (75), **Duplicator** (175) |
+| 1 Foundation | 0 | training's nine: Salt Ninja Star, Silica Wall, Acid Crawler, Rubber Hand, Bouncy Bomb, Lithium Battery, Laser Cannon, Mirror, Water Bear. On the way through it: **Molten Kangaroo** (30, the first win), **Croaker** (75), **Duplicator** (175) |
 | 2 Chain Reaction | 300 | Sentient Slime, Elytra Shield, Disco Ball Refractor, Foxfire Fungus, Spore Strider |
 | 3 Ricochet | 700 | Springtail, Mimic Octopus, Flaming Crayon, Thorn Bulb |
 | 4 High Voltage | 1200 | Lightning Arc, Dimension Rift, Plasma Wall, Tide Wall |
@@ -401,17 +401,19 @@ An **S** brings a ball of slime up out of the floor (`CARDS.slime`, 2026-12-21).
 - **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
 - **Test:** `node tests/slime.test.mjs`
 
-## The Molten Bunny
+## The Molten Kangaroo
 
-A Specimen since 2026-12-30 (the owner; a projectile before that). An **h** brings a bunny of lava (`CARDS.bunny`, 2026-12-22, the owner's idea). Hold it, slide, let go, and it goes off hopping, setting fire to the floor where it lands. Every hop is the same length (`hop`, a share of the arena). How far you slide is how far it scampers before its first hop (0 to one whole hop), so sliding up or down moves every landing on or back together; while you hold it, rings on the floor show where it will come down.
+The Molten Bunny till 2027-01-01, when the owner changed it to a kangaroo. Only its name and how it looks and moves changed: it is the same construct with the same rules and numbers, and **its id is still `bunny`** (`CARDS.bunny`, and `bunny` and `bun` in the code), so everyone keeps theirs at its level, and duels and Balance Lab packs go on as they were. Don't rename the id.
+
+A Specimen since 2026-12-30 (the owner; a projectile before that): an **X** brings it, as any specimen. It came on 2026-12-22, the owner's idea. Hold it, slide, let go, and it goes off hopping, setting fire to the floor where it lands. Every hop is the same length (`hop`, a share of the arena). How far you slide is how far it scampers before its first hop (0 to one whole hop), so sliding up or down moves every landing on or back together; while you hold it, rings on the floor show where it will come down.
 
 - **Up and down:** in the air it passes over what is in its way, and what is thrown passes under it. Where it lands it hurts what is there (`dmg`, `radius`) and leaves fire (`light`, `floor`, `floorR`, `burn`). On the floor it is hit, caught and stopped like a star. It is spent after `hits` landings that hit something. Water puts it out (`douse`), and it comes off the arena's sides (`sides`).
 - **As a specimen** it stands in the X's slot, a laser burns it as one (`laser.kSpecimen`), and a Croaker eats it while it is on the floor (`frog.eatBunny`). It is still thrown as it was, and is one of `G.shots`.
 - **It appears in a circle of fire** (the owner, 2026-12-23), real fire on the floor that lights the other side's things: `hopRing`; `ring`, `ringR`, `ringT` in the Balance Lab.
 - **The rules** are in `index.html`: `hopLen`, `hopOff` (the slide), `hopPlan` (where it will land: the aim and the bots use it), `hopMove`, `hopLand`. It is one of `G.shots` (`el: 'bunny'`, `d.off` its scamper, `d.run` how far it has gone).
-- **How it looks:** its shape is made by `tools/bunny/sculpt.mjs` (writes `tools/arena3d/bunny-mesh.mjs`), its lava skin and movement are `tools/arena3d/bunny.mjs`. Build with `node tools/arena3d/build.mjs`, then `node tools/bunny/sprite.mjs` for the 2D picture.
+- **How it looks:** the owner's own Meshy model (`source_assets/kangaroo/kangaroo.blend`) and picture (its card). `tools/blender/arena_models.py kangaroo` makes the model light and gives it bones, `tools/arena3d/embed.mjs` packs it, and `tools/arena3d/kangaroo.mjs` is its glow and how it moves (`HOP`: one hop, pose by pose; its legs are worked out from hip and ankle, so its feet stay where they stand as it crouches). After a change: `node tools/arena3d/build.mjs`, then `node tools/kangaroo/sprite.mjs` for the picture on its page.
 - **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
-- **Test:** `node tests/bunny.test.mjs`
+- **Test:** `node tests/kangaroo.test.mjs`
 
 ## The Lightning Arc
 
@@ -582,7 +584,7 @@ Every construct has a rarity (the owner, 2026-12-18), and it decides the level t
 
 | Rarity | Starts at level | An upgrade gives | Frame | Worth | Constructs today |
 |---|---|---|---|---|---|
-| Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery, Molten Bunny, Disco Ball Refractor |
+| Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery, Molten Kangaroo, Disco Ball Refractor |
 | Variant | 3 | 3 levels | blue: polished sapphire | 6 | Rubber Hand, Croaker, Foxfire Fungus, Sentient Slime, Springtail, Elytra Shield, Duplicator, Spore Strider, Thorn Bulb, Tide Wall, Cyber Piranhas |
 | Prime | 7 | 5 levels | yellow: bright gold | 25 | Laser Cannon, Lightning Arc, Flaming Crayon, Mimic Octopus, Dimension Rift, Plasma Wall |
 | Hyper | 10 | 10 levels | pink: cut crystal, lit from inside | 100 | Gravity 8 Ball, Tree Wall, Hazard Puffs |
@@ -933,7 +935,7 @@ A Variant (2026-12-18, the owner's design; a Specimen until 2026-12-30, a specia
 - **Level** (`matchmaking.botLevels`) and its cards' levels: what a player there usually has, its upgrades shared out over every card its clearance has opened.
 - **The way it plays** (`difficulty.personalities`; the owner, 2026-12-22): each bot is one of thirteen kinds, so that playing them shows you the ways there are to play: a Dart Thrower, a Cannoneer, a Bear Tamer, a Crawler Breeder, a Bomber, a Fortress, a Frog Keeper, a Slime Rancher, a Mycologist, a Pyromaniac, a Theorist (rifts, 8 Balls, copies), an All-rounder that changes plan mid-match and a Wild Card. It is built round a few cards (`key`, `any`), always brings them, and goes for them most of the time (`play`, `focus`; `botPlan` in `index.html`), waiting a moment for the slots they take. It is only a kind whose cards it could have, and never the same as the last few you met. Nothing on screen says which it is; DEV's *Bot personality* picks one. Practice bots have one too, out of the cards you own; training's and the Sandbox's don't. In the Balance Lab, under the match: *Bots have play styles* and *How much they stick to it*. A new construct is played by the All-rounder and the Wild Card by itself; put it in the `play` and `deck` of the kinds it suits, and in `botCan` if it needs something to be there. Test: `node tests/bot-styles.test.mjs`.
 - **Skill** (`difficulty.anchors`): how fast it sees, how well it aims and what it knows to do get better from the first clearance to the last, so that cards, level and skill climb together. Never its damage, health or cooldowns.
-- **Minding its robot** (`wits` in the same list; the owner, 2026-12-25: "it doesn't play like a human does and doesn't block many shots"): it leaves an attack it has begun to draw to block a shot, throws a star at one it can't block, keeps watching for a wall to come free, and walls up once hurt. With no mirror for your cannon it throws a star at it as it charges, or puts a wall across its line; it reads where a crayon is aimed, not the stroke it is on, and meets a crayon or a bunny with a Water Bear if it has one. Not in training. Balance Lab, match: `botDefend`, `botBlockK`. Test: `node tests/bot-defends.test.mjs`.
+- **Minding its robot** (`wits` in the same list; the owner, 2026-12-25: "it doesn't play like a human does and doesn't block many shots"): it leaves an attack it has begun to draw to block a shot, throws a star at one it can't block, keeps watching for a wall to come free, and walls up once hurt. With no mirror for your cannon it throws a star at it as it charges, or puts a wall across its line; it reads where a crayon is aimed, not the stroke it is on, and meets a crayon or a kangaroo with a Water Bear if it has one. Not in training. Balance Lab, match: `botDefend`, `botBlockK`. Test: `node tests/bot-defends.test.mjs`.
 
 **No jumps on the guest's phone.** One phone runs the match (the host) and tells the other where everything is 20 times a second. Between those words the guest's phone moves things on by itself, and its own throws leave at once, so it is always a little ahead or behind. That difference is worked off as things move, a touch slower or faster (`netOff`, `netPace`, `OFF` in `index.html`), and never by putting anything back. Test: `node tests/duel-smooth.test.mjs` (two phones with a slow connection between them; needs `npm run server:dev`).
 
