@@ -103,7 +103,7 @@ if (want(3)) {
     { const G = again(); stand('wall', 150, 0.4, 9, 'b'); LF.step(1.5); toss('p', 200, 0.8); LF.step(8); o.half = { foe: 5000 - G.b.hp, wall: W('b')[0] }; }
     { const G = again(); G.gate = 0; LF.cast('p', 'piranha', 200, LF.H * 0.8); free(); LF.step(1); o.staged = G.shots.map(q => [q.el, !!q.staged]); const H = G.shots[0]; o.pack = LF.packOf(H).length; }
     { const G = again(); toss('p', 200, 0.85, 1, 'piranha', -0.5); o.slant = S().map(q => +(Math.atan2(q.uy, q.ux) * 180 / Math.PI).toFixed(1)).sort((a, b) => a - b); }
-    { const G = again(); toss('p', 200, 0.85); const P = S(); P[1].hp = 0.1; LF.step(0.2); const was = S().length; free(); LF.cast('b', 'spear', S().find(q => q.part === 0).x, LF.H * 0.3); free(); LF.step(0.8); LF.launch('b', 0, 1); LF.step(1.0); o.star = [was, S().length]; }
+    { const G = again(); toss('p', 200, 0.85); const P = S(); P[1].hp = 0.1; LF.step(0.2); const was = S().length; free(); LF.cast('b', 'spear', S().find(q => q.part === 2).x, LF.H * 0.3); free(); LF.step(0.8); LF.launch('b', 0, 1); LF.step(1.0); o.star = [was, S().length]; }
     { const G = again(); LF.cast('b', 'hand', 200, LF.H * 0.4); free(); LF.step(1.4); const h = G.hands[0]; h.hp = h.max = 1000; LF.ignite(LF.targets().find(x => x.o === h), { id: 900, own: 'p', lv: 1, dps: 1 }); LF.step(0.3); const lit = !!h.flame; toss('p', 200, 0.62); LF.step(0.6); o.fire = [lit, !!h.flame]; }
     { const G = again(); stand('mirror', 120, 0.62); toss('b', 200, 0.2); LF.step(9); o.mine = 5000 - G.p.hp; }
     { const G = again(); use({ 'duplicator.w': 300 }); LF.cast('p', 'duplicator', 200, LF.H * 0.66); free(); LF.step(1.5); const dup = G.dups ? G.dups[0] : null; toss('p', 200, 0.85); LF.step(1.7); const P = S(); o.twice = [P.length, P.filter(q => q.copy).length, P.filter(q => LF.packLead(q)).length, dup ? Math.round(dup.max - dup.hp) : null, LF.CARDS.duplicator.cost]; use({}); }
@@ -139,6 +139,26 @@ if (want(3)) {
   check('theirs does the same to you', r.mine > 0, r.mine);
   check('through a Duplicator: two packs, each with one level chip', r.twice[0] === 2 * K.parts && r.twice[1] === K.parts && r.twice[2] === 2, r.twice);
   check('...for the price of one projectile', r.twice[3] > 0 && Math.abs(r.twice[3] - r.twice[4]) <= 1, r.twice);
+}
+
+// ---------- 8. they go for what they pass (the owner, 2027-01-01: "the piranhas don't seem to interact with anything"; the spore a Spore Strider leaves was bitten by one of the five) ----------
+if (want(8)) {
+  const r = await E(() => { const H = LF.H, o = {}, mine = () => LF.G.shots.filter(q => q.own === 'p' && q.el === 'piranha'), over = () => { let n = 0; while (mine().length && n++ < 300) LF.step(1 / 60); };
+    const spore = own => { const G = again(), foe = own === 'p' ? 'b' : 'p', y = own === 'b' ? 0.5 : 0.4; LF.castWall(foe, 'wall', 200, H * y); free(); LF.step(1.3); G[own].lv.strider = 1; LF.strider(own, 200, H * (own === 'p' ? y + 0.16 : y - 0.16)); free(); let n = 0; while (!G.fungi.length && n++ < 1500) LF.step(1 / 60); G.crawlers.length = 0; G[foe].walls.length = 0; return G.fungi[0]; };
+    const at = (k, dx = 0, hp) => { const G = again(), q = put('b', k, 200, H * 0.35); LF.step(1.5); if (hp) q.hp = hp; const h = q.hp; toss('p', 200 + dx, 0.85); over(); return [h, Math.max(0, Math.round(q.hp)), Math.round(5000 - G.b.hp)]; };
+    { const m = spore('b'), h = m.hp; toss('p', 200, 0.88); const ways = mine().map(q => [q.ux, q.uy]); let n = 0; while (m.st !== 'gone' && n++ < 200) LF.step(1 / 60); o.spore = [h, m.st, mine().length]; LF.step(0.5); o.back = mine().every(q => ways.some(w => Math.hypot(w[0] - q.ux, w[1] - q.uy) < 0.02)); }
+    { const m = spore('p'), h = m.hp; toss('p', 200, 0.88); over(); o.own = [h, m.hp]; }
+    o.cannon = at('laser'); o.weak = at('laser', 0, 20); { const G = again(), q = put('b', 'laser', 70, H * 0.35); LF.step(1.5); toss('p', 330, 0.85); over(); o.past = [q.max, q.hp, 5000 - G.b.hp]; } o.hand = at('hand'); o.wall = at('wall');
+    use({ 'piranha.hunt': false }); o.off = at('laser'); use({ 'piranha.near': 10 }); o.near = at('laser'); use({ 'piranha.turn': 20 }); o.slow = at('laser'); use({});
+    { const G = again(), q = put('b', 'laser', 200, H * 0.35); stand('wall', 200, 0.45, 1, 'b'); G.b.walls.forEach(w => { w.x1 = 150; w.x2 = 250; }); LF.step(1.5); toss('p', 200, 0.85); over(); o.behind = [q.max - q.hp, 100 - G.b.walls[0].hp]; }
+    o.keys = ['hunt', 'near', 'turn', 'long'].filter(k => !LFBalance.statOf('piranha.' + k)); return o; });
+  check('a Spore Strider\'s spore: as many as it takes bite it dead, and the rest swim on', r.spore[0] > 20 && r.spore[1] === 'gone' && r.spore[2] === 2, r.spore);
+  check('...the way they were sent', r.back);
+  check('your own spore they leave alone', r.own[0] === r.own[1], r.own);
+  check('a cannon in their way gets all of them, and a weak one only what it takes', r.cannon[1] === 0 && r.cannon[2] === 0 && r.weak[1] === 0 && r.weak[2] === 30, [r.cannon, r.weak]);
+  check('what is well off their way they leave', r.past[0] === r.past[1] && r.past[2] > 0, r.past);
+  check('they don\'t turn for a wall or a hand; a wall in front stops those it stops, and those that get round it bite what it hides', r.wall[1] === r.wall[0] - 30 && r.hand[2] === 40 && r.behind.join() === '20,30', [r.wall, r.hand, r.behind]);
+  check('hunting off, from how near, how fast they turn: settings', r.off[2] === 40 && r.near[2] === 40 && r.slow[2] > 0 && !r.keys.length, [r.off, r.near, r.slow, r.keys]);
 }
 
 // ---------- 4. their settings ----------

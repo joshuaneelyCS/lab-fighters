@@ -98,7 +98,7 @@ async function colour() {
   await tap('.st-buy'); await sleep(450); s = await st(); check('...and it joins the ones you wear', s.wears.endsWith(',showoff+punk') && s.bucks === 300, s);
   // the suit the Bad Pass gives at once
   await tab('colour'); await tap(it('graffiti')); await sleep(400); s = await st(); check('Quantum Graffiti: the pass\'s price', s.key === '300' && s.skin === 'graffiti', s);
-  await tap('.st-buy'); check('...and the pass itself is what it sells, with all that is in it', await until(() => LF.scr === 'pass' && !!document.querySelector('.bpof .bp-go')) && (await st()).bucks === 300); await shot('6-pass');
+  await tap('.st-buy'); check('...and the pass itself is what it sells, with all that is in it', await until(() => LF.scr === 'pass' && !!document.querySelector('.bpof .bp-sum')) && (await st()).bucks === 300); await shot('6-pass');
   await ctx.close();
 }
 
