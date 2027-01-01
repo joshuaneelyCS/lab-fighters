@@ -174,7 +174,7 @@
   }
   function cools() {                   // the Match page: every card's cooldown in seconds, at the start and once the late ones are on
     const box = $('cools'); if (!box) return;
-    const of = (cfg, id) => { const m = cfg.match, s = cfg.cards[id].cd * m.cdAll; return [s * m.cdEarly, s * (m.lateOn ? m.cdLate : m.cdEarly)].map(x => Math.round(x * 100) / 100); };
+    const of = (cfg, id) => { const m = cfg.match, v = cfg.cards[id], s = v.cd * (v.cdOff && !v.myc ? v.cdOff : 1) * m.cdAll; return [s * m.cdEarly, s * (m.lateOn ? m.cdLate : m.cdEarly)].map(x => Math.round(x * 100) / 100); };
     const when = m => !m.lateOn ? 'Late: off' : m.late >= m.clock ? 'Late: all match' : `After ${num(m.clock - m.late)} s`;
     box.innerHTML = `<table><thead><tr><th></th><th>At the start</th><th>${when(S.cfg.match)}</th><th>Players</th></tr></thead><tbody>${B.CONSTRUCTS.filter(c => S.cfg.cards[c.id].on).map(c => { const a = of(S.cfg, c.id), b = of(LIVE, c.id);
       return `<tr><td>${esc(c.name)}</td><td class="${a[0] !== b[0] ? 'hi' : 'z'}">${num(a[0])} s</td><td class="${a[1] !== b[1] ? 'hi' : 'z'}">${num(a[1])} s</td><td class="a">${num(b[0])} → ${num(b[1])}</td></tr>`; }).join('')}</tbody></table>`;

@@ -28,7 +28,7 @@ For two days (2026-12-28 and 29) the game had elemental classes ("Alpha 2.0": ei
   - **Three core slots, each for one kind only:** a line for walls, an arrowhead for projectiles, an X for specimens (`LFSlots.CORE` has the lists). There are no traps since 2026-12-30 (the owner), and their slot, the h, went with the six. A core slot changes places within its kind and is never empty.
   - **Three special slots, for any construct:** L, 2, a lightning bolt (which three is my call: these are mixed up least). The reader still knows the h and the U: a line in `SLOTS` brings one back.
   - **A new construct goes on one of the lists in `CORE`** if it is a wall, a projectile or a specimen; otherwise it is a special one by itself.
-  - **The Springtail is special, not a projectile** (the owner, 2026-12-30), and a Specimen by its `type` in `js/balance.js`: a Croaker eats it. It is still thrown (`THROWN`).
+  - **The Springtail is a projectile** (the owner, 2027-01-01; a special one and a specimen for two days before that). It can be placed anywhere, and its cooldown is halved on mycelium.
   - **No construct has a gesture of its own any more.** Never write "draw an O" for the bomb: ask its slot (`slotFor`, `LFSlots.SLOTS[i].say`).
 - **The Lab is two screens** (the owner, 2026-12-29): **Core**, the three core slots side by side, each with every other construct of its kind in a line underneath; **Special**, the other three slots, and any construct for them. The player opens a construct and presses **Use**, or holds it and carries it onto a slot.
   - **The Create tab is gone "for now".** Atoms still make cards, in a construct's own panel (**Create**, beside Upgrade). Don't bring the tab back unasked.

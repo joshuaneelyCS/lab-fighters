@@ -1,5 +1,5 @@
-// Headless checks for the Springtail (the owner, 2026-12-21: only placed on mycelium, thrown, pretty fast, a low cooldown; it whips itself away with its tail and curls into a ball. 2026-12-30: a special construct, not a projectile, and a specimen as well).
-// Where it may stand, its numbers, its settings, thrown things, a finger, the bot and its card, a duel's guest, how it looks. Chrome headless shell, no windows.
+// Headless checks for the Springtail (the owner, 2026-12-21: thrown, pretty fast, a low cooldown; it whips itself away with its tail and curls into a ball. 2027-01-01: a projectile, placed anywhere, its 9 s cooldown halved on mycelium).
+// Where it may stand and what that costs, its numbers, its settings, thrown things, a finger, the bot and its card, a duel's guest, how it looks. Chrome headless shell, no windows.
 // Usage: node tests/springtail.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=1,3 runs just those sections)
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
@@ -52,34 +52,46 @@ await E(() => {
   window.edge = (own, y) => { let x = 398; while (x > 0 && LFMyc.at(LF.myc, x, y) !== own) x--; return x; };   // how far to the right it reaches along that line
 });
 
-// ---------- 1. only on mycelium ----------
+// ---------- 1. anywhere, and back twice as soon from mycelium ----------
 if (want(1)) {
   const r = await E(() => {
     const o = {}, H = LF.H, used = () => LF.G.p.slots.filter(Boolean).length;
+    const dur = (s = 'p') => { const q = LF.G[s].slots.find(Boolean); return q && q.dur; }, K = LF.C.cdAll * LF.C.cdEarly;
+    for (const s of ['p', 'b']) { again(); const y = H * (s === 'p' ? 0.72 : 0.28), d = tail(s, 200, y), c0 = dur(s); again(); myc(s, 200, s === 'p' ? 0.72 : 0.28); const e = tail(s, 200, s === 'p' ? y - 20 : y + 20); o['cost_' + s] = [!!d && Math.hypot(d.x - 200, d.y - y) < 1, c0 / K, !!e && dur(s) / K]; }
+    { const t = (x, y) => { const d = tail('p', x, y); return d && [LFMyc.at(LF.myc, d.x, d.y), dur() / K]; }; again(); myc(); const e = edge(1, H * 0.72); o.just = t(e + 12, H * 0.72); o.away = t(Math.min(390, e + 90), H * 0.72);
+      again(); myc(); const q = edge(1, H * 0.72) + 30; o.crowd = [0, 1, 2, 3].map(() => t(q, H * 0.72)); }
+    { const f = again(); tail('p', 200, H * 0.72); const q = f.p.slots.find(Boolean); { const cfg = LFBalance.defaults(); LFBalance.set(cfg, 'springtail.cd', 3); LF.BALS.live = { cfg, src: 'a test' }; LF.tuneNow(); } o.tuned = [LF.G.p.slots.find(Boolean).dur / K, q.card]; use({ 'springtail.cdOff': 1 }); again(); tail('p', 200, H * 0.72); o.same = dur() / K; use({}); }
+    { const G = again(); G.gdown = 0; G.clock0 = 120; G.clock = LF.C.late + 0.2; tail('p', 200, H * 0.72); const a = dur(); LF.step(0.5); o.late = [a / K, dur() / a, LF.C.cdLate / LF.C.cdEarly]; }
+    use({ 'springtail.myc': true });
     { again(); const d = tail('p', 200, H * 0.72); o.bare = { d: !!d, used: used(), rej: logs('reject').map(e => e.msg) }; }
     { again(); myc(); const d = tail('p', 200, H * 0.68); o.on = d && { el: d.el, st: d.staged, used: used(), under: LFMyc.at(LF.myc, d.x, d.y), hpn: d.hp }; }
     { again(); myc(); const e = edge(1, H * 0.72), d = tail('p', e + 12, H * 0.72); o.near = d && { by: Math.round(Math.hypot(e + 12 - d.x, H * 0.72 - d.y)), under: LFMyc.at(LF.myc, d.x, d.y) }; const far = tail('p', Math.min(390, e + 90), H * 0.72); o.far = !!far; }
     { again(); myc(); const ds = [0, 1, 2, 3].map(() => tail('p', 200, H * 0.68)); o.many = ds.map(d => d && LFMyc.at(LF.myc, d.x, d.y)); o.apart = new Set(ds.map(d => d && Math.round(d.x) + ',' + Math.round(d.y))).size; }
-    const theirs = more => { use(more || {}); again(); myc('b', 200, 0.44, 30); let at = null; for (let i = 0; i < LFMyc.N && !at; i++) if (LF.myc.own[i] === 2 && LFMyc.Y(LF.myc, i) > H * 0.54) at = [LFMyc.X(LF.myc, i), LFMyc.Y(LF.myc, i)]; return at ? !!tail('p', ...at) : 'none crept over'; };
-    o.theirs = theirs(); o.own = theirs({ 'springtail.own': true }); use({ 'springtail.myc': false }); again(); o.off = !!tail('p', 200, H * 0.72); use({ 'springtail.snap': 0 }); again(); myc(); { const e = edge(1, H * 0.72); o.nosnap = !!tail('p', e + 12, H * 0.72); } use({});
+    const theirs = more => { use({ 'springtail.myc': true, ...more }); again(); myc('b', 200, 0.44, 30); let at = null; for (let i = 0; i < LFMyc.N && !at; i++) if (LF.myc.own[i] === 2 && LFMyc.Y(LF.myc, i) > H * 0.54) at = [LFMyc.X(LF.myc, i), LFMyc.Y(LF.myc, i)]; return at ? tail('p', ...at) ? dur() / K : false : 'none crept over'; };
+    o.theirs = theirs(); o.own = theirs({ 'springtail.own': true }); o.ownCost = theirs({ 'springtail.own': true, 'springtail.myc': false }); use({ 'springtail.myc': true, 'springtail.snap': 0 }); again(); myc(); { const e = edge(1, H * 0.72); o.nosnap = !!tail('p', e + 12, H * 0.72); } use({});
     return o;
   });
-  check('on bare floor there is no springtail, and no slot is spent', !r.bare.d && r.bare.used === 0 && r.bare.rej.includes('no mycelium'), r.bare);
+  check('it comes up where it is drawn, mycelium or not: 9 s on bare floor, 4.5 on mycelium, for either side', ['cost_p', 'cost_b'].every(k => r[k][0] && r[k][1] === 9 && r[k][2] === 4.5), [r.cost_p, r.cost_b]);
+  check('drawn just off mycelium it goes onto it, and costs the less; further off it stays there, and costs the more', r.just && r.just[0] === 1 && r.just[1] === 4.5 && r.away && r.away[0] === 0 && r.away[1] === 9, [r.just, r.away]);
+  check('several on one spot beside it: each costs by where it ended up', r.crowd.every(q => q && q[1] === (q[0] ? 4.5 : 9)), r.crowd);
+  check('the number changed while one cools: twice the new one; and with the setting at 1 it is the same everywhere', r.tuned[0] === 6 && r.same === 4.5, [r.tuned, r.same]);
+  check('the last minute quickens the long one as it does any other', r.late[0] === 9 && Math.abs(r.late[1] - r.late[2]) < 1e-6, r.late);
+  check('with "only on mycelium" on: on bare floor there is no springtail, and no slot is spent', !r.bare.d && r.bare.used === 0 && r.bare.rej.includes('no mycelium'), r.bare);
   check('on mycelium one comes up, waiting', r.on && r.on.el === 'springtail' && r.on.st && r.on.under === 1, r.on);
   check('drawn just off it, it goes to the nearest of it', r.near && r.near.by > 0 && r.near.under === 1, r.near);
   check('...drawn far off it, it doesn\'t come', !r.far);
   check('several of them make room for each other and stay on it', r.many.every(v => v === 1) && r.apart === 4, r);
-  check('the other side\'s mycelium does as well, once it has crept onto your half', r.theirs === true, r.theirs);
-  check('settings: only your own; anywhere; how near counts', r.own === false && r.off === true && r.nosnap === false, r);
+  check('the other side\'s mycelium does as well, once it has crept onto your half', r.theirs === 4.5, r.theirs);
+  check('settings: only your own counts (not at all, or for the long cooldown); how near counts', r.own === false && r.ownCost === 9 && r.nosnap === false, r);
 }
 
 // ---------- 2. its numbers, and at home in mycelium ----------
 if (want(2)) {
-  const r = await E(() => { const K = LF.CARDS; return { cd: K.springtail.cd, others: LFBalance.ids().filter(k => k !== 'springtail').map(k => K[k].cd), speed: K.springtail.speed, dmg: K.springtail.lv.slice(0, 4), sd: K.spear.lv.slice(0, 4), rarity: LFBalance.of('springtail').rarity }; });
-  check('it is back sooner than anything else', r.others.every(c => r.cd < c), r);
+  const r = await E(() => { const K = LF.CARDS; return { type: K.springtail.type, cd: K.springtail.cd, others: LFBalance.ids().filter(k => k !== 'springtail').map(k => K[k].cd), speed: K.springtail.speed, dmg: K.springtail.lv.slice(0, 4), sd: K.spear.lv.slice(0, 4), rarity: LFBalance.of('springtail').rarity }; });
+  check('from mycelium it is back sooner than anything else, and it is a projectile', r.others.every(c => r.cd < c) && r.type === 'Projectile', r);
   check('it is faster than a star, and does less', r.speed > 1.5 && r.dmg.every((v, i) => v < r.sd[i]), r);
   const f = await E(() => {
-    const H = LF.H, o = {}, fly = el => { again(); if (el === 'springtail') { use({ 'springtail.myc': false }); again(); } free(); LF.cast('p', el, 200, H * 0.7); const d = LF.G.shots[0], y0 = d.y; LF.step(0.8); LF.launch('p', 0, -1); LF.step(0.3); const v = (y0 - d.y) / 0.3; run(d, LF.G); return { v, hit: 5000 - LF.G.b.hp, dmg: d.dmg }; };
+    const H = LF.H, o = {}, fly = el => { again(); free(); LF.cast('p', el, 200, H * 0.7); const d = LF.G.shots[0], y0 = d.y; LF.step(0.8); LF.launch('p', 0, -1); LF.step(0.3); const v = (y0 - d.y) / 0.3; run(d, LF.G); return { v, hit: 5000 - LF.G.b.hp, dmg: d.dmg }; };
     o.tail = fly('springtail'); o.star = fly('spear'); use({});
     const rot = home => { use({ 'springtail.home': home }); again(); myc('b', 200, 0.44, 30); let at = null; for (let i = 0; i < LFMyc.N && !at; i++) if (LF.myc.own[i] === 2 && LFMyc.Y(LF.myc, i) > H * 0.54) at = [LFMyc.X(LF.myc, i), LFMyc.Y(LF.myc, i)]; const d = tail('p', ...at), h = d.hp; LF.step(1.5); return h - d.hp; };
     o.home = rot(true); o.not = rot(false); use({}); return o;
@@ -92,17 +104,17 @@ if (want(2)) {
 // ---------- 3. what it meets ----------
 if (want(3)) {
   const r = await E(() => {
-    use({ 'springtail.myc': false }); const o = {}, H = LF.H, go = (y = 0.75) => { const d = tail('p', 200, H * y); LF.step(0.3); LF.launch('p', 0, -1); return d; };
+    const o = {}, H = LF.H, go = (y = 0.75) => { const d = tail('p', 200, H * y); LF.step(0.3); LF.launch('p', 0, -1); return d; };
     { const G = again(), w = put('b', 'wall', 200, H * 0.4); LF.step(2.4); const h = w.hp, d = go(); run(d, G); o.wall = { lost: Math.round(h - w.hp), dmg: d.dmg, up: up(w), foe: 5000 - G.b.hp }; }
     { const G = again(), w = put('b', 'wall', 200, H * 0.4); LF.step(2.4); w.hp = 1; const d = go(); run(d, G); o.weak = { up: up(w), foe: 5000 - G.b.hp }; }
     { const G = again(), h = put('b', 'hand', 200, H * 0.4); LF.step(1.8); const d = go(); let n = 0; while (d.own === 'p' && G.shots.includes(d) && n++ < 600) LF.step(1 / 60); LF.step(0.1); o.hand = { own: d.own, m: LF.shotLook(d).m, curl: LF.shotLook(d).pose.curl }; }
     { const G = again(), b = put('p', 'bear', 200, H * 0.5); LF.step(1); const d = go(); run(d, G); o.salt = G.log.filter(e => /ion/i.test(e.type)).length; }
-    // a specimen: a Croaker of theirs eats it, waiting or on its way, and its health comes off the stomach
-    const lick = (fly, more) => { use({ 'springtail.myc': false, ...more }); const G = again(), fr = put('b', 'frog', 200, H * 0.44); LF.step(0.6); const d = tail('p', fly ? 232 : 200, H * (fly ? 0.7 : 0.62)); LF.step(0.4); const g0 = fr.gut, hp = d.hp;
+    // a Croaker of theirs leaves it be, as it does a star; with its setting on it eats one, waiting or on its way, and its health comes off the stomach
+    const lick = (fly, more) => { use({ 'frog.eatTail': true, ...more }); const G = again(), fr = put('b', 'frog', 200, H * 0.44); LF.step(0.6); const d = tail('p', fly ? 232 : 200, H * (fly ? 0.7 : 0.62)); LF.step(0.4); const g0 = fr.gut, hp = d.hp;
       if (fly) { LF.launch('p', 0, -1); let n = 0; while (d.y > H * 0.52 && n++ < 200) LF.step(1 / 60); LF.lick('b', d.x - fr.x, d.y - 12 - fr.y, fr); } else LF.lick('b', 0, 1, fr);
       LF.step(0.15); let prey = null; for (let i = 0; i < 30 && !prey; i++) { prey = fr.prey && fr.prey.kind; LF.step(1 / 60); } LF.step(1.4); return { eat: logs('eat').map(e => e.what).join(), prey, there: G.shots.includes(d), ate: Math.round(g0 - fr.gut), hp: Math.round(hp), st: fr.st, foe: 5000 - G.b.hp }; };
-    o.eaten = lick(false); o.caught = lick(true); o.past = lick(false, { 'frog.eatTail': false }); o.star = (() => { const G = again(), fr = put('b', 'frog', 200, H * 0.44); LF.step(0.6); const d = put('p', 'spear', 200, H * 0.62); LF.step(0.4); LF.lick('b', 0, 1, fr); LF.step(1.4); return G.shots.includes(d); })();
-    use({ 'springtail.myc': false }); o.type = LF.CARDS.springtail.type;
+    o.eaten = lick(false); o.caught = lick(true); o.past = lick(false, { 'frog.eatTail': LFBalance.get(LFBalance.defaults(), 'frog.eatTail') }); o.star = (() => { const G = again(), fr = put('b', 'frog', 200, H * 0.44); LF.step(0.6); const d = put('p', 'spear', 200, H * 0.62); LF.step(0.4); LF.lick('b', 0, 1, fr); LF.step(1.4); return G.shots.includes(d); })();
+    use({});
     { again(); const d = tail('p', 200, H * 0.75); LF.step(0.3); LF.G.shots.length; o.wait = LF.G.shots.includes(d); }
     return o;
   });
@@ -110,10 +122,9 @@ if (want(3)) {
   check('...one that was nearly gone it goes through, as a star does', !r.weak.up && r.weak.foe > 0, r.weak);
   check('a rubber hand throws it back, still a ball', r.hand.own === 'b' && r.hand.m === 'springtail' && r.hand.curl === 1, r.hand);
   check('there is no salt in it', r.salt === 0);
-  check('it is a specimen: a Croaker\'s tongue takes one that waits, swallows it, and its health comes off the stomach', r.eaten.eat === 'springtail' && r.eaten.prey === 'springtail' && !r.eaten.there && r.eaten.ate === r.eaten.hp && r.eaten.st === 'idle', r.eaten);
+  check('with "Eats Springtails" on, a Croaker\'s tongue takes one that waits, swallows it, and its health comes off the stomach', r.eaten.eat === 'springtail' && r.eaten.prey === 'springtail' && !r.eaten.there && r.eaten.ate === r.eaten.hp && r.eaten.st === 'idle', r.eaten);
   check('...and one on its way', r.caught.eat === 'springtail' && !r.caught.there && r.caught.foe === 0 && r.caught.ate === r.caught.hp, r.caught);
-  check('...not with that switched off, and never a star', r.past.eat === '' && r.past.there && r.star, [r.past, r.star]);
-  check('its type, which a beam goes by, is Specimen', r.type === 'Specimen', r.type);
+  check('...as it comes it is off: one goes by like a star', r.past.eat === '' && r.past.there && r.star, [r.past, r.star]);
 }
 
 // ---------- 4. a finger, the bot, its card ----------
@@ -121,7 +132,7 @@ if (want(4)) {
   await E(() => { again(); LF.showScr('arena'); myc('p', 200, 0.68, 12); LF.manual(false); free(); });
   const at = await E(() => ({ w: innerWidth, H: innerHeight, fx: LF.G.fungi[0].x }));
   const cdp = await context.newCDPSession(page), touch = async (pts, ms = 10) => { for (const [i, q] of pts.entries()) { await cdp.send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', touchPoints: [{ x: q[0], y: q[1] }] }); await page.waitForTimeout(ms); } await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
-  await E(() => { LF.G.p.deck = LFSlots.put(LFSlots.fill([], null, LFSlots.START), 'springtail', LFSlots.at('ell')); });   // (in the L's slot: it is a special one)
+  await E(() => { LF.G.p.deck = LFSlots.put(LFSlots.fill([], null, LFSlots.START), 'springtail', LFSlots.at('ell')); });   // (in the L's slot: any construct can have a special one)
   const X = at.w / 2 + 42, Y = at.H * 0.66, ell = [...Array.from({ length: 13 }, (_, i) => [-20, -36 + 72 * i / 12]), ...Array.from({ length: 10 }, (_, i) => [-20 + 44 * (i + 1) / 10, 36])].map(q => [X + q[0], Y + q[1]]);
   await touch(ell); await page.waitForTimeout(500);
   const d = await E(() => LF.G.shots.map(q => ({ el: q.el, st: !!q.staged, x: q.x, y: q.y })));
@@ -129,15 +140,16 @@ if (want(4)) {
   const s = await E(() => { const c = document.querySelector('#scr-arena canvas, canvas').getBoundingClientRect(), q = LF.G.shots[0]; return LF.toScreen ? LF.toScreen(q.x, q.y - 8) : null; });
   await touch(Array.from({ length: 8 }, (_, i) => [(s ? s.x : X), (s ? s.y : Y) - i * 14])); await page.waitForTimeout(120);
   const g = await E(() => LF.G.shots.map(q => ({ el: q.el, st: !!q.staged, vy: q.vy }))); check('...and a hold, slide and let go flings it', g.length === 0 || !g[0].st && g[0].vy < 0, g);
-  const b = await E(() => { LF.manual(true); const o = { with: 0, on: 0, without: 0, hit: 0 }; for (let i = 0; i < 6; i++) for (const has of [1, 0]) { const G = again(); if (has) myc('b', 200, 0.3, 14); LF.bot(true); if (G.bot.deck) { for (const k in G.bot.deck) G.bot.deck[k] = false; G.bot.deck.springtail = true; } LF.step(9); const c = logs('stage').filter(e => e.own === 'b' && e.el === 'springtail').length; if (has) { o.with += c; } else o.without += c; } LF.bot(false); return o; });
-  check('a bot throws them from its mycelium, and has none without it', b.with >= 4 && b.without === 0, b);
+  const b = await E(() => { LF.manual(true); const o = { with: 0, on: 0, without: 0, hit: 0 }; for (let i = 0; i < 6; i++) for (const has of [1, 0]) { const G = again(); if (has) myc('b', 200, 0.3, 14); LF.bot(true); if (G.bot.deck) { for (const k in G.bot.deck) G.bot.deck[k] = false; G.bot.deck.springtail = true; } LF.step(9); const c = logs('stage').filter(e => e.own === 'b' && e.el === 'springtail').length; if (has) { o.with += c; o.on += logs('stage').filter(e => e.own === 'b' && e.el === 'springtail' && LFMyc.at(LF.myc, e.x, e.y) > 0).length; } else o.without += c; } LF.bot(false); return o; });
+  check('a bot throws them from its mycelium when it has some, and from anywhere when it has none', b.with >= 4 && b.on === b.with && b.without >= 4, b);
   const m = await E(() => { let bad = 0, n = 0; for (let i = 0; i < 400; i++) { const o = LFMatch && LFMatch.makeOpponent ? LFMatch.makeOpponent({ rp: 5200, matches: 50 }) : null; if (!o) return null; if (o.deck.springtail) { n++; if (!o.deck.fungus) bad++; } } return { n, bad }; }).catch(() => null);
-  // the Lab: on the Special screen, not in the projectiles' line, and its panel says it is a specimen. A save with it in the arrowhead's slot, from when it was a projectile, is put right
+  // the Lab: in the projectiles' line on the Core screen; its panel says so, with both its cooldowns
   const lab = await E(async () => { const o = {}, on = () => !!document.querySelector('#cardsL .hcell.here[data-k="springtail"]'), wait = ms => new Promise(r => setTimeout(r, ms)); LF.showScr('build'); await wait(400); LF.labTab('core'); await wait(300); o.core = on(); LF.labTab('special'); await wait(300); o.special = on() || LF.ob.deck.indexOf('springtail') > 3; o.deck = LF.ob.deck.slice();
-    const c = document.querySelector('.hcell.here[data-k="springtail"] button, #deckL .hcell[data-k="springtail"] button'); if (c) c.click(); await wait(500); const s = document.querySelectorAll('#dpChips .dpc')[1]; o.type = s && s.innerText.replace(/\s+/g, ' '); const r = s && s.getBoundingClientRect(), q = document.querySelector('#dpChips').getBoundingClientRect(); o.fits = !!r && r.right <= q.right + 1 && [...document.querySelectorAll('#dpChips .dpc span')].every(e => e.scrollWidth <= e.clientWidth + 1); return o; });
+    const c = document.querySelector('.hcell.here[data-k="springtail"] button, #deckL .hcell[data-k="springtail"] button'); if (c) c.click(); await wait(500); const s = document.querySelectorAll('#dpChips .dpc')[1]; o.type = s && s.innerText.replace(/\s+/g, ' '); const r = s && s.getBoundingClientRect(), q = document.querySelector('#dpChips').getBoundingClientRect(); o.rows = LF.statList('springtail', 3).filter(x => x[1] && /^(Cooldown|On mycelium)$/.test(x[0])).map(x => x[0] + ' ' + x[1]); o.k = LF.C.cdAll * LF.C.cdEarly; o.fits = !!r && r.right <= q.right + 1 && [...document.querySelectorAll('#dpChips .dpc span')].every(e => e.scrollWidth <= e.clientWidth + 1); return o; });
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'springtail-panel.png') });
-  check('the Lab has it on the Special screen, not among the projectiles', !lab.core && lab.special, lab);
-  check('its panel says it is a Specimen', /type specimen$/i.test(lab.type || '') && lab.fits, lab);
+  const sec = v => Math.round(v * lab.k * 10) / 10 + ' s';
+  check('the Lab has it among the projectiles, on the Core screen', lab.core, lab);
+  check('its panel says it is a Projectile, 9 s, and 4.5 on mycelium', /type projectile$/i.test(lab.type || '') && lab.fits && lab.rows.join() === `Cooldown ${sec(9)},On mycelium ${sec(4.5)}`, lab);
   if (m) check('a ranked bot that has one always has the fungus it needs', m.n > 0 && m.bad === 0, m);
 }
 
@@ -233,9 +245,14 @@ async function tap(t, sel) {
     await at(host, () => LF.launch('p', 0, -1)); check('...and flies there', await until(guest, () => LF.G.shots.some(d => d.el === 'springtail' && d.own === 'b' && !d.staged && d.vy > 0)));
     await sleep(1500); await at(guest, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); }); await at(host, () => { LF.G.b.slots = LF.G.b.slots.map(() => null); });
     check('the guest can place one on its mycelium, and it comes up on both phones', await at(guest, () => LF.cast('p', 'springtail', 200, LF.H * 0.68)) && await until(host, () => LF.G.shots.some(d => d.el === 'springtail' && d.own === 'b' && d.staged && LFMyc.at(LF.myc, d.x, d.y) === 2)));
+    for (const t of [host, guest]) await at(t, () => { LF.CARDS.frog.eatTail = true; });
     const ate = await at(host, () => { const G = LF.G, d = G.shots.find(q => q.el === 'springtail' && q.own === 'b' && q.staged); if (!d) return null; G.p.slots = G.p.slots.map(() => null); LF.frog('p', 200, LF.H * 0.6); const o = G.frogs.find(q => q.own === 'p'); LF.lick('p', d.x - o.x, d.y - 13 - o.y, o); return true; });
     check('a Croaker of the host\'s eats it, and the guest sees a springtail on its tongue', ate && await until(guest, () => LF.G.frogs.some(o => o.own === 'b' && o.prey && o.prey.kind === 'springtail')) && await until(guest, () => !LF.G.shots.some(d => d.el === 'springtail')) && await until(host, () => LF.G.log.some(e => e.type === 'eat' && e.what === 'springtail')), ate);
-    check('...not on bare floor', await at(guest, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); return LF.cast('p', 'springtail', 30, LF.H * 0.9) === false; }));
+    await at(host, () => { LF.G.b.slots = LF.G.b.slots.map(() => null); });
+    // (the barest spot there is, and its cooldown against the usual one of that moment: a slow machine may be in the quick last minute by now)
+    const bare = await at(guest, () => { const G = LF.G, H = LF.H, far = (x, y) => { let d = 1e9; for (let i = 0; i < LFMyc.N; i++) if (LF.myc.own[i]) d = Math.min(d, Math.hypot(LFMyc.X(LF.myc, i) - x, LFMyc.Y(LF.myc, i) - y)); return d; };
+      const at = [[30, 0.9], [370, 0.9], [30, 0.56], [370, 0.56]].map(([x, k]) => [x, H * k, far(x, H * k)]).sort((a, b) => b[2] - a[2])[0]; G.p.slots = G.p.slots.map(() => null); const ok = LF.cast('p', 'springtail', at[0], at[1]), q = G.p.slots.find(Boolean); return [ok, q && q.dur / LF.cdOf('springtail'), at]; });
+    check('...and on bare floor, for twice the cooldown, on both phones', bare[0] && bare[1] === 2 && await until(host, () => LF.G.shots.some(d => d.el === 'springtail' && d.own === 'b' && d.staged && !LFMyc.at(LF.myc, d.x, d.y)) && LF.G.b.slots.some(q => q && q.card === 'springtail' && Math.abs(q.dur / LF.cdOf('springtail') - 2) < 0.01)), bare);
   }
   check('no page errors on either phone', !host.errors.length && !guest.errors.length, [host.errors, guest.errors]);
 }

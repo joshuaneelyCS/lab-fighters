@@ -46,7 +46,7 @@ async function open(viewport = { width: 390, height: 844 }, ob = OB) {
   return t;
 }
 
-const t = await open({ width: 390, height: 1000 }), was = await t.order(), LANE = ['ball', 'slime', 'crayon', 'arc', 'bulb', 'piranha'], full = () => t.saved().then(c => c.filter(k => LANE.includes(k)));
+const t = await open({ width: 390, height: 1000 }), was = await t.order(), LANE = ['ball', 'slime', 'springtail', 'crayon', 'arc', 'bulb', 'piranha'], full = () => t.saved().then(c => c.filter(k => LANE.includes(k)));
 check('the Lab starts in the order you come by them, each kind in its line', was.join() === [...LANE].sort((a, b) => was.indexOf(a) - was.indexOf(b)).join() && was.length === LANE.length && was[0] === 'ball' && await t.tidy() && (await t.saved()).length === 0, was);
 
 // ---------- 1. holding and swapping ----------   (on a tall phone, where the third of a line stands clear of the bottom bar: near that, the list scrolls by itself, which is part 3)

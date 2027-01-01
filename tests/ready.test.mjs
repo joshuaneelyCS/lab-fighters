@@ -114,8 +114,12 @@ if (want(1)) parts.push(async () => {
   check('a Mimic Octopus waiting to copy: a use taken with no seconds to show, and none on its card', r[0].uses === 'on on -' && r[0].cards.octo === 'cool' && r[1].uses === '4 - -', r);
   r = await E(() => { go(); LF.G.p.slots[0] = { card: 'spear', t: 3, dur: 7 }; LF.G.p.tangle = true; const k = LF.CARDS.fungus.tangle; const u = LF.usesNow('p'); return { k, next: u.next, want: Math.ceil(3 / k) }; });
   check('their mycelium round your platform slows cooldowns: the seconds shown are the ones it really takes', r.next === r.want && r.next > 3, r);
-  r = await E(() => { go(['tree', 'spear', 'octo', 'hand', 'springtail', 'fungus']); const a = see(), nd = !!document.querySelector('#slotsYou .slot .nd'); LF.fungus('p', 200, LF.H * 0.8); LF.step(8); LF.G.p.slots = LF.G.p.slots.map(() => null); LF.step(0.3); return { a: a.cards.springtail, n: a.lit.length, nd, b: see().cards.springtail, nd2: !!document.querySelector('#slotsYou .slot .nd') }; });
-  check('a Springtail with no mycelium to stand on is held back with a small Foxfire Fungus on it; once some has grown it is ready', r.a === 'myc' && r.n === 5 && r.nd && r.b === 'ready' && !r.nd2, r);
+  const only = on => E(on => { const cfg = LFBalance.defaults(); LFBalance.set(cfg, 'springtail.myc', on); LF.balanceSet('live', { cfg, src: 'a test' }); }, on);
+  r = await E(() => { go(['tree', 'spear', 'octo', 'hand', 'springtail', 'fungus']); return [see().cards.springtail, !!document.querySelector('#slotsYou .slot .nd')]; });
+  check('a Springtail can be drawn with no mycelium anywhere', r[0] === 'ready' && !r[1], r);
+  await only(true); r = await E(() => { go(['tree', 'spear', 'octo', 'hand', 'springtail', 'fungus']); const a = see(), nd = !!document.querySelector('#slotsYou .slot .nd'); LF.fungus('p', 200, LF.H * 0.8); LF.step(8); LF.G.p.slots = LF.G.p.slots.map(() => null); LF.step(0.3); return { a: a.cards.springtail, n: a.lit.length, nd, b: see().cards.springtail, nd2: !!document.querySelector('#slotsYou .slot .nd') }; });
+  await only(false);
+  check('...when the balance has it only on mycelium: with none to stand on it is held back with a small Foxfire Fungus on it; once some has grown it is ready', r.a === 'myc' && r.n === 5 && r.nd && r.b === 'ready' && !r.nd2, r);
   r = await E(() => { const cfg = LFBalance.defaults(); LFBalance.set(cfg, 'tree.many', false); LFBalance.set(cfg, 'hand.on', false); LF.balanceSet('live', { cfg, src: 'a test' }); go(['tree', 'spear', 'octo', 'hand', 'springtail', 'fungus']); const a = see(); LF.cast('p', 'tree', 200, LF.H * 0.7); LF.G.p.slots = LF.G.p.slots.map(() => null); LF.step(0.2); const b = see(); LF.balanceSet('live', { cfg: LFBalance.defaults(), src: 'a test' }); return [a.cards, b.cards]; });
   check('one tree at a time (when the balance says so): held back while one stands; a construct switched off is out too', r[0].tree === 'ready' && r[1].tree === 'tree' && r[0].hand !== 'ready', r);
   await done(t, 'the states');
@@ -142,8 +146,8 @@ if (want(2)) parts.push(async () => {
   check('a shape whose slot is empty: the shape, and "Empty slot"', r.plate && r.plate.pic === 'shape' && r.plate.text === 'Empty slot' && r.uses === 'on on on', r);
   await E(() => { go(); }); r = await t.drag(200, 0.72, 226, 0.722);
   check('too small to be anything: "Draw it again"', r.plate && r.plate.text === 'Draw it again' && r.ink === 1, r);
-  await E(() => { go(['tree', 'spear', 'octo', 'hand', 'springtail', 'fungus']); }); r = await t.draw('springtail');
-  check('a Springtail on bare floor: "Needs mycelium", and no use taken', r.plate && r.plate.pic === 'card' && r.plate.text === 'Needs mycelium' && r.ink === 1 && r.uses === 'on on on', r);
+  await E(() => { const cfg = LFBalance.defaults(); LFBalance.set(cfg, 'springtail.myc', true); LF.balanceSet('live', { cfg, src: 'a test' }); go(['tree', 'spear', 'octo', 'hand', 'springtail', 'fungus']); }); r = await t.draw('springtail'); await E(() => LF.balanceSet('live', { cfg: LFBalance.defaults(), src: 'a test' }));
+  check('a Springtail on bare floor, when the balance has it only on mycelium: "Needs mycelium", and no use taken', r.plate && r.plate.pic === 'card' && r.plate.text === 'Needs mycelium' && r.ink === 1 && r.uses === 'on on on', r);
   const pool = () => E(() => { go(['tree', 'spear', 'octo', 'hand', 'springtail', 'fungus']); const y = LF.H * 0.72; LF.G.acids.push({ id: LF.G.nid++, own: 'b', sx: 200, sy: y, x: 200, y, t: 1, r: 40, zone: 9, fly: 0.3, landed: true }); LF.step(0.1); });
   await pool(); r = await t.draw('fungus'); check('a Foxfire Fungus drawn in acid: "Not in acid"', r.plate && r.plate.text === 'Not in acid' && r.uses === 'on on on', r);
   await pool(); r = await t.draw('tree'); check('...and a Tree Wall', r.plate && r.plate.text === 'Not in acid' && r.plate.pic === 'card', r);
