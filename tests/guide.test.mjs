@@ -131,7 +131,7 @@ async function walk(vp, full) {
   check(`${tag}: every pose stands in the same spot, the same size`, poses.length === 4 && new Set(poses).size === 1, poses);
   check(`${tag}: each win card has its briefcase, no Dr. Sky and no "chest"`, !bad.over.length, bad.over);
   check(`${tag}: a tap on the briefcase goes straight into its opening, Home never in between`, cases.length === 3 && cases.every(([, on, , home]) => on && !home) && cases.map(c => c[4]).join() === '1,2,3', cases);
-  check(`${tag}: your slots fill up as you learn: one more construct in them for each lesson, none before it`, Object.entries({ spear: 'spear', hand: 'wall,spear,hand', match: 'wall,spear,hand', crawl: 'wall,spear,crawler,hand', match2: 'wall,spear,crawler,hand,ball' }).every(([k, v]) => sheets[k] === v) && sheets.match3 && sheets.match3.split(',').length === 8, sheets);
+  check(`${tag}: your slots fill up as you learn: none before its lesson, and with all six full a new one takes the place of an old one`, Object.entries({ spear: 'spear', hand: 'wall,spear,hand', match: 'wall,spear,hand', crawl: 'wall,spear,crawler,hand', match2: 'wall,spear,crawler,hand,ball', laser: 'wall,spear,crawler,laser,mirror,battery', bear: 'wall,spear,bear,laser,mirror,battery', match3: 'wall,spear,bear,laser,mirror,battery' }).every(([k, v]) => sheets[k] === v), sheets);
   if (full) {
     check('a tap on anything else does nothing, at every step', !bad.strays.length, bad.strays);
     check('nothing she says goes on by itself', waited === 3 && !bad.auto.length, [waited, bad.auto]);

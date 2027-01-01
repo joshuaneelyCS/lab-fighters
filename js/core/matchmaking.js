@@ -31,8 +31,8 @@ window.LFMatchmaking = (() => {
     const Q = M().cards, x = Math.min(rp, most), rar = k => LFBalance.of(k).rarity, open = LFLabs.constructs(x);
     const own = open.filter(k => key.includes(k) || k === 'battery' || Math.random() < chance(k, x));
     const {lo, hi, at} = LFLabs.climb(rp, Q.count, M().botTop), must = key.filter(k => open.includes(k)), one = P => { const W = P.map(k => (Q.play[rar(k)] || 1) * (likes[k] || 1)); let x = Math.random() * W.reduce((a, b) => a + b, 0), i = 0; while (i < P.length - 1 && x >= W[i]) x -= W[i++]; return P[i]; };
-    for (const c of LFSlots.CORE) if (!ALWAYS.concat(must).some(k => c.cards.includes(k))) { const of = L => L.filter(k => c.cards.includes(k)), P = of(own).length ? of(own) : of(open); if (P.length) must.push(one(P)); }   // its core slots are full, as yours are: a specimen (and a trap, once there are any), whatever else it has (js/core/slots.js)
-    const need = must.length + must.includes('laser'), n = Math.min(LFSlots.SLOTS.length, Math.max(lo, ALWAYS.length + need, Math.min(hi, Math.round(at) + pick(Q.vary))));   // (eight slots, as you have)
+    for (const c of LFSlots.CORE) if (!ALWAYS.concat(must).some(k => c.cards.includes(k))) { const of = L => L.filter(k => c.cards.includes(k)), P = of(own).length ? of(own) : of(open); if (P.length) must.push(one(P)); }   // its core slots are full, as yours are: a specimen, whatever else it has (js/core/slots.js)
+    const need = must.length + must.includes('laser'), n = Math.min(LFSlots.SLOTS.length, Math.max(lo, ALWAYS.length + need, Math.min(hi, Math.round(at) + pick(Q.vary))));   // (six slots, as you have)
     const deck = Object.fromEntries(LFBalance.ids().filter(k => !ALWAYS.includes(k)).map(k => [k, false]));
     for (const k of must) deck[k] = true;
     const pool = own.filter(k => k in deck && !deck[k] && k !== 'battery' && (k !== 'laser' || own.includes('battery')) && (k !== 'springtail' || own.includes('fungus'))), w = k => (Q.play[rar(k)] || 1) * (likes[k] || 1);

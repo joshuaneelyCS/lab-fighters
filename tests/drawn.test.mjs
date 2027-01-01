@@ -17,7 +17,7 @@ const EXE = path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headl
 const browser = await chromium.launch({ executablePath: process.env.CHROME_SHELL || EXE, headless: true }), all = v => Object.fromEntries(CARDS.map(k => [k, v]));
 const ring = (cx, cy, r, a0 = -170, turn = 350) => Array.from({ length: 26 }, (_, i) => { const a = (a0 + turn * i / 25) * Math.PI / 180; return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) }; }), seg = (a, b) => Array.from({ length: 12 }, (_, i) => ({ x: a[0] + (b[0] - a[0]) * i / 11, y: a[1] + (b[1] - a[1]) * i / 11 }));
 
-const cup = Array.from({ length: 26 }, (_, i) => { const a = Math.PI * (1 - i / 25); return { x: 212 + 34 * Math.cos(a), y: 560 + 48 * Math.sin(a) }; });
+const ell = seg([190, 530], [190, 615]).concat(seg([190, 615], [246, 615]));
 async function phone(owner) {        // a phone, the owner's or anybody's, with a stand-in for the server that writes down everything it is sent
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), sent = [], errors = []; await ctx.addInitScript(levelOne);
   await ctx.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort()); let rev = 0;
@@ -35,13 +35,13 @@ async function phone(owner) {        // a phone, the owner's or anybody's, with 
 
 // ---------- 1. the owner's phone ----------
 const P = await phone(true);
-await P.fresh(); await P.finger([seg([160, 560], [235, 640]), seg([238, 556], [158, 644])], 1.5); await P.fresh(); await P.finger([cup]); await P.fresh(); await P.finger([seg([160, 560], [235, 560]).concat(seg([235, 560], [165, 640]), seg([165, 640], [240, 640]))]);
+await P.fresh(); await P.finger([seg([160, 560], [235, 640]), seg([238, 556], [158, 644])], 1.5); await P.fresh(); await P.finger([ell]); await P.fresh(); await P.finger([seg([160, 560], [235, 560]).concat(seg([235, 560], [165, 640]), seg([165, 640], [240, 640]))]);
 await P.finger([[{ x: 200, y: 600 }, { x: 200, y: 600 }]]);
-const L = await P.list(); check('an X in two strokes, a U and a Z by a real finger: four strokes kept, with what each was read as; a tap isn\'t one', L.map(e => e.r + (e.two ? '+' : '')).join() === 'half,cross+,cup,two', L.map(e => e.r));
-check('...each with what could be drawn then', L.every(e => e.can && e.can.length === 8 && e.s.length >= 20));
-const at = await P.page.evaluate(() => ({ H: LF.H })), o = L[2].s, mx = (Math.min(...o.filter((_, i) => i % 2 === 0)) + Math.max(...o.filter((_, i) => i % 2 === 0))) / 4; check('...and as it was drawn: the U is where the finger went', Math.abs(mx - 212) < 2, { mx, H: at.H });
+const L = await P.list(); check('an X in two strokes, an L and a Z by a real finger: four strokes kept, with what each was read as; a tap isn\'t one', L.map(e => e.r + (e.two ? '+' : '')).join() === 'half,cross+,ell,two', L.map(e => e.r));
+check('...each with what could be drawn then', L.every(e => e.can && e.can.length === 6 && e.s.length >= 20));
+const at = await P.page.evaluate(() => ({ H: LF.H })), o = L[2].s, mx = (Math.min(...o.filter((_, i) => i % 2 === 0)) + Math.max(...o.filter((_, i) => i % 2 === 0))) / 4; check('...and as it was drawn: the L is where the finger went', Math.abs(mx - 218) < 2, { mx, H: at.H });
 check('nothing is written while the hand is busy, then all of it a moment later', (await P.stored()) === null && (await sleep(3600), JSON.parse(await P.stored()).length === 4));
-const R = replay(L); check('read again on the Mac, they come out the same: the X (its two strokes as one), the U, the 2', R.map(d => d.now || 'nothing').join() === 'cross,cup,two' && R[0].strokes.length === 2, R.map(d => [d.then, d.now, +d.p.toFixed(2)]));
+const R = replay(L); check('read again on the Mac, they come out the same: the X (its two strokes as one), the L, the 2', R.map(d => d.now || 'nothing').join() === 'cross,ell,two' && R[0].strokes.length === 2, R.map(d => [d.then, d.now, +d.p.toFixed(2)]));
 // more than it keeps, put in as the game does when a finger lifts
 const many = await P.page.evaluate(ring => { for (let i = 0; i < 70; i++) { LF.reset(3); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; const long = []; for (let j = 0; j < 40; j++) long.push(...ring.map(q => ({ x: q.x + i * 0.5, y: q.y - 600 + LF.H * 0.74 }))); LF.release(i === 69 ? long : ring.map(q => ({ x: q.x + i, y: q.y - 600 + LF.H * 0.74 }))); } const l = LFDrawn.list; return { n: l.length, most: LFDrawn.MOST, last: l[l.length - 1].s.length, kb: JSON.stringify(l).length / 1024 }; }, ring(150, 572, 31));
 check('only the last 60 strokes are kept, and a very long scribble is thinned', many.n === 60 && many.most === 60 && many.last === 240 && many.kb < 120, many);
@@ -57,8 +57,8 @@ await Promise.all([P.page.waitForNavigation(), P.page.evaluate(() => { LFAccount
 check('no page errors', P.errors.length === 0, P.errors.join(' | ')); await P.ctx.close();
 
 // ---------- 3. everyone else's ----------
-const F = await phone(false); await F.fresh(); await F.finger([cup]); const bombs = await F.page.evaluate(() => LF.G.shots.length); await sleep(3600);
-check('on a phone without the Developer suit the bomb comes, and nothing is kept', bombs === 1 && (await F.stored()) === null && (await F.list()).length === 0, { bombs }); check('no page errors there either', F.errors.length === 0, F.errors.join(' | ')); await F.ctx.close(); await browser.close();
+const F = await phone(false); await F.fresh(); await F.finger([ell]); const built = await F.page.evaluate(() => LF.G.lasers.length); await sleep(3600);
+check('on a phone without the Developer suit the construct comes, and nothing is kept', built === 1 && (await F.stored()) === null && (await F.list()).length === 0, { built }); check('no page errors there either', F.errors.length === 0, F.errors.join(' | ')); await F.ctx.close(); await browser.close();
 
 // ---------- 4. the Mac's tool ----------
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lf-drawn-test-')), db = path.join(dir, 'store.sqlite3'), hex = s => Buffer.from(s, 'utf16le').toString('hex');
@@ -68,6 +68,6 @@ try {
   execFileSync('sqlite3', [db, "delete from ItemTable where key='lf.drawn'"]); check('...none there: an empty list', fromStore(db).length === 0);
   check('the same ones copied twice are kept once', merge(got, got).length === got.length && merge(got.slice(0, 2), got).length === got.length);
 } finally { fs.rmSync(dir, { recursive: true, force: true }); }
-const e = (t, pts, r) => ({ t, s: pts.flatMap(q => [Math.round(q.x * 2), Math.round(q.y * 2)]), r }), vee = (h, w) => seg([170, 540], [195, 610]).concat(seg([195, 610], [195 + w, 610 - h])), doubt = Array.from({ length: 400 }, (_, i) => vee(40 + 4 * (i % 20), 12 + 3 * Math.floor(i / 20))).find(q => { const g = LFStrokes.read([q]); return g.card === 'tick' && LFStrokes.odds([q]).cup >= 0.06; }) || [], T = replay([e(1000, doubt, 'tick'), e(3000, cup, 'cup'), e(20000, cup, 'cup'), e(22000, seg([150, 560], [240, 558]), 'dash'), e(40000, seg([200, 500], [200, 600]), 'half'), e(42000, cup, 'cup')]);
+const e = (t, pts, r) => ({ t, s: pts.flatMap(q => [Math.round(q.x * 2), Math.round(q.y * 2)]), r }), vee = (h, w) => seg([170, 540], [195, 610]).concat(seg([195, 610], [195 + w, 610 - h])), doubt = Array.from({ length: 400 }, (_, i) => vee(4 * (i % 20), 24 + 3 * Math.floor(i / 20))).find(q => { const g = LFStrokes.read([q]); return g.card === 'tick' && LFStrokes.odds([q]).ell >= 0.06; }) || [], T = replay([e(1000, doubt, 'tick'), e(3000, ell, 'ell'), e(20000, ell, 'ell'), e(22000, seg([150, 560], [240, 558]), 'dash'), e(40000, seg([200, 500], [200, 600]), 'half'), e(42000, ell, 'ell')]);
 check('a drawing that came to nothing, or was nearly the one right after it, is marked as tried again; two different constructs in a row are not', doubt.length > 0 && T.map(d => +d.again).join('') === '100010', T.map(d => [d.then, d.again]));
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

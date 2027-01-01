@@ -49,7 +49,7 @@ await E(() => {
   window.logs = t => LF.G.log.filter(e => e.type === t);
   window.myc = (s = 'p', x = 200, k = 0.72, t = 12) => { const f = put(s, 'fungus', x, LF.H * k, 3); LF.step(t); return f; };   // a mushroom, and the mycelium it has spread by then
   window.tail = (s, x, y, lv = 3) => { const G = LF.G; free(); G[s].lv.springtail = lv; const ok = LF.cast(s, 'springtail', x, y), d = ok ? G.shots[G.shots.length - 1] : null; return d; };
-  window.edge = (own, y) => { let m = 0; for (let x = 200; x < 398; x++) if (LFMyc.at(LF.myc, x, y) === own) m = x; else break; return m; };   // how far to the right it reaches along that line
+  window.edge = (own, y) => { let x = 398; while (x > 0 && LFMyc.at(LF.myc, x, y) !== own) x--; return x; };   // how far to the right it reaches along that line
 });
 
 // ---------- 1. only on mycelium ----------
@@ -58,7 +58,7 @@ if (want(1)) {
     const o = {}, H = LF.H, used = () => LF.G.p.slots.filter(Boolean).length;
     { again(); const d = tail('p', 200, H * 0.72); o.bare = { d: !!d, used: used(), rej: logs('reject').map(e => e.msg) }; }
     { again(); myc(); const d = tail('p', 200, H * 0.68); o.on = d && { el: d.el, st: d.staged, used: used(), under: LFMyc.at(LF.myc, d.x, d.y), hpn: d.hp }; }
-    { again(); myc(); const e = edge(1, H * 0.72), d = tail('p', e + 12, H * 0.72); o.near = d && { by: Math.round(e + 12 - d.x), under: LFMyc.at(LF.myc, d.x, d.y) }; const far = tail('p', Math.min(390, e + 90), H * 0.72); o.far = !!far; }
+    { again(); myc(); const e = edge(1, H * 0.72), d = tail('p', e + 12, H * 0.72); o.near = d && { by: Math.round(Math.hypot(e + 12 - d.x, H * 0.72 - d.y)), under: LFMyc.at(LF.myc, d.x, d.y) }; const far = tail('p', Math.min(390, e + 90), H * 0.72); o.far = !!far; }
     { again(); myc(); const ds = [0, 1, 2, 3].map(() => tail('p', 200, H * 0.68)); o.many = ds.map(d => d && LFMyc.at(LF.myc, d.x, d.y)); o.apart = new Set(ds.map(d => d && Math.round(d.x) + ',' + Math.round(d.y))).size; }
     const theirs = more => { use(more || {}); again(); myc('b', 200, 0.44, 30); let at = null; for (let i = 0; i < LFMyc.N && !at; i++) if (LF.myc.own[i] === 2 && LFMyc.Y(LF.myc, i) > H * 0.54) at = [LFMyc.X(LF.myc, i), LFMyc.Y(LF.myc, i)]; return at ? !!tail('p', ...at) : 'none crept over'; };
     o.theirs = theirs(); o.own = theirs({ 'springtail.own': true }); use({ 'springtail.myc': false }); again(); o.off = !!tail('p', 200, H * 0.72); use({ 'springtail.snap': 0 }); again(); myc(); { const e = edge(1, H * 0.72); o.nosnap = !!tail('p', e + 12, H * 0.72); } use({});
@@ -121,7 +121,7 @@ if (want(4)) {
   await E(() => { again(); LF.showScr('arena'); myc('p', 200, 0.68, 12); LF.manual(false); free(); });
   const at = await E(() => ({ w: innerWidth, H: innerHeight, fx: LF.G.fungi[0].x }));
   const cdp = await context.newCDPSession(page), touch = async (pts, ms = 10) => { for (const [i, q] of pts.entries()) { await cdp.send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', touchPoints: [{ x: q[0], y: q[1] }] }); await page.waitForTimeout(ms); } await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
-  await E(() => { LF.G.p.deck = LFSlots.put(LFSlots.fill([], null, LFSlots.START), 'springtail', 4); });   // (in the L's slot: it is a special one)
+  await E(() => { LF.G.p.deck = LFSlots.put(LFSlots.fill([], null, LFSlots.START), 'springtail', LFSlots.at('ell')); });   // (in the L's slot: it is a special one)
   const X = at.w / 2 + 42, Y = at.H * 0.66, ell = [...Array.from({ length: 13 }, (_, i) => [-20, -36 + 72 * i / 12]), ...Array.from({ length: 10 }, (_, i) => [-20 + 44 * (i + 1) / 10, 36])].map(q => [X + q[0], Y + q[1]]);
   await touch(ell); await page.waitForTimeout(500);
   const d = await E(() => LF.G.shots.map(q => ({ el: q.el, st: !!q.staged, x: q.x, y: q.y })));

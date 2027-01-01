@@ -219,26 +219,26 @@ const FULL = 250;
   await context.close();
 }
 
-// ---------- 3. the later cards' lessons: the hand lesson takes only an h; the laser lesson a lightning bolt, then an L inside its ring ----------
+// ---------- 3. the later cards' lessons: the hand lesson takes only an L; the laser lesson a lightning bolt, then an L inside its ring ----------
 {
   const { page, context, errors } = await open();
   const r = await E(page, () => {
-    const y = LF.H * 0.72, H = () => { for (const q of LF.pen('aitch', 200, y, 70)) LF.release(q); }, L = (x, y) => { for (const q of LF.pen('ell', x + 15, y - 25, 60)) LF.release(q); };   // (an L: its corner at x, y)
-    LF.tutGo('hand'); const D = LF.G.p.deck, sane = ['dash', 'tick', 'aitch'].map(s => D[LFSlots.at(s)]).join() === 'wall,spear,hand';
+    const y = LF.H * 0.72, H = () => { for (const q of LF.pen('ell', 200, y, 70)) LF.release(q); }, two = () => { for (const q of LF.pen('two', 200, y, 70)) LF.release(q); }, L = (x, y) => { for (const q of LF.pen('ell', x + 15, y - 25, 60)) LF.release(q); };   // (an L: its corner at x, y)
+    LF.tutGo('hand'); const D = LF.G.p.deck, sane = ['dash', 'tick', 'ell'].map(s => D[LFSlots.at(s)]).join() === 'wall,spear,hand';
     LF.release(TT.hat(200, y)); const h0 = { stars: LF.stars('p').length, coach: TT.coach() };
     H(); const h1 = LF.G.hands.length;
     LF.tutGo('laser'); const zOk = ['bolt', 'ell', 'two'].map(s => LF.G.p.deck[LFSlots.at(s)]).join() === 'battery,laser,mirror';
     LF.release(TT.swipe(200, y)); const l0 = { walls: LF.G.p.walls.length, coach: TT.coach() };
-    H(); const l1 = LF.G.hands.length;
+    two(); const l1 = LF.G.hands.length + LF.G.mirrors.length;
     L(180, y + 25); const lz = { lasers: LF.G.lasers.length, coach: TT.coach() };
     for (const q of LF.pen('bolt', 200, y + 60, 64)) LF.release(q); const lb = { cells: LF.G.cells.filter(c => c.own === 'p').length, coach: TT.coach() };
     L(300, y - 85); const lf = { lasers: LF.G.lasers.length, coach: TT.coach(), slots: LF.G.p.slots.filter(Boolean).length };
     L(180, y + 25); const l2 = LF.G.lasers.filter(c => c.own === 'p').length;
     return { sane, zOk, h0, h1, l0, l1, lz, lb, lf, l2 };
   });
-  check('the lessons have slots of their own: a line, an arrowhead and an h; then the lightning bolt, the L and the 2', r.sane, r);
-  check('the hand lesson: an arrowhead makes no star, an h makes the hand', r.h0.stars === 0 && /Draw a lowercase h/.test(r.h0.coach) && r.h1 === 1, r);
-  check('the laser lesson starts with the battery: no wall, no hand, no cannon yet; a lightning bolt makes the battery', r.zOk && r.l0.walls === 0 && /Draw a lightning bolt/.test(r.l0.coach) && r.l1 === 0 && r.lz.lasers === 0 && r.lb.cells === 1 && /an L inside its ring/.test(r.lb.coach), r);
+  check('the lessons have slots of their own: a line, an arrowhead and an L; then the lightning bolt, the L and the 2', r.sane, r);
+  check('the hand lesson: an arrowhead makes no star, an L makes the hand', r.h0.stars === 0 && /Draw an L/.test(r.h0.coach) && r.h1 === 1, r);
+  check('the laser lesson starts with the battery: no wall, no mirror, no cannon yet; a lightning bolt makes the battery', r.zOk && r.l0.walls === 0 && /Draw a lightning bolt/.test(r.l0.coach) && r.l1 === 0 && r.lz.lasers === 0 && r.lb.cells === 1 && /an L inside its ring/.test(r.lb.coach), r);
   check('an L far from the battery makes no cannon (and spends no slot); one inside its ring does', r.lf.lasers === 0 && r.lf.slots === 0 && /inside your battery.s ring/.test(r.lf.coach) && r.l2 === 1, r);
   check('the later lessons: no page errors', errors.length === 0, errors.join(' | '));
   await context.close();
@@ -362,7 +362,7 @@ for (const [what, mats, want] of [['a card still to upgrade', { Si: 2, O: 4 }, '
   check('someone who trained before gets the other six blueprints and the atoms to make them, then a lesson each', b.got.every(Boolean) && b.no === null && b.ok.every(Boolean) && b.learn.join() === 'hand,ball,laser,laser,laser,bear', b);
   await E(page, () => { document.querySelectorAll('.ov').forEach(e => e.remove()); LF.openSheet('hand'); }); await page.waitForTimeout(500);
   const c = await E(page, () => { const l = document.getElementById('dpLearn'); if (!l) return null; l.click(); return { mode: LF.T.mode, step: LF.T.step, coach: TT.coach() }; });
-  check('its panel has Learn: the hand lesson starts', c && c.mode === 'tut' && c.step === 'hand' && /Draw a lowercase h/.test(c.coach), c);
+  check('its panel has Learn: the hand lesson starts', c && c.mode === 'tut' && c.step === 'hand' && /Draw an L/.test(c.coach), c);
   const d = await E(page, () => { const won = [LF.ob.won, LF.ob.opened]; LF.tutGo('match4'); const les = LF.ob.les.hand; LF.prog.hurt('b', 999); TT.until(() => !document.getElementById('over').hidden, 4);
     const t = document.getElementById('over').textContent; document.getElementById('rematch').click(); return { les, t, scr: LF.scr, step: LF.ob.step, same: LF.ob.won === won[0] && LF.ob.opened === won[1], learn: LF.toLearn('hand') }; });
   check('the lesson, then a match: learnt once, no case, and Home again', d.les === 1 && /Lesson complete/.test(d.t) && d.scr === 'home' && d.step === 'done' && d.same && d.learn === null, d);
@@ -446,9 +446,9 @@ for (const bal of [null, OUT]) {
     LF.tutGo('ball'); talk(); const walls = G.b.walls.map(w => w.x2 - w.x1).length;
     LF.ball('p', 200, LF.H * 0.68, 0, -1); o.walls = walls; o.off = TT.until(() => /Off the walls/.test(TT.coach()), 12); o.left = LF.G.shots.length; o.free = !LF.G.p.slots.some(Boolean); o.hp = LF.G.b.hp; o.hint = LF.T.hint && LF.T.hint.kind;
     LF.tutGo('bear'); talk();
-    const W = LF.hintPaths(LF.T.hint)[0].flatMap((q, i, a) => i ? Array.from({ length: 8 }, (_, k) => ({ x: a[i - 1].x + (q.x - a[i - 1].x) * (k + 1) / 8, y: a[i - 1].y + (q.y - a[i - 1].y) * (k + 1) / 8 })) : [q]);
-    LF.release(W); let b = LF.G.bears[0]; LF.flickStar(TT.flick({ x: b.x, y: b.y }, -120, 10), b); o.side = { coach: TT.coach(), bears: LF.G.bears.length, part: LF.T.part };
-    LF.release(W); b = LF.G.bears[0]; LF.flickStar(TT.flick({ x: b.x, y: b.y }, 0, -140), b); o.sent = LF.T.part; LF.release(W); o.wait = LF.G.bears.length;
+    const X = LF.hintPaths(LF.T.hint).map(p => p.flatMap((q, i, a) => i ? Array.from({ length: 8 }, (_, k) => ({ x: a[i - 1].x + (q.x - a[i - 1].x) * (k + 1) / 8, y: a[i - 1].y + (q.y - a[i - 1].y) * (k + 1) / 8 })) : [q])), bear = () => { for (const q of X) LF.release(q); };   // (an X: he is a specimen)
+    bear(); let b = LF.G.bears[0]; LF.flickStar(TT.flick({ x: b.x, y: b.y }, -120, 10), b); o.side = { coach: TT.coach(), bears: LF.G.bears.length, part: LF.T.part };
+    bear(); b = LF.G.bears[0]; LF.flickStar(TT.flick({ x: b.x, y: b.y }, 0, -140), b); o.sent = LF.T.part; bear(); o.wait = LF.G.bears.length;
     o.trail = TT.until(() => LF.T.part === 'cell', 14); o.gone = !LF.G.bears.length; o.top = Math.min(...LF.G.puds.filter(q => q.own === 'p').map(q => q.y)) / LF.H; o.say1 = TT.said.slice(-2).join(' ');
     LF.battery('p', 60, LF.H * 0.7); LF.step(0.1, 30); o.far = { cells: LF.G.cells.length, coach: TT.coach(), part: LF.T.part }; { const a = document.getElementById('coach').getBoundingClientRect(), b = document.getElementById('slotsYou').getBoundingClientRect(); o.clear = { coach: [a.left, a.right, a.bottom].map(Math.round), slots: Math.round(b.top), w: innerWidth, n: document.querySelectorAll('#slotsYou .slot.has').length }; }
     LF.battery('p', LF.T.bear.x0 - 20, LF.H * 0.68); LF.step(0.1, 30); o.near = { cells: LF.G.cells.length, part: LF.T.part, hp: LF.G.b.hp };
@@ -462,7 +462,7 @@ for (const bal of [null, OUT]) {
   check('the bear\'s lesson: sent off to the side, it is taken back; up at them, it goes', /up at them/.test(r.side.coach) && r.side.bears === 0 && r.side.part === 'bear' && r.sent === 'walk' && r.wait === 1, r);
   check('...it walks all the way first, and then she shows you the water it left', r.trail && r.gone && r.top < 0.25 && /trail/.test(r.say1), r);
   check('...a battery too far from the water is taken back; one beside it stays', r.far.cells === 0 && /Right in the water/.test(r.far.coach) && r.far.part === 'cell' && r.near.cells === 1 && r.near.part === 'still' && r.near.hp === r.hpStar, r);
-  check('...and the words over the floor stand clear of your slots', r.clear.n > 6 && r.clear.coach[0] >= 0 && r.clear.coach[1] <= r.clear.w && r.clear.coach[2] <= r.clear.slots, r.clear);
+  check('...and the words over the floor stand clear of your slots', r.clear.n === 6 && r.clear.coach[0] >= 0 && r.clear.coach[1] <= r.clear.w && r.clear.coach[2] <= r.clear.slots, r.clear);
   check('...and nothing happens: pure water doesn\'t conduct, it needs something dissolved in it', r.came && /Nothing/.test(r.say2) && /solute/.test(r.say2) && /ninja star made of/i.test(r.say2), r.say2);
   check('...salt in it, and everything stops on the brink of the shock while she says why', r.brink.ion && r.brink.cells === 1 && r.brink.still && /ionized/.test(r.say3) && /MASSIVE damage/.test(r.say3), [r.brink, r.say3]);
   check('...a star that misses the water is asked for again; one along it sets off the shock: 300 off their robot, none off yours', r.came && r.miss && r.shock && /MASSIVE SHOCK! −300/.test(r.words) && r.hp2 === 10 && r.me === 250 && r.next, r);

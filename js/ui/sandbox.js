@@ -3,7 +3,7 @@
 // cooldowns (normal, fast or none), whether things run out of time (Lifetime: off, what you set down stays, so you can set
 // things up), the bot's level and yours (and so the health of each), its cards' level (or yours), your own cards' level (or as you have them: nothing you own
 // changes), and the damage numbers and the list of hits on or off; those choices are kept for next time (localStorage 'lf.sandbox'). Nobody gets knocked out and nothing is
-// won or lost. It has its own eight slots: a tap on one puts any construct there is in it. Its page only shows for a moment, as a swipe carries you into the arena.
+// won or lost. It has its own six slots: a tap on one puts any construct there is in it. Its page only shows for a moment, as a swipe carries you into the arena.
 LFUI.add('sandbox', (() => {
   const U = LFUI, KEY = 'lf.sandbox', BOTS = ['off', 'easy', 'hard'], CDS = ['normal', 'fast', 'none'], TOGS = ['nums', 'list', 'life'], CARDS = ['cards', 'mine'], CARDTOP = 99, OWN = {me: 99};   // (OWN: your level there, with the most it can be; none: your own)
   // (CARDS: the bot's and yours; CARDTOP: as high as they go here)
@@ -19,7 +19,7 @@ LFUI.add('sandbox', (() => {
         for (const k of CARDS) if (s[k] >= 1 && s[k] <= CARDTOP) d[k] = s[k] | 0;   // (none: the bot's cards as high as yours, yours as you have them)
         for (const k in OWN) if (s[k] >= 1 && s[k] <= OWN[k]) d[k] = s[k] | 0;
         for (const k of TOGS) if (typeof s[k] === 'boolean') d[k] = s[k];   // (none: on)
-        if (Array.isArray(s.deck)) d.deck = LFSlots.clean(s.deck);   // (its own eight slots; none: yours)
+        if (Array.isArray(s.deck)) d.deck = LFSlots.clean(s.deck);   // (its own six slots; none: yours)
       }
     } catch (err) {}
     return d;

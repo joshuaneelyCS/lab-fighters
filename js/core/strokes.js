@@ -1,11 +1,12 @@
-// Reads what a hand drew: which of the eight slots' shapes a scribble is most like. It draws nothing and knows nothing of the match, nor of what is in a slot.
+// Reads what a hand drew: which of the slots' shapes a scribble is most like. It draws nothing and knows nothing of the match, nor of what is in a slot.
+// It was taught eight shapes, and the game has six slots (js/core/slots.js): the h and the U are shapes it can tell, and makes nothing of (inUse). Give one a slot again, and it is read again.
 //
 //   LFStrokes.odds(strokes)            how likely each shape is: {dash: 0.02, tick: 0.9, ..., junk: 0.01, line: 0}. strokes: one or two finger strokes, each
 //                                      [{x, y}...], the enemy up (-y). junk: nothing anyone means; line: a lone slanted or upright line, half of something
 //   LFStrokes.two(a, b, how)           two strokes one after the other, if they plainly belong together (an X, an L or a tick in two): {card, p, odds}, or null
 //   LFStrokes.read(strokes, how)       {card, p, odds}: the shape it is taken for (null: none, and nothing is used up), and how sure that is
 //       how.can(shape)                 which slots hold something. An empty one's shape is only answered when the drawing is plainly that one
-//       how.only(shape)                the only shapes there are, if not all eight: whatever is drawn is read as one of those or as nothing, and any one sharp corner is a tick
+//       how.only(shape)                the only shapes there are, if not all of the slots': whatever is drawn is read as one of those or as nothing, and any one sharp corner is a tick
 //       how.soon(shape)                which are cooling down: between two it could be, the one that is ready is the likelier
 //
 // How: every construct is weighed against every other at once. (Until 2026-12-20 each had a rule of its own and the first that fitted won, so a P that just missed
@@ -15,7 +16,8 @@
 // numbers like those. Its weights are js/core/strokes-net.js: a new construct, or a changed shape, means a shape in hands.mjs and training again (README, "Drawing").
 (root => {
   const N = 96, GR = 6, OR = 4, TAU = Math.PI * 2;
-  const KINDS = ['dash', 'tick', 'ell', 'cup', 'two', 'aitch', 'cross', 'bolt', 'junk', 'line'];   // the shapes of the eight slots (LFSlots.SLOTS), then what is none of them, and half of one
+  const KINDS = ['dash', 'tick', 'ell', 'cup', 'two', 'aitch', 'cross', 'bolt', 'junk', 'line'];   // the shapes it was taught (LFSlots.SLOTS has the ones in use), then what is none of them, and half of one
+  const inUse = k => !root.LFSlots || k === 'junk' || k === 'line' || root.LFSlots.at(k) >= 0;   // (without the slots, in the tools that teach it: all of them)
   const hyp = Math.hypot, wrap = d => { while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; };
 
   function even(p, n) {              // n points evenly spaced along a stroke
@@ -142,8 +144,9 @@
     }
     if (/^(cup|junk)$/.test(top) && check(strokes)) return {card: 'tick', p: Math.max(q.tick, PLAIN), odds: q, as: 'tick'};
     if (top === 'junk' || top === 'line') { if (q[top] >= 0.5) return {card: null, p: q[top], odds: q, as: top}; }
+    else if (q[top] >= PLAIN && !inUse(top)) return {card: null, p: q[top], odds: q, as: 'junk'};   // plainly an h or a U: no slot has it
     else if (q[top] >= PLAIN) return {card: top, p: q[top], odds: q, as: top};   // plain enough: that one, whether or not it can be made now
-    const o = {}; let t = 0; for (const k of KINDS) { o[k] = k !== 'junk' && k !== 'line' && (how.can && !how.can(k) || how.only && !how.only(k)) ? 0 : q[k] * (how.soon && how.soon(k) ? COOL : 1); t += o[k]; }
+    const o = {}; let t = 0; for (const k of KINDS) { o[k] = !inUse(k) || k !== 'junk' && k !== 'line' && (how.can && !how.can(k) || how.only && !how.only(k)) ? 0 : q[k] * (how.soon && how.soon(k) ? COOL : 1); t += o[k]; }
     const k = best(o), p = o[k] / (t || 1); return {card: k !== 'junk' && k !== 'line' && p >= SURE ? k : null, p, odds: q, as: k};
   }
   const PAIR = {cross: 0.55, ell: 0.8, tick: 0.8};   // what people draw in two strokes, and how sure it must be that these are

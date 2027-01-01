@@ -410,7 +410,7 @@ if (want(6)) {
   const guard = (s, o = {}) => E(t.page, ([s, o]) => {
     LF.reset(s); LF.manual(true); LF.bot(true); const G = LF.G; G.wait = 0; G.phase = 'play'; G.bot.next = 99;
     G.bot.sk = Object.assign(LFBotSkill.forPlayer(4200, 'balanced', 99), { block: 1, guard: 0, fumble: 0, play: null }, o.sk || {});   // (play: no way to play of its own, or it might send another bear as an attack once it has blocked)
-    if (!o.wall) G.bot.deck.wall = false; if (o.bear === false) G.bot.deck.bear = false;
+    G.bot.deck = { ...G.bot.deck, bear: o.bear !== false, ...(o.wall ? {} : { wall: false }) };   // (six slots: a bot brings a bear only now and then)
     if (o.worn) { LF.castWall('b', 'wall', 200, LF.H * 0.16); LF.step(0.5); G.b.walls[0].hp = o.worn; G.b.slots.fill(null); }
     LF[o.ball ? 'ball' : 'shoot']('p', 120 + s * 13, LF.H * 0.8, (200 - 120 - s * 13) / (LF.H * 0.7), -1);
     LF.step(5);

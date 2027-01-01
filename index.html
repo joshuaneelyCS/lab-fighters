@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Bad Chemistry</title>
-<meta name="claude:search" content="A one-thumb lab duel for phones on a white laboratory floor: eight slots, each with a shape to draw (a line, an arrowhead, L, U, 2, H, X, a lightning bolt), and any construct in any slot: a Salt Ninja Star, a spinning three-bladed star of salt crystal (NaCl), that you hold, slide to aim and let go to throw at your opponent; a Silica Wall (SiO2) that blocks stars until it breaks; an Acid Crawler that eats a wall; a Water Bear (H2O), a cub of living water you swipe to send walking over walls, leaving puddles, and more. Every cast holds one of three shared cooldown slots. A short tutorial ends in a first chest of elements (sodium, chlorine, silicon, oxygen); craft card copies from them and spend copies to upgrade card levels in the Lab. Duel a bot, or a friend live from another phone. Arcade gesture-casting game, mobile canvas prototype.">
+<meta name="claude:search" content="A one-thumb lab duel for phones on a white laboratory floor: six slots, each with a shape to draw: a line for a wall, an arrowhead for a projectile, an X for a specimen, and an L, a 2 and a lightning bolt for any construct: a Salt Ninja Star, a spinning three-bladed star of salt crystal (NaCl), that you hold, slide to aim and let go to throw at your opponent; a Silica Wall (SiO2) that blocks stars until it breaks; an Acid Crawler that eats a wall; a Water Bear (H2O), a cub of living water you swipe to send walking over walls, leaving puddles, and more. Every cast holds one of three shared cooldown slots. A short tutorial ends in a first chest of elements (sodium, chlorine, silicon, oxygen); craft card copies from them and spend copies to upgrade card levels in the Lab. Duel a bot, or a friend live from another phone. Arcade gesture-casting game, mobile canvas prototype.">
 <meta name="theme-color" content="#eef2f3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -87,10 +87,10 @@ body.pt .hpw{display:none}
 .hud.bot .slot{--w:25px}
 .hud.bot .slot::after{inset:1.6px}
 .hud.bot .slot b{display:none}
-/* Eight slots (the owner, 2026-12-29): along the bottom, all eight of your constructs, each under the shape that makes it. What can be drawn right now is what has its shape lit
+/* Six slots (the owner, 2027-01-01; eight until then): along the bottom, all six of your constructs, each under the shape that makes it. What can be drawn right now is what has its shape lit
    (the owner, 2026-12-30: "it's hard to really tell"). A card cooling down does it where it stands: dark, its seconds on it. One that is itself ready but can't be made, mostly as all C.slots
    uses are taken (#uses), is pale and has no seconds (.shut). The row fills what the keys beside it leave (your phrases, a tester's flag) */
-#slotsYou{--sg:3px;flex:0 1 auto;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:var(--sg);width:min(100%,424px)}
+#slotsYou{--sg:3px;flex:0 1 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--sg);width:min(100%,424px)}
 .hud.you>:is(#talkB,#exitB,#flagB){width:46px;border-image-width:0 21px;background-size:calc(100% - 37px) 100%}
 .hud.you>:is(#talkB,#exitB){left:max(8px,env(safe-area-inset-left))}.hud.you>#flagB{right:max(8px,env(safe-area-inset-right))}
 .hud.you:has(>#talkB:not([hidden]),>#exitB:not([hidden])){padding-left:calc(max(8px,env(safe-area-inset-left)) + 52px)}
@@ -416,7 +416,7 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #tuned{position:absolute;z-index:6;left:50%;top:21%;width:max-content;max-width:calc(100% - 40px);padding:8px 16px 9px;border-radius:14px;background:#170e2bf2;box-shadow:inset 0 0 0 1.5px #d9b8ff66,0 6px 18px #0008;color:#fff;font:700 16px/1.25 var(--text);text-align:center;opacity:0;transform:translate(-50%,-6px);transition:opacity .18s,transform .18s;pointer-events:none}
 #tuned.on{opacity:1;transform:translate(-50%,0)}
-/* the Lab: your eight slots and every construct, each showing its level and its cards toward the next, on two screens: Core and Special */
+/* the Lab: your six slots and every construct, each showing its level and its cards toward the next, on two screens: Core and Special */
 #build{grid-template-rows:auto auto minmax(0,1fr);gap:12px;padding-bottom:0}
 #build>.lab{grid-area:3/1}
 .lab-head{display:grid;gap:10px}
@@ -434,9 +434,9 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 .comb{position:relative;isolation:isolate;width:100%;--cw:110px}
 .hcell{position:absolute}   /* (no shadow or filter of its own: its badge has to stand over the cards of the next row) */
 .hs{position:absolute;inset:0;display:block;filter:drop-shadow(0 8px 12px #12324a40);transition:transform .16s cubic-bezier(.3,.7,.4,1)}
-/* the eight slots, over every construct there is: each with the shape that makes what is in it */
-.eight{position:relative;z-index:1;--cw:80px;grid-area:2/1;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:12px 14px;width:min(100%,var(--full,560px));margin:0 auto;padding:11px 11px 34px;border-radius:22px;background:#07030fb3;box-shadow:inset 0 0 0 1.5px #d9b8ff33}
-.eight .hcell{position:relative;aspect-ratio:100/115.47}
+/* the six slots, over every construct there is: each with the shape that makes what is in it */
+.spots{position:relative;z-index:1;--cw:80px;grid-area:2/1;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:12px 14px;width:min(100%,var(--full,560px));margin:0 auto;padding:11px 11px 34px;border-radius:22px;background:#07030fb3;box-shadow:inset 0 0 0 1.5px #d9b8ff33}
+.spots .hcell{position:relative;aspect-ratio:100/115.47}
 #build .hcell:not(.here){display:none}
 /* the Core screen: a lane for each kind there is (--n of them), its slot at the top and the rest of them in a line underneath (combLayout: LANE) */
 .lanes{grid-area:2/1/4/2;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:6px;width:min(100%,var(--full,560px));margin:0 auto;pointer-events:none}
@@ -444,22 +444,22 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 .lanes>div{position:relative;padding-top:10px;border-radius:20px 20px 0 0;background:linear-gradient(#2b1a50d9,#170c2ec7 150px,#120924a6);box-shadow:inset 0 1.5px 0 #ecd2ff40,inset 0 0 0 1.5px #d9b8ff2b;text-align:center}
 .lanes b{position:relative;font:800 13.5px/1 var(--text);color:#e9dcff;text-shadow:0 1.5px 0 var(--ol)}
 #build[data-tab="special"] .lanes{display:none}
-#build[data-tab="special"] .eight{column-gap:min(14px,2.2vw)}
-#build[data-tab="core"] .eight{padding:32px 4px 36px;border-radius:0;background:none;box-shadow:none}
+#build[data-tab="special"] .spots{column-gap:min(14px,2.2vw)}
+#build[data-tab="core"] .spots{padding:32px 4px 36px;border-radius:0;background:none;box-shadow:none}
 /* on a card this small its level and its cards go under it, off the art */
-#build[data-tab="core"] .hb.own,.eight .hb.own{top:89%;bottom:auto;width:100%;min-width:0;padding:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font-size:12.5px;animation:none}
-#build[data-tab="core"] .hb.own .hr,.eight .hb.own .hr{flex-direction:column;gap:3px}
-#build[data-tab="core"] .hb.own .hr>b,.eight .hb.own .hr>b{transform:none;padding:3px 8px;border-radius:8px;background:#0b0716;box-shadow:inset 0 0 0 1px #d9b8ff4d,0 2px 5px #0008;line-height:1}
-#build[data-tab="core"] .hb.own .hbar,.eight .hb.own .hbar{width:86%;min-width:0;height:17px}
+#build[data-tab="core"] .hb.own,.spots .hb.own{top:89%;bottom:auto;width:100%;min-width:0;padding:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font-size:12.5px;animation:none}
+#build[data-tab="core"] .hb.own .hr,.spots .hb.own .hr{flex-direction:column;gap:3px}
+#build[data-tab="core"] .hb.own .hr>b,.spots .hb.own .hr>b{transform:none;padding:3px 8px;border-radius:8px;background:#0b0716;box-shadow:inset 0 0 0 1px #d9b8ff4d,0 2px 5px #0008;line-height:1}
+#build[data-tab="core"] .hb.own .hbar,.spots .hb.own .hbar{width:86%;min-width:0;height:17px}
 .hcell .gs{position:absolute;z-index:2;left:-1px;top:-2px;width:calc(var(--cw)*.27);height:calc(var(--cw)*.27);display:grid;grid-template:100%/100%;place-items:center;border-radius:32%;background:linear-gradient(#4b3478,#241740);box-shadow:inset 0 1.5px 0 #e9d4ff73,0 0 0 2px #07030f,0 3px 6px #0008;pointer-events:none}
-.eight .hcell .gs{left:-3px;top:-4px;width:calc(var(--cw)*.36);height:calc(var(--cw)*.36)}
+.spots .hcell .gs{left:-3px;top:-4px;width:calc(var(--cw)*.36);height:calc(var(--cw)*.36)}
 .hcell.none .hex{pointer-events:auto}
 .hcell.none .hx{background:#ffffff0d;box-shadow:none}
-#build.pick .eight{box-shadow:inset 0 0 0 2px #ffd76a,0 0 26px #ffb52e66}
-#build.pick .eight .hs,.eight .hcell.to .hs{animation:ready 1s ease-in-out infinite}
+#build.pick .spots{box-shadow:inset 0 0 0 2px #ffd76a,0 0 26px #ffb52e66}
+#build.pick .spots .hs,.spots .hcell.to .hs{animation:ready 1s ease-in-out infinite}
 #build.pick .lab{opacity:.35}
-.eight .hcell.to .hex{transform:scale(1.1)}
-.eight .hcell.held .hex{transform:none;opacity:.3}.eight .hcell.held .hs{filter:none}
+.spots .hcell.to .hex{transform:scale(1.1)}
+.spots .hcell.held .hex{transform:none;opacity:.3}.spots .hcell.held .hs{filter:none}
 #cardsL .hcell.held{visibility:hidden}   /* (the one you see is #carry) */
 #carry{position:absolute;z-index:9;left:0;top:0;pointer-events:none;filter:drop-shadow(0 16px 14px #0009)}
 #carry .hs{filter:none}
@@ -1269,7 +1269,7 @@ window.LOAD = (() => {
 
   <div id="stage">
     <div id="arena">
-      <canvas id="cv" aria-label="Duel arena. Draw on the lower half: each of your eight constructs is made by drawing its slot's shape (a line, an arrowhead, L, U, 2, H, X or a lightning bolt), as the row below shows. A star, a bomb, a crawler or a bear waits where you drew it: start a swipe on it to throw or send it. Walls stand until something breaks them. Each cast holds one of your three cooldown slots. What reaches the far end does damage."></canvas>
+      <canvas id="cv" aria-label="Duel arena. Draw on the lower half: each of your six constructs is made by drawing its slot's shape (a line, an arrowhead, an X, an L, a 2 or a lightning bolt), as the row below shows. A star, a bomb, a crawler or a bear waits where you drew it: start a swipe on it to throw or send it. Walls stand until something breaks them. Each cast holds one of your three cooldown slots. What reaches the far end does damage."></canvas>
       <div class="hpw bot" id="hpwBot"><span class="hplv" id="lvBot" hidden>LV 1</span><span class="hpn" id="hpBotN">250</span><div class="hp" id="hpBot" role="meter" aria-label="Lab Bot health" aria-valuemin="0" aria-valuemax="250" aria-valuenow="250"><b></b><i></i></div></div>
       <div id="sbHits" aria-hidden="true"></div>
       <div class="hpw you" id="hpwYou"><span class="hplv" id="lvYou" hidden>LV 1</span><span class="hpn" id="hpYouN">250</span><div class="hp" id="hpYou" role="meter" aria-label="Your health" aria-valuemin="0" aria-valuemax="250" aria-valuenow="250"><b></b><i></i></div></div>
@@ -1296,7 +1296,7 @@ window.LOAD = (() => {
   </div>
 
   <footer class="hud you" aria-label="You">
-    <div class="slots" id="slotsYou" role="group" aria-label="Your eight constructs"></div>
+    <div class="slots" id="slotsYou" role="group" aria-label="Your six constructs"></div>
     <button id="exitB" type="button" aria-label="Close practice" hidden><svg aria-hidden="true"><use href="#i-x"/></svg></button>
   </footer>
 
@@ -1312,7 +1312,7 @@ window.LOAD = (() => {
           <div class="lab-tabs" role="tablist" aria-label="Your constructs"><button id="labCore" type="button" role="tab" data-tab="core" aria-selected="true">Core<i hidden></i></button><button id="labSpec" type="button" role="tab" data-tab="special" aria-selected="false">Special<i hidden></i></button></div>
         </div>
         <div class="lanes" id="lanes" aria-hidden="true"></div>
-        <div class="eight" id="deckL" role="group" aria-label="Your eight slots"></div>
+        <div class="spots" id="deckL" role="group" aria-label="Your six slots"></div>
         <div class="lab" id="paneCards"><div class="comb" id="cardsL"></div></div>
       </section>
     </div>
@@ -1738,7 +1738,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=123"></script>
+<script src="js/config.js?v=124"></script>
 <script src="js/balance.js?v=73"></script>
 <script src="js/mycelium.js?v=6"></script>
 <script src="js/spray.js?v=5"></script>
@@ -1753,20 +1753,20 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/goals.js?v=3"></script>
 <script src="js/core/heap.js?v=1"></script>
 <script src="js/core/strokes-net.js?v=10"></script>
-<script src="js/core/strokes.js?v=14"></script>
-<script src="js/core/slots.js?v=7"></script>
+<script src="js/core/strokes.js?v=15"></script>
+<script src="js/core/slots.js?v=8"></script>
 <script src="js/core/drawn.js?v=1"></script>
 <script src="js/core/gl.js?v=4"></script>
 <script src="js/core/back.js?v=3"></script>
 <script src="js/core/save.js?v=24"></script>
-<script src="js/core/carry.js?v=3"></script>
+<script src="js/core/carry.js?v=4"></script>
 <script src="js/core/inventory.js?v=11"></script>
 <script src="js/core/milestones.js?v=12"></script>
 <script src="js/core/rewards.js?v=9"></script>
 <script src="js/core/deals.js?v=8"></script>
 <script src="js/core/racks.js?v=1"></script>
 <script src="js/core/botskill.js?v=8"></script>
-<script src="js/core/matchmaking.js?v=28"></script>
+<script src="js/core/matchmaking.js?v=29"></script>
 <script src="js/core/store.js?v=4"></script>
 <script src="js/net/online.js?v=40"></script>
 <script src="js/core/friends.js?v=2"></script>
@@ -1815,7 +1815,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/results.js?v=33"></script>
 <script src="js/ui/daily.js?v=13"></script>
 <script src="js/ui/shop.js?v=25"></script>
-<script src="js/ui/sandbox.js?v=11"></script>
+<script src="js/ui/sandbox.js?v=12"></script>
 <script src="js/ui/social.js?v=12"></script>
 <script src="js/ui/send.js?v=9"></script>
 <script src="js/ui/notes.js?v=2"></script>
@@ -2106,7 +2106,7 @@ try {
   payChests();
 } catch (err) {}
 LFSave.bind(() => ({rec, muted, name: myName, ob}));
-const deckFit = () => { ob.deck = ob.step !== 'done' ? startDeck(BEARLATE.includes(ob.step)).map(k => ob.own[k] ? k : null) : LFSlots.fill(ob.deck, k => !!ob.own[k], LFSlots.START.concat(ORDER)); };   // your eight slots: a construct that has just become yours goes into a free one (while you are still in training they are the lessons')
+const deckFit = () => { ob.deck = ob.step !== 'done' ? startDeck(ob.step).map(k => ob.own[k] ? k : null) : LFSlots.fill(ob.deck, k => !!ob.own[k], LFSlots.START.concat(ORDER)); };   // your six slots: a construct that has just become yours goes into a free one (while you are still in training they are the lessons')
 const save = () => { deckFit(); LFSave.persist(); };   // everything (the game and the progression record) in one write
 
 // ---------- geometry ----------
@@ -2136,13 +2136,13 @@ function resample(pts, n) {      // n points evenly spaced along the stroke
 }
 
 // ---------- gestures ----------
-// A drawing is one of the eight slots' shapes (js/core/slots.js), and makes whatever construct is in that slot. js/core/strokes.js reads which shape a scribble is: it weighs all of them
+// A drawing is one of the six slots' shapes (js/core/slots.js), and makes whatever construct is in that slot. js/core/strokes.js reads which shape a scribble is: it weighs all of them
 // against each other at once, however sloppy the hand. One it can't tell is nothing, and uses nothing up. Here: how small and how big it may be, where on the floor it goes, and the
 // drawings made of two or three strokes. The shape decides where it goes, the slot what it is
 const ROOMY = {cross: 1, aitch: 1, bolt: 1, two: 1, cup: 1};   // tall or long things to draw: these may take up more of the screen
 const SHAPES = LFSlots.SHAPES;
 const fillAll = (deck, own) => LFSlots.fill(deck, own, LFSlots.START.concat(KINDS));   // a deck, and whatever of all there is goes into what is empty
-function deckNow() {                // what your eight slots hold in the battle that is on: the lessons and the Sandbox have their own, and a duel with a friend is played with every construct there is, so nobody has an empty slot in one
+function deckNow() {                // what your six slots hold in the battle that is on: the lessons and the Sandbox have their own, and a duel with a friend is played with every construct there is, so nobody has an empty slot in one
   return T.mode ? tutDeck() : SB ? sbDeck() : friendly() ? fillAll(ob.deck, cardOn) : ob.deck.slice();
 }
 const deckOf = s => s === 'b' ? botSlots() : G && G.p && G.p.deck || deckNow();
@@ -2188,7 +2188,7 @@ function gesture(raw, s, how) {   // one stroke: what it makes ({card, shape, x,
 function readMark(s, pts, noX, how) {  // a finished stroke, read together with the one before when that one was half of something: an X's first stroke, the stem of an h, or one side of a capital H, an L or an arrowhead
   const xp = G.xp[s]; G.xp[s] = null;
   if (xp && !noX && (xp.on || G.t - xp.t <= C.xWait)) {
-    const all = (xp.all || [xp.pts]).concat([pts]), h = !how || !how.can || how.can('aitch') ? LFStrokes.aitch(all.map(q => enemyUp(s, q))) : null;   // an h whose stem and hump are two strokes, or a capital H, its two sides and its bar in any order
+    const all = (xp.all || [xp.pts]).concat([pts]), h = SHAPES.includes('aitch') && (!how || !how.can || how.can('aitch')) ? LFStrokes.aitch(all.map(q => enemyUp(s, q))) : null;   // an h whose stem and hump are two strokes, or a capital H, its two sides and its bar in any order (while an h is a slot's shape: it isn't now)
     if (h === 'done') return Object.assign(madeOf({card: 'aitch'}, all, s), {all});
     if (h === 'half') { G.xp[s] = {pts, all, t: G.t}; return {pend: true}; }
     const g = LFStrokes.two(enemyUp(s, xp.pts), enemyUp(s, pts), how); if (g) return Object.assign(madeOf(g, [xp.pts, pts], s), {all: [xp.pts, pts]});
@@ -2233,13 +2233,13 @@ function fitHp(f, mx) {           // a side's maximum learned mid-match: the dam
 function botDeck() {
   const mine = k => cardOn(k) && (T.mode ? canUse(k) : !!ob.own[k]);
   let ks = KINDS.filter(k => k !== 'spear' && k !== 'wall' && mine(k));
-  if (!T.mode && !SB) ks = sixOf(ks);   // (the Sandbox's is there to be tried against, so it goes on trying all of them)
+  if (!T.mode && !SB) ks = fewOf(ks);   // (the Sandbox's is there to be tried against, so it goes on trying all of them)
   return Object.fromEntries(KINDS.filter(k => k !== 'spear' && k !== 'wall').map(k => [k, ks.includes(k)]));
 }
-function sixOf(ks) {                // six of these at the most: with its star and its wall that fills a bot's eight slots. A cannon comes with its battery, a springtail with a fungus to live on
+function fewOf(ks) {                // as many of these as fill a bot's slots, with its star and its wall: four. A cannon comes with its battery, a springtail with a fungus to live on
   const most = SHAPES.length - 2; if (ks.length <= most) return ks;
   const with2 = {laser: 'battery', springtail: 'fungus'}, out = new Set(), was = rs, pool = ks.filter(k => k !== 'battery').map(k => [rnd(), k]).sort((a, b) => a[0] - b[0]).map(q => q[1]); rs = was;   // (by the match's own chance, which goes on as if nothing had been asked of it)
-  for (const c of LFSlots.CORE.slice(2)) { const k = pool.find(k => c.cards.includes(k)); if (k) out.add(k); }   // (its core slots are full too: a specimen, and a trap once there are any)
+  for (const c of LFSlots.CORE.slice(2)) { const k = pool.find(k => c.cards.includes(k)); if (k) out.add(k); }   // (its core slots are full too: a specimen)
   for (const k of pool) { const set = [k, with2[k]].filter(q => q && ks.includes(q) && !out.has(q)); if (out.size + set.length <= most) set.forEach(q => out.add(q)); }
   return ks.filter(k => out.has(k));
 }
@@ -7906,7 +7906,7 @@ function release(pts) {          // the stroke is gone the moment the finger lif
   if (G.phase !== 'play') return;
   const xp = G.xp.p;
   const can = id => { const k = slotCard('p', id); return !!k && canUse(k); }, soon = id => { const k = slotCard('p', id); return !!k && locks() && !!cooling(G.p, k); };
-  let g = readMark('p', pts, !!T.mode && !can('cross') && !can('aitch'), {can, soon});   // the lessons read an X once they teach it
+  let g = readMark('p', pts, !!T.mode && !can('cross') && !can('ell'), {can, soon});   // the lessons wait for a second stroke once they teach something that may have one
   if (LFDrawn.on()) LFDrawn.note(pts, g.card ? {card: g.shape, two: !!g.all} : g, {can: SHAPES.filter(can), soon: SHAPES.filter(soon), m: T.mode ? 'lesson' : SB ? 'sandbox' : ''});   // (the game's maker's phone only: js/core/drawn.js)
   if (g.card && CARDS[g.card] && !cardOn(g.card)) g = {bad: `${CARDS[g.card].short} is switched off`};   // (in the balance this match is played with)
   if (g.card && !canUse(g.card)) g = {bad: 'Empty slot', shape: g.shape, all: g.all};   // (in the lessons, only the ones taught so far)
@@ -9522,7 +9522,7 @@ function ring(x, y, col, r0, r1, life, w) { if (SLIMY && col === EL.spear.main) 
 // ---------- HUD ----------
 const hpEl = {p: $('hpYou'), b: $('hpBot')}, hpN = {p: $('hpYouN'), b: $('hpBotN')}, hpLv = {p: $('lvYou'), b: $('lvBot')};
 const slotEl = {p: [], b: []};
-// Yours: your eight constructs, each under the shape that makes it (LFSlots). Theirs: only what is cooling, C.slots at the most
+// Yours: your six constructs, each under the shape that makes it (LFSlots). Theirs: only what is cooling, C.slots at the most
 for (const [s, box] of [['p', $('slotsYou')], ['b', $('slotsBot')]]) for (let i = 0; i < (s === 'p' ? SHAPES.length : C.slots); i++) {
   const sp = document.createElement('span'); let sc = sp;
   sp.className = 'slot'; sp.innerHTML = '<span class="sl-art"></span><span class="sl-dim"><span class="sl-in"></span></span><b></b>';
@@ -16125,6 +16125,7 @@ function resumeBoard(r, s) {       // the board as it was kept, fitted to this s
   g.myc = g.mycS ? LFMyc.load(C.W, num(r.H, H), g.mycS) : null; delete g.mycS;
   countClear();
   if (s.bal && s.bal.p) { const cfg = LFBalance.unpack(s.bal.p); useBalance(cfg, s.bal.src); if (net.role === 'guest') BALS.duel = {cfg, src: 'duel'}; }   // the balance it was being played with
+  if (g.p && g.p.deck) g.p.deck = LFSlots.now(g.p.deck);   // (kept while there were eight slots)
   G = g; rs = r.rs | 0; H = num(r.H, H);
   fit();                           // (a screen of another height: the board is stretched to it)
   if (G.gate > 0) countLoad();
@@ -16323,11 +16324,12 @@ function foeName(n, person = !!net.role) {   // person: with the icon a player h
   $('foeN').textContent = n; $('foeG').setAttribute('href', person ? '#g-you' : '#g-bot');
   $('foeH').setAttribute('aria-label', n); $('hpBot').setAttribute('aria-label', n + ' health'); $('slotsBot').setAttribute('aria-label', n + ' cooldown slots'); foeTag(person);
 }
-// The lessons' own slots, so that a lesson is the same whatever you have moved about since: training's first eight, and from the Water Bear's lesson on, he has the bomb's
-// place (nine constructs, eight slots). While you are still in training, yours are the same ones (deckFit)
-const BEARLATE = ['bear', 'match3', 'bye', 'done'];
-const startDeck = bear => LFSlots.START.map(k => k === 'ball' && bear ? 'bear' : k);
-const tutDeck = () => startDeck(T.lesson ? T.lesson === 'bear' : BEARLATE.includes(T.step));
+// The lessons' own slots, so that a lesson is the same whatever you have moved about since. Nine constructs, six slots: the Rubber Hand and the Bouncy Bomb have the L and the 2 until you
+// build the cannon, which takes all three special slots with its battery and the mirror; and in the Water Bear's lesson he, a specimen, has the crawler's place under the X.
+// Dr. Sky says so as it happens (tutGo). While you are still in training, yours are the same ones (deckFit)
+const EARLYDECK = ['wall', 'spear', 'crawler', 'hand', 'ball', null];
+const startDeck = st => { const i = STEPS.indexOf(st); return i < STEPS.indexOf('create2') ? EARLYDECK : LFSlots.START.map(k => k === 'crawler' && i >= STEPS.indexOf('bear') ? 'bear' : k); };   // st: a step of the training, or a lesson's
+const tutDeck = () => startDeck(T.lesson || T.step);
 const slotFor = k => LFSlots.SLOTS[Math.max(0, tutDeck().indexOf(k))], drawIt = k => slotFor(k).say, sha = k => slotFor(k).a;   // the lessons' words: how to draw it ("Draw an L"), and its shape ("an L")
 let coachKey = '';
 function coach(text, tone = '') {   // one short line at a time, over the centre line, its colour going by its tone. Only words: Dr. Sky's face beside them covered the battle (the owner, 2026-12-20)
@@ -16547,7 +16549,7 @@ function sbMenu(open) {             // the options menu opened or closed (only o
   M.style.maxHeight = Math.max(160, Math.round($('slotsYou').getBoundingClientRect().top - M.getBoundingClientRect().top - 8)) + 'px';   // and above your slots: on a small phone its rows scroll, over Clear
   sbUI();
 }
-// The Sandbox's own eight slots: yours as you have them, and any construct there is where you have none. A tap on a slot down in the row shows them all to choose from: it is
+// The Sandbox's own six slots: yours as you have them, and any construct there is where you have none. A tap on a slot down in the row shows them all to choose from: it is
 // where you try what you don't have yet. Kept for next time, and nothing in the Lab changes
 const sbDeck = () => { const D = LFUI.sandbox.cfg.deck; return fillAll(D ? D.map((k, i) => k || ob.deck[i]) : ob.deck, cardOn); };
 function sbSlot(i, k) {             // construct k into slot i (it changes places with one already in another)
@@ -16656,10 +16658,10 @@ function tutGo(step, fresh, again) {      // fresh: a match lost, tried again. a
     for (const x of [0.3, 0.5, 0.7]) wall(G.b, x * C.W, H * 0.3);
     coach(drawIt('ball')); if (!again) later(0.9, () => sky([{say: 'No gaps this time, and no time to eat through. So we get creative.', pose: 'talk'}, {say: 'Your Bouncy Bomb comes off the sides. Bounce it right around them!', pose: 'cheer'}])); hint('ball', C.W / 2, 0.74, 0.16 * C.W);
   } else if (step === 'laser') {    // a battery, a laser by it, and what to do when they have one too
-    T.part = 'cell'; coach(drawIt('battery')); sky([{say: 'Goggles on. This is the Laser Cannon, and nothing you own hits harder.', pose: 'cheer', card: 'laser'}, {say: 'But some constructs need others to work. Without power, this one’s a very expensive paperweight.', pose: 'talk', card: 'laser'}, {say: 'So first, give it something to run on: a Lithium Battery.', pose: 'talk', card: 'battery'}]); hint('battery', C.W / 2, 0.8, 0.14 * C.W);
+    T.part = 'cell'; coach(drawIt('battery')); sky([{say: 'Goggles on. This is the Laser Cannon, and nothing you own hits harder.', pose: 'cheer', card: 'laser'}, {say: 'But some constructs need others to work. Without power, this one’s a very expensive paperweight.', pose: 'talk', card: 'laser'}, {say: 'You’ve only got six slots. So the cannon, its battery and the Mirror take the Rubber Hand’s and the Bouncy Bomb’s places.', pose: 'talk', at: '#slotsYou', up: true}, {say: 'So first, give it something to run on: a Lithium Battery.', pose: 'talk', card: 'battery'}]); hint('battery', C.W / 2, 0.8, 0.14 * C.W);
   } else if (step === 'bear') {     // the shock: the bear's water up to their end, a battery beside it, and a star's salt to set it off
     T.part = 'bear';
-    coach(drawIt('bear')); if (!again) sky([{say: 'You’ve seen constructs that need each other. Some go further: together, they do something neither can do alone.', pose: 'talk'}, {say: 'We call those reactions. So… time for a fun science experiment!', pose: 'cheer'}, {say: 'This is the Water Bear. On his own, he’s mostly harmless. With the right constructs? He’s a deadly force.', pose: 'talk', card: 'bear'}, {say: 'You’ve got nine constructs now, and only eight slots. So he takes the Bouncy Bomb’s place under the H.', pose: 'talk', at: '#slotsYou', up: true}, {say: 'You can swap them any time in the Lab. Now send him out and I’ll show you!', pose: 'arms', at: '#slotsYou', up: true}]); hint('bear', C.W / 2, 0.74, 0.17 * C.W);
+    coach(drawIt('bear')); if (!again) sky([{say: 'You’ve seen constructs that need each other. Some go further: together, they do something neither can do alone.', pose: 'talk'}, {say: 'We call those reactions. So… time for a fun science experiment!', pose: 'cheer'}, {say: 'This is the Water Bear. On his own, he’s mostly harmless. With the right constructs? He’s a deadly force.', pose: 'talk', card: 'bear'}, {say: 'He’s a specimen, like your Acid Crawler. So he takes its place under the X.', pose: 'talk', at: '#slotsYou', up: true}, {say: 'You can swap them any time in the Lab. Now send him out and I’ll show you!', pose: 'arms', at: '#slotsYou', up: true}]); hint('bear', C.W / 2, 0.74, 0.17 * C.W);
   }
   else { coach(again ? 'Get ready…' : 'Here it comes…'); if (!again) sky([{say: 'Heads up, now it’s their turn to throw!', pose: 'shock'}, {say: 'Swipe sideways in front of a star, and a Silica Wall comes up and stops it cold.', pose: 'talk', card: 'wall'}]); hint(null); T.fire = 1; T.botNext = T.clock + 0.9; }
 }
@@ -18450,7 +18452,7 @@ function inList(k) {
   const c = LFSlots.core(k), i = slotOf(k);
   return LABT === 'core' ? c >= 0 && i !== c : i < 0 && (c < 0 || !!ob.own[k] && LFProgress.tutorialDone());
 }
-const KINDS1 = LFSlots.CORE.map((_, i) => i).filter(LFSlots.isCore), LANE = {most: 560, bars: 334, room: 2.8, pad: 4, gap: 6};   // the kinds there are cards of, by their slots; the core slots' lanes (the same in the page's style: .lanes, .eight): this wide at most, and on a short screen narrower, so that under a slot there is still room for a card and a third (room: how tall that and the slot are, for each unit a card is wide; bars: all the rest of the screen, above and below)
+const KINDS1 = LFSlots.CORE.map((_, i) => i).filter(LFSlots.isCore), LANE = {most: 560, bars: 334, room: 2.8, pad: 4, gap: 6};   // the kinds there are cards of, by their slots; the core slots' lanes (the same in the page's style: .lanes, .spots): this wide at most, and on a short screen narrower, so that under a slot there is still room for a card and a third (room: how tall that and the slot are, for each unit a card is wide; bars: all the rest of the screen, above and below)
 function combLayout() {
   const D = $('deckL'), L = $('cardsL'), W = L.clientWidth, core = LABT === 'core';
   [...D.children].forEach((c, i) => c.classList.toggle('here', LFSlots.isCore(i) === core)); D.style.setProperty('--n', D.querySelectorAll('.here').length);
@@ -18509,7 +18511,7 @@ function guide() {                  // during training: the construct to tap in 
 const clrOf = k => { const L = LFLabs.withCard(k); return L && L.cards.includes(k) && L.n > 1 ? L.n : 0; };   // the clearance that opens a card (0: training does, or you win it on the way through one)
 const wonAt = k => clrOf(k) ? 0 : LFLabs.opensAt(k) || 0;   // the Chemical X that wins it on the way (0: that isn't how it comes)
 const lockOf = k => clrOf(k) ? `Clearance ${clrOf(k)}` : wonAt(k) ? `<svg aria-hidden="true"><use href="#i-chemx"/></svg>${wonAt(k)}` : 'Locked';
-function slotHTML(k, i) {            // one of the eight: its construct as it is in the list, under the shape that makes it
+function slotHTML(k, i) {            // one of the six: its construct as it is in the list, under the shape that makes it
   const gs = `<span class="gs">${LFSlots.glyph(i)}</span>`, nm = LFSlots.SLOTS[i].name;
   return k ? cellHTML(k, i) : `<div class="hcell none" data-slot="${i}"><button class="hex" type="button" data-k="" aria-label="${nm}: empty"><span class="hs"><span class="hx"></span></span></button>${gs}</div>`;
 }
@@ -18522,7 +18524,7 @@ function cellHTML(k, i = -1) {      // (i: the slot it is drawn in; -1: in the l
   const say = off ? `level ${lv}, switched off for now` : st === 'own' ? `level ${lv}${max ? ', max level' : `, ${have} of ${cost} cards to level ${upTo(k)}`}${up ? ', upgrade available' : ''}` : st === 'bp' ? `blueprint${mk ? ', ready to manufacture' : ''}` : clrOf(k) ? `opens at Clearance ${clrOf(k)}` : wonAt(k) ? `opens at ${wonAt(k)} Chemical X` : 'locked';
   return `<div class="hcell s-${st}${off ? ' off' : ''}" data-k="${k}"${i < 0 ? '' : ` data-slot="${i}"`}><button class="hex" type="button" data-k="${k}" aria-label="${i < 0 ? '' : LFSlots.SLOTS[i].name + ': '}${cd.name}: ${say}"><span class="hs">${hexCard(k, st)}</span>${badge}</button>${st === 'own' && slotOf(k) >= 0 ? `<span class="gs">${LFSlots.glyph(slotOf(k))}</span>` : ''}</div>`;
 }
-// Putting a construct in one of your slots: Use in its panel (on the Core screen it goes straight into its kind's slot; on the Special one you tap which of the four); or hold it and
+// Putting a construct in one of your slots: Use in its panel (on the Core screen it goes straight into its kind's slot; on the Special one you tap which of the three); or hold it and
 // carry it onto the slot. One that was in another slot changes places with the one it takes over from, and a core slot is never left empty (LFSlots.may)
 let PICK = null;                     // the construct a slot is being chosen for
 const slotOf = k => ob.deck.indexOf(k);
@@ -18530,7 +18532,7 @@ function putIn(k, i, from) {        // from: where it is let go, if it was carri
   if (!ob.own[k] || !LFProgress.tutorialDone() || !LFSlots.may(ob.deck, k, i)) return false;
   const seen = [k, ob.deck[i]].filter(Boolean).map(q => [q, cellOf(q)]).filter(e => e[1]).map(([q, c]) => [q, q === k && from || c.getBoundingClientRect()]);
   ob.deck = LFSlots.put(ob.deck, k, i); save();
-  if (SB && G) { G.p.deck = deckNow(); slotUI(true); }   // (the Sandbox keeps its board: it plays with the new eight at once, unless it has its own)
+  if (SB && G) { G.p.deck = deckNow(); slotUI(true); }   // (the Sandbox keeps its board: it plays with the new six at once, unless it has its own)
   cardsUI();
   if (!reduce) for (const [q, a] of seen) {   // the two change places before your eyes
     const c = cellOf(q); if (!c) continue; const b = c.getBoundingClientRect(); c.classList.add('slid');

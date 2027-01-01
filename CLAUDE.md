@@ -19,20 +19,20 @@ The game used to be called Lab Fighters. The folder, the GitHub repo, the websit
 
 The full setup is described in README.md, under "The iPhone app (TestFlight)".
 
-## The game since 2026-12-29: the original constructs, with eight slots
+## The game since 2026-12-29: the original constructs, with six slots
 
 For two days (2026-12-28 and 29) the game had elemental classes ("Alpha 2.0": eight classes, evolutions, Catalysts, a specialization wheel). On 2026-12-29 the owner took it all back out: "revert back to the original game... the only difference is I want the same slot mechanics. There's 8 slots and you can put the cards in for each slot." So the game is the one of 2026-12-25 (commit `e6218fe`), and the README is right again.
 
 - **Never bring anything of the classes back** unless the owner asks. If they do: that version is in the history, whole, at `8ed900b`.
-- **Eight slots, eight shapes** (`LFSlots` in `js/core/slots.js`, `ob.deck` in the save; README.md, "Drawing"). A shape makes whatever construct stands in its slot.
-  - **Four core slots, each for one kind only:** a line for walls, a check mark for projectiles, an X for specimens, an H for traps (`LFSlots.CORE` has the lists). The owner: "you must have 4 core cards". A core slot changes places within its kind and is never empty.
-  - **Four special slots, for any construct:** L, U, 2, a lightning bolt.
-  - **A new construct goes on one of the lists in `CORE`** if it is a wall, a projectile, a specimen or a trap; otherwise it is a special one by itself.
+- **Six slots, six shapes** (the owner, 2027-01-01: "let's try 6... 3 on core and then 3 in special"; there were eight) (`LFSlots` in `js/core/slots.js`, `ob.deck` in the save; README.md, "Drawing"). A shape makes whatever construct stands in its slot.
+  - **Three core slots, each for one kind only:** a line for walls, an arrowhead for projectiles, an X for specimens (`LFSlots.CORE` has the lists). There are no traps since 2026-12-30 (the owner), and their slot, the h, went with the six. A core slot changes places within its kind and is never empty.
+  - **Three special slots, for any construct:** L, 2, a lightning bolt (which three is my call: these are mixed up least). The reader still knows the h and the U: a line in `SLOTS` brings one back.
+  - **A new construct goes on one of the lists in `CORE`** if it is a wall, a projectile or a specimen; otherwise it is a special one by itself.
   - **The Springtail is special, not a projectile** (the owner, 2026-12-30), and a Specimen by its `type` in `js/balance.js`: a Croaker eats it. It is still thrown (`THROWN`).
   - **No construct has a gesture of its own any more.** Never write "draw an O" for the bomb: ask its slot (`slotFor`, `LFSlots.SLOTS[i].say`).
-- **The Lab is two screens** (the owner, 2026-12-29): **Core**, the four core slots side by side, each with every other construct of its kind in a line underneath; **Special**, the other four slots, and any construct for them. The player opens a construct and presses **Use**, or holds it and carries it onto a slot.
+- **The Lab is two screens** (the owner, 2026-12-29): **Core**, the three core slots side by side, each with every other construct of its kind in a line underneath; **Special**, the other three slots, and any construct for them. The player opens a construct and presses **Use**, or holds it and carries it onto a slot.
   - **The Create tab is gone "for now".** Atoms still make cards, in a construct's own panel (**Create**, beside Upgrade). Don't bring the tab back unasked.
-  - *My calls:* which constructs are walls, traps and special; a new construct goes into a free special slot by itself (`HOME`); while training runs the slots are the lessons' (`startDeck`); a friend's duel plays all constructs, so its slots are filled up; the Sandbox has its own eight, by the same rule; a bot always has one of each core kind, few extras at first and all eight slots full from Clearance 6 (`matchmaking.cards.count`), and draws its slots' shapes (`botSlots`, `botDraw`).
+  - *My calls:* which constructs are walls and special; a new construct goes into a free special slot by itself (`HOME`); while training runs the slots are the lessons' (`startDeck`); a friend's duel plays all constructs, so its slots are filled up; the Sandbox has its own six, by the same rule; a bot always has one of each core kind, few extras at first and all six slots full from Clearance 6 (`matchmaking.cards.count`), and draws its slots' shapes (`botSlots`, `botDraw`).
 - **Testers' saves:** `js/core/carry.js` (`LFCarry`) turns a save from those two days back, once, as it loads: the lab of before comes back whole, and what was won since becomes credits and atoms. `LF_CONFIG.save.version` is 4, so an app with the classes never writes over it. `tests/carry.test.mjs`.
 - **Balance numbers made for the classes** carry `match.era` and are not played with (`LFBalance.ours`, `heard`).
 - **Never paint or piece together arms, sleeves or gloves for Dr. Sky** (the owner: "they look so bad"; asked on 2026-12-29, they chose their own drawn arms in every pose): only her face changes (`tools/dr_sky/body.mjs`). Other arms need a new drawing from the owner.

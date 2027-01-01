@@ -19,7 +19,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const browser = await chromium.launch({ executablePath: process.env.CHROME_SHELL || EXE, headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well', 'puffs', 'fungus', 'tree', 'slime', 'springtail', 'crayon', 'octo', 'duplicator', 'bulb'];
 const all = v => Object.fromEntries(KS.map(k => [k, v]));
-const DECK = ['wall', 'spear', 'crawler', 'hand', 'laser', 'ball', 'mirror', 'battery'];
+const DECK = ['wall', 'spear', 'crawler', 'hand', 'ball', 'battery'];
 const OB = { v: 9, clr: 1, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false, mats: {}, copies: all(0), lvl: all(1), own: all(1), bp: all(1), deck: DECK };
 
 // a stand-in for PeerJS: two headless phones joined through this script, so an invite-link duel runs for real
@@ -81,35 +81,35 @@ async function tap(t, sel) {
 const done = async (t, name) => { check(name + ': no script errors', !t.errors.length, t.errors.slice(0, 3)); await t.context.close(); };
 const parts = [];
 
-// ---------- 1. each state: your eight cards and your three uses ----------
+// ---------- 1. each state: your six cards and your three uses ----------
 if (want(1)) parts.push(async () => {
   const t = await phone(), E = t.E;
   await E(() => { go(); }); await t.page.waitForFunction(() => document.getElementById('uses').offsetWidth > 0, null, { timeout: 5000 });   // (its page comes in)
   let r = await E(() => see());
-  check('everything ready: three uses, every card, every shape lit', r.uses === 'on on on' && Object.values(r.cards).every(v => v === 'ready') && r.lit.length === 8 && !r.plate, r);
+  check('everything ready: three uses, every card, every shape lit', r.uses === 'on on on' && Object.values(r.cards).every(v => v === 'ready') && r.lit.length === 6 && !r.plate, r);
   r = await E(() => { cool({ spear: 6 }); return see(); });
-  check('one cooling: its seconds on it and its shape out, the other seven still ready; one use taken, the same seconds on it', r.uses === 'on on 6' && r.cards.spear === 'cool6' && r.lit.length === 7 && !r.lit.includes('spear'), r);
+  check('one cooling: its seconds on it and its shape out, the other five still ready; one use taken, the same seconds on it', r.uses === 'on on 6' && r.cards.spear === 'cool6' && r.lit.length === 5 && !r.lit.includes('spear'), r);
   r = await E(() => { cool({ spear: 6, wall: 3, ball: 4.4 }); return see(); });
-  const held = ['crawler', 'hand', 'laser', 'mirror', 'battery'];
-  check('all three in use: the three cooling show their own seconds, the other five are held back: another look, no seconds', r.cards.spear === 'cool6' && r.cards.wall === 'cool3' && r.cards.ball === 'cool5' && held.every(k => r.cards[k] === 'full') && !r.lit.length, r);
+  const held = ['crawler', 'hand', 'battery'];
+  check('all three in use: the three cooling show their own seconds, the other three are held back: another look, no seconds', r.cards.spear === 'cool6' && r.cards.wall === 'cool3' && r.cards.ball === 'cool5' && held.every(k => r.cards[k] === 'full') && !r.lit.length, r);
   check('...and the uses say when the next one comes back: the soonest first, and only its seconds', r.uses === '3 - -' && r.fill[0] > r.fill[1] - 1 && r.label === '0 of 3 uses ready, the next in 3 s', r);
   const look = await E(() => { const cs = q => { const e = document.querySelector(q); return e ? getComputedStyle(e.querySelector('.sl-art')) : null; }; const a = cs('#slotsYou .slot.on'), b = cs('#slotsYou .slot.shut'); return { cool: [a.opacity, a.filter], held: [b.opacity, b.filter] }; });
   check('...a held back card is pale and grey, a cooling one isn\'t', +look.held[0] < 0.7 && /grayscale/.test(look.held[1]) && look.cool.join() !== look.held.join(), look);
   r = await E(() => { LF.step(1.5); const a = see(); LF.step(1.6); return [a, see()]; });
   check('it counts down as time goes by', r[0].uses === '2 - -' && r[0].cards.wall === 'cool2', r[0]);
-  check('...and the moment the first has cooled down, a use is back and all the others can be drawn again', r[1].uses.startsWith('on ') && r[1].cards.wall === 'ready' && held.every(k => r[1].cards[k] === 'ready') && r[1].lit.length === 6, r[1]);
+  check('...and the moment the first has cooled down, a use is back and all the others can be drawn again', r[1].uses.startsWith('on ') && r[1].cards.wall === 'ready' && held.every(k => r[1].cards[k] === 'ready') && r[1].lit.length === 4, r[1]);
   r = await E(() => { go(); const out = []; for (const k of ['spear', 'wall', 'ball']) { if (k === 'wall') LF.castWall('p', 'wall', 200, LF.H * 0.7); else LF.cast('p', k, 100, LF.H * 0.85); LF.step(0); out.push(see().uses); } return { out, slots: LF.G.p.slots.map(o => o && o.card) }; });
   check('making one takes one use, one at a time, until none is left', r.out[0].startsWith('on on ') && /^on \d/.test(r.out[1]) && /^\d+ - -$/.test(r.out[2]), r);
   r = await E(() => { const G = go(); G.clock0 = 120; G.clock = LF.C.late + 0.2; cool({ spear: 6, wall: 3, ball: 9 }); const a = see().uses; LF.step(0.5); const b = see(); return { a, b: b.uses, card: b.cards.wall, k: LF.C.cdLate / LF.C.cdEarly }; });
   check('the last minute makes cooldowns quicker: the uses and the cards say so at once, and the same', r.a === '3 - -' && r.k < 1 && r.b === `${Math.ceil((3 - 0.2) * r.k - 0.3)} - -` && r.card === 'cool' + r.b[0], r);
   // the same three uses whatever is in your deck; a Mimic Octopus keeps its one, its clock standing still, till it has copied something
-  r = await E(() => { go(['wall', 'spear', 'octo', 'hand', 'laser', 'ball', 'mirror', 'battery']); LF.cast('p', 'octo', 200, LF.H * 0.7); LF.step(0); const a = see(); LF.G.p.slots[1] = { card: 'spear', t: 5, dur: 7 }; LF.G.p.slots[2] = { card: 'wall', t: 4, dur: 7 }; LF.step(0); return [a, see()]; });
+  r = await E(() => { go(['wall', 'spear', 'octo', 'hand', 'ball', 'battery']); LF.cast('p', 'octo', 200, LF.H * 0.7); LF.step(0); const a = see(); LF.G.p.slots[1] = { card: 'spear', t: 5, dur: 7 }; LF.G.p.slots[2] = { card: 'wall', t: 4, dur: 7 }; LF.step(0); return [a, see()]; });
   check('a Mimic Octopus waiting to copy: a use taken with no seconds to show, and none on its card', r[0].uses === 'on on -' && r[0].cards.octo === 'cool' && r[1].uses === '4 - -', r);
   r = await E(() => { go(); LF.G.p.slots[0] = { card: 'spear', t: 3, dur: 7 }; LF.G.p.tangle = true; const k = LF.CARDS.fungus.tangle; const u = LF.usesNow('p'); return { k, next: u.next, want: Math.ceil(3 / k) }; });
   check('their mycelium round your platform slows cooldowns: the seconds shown are the ones it really takes', r.next === r.want && r.next > 3, r);
-  r = await E(() => { go(['tree', 'springtail', 'octo', 'hand', 'laser', 'puffs', 'fungus', 'battery']); const a = see(), nd = !!document.querySelector('#slotsYou .slot .nd'); LF.fungus('p', 200, LF.H * 0.8); LF.step(8); LF.G.p.slots = LF.G.p.slots.map(() => null); LF.step(0.3); return { a: a.cards.springtail, n: a.lit.length, nd, b: see().cards.springtail, nd2: !!document.querySelector('#slotsYou .slot .nd') }; });
-  check('a Springtail with no mycelium to stand on is held back with a small Foxfire Fungus on it; once some has grown it is ready', r.a === 'myc' && r.n === 7 && r.nd && r.b === 'ready' && !r.nd2, r);
-  r = await E(() => { const cfg = LFBalance.defaults(); LFBalance.set(cfg, 'tree.many', false); LFBalance.set(cfg, 'hand.on', false); LF.balanceSet('live', { cfg, src: 'a test' }); go(['tree', 'springtail', 'octo', 'hand', 'laser', 'puffs', 'fungus', 'battery']); const a = see(); LF.cast('p', 'tree', 200, LF.H * 0.7); LF.G.p.slots = LF.G.p.slots.map(() => null); LF.step(0.2); const b = see(); LF.balanceSet('live', { cfg: LFBalance.defaults(), src: 'a test' }); return [a.cards, b.cards]; });
+  r = await E(() => { go(['tree', 'spear', 'octo', 'hand', 'springtail', 'fungus']); const a = see(), nd = !!document.querySelector('#slotsYou .slot .nd'); LF.fungus('p', 200, LF.H * 0.8); LF.step(8); LF.G.p.slots = LF.G.p.slots.map(() => null); LF.step(0.3); return { a: a.cards.springtail, n: a.lit.length, nd, b: see().cards.springtail, nd2: !!document.querySelector('#slotsYou .slot .nd') }; });
+  check('a Springtail with no mycelium to stand on is held back with a small Foxfire Fungus on it; once some has grown it is ready', r.a === 'myc' && r.n === 5 && r.nd && r.b === 'ready' && !r.nd2, r);
+  r = await E(() => { const cfg = LFBalance.defaults(); LFBalance.set(cfg, 'tree.many', false); LFBalance.set(cfg, 'hand.on', false); LF.balanceSet('live', { cfg, src: 'a test' }); go(['tree', 'spear', 'octo', 'hand', 'springtail', 'fungus']); const a = see(); LF.cast('p', 'tree', 200, LF.H * 0.7); LF.G.p.slots = LF.G.p.slots.map(() => null); LF.step(0.2); const b = see(); LF.balanceSet('live', { cfg: LFBalance.defaults(), src: 'a test' }); return [a.cards, b.cards]; });
   check('one tree at a time (when the balance says so): held back while one stands; a construct switched off is out too', r[0].tree === 'ready' && r[1].tree === 'tree' && r[0].hand !== 'ready', r);
   await done(t, 'the states');
 });
@@ -131,20 +131,20 @@ if (want(2)) parts.push(async () => {
   check('...also when all three are in use: it is that card\'s own seconds that count', r.plate.pic === 'card' && r.plate.text === '6 s', r.plate);
   r = await E(() => { go(); cool({ spear: 6 }); return 0; }).then(() => t.draw('spear')).then(() => t.draw('hand'));
   check('drawing one that works takes the plate away at once', !r.plate && r.log.type !== 'cooling', r);
-  await E(() => { const G = go(); G.p.deck[5] = null; LF.step(0); }); r = await t.draw('cup');
+  await E(() => { const G = go(); G.p.deck[4] = null; LF.step(0); }); r = await t.draw('two');
   check('a shape whose slot is empty: the shape, and "Empty slot"', r.plate && r.plate.pic === 'shape' && r.plate.text === 'Empty slot' && r.uses === 'on on on', r);
   await E(() => { go(); }); r = await t.drag(200, 0.72, 226, 0.722);
   check('too small to be anything: "Draw it again"', r.plate && r.plate.text === 'Draw it again' && r.ink === 1, r);
-  await E(() => { go(['tree', 'springtail', 'octo', 'hand', 'laser', 'puffs', 'fungus', 'battery']); }); r = await t.draw('springtail');
+  await E(() => { go(['tree', 'spear', 'octo', 'hand', 'springtail', 'fungus']); }); r = await t.draw('springtail');
   check('a Springtail on bare floor: "Needs mycelium", and no use taken', r.plate && r.plate.pic === 'card' && r.plate.text === 'Needs mycelium' && r.ink === 1 && r.uses === 'on on on', r);
-  const pool = () => E(() => { go(['tree', 'springtail', 'octo', 'hand', 'laser', 'puffs', 'fungus', 'battery']); const y = LF.H * 0.72; LF.G.acids.push({ id: LF.G.nid++, own: 'b', sx: 200, sy: y, x: 200, y, t: 1, r: 40, zone: 9, fly: 0.3, landed: true }); LF.step(0.1); });
+  const pool = () => E(() => { go(['tree', 'spear', 'octo', 'hand', 'springtail', 'fungus']); const y = LF.H * 0.72; LF.G.acids.push({ id: LF.G.nid++, own: 'b', sx: 200, sy: y, x: 200, y, t: 1, r: 40, zone: 9, fly: 0.3, landed: true }); LF.step(0.1); });
   await pool(); r = await t.draw('fungus'); check('a Foxfire Fungus drawn in acid: "Not in acid"', r.plate && r.plate.text === 'Not in acid' && r.uses === 'on on on', r);
   await pool(); r = await t.draw('tree'); check('...and a Tree Wall', r.plate && r.plate.text === 'Not in acid' && r.plate.pic === 'card', r);
-  await E(() => { const cfg = LFBalance.defaults(); LFBalance.set(cfg, 'tree.many', false); LF.balanceSet('live', { cfg, src: 'a test' }); go(['tree', 'springtail', 'octo', 'hand', 'laser', 'puffs', 'fungus', 'battery']); LF.cast('p', 'tree', 200, LF.H * 0.6); LF.G.p.slots = LF.G.p.slots.map(() => null); LF.step(0.2); }); r = await t.draw('tree', 200, 0.8);
+  await E(() => { const cfg = LFBalance.defaults(); LFBalance.set(cfg, 'tree.many', false); LF.balanceSet('live', { cfg, src: 'a test' }); go(['tree', 'spear', 'octo', 'hand', 'springtail', 'fungus']); LF.cast('p', 'tree', 200, LF.H * 0.6); LF.G.p.slots = LF.G.p.slots.map(() => null); LF.step(0.2); }); r = await t.draw('tree', 200, 0.8);
   check('a second tree, when only one may stand: "One tree at a time"', r.plate && r.plate.text === 'One tree at a time', r);
-  await E(() => { const cfg = LFBalance.defaults(); LFBalance.set(cfg, 'ball.on', false); LF.balanceSet('live', { cfg, src: 'a test' }); go(); LF.G.p.deck[5] = 'ball'; LF.step(0); }); r = await t.draw('cup');
+  await E(() => { const cfg = LFBalance.defaults(); LFBalance.set(cfg, 'ball.on', false); LF.balanceSet('live', { cfg, src: 'a test' }); go(); LF.G.p.deck[4] = 'ball'; LF.step(0); }); r = await t.draw('two');
   check('one the balance has switched off makes nothing, and says so', r.plate && r.uses === 'on on on' && /switched off/.test(r.plate.text), r); await E(() => LF.balanceSet('live', { cfg: LFBalance.defaults(), src: 'a test' }));
-  await E(() => { go(['wall', 'spear', 'octo', 'hand', 'laser', 'ball', 'mirror', 'battery']); LF.cast('p', 'octo', 90, LF.H * 0.65); LF.step(0.6); }); r = await t.draw('octo', 270, 0.75);
+  await E(() => { go(['wall', 'spear', 'octo', 'hand', 'ball', 'battery']); LF.cast('p', 'octo', 90, LF.H * 0.65); LF.step(0.6); }); r = await t.draw('octo', 270, 0.75);
   check('a second octopus while the first is waiting: "Copy something first"', r.plate && r.plate.pic === 'card' && r.plate.text === 'Copy something first', r);
   await E(() => { go(); }); r = await t.tap(200, 0.3);
   check('a touch on their half: "Draw on your half"', r.plate && r.plate.text === 'Draw on your half', r);
@@ -170,7 +170,7 @@ if (want(2)) parts.push(async () => {
 
 // ---------- 3. the Sandbox ----------
 if (want(3)) parts.push(async () => {
-  const t = await phone(), E = t.E, open = cd => E(cd => { LFUI.H.sandbox({ bot: 'off', cd }); LF.manual(true); LF.bot(false); LF.G.p.deck = ['wall', 'spear', 'crawler', 'hand', 'laser', 'ball', 'mirror', 'battery']; LF.G.p.slots = LF.G.p.slots.map(() => null); LF.step(0.1); }, cd);
+  const t = await phone(), E = t.E, open = cd => E(cd => { LFUI.H.sandbox({ bot: 'off', cd }); LF.manual(true); LF.bot(false); LF.G.p.deck = ['wall', 'spear', 'crawler', 'hand', 'ball', 'battery']; LF.G.p.slots = LF.G.p.slots.map(() => null); LF.step(0.1); }, cd);
   await open('normal'); await sleep(900); let r = await E(() => see()); check('the Sandbox shows your three uses as a match does', r.uses === 'on on on', r);
   await E(() => cool({ spear: 6, wall: 3, ball: 9 })); r = await t.draw('hand'); check('...and says why a drawing came to nothing', r.plate && r.plate.pic === 'uses' && r.plate.text === '3 s' && r.uses === '3 - -', r);
   await E(() => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.step(0); }); r = await t.draw('hand', 200, 0.25); check('drawn on their half it is made for them, out of your uses', !r.plate && /^on on \d+$/.test(r.uses) && await E(() => LF.G.hands.some(h => h.own === 'b')), r);

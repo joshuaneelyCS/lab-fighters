@@ -251,8 +251,8 @@ if (want(3)) {
   check('it fits the screen width', lab.slots.concat(lab.cells).every(c => c.x >= 0 && c.x + c.w <= 390), lab.pane);
   check('no atoms bar above them: just the title and the tabs', lab.headAtoms === 0 && lab.headH < 125, lab.headH);
   await tap(t, '#labSpec'); await sleep(500); const sp8 = await look(), extra = sp8.cells.filter(c => c.k && !sp8.special.includes(c.k)).map(c => c.k), out = sp8.special.filter(k => !sp8.slots.some(c => c.k === k));
-  check('Special: the other five slots, and under them every special construct that is in none', /\*$/.test(sp8.tabs[1]) && sp8.slots.length === 5 && sp8.slots.every(c => c.x >= 0 && c.x + c.w <= 390) && sp8.slots.map(c => c.k).join() === 'hand,laser,bear,mirror,battery' && out.every(k => sp8.cells.some(c => c.k === k)) && sp8.cells.filter(c => sp8.special.includes(c.k)).length === out.length, { slots: sp8.slots.map(c => c.k), cells: sp8.cells.map(c => c.k) });
-  check('...then the core ones you could put there too: yours, and in no slot', extra.every(k => !['wall', 'spear', 'crawler', 'hand', 'bear'].includes(k)), extra);
+  check('Special: the other three slots, and under them every special construct that is in none', /\*$/.test(sp8.tabs[1]) && sp8.slots.length === 3 && sp8.slots.every(c => c.x >= 0 && c.x + c.w <= 390) && sp8.slots.map(c => c.k).join() === 'laser,mirror,battery' && out.every(k => sp8.cells.some(c => c.k === k)) && sp8.cells.filter(c => sp8.special.includes(c.k)).length === out.length, { slots: sp8.slots.map(c => c.k), cells: sp8.cells.map(c => c.k) });
+  check('...then the core ones you could put there too: yours, and in no slot', extra.every(k => !['wall', 'spear', 'crawler'].includes(k)), extra);
   const rows = {}; for (const c of sp8.cells) (rows[Math.round(c.y)] ||= []).push(c); check('...in a honeycomb that fits the screen', Object.values(rows).every(r => r.length <= 4) && sp8.cells.every(c => c.x >= 0 && c.x + c.w <= 390), Object.values(rows).map(r => r.map(c => c.k)));
   await shot(t, '02-special'); await tap(t, '#labCore'); await sleep(500);
   let sp = await cardOf(t.page, 'spear');

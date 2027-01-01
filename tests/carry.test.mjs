@@ -36,7 +36,7 @@ async function one(id) {
   say('Chemical X, matches, Platinum and looks are as they were', a.rp === from.pro.rp && a.best === Math.max(from.pro.best, from.pro.rp) && a.stats.matches === from.pro.stats.matches && a.stats.wins === from.pro.stats.wins && a.bucks === from.pro.bucks && same(a.looks, from.pro.looks) && same(a.skins, from.pro.skins), [a.rp, a.stats, a.bucks]);
   say('nothing of the classes is left in what the game reads', !CLS.test(a.text), (a.text.match(CLS) || [])[0]);
   say('what you had of them is noted', !!a.alpha && a.alpha.spec === from.ob.spec, a.alpha);
-  say('every slot holds a construct of theirs, none twice, and all eight are full once there are eight', a.deck.length === 8 && a.deck.every(k => !k || a.own[k]) && new Set(a.deck.filter(Boolean)).size === Math.min(8, Object.values(a.own).filter(Boolean).length), a.deck);
+  say('every slot holds a construct of theirs, none twice, and all six are full once there are enough', a.deck.length === 6 && a.deck.every(k => !k || a.own[k]) && new Set(a.deck.filter(Boolean)).size === Math.min(6, Object.values(a.own).filter(Boolean).length), a.deck);
   if (old && who !== 'train') {
     say('the lab is back: every construct at its level, with its cards', same(a.lvl, b.lvl) && same(a.own, b.own) && same(a.cards, b.cards) && same(a.comb, b.comb) && a.step === b.step, [a.lvl, b.lvl]);
     say('and its atoms, never fewer', Object.keys(b.mats).every(k => a.mats[k] >= b.mats[k]), [a.mats, b.mats]);
@@ -47,7 +47,7 @@ async function one(id) {
     if (a.tut) say(`trained: the training is behind them, with its nine constructs (${n}, level ${a.lv}, best card ${a.top})`, a.step === 'done' && n >= 9 && a.lv >= 1 && a.top <= a.lv + 12, [a.step, a.own, a.lvl]);
     else say('still in training: it goes on', a.step !== 'done', a.step);
     say(`credits on this game's scale (${from.pro.coins}, now ${a.coins})`, a.coins > 0 && a.coins <= from.pro.coins, a.coins);
-    if (id === 'began-played') { say('as far on as they had come', a.lv >= 2 && a.xp > 0 && a.xp >= await x.p.evaluate(() => LFLevel.fromCards(LF.ob.lvl)), [a.xp, a.lv]); say('what stood in their last four slots stands under the same shape (their H takes anything while there are no traps: its laser is still on it)', a.deck[4] === 'battery' && a.deck[3] === 'laser', a.deck); }
+    if (id === 'began-played') { say('as far on as they had come', a.lv >= 2 && a.xp > 0 && a.xp >= await x.p.evaluate(() => LFLevel.fromCards(LF.ob.lvl)), [a.xp, a.lv]); say('what stood in their last four slots stands under the same shape, and what was under their h in a slot that was free', a.deck[3] === 'battery' && a.deck.includes('laser'), a.deck); }
   }
   await x.go(); const c = await x.read();
   say('opened again, nothing is turned back twice', same([a.xp, a.coins, a.lvl, a.mats, a.deck, a.cards], [c.xp, c.coins, c.lvl, c.mats, c.deck, c.cards]) && !x.errors.length, [a.coins, c.coins, x.errors]);

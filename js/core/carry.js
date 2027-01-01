@@ -16,7 +16,7 @@ window.LFCarry = (() => {
   const WORTH = {Standard: 1, Variant: 3, Prime: 7, Hyper: 20}, MOST = 1500;   // the class points a spare card had become (an atom: 1), and the most of them there were
   const CATS = {small: 300, large: 1400, advanced: 5200};
   const ATOMS = {H: 0.26, C: 0.24, O: 0.16, Si: 0.07, Na: 0.07, Cl: 0.07, F: 0.05, Ag: 0.04, Li: 0.04};
-  const NINE = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'battery', 'bear'], EXTRA = {4: 'ell', 5: 'two', 6: 'aitch', 7: 'bolt'};   // (theirs: four slots of the classes', then these four shapes for the original constructs)
+  const NINE = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'battery', 'bear'], EXTRA = {4: 'ell', 5: 'two', 6: 'aitch', 7: 'bolt'};   // (theirs: four slots of the classes', then these four shapes for the original constructs. The h has no slot now)
   const n0 = v => Math.max(0, Math.floor(+v || 0)), obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, copy = v => JSON.parse(JSON.stringify(v));
   const is = o => !!o && typeof o === 'object' && +o.v === 10;
   function theirs(xp) { let n = 1, left = n0(xp); while (n < TOP && left >= NEED * n) left -= NEED * n++; return n >= TOP ? n : n + left / (NEED * n); }   // their level, and how far into it: 7.4
@@ -54,7 +54,7 @@ window.LFCarry = (() => {
     } else if (!w) Object.assign(n, {step: 'spear', kits: 1, clr: 1, nine: 1});   // never got through any training: from the beginning
     if (pts) { n.mats = obj(n.mats); for (const a in ATOMS) n.mats[a] = n0(n.mats[a]) + Math.ceil(pts * ATOMS[a]); }
     if (w) { n.cards = obj(n.cards); for (const k in obj(o.cards)) if (known(k)) n.cards[k] = n0(n.cards[k]) + n0(o.cards[k]); }
-    if (Array.isArray(o.deck)) { n.deck = Array(8).fill(null); for (const i in EXTRA) { const k = String(o.deck[i]), m = /_mirror$/.test(k) ? 'mirror' : k, at = LFSlots.at(EXTRA[i]); if (known(m)) n.deck[LFSlots.fits(m, at) ? at : LFSlots.at('cup')] = m; } }   // (while there are traps the h is theirs, and anything else that was in it goes to the U)
+    if (Array.isArray(o.deck)) { const D = n.deck = Array(LFSlots.SLOTS.length).fill(null), late = []; for (const i in EXTRA) { const k = String(o.deck[i]), m = /_mirror$/.test(k) ? 'mirror' : k, at = LFSlots.at(EXTRA[i]); if (!known(m)) continue; if (at >= 0) D[at] = m; else late.push(m); } for (const m of late) { const i = D.findIndex((q, j) => !q && !LFSlots.isCore(j)); if (i >= 0) D[i] = m; } }   // (what was under their h: into a special slot they had left empty, if there is one)
     const some = v => Object.fromEntries(Object.entries(obj(v)).filter(([, x]) => +x > 0)), up = Object.fromEntries(Object.entries(obj(o.lvl)).filter(([k, x]) => k.includes('_') && x > 1));
     n.alpha = {spec: typeof o.spec === 'string' ? o.spec : null, lvl: up, xp: some(o.xp), mats: some(o.mats), cats: some(o.cats), deck: Array.isArray(o.deck) ? o.deck.slice(0, 8) : []};
     // the record: nothing in it is of the classes any more

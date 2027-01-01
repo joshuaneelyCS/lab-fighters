@@ -311,7 +311,7 @@ if (want(6)) {
   });
   check('lobbed over their Gravity 8 Ball, a puff is dragged down out of the air and goes off on it, long before its mark', g.none.far > 200 && g.theirs.every(q => q.far <= 40 && q.s < g.none.s - 0.3 && q.hits.includes('well') && q.hp < 100), g);
   check('...only near the edge of its field does one get past, bent off its mark', g.edge.far > 40 && g.edge.far < 230, g);
-  check('...and your own 8 Ball leaves your puffs alone', g.yours.every(q => q.far >= 225 && q.hp === 100), g);
+  check('...and your own 8 Ball leaves your puffs alone', g.yours.every(q => q.far >= g.none.far && q.hp === 100), g);
   check('the pull can be switched off in the balance', g.gone.far > 200, g.gone);
   const b = await E(t.page, () => {
     const H = LF.H, out = {}, K = LF.CARDS; const on = f => { LF.reset(3); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; const o = TP.bag('b', 200, H * 0.4); LF.step(0.6); f(o); const q = TP.logs('baggone')[0]; return { how: q && q.how, hp: +o.hp.toFixed(1), n: LF.G.bags.length }; };

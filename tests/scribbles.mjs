@@ -1,4 +1,4 @@
-// A crowd of people scribbling constructs in a hurry, to test how well the game tells one drawing from another (tests/eight-shapes.test.mjs).
+// A crowd of people scribbling constructs in a hurry, to test how well the game tells one drawing from another (tests/shapes.test.mjs).
 // Nobody here draws neatly. Each person has habits that stay with them (how fast, how sloppy, how round their corners are, how they lean, which way
 // round they go, how they make a P or an X), and every drawing of theirs comes out a little different. The shape they have in mind is only a target
 // their finger chases: it lags behind, so corners get cut, loops don't close, ends are dropped early or flicked, and a quick stroke is only a dozen
@@ -8,7 +8,7 @@ import { rng } from './strokes.mjs';
 
 const D = Math.PI / 180, lerp = (a, b, t) => a + (b - a) * t;
 export const CARDS = ['spear', 'wall', 'ball', 'crawler', 'bear', 'laser', 'mirror', 'battery', 'frog', 'tree', 'hand', 'fungus', 'well', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift'];
-// The eight slots' shapes (js/core/slots.js), and which of these scribbles each is: seven of them were a construct's of its own before there were slots. (tick, the projectiles', is an arrowhead: the star's old ^. A check mark, SHAPE.tick, is still read as one)
+// The shapes of the six slots and the two there were until 2027-01-01, the h and the U (js/core/slots.js), and which of these scribbles each is: seven of them were a construct's of its own before there were slots. (tick, the projectiles', is an arrowhead: the star's old ^. A check mark, SHAPE.tick, is still read as one)
 export const EIGHT = {dash: 'wall', tick: 'spear', ell: 'laser', cup: 'hand', two: 'duplicator', aitch: 'small', cross: 'crawler', bolt: 'battery'};
 export const JUNK = ['tail', 'squiggle'];   // and drawings that are nothing
 

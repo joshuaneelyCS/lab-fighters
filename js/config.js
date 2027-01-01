@@ -321,10 +321,10 @@ window.LF_CONFIG = (() => {
     // a bot's cards: the ones a player who climbed to its clearance would have, never because you have them (the owner, 2026-12-20: "a bot shouldn't have every
     // card in the game... hyper cards are hard to get, so not all of them will have them"). js/core/matchmaking.js: cardsFor
     cards: {
-      // how many it plays with, by its own clearance: [as the clearance opens, as the next one does], climbing like its level, give or take vary (picked at random). Its four
-      // core ones always (a wall, a projectile, a specimen, and a trap once there are any), and what is left are special ones: hardly any at first, all eight slots full from Clearance 6 on (js/core/slots.js).
+      // how many it plays with, by its own clearance: [as the clearance opens, as the next one does], climbing like its level, give or take vary (picked at random). Its three
+      // core ones always (a wall, a projectile and a specimen), and what is left are special ones: hardly any at first, all six slots full from Clearance 6 on (js/core/slots.js).
       // Fewer, if its clearance hasn't opened that many. A cannon and its battery count as two
-      count: {1: [4, 5], 2: [5, 6], 3: [6, 7], 4: [6, 8], 5: [7, 8], 6: [8, 8], 7: [8, 8], 8: [8, 8], 9: [8, 8], 10: [8, 8]}, vary: [-1, 0, 0, 1],
+      count: {1: [3, 4], 2: [4, 5], 3: [4, 5], 4: [5, 6], 5: [5, 6], 6: [6, 6], 7: [6, 6], 8: [6, 6], 9: [6, 6], 10: [6, 6]}, vary: [-1, 0, 0, 1],
       // how likely it has a card at all, by rarity: [as the card's clearance opens, how much likelier with each clearance since], never more than most (a Standard: always)
       has: {Standard: [1, 0], Variant: [0.6, 0.12], Prime: [0.3, 0.15], Hyper: [0.2, 0.1]}, most: 0.95,
       // and how much rather it plays one it has, by rarity (a hard one to get is one you want to use); times its personality's own taste (personalities, deck)
@@ -575,13 +575,13 @@ window.LF_CONFIG = (() => {
     // seen). tag: new, event or offer. card: the construct it shows, whose page it opens; or pic, its picture, and to, the page it opens
     // ('build', 'pass', 'shop', 'social'), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
     news: [
+      {id: 'six-slots', tag: 'new', name: 'Six slots: three core, three special', card: 'battery', to: 'build'},
       {id: 'plasma-wall', tag: 'new', name: 'Plasma Wall', card: 'plasma'},
       {id: 'wave-back', tag: 'new', name: 'The Wave is back', card: 'wave'},
       {id: 'tide-back', tag: 'new', name: 'The Tide Wall is back', card: 'tide'},
       {id: 'thorn-bulb', tag: 'new', name: 'Thorn Bulb', card: 'bulb'},
       {id: 'lightning-arc', tag: 'new', name: 'Lightning Arc', card: 'arc'},
       {id: 'spore-strider', tag: 'new', name: 'Spore Strider', card: 'strider'},
-      {id: 'eight-slots', tag: 'new', name: 'Eight slots, core and special', card: 'battery', to: 'build'},
       {id: 'originals-back', tag: 'new', name: 'The original constructs are back', card: 'laser'},
       {id: 'daily-goals', tag: 'new', name: 'Daily goals', pic: 'media/shop/cr-m.webp', to: 'gifts'},
       {id: 'records-4', tag: 'new', name: 'Eleven new records', pic: 'media/station/tab-music.webp', look: 'music'},

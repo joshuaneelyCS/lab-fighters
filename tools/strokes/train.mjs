@@ -1,6 +1,6 @@
 // Teaches the drawing reader (js/core/strokes.js) on made-up scribbles (hands.mjs) and writes what it learnt to js/core/strokes-net.js.
 // node tools/strokes/train.mjs [rounds] [out.js]     about 10 minutes for the 60 rounds the game's was made with; the same seed always teaches the same
-// Each round draws fresh scribbles, never seen before, so it can't learn any by heart. How well it then reads people it has never met: tests/eight-shapes.test.mjs
+// Each round draws fresh scribbles, never seen before, so it can't learn any by heart. How well it then reads people it has never met: tests/shapes.test.mjs
 import { Worker, isMainThread, parentPort, workerData } from 'worker_threads';
 import { fileURLToPath } from 'url';
 import fs from 'fs'; import os from 'os'; import path from 'path'; import vm from 'vm';

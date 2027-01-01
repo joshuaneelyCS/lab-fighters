@@ -33,7 +33,7 @@ function sheet(L) {                  // all of them on one page: what it was rea
 export function merge(kept, fresh) { const by = new Map(kept.concat(fresh).map(e => [e.t + ':' + e.s.length, e])); return [...by.values()].sort((a, b) => a.t - b.t); }
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(new URL(import.meta.url).pathname)) {
-  for (const f of ['strokes-net', 'strokes']) vm.runInThisContext(fs.readFileSync(path.join(ROOT, 'js/core', f + '.js'), 'utf8'));
+  for (const f of ['slots', 'strokes-net', 'strokes']) vm.runInThisContext(fs.readFileSync(path.join(ROOT, 'js/core', f + '.js'), 'utf8'));
   let kept = []; try { kept = JSON.parse(fs.readFileSync(KEPT, 'utf8')); } catch (err) {}
   if (!process.argv.includes('--kept')) {
     let got; try { got = fromPhone(); } catch (err) { stop("The phone couldn't be read: " + String(err.stderr || err.message).trim().split('\n')[0]); }

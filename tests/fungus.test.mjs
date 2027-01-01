@@ -104,7 +104,7 @@ const fresh = (t, s = 3) => E(t.page, s => { LF.reset(s); LF.G.bot.sk = null; LF
 // ---------- 1. drawn with its slot's shape ----------
 if (want(1)) {
   const t = await arena(OWNED()); await fresh(t);
-  const r = await E(t.page, () => { LF.G.p.deck = LFSlots.put(LF.G.p.deck, 'fungus', 7); LF.draw('fungus', 200, LF.H * 0.72); const m = LF.G.fungi[0]; return { n: LF.G.fungi.length, x: m && m.x, y: m && m.y / LF.H, cool: LF.G.p.slots.filter(Boolean).map(s => s.card) }; });
+  const r = await E(t.page, () => { LF.G.p.deck = LFSlots.put(LF.G.p.deck, 'fungus', LFSlots.at('bolt')); LF.draw('fungus', 200, LF.H * 0.72); const m = LF.G.fungi[0]; return { n: LF.G.fungi.length, x: m && m.x, y: m && m.y / LF.H, cool: LF.G.p.slots.filter(Boolean).map(s => s.card) }; });
   check('drawn, it is set down there and its card cools', r.n === 1 && Math.abs(r.x - 200) < 16 && Math.abs(r.y - 0.72) < 0.04 && r.cool.join() === 'fungus', r);
   check('no errors (drawn)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
@@ -210,7 +210,7 @@ if (want(3)) {
 // ---------- 4. by hand, and the bot ----------
 if (want(4)) {
   const t = await arena(OWNED());
-  await fresh(t); await E(t.page, () => { LF.manual(false); LF.G.p.deck = LFSlots.put(LF.G.p.deck, 'fungus', 7); });   // (in the lightning bolt's slot, whose middle is the spot)
+  await fresh(t); await E(t.page, () => { LF.manual(false); LF.G.p.deck = LFSlots.put(LF.G.p.deck, 'fungus', LFSlots.at('bolt')); });   // (in the lightning bolt's slot, whose middle is the spot)
   for (const q of await E(t.page, () => LF.pen('fungus', 150, LF.H * 0.72).map(q => q.map(p => LF.toScreen(p.x, p.y))))) await stroke(t, q, 200); await sleep(700);
   const h = await E(t.page, () => ({ f: LF.G.fungi.map(m => [m.own, Math.round(m.x), +(m.y / LF.H).toFixed(2)]), slots: LF.G.p.slots.filter(Boolean).map(s => s.card) }));
   check('its slot\'s shape drawn with a finger sets one down there, and its card cools', h.f.length === 1 && h.f[0][0] === 'p' && Math.abs(h.f[0][1] - 150) < 16 && Math.abs(h.f[0][2] - 0.72) < 0.04 && h.slots.join() === 'fungus', h);
@@ -261,7 +261,7 @@ if (want(5)) {
     return { was, floor: floor(now), felt: floor(felt), seen: off(now) };
   });
   check('it is seen, and the floor shows through it (the thick felt hid it)', thin.was < 0.6 && thin.seen > 4 && thin.floor > 0.55 && thin.floor > thin.felt + 0.25, thin);
-  const P = await E(t.page, () => { const G = LF.G, H = LF.H; G.p.slots = G.p.slots.map(() => null); LF.cast('p', 'spear', 90, H * 0.66); for (let i = 0; i < 30; i++) LF.step(0.05); const d = LF.stars('p')[0], s = (x, y) => LF.toScreen(x, y); return { over: [LF.myc.own[LFMyc.NX * Math.floor(0.72 * LFMyc.NY) + 26], LFMyc.at(LF.myc, 200, H * 0.72)], a: s(170, H * 0.72), b: s(250, H * 0.72), mid: s(210, H * 0.72), star: s(d.x, d.y), to: s(d.x + 90, d.y - 60), way: s(d.x + 60, d.y - 40) }; });
+  const P = await E(t.page, () => { const G = LF.G, H = LF.H; G.p.slots = G.p.slots.map(() => null); LF.cast('p', 'spear', 90, H * 0.66); for (let i = 0; i < 30; i++) LF.step(0.05); const d = LF.stars('p')[0], s = (x, y) => LF.toScreen(x, y); return { over: [LF.myc.own[LFMyc.NX * Math.floor(0.72 * LFMyc.NY) + 26], LFMyc.at(LF.myc, 200, H * 0.72)], a: s(170, H * 0.72), b: s(250, H * 0.72), mid: s(210, H * 0.72), star: s(d.x, d.y), to: s(d.x + 90, d.y - 60), way: s(d.x + 48, d.y - 32) }; });
   const near = (p, c) => E(t.page, ([p, c]) => { const d = devicePixelRatio, a = LF.pixels(Math.round(p.x * d) - 9, Math.round(p.y * d) - 9, 18, 18); let best = 999; for (let i = 0; i < a.length; i += 4) best = Math.min(best, Math.hypot(a[i] - c[0], a[i + 1] - c[1], a[i + 2] - c[2])); return Math.round(best); }, [p, c]);
   const ORANGE = [242, 100, 15], SLATE = [52, 92, 140], ink = { before: await near(P.mid, ORANGE) };
   await stroke(t, line(P.a, P.b), 200, false); await E(t.page, () => LF.step(0.01)); ink.drawing = await near(P.mid, ORANGE); await shot(t, 'fungus-3d-drawing');
