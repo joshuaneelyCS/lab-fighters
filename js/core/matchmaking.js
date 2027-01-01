@@ -39,7 +39,7 @@ window.LFMatchmaking = (() => {
     for (let left = n - ALWAYS.length - need; left > 0 && pool.length;) {
       let x = Math.random() * pool.reduce((t, k) => t + w(k), 0), i = 0;
       while (i < pool.length - 1 && x >= w(pool[i])) x -= w(pool[i++]);
-      const k = pool.splice(i, 1)[0], cost = k === 'laser' || k === 'springtail' && !deck.fungus ? 2 : 1;   // (a cannon is nothing without a battery to fire off: the two count as two. Nor is a springtail without a fungus)
+      const k = pool.splice(i, 1)[0], cost = k === 'laser' || k === 'springtail' && !deck.fungus ? 2 : 1;   // (a cannon is nothing without a battery to fire off: the two count as two. And a springtail comes with a fungus, whose mycelium has it back sooner)
       if (cost > left) continue;
       deck[k] = true; left -= cost;
       if (k === 'springtail' && !deck.fungus) { deck.fungus = true; const j = pool.indexOf('fungus'); if (j >= 0) pool.splice(j, 1); }

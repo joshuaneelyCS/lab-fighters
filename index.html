@@ -1740,8 +1740,8 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=125"></script>
-<script src="js/balance.js?v=76"></script>
+<script src="js/config.js?v=126"></script>
+<script src="js/balance.js?v=77"></script>
 <script src="js/mycelium.js?v=6"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=4"></script>
@@ -1756,7 +1756,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/heap.js?v=1"></script>
 <script src="js/core/strokes-net.js?v=10"></script>
 <script src="js/core/strokes.js?v=15"></script>
-<script src="js/core/slots.js?v=9"></script>
+<script src="js/core/slots.js?v=10"></script>
 <script src="js/core/drawn.js?v=1"></script>
 <script src="js/core/gl.js?v=4"></script>
 <script src="js/core/back.js?v=3"></script>
@@ -1905,7 +1905,7 @@ const C = {
 //   arc      thrown like a star, and bends as one, but it is lightning: far faster, skipping along the floor. It ends on the first thing it hits, and scatters: it jumps to everything close by, and on from each of those (arcScatter)
 //   bulb     thrown like a star, but slower, and it leaves the hand small: a tight knot of thorns round a drop of sap. It grows all the way across (bulbGrow): the further it has flown, the bigger, the
 //            tougher and the harder it hits, up to full grown. So it is worth most thrown from the very back. It comes off the arena's sides and flies on, till the first thing it hits (bulbSide, oneHit)
-//   springtail  a special construct and a specimen (the owner, 2026-12-30: "not as a projectile"), still thrown like a star, faster and for less, every few seconds: but it only comes up on mycelium. Its forked tail whips the ground and flings it, and it curls into a ball in the air (tailSpot, tailLook)
+//   springtail  a projectile, thrown like a star, faster and for less. It can go anywhere, and is back twice as soon from mycelium (the owner, 2027-01-01). Its forked tail whips the ground and flings it, and it curls into a ball in the air (tailSpot, tailLook)
 //   disco    a ball of glass that stands where it was set down: a beam that meets it, either side's, comes out of it as a wide fan of every colour that reaches less far (fanTrace, fanBurn)
 //   rift     a Dimension Rift (the owner's, 2026-12-22): a star sets down a shard of black glass; pulled like a bag of puffs and let go, it smashes a hole in the other side's floor, and all of theirs in the ring is
 //            sucked into another dimension: gone for 15 s, nothing happening to it there, then back exactly as it left (riftTake, riftBack). Nothing is hurt
@@ -2239,7 +2239,7 @@ function botDeck() {
   if (!T.mode && !SB) ks = fewOf(ks);   // (the Sandbox's is there to be tried against, so it goes on trying all of them)
   return Object.fromEntries(KINDS.filter(k => k !== 'spear' && k !== 'wall').map(k => [k, ks.includes(k)]));
 }
-function fewOf(ks) {                // as many of these as fill a bot's slots, with its star and its wall: four. A cannon comes with its battery, a springtail with a fungus to live on
+function fewOf(ks) {                // as many of these as fill a bot's slots, with its star and its wall: four. A cannon comes with its battery, a springtail with a fungus, whose mycelium has it back sooner
   const most = SHAPES.length - 2; if (ks.length <= most) return ks;
   const with2 = {laser: 'battery', springtail: 'fungus'}, out = new Set(), was = rs, pool = ks.filter(k => k !== 'battery').map(k => [rnd(), k]).sort((a, b) => a[0] - b[0]).map(q => q[1]); rs = was;   // (by the match's own chance, which goes on as if nothing had been asked of it)
   for (const c of LFSlots.CORE.slice(2)) { const k = pool.find(k => c.cards.includes(k)); if (k) out.add(k); }   // (its core slots are full too: a specimen)
@@ -2299,7 +2299,7 @@ function tuneNow() {
   }
   if (d.some(x => /^match\.hp/.test(x.path)) && !net.role && !T.mode) { fitHp(G.p, SB ? sbHp('p') : myHp()); fitHp(G.b, foeHp()); }   // health changed: both bars, less what they had lost
   const cool = d.some(x => /^match\.(cd|late)|\.cd$/.test(x.path));
-  if (cool) for (const f of [G.p, G.b]) f.slots = f.slots.map(o => { if (!o) return o; const c = sbCool(f, cdOf(o.card)); return c > 0 ? Object.assign(o, {t: o.t * c / o.dur, dur: c}) : null; });
+  if (cool) for (const f of [G.p, G.b]) f.slots = f.slots.map(o => { if (!o) return o; const c = sbCool(f, cdOf(o.card) * (o.k || 1)); return c > 0 ? Object.assign(o, {t: o.t * c / o.dur, dur: c}) : null; });
   if (cool) G.fast = late();       // (the slots are at what they are now, so it doesn't start a second time; switched off and on again, it does)
   if (d.some(x => /\.on$/.test(x.path))) G.bot.deck = botDeck();
   hud(); slotUI(true); log('tune', {n: d.length});
@@ -2451,11 +2451,11 @@ function lateStart() {
   if (k < 1) { if (C.callLate) callHit(); else say(C.W / 2, H * 0.5, 'Fast cooldowns!', SIDE.p.text, 26); }
   log('fast', {k: r3(k), at: r1(G.clock)}); slotUI(true);
 }
-function take(f, card) {          // a cast holds one open slot for that card's cooldown (none at all with the Sandbox's cooldowns off)
+function take(f, card, k = 1) {   // a cast holds one open slot for that card's cooldown, k times it (none at all with the Sandbox's cooldowns off)
   const i = freeSlot(f);
   if (i < 0 || locks() && cooling(f, card)) return false;
-  const cd = sbCool(f, cdOf(card));
-  if (cd > 0) f.slots[i] = card === 'octo' && CARDS.octo.wait ? {card, t: cd, dur: cd, wait: true, at: G.t} : {card, t: cd, dur: cd};   // (a Mimic Octopus's time stands still till it has copied something: octoPay)
+  const cd = sbCool(f, cdOf(card) * k);
+  if (cd > 0) f.slots[i] = card === 'octo' && CARDS.octo.wait ? {card, t: cd, dur: cd, wait: true, at: G.t} : k !== 1 ? {card, t: cd, dur: cd, k} : {card, t: cd, dur: cd};   // (a Mimic Octopus's time stands still till it has copied something: octoPay)
   if (f === G.p && RK) LFGoals.drew(card);   // (today's goals: js/core/goals.js)
   return true;
 }
@@ -2573,15 +2573,15 @@ function hopIn(d, a, x, y) {       // the host's word on it: how far its first h
   if (d.run != null && Math.abs((d.off || 0) - off) < 2 && Math.abs(d.run - run) < 7) return;   // (as good as the same)
   d.off = off; d.run = run; d.hop = run > off ? Math.floor((run - off) / L + 1e-3) : 0; d.rest = Math.abs(gap) < 3 ? clamp(num(a[2], 0), 0, 5000) / 1000 : 0;
 }
-// The Springtail (the 'springtail' card; the owner, 2026-12-21): it can only be placed on mycelium. Thrown, it is fast, and it is back soon. Anyone's mycelium will do, unless CARDS.springtail.own;
-// one drawn just off it goes to the nearest of it, within snap
-const tailHome = (f, x, y) => { const w = G.myc ? LFMyc.at(G.myc, x, y) : 0; return !CARDS.springtail.myc || (CARDS.springtail.own ? w === ownI(f.side) : w > 0); };   // may one stand here?
+// The Springtail (the 'springtail' card; the owner, 2026-12-21 and 2027-01-01): thrown, it is fast. It can be placed anywhere (only on mycelium, with CARDS.springtail.myc on), and from mycelium it is back
+// twice as soon (cd; anywhere else cdOff times that). Anyone's mycelium will do, unless CARDS.springtail.own; one drawn just off it goes to the nearest of it, within snap
+const tailHome = (f, x, y) => { const w = G.myc ? LFMyc.at(G.myc, x, y) : 0; return CARDS.springtail.own ? w === ownI(f.side) : w > 0; };   // is this mycelium it is at home on?
+const coolK = (f, card, x, y) => card === 'springtail' && !tailHome(f, x, y) ? CARDS.springtail.cdOff : 1;   // how many times its cooldown a card costs f, placed there
 const tailBox = f => { const [lo, hi] = half(f); return [C.grab * 0.6, C.W - C.grab * 0.6, lo + 10, hi - 6]; };
-function tailSpot(f, x, y) {       // where one drawn at (x, y) comes up; null: there is no mycelium near enough
+function tailSpot(f, x, y) {       // where one drawn at (x, y) comes up: on the mycelium, if there is any near enough, or right there; null: it may only go on mycelium, and there is none
   const b = tailBox(f), g = G.myc; x = clamp(x, b[0], b[1]); y = clamp(y, b[2], b[3]);
   if (tailHome(f, x, y)) return {x, y};
-  if (!g) return null;
-  let best = null, bd = CARDS.springtail.snap;
+  let best = CARDS.springtail.myc ? null : {x, y}, bd = CARDS.springtail.snap; if (!g) return best;
   for (let i = 0; i < LFMyc.N; i++) if (g.own[i]) { const px = LFMyc.X(g, i), py = LFMyc.Y(g, i), k = Math.hypot(px - x, py - y); if (k <= bd && px >= b[0] && px <= b[1] && py >= b[2] && py <= b[3] && tailHome(f, px, py)) { bd = k; best = {x: px, y: py}; } }
   return best;
 }
@@ -2590,7 +2590,7 @@ function tailGround(f) {           // the mycelium on f's half one could stand o
   for (let i = 0; i < LFMyc.N; i++) if (g.own[i]) { const x = LFMyc.X(g, i), y = LFMyc.Y(g, i); if (x >= b[0] && x <= b[1] && y >= b[2] && y <= b[3] && tailHome(f, x, y)) out.push([x, y]); }
   return out;
 }
-function noMyc(f, x, y, by) {      // drawn where there is none: no springtail, and no slot spent. Any mycelium it could stand on lights up
+function noMyc(f, x, y, by) {      // (only with CARDS.springtail.myc on) drawn where there is none: no springtail, and no slot spent. Any mycelium it could stand on lights up
   log('reject', {msg: 'no mycelium', own: f.side, card: 'springtail'});
   if (by === G.p) {
     const T = tailGround(f); refuse(x, y, 'Needs mycelium', {card: 'springtail'}); buzz(25);
@@ -2793,9 +2793,9 @@ function cast(f, card, x, y, by = f) {   // by: whose slots pay for it (in the S
   if (card === 'laser' && G.phase === 'play' && T.mode && !powerOf(f, x, y)) { noPower(f, x, y, by); return false; }   // a Laser Cannon goes down anywhere and charges only by a battery (laserStep); training still turns an L away from one, as its lesson teaches
   if (card === 'tree' && G.phase === 'play' && treeFull(f)) return oneTree(f, x, y, by);   // one Tree Wall a side at a time, with its setting `many` off: no slot spent
   if (PLANTS[card] && G.phase === 'play') { const a = sourFor(f, card, x, y); if (a) return notInAcid(f, card, x, y, by, a); }   // nothing is planted in acid: no slot spent
-  if (card === 'springtail' && G.phase === 'play' && cardOn(card)) { const q = tailSpot(f, x, y); if (!q) return noMyc(f, x, y, by); x = q.x; y = q.y; }   // only on mycelium: no slot spent
+  if (card === 'springtail' && G.phase === 'play' && cardOn(card)) { const q = tailSpot(f, x, y); if (!q) return noMyc(f, x, y, by); x = q.x; y = q.y; }   // onto the mycelium beside it, if there is any
   if (net.role === 'guest') return f === G.p && netCast(card, f, x, y);   // in a duel the host's phone decides
-  if (G.phase !== 'play' || !cardOn(card) || !take(by, card)) return false;
+  if (G.phase !== 'play' || !cardOn(card) || !take(by, card, coolK(f, card, x, y))) return false;
   G.payer = by.side;
   return makeOne(f, card, x, y);
 }
@@ -2830,7 +2830,8 @@ function spear(f, x, y, el = 'spear') {   // the ^ makes a star (the O a ball) t
   const [lo, hi] = half(f);
   const wide = el === 'piranha' ? CARDS.piranha.wide / 2 : 0, side = throwSide(el), h = Math.max(0, wide - 6);   // (all of a pack of Cyber Piranhas is in the arena, and has room)
   x = clamp(x, side, C.W - side); y = clamp(y, lo + 10, hi - 6);
-  ({x, y} = room([-h, 0, h, 0, C.starR - 1], x, y, [side, C.W - side, lo + 10, hi - 6], el === 'springtail' ? (px, py) => tailHome(f, px, py) : undefined));   // (making room, a springtail stays on the mycelium)
+  const home = el === 'springtail' && tailHome(f, x, y);
+  ({x, y} = room([-h, 0, h, 0, C.starR - 1], x, y, [side, C.W - side, lo + 10, hi - 6], el === 'springtail' ? (px, py) => tailHome(f, px, py) === home : undefined));   // (making room, a springtail on mycelium stays on it, and one that isn't stays off: its cooldown goes by that)
   const dmg = stat(el, f.lv[el] || 1), d = {id: G.nid++, own: f.side, el, x, y, vx: 0, vy: 0, staged: true, born: G.t, emit: 0, seen: Infinity, noticed: false, dmg, base: dmg, lv: f.lv[el] || 1, hp: hpAt(el, f.lv[el]), max: hpAt(el, f.lv[el])};   // its health: what breaking through things takes out of a star, and every hit out of a bomb
   if (el === 'ball') d.bnc = bncOf(d); else if (el === 'slime') d.ate = 0; else if (el === 'crayon') { d.hits = 0; d.full = dmg; } else if (el === 'bunny') hopFrom(d, 0); else if (el === 'bulb') d.grow = 0; else if (el !== 'springtail' && el !== 'arc' && el !== 'piranha') d.form = G.t;
   G.shots.push(d); if (el === 'bunny') hopRing(d);
@@ -4031,7 +4032,7 @@ function croaker(f, x, y) {       // the C sets a frog down where it was drawn: 
 }
 const newestFrog = f => G.frogs.reduce((m, o) => o.own === f.side && o.st === 'idle' && (!m || o.born >= m.born) ? o : m, null);
 const frogReach = () => CARDS.frog.reach * H;
-const frogEats = d => d.el === 'springtail' && CARDS.frog.eatTail ? 'springtail' : d.el !== 'ball' && CARDS.frog.eatShot ? 'shot' : '';   // a thrown thing it can swallow, as what: a springtail is a specimen (the owner, 2026-12-30). A bomb it only pulls in
+const frogEats = d => d.el === 'springtail' && CARDS.frog.eatTail ? 'springtail' : d.el !== 'ball' && CARDS.frog.eatShot ? 'shot' : '';   // a thrown thing it can swallow, as what (neither, unless the balance says so). A bomb it only pulls in
 const mouthOf = o => ({x: o.x + o.ux * FROG.mouth, y: o.y + o.uy * FROG.mouth});
 const tipOfTongue = o => { const m = mouthOf(o); return {x: m.x + o.ux * o.len, y: m.y + o.uy * o.len}; };
 function sendFrog(f, ux, uy, o = newestFrog(f)) {   // a swipe from it: its tongue shoots out that way, any way at all
@@ -6631,7 +6632,7 @@ function fxStage(x, y, s, el = 'spear') {   // salt crystals snap together into 
   if (el === 'bulb') { fxBulbUp(x, y); return; }   // it sprouts where you drew it (shotLook)
   if (el === 'crayon') { wax(x, y, 12, 90); ring(x, y, EL.crayon.main, 4, 24, 0.32, 3); spawn({kind: 'flash', x, y, size: 50, life: 0.2, el: 'crayon'}); sfx('crayon-summon'); return; }   // it lights up where you scribbled
   if (el === 'bunny') { lava(x, y, 14, 110); ring(x, y, EL.bunny.main, 4, 30, 0.4, 3.5); spawn({kind: 'flash', x, y, size: 64, life: 0.24, el: 'bunny'}); sfx('bunny-summon'); return; }   // it wells up out of the floor (bunLook)
-  if (el === 'springtail') { tuft(x, y, 9, 60); ring(x, y, EL.myc.main, 4, 24, 0.4, 2.5); for (let i = 0; i < 7; i++) fxSpore(x + fr(-8, 8), y + fr(-7, 7), 1.1); sfx('springtail-summon'); return; }   // it noses up out of the mycelium (tailLook)
+  if (el === 'springtail') { tuft(x, y, 9, 60); if (tailHome({side: s}, x, y)) { ring(x, y, EL.myc.main, 4, 24, 0.4, 2.5); for (let i = 0; i < 7; i++) fxSpore(x + fr(-8, 8), y + fr(-7, 7), 1.1); } else ring(x, y, EL.springtail.main, 4, 24, 0.4, 2.5); sfx('springtail-summon'); return; }   // it noses up out of the mycelium, in a puff of spores, or off the bare floor (tailLook)
   if (el === 'slime') { goo(x, y, 10, 90); ring(x, y, EL.slime.main, 4, 26, 0.35, 3); sfx('slime-summon'); return; }   // it wells up out of the floor (shotLook)
   if (el === 'ball') { ballVoice(s, x, y); return; }   // it blows up where you drew it (ballUp), its sound building to the pop as it snaps back
   salt('summon');                 // its crystals gather in the air round it (drawForm), and snap together as the sound peaks (fxFormed)
@@ -8367,7 +8368,7 @@ function botCan(k, set) {         // could it play this card now, slots aside?
     case 'tree': return !treeFull(b) && G.clock !== 0;
     case 'rift': return none(G.rifts, o => o.st !== 'shut') && !!riftWants(null);
     case 'puffs': return none(G.bags);
-    case 'springtail': return tailGround(b).some(([, y]) => y > H * 0.08);
+    case 'springtail': return !CARDS.springtail.myc || tailGround(b).some(([, y]) => y > H * 0.08);
     case 'mirror': case 'battery': case 'disco': return false;   // (these answer something: your beam, its own cannon)
   }
   return true;
@@ -8687,9 +8688,9 @@ function bot(dt) {
     botPen(strokes); B.next = G.t + penTime(strokes) + botGap(); log('botcast', {kind: 'bunny', x: +x.toFixed(1), n: T.length}); return;
   }
   const turf = B.deck.springtail && !lane && !set && !cooling(b, 'springtail') && want('springtail', C.botTail) ? tailGround(b).filter(([, y]) => y > H * 0.08) : null;
-  if (turf && turf.length) {        // a springtail, wherever there is mycelium on its half, at your end or at something of yours a hit would finish
+  if (turf && (turf.length || !CARDS.springtail.myc)) {   // a springtail, from mycelium if there is any on its half (it is back sooner), at your end or at something of yours a hit would finish
     const tx = clamp(botAim(), 12, C.W - 12), dmg = stat('springtail', b.lv.springtail || 1), weak = targets().filter(t => t.o.own === 'p' && t.o.hp <= dmg && !THROWN[t.k]).map(t => midOf(t.p))[0], aim = weak ? {x: weak[0], y: weak[1]} : {x: tx, y: H - C.base};
-    let at = turf[0], bd = 1e9; for (const q of turf) { const k = Math.abs(q[0] - aim.x) + Math.abs(q[1] - H * 0.3) * 0.4 + rr(0, 30); if (k < bd) { bd = k; at = q; } }
+    let at = turf[0] || [aim.x + rr(-30, 30), rr(H * 0.22, H / 2)], bd = 1e9; for (const q of turf) { const k = Math.abs(q[0] - aim.x) + Math.abs(q[1] - H * 0.3) * 0.4 + rr(0, 30); if (k < bd) { bd = k; at = q; } }
     const s = rr(0.12, 0.15) * C.W, x = clamp(at[0], s * 0.6 + 4, C.W - s * 0.6 - 4), y = Math.min(at[1], H / 2 - s * 0.6 - 12), strokes = place(botDraw('springtail', s), x, y).concat([{flick: aim, dur: rr(0.14, 0.2), wait: rr(0.15, 0.3)}]);
     botPen(strokes); B.next = G.t + penTime(strokes) + botGap(); log('botcast', {kind: 'springtail', x: +x.toFixed(1), y: +y.toFixed(1)}); return;
   }
@@ -9814,7 +9815,7 @@ function netEv(type, side, ...a) {
   if (net.evs.length > 24) net.evs.shift();
 }
 function netCast(card, f, x, y) {  // the guest's cast: shown at once, sent until the host confirms it
-  if (G.phase !== 'play' || !cardOn(card) || !take(f, card)) return false;
+  if (G.phase !== 'play' || !cardOn(card) || !take(f, card, coolK(f, card, x, y))) return false;
   const [lo, hi] = half(f);
   if (THROWN[card]) {   // the star (ball, slime) shows here at once; the host's copy takes its place when it arrives
     x = clamp(x, throwSide(card), C.W - throwSide(card)); y = clamp(y, lo + 10, hi - 6); fxStage(x, y, 'p', card);
@@ -16655,7 +16656,7 @@ function sbCardLv(who, v) {         // the level of the bot's cards (who 'cards'
 }
 function sbCd(v) {                  // normal, fast or no cooldowns, at once: your slots already cooling are cut to match
   SB.cd = v;
-  G.p.slots = G.p.slots.map(o => { if (!o) return o; const d = sbCool(G.p, cdOf(o.card)); return d <= 0 ? null : o.t > d ? Object.assign(o, {t: d, dur: d}) : o; });
+  G.p.slots = G.p.slots.map(o => { if (!o) return o; const d = sbCool(G.p, cdOf(o.card) * (o.k || 1)); return d <= 0 ? null : o.t > d ? Object.assign(o, {t: d, dur: d}) : o; });
   slotUI(true);
   LFUI.sandbox.set('cd', v);
 }
@@ -18384,7 +18385,7 @@ const INFO = {                       // what to do with each once its shape is d
   piranha: {cast: 'Hold, slide, let go'},
   tide: {cast: ''},
   plasma: {cast: ''},
-  springtail: {cast: 'On mycelium. Hold, slide, let go'},
+  springtail: {cast: 'Hold, slide, let go'},
   duplicator: {cast: ''},
   bunny: {cast: 'Hold, slide, let go'},
   elytra: {cast: ''},
@@ -18473,7 +18474,7 @@ const BLURB = {                                          // a line or two each, 
   plasma: () => `Two posts with lightning between them.${CARDS.plasma.join ? ` Set another one close by and the lightning bends across: the two become one longer wall, with the health of both. Up to ${CARDS.plasma.most} can join.` : ''}`,
   bulb: () => `It leaves your hand small and grows the whole way across. The further it flies, the harder it hits, up to ${CARDS.bulb.peak === 4 ? 'four times' : times(CARDS.bulb.peak)} as hard, so throw it from the very back.${CARDS.bulb.wait ? ' It grows while it waits, too.' : ''}`,
   arc: () => `Lightning, much faster than a star, and it bends the same way. It ends on the first thing it hits${CARDS.arc.scatter ? ', and scatters: it jumps to everything of theirs close by, and on from each of those, a little weaker every time' : ''}.${CARDS.arc.grab ? '' : ' A Rubber Hand can’t catch it.'}${CARDS.arc.water ? ' Ionized water carries it as it does a battery’s charge.' : ''}`,
-  springtail: () => `${CARDS.springtail.myc ? `It only comes up on mycelium${CARDS.springtail.own ? ' of your own' : ', yours or theirs'}, so grow a Foxfire Fungus first. ` : ''}It whips itself away with its tail, curls into a ball and gets there fast, and the next one is ready in ${secs(CARDS.springtail.cd)}.`,
+  springtail: () => `${CARDS.springtail.myc ? `It only comes up on mycelium${CARDS.springtail.own ? ' of your own' : ', yours or theirs'}, so grow a Foxfire Fungus first. ` : ''}It whips itself away with its tail, curls into a ball and gets there fast.${!CARDS.springtail.myc && CARDS.springtail.cdOff > 1 ? ` Placed on mycelium${CARDS.springtail.own ? ' of your own' : ', yours or theirs'}, the next one is ready ${CARDS.springtail.cdOff === 2 ? 'twice' : Math.round(CARDS.springtail.cdOff * 100) / 100 + ' times'} as soon.` : ''}`,
   elytra: () => `A bubble that takes the hits for everything inside it. The first thing of yours to move into it, thrown or walking, puts it on and takes it along${CARDS.elytra.drop ? '. If that is destroyed, it drops for the next one' : ''}.`,
   bunny: () => `${CARDS.bunny.ring ? 'It appears in a circle of fire. ' : ''}It hops over whatever is in its way and lands in fire. Every hop is as long: how far you slide decides where they land. It is spent after ${CARDS.bunny.hits === 1 ? 'one landing that hits' : CARDS.bunny.hits + ' landings that hit'}.${CARDS.bunny.douse ? ' Water puts it out.' : ''}`,
   duplicator: () => `Whatever passes through its hologram, from either side${CARDS.duplicator.both ? ', yours or theirs' : ''}, comes out as two${CARDS.duplicator.beams ? ', laser beams too' : ''}.${CARDS.duplicator.ownLv ? ' A copy has the Duplicator’s level.' : ''} Each copy costs it health, a lot more for things of a higher level, and ${CARDS.duplicator.both ? 'it works for them too, so mind where you stand it' : 'the last one uses it up'}.`,
@@ -18769,7 +18770,7 @@ function statList(k) {              // [label, value now, what the next level ad
   if (k === 'bunny') return [['Damage', v, d], hpRow(), ['Hits', cd.hits, ''], ['Hop', pct(cd.hop), ''], ['Lands on', `${cd.radius} around`, ''], cool, ['Fire a second', ...up(cd.burn)], ...waits];
   if (k === 'bulb') return [['Damage', v, d], ['Full grown', ...up(cd.lv.map(q => Math.round(q * cd.peak)))], hpRow(), ['Grown after', pct(cd.full) + ' of the arena', ''], ...(cd.sides ? [['Bounces', cd.bounces, '']] : []), cool, ...waits, cross(C.shotSpeed * cd.speed)];
   if (k === 'arc') return [['Damage', v, d], hpRow(), ...(cd.scatter ? [['Jumps', cd.hops, ''], ['Reaches', `${cd.jump} around`, ''], ['Each next jump', times(cd.fall), '']] : []), cool, ...waits, cross(C.shotSpeed * cd.speed)];
-  if (k === 'springtail') return [['Damage', v, d], hpRow(), cool, ...waits, cross(C.shotSpeed * cd.speed)];
+  if (k === 'springtail') return [['Damage', v, d], hpRow(), ...(cd.myc || cd.cdOff === 1 ? [cool] : [['Cooldown', secs(cd.cd * cd.cdOff * C.cdAll * C.cdEarly), ''], ['On mycelium', cool[1], '']]), ...waits, cross(C.shotSpeed * cd.speed)];
   if (k === 'slime') return [['Damage', v, d], hpRow(), ['Each meal', times(cd.grow), ''], cool, ...waits, cross(C.shotSpeed * cd.speed)];
   if (k === 'battery') return [['Charge', v, d], hpRow(), cool, ...lasts, ['Laser shots', Math.floor(v / CARDS.laser.drain), ''], ['Charge radius', cd.radius, '']];
   return [[cd.stat, v, d], cool];
