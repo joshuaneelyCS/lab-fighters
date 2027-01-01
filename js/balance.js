@@ -674,6 +674,8 @@
     onoff('basics', 'lateOn', 'Late cooldowns on', true, 'off: cooldowns stay as they are at the start, all match'),
     st('basics', 'cdLate', 'Late cooldowns', 0.5, 0.05, 10, 0.05, '×', 'on top of All cooldowns. 0.5: half as long'),
     st('basics', 'late', 'Late cooldowns start with', 60, 0, 900, 5, 's left'),
+    onoff('basics', 'earlyOn', 'A drawing a moment too early waits', true, 'it is made as soon as its use, or its own cooldown, is back. Off: it is refused'),
+    st('basics', 'early', 'How early it may be', 0.5, 0, 5, 0.05, 's', 'before that use is back. Any earlier is refused'),
     st('basics', 'taps', 'Taps to remove a construct', 3, 2, 8, 1, '', 'your own: quick ones, in the same spot', {type: 'int'}),
     st('react', 'robot', 'A hit on the robot itself', 2, 0, 10, 0.1, '×', 'against the wall beside it'),
     st('react', 'sliver', 'Breaks with this much health left', 2, 0, 20, 0.5, '%', 'of its own, or a single point: no construct stands on next to nothing. 0: it stands to the very last', {pct: true}),
