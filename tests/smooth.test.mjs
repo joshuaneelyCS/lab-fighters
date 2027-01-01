@@ -86,13 +86,13 @@ const b = await E(async () => {
   for (let k = 0; k < 90; k++) { LF.step(1 / 60); if (k % 10 === 0) await new Promise(r => setTimeout(r, 0)); }
   await new Promise(r => setTimeout(r, 30)); hud.disconnect();
   const sl = document.querySelector('#slotsYou .slot.on'), cs = e => getComputedStyle(e), up = []; for (let e = sl.querySelector('.sl-dim'); e && e.id !== 'slotsYou'; e = e.parentElement) up.push(cs(e).filter);   // what the sweep changes, and all it is in
-  const cool = { sweep: up.every(f => f === 'none'), mask: /conic/.test(cs(sl.querySelector('.sl-dim')).webkitMaskImage || cs(sl.querySelector('.sl-dim')).maskImage), num: cs(sl.querySelector('b')).filter === 'none' && parseFloat(cs(sl.querySelector('b')).paddingRight) >= 4,
+  const cool = { sweep: up.every(f => f === 'none'), ring: /conic/.test(getComputedStyle(sl, '::before').backgroundImage) && getComputedStyle(sl, '::before').filter === 'none' && !/conic/.test(cs(sl.querySelector('.sl-dim')).webkitMaskImage || ''), num: cs(sl.querySelector('b')).filter === 'none' && parseFloat(cs(sl.querySelector('b')).paddingRight) >= 4,
     still: ['.sl-art', '.sl-in'].every(q => cs(sl.querySelector(q)).filter !== 'none' && cs(sl.querySelector(q)).willChange === 'transform') };
   return { cool, rest, seen: w.stop(), wc, secs: [...document.querySelectorAll('#slotsYou .slot')].map(e => e.textContent) };
 });
 check('in a battle the screen rests on a transform that does nothing, and a hit never takes it away', /^translate3d\(0px, ?0px, ?0px\)$/.test(b.rest) && b.seen.length > 4 && !b.seen.includes(''), { rest: b.rest, n: b.seen.length });
 check('health and cooldowns change the text they have, never a new text node', b.wc.length === 0, b.wc.slice(0, 5));
-check('a card cooling: its sweep is under no filter; its shadow and its darkening are on layers where nothing changes', Object.values(b.cool).every(Boolean), b.cool);
+check('a card cooling: the line filling round it is under no filter; its shadow and its darkening are on layers where nothing changes', Object.values(b.cool).every(Boolean), b.cool);
 await E(() => { LF.manual(false); LF.goHome(); });
 await page.waitForFunction(() => LF.scr === 'home' && document.getElementById('app').style.transform === '', null, { timeout: 10000 }).then(() => check('...and back in the menus it has none', true), () => check('...and back in the menus it has none', false));
 
