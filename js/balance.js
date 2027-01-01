@@ -495,6 +495,7 @@
       onoff('ability', 'edges', 'Scatters off their end and the sides too', true, 'off: only when it hits a construct'),
       onoff('ability', 'player', 'Can jump to the player', false, 'to one whose end is within a jump of something it struck. Off: only a straight hit, or ionized water, hurts the player'),
       burns(false),
+      onoff('react', 'grab', 'A Rubber Hand can catch it', false, 'and throw it back. Off: it flies on past the hand, as past one that is busy. Its jumps still strike the hand'),
       onoff('react', 'water', 'Charges ionized water', true, 'it goes into the water it touches, as a battery’s discharge does. How far that reaches and jumps are the battery’s settings'),
       st('react', 'waterK', 'Its damage through water', 1, 0, 10, 0.05, '×', 'of its damage, to everything the water reaches and a player whose end it gets to. A battery destroys things outright'),
       onoff('react', 'waterOwn', 'Through water it hurts your own things too', true, 'as a battery’s discharge does'),

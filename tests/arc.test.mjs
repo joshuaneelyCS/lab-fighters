@@ -112,7 +112,13 @@ if (want(3)) {
     { const G = again(), a = put('b', 'battery', 80, H * 0.36); LF.step(0.3); const b = put('b', 'battery', 210, H * 0.36), e = put('b', 'elytra', 210, H * 0.36 + 2) || LF.G.elys[0]; LF.step(1); const s = G.elys[0]; a.x = s.x - 48 - 50; a.y = s.y; b.x = s.x + 14; b.y = s.y; zap('p', a.x, H * 0.8); o.shield = { a: hurtOf(a), in: hurtOf(b), shield: hurtOf(s) }; }
     { const G = again(), b = put('b', 'battery', 200, H * 0.36); put('b', 'elytra', 200, H * 0.36); LF.step(1); const s = G.elys[0], c = put('b', 'battery', 330, H * 0.36); c.x = s.x + 48 + 40; c.y = s.y; LF.step(0.6); zap('p', s.x, H * 0.8); o.into = { hit: logs('arc').map(e => e.hit), shield: hurtOf(s), in: hurtOf(b), beside: hurtOf(c) }; }
     { const G = again(), b = put('b', 'battery', 200, H * 0.44); LF.step(0.6); G.gate = 5; const d = arc('p', 200, H * 0.7); let n = 0; while (G.shots.includes(d) && n++ < 200) LF.step(1 / 60); o.gate = [hurtOf(b), logs('arc').map(e => e.hit)]; }
-    { const G = again(), h = put('b', 'hand', 200, H * 0.4); LF.step(1.8); const d = arc('p', 200, H * 0.8); let n = 0; while (d.own === 'p' && G.shots.includes(d) && n++ < 600) LF.step(1 / 60); const held = d.trav; LF.step(0.1); o.hand = { own: d.own, el: d.el, held, trav: d.trav, arcs: logs('arc').length }; }
+    for (const [k, grab, own, y, to] of [['hand', false, 'b', 0.4, -1], ['ownHand', false, 'p', 0.55, -1], ['theirs', false, 'p', 0.6, 1], ['grab', true, 'b', 0.4, -1]]) {   // (flying right over its palm: their hand, your own, yours with theirs coming)
+      use({ 'arc.grab': grab }); const G = again(), h = put(own, 'hand', 200, H * y); LF.step(1.8); let d; if (to < 0) d = arc('p', 200, H * 0.8); else { free(); G.b.lv.arc = 1; LF.cast('b', 'arc', 200, H * 0.2); LF.launch('b', 0, 1); d = G.shots[G.shots.length - 1]; }
+      const was = d.own; let n = 0, x = 0; while (d.own === was && G.shots.includes(d) && n++ < 600) { LF.step(1 / 60); x = Math.max(x, Math.abs(d.x - 200)); } const held = d.trav, grabs = logs('grab').length; LF.step(0.1);
+      o[k] = { own: d.own, was, el: d.el, held, grabs, hit: logs('arc').map(e => e.hit).join(), hurt: hurtOf(h), bent: Math.round(x), me: 5000 - G.p.hp, them: 5000 - G.b.hp };
+    }
+    use({});
+    { const G = again(), h = put('b', 'hand', 200, H * 0.4); LF.step(1.8); arc('p', 200, H * 0.8); LF.step(0.1); free(); G.p.lv.spear = 1; LF.shoot('p', 200, H * 0.8); free(); LF.step(3.5); o.free = logs('grab').map(e => e.hand === h.id).join(); }
     { const G = again(), q = put('b', 'spear', 200, H * 0.3); LF.step(0.9); const near = put('b', 'battery', 250, H * 0.45); LF.step(0.6); free(); LF.launch('b', 0, 1); LF.step(0.2); const d = zap('p', 200, H * 0.8); o.meet = { hit: logs('arc').map(e => e.hit), star: G.shots.filter(s => s.el === 'spear').length }; }
     { const G = again(), a = arc('p', 200, H * 0.8); LF.launch; free(); G.b.lv.arc = 1; LF.cast('b', 'arc', 200, H * 0.2); LF.launch('b', 0, 1); LF.step(2); o.two = { left: G.shots.length, n: logs('arc').length, me: 5000 - G.p.hp, them: 5000 - G.b.hp }; }
     { const G = again(), d = put('p', 'arc', 200, H * 0.6), w = put('b', 'bear', 200, H * 0.4), b = put('b', 'battery', 250, H * 0.45); LF.step(1); b.x = 250; b.y = d.y; LF.step(0.3); const none = logs('arc').length; w.x = d.x; w.y = d.y - 4; LF.step(0.1); o.wait = { none, hit: logs('arc').map(e => e.hit), left: G.shots.length, bear: hurtOf(w), next: hurtOf(b) }; }
@@ -124,7 +130,11 @@ if (want(3)) {
   check('a shield takes the lightning that jumps to it, and what is inside it is not hurt', r.shield.a === 36 && r.shield.in === 0 && r.shield.shield === j(1), r.shield);
   check('it strikes a shield itself, and goes on from its bubble to what stands beside it', r.into.hit.join() === 'elytra' && r.into.shield === 36 && r.into.in === 0 && r.into.beside === j(1), r.into);
   check('on the striped wall it ends without scattering', r.gate[0] === 0, r.gate);
-  check('a rubber hand catches it and throws it back, still lightning', r.hand.own === 'b' && r.hand.el === 'arc' && r.hand.arcs === 0, r.hand);
+  check('a rubber hand can\'t catch it: it flies on past to their end, and the hand is not hurt', r.hand.own === 'p' && !r.hand.grabs && r.hand.hit === 'end' && !r.hand.hurt && r.hand.bent === 0 && r.hand.them === 72, r.hand);
+  check('...nor your own, on its way out', r.ownHand.own === 'p' && !r.ownHand.grabs && r.ownHand.hit === 'end' && r.ownHand.them === 72, r.ownHand);
+  check('...nor yours, with one of theirs coming', r.theirs.own === 'b' && !r.theirs.grabs && r.theirs.hit === 'end' && r.theirs.me === 72, r.theirs);
+  check('...and the hand is free to catch the star behind it', r.free === 'true', r.free);
+  check('switched on in the Balance Lab, it catches it and throws it back, still lightning', r.grab.own === 'b' && r.grab.el === 'arc' && r.grab.grabs === 1, r.grab);
   check('it ends on a star flying at it', r.meet.hit.join() === 'meet', r.meet);
   check('two of them that meet are both over', r.two.left === 0 && r.two.n === 2 && !r.two.me && !r.two.them, r.two);
   check('one that waits strikes what walks into it, at half its damage', !r.wait.none && r.wait.left === 0 && r.wait.hit.join() === 'touch' && r.wait.bear === 18 && r.wait.next === 13, r.wait);
@@ -166,29 +176,6 @@ if (want(5)) {
   check('its card: a Prime of three oxygens, a projectile, opened at Clearance 4, with its picture', c.name === 'Lightning Arc' && c.rarity === 'Prime' && c.need.O === 3 && c.lab === 4 && c.pic && c.stats.includes('Jumps'), c);
 }
 
-// ---------- 6. how it looks: waiting, in flight, striking, all of it light ----------
-if (want(6)) {
-  await page.goto(pathToFileURL(FILE).href + '?a3'); await page.waitForFunction(() => window.LF && window.LF.G);
-  await E(() => { LF.showScr('arena'); LF.reset(3); LF.manual(true); LF.bot(false); const G = LF.G; G.wait = 0; G.phase = 'play'; G.gate = 0; });
-  await page.waitForFunction(() => LF.arena3d().on || LF.arena3d().err, null, { timeout: 60000 }); await page.waitForFunction(() => LFArena3D.info().warmed, null, { timeout: 60000 });
-  const fr = n => page.evaluate(n => new Promise(r => { const f = () => n-- > 0 ? requestAnimationFrame(f) : r(); f(); }), n), shot = async n => { await fr(4); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `arc-${n}.png`) }); };
-  const look = () => E(() => { const d = LF.G.shots.find(q => q.el === 'arc'); if (!d) return null; const f = LF.arcFx(d, LF.G.t), P = LF.arcPts(d); const pts = l => Array.from({ length: l.p.length / 3 }, (_, i) => l.p.slice(i * 3, i * 3 + 3)), Z = P.map(l => pts(l).map(q => q[2])); return { lines: P.length, glow: f.nq, wide: Math.max(...f.rb.map(r => r.w)), far: Math.round(Math.max(...P.flatMap(pts).map(q => Math.hypot(q[0] - d.x, q[1] - d.y)))), foot: Z.map(z => z[0]), end: Z.slice(1).map(z => z[z.length - 1]), high: Z.map(z => Math.max(...z)), bad: [f.rb.flatMap(r => r.pts), f.q].flat().filter(v => !Number.isFinite(v)).length, most: Math.max(...f.rb.map(r => r.pts.length / 3)), z: LF.shotLook(d).z }; });
-  await E(() => { const free = s => { LF.G[s].slots = LF.G[s].slots.map(() => null); }; free('b'); LF.cast('b', 'mirror', 150, LF.H * 0.3); free('b'); LF.cast('b', 'battery', 220, LF.H * 0.34); free('b'); LF.castWall('b', 'wall', 200, LF.H * 0.42); LF.step(1.6); free('p'); LF.cast('p', 'arc', 200, LF.H * 0.84); LF.step(0.5); }); await shot('waits'); const a = await look();
-  await E(() => { LF.launch('p', 0, -1); LF.step(0.05); }); await shot('leaves'); const b = await look();
-  await E(() => LF.step(0.28)); await shot('flies'); const c = await look();
-  const hz = await E(() => { const o = [], d = LF.G.shots.find(q => q.el === 'arc'); for (let s = 0; s < 400; s += 4) o.push(LF.arcHop(s)); return { top: [0, 1, 2, 3].map(n => Math.max(...o.filter(h => h.n === n).map(h => h.z))), ends: o.length }; });
-  await E(() => { let n = 0; while (LF.G.shots.some(q => q.el === 'arc') && n++ < 200) LF.step(1 / 60); LF.step(0.06); }); const e = await E(() => ({ bolts: LF.G.bolts.length, arc: LF.G.log.filter(q => q.type === 'arc').length })); await shot('strikes');
-  check('waiting, it is a spark with many thin forks reaching down to the floor round it (two loose curves looked like noodles), inside its circle', a.lines === 12 && a.wide < 6 && a.far > 8 && a.far < 26, a);
-  check('in flight it bounces: a line for each bounce, from the floor up and down to the floor again', b.lines >= 1 && c.lines >= 2 && c.lines <= 4 && c.foot.slice(0, -1).every(z => z < 1.5) && c.end.every(z => z < 1.5) && c.high.slice(1, 2).every(z => z > 12), { b, c });
-  check('...thin, and small: no wider than a waiting star\'s blade, and under two bounces long (it was over twice as wide)', c.wide <= 8.01 && c.far <= 135, c);
-  check('its first bounces are smaller, then they are all alike', hz.top[0] < hz.top[1] && hz.top[1] < hz.top[2] && Math.abs(hz.top[2] - hz.top[3]) < 1, hz);
-  const sz = await E(() => { const o = {}, K = LF.CARDS.arc, d = { id: 4, own: 'p', el: 'arc', born: LF.G.t - 9, ux: 0, uy: -1, bow: 1, x: 200, y: 100, trav: 400, atr: Array.from({ length: 101 }, (_, i) => [200, 500 - i * 4, i * 4]).flat() }, m = () => { const f = LF.arcFx(d, 1), P = LF.arcPts(d); return [Math.max(...f.rb.map(r => r.w)), P.length, Math.round(Math.max(...P.map(l => Math.max(...l.p.filter((_, i) => i % 3 === 2)))))]; };
-    o.was = m(); const t = (k, v) => { const w = K[k]; K[k] = v; const r = m(); K[k] = w; return r; }; o.thick = t('thick', 2); o.tail = t('tail', 4); o.high = t('high', 60); o.hop = t('hop', 40); o.names = ['hop', 'high', 'lean', 'tail', 'thick'].every(k => LFBalance.stats('arc').some(s => s.k === k)); return o; });
-  check('how long, high and thick it is, and how many bounces it shows, are settings', sz.names && sz.thick[0] === sz.was[0] * 2 && sz.tail[1] > sz.was[1] && sz.high[2] > sz.was[2] * 1.8 && sz.hop[1] >= sz.was[1], sz);
-  check('every point of it is a real place, and no line is longer than the arena can draw', [a, b, c].every(q => q.bad === 0 && q.most <= 64), [a, b, c]);
-  check('it strikes in a burst of lightning', e.arc === 1 && e.bolts >= 8, e);
-}
-
 // ---------- 8. it charges ionized water, as a battery does, only weaker (the owner, 2026-12-30) ----------
 if (want(8)) {
   const r = await E(() => {
@@ -224,6 +211,29 @@ if (want(8)) {
   check('not before the striped wall is up', r.gate === 0, r.gate);
   check('its settings: on or off, how much, your own things or not, and whether it flies on', !r.off.log && r.off.wet === r.off.n0 && r.weak.side === 18 && r.weak.log.dmg === 18 && r.theirs.mine === 0 && r.theirs.side === 36 && r.on.log && r.on.wall > 0 && b.wall === 0, { off: r.off, weak: r.weak, theirs: r.theirs, on: r.on });
   await E(() => use({}));
+}
+
+// ---------- 6. how it looks: waiting, in flight, striking, all of it light ----------
+if (want(6)) {
+  await page.goto(pathToFileURL(FILE).href + '?a3'); await page.waitForFunction(() => window.LF && window.LF.G);
+  await E(() => { LF.showScr('arena'); LF.reset(3); LF.manual(true); LF.bot(false); const G = LF.G; G.wait = 0; G.phase = 'play'; G.gate = 0; });
+  await page.waitForFunction(() => LF.arena3d().on || LF.arena3d().err, null, { timeout: 60000 }); await page.waitForFunction(() => LFArena3D.info().warmed, null, { timeout: 60000 });
+  const fr = n => page.evaluate(n => new Promise(r => { const f = () => n-- > 0 ? requestAnimationFrame(f) : r(); f(); }), n), shot = async n => { await fr(4); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `arc-${n}.png`) }); };
+  const look = () => E(() => { const d = LF.G.shots.find(q => q.el === 'arc'); if (!d) return null; const f = LF.arcFx(d, LF.G.t), P = LF.arcPts(d); const pts = l => Array.from({ length: l.p.length / 3 }, (_, i) => l.p.slice(i * 3, i * 3 + 3)), Z = P.map(l => pts(l).map(q => q[2])); return { lines: P.length, glow: f.nq, wide: Math.max(...f.rb.map(r => r.w)), far: Math.round(Math.max(...P.flatMap(pts).map(q => Math.hypot(q[0] - d.x, q[1] - d.y)))), foot: Z.map(z => z[0]), end: Z.slice(1).map(z => z[z.length - 1]), high: Z.map(z => Math.max(...z)), bad: [f.rb.flatMap(r => r.pts), f.q].flat().filter(v => !Number.isFinite(v)).length, most: Math.max(...f.rb.map(r => r.pts.length / 3)), z: LF.shotLook(d).z }; });
+  await E(() => { const free = s => { LF.G[s].slots = LF.G[s].slots.map(() => null); }; free('b'); LF.cast('b', 'mirror', 150, LF.H * 0.3); free('b'); LF.cast('b', 'battery', 220, LF.H * 0.34); free('b'); LF.castWall('b', 'wall', 200, LF.H * 0.42); LF.step(1.6); free('p'); LF.cast('p', 'arc', 200, LF.H * 0.84); LF.step(0.5); }); await shot('waits'); const a = await look();
+  await E(() => { LF.launch('p', 0, -1); LF.step(0.05); }); await shot('leaves'); const b = await look();
+  await E(() => LF.step(0.28)); await shot('flies'); const c = await look();
+  const hz = await E(() => { const o = [], d = LF.G.shots.find(q => q.el === 'arc'); for (let s = 0; s < 400; s += 4) o.push(LF.arcHop(s)); return { top: [0, 1, 2, 3].map(n => Math.max(...o.filter(h => h.n === n).map(h => h.z))), ends: o.length }; });
+  await E(() => { let n = 0; while (LF.G.shots.some(q => q.el === 'arc') && n++ < 200) LF.step(1 / 60); LF.step(0.06); }); const e = await E(() => ({ bolts: LF.G.bolts.length, arc: LF.G.log.filter(q => q.type === 'arc').length })); await shot('strikes');
+  check('waiting, it is a spark with many thin forks reaching down to the floor round it (two loose curves looked like noodles), inside its circle', a.lines === 12 && a.wide < 6 && a.far > 8 && a.far < 26, a);
+  check('in flight it bounces: a line for each bounce, from the floor up and down to the floor again', b.lines >= 1 && c.lines >= 2 && c.lines <= 4 && c.foot.slice(0, -1).every(z => z < 1.5) && c.end.every(z => z < 1.5) && c.high.slice(1, 2).every(z => z > 12), { b, c });
+  check('...thin, and small: no wider than a waiting star\'s blade, and under two bounces long (it was over twice as wide)', c.wide <= 8.01 && c.far <= 135, c);
+  check('its first bounces are smaller, then they are all alike', hz.top[0] < hz.top[1] && hz.top[1] < hz.top[2] && Math.abs(hz.top[2] - hz.top[3]) < 1, hz);
+  const sz = await E(() => { const o = {}, K = LF.CARDS.arc, d = { id: 4, own: 'p', el: 'arc', born: LF.G.t - 9, ux: 0, uy: -1, bow: 1, x: 200, y: 100, trav: 400, atr: Array.from({ length: 101 }, (_, i) => [200, 500 - i * 4, i * 4]).flat() }, m = () => { const f = LF.arcFx(d, 1), P = LF.arcPts(d); return [Math.max(...f.rb.map(r => r.w)), P.length, Math.round(Math.max(...P.map(l => Math.max(...l.p.filter((_, i) => i % 3 === 2)))))]; };
+    o.was = m(); const t = (k, v) => { const w = K[k]; K[k] = v; const r = m(); K[k] = w; return r; }; o.thick = t('thick', 2); o.tail = t('tail', 4); o.high = t('high', 60); o.hop = t('hop', 40); o.names = ['hop', 'high', 'lean', 'tail', 'thick'].every(k => LFBalance.stats('arc').some(s => s.k === k)); return o; });
+  check('how long, high and thick it is, and how many bounces it shows, are settings', sz.names && sz.thick[0] === sz.was[0] * 2 && sz.tail[1] > sz.was[1] && sz.high[2] > sz.was[2] * 1.8 && sz.hop[1] >= sz.was[1], sz);
+  check('every point of it is a real place, and no line is longer than the arena can draw', [a, b, c].every(q => q.bad === 0 && q.most <= 64), [a, b, c]);
+  check('it strikes in a burst of lightning', e.arc === 1 && e.bolts >= 8, e);
 }
 
 // ---------- 7. a live duel: the guest's phone sees the host's arc, and its own ----------

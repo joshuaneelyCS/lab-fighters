@@ -1739,7 +1739,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=123"></script>
-<script src="js/balance.js?v=72"></script>
+<script src="js/balance.js?v=73"></script>
 <script src="js/mycelium.js?v=6"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=4"></script>
@@ -9131,7 +9131,7 @@ function fly(d, dt, live, on) {  // move one star or ball: the first thing in it
     if (t < tt) { tt = t; what = 'well'; hw = w; }
   }
   for (const h of G.hands) {      // a rubber hand's reach, either side's: it catches anything but what it just threw, and a catch is never a hit or a bounce
-    if (h.id === d.from || !handFree(h) || CARDS.hand.one && handBusy(h)) continue;   // one being eaten catches nothing; nor does one that is throwing something already, till that is gone (the owner, 2026-12-20)
+    if (h.id === d.from || !handFree(h) || CARDS.hand.one && handBusy(h) || d.el === 'arc' && !CARDS.arc.grab) continue;   // one being eaten catches nothing; nor does one that is throwing something already, till that is gone (the owner, 2026-12-20). Lightning can't be caught: it goes on past (the owner, 2027-01-01)
     const t = circIn(d.x, d.y, ex, ey, h.x, h.y, h.r || CARDS.hand.reach);
     if (t < tt) { tt = t; what = 'hand'; hh = h; }
   }
@@ -18406,7 +18406,7 @@ const BLURB = {                                          // a line or two each, 
   wave: () => `A wave as wide as a wall. What is stopped is gone, and the rest rolls on.${CARDS.wave.wet ? ' It puts out any fire it rolls over.' : ''}`,
   plasma: () => `Two posts with lightning between them.${CARDS.plasma.join ? ` Set another one close by and the lightning bends across: the two become one longer wall, with the health of both. Up to ${CARDS.plasma.most} can join.` : ''}`,
   bulb: () => `It leaves your hand small and grows the whole way across. The further it flies, the harder it hits, up to ${CARDS.bulb.peak === 4 ? 'four times' : times(CARDS.bulb.peak)} as hard, so throw it from the very back.${CARDS.bulb.wait ? ' It grows while it waits, too.' : ''}`,
-  arc: () => `Lightning, much faster than a star, and it bends the same way. It ends on the first thing it hits${CARDS.arc.scatter ? ', and scatters: it jumps to everything of theirs close by, and on from each of those, a little weaker every time' : ''}.${CARDS.arc.water ? ' Ionized water carries it as it does a battery’s charge.' : ''}`,
+  arc: () => `Lightning, much faster than a star, and it bends the same way. It ends on the first thing it hits${CARDS.arc.scatter ? ', and scatters: it jumps to everything of theirs close by, and on from each of those, a little weaker every time' : ''}.${CARDS.arc.grab ? '' : ' A Rubber Hand can’t catch it.'}${CARDS.arc.water ? ' Ionized water carries it as it does a battery’s charge.' : ''}`,
   springtail: () => `${CARDS.springtail.myc ? `It only comes up on mycelium${CARDS.springtail.own ? ' of your own' : ', yours or theirs'}, so grow a Foxfire Fungus first. ` : ''}It whips itself away with its tail, curls into a ball and gets there fast, and the next one is ready in ${secs(CARDS.springtail.cd)}.`,
   elytra: () => `A bubble that takes the hits for everything inside it. The first thing of yours to move into it, thrown or walking, puts it on and takes it along${CARDS.elytra.drop ? '. If that is destroyed, it drops for the next one' : ''}.`,
   bunny: () => `${CARDS.bunny.ring ? 'It appears in a circle of fire. ' : ''}It hops over whatever is in its way and lands in fire. Every hop is as long: how far you slide decides where they land. It is spent after ${CARDS.bunny.hits === 1 ? 'one landing that hits' : CARDS.bunny.hits + ' landings that hit'}.${CARDS.bunny.douse ? ' Water puts it out.' : ''}`,
