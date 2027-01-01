@@ -1,5 +1,7 @@
 # Once a day, what is on main becomes the apps' game (while people are testing: the owner, 2026-12-23. Every push did before, 43 on
 # one day, 71 MB each). When the testing is over, put the push part below back.
+# At 4 in the morning, Mountain time, "App update clock" (app-update-clock.yml) starts this. It has no schedule of its own: GitHub
+# started that 6 to 10 hours late every day (2026-12-24 to 2027-01-01).
 # This builds the app's copy of the game (tools/app/build-web.mjs), packs it and signs it with the owner's key
 # (tools/app/pack.mjs, the LF_UPDATE_KEY secret), and publishes the pack and update.json on the "app-web" release. The app
 # checks update.json when it opens and when you come back to it, and takes the newer game only if the signature, the runtime
@@ -9,9 +11,7 @@
 name: App web bundle
 
 on:
-  schedule:
-    - cron: '0 11 * * *'      # 4 in the morning, Mountain time (5 in summer)
-  workflow_dispatch:          # at once: gh workflow run app-web.yml (only when the owner says so: testers get it too)
+  workflow_dispatch:          # the clock, at 4:00. By hand, at once: gh workflow run app-web.yml (only when the owner says so: testers get it too)
   # push:
   #   branches: [main]
   #   paths: ['index.html', 'js/**', 'css/**', 'media/**', 'tools/app/**', '.github/workflows/app-web.yml']
