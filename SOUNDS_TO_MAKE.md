@@ -190,7 +190,7 @@ When a chat adds one of these, it ticks it off here.
 
 | Export as | Plays when | Now |
 |---|---|---|
-| Springtail Summon | the ribbon loop brings it up out of the mycelium: a soft rustle and a chirp, about 0.5 s | silent |
+| Springtail Summon | the ribbon loop brings it up out of the floor or the mycelium: a soft rustle and a chirp, about 0.5 s | silent |
 | Springtail Whip | it is let go: its tail snaps down like a mousetrap and it springs off, about 0.4 s | silent |
 | Springtail Hit | the ball lands on something: a small, hard, shelly knock | silent |
 

@@ -170,7 +170,7 @@
       onoff('react', 'hitCell', 'Hits batteries', true, 'off: its beam passes over them'),
       onoff('react', 'ownCell', 'Hits its own side\u2019s batteries', false, 'a cannon stands by its own battery, so most shots across it would break it'),
       burns(false),
-      st('react', 'kSpecimen', 'Damage to specimens', 3, 0, 20, 0.1, '×', 'crawlers, water bears, croakers, springtails, bunnies'),
+      st('react', 'kSpecimen', 'Damage to specimens', 3, 0, 20, 0.1, '×', 'crawlers, water bears, croakers, bunnies'),
       st('react', 'kStructure', 'Damage to structures', 2, 0, 20, 0.1, '×', 'walls, cannons, rubber hands (a wall resists on top)'),
       st('react', 'kProjectile', 'Damage to projectiles', 4, 0, 20, 0.1, '×', 'not in the almanac: as before'),
       st('feel', 'width', 'Beam width', 14, 2, 80, 1, 'units'),
@@ -224,7 +224,7 @@
       ...grows('ability', 'stomach', 'Stomach breaking point', 100, 1, 5000, 1, '', 'the health it can eat before it bursts', STEADY, {to: 'lv'}),
       st('ability', 'reach', 'Tongue reach', 0.4, 0.05, 1.2, 0.01, 'arena'),
       onoff('ability', 'eatFrog', 'Eats other Croakers', true),
-      onoff('ability', 'eatTail', 'Eats Springtails', true, 'waiting or in the air: a Springtail is a specimen too'),
+      onoff('ability', 'eatTail', 'Eats Springtails', false, 'waiting or in the air. Off since 2027-01-01: a Springtail is a projectile again, and it leaves those alone'),
       onoff('ability', 'eatBunny', 'Eats Molten Kangaroos', true, 'on the floor: its tongue goes under one in the air. They are specimens too. Off: it goes past them'),
       onoff('ability', 'eatShot', 'Eats Salt Ninja Stars', false, 'off since the almanac: only specimens and batteries, and bombs that blow it up'),
       onoff('ability', 'eatCell', 'Eats Lithium Batteries', true, 'charge and all: its health comes off the stomach, as a specimen\u2019s does'),
@@ -451,14 +451,17 @@
       burns(false),
       st('move', 'speed', 'Speed', 0.85, 0.1, 5, 0.05, '×', 'of a star’s'),
       st('feel', 'r', 'Hit radius', 9, 2, 40, 0.5, 'units', 'before it has eaten')]},
-    // The springtail: a quick, weak shot that is back soon, but only from mycelium (the owner, 2026-12-21: only on mycelium, a projectile, pretty fast, a low cooldown). About half a star's damage, at a third of its wait or so.
-    // Special and a Specimen since 2026-12-30 (the owner: "move the springtail to the special, not as a projectile, and... be a specimen as well"): still thrown, but a Croaker eats it (frog.eatTail) and a beam burns it as one (laser.kSpecimen)
-    {id: 'springtail', name: 'Springtail', short: 'Springtail', also: 'Springtail', formula: 'C₃H₈O₃', need: {C: 3, H: 8, O: 3}, stat: 'Damage', rarity: 'Variant', type: 'Specimen', stats: [
+    // The springtail: a quick, weak shot, from anywhere, and back twice as soon from mycelium (the owner, 2027-01-01: "able to be placed on things other than mycelium... its normal cooldown is 9, but then it's halved when it's placed on mycelium.
+    // So there's kind of like synergy there"; until then only on mycelium). A Projectile again since that day too ("let's call the springtail a projectile"; a special one and a Specimen from 2026-12-30).
+    // cd is the one on mycelium, as it always was, so what the owner had published for it (4.5) still means the same; anywhere else it is cdOff times that: 9
+    {id: 'springtail', name: 'Springtail', short: 'Springtail', also: 'Springtail', formula: 'C₃H₈O₃', need: {C: 3, H: 8, O: 3}, stat: 'Damage', rarity: 'Variant', type: 'Projectile', stats: [
       ...health(20),
       ...grows('basics', 'dmg', 'Damage', 24, 0, 5000, 1, '', '', STEADY, {to: 'lv'}),
-      cool(5), ...lives(10, -20),
-      onoff('ability', 'myc', 'Only on mycelium', true, 'off: it can be placed anywhere'),
-      onoff('ability', 'own', 'Only on your own mycelium', false, 'off: the other side’s will do as well, wherever it has crept onto your half'),
+      st('basics', 'cd', 'Cooldown on mycelium', 4.5, 0.5, 120, 0.5, 's', 'placed on mycelium. Before the Match page\u2019s multipliers: all cooldowns, then the start\u2019s or the late one'),
+      st('basics', 'cdOff', 'Cooldown anywhere else', 2, 1, 10, 0.1, '×', 'of the one on mycelium: 2 makes 4.5 s into 9. 1: the same everywhere'),
+      ...lives(10, -20),
+      onoff('ability', 'myc', 'Only on mycelium', false, 'on: it can\u2019t be placed anywhere else'),
+      onoff('ability', 'own', 'Only your own mycelium counts', false, 'off: the other side’s will do as well, wherever it has crept onto your half'),
       st('ability', 'snap', 'A near miss still counts within', 24, 0, 200, 1, 'units', 'drawn just off the mycelium, it goes to the nearest of it'),
       onoff('react', 'home', 'At home in mycelium', true, 'the other side’s neither wears it down nor slows it. Off: it does'),
       burns(false),

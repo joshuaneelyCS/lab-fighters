@@ -34,7 +34,7 @@ const ALMANAC = {
   bunny: { hp: 40, dmg: 32, hop: 0.17, hits: 3, floor: 2.5, cd: 20, p: 10, life: null },   // (Claude's first numbers, 2026-12-22; hops all as long, and fire, are the owner's)
   elytra: { hp: 100, r: 48, arm: 0.4, gnaw: 12, shots: true, walkers: true, wells: true, both: false, drop: true, cd: 22, p: null, life: 14 },   // (Claude's first numbers, 2026-12-22; what it does is the owner's)
   duplicator: { hp: 100, cost: 50, costLd: 0.2, costLow: 0.04, ownLv: true, over: 0, most: 0, copyK: 1, gens: 3, both: true, shots: true, beams: true, walkers: true, wells: true, puffs: true, w: 42, cd: 24, p: null, life: 12 },   // (nor these: Claude's first numbers, 2026-12-21; both sides' things, from either side, into two, is the owner's)
-  springtail: { hp: 20, dmg: 24, myc: true, own: false, cd: 5, p: 10, life: null },   // (nor these: Claude's first numbers, 2026-12-21; fast and soon back, and only on mycelium, are the owner's)
+  springtail: { hp: 20, dmg: 24, myc: false, own: false, cd: 4.5, cdOff: 2, p: 10, life: null },   // (nor these: 9 s, and half that on mycelium, are the owner's, 2027-01-01; the rest Claude's first numbers)
   octo: { hp: 55, cd: 24, reach: 200, hpK: 0.5, dmgK: 0.5, cdK: 0.5, wait: true, spot: true, p: 12, life: null },   // (nor these: Claude's first numbers, 2026-12-22; the three halves and the cooldown that waits are the owner's)
   rift: { radius: 72, hold: 15, warn: 0.8, reach: 1, flying: true, mine: false, cd: 34, p: 12 },   // (nor these: Claude's first numbers, 2026-12-22; that things are away for 15 s is the owner's)
   disco: { hp: 60, reach: 0.55, most: 0.75, fan: 60, power: 1.4, rays: 14, laserK: 0.3, cd: 18, p: null, life: 14 },   // (nor these: Claude's first numbers, 2026-12-21; a wide spread that reaches less far is the owner's)
@@ -82,7 +82,7 @@ await page.goto(pathToFileURL(FILE).href); await page.waitForFunction(() => wind
 const E = (f, a) => page.evaluate(f, a);
 await E(() => {
   LF.showScr('arena'); LF.manual(true); LF.bot(false);
-  window.fresh = () => { LF.reset(3); LF.CARDS.springtail.myc = false; LF.manual(true); LF.bot(false); const G = LF.G; G.bot.sk = null; G.wait = 0; G.gate = 0; G.phase = 'play'; return G; };
+  window.fresh = () => { LF.reset(3); LF.manual(true); LF.bot(false); const G = LF.G; G.bot.sk = null; G.wait = 0; G.gate = 0; G.phase = 'play'; return G; };
   window.free = s => { LF.G[s].slots = LF.G[s].slots.map(() => null); };
   window.logs = (...k) => LF.G.log.filter(l => k.includes(l.type));
   window.use = over => { const cfg = LFBalance.defaults(); for (const k in over || {}) LFBalance.set(cfg, k, over[k]); LF.balanceSet('live', { cfg, src: 'a test' }); return cfg; };
@@ -96,7 +96,8 @@ for (const k of KS) {
     fresh(); const G = LF.G; LF.cast('p', k, 195, LF.H * 0.72); const o = one(k), hp = o && [o.hp, o.max, o.pow, o.cap], cd = G.p.slots.find(Boolean).dur, me = G.p.hp; LF.step(T - 0.15); const there = !!one(k), tl = there && one(k).tl; LF.step(0.35);
     return { hp, cd, there, tl, gone: !one(k), hurt: me - G.p.hp, foe: G.b.max - G.b.hp, left: [G.acids.length, G.shots.length, G.crawlers.length], ev: logs('expire', 'wellgone', 'boom', 'burst', 'snap').map(l => l.type) };
   }, [k, first]);
-  check(`${B.of(k).name}: health ${hp}, cooldown ${a.cd * ALL} s`, r.hp && r.hp[0] === hp * (a.sprout || 100) / 100 && r.hp[1] === hp * (a.sprout || 100) / 100 && r.cd === a.cd * ALL && (a.charge == null || k === 'laser' || r.hp[2] === a.charge), r);
+  const cd = a.cd * (a.cdOff || 1) * ALL;   // (a springtail's, on bare floor)
+  check(`${B.of(k).name}: health ${hp}, cooldown ${cd} s`, r.hp && r.hp[0] === hp * (a.sprout || 100) / 100 && r.hp[1] === hp * (a.sprout || 100) / 100 && r.cd === cd && (a.charge == null || k === 'laser' || r.hp[2] === a.charge), r);
   check(`...left alone it is there for ${first} s, then gone, without a bang or a scratch`, r.there && near(r.tl, 0.15, 0.06) && r.gone && !r.hurt && !r.foe && !r.left.some(Boolean) && !r.ev.some(x => ['boom', 'burst', 'snap'].includes(x)), r);
 }
 let r = await E(() => { const G = fresh(); LF.cast('p', 'well', 195, LF.H * 0.6); LF.step(2); const a = one('well').tl, p = one('well').tp; LF.roll('p', 0, -1, LF.H * 0.2); LF.step(1); const b = one('well').tl; LF.step(3.8); const c = !!one('well'); LF.step(0.4); return { a, p, b, c, z: !!one('well') }; });
@@ -115,7 +116,7 @@ check('with a minute left cooldowns are halved: the ones running too, and it is 
 r = await E(() => { const cfg = LFBalance.defaults(); LFBalance.set(cfg, 'match.lateOn', false); const G = fresh(); LF.useBalance(cfg); G.gdown = 0; G.clock0 = 120; G.clock = 60.3; LF.cast('p', 'wall', 195, LF.H * 0.7); LF.step(0.8); const b = G.p.slots.find(Boolean), out = [b.dur, LF.late(), logs('fast').length, G.clock < 60]; LF.useBalance(LFBalance.defaults()); return out; });
 check('...and with the late cooldowns switched off, nothing changes at the minute', r[0] === 10.5 && !r[1] && r[2] === 0 && r[3], r);
 r = await E(KS => { const go = all => { use({ 'match.cdAll': all }); return KS.map(k => { const G = fresh(); LF.cast('p', k, 195, LF.H * 0.72); const a = G.p.slots.find(Boolean).dur; G.b.lv[k] = 1; LF.cast('b', k, 195, LF.H * 0.28); return [a, G.b.slots.find(Boolean).dur, LF.statList(k).find(x => x[0] === 'Cooldown')[1]]; }); }, a = go(1), b = go(0.5); use(); return { a, b }; }, KS);
-check('one number turns every card\'s cooldown, for both sides and on the card\'s page', r.a.every((x, i) => x[0] === ALMANAC[KS[i]].cd && x[1] === x[0] && (x[2] === x[0] + ' s' || KS[i] === 'octo') && r.b[i][0] === x[0] / 2 && r.b[i][1] === x[0] / 2 && (r.b[i][2] === x[0] / 2 + ' s' || KS[i] === 'octo')), r);
+check('one number turns every card\'s cooldown, for both sides and on the card\'s page', r.a.every((x, i) => x[0] === ALMANAC[KS[i]].cd * (ALMANAC[KS[i]].cdOff || 1) && x[1] === x[0] && (x[2] === x[0] + ' s' || KS[i] === 'octo') && r.b[i][0] === x[0] / 2 && r.b[i][1] === x[0] / 2 && (r.b[i][2] === x[0] / 2 + ' s' || KS[i] === 'octo')), r);
 r = await E(() => { const G = fresh(); G.gdown = 0; G.clock0 = 120; G.clock = 40; LF.step(0.1); const row = LF.statList('wall', 1).find(x => x[0] === 'Cooldown'); return [LF.late(), String(row && row[1])]; });
 check('a card\'s page gives its own cooldown, whatever the last match had come to', r[0] && r[1] === '10.5 s', r);
 

@@ -25,7 +25,7 @@ window.LF_CONFIG = (() => {
     {n: 2, name: 'Chain Reaction', min: 300, tint: '#1fbf8f', glow: '#7af5c9', liquid: '#2fe36b', art: 'home', arena: null,
       cards: ['slime', 'elytra', 'disco', 'fungus', 'strider'], elements: []},   // the Sentient Slime: sodium polyacrylate, the gel that swells with what it takes in, C3H3NaO2; the Elytra Shield: silicon carbide, SiC, what body armour is made of; the Disco Ball Refractor: lithium fluoride, what real prisms are cut from; the Foxfire Fungus: oxalic acid, what fungi dissolve rock with; the Spore Strider: fumaric acid, C4H4O4, which mushrooms make
     {n: 3, name: 'Ricochet', min: 700, tint: '#5aa9ff', glow: '#a9d6ff', liquid: '#1fb6ff', art: 'home', arena: null,
-      cards: ['springtail', 'octo', 'crayon', 'bulb'], elements: []},   // the Thorn Bulb: ethylene, C2H4, the gas plants swell and ripen by; the Springtail, never before the fungus it needs: glycerol, C3H8O3, which real springtails make to live through frost; the Mimic Octopus: pyruvic acid, C3H4O3, what its muscles burn; the Flaming Crayon: wax is CH2 over and over
+      cards: ['springtail', 'octo', 'crayon', 'bulb'], elements: []},   // the Thorn Bulb: ethylene, C2H4, the gas plants swell and ripen by; the Springtail, after the fungus, whose mycelium has it back sooner: glycerol, C3H8O3, which real springtails make to live through frost; the Mimic Octopus: pyruvic acid, C3H4O3, what its muscles burn; the Flaming Crayon: wax is CH2 over and over
     {n: 4, name: 'High Voltage', min: 1200, tint: '#f0b429', glow: '#ffe08a', liquid: '#ff9a1f', art: 'home', arena: null,
       cards: ['arc', 'rift', 'plasma', 'tide'], elements: []},   // (a clearance's tank on the clearances screen holds five things, its robot one of them: tests/exhibits.test.mjs) the Tide Wall: hydronium, H3O, what water makes of itself; the Plasma Wall: hydrogen, H2, what most of the plasma there is is made of; the Lightning Arc: ozone, O3, what lightning makes of the air it goes through; the Dimension Rift: lithium silicate, Li2SiO3, the glass that breaks into it
     {n: 5, name: 'Quantum', min: 1800, tint: '#a66bff', glow: '#d6b8ff', liquid: '#ff2f6d', art: 'home', arena: null,
@@ -275,8 +275,8 @@ window.LF_CONFIG = (() => {
 
   // ---------- the daily goals: three a day, under the gifts in the same box. js/core/goals.js ----------
   // One of each slot, picked for the day. k: draw (a construct of yours, n times), fight (n matches), win (n of them), block (n shots with your walls), mix (n different
-  // constructs in one match), strong (a win with half your health left). coins: credits, which grow with your level. never: constructs not to ask for (a Springtail needs mycelium). First guesses.
-  const goals = {never: ['springtail'], slots: [
+  // constructs in one match), strong (a win with half your health left). coins: credits, which grow with your level. never: constructs not to ask for (none: the Springtail needed mycelium until 2027-01-01). First guesses.
+  const goals = {never: [], slots: [
     {coins: 30, of: [{k: 'draw', n: 5}]},
     {coins: 40, of: [{k: 'fight', n: 3}, {k: 'win', n: 1}, {k: 'win', n: 2}]},
     {coins: 40, of: [{k: 'block', n: 6}, {k: 'mix', n: 5}, {k: 'strong', n: 1}]}
