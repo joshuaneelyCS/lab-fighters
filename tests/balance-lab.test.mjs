@@ -82,7 +82,7 @@ try {
   check('the list has the constructs under their types', JSON.stringify(G0) === JSON.stringify(T0), G0);
   await p.click('[data-tab=types]'); const tables = () => E(() => [...document.querySelectorAll('.wide')].map(w => [w.previousElementSibling.textContent, [...w.querySelectorAll('tbody tr')].map(r => r.dataset.id)]));
   r = await tables(); check('By type: a table for each type the constructs have, each one in its own and in no other', JSON.stringify(r) === JSON.stringify(T0), r);
-  check('...the bunny among the specimens; the hand, the Rift, the 8 Ball and the fungus not', ['bunny'].every(k => r.find(t => t[0] === 'Specimens')[1].includes(k)) && !['hand', 'rift', 'well', 'fungus'].some(k => r.find(t => t[0] === 'Specimens')[1].includes(k)) && !r.some(t => /trap/i.test(t[0])), r);
+  check('...the kangaroo among the specimens; the hand, the Rift, the 8 Ball and the fungus not', ['bunny'].every(k => r.find(t => t[0] === 'Specimens')[1].includes(k)) && !['hand', 'rift', 'well', 'fungus'].some(k => r.find(t => t[0] === 'Specimens')[1].includes(k)) && !r.some(t => /trap/i.test(t[0])), r);
   const cols = () => E(() => [...document.querySelectorAll('.wide')].map(w => { const h = [...w.querySelectorAll('thead tr:last-child th')].slice(1), R = [...w.querySelectorAll('tbody tr')];
     return { n: h.length, even: R.every(q => q.children.length === h.length + 1), lone: h.filter((_, i) => R.filter(q => q.children[i + 1].dataset.p).length < 2).length, groups: [...w.querySelectorAll('thead tr:first-child th')].slice(1).map(q => q.textContent),
       odd: h.filter((_, i) => new Set(R.map(q => q.children[i + 1].dataset.p).filter(Boolean).map(k => { const s = LFBalance.statOf(k); return [s.unit || '', s.show || 1, s.type, s.group].join(); })).size > 1).length,
@@ -153,7 +153,8 @@ try {
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await phone.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   await phone.addInitScript(u => localStorage.setItem('lf.online.url', u), WS);
   const q = await phone.newPage(); q.on('pageerror', e => errors.push('phone: ' + e.message)); await q.goto(SITE + 'index.html?frame=0'); await q.waitForFunction(n => window.LF && LF.CARDS.spear.hp[0] === n, n + 0.25, { timeout: 30000 });
-  check('a phone plays with it once it has heard', await q.evaluate(() => !LF.cardOn('hand') && LF.BAL.src.startsWith('version ')));
+  // (the number itself: this phone is new, and until its training is done its menus keep the lessons' nine, LF.cardOn. tests/switched-off.test.mjs)
+  check('a phone plays with it once it has heard', await q.evaluate(() => LF.CARDS.hand.on === false && LF.BAL.src.startsWith('version ')));
   await phone.route(/\/balance\//, r => r.abort()); await q.reload(); await q.waitForFunction(() => window.LF && LF.G); check('...and goes on with it when the server can\'t be reached', await q.evaluate(() => LF.CARDS.spear.hp[0]) === n + 0.25);
   await phone.unroute(/\/balance\//);
 

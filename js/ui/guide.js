@@ -47,7 +47,7 @@ LFUI.add('guide', (() => {
   // {id, say, pose: her line (said once) | none: straight to the hand; at: what to press then (a selector) | none: just talk; lit: what is lit
   //  while she says it; wait: ms before it comes; bare: the hand alone, nothing dark (there is just the one button); go: what her button says; act: done
   //  as you tap it; form: your name, asked for; fig: the picture over her}
-  const STEPS = ['spear', 'curve', 'wall', 'hand', 'match', 'chest', 'upgrade', 'create', 'crawl', 'ball', 'match2', 'create2', 'laser', 'bear', 'match3', 'bye'];
+  const STEPS = ['spear', 'curve', 'wall', 'hand', 'match', 'chest', 'upgrade', 'create', 'crawl', 'ball', 'match2', 'create2', 'laser', 'bear', 'swap', 'match3', 'bye'];
   const says = (id, say, pose, o) => said.has(id) ? null : Object.assign({id, say, pose}, o);
   const recipe = k => { const n = U.H.CARDS[k].need, l = Object.keys(n).map(m => `${n[m]} ${U.H.mats[m]}`); return l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0]; };
   const MADE = {crawler: ['It’s alive! The Acid Crawler eats walls for lunch. Don’t name it. You’ll get attached.', 'cheer'], ball: ['Two new constructs in one day! My first one took me a month.', 'cheer'],
@@ -80,7 +80,9 @@ LFUI.add('guide', (() => {
         || says('new4', 'Now, blueprints for a Laser Cannon, a Mirror, a Lithium Battery and a Water Bear? That’s my whole wish list.', 'shock', {wait: 300})
         || {id: 'lab3', say: 'And the atoms to build all four! To the Laboratory.', pose: 'cheer', at: LAB};
       if (s === 'laser') return tunes() || {wait: 300, id: 'fight3', say: 'One battle to go. But first, let me show you how these four work. This is where it gets good.', pose: 'cheer', at: FIGHT};
-      if (s === 'match3') return {id: 'fight4', say: 'One rival to go!', pose: 'arms', at: FIGHT, wait: 300};
+      if (s === 'swap') return says('six1', 'One rival left, and this is where it gets interesting. You know nine constructs. You’ve got six slots.', 'talk', {wait: 500})
+        || {id: 'lab4', say: 'So before the last fight, you choose your six. To the Laboratory!', pose: 'cheer', at: LAB};
+      if (s === 'match3') return {id: 'fight4', say: 'One rival to go! And you’ve got just the six for it.', pose: 'arms', at: FIGHT, wait: 300, bare: true};   // (bare: the Lab is open too, so that a six that lost can be changed)
       if (s === 'bye') return bye();
       return null;
     }
@@ -88,6 +90,7 @@ LFUI.add('guide', (() => {
     if (H.scr === 'build') {
       if (G.busy) return {id: 'busy', hold: 1};
       const c = G.card, p = G.panel;
+      if (s === 'swap' || s === 'match3') return six(s, G);
       const here = k => `#build .hcell.here[data-k="${k}"] .hex`;
       if (c && c.act === 'create') {     // short of cards for its first upgrade: atoms make them, in its panel (index.html: mkHTML)
         if (p) return p !== c.k ? {id: 'x-' + p, at: '#dpX', wait: 300} : !G.mk ? {id: 'sw', say: 'Need extras you haven’t gotten from a briefcase? Don’t wait around. Make your own!', pose: 'cheer', at: '#dpSw', wait: 300}
@@ -109,6 +112,24 @@ LFUI.add('guide', (() => {
       if (s !== 'upgrade') return {id: 'tab2', at: FIGHTTAB};
     }
     return null;                      // (nothing to point at: never a screen you can't get out of)
+  }
+  // ---------- your own six ----------
+  // Before the last battle (the owner said yes to it, 2027-01-01): nine constructs, six slots. What Core and Special are, one swap by the hand (the Rubber Hand back under its L, in the
+  // Laser Cannon's place), and then the Lab is yours: nothing is dark, and the hand only says where to go on. That first swap moves the save on (index.html: putIn), so the lesson is
+  // never asked for twice; the six go into the battle, and stay yours after it
+  function six(s, G) {
+    const p = G.panel;
+    if (s === 'swap') {
+      if (p) return p === 'hand' && !G.mk ? {id: 'six-use', at: '#dpUse', wait: 300} : {id: 'x-' + p, at: '#dpX', wait: 300};
+      if (G.pick) return {id: 'six-slot', at: `#deckL .hcell[data-slot="${LFSlots.home('hand')}"] .hex`, wait: 250};
+      if (G.tab !== 'special') return says('six2', 'These three are Core: one wall, one projectile, one specimen. They only trade places with their own kind.', 'talk', {lit: '#deckL', wait: 350})
+        || {id: 'six-tab', say: 'The other three are Special, and they’ll take anything. Let’s put your Rubber Hand back in.', pose: 'cheer', at: '#labSpec'};
+      return {id: 'six-hand', at: '#build .hcell.here[data-k="hand"] .hex', wait: 300};
+    }
+    if (p || G.pick) return null;     // (busy with one: the hand keeps away)
+    return (said.has('six-tab') ? says('six3', 'Swapped! An L makes your Rubber Hand again, and the Laser Cannon waits here until you want it.', 'cheer', {lit: '#deckL', wait: 600}) : null)
+      || says('six4', 'Now make it yours. Open a construct, press Use, and build the six you’d bet on.', 'arms', {wait: 350})
+      || {id: 'six-go', at: FIGHTTAB, bare: true, wait: 2500};
   }
   // ---------- who you are: three to choose from, now and then (LF_CONFIG.looks.picks) ----------
   // A line of hers with d.pick, a kind of look: the three stand over her, alive, a tap puts one on trial, and her button takes it. What is chosen is in the

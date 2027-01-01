@@ -1,6 +1,6 @@
 # The 3D arena's models: each card's own Meshy model, made small enough to draw live (js/arena-models.js, by tools/arena3d/embed.mjs).
 #
-#   Blender -b --factory-startup --python tools/blender/arena_models.py -- <source_assets dir> <out dir> [bomb star ridge crawler egg cannon battery mirror hand bear frog crayon springtail duplicator elytra octopus strider disco bulb]
+#   Blender -b --factory-startup --python tools/blender/arena_models.py -- <source_assets dir> <out dir> [bomb star ridge crawler egg cannon battery mirror hand bear frog crayon springtail duplicator elytra octopus strider disco bulb piranha kangaroo]
 #
 # Runs in the background (no window). Writes <out dir>/<name>.glb for each model asked for (all of them when none is named).
 # Every model follows the same rules, so the arena can stand any of them on its floor the same way (glTF axes, as three.js reads them):
@@ -38,7 +38,7 @@ from mathutils.bvhtree import BVHTree
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT = argv[0], argv[1]
-WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'egg', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'crayon', 'springtail', 'duplicator', 'elytra', 'octopus', 'strider', 'disco', 'bulb', 'piranha', 'dummy']
+WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'egg', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'crayon', 'springtail', 'duplicator', 'elytra', 'octopus', 'strider', 'disco', 'bulb', 'piranha', 'kangaroo', 'dummy']
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -1002,6 +1002,41 @@ def piranha():
     gl = lambda p: [round(float(p[0]), 3), round(float(p[2]), 3), round(float(-p[1]), 3)]
     json.dump({"hinge": gl(HINGE), "fins": [gl([0.118, 0.13, -0.11]), gl([-0.118, 0.13, -0.11])], "tail": [gl([0, v, 0.0]) for v in (0.02, -0.13, -0.27)]}, open(os.path.join(OUT, 'piranha.json'), 'w'))
     export(os.path.join(OUT, 'piranha.glb'), ob)
+
+
+def kangaroo():
+    """The Molten Kangaroo (the 'bunny' card: it was a bunny till 2027-01-01, and its id still is): the owner's Meshy model (its file was named "Fiery Lava Rabbit"), in its own paint, made light. The floor
+    between its feet is at the origin, it faces glTF -Z, and it is about 2.9 tall and 3.8 long, tail and all. It comes as one solid skin, standing; here it gets bones (ROO, below: where each joint is, and
+    where its bone ends), and Blender works out which of them move each point: _part is three of them in one number (a + 32 b + 1024 c, as they are listed), _wa and _wb how much the first two do (the third
+    has the rest). json: the joints, which tools/arena3d/kangaroo.mjs hangs its bones on."""
+    U = 0.5
+    def place(co):
+        return Matrix.Scale(1 / U, 4) @ Matrix.Rotation(math.pi, 4, 'Z') @ Matrix.Translation(Vector((0, 0.19, -float(co[:, 2].min())))), {}   # (its nose is toward -Y in the file)
+    ob, info = meshy(os.path.join(SRC, 'kangaroo', 'kangaroo.blend'), place, 9000, 2048); me = ob.data
+    # name, the one it hangs on, its joint, where its bone ends: (side, forward, up)
+    two = lambda n, on, a, b: [(n + 'L', on[:-1] + 'L' if on.endswith('*') else on, (-a[0], a[1], a[2]), (-b[0], b[1], b[2])), (n + 'R', on[:-1] + 'R' if on.endswith('*') else on, a, b)]
+    ROO = [('hips', None, (0, -0.42, 1.14), (0, 0.22, 1.27)), ('chest', 'hips', (0, 0.22, 1.27), (0, 0.66, 1.46)), ('head', 'chest', (0, 0.70, 1.58), (0, 1.42, 1.58)),
+           *two('ear', 'head', (0.24, 0.86, 2.02), (0.76, 0.56, 2.80)), *two('arm', 'chest', (0.33, 0.47, 1.33), (0.37, 0.38, 1.07)), *two('fore', 'arm*', (0.37, 0.38, 1.07), (0.28, 0.72, 0.92)),
+           *two('thigh', 'hips', (0.34, -0.34, 1.10), (0.44, 0.14, 0.72)), *two('shin', 'thigh*', (0.44, 0.14, 0.72), (0.47, -0.48, 0.38)), *two('foot', 'shin*', (0.47, -0.48, 0.38), (0.56, 0.56, 0.10)),
+           ('tail1', 'hips', (0, -0.84, 0.96), (0, -1.36, 0.68)), ('tail2', 'tail1', (0, -1.36, 0.68), (0.05, -1.88, 0.84)), ('tail3', 'tail2', (0.05, -1.88, 0.84), (0.06, -2.16, 1.32)),
+           ('tail4', 'tail3', (0.06, -2.16, 1.32), (-0.08, -1.98, 1.74)), ('tail5', 'tail4', (-0.08, -1.98, 1.74), (-0.30, -1.58, 1.82))]
+    arm = bpy.data.objects.new('roo', bpy.data.armatures.new('roo')); bpy.context.collection.objects.link(arm); only(arm); bpy.ops.object.mode_set(mode='EDIT')
+    for n, on, a, b in ROO:
+        e = arm.data.edit_bones.new(n); e.head = a; e.tail = b
+        if on: e.parent = arm.data.edit_bones[on]
+    bpy.ops.object.mode_set(mode='OBJECT'); only(ob, arm); bpy.context.view_layer.objects.active = arm; bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+    at = {g.index: [r[0] for r in ROO].index(g.name) for g in ob.vertex_groups}; W = np.zeros((len(me.vertices), len(ROO)))
+    for v in me.vertices:
+        for g in v.groups: W[v.index, at[g.group]] = g.weight
+    print('no bone', int((W.sum(1) < 1e-4).sum()), 'of', len(W)); W[W.sum(1) < 1e-4, 0] = 1
+    o = np.argsort(-W, 1)[:, :3]; w = np.take_along_axis(W, o, 1); w /= w.sum(1, keepdims=True); print('each moves', dict(zip([r[0] for r in ROO], (W.argmax(1)[:, None] == np.arange(len(ROO))).sum(0).tolist())))
+    ob.modifiers.clear(); ob.parent = None; ob.vertex_groups.clear(); bpy.data.objects.remove(arm)
+    for name, v in (("_part", o[:, 0] + 32 * o[:, 1] + 1024 * o[:, 2]), ("_wa", w[:, 0]), ("_wb", w[:, 1])):
+        q = me.attributes.new(name, 'FLOAT', 'POINT'); q.data.foreach_set("value", v.astype(np.float32))
+    relaid(ob, 1024, 60); nt = ob.material_slots[0].material.node_tree; nt.nodes.remove(nt.nodes['Image Texture.001'])   # (rough all over, and no metal: one map is enough)
+    bs = next(q for q in nt.nodes if q.type == 'BSDF_PRINCIPLED'); bs.inputs['Roughness'].default_value = 0.62; bs.inputs['Metallic'].default_value = 0
+    json.dump({"bones": [[n, [r[0] for r in ROO].index(on) if on else -1, [round(a[0], 3), round(a[2], 3), round(-a[1], 3)]] for n, on, a, b in ROO]}, open(os.path.join(OUT, 'kangaroo.json'), 'w'))
+    export(os.path.join(OUT, 'kangaroo.glb'), ob)
 
 
 def disco():

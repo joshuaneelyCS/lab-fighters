@@ -124,15 +124,15 @@ When a chat adds one of these, it ticks it off here.
 | Bulb Ripe | it is full grown in the air: a tight, swelling creak that ends in a snap of thorns, about 0.4 s | silent |
 | Bulb Burst | it breaks or hits: a wet burst of sap, bigger the more it has grown, about 0.5 s | silent |
 
-### Molten Bunny (none of yours yet, new 2026-12-22)
+### Molten Kangaroo (none of yours yet; the Molten Bunny till 2027-01-01)
 
 | Export as | Plays when | Now |
 |---|---|---|
-| Bunny Summon | the h brings it: it wells up out of a pool of lava, thick and hot, about 0.6 s | silent |
-| Bunny Throw | you let go and it springs: a hot whoosh, about 0.3 s | silent |
-| Bunny Hop | each time it leaves the floor: a short springy sizzle, about 0.2 s | silent |
-| Bunny Land | each landing: a wet, heavy splat of lava catching fire, about 0.4 s | silent |
-| Bunny Burst | it is spent or broken: it bursts into lava and sizzles out, about 0.6 s | silent |
+| Kangaroo Summon | it appears: it wells up out of a pool of lava, thick and hot, about 0.6 s | silent |
+| Kangaroo Throw | you let go and it springs: a hot whoosh, about 0.3 s | silent |
+| Kangaroo Hop | each time it leaves the floor: a short springy sizzle, about 0.2 s | silent |
+| Kangaroo Land | each landing: a wet, heavy splat of lava catching fire, about 0.4 s | silent |
+| Kangaroo Burst | it is spent or broken: it bursts into lava and sizzles out, about 0.6 s | silent |
 
 ### Elytra Shield (none of yours yet, new 2026-12-22)
 
@@ -190,7 +190,7 @@ When a chat adds one of these, it ticks it off here.
 
 | Export as | Plays when | Now |
 |---|---|---|
-| Springtail Summon | the ribbon loop brings it up out of the mycelium: a soft rustle and a chirp, about 0.5 s | silent |
+| Springtail Summon | the ribbon loop brings it up out of the floor or the mycelium: a soft rustle and a chirp, about 0.5 s | silent |
 | Springtail Whip | it is let go: its tail snaps down like a mousetrap and it springs off, about 0.4 s | silent |
 | Springtail Hit | the ball lands on something: a small, hard, shelly knock | silent |
 

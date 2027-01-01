@@ -35,14 +35,14 @@ const E = (page, f, a) => page.evaluate(f, a);
 const state = page => E(page, () => {
   const n = LFUI.guide.now, $ = q => document.querySelector(q), R = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(v => Math.round(v)); }, vis = e => !!e && !e.hidden && getComputedStyle(e).display !== 'none' && e.getClientRects().length > 0;
   const fight = $('#hub .hbattle'), t = n && n.at && $(n.at), hand = $('#gdHand'), box = $('#gdBox');
-  return { id: n && n.id, at0: n && n.at0, at: n && n.at, free: !!(n && n.free), say: n && n.say, box: vis(box) ? R($('#gdSay')) : null, sky: vis(box) ? [...document.querySelectorAll('#gdSky img')].filter(i => getComputedStyle(i).visibility === 'visible' && i.naturalWidth > 0).map(R)[0] : null,
+  return { id: n && n.id, bare: !!(n && n.bare), at0: n && n.at0, at: n && n.at, free: !!(n && n.free), say: n && n.say, box: vis(box) ? R($('#gdSay')) : null, sky: vis(box) ? [...document.querySelectorAll('#gdSky img')].filter(i => getComputedStyle(i).visibility === 'visible' && i.naturalWidth > 0).map(R)[0] : null,
     t: t ? R(t) : null, hand: vis(hand) ? hand.style.transform.match(/-?[\d.]+/g).map(Number) : null, scr: LF.scr, step: LF.ob.step, T: LF.T.step, clock: LF.T.clock, panel: LFUI.H.training.panel, lit: n && n.lit, form: !!(n && n.form), pick: n && n.pick || '', go: vis(box) ? R($('#gdGo')) : null, goT: vis(box) ? $('#gdGo').textContent : '', fig: vis(box) && !!$('#gdCard').firstChild, won: LF.ob.won, opened: LF.ob.opened, cheat: LF.scr === 'arena' && LF.G.p.deck ? LF.G.p.deck.filter((k, i) => k && document.querySelectorAll('#slotsYou .slot')[i].classList.contains('has')) : null, kit: LF.kit.K.on, shown: LF.kit.K.shown, forge: LF.forge.F.on,
     over: !$('#over').hidden, tdone: !!$('#tdone'), fly: LFUI.guide.flying, fight: fight && fight.textContent, done: LFUI.guide.done(), ok: document.querySelectorAll('#hub .trb li.ok').length, vw: innerWidth, vh: innerHeight }; });
 const mid = r => [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
 
 async function walk(vp, full) {
   const tag = `${vp.width}x${vp.height}`, { context, page, errors } = await open(vp), seen = [], lines = [], bad = { strays: [], off: [], cover: [], hand: [], fight: [], go: [], auto: [], over: [] }, bars = {}, cases = [], sheets = {}, picks = {};
-  let quiet = Date.now(), shots = 0, reloaded = false, held = null, waited = 0;
+  let quiet = Date.now(), shots = 0, reloaded = false, held = null, waited = 0, own6 = null, back6 = null;
   const shot = async n => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `guide-${tag}-${String(++shots).padStart(2, '0')}-${n}.png`) }); };
   if (full) {
     await page.waitForFunction(() => LFUI.guide.now && LFUI.guide.now.at0 === 'talk', null, { timeout: 15000 });
@@ -88,7 +88,7 @@ async function walk(vp, full) {
       if (!seen.includes(k)) { seen.push(k); await shot('do-' + s.id);
         if (n.box) bad.cover.push(n.id);
         if (!n.hand || n.hand[0] < n.t[0] - 4 || n.hand[0] > n.t[2] + 4 || n.hand[1] < n.t[1] - 4 || n.hand[1] > n.t[3] + 4) bad.hand.push([n.id, n.hand, n.t]);
-        if (full && n.at !== '#kitGo') {          // everything else does nothing: the other tabs, FIGHT, the cards, a corner, a swipe to the next page
+        if (full && !n.bare) {          // everything else does nothing: the other tabs, FIGHT, the cards, a corner, a swipe to the next page
           const out = await E(page, at => { const q = ['.nv[data-go="sandbox"]', '.nv[data-go="build"]', '.nv[data-go="home"]', '.nv[data-go="shop"]', '.nv[data-go="social"]', '#hub .hbattle', '.hcell[data-k="wall"] .hex', '.hcell[data-k="laser"] .hex', '#dpX', '#dpUp', '#dpNew', '#dpSw', '#labCore', '#labSpec'].filter(x => x !== at).map(x => document.querySelector(x)).filter(e => e && e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }), t = document.querySelector(at).getBoundingClientRect();
             return [...q, [innerWidth / 2, innerHeight * 0.4]].filter(([x, y]) => x > 0 && y > 0 && x < innerWidth && y < innerHeight && !(x >= t.left - 8 && x <= t.right + 8 && y >= t.top - 8 && y <= t.bottom + 8)); }, n.at);
           for (const [x, y] of out) await page.touchscreen.tap(x, y);
@@ -97,6 +97,15 @@ async function walk(vp, full) {
       if (full && s.id === 'cell-crawler' && !reloaded) {   // closed halfway through the Lab, opened again
         reloaded = true; await page.reload(); await up(page); await page.waitForFunction(() => LFUI.guide.now && LFUI.guide.now.at0 === 'talk', null, { timeout: 15000 });
         const r = await state(page); check('closed halfway and opened again, it carries on: Home, one battle of three ticked, and off to the Laboratory', r.scr === 'home' && r.step === 'create' && r.ok === 1 && r.id === 'lab2', r); quiet = Date.now(); continue; }
+      if (n.id === 'six-go' && !own6) {         // the Lab is yours: everything in it works, by a tap or by carrying, and the other pages stay shut
+        const deck = () => E(page, () => LF.ob.deck.join()), tap = async q => { const r = await E(page, q => { const e = document.querySelector(q); e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, q); await page.touchscreen.tap(...mid(r)); await sleep(500); };
+        own6 = [n.step, await deck()];
+        await tap('#labCore');
+        { const cdp = await context.newCDPSession(page), ev = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1], id: 1 }] : [] }), at = q => E(page, q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, q);
+          const a = await at('#build .hcell.here[data-k="crawler"] .hex'), b = await at('#deckL .hcell[data-slot="2"] .hex'); await ev('touchStart', a); await sleep(480); for (let i = 1; i <= 8; i++) { await ev('touchMove', [a[0] + (b[0] - a[0]) * i / 8, a[1] + (b[1] - a[1]) * i / 8]); await sleep(20); } await ev('touchEnd'); await sleep(450); own6.push(await deck()); }
+        await tap('#labSpec'); await tap('#build .hcell.here[data-k="ball"] .hex'); own6.push(await E(page, () => LFUI.guide.now && LFUI.guide.now.id)); await tap('#dpUse'); await shot('six-pick'); await tap('#deckL .hcell[data-slot="4"] .hex'); own6.push(await deck());
+        await tap('.nv[data-go="shop"]'); own6.push(await E(page, () => LF.scr)); await shot('six-yours'); quiet = Date.now(); continue; }
+      if (n.id === 'fight4' && !back6) { back6 = true; await page.touchscreen.tap(...mid(await E(page, () => { const r = document.querySelector('.nv[data-go="build"]').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }))); await sleep(700); back6 = (await state(page)).scr; quiet = Date.now(); continue; }   // (the Lab is open from Home as well)
       await page.touchscreen.tap(...mid(n.t)); quiet = Date.now(); await sleep(220); continue;
     }
     if (s.fly) { quiet = Date.now(); await sleep(100); continue; }
@@ -112,13 +121,13 @@ async function walk(vp, full) {
     if (s.scr === 'arena' && !s.free && s.step !== 'bye') {        // the battles themselves are tests/tutorial's
       await sleep(1000); const n = await state(page); if (n.at0 === 'talk' || n.over || n.T !== s.T) continue;
       const a = 'arena-' + s.T; if (!seen.includes(a)) { seen.push(a); await shot(a); quiet = Date.now(); sheets[s.T] = n.cheat && n.cheat.join();
-        await E(page, t => { const to = { spear: 'curve', curve: 'wall', wall: 'hand', hand: 'match', crawl: 'ball', ball: 'match2', laser: 'bear', bear: 'match3' }[t]; if (to) return LF.tutGo(to); LF.prog.hurt('b', 999); }, s.T); }
+        await E(page, t => { const to = { spear: 'curve', curve: 'wall', wall: 'hand', hand: 'match', crawl: 'ball', ball: 'match2', laser: 'bear' }[t]; if (to) return LF.tutGo(to); if (t === 'bear') return LF.tutSwap(); LF.prog.hurt('b', 999); }, s.T); }
       continue;
     }
     await sleep(50);
   }
   const acts = seen.filter(k => /:point$/.test(k)).map(k => k.split(':')[0]);
-  check(`${tag}: every step, one tap at a time, in order`, acts.join() === 'fight,collect,lab,crcell,sw,crgo,crdone,up,x-spear,cell-crawler,' + (full ? 'lab2,' : '') + 'make-crawler,x-crawler,cell-ball,make-ball,tab,fight2,lab3,cell-battery,make-battery,x-battery,cell-laser,make-laser,x-laser,cell-mirror,make-mirror,x-mirror,cell-bear,make-bear,tab2,fight3,lab-go,lab-edit,lab-tab,lab-mood,lab-done,lab-home', acts);
+  check(`${tag}: every step, one tap at a time, in order`, acts.join() === 'fight,collect,lab,crcell,sw,crgo,crdone,up,x-spear,cell-crawler,' + (full ? 'lab2,' : '') + 'make-crawler,x-crawler,cell-ball,make-ball,tab,fight2,lab3,cell-battery,make-battery,x-battery,cell-laser,make-laser,x-laser,cell-mirror,make-mirror,x-mirror,cell-bear,make-bear,tab2,fight3,lab4,six-tab,six-hand,six-use,six-slot,six-go,fight4,lab-go,lab-edit,lab-tab,lab-mood,lab-done,lab-home', acts);
   const at = q => seen.findIndex(k => k.startsWith(q));
   check(`${tag}: a colour after the first battle, a soundtrack after the second, a celebration after the last: one of three each, yours and on`, ['skin', 'song', 'victory'].every(k => picks[k] === true) && at('pick-skin') < at('lab:point') && at('fight2') < at('pick-song') && at('pick-song') < at('lab3') && at('fight3') < at('pick-victory'), [picks, seen]);
   check(`${tag}: your lab and how to change it, and only then her send-off, the last thing she says`, at('pick-victory') < at('lab-go') && at('lab-home') < at('bye2') && at('bye2') < at('name') && seen.filter(k => /:talk$/.test(k)).pop() === 'bye7:talk', seen.slice(-20));
@@ -131,7 +140,9 @@ async function walk(vp, full) {
   check(`${tag}: every pose stands in the same spot, the same size`, poses.length === 4 && new Set(poses).size === 1, poses);
   check(`${tag}: each win card has its briefcase, no Dr. Sky and no "chest"`, !bad.over.length, bad.over);
   check(`${tag}: a tap on the briefcase goes straight into its opening, Home never in between`, cases.length === 3 && cases.every(([, on, , home]) => on && !home) && cases.map(c => c[4]).join() === '1,2,3', cases);
-  check(`${tag}: your slots fill up as you learn: none before its lesson, and with all six full a new one takes the place of an old one`, Object.entries({ spear: 'spear', hand: 'wall,spear,hand', match: 'wall,spear,hand', crawl: 'wall,spear,crawler,hand', match2: 'wall,spear,crawler,hand,ball', laser: 'wall,spear,crawler,laser,mirror,battery', bear: 'wall,spear,bear,laser,mirror,battery', match3: 'wall,spear,bear,laser,mirror,battery' }).every(([k, v]) => sheets[k] === v), sheets);
+  check(`${tag}: your slots fill up as you learn: none before its lesson, and with all six full a new one takes the place of an old one`, Object.entries({ spear: 'spear', hand: 'wall,spear,hand', match: 'wall,spear,hand', crawl: 'wall,spear,crawler,hand', match2: 'wall,spear,crawler,hand,ball', laser: 'wall,spear,crawler,laser,mirror,battery', bear: 'wall,spear,bear,laser,mirror,battery', match3: 'wall,spear,crawler,hand,ball,battery' }).every(([k, v]) => sheets[k] === v), sheets);
+  check(`${tag}: before the last battle, one swap by the hand; then the Lab is yours, and the six you leave it with are the ones you fight with`, own6 && own6.join(' ') === 'match3 wall,spear,bear,hand,mirror,battery wall,spear,crawler,hand,mirror,battery  wall,spear,crawler,hand,ball,battery build' && back6 === 'build', [own6, back6]);
+  check(`${tag}: ...and they are still yours once training is over`, (await E(page, () => LF.ob.deck.join())) === 'wall,spear,crawler,hand,ball,battery');
   if (full) {
     check('a tap on anything else does nothing, at every step', !bad.strays.length, bad.strays);
     check('nothing she says goes on by itself', waited === 3 && !bad.auto.length, [waited, bad.auto]);

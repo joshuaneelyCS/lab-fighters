@@ -23,9 +23,9 @@ await page.addInitScript(s => { if (!localStorage.getItem('labfighters')) localS
 const ready = async () => { await page.goto(pathToFileURL(FILE).href); await page.waitForFunction(() => window.LF && LF.G && window.LFUI && LFUI.daily); };
 await ready();
 // ---- the rules ----
-const a = await page.evaluate(() => { const G = LFGoals, own = ['spear', 'wall', 'bear', 'springtail'], at = d => new Date(2026, 11, d, 9), you = () => Object.assign(LFSave.fresh(), { tutorial: true }), p = you(), out = {};
+const a = await page.evaluate(() => { const G = LFGoals, own = ['spear', 'wall', 'bear', 'springtail'], asked = new Set(), at = d => new Date(2026, 11, d, 9), you = () => Object.assign(LFSave.fresh(), { tutorial: true }), p = you(), out = {};
   out.first = G.today(p, own, at(15)); out.three = p.goals.list.length; out.again = G.today(p, own, at(15)); out.same = JSON.stringify(p.goals);
-  let bad = 0, kinds = new Set(); for (let i = 0; i < 300; i++) { const q = you(); G.today(q, own, at(1 + i % 28)); for (const g of q.goals.list) { kinds.add(g.k); if (g.k === 'draw' && (g.c === 'springtail' || !own.includes(g.c)) || !(g.n > 0) || !(g.coins > 0)) bad++; } } out.bad = bad; out.kinds = [...kinds].sort();
+  let bad = 0, kinds = new Set(); for (let i = 0; i < 300; i++) { const q = you(); G.today(q, own, at(1 + i % 28)); for (const g of q.goals.list) { kinds.add(g.k); if (g.k === 'draw' && !(asked.add(g.c), own.includes(g.c)) || !(g.n > 0) || !(g.coins > 0)) bad++; } } out.bad = bad; out.kinds = [...kinds].sort(); out.asked = asked.size;
   p.goals.list = [{ k: 'draw', c: 'wall', n: 5, at: 0, coins: 30, paid: false }, { k: 'win', n: 2, at: 0, coins: 40, paid: false }, { k: 'mix', n: 3, at: 0, coins: 40, paid: false }];
   G.start(); for (const k of ['wall', 'wall', 'bear']) G.drew(k); G.end(p, own, 'win', { left: 0.9 }, at(15)); out.one = p.goals.list.map(g => g.at);
   G.start(); for (let i = 0; i < 9; i++) G.drew('wall'); G.end(p, own, 'loss', {}, at(15)); out.two = p.goals.list.map(g => g.at);
@@ -35,7 +35,7 @@ const a = await page.evaluate(() => { const G = LFGoals, own = ['spear', 'wall',
   const s = LFSave.clean(JSON.parse(JSON.stringify(p))); out.saved = JSON.stringify(s.goals) === JSON.stringify(p.goals); out.junk = [LFSave.clean({}).goals, LFSave.clean({ goals: 'x' }).goals, LFSave.clean({ goals: { day: 3, list: [{ k: 'zap', n: 2 }, null, { k: 'win', n: 1, at: 99, coins: 1e9 }] } }).goals];
   const q = you(); q.goals.list = [{ k: 'strong', n: 1, at: 0 }, { k: 'block', n: 6, at: 0 }]; q.goals.day = LFDaily.day(at(15)); G.start(); G.blocked(); G.blocked(); G.end(q, own, 'win', { left: 0.4 }, at(15)); out.weak = q.goals.list.map(g => g.at); G.end(q, own, 'win', { left: 0.5 }, at(15)); out.strong = q.goals.list[0].at; return out; });
 check('three a day, the same ones all day', a.first && a.three === 3 && !a.again, a.same);
-check('only constructs you own, never a Springtail; every kind turns up', !a.bad && a.kinds.length === 6, a.kinds);
+check('only constructs you own, and any of them; every kind turns up', !a.bad && a.asked === 4 && a.kinds.length === 6, [a.kinds, a.asked]);
 check('a match counts: drawn, won, different ones', JSON.stringify(a.one) === '[2,1,2]', a.one); check('...the next adds to it, no further than it goes; different ones are the most in one match', JSON.stringify(a.two) === '[5,1,2]', a.two);
 check('a match you leave counts for nothing', JSON.stringify(a.quit) === JSON.stringify(a.two), a.quit);
 check('claimed once, and only when it is done', a.ready === 1 && !a.not && a.got.coins === 30 && !a.twice && a.paid === 30, a);

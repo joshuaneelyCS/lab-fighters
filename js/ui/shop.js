@@ -83,7 +83,7 @@ LFUI.add('shop', (() => {
     },
     atoms() {
       const c = P().coins;
-      return head('Atoms') + shelf('r3', C.shop.filter(i => i.mats).map(it => { const n = opensAt(it), shut = !LFProgress.kitOpen(it);   // shut: no construct it is for is open yet
+      return head('Atoms') + shelf('r3', C.shop.filter(i => i.mats && (!i.for || i.for.some(LFLabs.here))).map(it => { const n = opensAt(it), shut = !LFProgress.kitOpen(it);   // shut: no construct it is for is open yet
         return `<button class="kt tl${shut ? ' shut' : c < LFProgress.price(it) ? ' poor' : ''}" type="button" data-item="${it.id}" aria-label="${U.esc(it.name)}: ${U.esc(U.matsLine(LFProgress.kitMats(it)))}, ${shut ? 'opens at Clearance ' + n : U.fmt(LFProgress.price(it)) + ' credits'}">
           ${img(it.pic)}${counts(LFProgress.kitMats(it))}<b class="nm">${U.esc(it.name)}</b>${shut ? U.key('d', `${U.ic('lock')}<b>Clr ${n}</b>`, 'price') : U.key('v', U.price('coins', LFProgress.price(it)), 'price')}</button>`; }));
     },

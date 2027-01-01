@@ -3,6 +3,7 @@
 // hit with a shake and a flash, the hit again from another side (the REPLAY), and a last beat. Board units: 400 across, y from their
 // end (0, their robot at 22) to yours (about 800, your robot at 796), up from the floor; a robot is about 75 tall. Each play:
 //   id, name      media/highlights/<id>.mp4, and the name shown over it
+//   cards         the constructs in it: it isn't played while one of them is switched off in the balance
 //   seed, secs    the arena's random seed; how long the play is run
 //   skins         what the two robots wear: yours, theirs (LF_CONFIG.skins)
 //   setup(G, LF)  the board before it starts; script: [second, (G, LF) => a move] the moves, through the game's own hooks (these two run
@@ -33,7 +34,7 @@ function chase(k, name, t, { back = 80, up = 26, ahead = 90, side = 0, look = 8,
 
 export const PLAYS = [
   {
-    id: 'knockout', name: 'KNOCKOUT', seed: 3, secs: 4.9, skins: ['classic', 'red'],
+    id: 'knockout', cards: ['spear'], name: 'KNOCKOUT', seed: 3, secs: 4.9, skins: ['classic', 'red'],
     setup: G => { G.b.hp = 12; },
     script: [[0.2, (G, LF) => LF.shoot('p', 200, 560, 0, -1)]],
     marks: { throw: e => e.type === 'spear', hit: hitB },
@@ -54,7 +55,7 @@ export const PLAYS = [
     ]
   },
   {
-    id: 'croaker', name: 'CROAKER', seed: 3, secs: 4, skins: ['green', 'gold'],
+    id: 'croaker', cards: ['frog', 'bear'], name: 'CROAKER', seed: 3, secs: 4, skins: ['green', 'gold'],
     setup: (G, LF) => { LF.bear('b', 200, 300); LF.send('b', 0, 1); },
     script: [[0.1, (G, LF) => LF.frog('p', 200, 540)], [2.2, (G, LF) => LF.lick('p', 0, -1)]],
     marks: { lick: e => e.type === 'lick', eat: e => e.type === 'eat' },
@@ -75,7 +76,7 @@ export const PLAYS = [
     ]
   },
   {
-    id: 'bomb', name: 'BOUNCY BOMB', seed: 3, secs: 8, skins: ['blue', 'toxic'],
+    id: 'bomb', cards: ['ball'], name: 'BOUNCY BOMB', seed: 3, secs: 8, skins: ['blue', 'toxic'],
     script: [[0.1, (G, LF) => LF.cast('p', 'ball', 200, 560)], [2, (G, LF) => LF.launch('p', 0.83, -0.56)]],
     marks: { go: e => e.type === 'ball', bank: e => e.type === 'rebound', boom: e => e.type === 'boom' },
     shake: [{ at: m => m.boom, amp: 1.7, decay: 0.35 }], flash: [m => m.boom],
@@ -97,7 +98,7 @@ export const PLAYS = [
     ]
   },
   {
-    id: 'hand', name: 'RUBBER HAND', seed: 3, secs: 5.9, skins: ['quantum', 'yellow'],
+    id: 'hand', cards: ['hand', 'spear'], name: 'RUBBER HAND', seed: 3, secs: 5.9, skins: ['quantum', 'yellow'],
     script: [[0.1, (G, LF) => LF.shoot('b', 200, 130, 0, 1)], [1.2, (G, LF) => LF.hand('p', 200, 560)]],
     marks: { grab: e => e.type === 'grab', fling: e => e.type === 'fling', hit: hitB },
     shake: [{ at: m => m.hit, amp: 1.3 }], flash: [m => m.hit],
@@ -118,7 +119,7 @@ export const PLAYS = [
     ]
   },
   {
-    id: 'well', name: 'GRAVITY 8 BALL', seed: 3, secs: 7.8, skins: ['black', 'frost'],
+    id: 'well', cards: ['well', 'crawler', 'bear', 'wall'], name: 'GRAVITY 8 BALL', seed: 3, secs: 7.8, skins: ['black', 'frost'],
     setup: (G, LF) => { LF.crawl('b', 150, 250, null); LF.bear('b', 260, 260); LF.castWall('b', 'wall', 200, 170); LF.step(2.5); },
     script: [[0.1, (G, LF) => LF.well('p', 200, 520)], [1, (G, LF) => LF.roll('p', 0, -1)]],
     marks: { roll: e => e.type === 'roll', rest: e => e.type === 'rest', gone: e => e.type === 'wellgone' },
@@ -138,7 +139,7 @@ export const PLAYS = [
     ]
   },
   {
-    id: 'mirror', name: 'MIRROR', seed: 3, secs: 4.4, skins: ['chrome', 'splat'],
+    id: 'mirror', cards: ['mirror', 'laser', 'battery'], name: 'MIRROR', seed: 3, secs: 4.4, skins: ['chrome', 'splat'],
     // their cannon off to one side, firing down its lane; your mirror, angled, banks the beam across into their robot
     setup: (G, LF) => { LF.battery('b', 362, 118); LF.laser('b', 300, 140); LF.aim('b', 0, 1); LF.step(3.2); },
     script: [[0.3, (G, LF) => { LF.mirror('p', 300, 520); const m = G.mirrors.find(q => q.own === 'p'); if (m) LF.turnMirror(m, -5.3 * Math.PI / 180); }]],

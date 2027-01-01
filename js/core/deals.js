@@ -27,17 +27,25 @@ window.LFDeals = (() => {
     const r = I.rng(seed), D = C(), out = [Object.assign({price: 0}, D.free[Math.floor(r() * D.free.length)])];
     const rare = D.rare || {}, all = Object.keys(I.rollCards(99, 99, inv, r)), kinds = all.filter(k => !(LFBalance.of(k).rarity in rare)).slice(0, D.cards.length);   // a different construct in each, while there are enough
     for (const q in rare) { const k = all.find(k => LFBalance.of(k).rarity === q); if (r() < rare[q] && k && kinds.length) kinds[Math.min(kinds.length, D.cards.length) - 1] = k; }   // (a rare rarity: only so many days have one, in the last place)
-    if (kinds.length) D.cards.forEach((c, i) => {   // c: how many Standard cards, or as many of a rarer one as they are worth (at least one), at that price
-      const k = kinds[i % kinds.length], worth = LFRarity.of(k).worth, n = LFLevel.cards(c / worth, xp), at = LFLevel.price, was = at(n * worth * D.card, xp), price = at(n * worth * D.card * (1 - (D.off[i] || 0)), xp);
-      out.push(Object.assign({cards: {[k]: n}, price}, price < was ? {was} : {}));
-    });
+    if (kinds.length) D.cards.forEach((_, i) => out.push(inCards(kinds[i % kinds.length], i, xp)));
     return out;
+  }
+  function inCards(k, i, xp) {         // the i-th deal in cards, of construct k: how many Standard cards, or as many of a rarer one as they are worth (at least one), at that price
+    const D = C(), worth = LFRarity.of(k).worth, n = LFLevel.cards(D.cards[i] / worth, xp), at = LFLevel.price, was = at(n * worth * D.card, xp), price = at(n * worth * D.card * (1 - (D.off[i] || 0)), xp);
+    return Object.assign({cards: {[k]: n}, price}, price < was ? {was} : {});
+  }
+  // a deal in a construct that has been switched off since (js/core/labs.js: here) is in another of yours now; the rest of the day's stay as they are. True when there was one
+  function swap(pro, inv) {
+    const r = pro.deals, kind = d => d.cards ? Object.keys(d.cards)[0] : null, gone = d => !!kind(d) && !LFLabs.here(kind(d)); if (!r.list.some(gone)) return false;
+    const rare = C().rare || {}, has = new Set(r.list.map(kind)), all = Object.keys(I.rollCards(99, 99, inv, I.rng(`${pro.id}:deals${r.day}:swap`))).sort((a, b) => has.has(a) - has.has(b) || (LFBalance.of(a).rarity in rare) - (LFBalance.of(b).rarity in rare));
+    if (!all.length) return false;
+    let n = 0; r.list = r.list.map((d, i) => gone(d) ? inCards(all[n++ % all.length], i - 1, pro.xp) : d); return true;   // (the first is the free one: js/config.js)
   }
   // today's deals, made the first time they are asked for; true when they are new (the caller saves). A record from a day still to come
   // (the phone's date had been set ahead) starts again too; one day ahead is a flight west, and stays
   function today(pro, inv, labN, now) {
     const d = LFDaily.day(now), r = pro.deals || (pro.deals = fresh());
-    if (r.list.length && r.day >= d && r.day <= d + 1) return false;
+    if (r.list.length && r.day >= d && r.day <= d + 1) return swap(pro, inv);
     pro.deals = {day: d, list: roll(pro.id + ':deals' + d, inv, labN, pro.xp), got: []};
     return true;
   }

@@ -33,13 +33,15 @@ window.LFPass = (() => {
   function reward(lane, n, pro = me(), inv = null) {
     const t = raw(lane, n); if (!t || typeof t !== 'string') return t;
     const on = C().tiers.map((r, i) => r[LANES[lane]] === t ? i + 1 : 0).filter(Boolean), i = on.indexOf(n), all = total(lane, t, pro), v = Math.round(all * (i + 1) / on.length) - Math.round(all * i / on.length);   // (the shares always add up to the whole)
-    return t === 'coins' ? {coins: v, exact: true} : t === 'bucks' ? {bucks: v} : {cards: t, n: v, card: inv ? construct(t, i + (lane === 'b' ? 1 : 0), pro, inv) : null};
+    if (CASH[t]) return t === 'coins' ? {coins: v, exact: true} : {bucks: v};
+    const card = inv ? construct(t, i + (lane === 'b' ? 1 : 0), pro, inv) : null, R = LFBalance.RARITIES, is = card ? LFBalance.of(card).rarity : t;
+    return {cards: is, n: is === t ? v : Math.max(1, Math.round(v * R[t].worth / R[is].worth)), card};   // (of another rarity: as many as these are worth)
   }
   // which construct a tier's cards are of: yours of that rarity in turn, so it can be shown before you claim it (nothing here is drawn at random). None yet: the first
-  // one your clearances open, and its cards wait for it
+  // one your clearances open, and its cards wait for it. With every construct of that rarity switched off (js/core/labs.js: here), one of yours of another
   function construct(rar, i, pro, inv) {
     const mine = inv.craft.filter(k => inv.own[k] && LFBalance.of(k).rarity === rar), next = LFLabs.constructs().filter(k => inv.craft.includes(k) && LFBalance.of(k).rarity === rar);
-    const list = mine.length ? mine : next.slice(0, 1); let h = 0; for (const c of String(pro.id)) h = h * 31 + c.charCodeAt(0) >>> 0;
+    const list = mine.length ? mine : next.length ? next.slice(0, 1) : inv.craft.filter(k => inv.own[k]); let h = 0; for (const c of String(pro.id)) h = h * 31 + c.charCodeAt(0) >>> 0;
     return list[(h + i) % (list.length || 1)] || null;
   }
   // all a lane gives, added up, at your level: {coins, bucks, cards: {Standard: 200, ...}, more: [the other rewards, as the config has them]}

@@ -1,6 +1,6 @@
 // Inventory: putting rewards into what you own. inv is the game's inventory, {mats, spare, lvl, bp, own} (your atoms, your
 // spare cards of each construct, their levels, your blueprints and which constructs are yours), with
-// {cards, craft} (the card list and which cards can be made). Coins live on the progression record.
+// {cards, craft, all} (the card list, which cards can be made and turn up in rewards, and those with the ones that are switched off: js/core/labs.js). Coins live on the progression record.
 // Nothing here saves: the caller saves the record and the inventory together, in one write.
 window.LFInventory = (() => {
   const CF = () => LF_CONFIG;
@@ -55,7 +55,7 @@ window.LFInventory = (() => {
     for (const m in got.mats || {}) inv.mats[m] = (inv.mats[m] || 0) + got.mats[m];
     for (const k of got.bp || []) inv.bp[k] = 1;
     for (const k in got.cards || {}) {   // the first card of a construct you don't have is the construct itself
-      let n = got.cards[k]; if (!(n > 0) || !inv.craft.includes(k)) continue;
+      let n = got.cards[k]; if (!(n > 0) || !(inv.all || inv.craft).includes(k)) continue;
       if (!inv.own[k]) { inv.own[k] = 1; inv.bp[k] = 1; n--; }
       if (inv.spare) inv.spare[k] = Math.min(9999, (inv.spare[k] || 0) + n);
     }
