@@ -465,6 +465,11 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 #build[data-tab="core"] .hb.own .hbar,.spots .hb.own .hbar{width:86%;min-width:0;height:17px}
 .hcell .gs{position:absolute;z-index:2;left:-1px;top:-2px;width:calc(var(--cw)*.27);height:calc(var(--cw)*.27);display:grid;grid-template:100%/100%;place-items:center;border-radius:32%;background:linear-gradient(#4b3478,#241740);box-shadow:inset 0 1.5px 0 #e9d4ff73,0 0 0 2px #07030f,0 3px 6px #0008;pointer-events:none}
 .spots .hcell .gs{left:-3px;top:-4px;width:calc(var(--cw)*.36);height:calc(var(--cw)*.36)}
+/* its cooldown: a stopwatch on the frame's top right corner (coolHTML). Lower than the corner's tip, as the card above to the right has its badge there (the honeycomb) */
+.cdw{position:absolute;z-index:0;right:calc(var(--cw)*-.03);top:18.5%;width:max(26px,calc(var(--cw)*.29));height:max(26px,calc(var(--cw)*.29));display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 50% 35%,#38235f,#0e0720 72%);box-shadow:inset 0 0 0 max(1.5px,calc(var(--cw)*.017)) #e6d6ff,0 0 0 2px #07030f,0 3px 6px #0008;pointer-events:none}
+.cdw::before{content:"";position:absolute;left:50%;bottom:calc(100% - 1px);width:30%;height:13%;margin-left:-15%;border-radius:2px 2px 0 0;background:#e6d6ff;box-shadow:0 0 0 1.5px #07030f}
+.cdw i{position:relative;font:900 max(11px,calc(var(--cw)*.125))/1 var(--num);letter-spacing:0;color:#fff;font-variant-numeric:tabular-nums}
+.cdw.sm i{font-size:max(9.5px,calc(var(--cw)*.105));letter-spacing:-.04em}
 .hcell.none .hex{pointer-events:auto}
 .hcell.none .hx{background:#ffffff0d;box-shadow:none}
 #build.pick .spots{box-shadow:inset 0 0 0 2px #ffd76a,0 0 26px #ffb52e66}
@@ -1755,7 +1760,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=129"></script>
-<script src="js/balance.js?v=81"></script>
+<script src="js/balance.js?v=82"></script>
 <script src="js/heroes.js?v=1"></script>
 <script src="js/mycelium.js?v=6"></script>
 <script src="js/spray.js?v=5"></script>
@@ -2327,7 +2332,8 @@ function tuneNow() {
   const cool = d.some(x => /^match\.(cd|late)|\.cd$/.test(x.path));
   if (cool) for (const f of [G.p, G.b]) f.slots = f.slots.map(o => { if (!o) return o; const c = sbCool(f, cdOf(o.card) * (o.k || 1)); return c > 0 ? Object.assign(o, {t: o.t * c / o.dur, dur: c}) : null; });
   if (cool) G.fast = late();       // (the slots are at what they are now, so it doesn't start a second time; switched off and on again, it does)
-  if (d.some(x => /\.on$/.test(x.path))) { G.bot.deck = botDeck(); G.p.deck = deckNow(); sbPick(-1); if (scr === 'build') buildUI(); }   // (one switched off is out of both decks, and off the Lab's page)
+  if (d.some(x => /\.on$/.test(x.path))) { G.bot.deck = botDeck(); G.p.deck = deckNow(); sbPick(-1); }   // (one switched off is out of both decks, and off the Lab's page)
+  if (scr === 'build') buildUI();  // (and the cards there wear their cooldowns)
   hud(); slotUI(true); log('tune', {n: d.length});
   if (scr === 'arena' && !window.LF_LAB) { const e = $('tuned'); e.textContent = tuneSay(d); e.classList.add('on'); clearTimeout(tunedT); tunedT = setTimeout(() => e.classList.remove('on'), 3000); }   // (the pages' toast isn't there in a match; in the Balance Lab the number is right beside it)
 }
@@ -4873,6 +4879,7 @@ function ashStep(dt) {             // what burnt away, crumbling: embers and fla
 const damp = (k, p) => wetK(k) || !!pudHit(...midOf(p)) || G.puds.some(q => capNear(q.x, q.y, p).d <= q.r + p[4] * 0.5) || G.bears.some(b => b.st !== 'gone' && !aloft(b) && capNear(b.x, b.y, p).d <= CARDS.bear.size + CARDS.bear.near + p[4]);
 function ignite(t, f) {            // t (one of targets()) catches fire f: {id: the puff that started it, own: whose, lv, dps}. Each fire takes hold of a thing once, however close it stays to it
   const o = t.o, K = CARDS.puffs;
+  if (CARDS[t.k].fireproof) return false;   // (a Plasma Wall: there is nothing in it to burn. The owner, 2027-01-01)
   if (f.own !== o.own && coverOf(o)) return false;   // (fire doesn't get through a shield's bubble)
   if (!(K.fire > 0) || t.k !== 'tree' && damp(t.k, t.p) || o.burnt && o.burnt.includes(f.id)) return false;
   if (t.k === 'tree') { treeFire(o, f.own, 'puffs'); if (!(o.fire > 0)) return false; }   // a Tree Wall burns its own way (treeStep): this only carries its fire on to what stands by it
@@ -18657,6 +18664,12 @@ function combLayout() {
 if (window.ResizeObserver) new ResizeObserver(combLayout).observe($('cardsL'));
 addEventListener('resize', combLayout);
 const secs = v => (Math.round(v * 10) / 10) + ' s';
+const coolOf = (k, on = false) => CARDS[k].cd * (k === 'springtail' && !CARDS[k].myc && !on ? CARDS[k].cdOff : 1) * C.cdAll * C.cdEarly;   // the seconds it cools down for, as a match starts (on: a springtail placed on mycelium, which is back sooner)
+// Every card in the Lab wears its cooldown (the owner, 2027-01-01): a small stopwatch on its frame's top right corner with the seconds on its face, off the art and without a word. The same
+// number as on its own page (statList). A Mimic Octopus's hangs on what it copies, so it says how much of that: ½
+const coolFace = k => k === 'octo' && CARDS.octo.wait ? CARDS.octo.cdK === 0.5 ? '½' : '×' + CARDS.octo.cdK : String(Math.round(coolOf(k) * 10) / 10);
+const coolSay = k => k === 'octo' && CARDS.octo.wait ? `${CARDS.octo.cdK === 0.5 ? 'half' : CARDS.octo.cdK + ' times'} the copy’s cooldown` : `cooldown ${coolFace(k)} seconds`;
+const coolHTML = k => { const t = coolFace(k); return `<span class="cdw${t.length > 3 ? ' sm' : ''}"><i>${t}</i></span>`; };
 const saving = () => { const r = {}; for (const k of CRAFT) if (cardOn(k) && ob.bp[k] && !ob.own[k]) for (const m in CARDS[k].need) r[m] = (r[m] || 0) + CARDS[k].need[m]; return r; };   // elements a blueprint is waiting on
 const hasMats = (k, keep = {}) => Object.keys(CARDS[k].need).every(m => ob.mats[m] >= CARDS[k].need[m] + (keep[m] || 0));
 const canCraft = k => cardOn(k) && !ob.own[k] && !!ob.bp[k] && hasMats(k);   // manufacturing a card: its blueprint and one recipe of atoms
@@ -18700,7 +18713,7 @@ function cellHTML(k, i = -1) {      // (i: the slot it is drawn in; -1: in the l
   const badge = st === 'own' ? `<span class="hb own${up ? ' ready' : ''}${max ? ' max' : ''}"><span class="hr"><b>Lv ${lv}</b>${tag}</span></span>`
     : st === 'bp' ? `<span class="hb bp${mk ? ' ready' : ''}"><b><svg><use href="#i-bp"/></svg>Blueprint</b></span>` : `<span class="hb lk"><b>${lockOf(k)}</b></span>`;
   const say = st === 'own' ? `level ${lv}${max ? ', max level' : `, ${have} of ${cost} cards to level ${upTo(k)}`}${up ? ', upgrade available' : ''}` : st === 'bp' ? `blueprint${mk ? ', ready to manufacture' : ''}` : clrOf(k) ? `opens at Clearance ${clrOf(k)}` : wonAt(k) ? `opens at ${wonAt(k)} Chemical X` : 'locked';
-  return `<div class="hcell s-${st}" data-k="${k}"${i < 0 ? '' : ` data-slot="${i}"`}><button class="hex" type="button" data-k="${k}" aria-label="${i < 0 ? '' : LFSlots.SLOTS[i].name + ': '}${cd.name}: ${say}"><span class="hs">${hexCard(k, st)}</span>${badge}</button>${st === 'own' && slotOf(k) >= 0 ? `<span class="gs">${LFSlots.glyph(slotOf(k))}</span>` : ''}</div>`;
+  return `<div class="hcell s-${st}" data-k="${k}"${i < 0 ? '' : ` data-slot="${i}"`}><button class="hex" type="button" data-k="${k}" aria-label="${i < 0 ? '' : LFSlots.SLOTS[i].name + ': '}${cd.name}: ${say}, ${coolSay(k)}"><span class="hs">${hexCard(k, st)}</span>${coolHTML(k)}${badge}</button>${st === 'own' && slotOf(k) >= 0 ? `<span class="gs">${LFSlots.glyph(slotOf(k))}</span>` : ''}</div>`;
 }
 // Putting a construct in one of your slots: Use in its panel (on the Core screen it goes straight into its kind's slot; on the Special one you tap which of the three); or hold it and
 // carry it onto the slot. One that was in another slot changes places with the one it takes over from, and a core slot is never left empty (LFSlots.may)
@@ -18872,7 +18885,7 @@ let dpT = 0, dpDone = null;
 const DPG = ['In action', 'Statistics'];
 function statList(k) {              // [label, value now, what the next level adds (green)]
   const cd = CARDS[k], lv = ob.lvl[k], v = stat(k, lv), lx = upTo(k), nx = ob.own[k] && !atTop(k) ? stat(k, lx) : null, d = nx == null || nx === v ? '' : '+' + (nx - v);
-  const cool = ['Cooldown', secs(CARDS[k].cd * C.cdAll * C.cdEarly), ''], cross = sp => ['Crosses in', secs(1 / sp), ''], hpRow = () => { const h = cd.hp[lv - 1]; return ['Health', h, nx == null || cd.hp[lx - 1] === h ? '' : '+' + (cd.hp[lx - 1] - h)]; };
+  const cool = ['Cooldown', secs(coolOf(k)), ''], cross = sp => ['Crosses in', secs(1 / sp), ''], hpRow = () => { const h = cd.hp[lv - 1]; return ['Health', h, nx == null || cd.hp[lx - 1] === h ? '' : '+' + (cd.hp[lx - 1] - h)]; };
   const up = list => { const a = list[lv - 1], b = nx == null ? a : list[lx - 1]; return [a, b === a ? '' : '+' + Math.round((b - a) * 10) / 10]; };
   const waits = cd.pOn ? [['Waits', secs(cd.pLife), '']] : [], lasts = cd.lifeOn ? [['Lasts', secs(cd.life), '']] : [];   // (six rows fit the smallest phone)
   if (k === 'spear') return [['Damage', v, d], hpRow(), cool, ...waits, cross(C.shotSpeed)];
@@ -18901,7 +18914,7 @@ function statList(k) {              // [label, value now, what the next level ad
   if (k === 'bunny') return [['Damage', v, d], hpRow(), ['Hits', cd.hits, ''], ['Hop', pct(cd.hop), ''], ['Lands on', `${cd.radius} around`, ''], cool, ['Fire a second', ...up(cd.burn)], ...waits];
   if (k === 'bulb') return [['Damage', v, d], ['Full grown', ...up(cd.lv.map(q => Math.round(q * cd.peak)))], hpRow(), ['Grown after', pct(cd.full) + ' of the arena', ''], ...(cd.sides ? [['Bounces', cd.bounces, '']] : []), cool, ...waits, cross(C.shotSpeed * cd.speed)];
   if (k === 'arc') return [['Damage', v, d], hpRow(), ...(cd.scatter ? [['Jumps', cd.hops, ''], ['Reaches', `${cd.jump} around`, ''], ['Each next jump', times(cd.fall), '']] : []), cool, ...waits, cross(C.shotSpeed * cd.speed)];
-  if (k === 'springtail') return [['Damage', v, d], hpRow(), ...(cd.myc || cd.cdOff === 1 ? [cool] : [['Cooldown', secs(cd.cd * cd.cdOff * C.cdAll * C.cdEarly), ''], ['On mycelium', cool[1], '']]), ...waits, cross(C.shotSpeed * cd.speed)];
+  if (k === 'springtail') return [['Damage', v, d], hpRow(), cool, ...(cd.myc || cd.cdOff === 1 ? [] : [['On mycelium', secs(coolOf(k, true)), '']]), ...waits, cross(C.shotSpeed * cd.speed)];
   if (k === 'slime') return [['Damage', v, d], hpRow(), ['Each meal', times(cd.grow), ''], cool, ...waits, cross(C.shotSpeed * cd.speed)];
   if (k === 'battery') return [['Charge', v, d], hpRow(), cool, ...lasts, ['Laser shots', Math.floor(v / CARDS.laser.drain), ''], ['Charge radius', cd.radius, '']];
   return [[cd.stat, v, d], cool];
