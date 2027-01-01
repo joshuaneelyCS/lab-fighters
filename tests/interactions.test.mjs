@@ -153,7 +153,7 @@ if (want(1)) {
   const both = await beamAt('p', 'p', { ownCell: true }), off = await beamAt('p', 'b', { hitCell: false });
   check('the Balance Lab can have it hit its own side\'s too', !both.stands && both.zap.join() === 'battery', both);
   check('...or no batteries at all', off.stands && off.hp === off.full, off);
-  const eight = {}; for (const k of ['spear', 'ball', 'slime', 'springtail', 'crayon', 'arc', 'bulb', 'bunny', 'wave']) { await fresh(t); eight[k] = await E(t.page, k => { LF.CARDS.springtail.myc = false; const G = LF.G, H = LF.H; free('b'); LF.battery('b', 200, H * 0.4); const b = G.cells[0], hp = b.hp; free('p'); LF.cast('p', k, 200, H * 0.75); LF.step(1.2); LF.launch('p', 0, -1); let least = hp; for (let i = 0; i < 360; i++) { LF.step(1 / 60); least = Math.min(least, b.hp); } return [hp, least]; }, k); }
+  const eight = {}; for (const k of ['spear', 'ball', 'slime', 'springtail', 'crayon', 'arc', 'bulb', 'bunny', 'piranha']) { await fresh(t); eight[k] = await E(t.page, k => { LF.CARDS.springtail.myc = false; const G = LF.G, H = LF.H; free('b'); LF.battery('b', 200, H * 0.4); const b = G.cells[0], hp = b.hp; free('p'); LF.cast('p', k, 200, H * 0.75); LF.step(1.2); LF.launch('p', 0, -1); let least = hp; for (let i = 0; i < 360; i++) { LF.step(1 / 60); least = Math.min(least, b.hp); } return [hp, least]; }, k); }
   check('every projectile hits a battery too', Object.values(eight).every(q => q[1] < q[0]), eight);
   check('no errors (a beam and a battery)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();

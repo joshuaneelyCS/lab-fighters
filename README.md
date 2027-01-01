@@ -287,7 +287,7 @@ What you win from other players is **Chemical X** (a win is 30, `LF_CONFIG.ratin
 | 2 Chain Reaction | 300 | Sentient Slime, Elytra Shield, Disco Ball Refractor, Foxfire Fungus, Spore Strider |
 | 3 Ricochet | 700 | Springtail, Mimic Octopus, Flaming Crayon, Thorn Bulb |
 | 4 High Voltage | 1200 | Lightning Arc, Dimension Rift, Plasma Wall, Tide Wall |
-| 5 Quantum | 1800 | Gravity 8 Ball (a Hyper), Wave |
+| 5 Quantum | 1800 | Gravity 8 Ball (a Hyper), Cyber Piranhas |
 | 6 Volatile | 2500 | Hazard Puffs (a Hyper) |
 | 7 Critical Mass | 3200 | Tree Wall (a Hyper) |
 | 8 Meltdown | 4000 | none yet: room for the next ones |
@@ -491,18 +491,27 @@ Two posts with lightning between them (`CARDS.plasma`, 2026-12-30, the owner's i
 - **Bots** set a second one where it joins the first.
 - **In a duel** the host joins them and says so (event `Vj`); walls carry their kind, width and count in the snapshot.
 - **How it looks:** `tools/arena3d/plasma.mjs`. The 2D pictures of all three of these: `node tools/soft/pictures.mjs index.html`.
-- **Test:** `node tests/plasma-tide-wave.test.mjs` (`ONLY=1` to `ONLY=7` for one part of it; the Tide Wall and the Wave are in it too).
+- **Test:** `node tests/plasma-tide-piranha.test.mjs` (`ONLY=1` to `ONLY=7` for one part of it; the Tide Wall and the Cyber Piranhas are in it too).
 
-## The Tide Wall and the Wave
+## The Tide Wall
 
-Both were in the game for the two days of the elemental classes, and are back without them (2026-12-30, the owner). `CARDS.tide`, `CARDS.wave`.
+It was in the game for the two days of the elemental classes, and is back without them (2026-12-30, the owner). `CARDS.tide`. The Wave came back with it, and was replaced by the Cyber Piranhas two days later.
 
-- **The Tide Wall** is a wall of standing water in `parts` sections side by side, each a wall with its own health (`wallParts`; `w.grp`, `w.part`). A hit hurts only the ones it touches; the rest stand on, with a gap between them. An Acid Crawler fills up on a section only as far as that section's health goes against a Silica Wall's (`fillOf`).
-- **The Wave** is held and let go like a star, and leaves as `parts` projectiles side by side, as wide as a wall (`volley`; `d.vol`, `d.part`), which share its health and its damage. What is stopped is gone, the rest rolls on. `waveSets` puts the parts that are still together into one wave to draw.
-- **Both are water** (`wet`): they never catch fire, no fire gets past the wall, and the Wave puts out what it rolls over.
-- **The Duplicator** takes a whole Wave for the price of one projectile (`CARDS.duplicator.one`).
-- **How they look:** `tools/arena3d/water.mjs`.
-- **Sounds** of all three are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
+- **It is** a wall of standing water in `parts` sections side by side, each a wall with its own health (`wallParts`; `w.grp`, `w.part`). A hit hurts only the ones it touches; the rest stand on, with a gap between them. An Acid Crawler fills up on a section only as far as that section's health goes against a Silica Wall's (`fillOf`).
+- **It is water** (`wet`): it never catches fire, and no fire gets past it.
+- **How it looks:** `tools/arena3d/water.mjs`. **Its sounds** are silent places till the owner's come (`SOUNDS_TO_MAKE.md`).
+
+## The Cyber Piranhas
+
+A pack of robot piranhas thrown as one, in the Wave's place since 2027-01-01 (the owner: "let's replace the wave projectile with something else, maybe like a multi group projectile", then "I want to be like a pack of piranhas, robot piranhas"). `CARDS.piranha`. That it is a pack of robot piranhas, their look and what water does to them are the owner's; the rest of the numbers are Claude's first guesses.
+
+- **What it does:** it waits, is aimed and is let go as one thing, and leaves as `parts` piranhas in an arrowhead (`packAt`: where each swims; `wide`, `deep`), opening out a little on the way (`fan`). Each is a projectile of its own with its share of the health and the damage (`volley`; `d.vol`, `d.part`, `d.parts`). What is stopped is gone, the rest swim on. What they do to a robot together is said as one number, and one chip goes with them (`packLead`).
+- **Water** (the owner: "Cyber piranhas that go through water get 50% speed and 20% increase in damage"): each one that goes through a puddle or a Tide Wall, anyone's, is 1.5 times as fast and does 1.2 times the damage from there on (`pirWet`; `wetOn`, `wetSpeed`, `wetDmg`). It counts once, and only for the piranhas that touched the water. They go through your own Tide Wall as everything of yours does; through theirs only if they break it.
+- **The Duplicator** takes a whole pack for the price of one projectile (`CARDS.duplicator.one`).
+- **In a duel** each piranha is sent as a projectile, with which throw it is of and which piranha it is (`vq`, as the Wave's parts were: the protocol is the same). The other phone sees the arrowhead from the other end, so the first is its last (`shotParts`). That one has been through water is flag 2048 of its projectile.
+- **A player who had the Wave** has the Cyber Piranhas, at the same level, with the same cards (`LFSlots.NEW`: a construct that took another's place. `loadOb`, `LFSlots.now` and `LFSlots.record` read it). It has the Wave's recipe, rarity and clearance.
+- **How it looks:** the owner's own Meshy model (the "Cybernetic War Beast"), `source_assets/piranha/piranha.blend` (not in git), made light by `tools/blender/arena_models.py piranha`, then `node tools/arena3d/embed.mjs` and `node tools/arena3d/build.mjs`. `tools/arena3d/piranha.mjs` hangs it on bones (body, jaw, side fins, three along its tail) and makes it swim and snap; `packOf` draws the pack while it waits. The card is the owner's picture; the two on its page (the pack, and the same from above in the little film) are drawn from the model: `node tools/soft/pictures.mjs index.html - piranha,piranhatop`.
+- **Sounds** are silent places till the owner's come.
 
 ## The Mimic Octopus
 
@@ -568,7 +577,7 @@ Every construct has a rarity (the owner, 2026-12-18), and it decides the level t
 | Rarity | Starts at level | An upgrade gives | Frame | Worth | Constructs today |
 |---|---|---|---|---|---|
 | Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery, Molten Bunny, Disco Ball Refractor |
-| Variant | 3 | 3 levels | blue: polished sapphire | 6 | Rubber Hand, Croaker, Foxfire Fungus, Sentient Slime, Springtail, Elytra Shield, Duplicator, Spore Strider, Thorn Bulb, Tide Wall, Wave |
+| Variant | 3 | 3 levels | blue: polished sapphire | 6 | Rubber Hand, Croaker, Foxfire Fungus, Sentient Slime, Springtail, Elytra Shield, Duplicator, Spore Strider, Thorn Bulb, Tide Wall, Cyber Piranhas |
 | Prime | 7 | 5 levels | yellow: bright gold | 25 | Laser Cannon, Lightning Arc, Flaming Crayon, Mimic Octopus, Dimension Rift, Plasma Wall |
 | Hyper | 10 | 10 levels | pink: cut crystal, lit from inside | 100 | Gravity 8 Ball, Tree Wall, Hazard Puffs |
 | Secret | 10 | 10 levels | purple | 100 | Construct X, not out yet: its numbers are Hyper's until the owner decides |

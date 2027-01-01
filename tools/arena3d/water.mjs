@@ -1,8 +1,7 @@
-// The Tide Wall and the Wave (the owner, 2026-12-30: "put the waves projectile back into the game. And also the wave wall"): standing water and rolling water, as they were in the two days of the
-// elemental classes, in the look they had there as they came. Put together out of simple shapes, painted by their corners (vertex colours) and joined into one mesh for each of a handful of materials.
+// The Tide Wall (the owner, 2026-12-30: "put the waves projectile back into the game. And also the wave wall"): standing water, as it was in the two days of the elemental classes, in the look it had
+// there as it came. (The Wave, rolling water, stood here too until 2027-01-01, when the Cyber Piranhas took its place: git show 0e82ff5:tools/arena3d/water.mjs.) Put together out of simple shapes, painted by their corners (vertex colours) and joined into one mesh for each of a handful of materials.
 //
 //   tide   ONE section of a Tide Wall: 30 long, its foot at 0.     t: x, y, z, sc, pose: {t: its clock, seed, k: its health 0-1, flash: 0-1 just hit}
-//   wave   100 across, its foot at 0, rolling toward -z, in five slices.   t: x, y, z, s, yaw, pose: {t, seed, go: 0-1, flash, mask [5]: which slices are left, off [5]: how far each is behind}
 import { Group, Mesh, BufferGeometry, BufferAttribute, Float32BufferAttribute, SphereGeometry, CylinderGeometry, MeshStandardMaterial, MeshPhysicalMaterial, Color, Vector3, Matrix4, Quaternion, Euler } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -30,7 +29,7 @@ ${BUMP('rip', '0.05 * uK * (1.0 - foam)')}`)
   totalEmissiveRadiance += (1.0 - foam) * (vColor.rgb * 0.34 + vec3(0.35, 0.85, 1.0) * web * 0.34 + vec3(0.45, 0.85, 1.0) * pow(1.0 - nv, 3.0) * 0.55) + foam * vec3(0.22, 0.26, 0.30); roughnessFactor = mix(roughnessFactor, 0.6, foam); }`);
   }; m.customProgramCacheKey = () => 'lf-water'; return m;
 };
-const MK = {
+export const MK = {
   metal: () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.26, metalness: 0.9 }),
   gloss: () => new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08 }),
   water
@@ -81,7 +80,7 @@ class Kit {
   done() { for (const p of this.parts) p.done(); return this.root; }
 }
 const TPL = new Map();
-function water3(name, size, design) {   // design: {make(K): puts it together, move(P: its parts by name, c: its clock, p: pose)}
+export function kit3(name, size, design) {   // design: {make(K): puts it together, move(P: its parts by name, c: its clock, p: pose)}
   return {
     make() {
       if (!TPL.has(name)) { const K = new Kit(); design.make(K); TPL.set(name, K.done()); }
@@ -100,7 +99,7 @@ function water3(name, size, design) {   // design: {make(K): puts it together, m
 
 // ---------------------------------------------------------------- one section of a Tide Wall: standing water in a slim frame
 const DEEP = ['#0748ac', '#0f70dc', '#2b9cf4'], RAIL = '#e4eef8';
-export const TIDEW = water3('tide', 11, {
+export const TIDEW = kit3('tide', 11, {
   make(K) {
     const H = 24, W = 29.6, D = 8.4, R = rnd(21), b = K.part('frame'); b.add(chip(30, 3.2, D * 2 + 3, 0.3), 'metal', '#8fa9c4', [0, 1.6, 0]);
     for (const x of [-14.2, 14.2]) {
@@ -113,38 +112,4 @@ export const TIDEW = water3('tide', 11, {
     const c = K.part('crest', w); for (let j = 0; j < 7; j++) { const x = lerp(-13, 13, (j + 0.5) / 7), z = lerp(-0.7, 0.7, R()) * D; c.add(ball(), 'gloss', j % 3 ? '#ffffff' : '#cdeeff', [x, top(x, z) - 0.2, z], lerp(0.8, 1.7, R())); }
   },
   move(P, c, p) { const k = p.k == null ? 1 : p.k; P.water.scale.set(1, 0.34 + 0.66 * k + 0.012 * sin(c * 2.3), 1); P.crest.position.y = 0.4 * sin(c * 3.1); }   // it sinks as it is hurt
-});
-
-// ---------------------------------------------------------------- the Wave
-const SL = 5, WIDE = 20, HI = 13, DP = 11, CURL = 0.75, WAVES = ['#0a5ac4', '#1f8ef0', '#7fd6ff'];   // its slices, how wide each is; how high it is, how deep, how far it curls over
-const rise = x => 1 + 0.07 * sin(x * 0.13 + 1) + 0.05 * sin(x * 0.31), sway = x => 1.1 * sin(x * 0.17 + 0.6);
-function face(x, u) {                 // a wave cut across at x: u from its back foot (0), up over the crest (about 0.55), round the curl and back under it to its front foot (1)
-  const h = HI * rise(x), d = DP, c = CURL, w = sway(x);
-  const P = [[d, 0], [d * 0.72, h * 0.16], [d * 0.34, h * 0.56], [d * 0.02, h * 0.90], [-d * 0.36, h * 1.0], [-d * (0.62 + 0.14 * c), h * 0.90], [-d * (0.72 + 0.18 * c), h * (0.80 - 0.16 * c)], [-d * (0.60 + 0.06 * c), h * (0.74 - 0.14 * c)], [-d * 0.34, h * 0.62], [-d * 0.24, h * 0.34], [-d * 0.40, h * 0.10], [-d * 0.66, 0]];
-  const t = clamp(u, 0, 1) * (P.length - 1), i = Math.min(P.length - 2, Math.floor(t)), f = t - i, q = j => P[clamp(j, 0, P.length - 1)];
-  const cr = a => { const [p0, p1, p2, p3] = [q(i - 1)[a], q(i)[a], q(i + 1)[a], q(i + 2)[a]]; return 0.5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f * f * f); };
-  return [x, Math.max(0, cr(1)), cr(0) + w];
-}
-export const WAVE = water3('wave', 14, {
-  make(K) {
-    for (let i = 0; i < SL; i++) {
-      const x0 = -50 + i * WIDE, p = K.part('seg' + i), R = rnd(31 + i * 7), skin = sheet((v, u) => face(x0 + v * WIDE, u), 9, 36);
-      p.add(skin, 'water', (x, y, z) => { const k = y / (HI * rise(x)), front = z - sway(x) < -DP * 0.30, lace = sin(x * 0.9 + 2.2 * sin(z * 0.5)) + sin(x * 0.37 + z * 0.8 + 1); return front && k > 0.52 && k < 0.80 || k > 0.965 ? '#ffffff' : k > 0.78 && lace > 0.9 || lace > 1.45 ? '#eefaff' : ramp(WAVES, front ? 0.15 + k * 0.95 : k * 1.02); });
-      for (let j = 0; j < 11; j++) { const x = x0 + lerp(1.2, 18.8, (j + 0.5) / 11), q = face(x, lerp(0.53, 0.61, R())); p.add(ball(), 'gloss', j % 3 ? '#ffffff' : '#d6f2ff', [x, q[1], q[2]], lerp(0.8, 1.7, R())); }   // foam on its crest,
-      for (let j = 0; j < 7; j++) { const x = x0 + lerp(1.5, 18.5, (j + 0.5) / 7); p.add(ball(), 'gloss', j % 2 ? '#ffffff' : '#c4ecff', [x, 0.5, sway(x) - DP * lerp(0.62, 0.80, R())], [lerp(1.1, 2.0, R()), 0.8, 1.2]); }   // foam it pushes ahead of it,
-      for (let j = 0; j < 3; j++) { const x = x0 + lerp(1, 19, R()); p.add(ball(), 'gloss', '#e8faff', [x, HI * lerp(1.0, 1.28, R()), sway(x) - DP * lerp(0.3, 1.05, R())], lerp(0.35, 0.8, R())); }   // and spray
-      for (const e of [0, 1]) {       // where it has been broken off: the cut end, boiling
-        const c = K.part(`cap${i}${e ? 'r' : 'l'}`, p), x = x0 + e * WIDE, n = 22, pts = Array.from({ length: n + 1 }, (_, j) => face(x, j / n)), mid = [x, HI * 0.34, sway(x) + DP * 0.12];
-        c.add(sheet((u, v) => { const a = pts[Math.round(v * n)]; return [x + (e ? 1 : -1) * 1.6 * sin(u * PI / 2) * (1 - 0.2 * sin(v * 20)), lerp(a[1], mid[1], u), lerp(a[2], mid[2], u)]; }, 4, n), 'water', (x2, y) => ramp([WAVES[1], WAVES[2], '#f4fcff'], y / HI));
-        for (let j = 0; j < 14; j++) { const a = pts[Math.floor(R() * n)], k = R() ** 0.7; c.add(ball(), 'gloss', j % 3 ? '#ffffff' : '#cdeeff', [x + (e ? 1 : -1) * lerp(0.2, 2.2, R()), lerp(mid[1], a[1], k), lerp(mid[2], a[2], k)], lerp(0.9, 2.1, R())); }
-      }
-    }
-  },
-  move(P, c, p) {
-    const on = i => i >= 0 && i < SL && (!p.mask || p.mask[i] !== false), off = i => p.off && p.off[i] || 0;
-    for (let i = 0; i < SL; i++) {
-      const o = P['seg' + i]; o.visible = on(i); if (!o.visible) continue; o.position.z = off(i); o.scale.y = 1 + 0.03 * sin(c * 5 + i * 0.6);
-      const l = P[`cap${i}l`], r = P[`cap${i}r`]; l.visible = !on(i - 1) || Math.abs(off(i) - off(i - 1)) > 2.5; r.visible = !on(i + 1) || Math.abs(off(i) - off(i + 1)) > 2.5; l.scale.y = r.scale.y = 1 + 0.05 * sin(c * 13 + i);
-    }
-  }
 });
