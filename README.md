@@ -632,6 +632,16 @@ It is all one table, `LFBalance.RARITIES` in `js/balance.js`; each construct's o
 - **Tuning**: `node tools/progress-sim.mjs` plays the whole climb, 60 players from the end of training to the last clearance, and prints every rarity's level, the credits, and how often credits were what held an upgrade back. Run it when the cases, the prices or the constructs change, and set `matchmaking.botLevels` by it. `node tools/case-worth.mjs` then says what each case is worth at every clearance: its cards as a share of their next upgrade, and how far Platinum Credits go in cases against in credits. `node tests/rarity.test.mjs` checks all of it.
 - **Saves from before**: a card at a level its rarity doesn't have goes up to the next one it has. Nothing goes down.
 
+### The picture over a construct's panel
+
+Open a construct in the Lab and its card's own painting stands over the panel, cut out, big, on the panel's top edge (the owner, 2027-01-01: "I don't want 3D models... use the 2D pictures, cut them out nicely"). What is below its feet hangs over the panel: the Croaker's tongue flips over the edge as the panel opens, the Octopus's arms and the Kangaroo's lava splash reach over it. The light behind it is in its own colour. A locked one is dark.
+
+- **The pictures** are `media/heroes/<construct>.webp`, made by `tools/heroes/make.py` from the paintings in `source_assets/cards` (not in git). It lifts the subject off the painting with the Mac's own Vision (`lift.swift`), takes the background's colour out of its edge, and puts lightning, lava, smoke and sparks back see-through: one small recipe for each construct. `PLACE` there says how high each one stands and where the panel's edge runs; it writes that into `js/heroes.js`.
+- **After a picture changes,** raise `V` in `js/heroes.js`, and `heroes.js?v=` in `index.html`.
+- **A new construct** needs a recipe and a line in `PLACE`. Until it has them, its panel shows how it looks in battle (`sprite`).
+- **The Plasma Wall** uses the owner's own painting of it (`plasma_card_owner.webp`), not its card's: that one's posts are cut off at the sides.
+- **Test:** `node tests/hero-art.test.mjs`
+
 ### Making cards out of atoms
 
 In a construct's own panel, with **Create** beside Upgrade (the owner, 2026-12-22: until then atoms filled in for missing cards by themselves in an upgrade, and nobody saw it happen). It had a tab of its own in the Laboratory, the Creation Lab, until 2026-12-29, when the owner took that out "for now".

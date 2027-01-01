@@ -307,7 +307,6 @@ if (want(3)) {
   check('a red ✕ at the panel\'s top right', pan.x.r > pan.box.r - 20 && pan.x.t < pan.box.t + 10 && /224, 40, 58/.test(pan.xBg), pan.x);
   check('the middle: a framed pager of two pages, on the construct in action (its recorded plays, or its sketch)', JSON.stringify(pan.pages) === '["In action","Statistics"]' && pan.dots.join() === 'true,false' && pan.shown === 0 && pan.cast === 'Hold, slide, let go' && (pan.clip || pan.anims >= 2) && pan.frame.t > pan.art.b && pan.frame.b < pan.footR.t + 1, pan);
   check('the bottom: Upgrade with its coin cost, greyed, and how many it\'s short of, with Create to make them', pan.up && pan.up.t === 'Upgrade 200' && pan.up.off && /7 more constructs Create/.test(pan.foot) && pan.footR.b <= pan.box.b && !pan.qty, pan);
-  const starH = pan.hero.h;
   await tap(t, '#dpUp'); await sleep(120);
   check('tapping Upgrade while short says what\'s missing and changes nothing', await E(t.page, () => LF.ob.lvl.spear === 3 && LFProgress.coins() === 5000 && LF.ob.mats.Na === 20 && /^Needs 7 more constructs$/.test(document.getElementById('toast').textContent)));
   await shot(t, '03-panel-owned');
@@ -351,7 +350,6 @@ if (want(3)) {
   await E(t.page, () => { LF.ob.cards.hand = 10; LF.ob.mats.C = 4; LF.ob.mats.H = 8; LF.openBuild(); LF.labTab('special'); });   // (the hand is a special one)
   await sleep(300); await tap(t, '.hcell[data-k="hand"] .hex'); await sleep(450);
   pan = await panelInfo(t.page);
-  check('the Ninja Star stands smaller over the panel than the others', starH < pan.hero.h * 0.75, { starH, handH: pan.hero.h });
   check('the hand: ten of the 2 it takes, Upgrade 1,100 for its three levels', pan.lv === 'Level 3' && pan.bar.t === '10/2' && pan.bar.ready && pan.up.t === 'Upgrade 1,100' && pan.up.ready && /Level 6 is ready/.test(pan.foot), pan);
   await tap(t, '#dpUp'); await sleep(300);
   await tap(t, '#dpX'); await sleep(450);

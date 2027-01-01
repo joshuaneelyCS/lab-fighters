@@ -209,7 +209,7 @@ if (want(6)) {
 if (want(7)) {
   // ---------- 7. the Lab ----------
   await E(t.page, () => { LF.showScr('build'); }); await sleep(500);
-  const r = await E(t.page, () => { LF.openSheet('tree'); const s = document.querySelector('.dp-hero'); return { hero: !!s.querySelector('.s-tree'), text: document.body.innerText.includes('Tree Wall'), n: LF.CARDS.tree.name, rar: LFBalance.of('tree').rarity, start: LFRarity.of('tree').start }; });
+  const r = await E(t.page, () => { LF.openSheet('tree'); const s = document.querySelector('.dp-hero'); return { hero: !!s.querySelector('.hart[data-k="tree"]'), text: document.body.innerText.includes('Tree Wall'), n: LF.CARDS.tree.name, rar: LFBalance.of('tree').rarity, start: LFRarity.of('tree').start }; });
   await sleep(700); await shot(t, 'lab');
   check('its page in the Lab shows it: a Hyper, from level 10', r.hero && r.text && r.n === 'Tree Wall' && r.rar === 'Hyper' && r.start === 10, r);
 }

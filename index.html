@@ -559,7 +559,7 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 #dpWrap{position:absolute;inset:0;z-index:7}
 #dpWrap[hidden]{display:none}
 #dpDim{position:absolute;inset:0;background:#0d243070;-webkit-backdrop-filter:blur(5px) saturate(.9);backdrop-filter:blur(5px) saturate(.9)}
-#dp{--hero:clamp(76px,min(38vw,17vh),150px);position:absolute;left:0;right:0;top:max(8px,env(safe-area-inset-top));bottom:calc(var(--navsp) - 4px);width:min(440px,calc(100% - 20px));margin:0 auto;display:flex;flex-direction:column;justify-content:center;pointer-events:none}
+#dp{--hero:clamp(104px,min(50vw,24vh),236px);position:absolute;left:0;right:0;top:max(8px,env(safe-area-inset-top));bottom:calc(var(--navsp) - 4px);width:min(440px,calc(100% - 20px));margin:0 auto;display:flex;flex-direction:column;justify-content:center;pointer-events:none}
 #dp>*{pointer-events:auto}
 #dpWrap.opening #dpDim{animation:fadeIn .26s ease-out}
 #dpWrap.opening #dp{animation:dpIn .34s cubic-bezier(.2,.9,.25,1)}
@@ -570,21 +570,20 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 @keyframes dpOut{to{transform:translateY(30px) scale(.97);opacity:0}}
 @keyframes fadeIn{from{opacity:0}}
 @keyframes fadeOut{to{opacity:0}}
-/* the construct itself, standing on the panel's top edge (the panel hides its feet) */
-.dp-hero{position:relative;flex:none;height:var(--hero);margin-bottom:calc(var(--hero) * -.2);display:grid;place-items:end center;pointer-events:none}
-.dp-hero::before{content:"";position:absolute;left:50%;bottom:-8%;width:calc(var(--hero) * 2.2);height:calc(var(--hero) * 1.1);transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,#7ff0ffa6,#56e4f633 55%,#56e4f600)}
-.dp-hero>*{position:relative;filter:drop-shadow(0 10px 14px #06142099)}
-.dp-hero .spr{height:calc(var(--hero) * 1.05)}
-.dp-hero .spr.s-spear{height:calc(var(--hero) * .62);margin-bottom:calc(var(--hero) * .1)}   /* the star: smaller, so the panel keeps its room */
-.dp-hero .spr.s-wall{height:calc(var(--hero) * .62);margin-bottom:calc(var(--hero) * .12)}
-.dp-hero .spr.s-tree{height:calc(var(--hero) * .72);margin-bottom:calc(var(--hero) * .13)}
-.dp-hero .spr:is(.s-brick,.s-plasma){height:auto;width:min(84vw,calc(var(--hero) * 2.7));margin-bottom:calc(var(--hero) * .2)}   /* long and low: all of it seen */
-.dp-hero .spr.s-brick{width:min(62vw,calc(var(--hero) * 1.66));margin-bottom:calc(var(--hero) * .63)}   /* its near corner is the lowest of it: clear of the panel */
-.dp-hero .spr.s-piranha{height:calc(var(--hero) * .82);margin-bottom:calc(var(--hero) * .47)}   /* in the air, all of it seen */
-.dp-hero .spr.s-ball{height:calc(var(--hero) * .86);margin-bottom:calc(var(--hero) * .12)}
-.dp-hero .spr.s-crawler.hero{height:calc(var(--hero) * .9);margin-bottom:calc(var(--hero) * .08)}   /* wide, three-quarters from the front */
-.dp-hero .spr.s-puffs{height:calc(var(--hero) * .94);margin-bottom:calc(var(--hero) * .19)}   /* standing on the panel, all of it seen */
-.dp-hero.st-lock>*{filter:grayscale(1) brightness(.3) drop-shadow(0 10px 14px #06142099)}
+/* the construct over its panel: its card's painting cut out, standing on the panel's top edge, and what is below its feet hangs over it (js/heroes.js; the owner, 2027-01-01) */
+.dp-hero{position:relative;flex:none;height:var(--hero);pointer-events:none}
+.dp-hero::before{content:"";position:absolute;left:50%;bottom:calc(var(--hero) * -.3);width:calc(var(--hero) * 2.5);height:calc(var(--hero) * 1.6);transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,var(--hc,#a63bff),transparent);opacity:.6}
+.hart{--h:calc(var(--hero) * var(--s));position:absolute;z-index:1;left:50%;bottom:calc(var(--h) * (var(--g) - 1));height:var(--h);aspect-ratio:var(--ar);transform:translateX(calc((var(--x,0) - .5) * 100%));filter:drop-shadow(0 7px 7px #05020cb3)}
+.hart.back{z-index:auto}             /* behind the panel, which hides its foot */
+.hart b{position:absolute;inset:0;transform-origin:50% calc(var(--g) * 100%)}
+.hart img{position:absolute;inset:0;width:100%;height:100%}
+#dpWrap.opening .hart b{animation:hartIn .46s .06s cubic-bezier(.2,1.5,.4,1) both}
+#dpWrap.opening .hart .tail{animation:hartTail .5s .26s cubic-bezier(.3,1.7,.5,1) both}
+@media (prefers-reduced-motion:reduce){#dpWrap.opening .hart :is(b,.tail){animation:none}}
+@keyframes hartIn{from{transform:translateY(16%) scale(.62);opacity:0}45%{opacity:1}}
+@keyframes hartTail{from{transform:rotate(112deg) scale(.55)}}   /* the Croaker's tongue flips over the edge */
+.dp-hero .spr{position:absolute;left:50%;bottom:calc(var(--hero) * -.16);height:calc(var(--hero) * .95);transform:translateX(-50%);filter:drop-shadow(0 10px 14px #06142099)}   /* (a construct whose picture isn't cut yet: as it looks in battle) */
+.dp-hero.st-lock>*{filter:grayscale(1) brightness(.3) drop-shadow(0 0 1px #d9b8ff) drop-shadow(0 7px 7px #05020cb3)}
 .dp-hero.st-bp>*{filter:sepia(1) hue-rotate(160deg) saturate(2.4) brightness(.9) drop-shadow(0 0 10px #56e4f6)}
 /* sprites: a frame of a sheet (background crop), the star's picture or the drawn constructs */
 .spr{position:relative;display:block;aspect-ratio:1;background-repeat:no-repeat}
@@ -621,7 +620,7 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 .dp-chips{display:grid;grid-template-columns: 1fr 1fr;gap:8px;width:100%;margin-top:8px;padding-right:0}
 .dp-chips:has(.use){grid-template-columns:repeat(3,auto);gap:6px}.dp-chips:has(.use) span{padding-inline:6px;font-size:clamp(12.5px,3.7vw,16px);white-space:nowrap}
 .dpc{display:grid;border-radius:10px;overflow:hidden;background:#1c2638;box-shadow:inset 0 0 0 1.5px #0d1420,0 2px 0 #0d1420}
-button.dpc.use{padding:0;border:0;text-align:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .12s}
+button.dpc.use{height:auto;place-items:stretch;padding:0;border:0;text-align:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .12s}
 button.dpc.use:active{transform:translateY(2px)}
 .dpc.use span{display:flex;align-items:center;justify-content:center;gap:5px;background:linear-gradient(#a45cff,#6b1bd2);box-shadow:inset 0 -2.5px 0 #43109c}
 .dpc.use .gly{flex:none;width:17px;height:17px;stroke-width:.17}
@@ -701,8 +700,9 @@ button.dpc.use:active{transform:translateY(2px)}
 .dp-why.dp-clr{width:100%;text-align:center}
 .dp-clr span{display:inline-flex;align-items:center;gap:4px;margin-left:10px;font-size:18px;color:#fff;vertical-align:-3px}.dp-clr svg{width:17px;height:21px}
 .dp-st{container-type:size}
+@media (max-height:700px){#dp{--hero:clamp(96px,min(50vw,20vh),140px)}}
 @media (max-height:620px){   /* a short screen: a smaller construct, card and gaps, so the pager keeps its room */
-  #dp{--hero:clamp(52px,11vh,72px)}
+  #dp{--hero:clamp(72px,16vh,98px)}
   .dp-box{gap:8px;padding:10px 12px 10px}
   .dp-por{width:clamp(78px,24vw,92px);gap:5px}
   .dp-id h2{font-size:clamp(21px,6.4vw,26px)}
@@ -801,7 +801,7 @@ button.dpc.use:active{transform:translateY(2px)}
 <link rel="stylesheet" href="css/sandbox.css?v=7">
 <link rel="stylesheet" href="css/customize.css?v=10">
 <link rel="stylesheet" href="css/look.css?v=14">
-<link rel="stylesheet" href="css/panels.css?v=11">
+<link rel="stylesheet" href="css/panels.css?v=12">
 <link rel="stylesheet" href="css/avatar.css?v=10">
 <link rel="stylesheet" href="css/aux.css?v=6">
 <link rel="stylesheet" href="css/launch.css?v=10">
@@ -1756,6 +1756,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=129"></script>
 <script src="js/balance.js?v=81"></script>
+<script src="js/heroes.js?v=1"></script>
 <script src="js/mycelium.js?v=6"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=5"></script>
@@ -19096,7 +19097,7 @@ function renderPanel(o = {}) {
   const k = P.k; if (!k) return;
   const cd = CARDS[k], st = stOf(k), lv = ob.lvl[k], max = atTop(k), own = st === 'own';
   if (!o.keepArt) $('dpArt').innerHTML = hexCard(k, st);
-  $('dpHero').className = 'dp-hero st-' + st; $('dpHero').innerHTML = sprite(k);
+  $('dpHero').className = 'dp-hero st-' + st; if (!o.keepArt) { $('dpHero').innerHTML = LFHeroes.html(k) || sprite(k); $('dpHero').style.setProperty('--hc', LFHeroes.has(k) ? LFHeroes.ART[k].c : '#a63bff'); }
   $('dpName').textContent = cd.name;
   const L = $('dpLv'); L.className = 'dp-lv' + (own ? max ? ' max' : '' : st === 'bp' ? ' bp' : ' lk');
   L.textContent = own ? `Level ${lv}` : st === 'bp' ? 'Blueprint' : 'Locked';
