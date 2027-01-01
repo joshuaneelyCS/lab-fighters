@@ -323,7 +323,7 @@ void main() {
   // ---------- the next reward ----------
   const picture = r => {                                            // what it is, as small as it goes: a clearance is the card it opens, or the mystery crate on Home (js/ui/crate.js)
     if (!r.lab) return U.rwIcon(r) + (U.rwQty(r) ? `<b>${U.rwQty(r)}</b>` : '');
-    const lab = LFLabs.byN(r.lab), card = lab.cards[0];
+    const lab = LFLabs.byN(r.lab), card = LFLabs.cards(lab)[0];
     return U.secret(lab) ? U.secretCard : card ? U.H.cardIcon(card) : U.crateIcon;
   };
   function say(p) {

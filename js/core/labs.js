@@ -1,6 +1,11 @@
 // Lab clearances (LF_CONFIG.labs): which one an amount of Chemical X opens, the next one, progress between them, and the floor each sets.
+// A construct switched off in the balance (its `on` in js/balance.js) isn't in the game at all (the owner, 2027-01-01: "when I turn off a card, I don't want it to show up"): no clearance
+// shows or opens it, and no list, reward, deal, goal or bot has it. index.html says which those are (rule); here(k) is what everything asks. Whoever has one keeps it in the save, its level
+// and its cards too, for when it is switched on again.
 window.LFLabs = (() => {
   const list = () => LF_CONFIG.labs;
+  let isIn = () => true;
+  const here = k => !!isIn(k), rule = f => { isIn = f; }, cards = lab => lab.cards.filter(here);   // cards: a clearance's own, those that are in the game
   const byN = n => list().find(l => l.n === n) || list()[0];
   function of(rp) {                     // the clearance this much Chemical X has opened
     let at = list()[0];
@@ -19,10 +24,10 @@ window.LFLabs = (() => {
   }
   const floor = labMax => LF_CONFIG.rating.floorAtLab ? byN(labMax).min : 0;   // a clearance once open is never lost
   const top = () => list()[list().length - 1];
-  // what a clearance opens, [{k: a card, at: the Chemical X it takes}]: its own cards as you reach it, and those among its milestones ({construct}) on the way through it
-  const opens = lab => lab.cards.map(k => ({k, at: lab.min})).concat((LF_CONFIG.milestones[lab.n] || []).filter(m => m[1].construct).map(([at, r]) => ({k: r.construct, at})));
-  const constructs = (rp = Infinity) => list().flatMap(opens).filter(o => o.at <= rp).map(o => o.k);   // every card this much Chemical X has opened, in the order they come
+  // what a clearance opens, [{k: a card, at: the Chemical X it takes}]: its own cards as you reach it, and those among its milestones ({construct}) on the way through it. (all: the switched off ones too)
+  const opens = (lab, all) => lab.cards.map(k => ({k, at: lab.min})).concat((LF_CONFIG.milestones[lab.n] || []).filter(m => m[1].construct).map(([at, r]) => ({k: r.construct, at}))).filter(o => all || here(o.k));
+  const constructs = (rp = Infinity, all = false) => list().flatMap(l => opens(l, all)).filter(o => o.at <= rp).map(o => o.k);   // every card this much Chemical X has opened, in the order they come
   const withCard = k => list().find(l => opens(l).some(o => o.k === k)) || null;   // the clearance that opens a card
   const opensAt = k => { for (const l of list()) for (const o of opens(l)) if (o.k === k) return o.at; return null; };   // the Chemical X that opens it (null: nothing does)
-  return {list, byN, of, next, progress, climb, floor, top, opens, constructs, withCard, opensAt};
+  return {here, rule, cards, list, byN, of, next, progress, climb, floor, top, opens, constructs, withCard, opensAt};
 })();

@@ -16,9 +16,13 @@ window.LFGoals = (() => {
   }
   // a new day: new goals. What was finished and never claimed is paid now; true when something changed. (A phone's date put back a day or more: today's again)
   function today(pro, own, now) {
-    const q = rec(pro), d = LFDaily.day(now); if (q.day === d || q.day === d + 1) return false;
+    const q = rec(pro), d = LFDaily.day(now); if (q.day === d || q.day === d + 1) return swap(pro, own);
     for (const g of q.list) if (done(g) && !g.paid) pro.coins += LFLevel.credits(g.coins, pro.xp);
     q.day = d; q.list = roll(pro, own, now); return true;
+  }
+  function swap(pro, own) {            // a construct to draw that has been switched off since (js/core/labs.js: here): another of yours, as far on as you were. True when there was one
+    const L = rec(pro).list.filter(g => g.k === 'draw' && !LFLabs.here(g.c)), cards = own.filter(k => !C().never.includes(k)), r = LFInventory.rng(`${pro.id}:goals${rec(pro).day}:swap`); if (!L.length || !cards.length) return false;
+    for (const g of L) g.c = cards[Math.floor(r() * cards.length)]; return true;
   }
   const ready = pro => rec(pro).list.filter(g => done(g) && !g.paid).length;
   function claim(pro, i) { const g = rec(pro).list[i]; if (!g || !done(g) || g.paid) return null; const coins = LFLevel.credits(g.coins, pro.xp); g.paid = true; pro.coins += coins; return {goal: g, i, coins}; }

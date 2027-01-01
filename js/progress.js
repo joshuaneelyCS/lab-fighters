@@ -6,7 +6,7 @@ window.LFProgress = (() => {
   const subs = new Set();
   const CF = () => LF_CONFIG;
   const pro = () => LFSave.pro;
-  const inv = () => ({mats: H.ob.mats, spare: H.ob.cards, lvl: H.ob.lvl, bp: H.ob.bp, own: H.ob.own, cards: H.CARDS, craft: H.CRAFT});
+  const inv = () => ({mats: H.ob.mats, spare: H.ob.cards, lvl: H.ob.lvl, bp: H.ob.bp, own: H.ob.own, cards: H.CARDS, craft: H.CRAFT.filter(LFLabs.here), all: H.CRAFT});   // (craft: without the constructs that are switched off, so nothing hands them out: js/core/labs.js)
   function save() { pro().deck = H.CRAFT.filter(k => H.ob.own[k]); H.save(); emit(); }
   const emit = () => { for (const f of subs) try { f(); } catch (err) { console.error(err); } };
 
@@ -44,7 +44,7 @@ window.LFProgress = (() => {
   // ---------- lab clearances ----------
   // the cards your clearances and your Chemical X have opened: any you don't have yet get their blueprint and their first atoms (the caller saves)
   const openCards = () => pro().tutorial ? LFInventory.open(inv(), pro().labMax, pro().best) : [];
-  const kitOpen = it => !it.for || it.for.some(k => H.ob.own[k] || H.ob.bp[k]);   // a shop kit goes on sale with the first of its cards
+  const kitOpen = it => !it.for || it.for.some(k => LFLabs.here(k) && (H.ob.own[k] || H.ob.bp[k]));   // a shop kit goes on sale with the first of its cards
   // ---------- ranked ----------
   function findRequest(o = {}) {
     const p = pro(), d = H.devPick ? H.devPick() : {};
@@ -125,7 +125,7 @@ window.LFProgress = (() => {
   const passReward = (lane, n) => LFPass.reward(lane, n, pro(), inv());   // what a tier of the pass gives you now: how much, and of which construct
   function claimPass(lane, n) { const out = LFPass.claim(pro(), inv(), lane, n, labMaxN()); if (out) save(); return out; }
   // the daily goals (js/core/goals.js), in the same box: today's three, how many wait to be claimed, and claiming one
-  const mine = () => Object.keys(H.ob.own).filter(k => H.ob.own[k] && H.CRAFT.includes(k));
+  const mine = () => Object.keys(H.ob.own).filter(k => H.ob.own[k] && H.CRAFT.includes(k) && LFLabs.here(k));
   function goals() { if (!pro().tutorial) return []; if (LFGoals.today(pro(), mine())) save(); return pro().goals.list; }
   const goalsReady = () => { goals(); return pro().tutorial ? LFGoals.ready(pro()) : 0; };
   function claimGoal(i) { const out = pro().tutorial ? LFGoals.claim(pro(), i) : null; if (out) save(); return out; }
@@ -135,7 +135,7 @@ window.LFProgress = (() => {
   function fillPass() { const out = pro().tutorial ? LFPass.fill(pro()) : null; if (out) save(); return out; }
   function buyPass() { const ok = pro().tutorial && LFPass.buy(pro()); if (ok) save(); return ok; }
   function popPromo() { const n = pro().promo.shift(); if (n) save(); return n || null; }
-  function popWon() { const w = pro().won.splice(0); if (w.length) save(); return w.filter(k => !H.ob.own[k]); }   // the constructs won on the way through a clearance and not shown yet (js/ui/results.js: won)
+  function popWon() { const w = pro().won.splice(0); if (w.length) save(); return w.filter(k => !H.ob.own[k] && LFLabs.here(k)); }   // the constructs won on the way through a clearance and not shown yet (js/ui/results.js: won)
   function takeWelcome() { const w = pro().welcome; if (w) { pro().welcome = false; save(); } return w; }
   // ---------- developer tools (the dev menu only) ----------
   const dev = {

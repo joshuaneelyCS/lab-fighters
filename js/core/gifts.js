@@ -13,7 +13,7 @@ window.LFGifts = (() => {
   // what can be given: what isn't everyone's already (never the developer's own suit: nobody but the game's maker has that)
   const skins = () => (C().skins || []).filter(s => (s.lab || s.pass || s.shop || s.tester || LFLooks.inPool('skin', s.id)) && !s.dev);
   const songs = () => (C().songs || []).filter(s => !s.starter);
-  const cards = () => LFProgress.inv().craft.slice();
+  const cards = () => LFProgress.inv().craft.slice(), known = () => LFProgress.inv().all;   // (known: with the ones that are switched off, which a gift sent before may still hold)
   const cases = () => Object.keys(C().cases || {});
   const badge = x => { const m = /^tester-([1-9]\d{0,2})$/.exec(x); return m ? +m[1] : 0; };
   const wire = g => { const o = Object.assign({}, g); if (o.tester) { o.skins = (o.skins || []).concat('tester-' + o.tester); delete o.tester; } return o; };
@@ -27,7 +27,7 @@ window.LFGifts = (() => {
     if (b) o.bucks = b;
     const sk = ids(g.skins, x => skins().some(s => s.id === x)); if (sk.length) o.skins = sk;
     const sg = ids(g.songs, x => songs().some(s => s.id === x)); if (sg.length) o.songs = sg;
-    const cd = counts(g.cards, k => cards().includes(k), 999); if (Object.keys(cd).length) o.cards = cd;
+    const cd = counts(g.cards, k => known().includes(k), 999); if (Object.keys(cd).length) o.cards = cd;
     const cs = counts(g.cases, k => cases().includes(k), 20); if (Object.keys(cs).length) o.cases = cs;
     if (g.pass === true) o.pass = true;
     const ts = LFTester.ok(g.tester) ? g.tester : (Array.isArray(g.skins) ? g.skins : []).map(badge).find(Boolean); if (ts) o.tester = ts;

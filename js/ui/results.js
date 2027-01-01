@@ -142,7 +142,7 @@ LFUI.add('results', (() => {
   // o.won: not a clearance, but constructs won on the way through yours, on the same screen: them alone, large
   const won = (cards, done) => promo(LFProgress.pro.labMax, done, {won: cards});
   function promo(n, done, o = {}) {
-    const H = U.H, L = LFLabs.byN(n), cards = o.won ? o.won : U.secret(L) ? [] : L.cards.filter(k => o.preview || H.stOf(k) === 'bp');
+    const H = U.H, L = LFLabs.byN(n), cards = o.won ? o.won : U.secret(L) ? [] : LFLabs.cards(L).filter(k => o.preview || H.stOf(k) === 'bp');
     const el = U.el(`<div class="ov in${LF_CONFIG.home.tint ? ' tint' : ''}${o.won ? ' won' : ''}" id="promo" role="dialog" aria-modal="true" aria-labelledby="prNo" style="${U.labVars(L)}">
       <div class="grid"></div>
       <div class="door l"></div><div class="door r"></div><div class="stamp" aria-hidden="true">${o.won ? 'NEW CONSTRUCT' : 'CLEARANCE GRANTED'}</div><div class="scanl"></div>

@@ -4,7 +4,8 @@
 window.LFMilestones = (() => {
   const CF = () => LF_CONFIG;
   let cache = null;
-  function all() {                     // every step of the road, lowest first
+  const all = () => road().filter(m => !m.reward.construct || LFLabs.here(m.reward.construct));   // every step of the road, lowest first (a construct that is switched off is none of them)
+  function road() {
     if (cache) return cache;
     const out = [{id: 'lab1', lab: 1, rp: 0, kind: 'lab', reward: {lab: 1}}];
     for (const lab of CF().labs) {

@@ -184,8 +184,8 @@ check('a battery\'s health and its charge are two things: a bomb takes 20 health
 r = await E(() => { use({ 'hand.on': false }); const G = fresh(), o = { mine: LF.cast('p', 'hand', 195, LF.H * 0.7), theirs: LF.cast('b', 'hand', 195, LF.H * 0.3), star: LF.cast('p', 'spear', 60, LF.H * 0.7), deck: G.bot.deck.hand, slots: G.p.slots.filter(Boolean).length }; use(); o.back = (fresh(), LF.cast('p', 'hand', 195, LF.H * 0.7)); return o; });
 check('a card switched off can\'t be made by anyone, the bot included, and costs no cooldown', !r.mine && !r.theirs && r.star && !r.deck && r.slots === 1 && r.back, r);
 
-r = await E(() => { const see = () => { const c = document.querySelector('.hcell[data-k="hand"]'); return c.classList.contains('off') + c.querySelector('.hb').textContent; }; use({ 'hand.on': false }); fresh(); LF.showScr('build'); const a = see(); use(); fresh(); LF.showScr('build'); const b = see(), l = LF.ob.lvl.hand, own = LF.ob.own.hand; LF.showScr('arena'); return [a, b, l, own]; });
-check('...the Lab shows it as off, and it is still yours', r[0] === 'trueOff' && /^falseLv 1/.test(r[1]) && r[2] === 1 && r[3] === 1, r);
+r = await E(() => { const see = () => !!document.querySelector('.hcell[data-k="hand"]'); use({ 'hand.on': false }); fresh(); LF.showScr('build'); const a = see(); use(); fresh(); LF.showScr('build'); const b = see(), l = LF.ob.lvl.hand, own = LF.ob.own.hand; LF.showScr('arena'); return [a, b, l, own]; });
+check('...it isn\'t in the Lab, and it is still yours (everywhere else: tests/switched-off)', r.join() === 'false,true,1,1', r);
 
 // one balance to a match, and a newer one after it
 r = await E(() => { const cfg = LFBalance.defaults(); LFBalance.set(cfg, 'spear.hp', 77); cfg.name = 'Newer'; LF.prog.practice(); LF.manual(true); const a = LF.CARDS.spear.hp[0]; LF.balanceSet('live', { cfg, src: 'version 2' }); const b = LF.CARDS.spear.hp[0]; LF.prog.practice(); const c = LF.CARDS.spear.hp[0]; LF.balanceSet('live', { cfg: LFBalance.defaults(), src: 'built in' }); LF.prog.practice(); return [a, b, c, LF.CARDS.spear.hp[0]]; });

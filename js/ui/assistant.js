@@ -16,7 +16,7 @@ LFUI.add('assistant', (() => {
   const U = LFUI;
   const SAVE = 'lf_assistant';                                    // 'shut' once you have folded the hologram away
   const KEEP = 'lf_top';                                          // the last leaderboard seen, to show at once next time
-  const CF = Object.assign({board: 9, plays: 2, rows: 5, fresh: 120}, window.LF_CONFIG && LF_CONFIG.assistant), HL = () => window.LF_HIGHLIGHTS || [];
+  const CF = Object.assign({board: 9, plays: 2, rows: 5, fresh: 120}, window.LF_CONFIG && LF_CONFIG.assistant), HL = () => (window.LF_HIGHLIGHTS || []).filter(h => !h.cards || h.cards.every(LFLabs.here));   // (none with a construct in it that is switched off)
   // ---------- the art, in its own units ("u"): 4 to a CSS pixel on a 440-wide phone; KU to a pixel of the painting, whose x starts at U0 ----------
   const KU = 2.28708, U0 = -196.07;
   const BOT = {box: [820, 760, 1256, 1216], n: 13, cols: 5, yaw: 2, by: 1.6};          // the robot's turns: the first, and each one's step (degrees)
