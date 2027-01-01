@@ -91,7 +91,7 @@ const ink = (page, x, y, r = 3) => page.evaluate(([x, y, r]) => { const cv = doc
   const { context, page, errors } = await open(375, 667, 20, 290);
   await play(page, 'win'); await home(page); await until(page, () => LFUI.pour.on); check('the new clearance is not announced before it is poured', await page.evaluate(() => !document.getElementById('promo') && LFProgress.pro.promo.length === 1));
   check('the flask fills, and starts again in the next one\'s colour', await until(page, () => { const s = LFUI.ranktube.state(); return s.color && s.color[1] > .8 && s.level < .2; }, 9000));
-  check('then it is granted', await until(page, () => !!document.getElementById('promo') && !LFUI.pour.on, 6000)); const f = await flask(page); check('the flask is where you are in it', f.lab === 2 && Math.abs(f.level - 20 / 400) < .01, f); check('no errors', !errors.length, errors); await context.close();
+  check('then it is granted', await until(page, () => !!document.getElementById('promo') && !LFUI.pour.on, 6000)); const f = await flask(page); check('the flask is where you are in it', f.lab === 2 && Math.abs(f.level - 20 / 300) < .01, f); check('no errors', !errors.length, errors); await context.close();
 }
 
 // ---- 3a. the first win: poured, and then the construct it brings ----

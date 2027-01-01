@@ -25,7 +25,7 @@ async function open(o = {}) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: o.reduce ? 'reduce' : 'no-preference' });
   await context.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   const page = await context.newPage(), errors = []; page.setDefaultTimeout(40000); page.on('pageerror', e => errors.push(String(e.stack || e.message).slice(0, 300)));
-  await page.addInitScript(ob => { if (!localStorage.getItem('labfighters')) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 5, rp: 1900, best: 1900, coins: 5000, bucks: 900 } })); }, OB);
+  await page.addInitScript(ob => { if (!localStorage.getItem('labfighters')) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 5, rp: 1300, best: 1300, coins: 5000, bucks: 900 } })); }, OB);
   await page.goto(URL_ + (o.q || '')); await page.waitForFunction(() => window.LF && LF.G && LFProgress.pro && LFUI.H);
   await page.evaluate(() => { document.querySelectorAll('body > .ov').forEach(e => e.remove()); LFUI.haul.hold = true;
     // what is on screen: how many cards are still to land or to go in, the numbers, and where they go

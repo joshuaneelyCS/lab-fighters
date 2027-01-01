@@ -39,7 +39,7 @@ const PORT = server.address().port, BASE = `http://127.0.0.1:${PORT}/index.html`
 let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail === '' ? '' : '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail))}`); };
 const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
-const SAVE = { rec: { w: 13, l: 4 }, muted: true, name: 'Tester', ob: { v: 9, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false }, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 3, rp: 900, coins: 5000, stats: { matches: 17, wins: 13 } } };
+const SAVE = { rec: { w: 13, l: 4 }, muted: true, name: 'Tester', ob: { v: 9, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false }, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 3, rp: 800, coins: 5000, stats: { matches: 17, wins: 13 } } };
 async function open(query, init, arg) {
   const context = await browser.newContext({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await context.route(/fonts\.g/, r => r.abort());

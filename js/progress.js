@@ -17,6 +17,7 @@ window.LFProgress = (() => {
       p.tutorial = true; p.welcome = true; LFLooks.all(p);
       if (!p.tutorialPaid) { p.tutorialPaid = true; p.coins += CF().coins.tutorial; }
     }
+    if (p.tutorial) LFRanked.catchUp(p);   // clearances that take less than they did
     if (p.live && H.resumes && H.resumes(p.live.id)) {}   // the game was lost in the middle of it: it goes straight back in (index.html, "back into a match"), which settles it if it can't
     else if (p.live && CF().rating.abandonIsLoss) {    // a ranked match was left unfinished: it counts as a defeat (quietly: Home says nothing about it)
       LFRanked.settle(p, p.live.id, 'loss', {abandoned: true});

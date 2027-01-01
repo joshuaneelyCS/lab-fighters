@@ -9,7 +9,7 @@ window.LFMilestones = (() => {
     const out = [{id: 'lab1', lab: 1, rp: 0, kind: 'lab', reward: {lab: 1}}];
     for (const lab of CF().labs) {
       if (lab.n > 1) out.push({id: 'lab' + lab.n, lab: lab.n, rp: lab.min, kind: 'lab', reward: {lab: lab.n, coins: CF().coins.promotion}});
-      for (const [rp, reward] of CF().milestones[lab.n] || []) out.push({id: `l${lab.n}:${rp}`, lab: lab.n, rp, kind: 'step', reward});
+      for (const [rp, reward, was = rp] of CF().milestones[lab.n] || []) out.push({id: `l${lab.n}:${was}`, lab: lab.n, rp, kind: 'step', reward});
       const crate = CF().crates[lab.n], nx = LFLabs.next(lab); if (crate && nx) out.push({id: `l${lab.n}:${crate.was}`, lab: lab.n, rp: nx.min, kind: 'crate', reward: {case: crate.case}});
     }
     return (cache = out.sort((a, b) => a.rp - b.rp || (a.kind === 'lab' ? -1 : 1)));
