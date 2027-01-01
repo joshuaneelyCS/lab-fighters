@@ -19,7 +19,7 @@ async function open({ viewport = { width: 390, height: 844 }, ob = OB } = {}) {
   const page = await context.newPage(), errors = []; page.on('pageerror', e => errors.push(String(e.stack || e.message).slice(0, 300)));
   await page.addInitScript(ob => { if (!localStorage.getItem('labfighters')) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: 'T', ob, sv: 4, pro: { tutorial: true, tutorialPaid: true, labMax: 7, rp: 1900, best: 1900, coins: 500, xp: 60 } })); }, ob);
   await page.goto(URL_); await page.waitForFunction(() => window.LF && LF.G && LFProgress.pro);
-  const E = (f, a) => page.evaluate(f, a), rest = () => page.waitForFunction(() => Math.abs(document.getElementById('build').getBoundingClientRect().left - document.getElementById('pages').getBoundingClientRect().left) < 0.5 && !document.getElementById('cardsL').getAnimations().length && !document.querySelector('.slid'), null, { timeout: 20000 });
+  const E = (f, a) => page.evaluate(f, a), rest = () => page.waitForFunction(() => Math.abs(document.getElementById('pgLab').getBoundingClientRect().left) < 0.5 && !document.getElementById('cardsL').getAnimations().length && !document.querySelector('.slid'), null, { timeout: 20000 });
   const go = async n => { await E(n => { document.querySelectorAll('body > .ov').forEach(e => e.remove()); LF.showScr(n); }, n); await sleep(450); if (n === 'build') await rest(); };
   await go('build');
   const cdp = await context.newCDPSession(page), touch = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1], id: 1 }] : [] });
