@@ -122,6 +122,8 @@ const none = L => !L.some(k => OFF.includes(k));
   const t = await phone(['mirror', 'hand', 'rift'], { not: ['hand', 'ball', 'crawler', 'battery', 'laser', 'mirror', 'bear', 'frog', 'well', 'fungus', 'tree', 'puffs', 'slime', 'crayon', 'springtail', 'duplicator', 'elytra', 'bunny', 'octo', 'disco', 'rift', 'strider', 'arc', 'bulb', 'tide', 'piranha', 'plasma'], ob: { step: 'create2', won: 2, opened: 2, deck: null }, pro: { tutorial: false, tutorialPaid: false, labMax: 1, rp: 0, best: 0 } });
   const r = await t.E(() => ({ step: LF.ob.step, mirror: LF.cardOn('mirror'), hand: LF.cardOn('hand'), rift: LF.cardOn('rift'), lab: (LF.showScr('build'), ['mirror', 'rift'].map(k => !!document.querySelector(`#build [data-k="${k}"]`))) }));
   check('in training its nine are there whatever the balance says, and nothing else that is off', r.step !== 'done' && r.mirror && r.hand && !r.rift && r.lab[0] && !r.lab[1], r);
+  const m = await t.E(() => { LF.prog.practice(); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.gdown = 0; LF.G.gate = 0; const o = { on: LF.cardOn('mirror') || LF.cardOn('hand'), deck: LF.G.p.deck.slice(), cast: LF.cast('p', 'hand', 200, LF.H * 0.7) }; LF.showScr('home'); return { ...o, home: LF.cardOn('mirror') }; });
+  check('...but not in any other match a new player gets into: off is off there, and back on the menus the lessons have theirs', !m.on && !m.cast && !m.deck.includes('mirror') && !m.deck.includes('hand') && m.home, m);
   await t.E(() => { LF.ob.step = 'done'; LFProgress.finishTutorial(); }); check('...until it is over', await t.E(() => !LF.cardOn('mirror') && !LF.cardOn('hand')));
   check('no page errors', !t.errors.length, t.errors); await t.context.close();
 }

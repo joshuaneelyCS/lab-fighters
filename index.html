@@ -1922,8 +1922,8 @@ function useBalance(cfg, src) {
 }
 useBalance(LFBalance.defaults());
 // A card switched off in the balance isn't in the game (the owner, 2027-01-01): nobody can play it, on either side, and no screen, reward or bot has it (js/core/labs.js: here). Your copies, its level and its
-// place in your slots stay in the save, for when it is back. Training has all nine of its constructs whatever the balance says, or a new player would be stuck in a lesson
-const TAUGHT = new Set(LF_CONFIG.labs[0].cards), cardOn = k => !!CARDS[k] && (CARDS[k].on || (!!T.mode || ob.step !== 'done') && TAUGHT.has(k));
+// place in your slots stay in the save, for when it is back. Training, and the screens around it until it is done, have all nine of its constructs whatever the balance says, or a new player would be stuck in a lesson; any other match a new player gets into (a friend's invite link; T.fair: not a lesson) goes by the balance
+const TAUGHT = new Set(LF_CONFIG.labs[0].cards), cardOn = k => !!CARDS[k] && (CARDS[k].on || TAUGHT.has(k) && (!!T.mode || ob.step !== 'done' && !(scr === 'arena' && (T.fair || net.role))));
 LFLabs.rule(cardOn);
 const hpAt = (k, lv) => CARDS[k].hp ? Math.max(1, CARDS[k].hp[clamp((lv || 1) | 0, 1, MAXLV) - 1]) : 0;   // (0: a Dimension Rift, which has no health. Any other never none: numbers being tried in the Balance Lab can come to 0 at a high level)
 const share = o => o.max ? Math.round(clamp(o.hp / o.max, 0, 1) * 100) : 100;   // the share of its health something has left, in hundredths (what a duel sends)
@@ -2005,7 +2005,7 @@ let rec = {w: 0, l: 0}, muted = false, myName = '';
 // your profile: where you are in the first run, the chest, materials (a card's copies are its atoms), levels and cards (saved in localStorage)
 const ob0 = () => ({v: 9, step: 'spear', got: false, won: 0, opened: 0, chest: 0, mats: {Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0, Li: 0}, lvl: LFRarity.starts(CRAFT), deck: LFSlots.fill([], k => k === 'spear' || k === 'wall', LFSlots.START), own: {spear: 1, wall: 1, crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0, frog: 0, well: 0, fungus: 0, tree: 0, puffs: 0, slime: 0, crayon: 0, springtail: 0, duplicator: 0, elytra: 0, bunny: 0, octo: 0, disco: 0, rift: 0, strider: 0, arc: 0, bulb: 0, tide: 0, piranha: 0, plasma: 0}, comb: [], bp: {crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0, frog: 0, well: 0, fungus: 0, tree: 0, puffs: 0, slime: 0, crayon: 0, springtail: 0, duplicator: 0, elytra: 0, bunny: 0, octo: 0, disco: 0, rift: 0, strider: 0, arc: 0, bulb: 0, tide: 0, piranha: 0, plasma: 0}, cards: Object.fromEntries(CRAFT.map(k => [k, 0])), old: false, cp: 0, clr: 1, nine: 1, kits: 1, mk: 0, les: {}});   // cards: your spare cards of each construct, toward its next level (from cases and deals; still v 9, so an older app can read the save); cp: the training chests whose coins are paid; clr: saved since clearances open the cards; kits: saved since training gives a case after each of its three matches; les: the later cards' lessons you've finished; mk: 1 once you know the Creation Lab (you have made something there, or Dr. Sky has shown you)
 let ob = ob0(), scr = 'arena';
-const T = {mode: null, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, botNext: 0, fire: 0, slow: 1, idle: 0, quiet: 0, hold: 0, endAct: null, thrown: false, replay: false};
+const T = {mode: null, fair: false, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, botNext: 0, fire: 0, slow: 1, idle: 0, quiet: 0, hold: 0, endAct: null, thrown: false, replay: false};
 // The training (the owner, 2026-12-20 and 21: all nine starter constructs, each match won with a briefcase that holds what the next one needs):
 // the star and the wall, the hand, cooldowns, a match; a case, an upgrade, the crawler and the bomb built in the Lab, and what rarities are; their
 // lessons, a match; a case with the next four's blueprints and atoms, built in the Lab; the laser, its battery and the mirror that answers it and turns, the bear and the shock, the last
@@ -2112,7 +2112,7 @@ try {
 } catch (err) {}
 LFSave.bind(() => ({rec, muted, name: myName, ob}));
 const deckFit = () => { ob.deck = ob.step !== 'done' ? startDeck(ob.step).map(k => ob.own[k] ? k : null) : LFSlots.fill(ob.deck, k => !!ob.own[k], LFSlots.START.concat(ORDER)); };   // your six slots: a construct that has just become yours goes into a free one (while you are still in training they are the lessons')
-const myDeck = () => ob.step !== 'done' ? ob.deck.slice() : LFSlots.fill(ob.deck, k => !!ob.own[k] && cardOn(k), LFSlots.START.concat(ORDER));   // ...and as they are played and shown: where one is switched off in the balance, another of yours stands in for it. ob.deck keeps its place
+const myDeck = () => ob.step !== 'done' ? ob.deck.map(k => k && cardOn(k) ? k : null) : LFSlots.fill(ob.deck, k => !!ob.own[k] && cardOn(k), LFSlots.START.concat(ORDER));   // ...and as they are played and shown: where one is switched off in the balance, another of yours stands in for it. ob.deck keeps its place
 const save = () => { deckFit(); LFSave.persist(); };   // everything (the game and the progression record) in one write
 
 // ---------- geometry ----------
@@ -16671,7 +16671,7 @@ function arenaMode(mode, sb = null, go = {}) {   // into the arena: null for a n
   sbMenu(false);
   RK = null; PR = go.pr || null; SB = sb; $('foeRp').hidden = true;
   $('app').classList.toggle('sb', !!sb);
-  Object.assign(T, {mode, step: null, clock: 0, hint: null, hintT: 0, after: null, tell: null, sour: false, lane: null, idle: 0, quiet: 0, hold: 0, endAct: null, slow: 1, fire: 0, botNext: 0, thrown: false, replay: false, gap: null, sent: false, handUp: null, flung: 0, mine: false, part: null, foeC: null, used: {}, nudge: 0, clr: 0, toldLock: false, toldFull: false, cool: false, freeze: false, tried: false, lesson: null, told: false, tries: 0, open: false, bear: null, ionT: 0});
+  Object.assign(T, {mode, fair: !mode, step: null, clock: 0, hint: null, hintT: 0, after: null, tell: null, sour: false, lane: null, idle: 0, quiet: 0, hold: 0, endAct: null, slow: 1, fire: 0, botNext: 0, thrown: false, replay: false, gap: null, sent: false, handUp: null, flung: 0, mine: false, part: null, foeC: null, used: {}, nudge: 0, clr: 0, toldLock: false, toldFull: false, cool: false, freeze: false, tried: false, lesson: null, told: false, tries: 0, open: false, bear: null, ionT: 0});
   showScr('arena', go);
   reset(); coach(null); LFUI.guide.clear();
   $('app').classList.toggle('tut', !!mode); exitUI();

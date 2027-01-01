@@ -153,7 +153,8 @@ try {
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await phone.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   await phone.addInitScript(u => localStorage.setItem('lf.online.url', u), WS);
   const q = await phone.newPage(); q.on('pageerror', e => errors.push('phone: ' + e.message)); await q.goto(SITE + 'index.html?frame=0'); await q.waitForFunction(n => window.LF && LF.CARDS.spear.hp[0] === n, n + 0.25, { timeout: 30000 });
-  check('a phone plays with it once it has heard', await q.evaluate(() => !LF.cardOn('hand') && LF.BAL.src.startsWith('version ')));
+  // (the number itself: this phone is new, and until its training is done its menus keep the lessons' nine, LF.cardOn. tests/switched-off.test.mjs)
+  check('a phone plays with it once it has heard', await q.evaluate(() => LF.CARDS.hand.on === false && LF.BAL.src.startsWith('version ')));
   await phone.route(/\/balance\//, r => r.abort()); await q.reload(); await q.waitForFunction(() => window.LF && LF.G); check('...and goes on with it when the server can\'t be reached', await q.evaluate(() => LF.CARDS.spear.hp[0]) === n + 0.25);
   await phone.unroute(/\/balance\//);
 
