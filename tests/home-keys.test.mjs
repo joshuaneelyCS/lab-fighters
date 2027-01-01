@@ -51,7 +51,7 @@ const gone = page => until(page, () => !document.querySelector('.sh'));
   for (const n of list) {
     if (n.look) await page.evaluate(() => LFUI.station.ready());
     await tap(page, '.hk-n'); await page.waitForSelector('.nwsh'); check(`${n.id}: seen before, so no light on its row`, !await page.$('.nw-d')); await sleep(250); await tap(page, `.nw-r[data-n="${n.id}"]`);
-    const ok = n.card && !n.to ? await until(page, k => LF.scr === 'build' && LF.panel.k === k, n.card) : n.look ? await until(page, tab => LFUI.station.state().open && LFUI.station.state().tab === tab, n.look) : n.to === 'gifts' ? await until(page, () => LFUI.daily.state().on) : await until(page, to => LFUI.H.scr === to, n.to);
+    const ok = n.card && !n.to ? await until(page, k => LF.scr === 'build' && LF.panel.k === k, n.card) : n.look ? await until(page, tab => LFUI.station.state().open && LFUI.station.state().tab === tab, n.look) : n.to === 'gifts' ? await until(page, () => LFUI.daily.state().on) : n.to === 'clearances' ? await until(page, () => LFUI.exhibits.on) : await until(page, to => LFUI.H.scr === to, n.to);
     check(`${n.id}: a tap goes to ${n.card && !n.to ? 'its card' : n.look ? 'Customize' : n.to}`, ok && await gone(page), await page.evaluate(() => [LF.scr, LF.panel])); await sleep(400); await shot(page, 'to-' + n.id); if (n.to === 'gifts') await page.evaluate(() => LFUI.daily.close(true));
     await page.reload(); await page.waitForFunction(() => window.LF && LF.G && window.LFUI && LFUI.news); await page.evaluate(() => { LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove()); }); await until(page, () => LFUI.assistant.state().out, null, 15000); await sleep(500);
   }

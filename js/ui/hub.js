@@ -3,6 +3,7 @@
 // on the floor between its feet and the bar. (Your lab is changed from the Sandbox: its Edit Lab button, js/ui/customize.js.)
 // Under the tubes, at the top left, your researcher badge hangs by its snap from behind them: your robot in its photo, in the colour it wears, and your
 // name (#homeName, the card itself media/home/badge.webp from tools/home_badge). It drops in and swings as Home first shows; a tap opens your profile. It is in a layer of its own, over the Bad Pass's arm.
+// Every lab clearance has a better badge than the one before (the owner, 2027-01-01): the new one comes on Home, before your eyes, once its clearance has been granted (upgrade).
 // Under the Bad Pass a clamp holds your flask of Chemical X, how much you have on the clamp's screen, as full as you are far toward your next lab clearance, the next reward marked on it (js/ui/ranktube.js).
 // Under that, on the floor at the bottom left, the mystery crate of your clearance, whose lock that liquid fills (js/ui/crate.js).
 // The tubes are a bar of their own (#resbar) that stays pinned at the top over Home, the Lab and the Shop; the level tube opens
@@ -12,7 +13,7 @@
 // All through training it is the same Home with less on it: the robot, and FIGHT with the training's six sections over it (js/ui/guide.js).
 LFUI.add('hub', (() => {
   const U = LFUI;
-  let el = null, tag = null, was = '', named = '';
+  let el = null, tag = null, was = '', named = '', clr = 0, turning = 0;   // clr: the clearance whose badge is shown
   function init() {
     el = U.$('hub'); tag = U.$('homeName');
     const act = e => {
@@ -42,11 +43,29 @@ LFUI.add('hub', (() => {
     if (html !== was) rb.innerHTML = was = html;      // (drawn again only when it says something new)
     U.chips();                         // a balance still flying in shows what it was until it lands
   }
-  function name() {                   // your badge: your robot, your name
+  const card = n => `media/home/badge${n > 1 ? '-' + n : ''}.webp?v=1`;   // (tools/home_badge/looks.py; css/progression.css shows them)
+  function name() {                   // your badge: your robot, your name, on the card of your clearance (a new one's comes with upgrade)
+    const have = LFProgress.pro.labMax; if (!clr || clr > have) clr = Math.max(1, Math.min(have, ...LFProgress.pro.promo.map(n => n - 1)));
     const n = U.esc(U.H.name || 'Researcher'), first = !named, html = `
-        <button class="nm-n" type="button" data-act="profile" aria-label="${n}. Your profile"><i class="nm-bot"><img src="media/social/bot-${U.bust()}.webp?v=2" alt="" draggable="false"></i><b><span>${n}</span></b></button>`;
+        <button class="nm-n${clr > 3 ? ' dk' : ''}" data-clr="${clr}" type="button" data-act="profile" aria-label="${n}. Your profile"><i class="nm-bot"><img src="media/social/bot-${U.bust()}.webp?v=2" alt="" draggable="false"></i><b><span>${n}</span></b></button>`;
     if (html === named) return; tag.innerHTML = named = html; fit();
-    if (first && !U.reduce()) { const i = new Image(), b = tag.firstElementChild; b.style.visibility = 'hidden'; i.src = 'media/home/badge.webp?v=1'; i.decode().catch(() => {}).then(() => { tag.firstElementChild.style.visibility = ''; tag.firstElementChild.classList.add('in'); }); }      // (whole, or not yet)
+    if (first && !U.reduce()) { const i = new Image(), b = tag.firstElementChild; b.style.visibility = 'hidden'; i.src = card(clr); i.decode().catch(() => {}).then(() => { tag.firstElementChild.style.visibility = ''; tag.firstElementChild.classList.add('in'); }); }      // (whole, or not yet)
+  }
+  // a clearance further than the badge says, and nothing else going on: it shakes, flashes in the new clearance's colour and is the better one, swinging from it
+  function upgrade() {
+    const to = LFProgress.pro.labMax; if (turning || !clr || to <= clr || LFProgress.pro.promo.length) return;
+    const free = () => U.H.scr === 'home' && !el.hidden && !document.hidden && !U.busy() && !(U.pour && U.pour.on), b = () => tag.querySelector('.nm-n'), col = LFLabs.byN(to).liquid;
+    const on = () => { clr = LFProgress.pro.labMax; name(); }, i = new Image(); i.src = card(to); turning = 1;
+    i.decode().catch(() => {}).then(() => new Promise(r => setTimeout(r, 700))).then(() => {      // (on the way from "Clearance granted" to the Lab: it waits until you are on Home again)
+      if (!free()) { turning = 0; return; }
+      if (U.reduce()) { on(); turning = 0; return; }
+      tag.style.setProperty('--up', col); b().classList.remove('in'); b().classList.add('up'); U.H.sfx('scan');
+      setTimeout(() => {
+        on(); const e = b(), r = e.getBoundingClientRect(); e.classList.add('new'); U.H.sfx('up'); U.H.buzz([20, 40, 30]);
+        if (r.width && free()) U.burst(r.left + r.width / 2, r.top + r.height / 2, {n: 46, rx: r.width * .8, ry: r.height * .5, v0: 60, v1: 340, g: 420, colors: ['#ffffff', col, LFLabs.byN(to).glow]});
+        setTimeout(() => { e.classList.remove('new'); turning = 0; }, 1500);
+      }, 620);
+    });
   }
   function fit() {                    // a long name is set smaller until it fits its line, and the longest a little narrower too; never cut
     const s = tag && tag.querySelector('.nm-n span'); if (!s || !tag.clientWidth) return;
@@ -65,7 +84,7 @@ LFUI.add('hub', (() => {
     bar(); name();
     if (tr) return;                  // (training: Dr. Sky has the say here, js/ui/guide.js)
     if (LFProgress.takeWelcome()) setTimeout(() => LFUI.results.welcome(), 60);
-    else if (!(U.pour && U.pour.due) && !(U.passfill && U.passfill.on)) U.afterMatch(U.openLeft);      // (what you won is poured into the flask first, and into the Bad Pass: a new clearance is granted once it is in)
+    else if (!(U.pour && U.pour.due) && !(U.passfill && U.passfill.on)) U.afterMatch(() => { upgrade(); U.openLeft(); });      // (what you won is poured into the flask first, and into the Bad Pass: a new clearance is granted once it is in)
   }
-  return {init, render, bar, refresh() { if (el && !el.hidden) render(); else bar(); }};
+  return {init, render, bar, upgrade, get badge() { return clr; }, refresh() { if (el && !el.hidden) render(); else bar(); }};
 })());

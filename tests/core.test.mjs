@@ -12,7 +12,9 @@ const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } }
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m}: got ${JSON.stringify(a)}, want ${JSON.stringify(b)}`);
 
 // labs
-eq([0, 299, 300, 699, 700, 1199, 1200, 1799, 1800, 5000].map(r => LFLabs.of(r).n), [1, 1, 2, 2, 3, 3, 4, 4, 5, 9], 'lab of RP');
+eq([0, 299, 300, 599, 600, 899, 900, 1199, 1200, 2699, 2700, 9000].map(r => LFLabs.of(r).n), [1, 1, 2, 2, 3, 3, 4, 4, 5, 9, 10, 10], 'lab of RP');
+ok(LF_CONFIG.labs.every((l, i) => l.min === i * 300), 'every clearance takes 300 Chemical X, no more for the later ones (the owner, 2027-01-01)');
+ok(LF_CONFIG.labs.every(l => (LF_CONFIG.milestones[l.n] || []).every(([at], i, a) => at > l.min && at < l.min + 300 && (!i || at > a[i - 1][0]))), 'every reward stands inside its own clearance, in order');
 eq(LFLabs.progress(150).k, 0.5, 'progress in lab 1');
 // rating
 const ch = (res, rp, labMax) => LFRating.change(res, {rp, labMax});
@@ -57,11 +59,11 @@ eq(P.coins - coins0, 30, 'no second promotion reward');
 
 // milestones
 const st = id => LFMilestones.stateOf(LFMilestones.byId(id), P);
-eq(['l1:50', 'l1:100', 'l1:150', 'l1:200', 'l1:250', 'lab2', 'l2:350'].map(st), ['ready', 'ready', 'ready', 'ready', 'ready', 'claimed', 'locked'], 'milestone states');
+eq(['l1:50', 'l1:100', 'l1:150', 'l1:200', 'l1:250', 'lab2', 'l2:400'].map(st), ['ready', 'ready', 'ready', 'ready', 'ready', 'claimed', 'locked'], 'milestone states');
 const c50 = P.coins, r1 = LFRewards.claim(P, inv, 'l1:50', 2);
 eq([r1.got.coins, P.coins - c50, st('l1:50')], [50, 50, 'claimed'], 'claim 50 coins');
 eq(LFRewards.claim(P, inv, 'l1:50', 2), null, 'claim twice gives nothing');
-eq(LFRewards.claim(P, inv, 'l2:350', 2), null, 'cannot claim a locked milestone');
+eq(LFRewards.claim(P, inv, 'l2:400', 2), null, 'cannot claim a locked milestone');
 const r2 = LFRewards.claim(P, inv, 'l1:150', 2);
 eq(LFRewards.count(r2.got), 20, 'element bundle holds 20');
 const r3 = LFRewards.claim(P, inv, 'l1:100', 2);
@@ -73,14 +75,27 @@ eq(LFMilestones.stateOf(LFMilestones.byId('l1:200'), P2), 'ready', 'reached mile
 { const M = LFMilestones, all = M.all().filter(m => m.kind === 'crate'), C = LF_CONFIG.crates, p = LFSave.fresh(); p.tutorial = true; const go = n => { p.rp = n; p.best = Math.max(p.best, n); p.labMax = Math.max(p.labMax, LFLabs.of(n).n); };
   eq(all.map(m => [m.id, m.lab, m.rp]), LF_CONFIG.labs.slice(0, -1).map((l, i) => [`l${l.n}:${C[l.n].was}`, l.n, LF_CONFIG.labs[i + 1].min]), 'a crate for every clearance but the last, which the next clearance opens');
   eq([all[0].id, all[2].id, all[8].id], ['l1:250', 'l3:1150', 'l9:5850'], 'named as the rewards they were');
-  ok(new Set(M.all().map(m => m.id)).size === M.all().length && !Object.keys(C).some(n => LF_CONFIG.milestones[n].some(m => m[0] === C[n].was)), 'and no longer on the road as well');
+  ok(new Set(M.all().map(m => m.id)).size === M.all().length && !Object.keys(C).some(n => LF_CONFIG.milestones[n].some(m => (m[2] ?? m[0]) === C[n].was)), 'and no longer on the road as well');
   eq(M.crate(p), {n: 1, id: 'l1:250', ready: false, last: false}, 'you start with a locked one'); go(299); eq([M.crate(p).ready, LFRewards.claim(p, inv, 'l1:250', 1)], [false, null], 'locked right up to the next clearance');
   go(300); eq([M.crate(p), M.crates(p).length, M.ready(p).some(m => m.kind === 'crate')], [{n: 1, id: 'l1:250', ready: true, last: false}, 1, false], 'there: it is unlocked, and not one of the road\'s rewards');
-  go(1250); p.rp = 1200; eq([M.crate(p).n, M.crates(p).length], [1, 3], 'three waiting: the first of them first');
+  go(950); p.rp = 900; eq([M.crate(p).n, M.crates(p).length], [1, 3], 'three waiting: the first of them first');
   const got = LFRewards.claim(p, inv, 'l1:250', 1); eq([got.case.tier, p.claimed['l1:250'] != null, M.crate(p).n, LFRewards.claim(p, inv, 'l1:250', 1)], ['large', true, 2, null], 'opened: a large case, once; the next one takes its place');
   LFRewards.claim(p, inv, 'l2:650', 1); LFRewards.claim(p, inv, 'l3:1150', 1); eq([M.crate(p), p.cases.map(c => c.tier)], [{n: 4, id: 'l4:1750', ready: false, last: false}, ['large', 'large', 'advanced']], 'all opened: your clearance\'s, locked');
   const old = LFSave.fresh(); old.rp = old.best = 320; old.labMax = 2; old.claimed = {'l1:250': 1}; eq([M.crate(old).n, M.crate(old).ready], [2, false], 'whoever claimed it on the road before has had it');
   go(6200); for (const m of M.crates(p)) LFRewards.claim(p, inv, m.id, 1); eq(M.crate(p), {n: 10, id: null, ready: false, last: true}, 'the last clearance: nothing opens its yet'); }
+
+// since 2027-01-01 every clearance takes 300: whoever is past one already is given it as the game starts, with its reward and its celebration, once; nothing claimed comes back
+{ const load = o => LFSave.clean(Object.assign(LFSave.fresh(), {tutorial: true}, o)), M = LFMilestones;
+  const a = load({rp: 1300, best: 1340, labMax: 4, coins: 1000, promoted: {2: 1, 3: 1, 4: 1}, claimed: {'l1:250': {t: 1}, 'l2:650': {t: 1}, 'l3:1150': {t: 1}, 'l4:1275': {t: 1}}});
+  eq(a.labMax, 4, 'the save is read as it was'); const pay = LFLevel.credits(LF_CONFIG.coins.promotion, a.xp);
+  LFRanked.catchUp(a); eq([a.rp, a.labMax, a.promo, a.coins], [1300, 5, [5], 1000 + pay], '1300 Chemical X was Clearance 4, and is 5: its reward is paid, its celebration waits, the Chemical X stays');
+  eq(LFRanked.catchUp(a), null, 'only once'); eq([a.promo.length, a.coins], [1, 1000 + pay], '...and nothing more comes of it');
+  eq(['l4:1275', 'l4:1350', 'l5:1900', 'l5:2200'].map(id => M.stateOf(M.byId(id), a)), ['claimed', 'ready', 'ready', 'locked'], 'what was claimed stays claimed where it stands now');
+  eq([M.crate(a).id, M.crate(a).ready], ['l4:1750', true], 'the crate of the clearance that is full now is unlocked');
+  const b = load({rp: 620, best: 690, labMax: 2, promoted: {2: 1}}); b.rp = 590; LFRanked.catchUp(b); eq([b.rp, b.labMax, b.promo], [600, 3, [3]], 'the most you ever had counts, and you are not below a clearance you have');
+  const c = load({rp: 290, best: 295, labMax: 1}); eq([LFRanked.catchUp(c), c.rp, c.labMax], [null, 290, 1], 'nobody else is moved');
+  const d = load({rp: 2450, best: 2480, labMax: 5, promoted: {2: 1, 3: 1, 4: 1, 5: 1}}); LFRanked.catchUp(d); eq([d.labMax, d.promo], [9, [6, 7, 8, 9]], 'several at once: each in its turn');
+  const ids = M.all().map(m => m.id); ok(['l2:350', 'l2:600', 'l3:775', 'l4:1650', 'l5:2300', 'l6:2600', 'l7:3750', 'l8:4700', 'l9:5150', 'l9:5700'].every(id => ids.includes(id)), 'every reward is saved under the name it always had'); }
 
 // cases: construct cards first, atoms to go with them, credits; ranges, opened once
 const coinsB = P.coins, opened = LFRewards.openCase(P, inv, r3.case.id, 2);
@@ -178,7 +193,7 @@ ok(true, 'matchmaking loop');
   ok(LF_CONFIG.labs.every(l => R[l.n] && R[l.n][0] <= R[l.n][1] && (l.n === 1 || R[l.n][0] >= R[l.n - 1][1])), 'every clearance has a range, each starting where the last one ended');
   const bots = (rp, you = {}) => Array.from({length: 400}, () => LFMatchmaking.makeOpponent(Object.assign({rp, recent: [], own: [], matches: 30}, you)));
   let last = 0;
-  for (const rp of [0, 150, 350, 500, 800, 1000, 1400, 1700, 2000, 2600, 9000]) {
+  for (const rp of [0, 150, 340, 420, 680, 780, 1000, 1150, 1290, 1540, 9000]) {
     const a = bots(rp), m = avg(a.map(o => o.level));
     ok(a.every(o => o.level >= R[o.lab][0] && o.level <= R[o.lab][1]), `levels in their clearance's range at ${rp}`);
     ok(new Set(a.map(o => o.level)).size > 1, `levels vary at ${rp}`);

@@ -9,7 +9,8 @@
 window.LF_CONFIG = (() => {
   const premium = 'Platinum Credits';   // what the premium currency is called on screen, everywhere (the code, the save and the App Store's ids say bucks)
   // ---------- lab clearances ----------
-  // min: the Chemical X it opens at (and, once open, the floor you can't drop below). cards: what it opens: their blueprints and the
+  // min: the Chemical X it opens at (and, once open, the floor you can't drop below): 300 more than the one before, every one of them (the owner, 2027-01-01;
+  // until then each took more than the last, from 300 to 1000, and Construct X was at 6000). Whoever had that much already has the clearance: LFRanked.catchUp. cards: what it opens: their blueprints and the
   // atoms for a first one of each, the moment you reach it (LFInventory.open); anything you already have stays yours. Training hands
   // over the first clearance's, all nine starter cards (the owner, 2026-12-20; until then 2 to 4 opened six of them). The first new ones are won on the way through
   // the first clearance (milestones, below: {construct}), and the second opens a bunch at once (the owner, 2026-12-23: until then nothing new came before the fifth,
@@ -24,21 +25,21 @@ window.LF_CONFIG = (() => {
       cards: ['spear', 'wall', 'crawler', 'hand', 'ball', 'battery', 'laser', 'mirror', 'bear'], elements: ['Na', 'Cl', 'Si', 'O', 'H', 'F', 'C', 'Li', 'Ag']},
     {n: 2, name: 'Chain Reaction', min: 300, tint: '#1fbf8f', glow: '#7af5c9', liquid: '#2fe36b', art: 'home', arena: null,
       cards: ['slime', 'elytra', 'disco', 'fungus', 'strider'], elements: []},   // the Sentient Slime: sodium polyacrylate, the gel that swells with what it takes in, C3H3NaO2; the Elytra Shield: silicon carbide, SiC, what body armour is made of; the Disco Ball Refractor: lithium fluoride, what real prisms are cut from; the Foxfire Fungus: oxalic acid, what fungi dissolve rock with; the Spore Strider: fumaric acid, C4H4O4, which mushrooms make
-    {n: 3, name: 'Ricochet', min: 700, tint: '#5aa9ff', glow: '#a9d6ff', liquid: '#1fb6ff', art: 'home', arena: null,
+    {n: 3, name: 'Ricochet', min: 600, tint: '#5aa9ff', glow: '#a9d6ff', liquid: '#1fb6ff', art: 'home', arena: null,
       cards: ['springtail', 'octo', 'crayon', 'bulb'], elements: []},   // the Thorn Bulb: ethylene, C2H4, the gas plants swell and ripen by; the Springtail, after the fungus, whose mycelium has it back sooner: glycerol, C3H8O3, which real springtails make to live through frost; the Mimic Octopus: pyruvic acid, C3H4O3, what its muscles burn; the Flaming Crayon: wax is CH2 over and over
-    {n: 4, name: 'High Voltage', min: 1200, tint: '#f0b429', glow: '#ffe08a', liquid: '#ff9a1f', art: 'home', arena: null,
+    {n: 4, name: 'High Voltage', min: 900, tint: '#f0b429', glow: '#ffe08a', liquid: '#ff9a1f', art: 'home', arena: null,
       cards: ['arc', 'rift', 'plasma', 'tide'], elements: []},   // (a clearance's tank on the clearances screen holds five things, its robot one of them: tests/exhibits.test.mjs) the Tide Wall: hydronium, H3O, what water makes of itself; the Plasma Wall: hydrogen, H2, what most of the plasma there is is made of; the Lightning Arc: ozone, O3, what lightning makes of the air it goes through; the Dimension Rift: lithium silicate, Li2SiO3, the glass that breaks into it
-    {n: 5, name: 'Quantum', min: 1800, tint: '#a66bff', glow: '#d6b8ff', liquid: '#ff2f6d', art: 'home', arena: null,
+    {n: 5, name: 'Quantum', min: 1200, tint: '#a66bff', glow: '#d6b8ff', liquid: '#ff2f6d', art: 'home', arena: null,
       cards: ['well', 'piranha'], elements: []},   // the Cyber Piranhas: hydrogen peroxide, H2O2, which bubbles on what it touches; the Gravity 8 Ball, a Hyper: a singularity in a ball of polystyrene, C8H8
-    {n: 6, name: 'Volatile', min: 2500, tint: '#9fc21a', glow: '#dcff7a', liquid: '#c4f51a', art: 'home', arena: null,
+    {n: 6, name: 'Volatile', min: 1500, tint: '#9fc21a', glow: '#dcff7a', liquid: '#c4f51a', art: 'home', arena: null,
       cards: ['puffs'], elements: []},   // Hazard Puffs, a Hyper: corn starch, C6H10O5
-    {n: 7, name: 'Critical Mass', min: 3200, tint: '#12b8a6', glow: '#84fff0', liquid: '#17f2d2', art: 'home', arena: null,
+    {n: 7, name: 'Critical Mass', min: 1800, tint: '#12b8a6', glow: '#84fff0', liquid: '#17f2d2', art: 'home', arena: null,
       cards: ['tree'], elements: []},   // the Tree Wall, a Hyper: wood is cellulose, C6H10O5
-    {n: 8, name: 'Meltdown', min: 4000, tint: '#e2452a', glow: '#ffb09c', liquid: '#ff3d1a', art: 'home', arena: null,
+    {n: 8, name: 'Meltdown', min: 2100, tint: '#e2452a', glow: '#ffb09c', liquid: '#ff3d1a', art: 'home', arena: null,
       cards: [], elements: []},   // room for the next ones
-    {n: 9, name: 'Singularity', min: 5000, tint: '#5560ff', glow: '#b9c0ff', liquid: '#4a52ff', art: 'home', arena: null,
+    {n: 9, name: 'Singularity', min: 2400, tint: '#5560ff', glow: '#b9c0ff', liquid: '#4a52ff', art: 'home', arena: null,
       cards: [], elements: []},   // room for the next ones
-    {n: 10, name: 'Construct X', min: 6000, tint: '#8f96b8', glow: '#ffffff', liquid: '#eef1ff', art: 'home', arena: null, cards: [], elements: [], mystery: true}
+    {n: 10, name: 'Construct X', min: 2700, tint: '#8f96b8', glow: '#ffffff', liquid: '#eef1ff', art: 'home', arena: null, cards: [], elements: [], mystery: true}
   ];
 
   // ---------- Home's picture ----------
@@ -99,8 +100,8 @@ window.LF_CONFIG = (() => {
   // Today that is 9 Standards to 7 Variants (worth 6), 4 Primes (worth 25) and 3 Hypers (worth 100): 100 Standard cards to about 13 Variants, 1.8 Primes
   // and 0.3 Hypers. They hold more than that of the Primes (4): those are what makes a case worth opening, and a construct that joins late catches up sooner.
   // Hypers are the exception (the owner, 2026-12-22: "much rarer now, like they're equivalent to the legendary cards in Clash Royale"): 1% of briefcases, 5% of toolboxes
-  // and a fifth of the crates have one, where it was 10%, 45% and every crate. Over the whole climb that is about 11 Hyper cards instead of 58, so a Hyper stays near
-  // the level it starts at for a long time (about 13 at Clearance 10, the others at 17 to 19), and one coming out of a case is an event.
+  // and a fifth of the crates have one, where it was 10%, 45% and every crate. Over the whole climb that is about 5 Hyper cards (11 until the clearances came to take 300 each,
+  // 2027-01-01; 58 before they were made rare), so a Hyper stays at the level it starts at all the way up, and one coming out of a case is an event.
   // How this was set (2026-12-18, after Clash Royale: research in reports/): Platinum Credits spent on a case take you at least as far as the
   // same spent on credits and cards in the Market, at every stage; the toolbox about a quarter further. node tools/case-worth.mjs measures it.
   // Look at them again when a construct joins: node tools/progress-sim.mjs plays the whole climb and prints every card's level.
@@ -117,19 +118,21 @@ window.LF_CONFIG = (() => {
   const bundles = {elements: 20, big: 32, small: 10};         // element bundles: how many elements each holds (small: the daily gift's)
 
   // ---------- the research road: milestones in each clearance ----------
-  // [Chemical X, reward]. Rewards: {coins: n}, {case: tier}, {bundle: 'elements' | 'big'}, {construct: id}: a new construct, yours the moment you
+  // [Chemical X, reward, was]. Rewards: {coins: n}, {case: tier}, {bundle: 'elements' | 'big'}, {construct: id}: a new construct, yours the moment you
   // reach it, with nothing to claim (its blueprint and atoms, as a clearance gives its cards). Each one's last step (reaching the next clearance)
   // is added for you: the promotion itself, with coins.promotion. A milestone, once reached, stays claimable even if you drop below it.
+  // was: the Chemical X it stood at until every clearance came to take 300 (2027-01-01). It is still saved under that name, so nobody gets one twice: keep it
+  // when one moves, and give a new one a number its clearance hasn't used.
   const milestones = {
     1: [[30, {construct: 'bunny'}], [50, {coins: 50}], [75, {construct: 'frog'}], [100, {case: 'small'}], [150, {bundle: 'elements'}], [175, {construct: 'duplicator'}], [200, {coins: 100}]],   // (a win is 30: the first one brings the first new construct)
-    2: [[350, {coins: 60}], [400, {case: 'small'}], [450, {bundle: 'elements'}], [500, {coins: 100}], [550, {case: 'large'}], [600, {bundle: 'big'}]],
-    3: [[775, {coins: 80}], [850, {case: 'small'}], [925, {bundle: 'big'}], [1000, {coins: 120}], [1075, {case: 'large'}]],
-    4: [[1275, {coins: 100}], [1350, {case: 'large'}], [1450, {bundle: 'big'}], [1550, {coins: 150}], [1650, {case: 'large'}]],
-    5: [[1900, {coins: 150}], [2000, {case: 'large'}], [2100, {bundle: 'big'}], [2200, {case: 'advanced'}], [2300, {coins: 250}]],
-    6: [[2600, {coins: 150}], [2725, {case: 'large'}], [2850, {bundle: 'big'}], [2975, {coins: 250}]],
-    7: [[3325, {coins: 200}], [3450, {case: 'large'}], [3600, {bundle: 'big'}], [3750, {coins: 300}]],
-    8: [[4150, {coins: 250}], [4300, {case: 'large'}], [4500, {bundle: 'big'}], [4700, {coins: 350}]],
-    9: [[5150, {coins: 300}], [5300, {case: 'large'}], [5500, {case: 'advanced'}], [5700, {coins: 400}]]
+    2: [[340, {coins: 60}, 350], [380, {case: 'small'}, 400], [420, {bundle: 'elements'}, 450], [460, {coins: 100}, 500], [500, {case: 'large'}, 550], [550, {bundle: 'big'}, 600]],
+    3: [[650, {coins: 80}, 775], [700, {case: 'small'}, 850], [750, {bundle: 'big'}, 925], [800, {coins: 120}, 1000], [850, {case: 'large'}, 1075]],
+    4: [[950, {coins: 100}, 1275], [1000, {case: 'large'}, 1350], [1050, {bundle: 'big'}, 1450], [1100, {coins: 150}, 1550], [1150, {case: 'large'}, 1650]],
+    5: [[1250, {coins: 150}, 1900], [1300, {case: 'large'}, 2000], [1350, {bundle: 'big'}, 2100], [1400, {case: 'advanced'}, 2200], [1450, {coins: 250}, 2300]],
+    6: [[1560, {coins: 150}, 2600], [1620, {case: 'large'}, 2725], [1680, {bundle: 'big'}, 2850], [1740, {coins: 250}, 2975]],
+    7: [[1860, {coins: 200}, 3325], [1920, {case: 'large'}, 3450], [1980, {bundle: 'big'}, 3600], [2040, {coins: 300}, 3750]],
+    8: [[2160, {coins: 250}, 4150], [2220, {case: 'large'}, 4300], [2280, {bundle: 'big'}, 4500], [2340, {coins: 350}, 4700]],
+    9: [[2460, {coins: 300}, 5150], [2520, {case: 'large'}, 5300], [2580, {case: 'advanced'}, 5500], [2640, {coins: 400}, 5700]]
   };
   // ---------- the mystery crates: the locked crate on Home, js/ui/crate.js ----------
   // One for each clearance. Chemical X is its key: reach the next clearance and its lock is full, and what is in it is yours. It never says beforehand what that is.
@@ -317,7 +320,7 @@ window.LF_CONFIG = (() => {
     // two. In the last clearance it gets to the second number at botTop of Chemical X. They are between what players who win 55% and 62% of the
     // time, claim every reward and spend every credit have by then (tools/progress-sim.mjs): run it again when the rewards or the prices
     // change. A bot's cards have the upgrades that level takes (LFLevel.botCards).
-    botLevels: {1: [1, 5], 2: [5, 8], 3: [8, 10], 4: [10, 12], 5: [12, 13], 6: [13, 14], 7: [14, 15], 8: [15, 16], 9: [16, 17], 10: [17, 18]}, botTop: 7200, botLevelVary: [-1, 0, 0, 1],
+    botLevels: {1: [1, 5], 2: [5, 8], 3: [8, 10], 4: [10, 11], 5: [11, 12], 6: [12, 13], 7: [13, 14], 8: [14, 15], 9: [15, 16], 10: [16, 17]}, botTop: 3000, botLevelVary: [-1, 0, 0, 1],
     // a bot's cards: the ones a player who climbed to its clearance would have, never because you have them (the owner, 2026-12-20: "a bot shouldn't have every
     // card in the game... hyper cards are hard to get, so not all of them will have them"). js/core/matchmaking.js: cardsFor
     cards: {
@@ -398,13 +401,13 @@ window.LF_CONFIG = (() => {
   const anchors = [
     {rp: 0, tier: 'Very Easy', s: sk([1.1, 1.6, 1.9, 0.3, 34, 51, 0.2, 0.14, 1, 4.6, 6.6, 0.6, 0.2, 0.05, 0.05, 0.05, 0.03, 0.1, 0.4, 0.02, 0, 0, 0, 0, 0.3])},
     {rp: 100, tier: 'Easy', s: sk([0.9, 1.3, 1.7, 0.34, 28, 44, 0.35, 0.15, 1, 4.1, 6.0, 0.5, 0.15, 0.12, 0.12, 0.1, 0.06, 0.14, 0.5, 0.04, 0.02, 0.05, 0.1, 0, 0.4])},
-    {rp: 350, tier: 'Easy to Moderate', s: sk([0.75, 1.1, 1.55, 0.38, 22, 40, 0.5, 0.16, 2, 3.8, 5.6, 0.42, 0.11, 0.22, 0.22, 0.15, 0.1, 0.18, 0.6, 0.06, 0.06, 0.15, 0.2, 0, 0.45])},
-    {rp: 850, tier: 'Moderate', s: sk([0.6, 0.9, 1.4, 0.41, 18, 30, 0.62, 0.18, 2, 3.0, 4.6, 0.35, 0.08, 0.32, 0.35, 0.2, 0.13, 0.22, 0.7, 0.08, 0.12, 0.3, 0.35, 0, 0.5])},
-    {rp: 1700, tier: 'Moderate to Advanced', s: sk([0.48, 0.75, 1.28, 0.45, 14, 20, 0.75, 0.2, 2, 2.2, 3.7, 0.28, 0.05, 0.45, 0.5, 0.27, 0.17, 0.26, 0.8, 0.1, 0.2, 0.5, 0.5, 0, 0.5])},
-    {rp: 3000, tier: 'Advanced', s: sk([0.38, 0.62, 1.18, 0.51, 11, 14, 0.85, 0.22, 2, 1.8, 3.3, 0.22, 0.03, 0.58, 0.65, 0.33, 0.21, 0.3, 0.9, 0.13, 0.28, 0.7, 0.5, 0, 0.5])},
-    {rp: 4200, tier: 'Expert', s: sk([0.3, 0.52, 1.1, 0.58, 9, 10, 0.93, 0.26, 3, 1.6, 3.0, 0.16, 0.015, 0.68, 0.78, 0.37, 0.24, 0.32, 1, 0.15, 0.34, 0.85, 0.4, 0, 0.5])},
-    {rp: 5600, tier: 'Master', s: sk([0.24, 0.42, 1.0, 0.66, 7, 8, 0.97, 0.3, 3, 1.4, 2.9, 0.12, 0.005, 0.78, 0.88, 0.4, 0.26, 0.34, 1, 0.17, 0.4, 1, 0.25, 0, 0.5])},
-    {rp: 7000, tier: 'Grandmaster', s: sk([0.2, 0.34, 0.92, 0.75, 5, 6, 1, 0.34, 3, 1.2, 2.5, 0.08, 0, 0.86, 0.95, 0.45, 0.31, 0.38, 1, 0.21, 0.46, 1, 0.1, 0, 0.5])}
+    {rp: 340, tier: 'Easy to Moderate', s: sk([0.75, 1.1, 1.55, 0.38, 22, 40, 0.5, 0.16, 2, 3.8, 5.6, 0.42, 0.11, 0.22, 0.22, 0.15, 0.1, 0.18, 0.6, 0.06, 0.06, 0.15, 0.2, 0, 0.45])},
+    {rp: 690, tier: 'Moderate', s: sk([0.6, 0.9, 1.4, 0.41, 18, 30, 0.62, 0.18, 2, 3.0, 4.6, 0.35, 0.08, 0.32, 0.35, 0.2, 0.13, 0.22, 0.7, 0.08, 0.12, 0.3, 0.35, 0, 0.5])},
+    {rp: 1150, tier: 'Moderate to Advanced', s: sk([0.48, 0.75, 1.28, 0.45, 14, 20, 0.75, 0.2, 2, 2.2, 3.7, 0.28, 0.05, 0.45, 0.5, 0.27, 0.17, 0.26, 0.8, 0.1, 0.2, 0.5, 0.5, 0, 0.5])},
+    {rp: 1715, tier: 'Advanced', s: sk([0.38, 0.62, 1.18, 0.51, 11, 14, 0.85, 0.22, 2, 1.8, 3.3, 0.22, 0.03, 0.58, 0.65, 0.33, 0.21, 0.3, 0.9, 0.13, 0.28, 0.7, 0.5, 0, 0.5])},
+    {rp: 2160, tier: 'Expert', s: sk([0.3, 0.52, 1.1, 0.58, 9, 10, 0.93, 0.26, 3, 1.6, 3.0, 0.16, 0.015, 0.68, 0.78, 0.37, 0.24, 0.32, 1, 0.15, 0.34, 0.85, 0.4, 0, 0.5])},
+    {rp: 2580, tier: 'Master', s: sk([0.24, 0.42, 1.0, 0.66, 7, 8, 0.97, 0.3, 3, 1.4, 2.9, 0.12, 0.005, 0.78, 0.88, 0.4, 0.26, 0.34, 1, 0.17, 0.4, 1, 0.25, 0, 0.5])},
+    {rp: 2950, tier: 'Grandmaster', s: sk([0.2, 0.34, 0.92, 0.75, 5, 6, 1, 0.34, 3, 1.2, 2.5, 0.08, 0, 0.86, 0.95, 0.45, 0.31, 0.38, 1, 0.21, 0.46, 1, 0.1, 0, 0.5])}
   ];
   // the tier names by Chemical X, as shown (the numbers above blend smoothly between their anchors, so difficulty never jumps)
   const tiers = anchors.map(a => [a.rp, a.tier]);
@@ -573,8 +576,9 @@ window.LF_CONFIG = (() => {
     assistant: {board: 9, plays: 2, rows: 5, fresh: 120},
     // the News key at the top of Home (js/ui/news.js), the newest first. id: its own for good (it is how a phone remembers what you have
     // seen). tag: new, event or offer. card: the construct it shows, whose page it opens; or pic, its picture, and to, the page it opens
-    // ('build', 'pass', 'shop', 'social'), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
+    // ('build', 'pass', 'shop', 'social', 'gifts', 'clearances'), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
     news: [
+      {id: 'clearance-badges', tag: 'new', name: 'Faster clearances, new badges', pic: 'media/home/badge-5.webp', to: 'clearances'},
       {id: 'molten-kangaroo', tag: 'new', name: 'Molten Kangaroo', card: 'bunny'},
       {id: 'cyber-piranhas', tag: 'new', name: 'Cyber Piranhas', card: 'piranha'},
       {id: 'six-slots', tag: 'new', name: 'Six slots: three core, three special', card: 'battery', to: 'build'},

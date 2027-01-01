@@ -66,7 +66,7 @@ try {
       n: C.length, ids: C.map(s => s.id), first: C[0].id, free: C.filter(s => !s.lab && !s.pass && !s.dev && !s.shop && !s.tester).length, tester: C.filter(s => s.tester).map(s => s.id), noTester: cl({skin: 'subject'}).skin, isTester: cl({skin: 'subject', skins: ['subject']}).skin, shop: C.filter(s => s.shop).map(s => s.id), dev: C.filter(s => s.dev).map(s => s.id), won: C.filter(s => s.pass).map(s => s.id), labs: C.filter(s => s.lab).map(s => s.lab),
       fresh: [fresh.skin, fresh.skins.length],
       keepFree: cl({skin: 'red'}).skin, dropUnknown: cl({skin: 'plaid'}).skin, dropLocked: cl({skin: 'gold', labMax: 1}).skin,
-      keepByLab: cl({skin: 'gold', labMax: 4, rp: 1200}).skin, keepGiven: cl({skin: 'gold', skins: ['gold', 'gold', 'nope']}),
+      keepByLab: cl({skin: 'gold', labMax: 4, rp: 1000}).skin, keepGiven: cl({skin: 'gold', skins: ['gold', 'gold', 'nope']}),
       suits: [LFAvatar.suit('classic'), LFAvatar.suit('red'), LFAvatar.suit('gold'), LFAvatar.suit('toxic'), LFAvatar.suit('quantum'), LFAvatar.suit('nope'), LFAvatar.suit('dev')]
     };
   });

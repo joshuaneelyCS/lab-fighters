@@ -42,5 +42,12 @@ window.LFRanked = (() => {
     }
     return {promoted, promoCoins};
   }
-  return {begin, settle, promote};
+  // as the game starts: the clearances you have been past the Chemical X of and don't have, each with its reward and its "Clearance granted". For when they come to take
+  // less, as on 2027-01-01. The most you ever had counts, as it does for the rewards on the way, and you can't be below a clearance you have
+  function catchUp(pro) {
+    const n = LFLabs.of(pro.best).n; if (n <= pro.labMax) return null;
+    pro.rp = Math.max(pro.rp, LFLabs.byN(n).min);
+    return promote(pro);
+  }
+  return {begin, settle, promote, catchUp};
 })();

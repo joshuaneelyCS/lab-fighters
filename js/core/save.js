@@ -60,8 +60,7 @@ window.LFSave = (() => {
     n.created = int(o.created) || n.created;
     n.tutorial = !!o.tutorial; n.tutorialPaid = !!o.tutorialPaid;
     n.rp = int(o.rp, 0, 99999); n.best = Math.max(n.rp, int(o.best, 0, 99999));
-    n.labMax = int(o.labMax, 1, LF_CONFIG.labs.length) || 1;
-    n.labMax = Math.max(n.labMax, LFLabs.of(n.rp).n);
+    n.labMax = int(o.labMax, 1, LF_CONFIG.labs.length) || 1;   // (one its Chemical X has passed since is granted as the game starts, with its reward: LFRanked.catchUp)
     n.coins = int(o.coins, 0, 9999999);
     n.bucks = int(o.bucks, 0, 9999999);
     n.xp = int(o.xp, 0, 9999999);

@@ -54,7 +54,7 @@ async function further() {              // on Clearance 3 before this: nothing p
   check('no page errors (further on)', !errors.length, errors); await context.close();
 }
 async function everything() {           // every construct there is: opening the game again gives nothing twice, and takes nothing away
-  const { context, page, errors } = await open({ labMax: 9, rp: 5400, best: 5400 }), S = () => page.evaluate(() => JSON.stringify([LF.ob.mats, LF.ob.bp, LF.ob.own]));
+  const { context, page, errors } = await open({ labMax: 9, rp: 2500, best: 2500 }), S = () => page.evaluate(() => JSON.stringify([LF.ob.mats, LF.ob.bp, LF.ob.own]));
   check('every construct has its place in a new save', await page.evaluate(() => LFLabs.constructs().every(k => k in LF.ob.own && (k in LF.ob.bp || k === 'spear' || k === 'wall'))));
   const a = await S(); await page.reload(); await up(page); const b = await S(); check('with all of them waiting, the game opened again gives no more atoms', a === b, a === b ? undefined : [a, b]);
   await page.evaluate(() => { for (const k in LF.ob.bp) LF.ob.own[k] = 1; LFProgress.save(); }); const c = await S(); await page.reload(); await up(page); const d = await S(); check('and with all of them made', c === d, c === d ? undefined : [c, d]);

@@ -101,7 +101,7 @@ parts.push(async () => {   // ---------- a win that takes you to the next cleara
   check('collected at once: the clearance is granted after it', await until(page, () => !!document.getElementById('promo'), null, 15000)); check('no errors', !errors.length, errors.slice(0, 3)); await context.close();
 });
 parts.push(async () => {   // ---------- less motion, no pictures, training, several at once ----------
-  const [a, b, c, d] = await Promise.all([open({ still: true, rp: 310 }), open({ noArt: true, rp: 310 }), open({ training: true }), open({ still: true, rp: 1250 })]); let s = await state(a.page);
+  const [a, b, c, d] = await Promise.all([open({ still: true, rp: 310 }), open({ noArt: true, rp: 310 }), open({ training: true }), open({ still: true, rp: 950 })]); let s = await state(a.page);
   await until(a.page, () => LFUI.crate.state().st === 'b' && LFUI.crate.state().collect, null, 6000); s = await state(a.page); check('less motion: it stands still, unlocked', !s.running && s.ready && s.collect, s); await tap(a.page); check('...and COLLECT opens it', await until(a.page, () => LF.kit.K.on && LFProgress.pro.claimed['l1:250'] != null, null, 5000));
   s = await state(b.page); check('its light missing: its plain picture, and the clearance on it', s.plain && s.says === 'Clearance 1' && s.collect, s); if (SHOTS) await b.page.screenshot({ path: path.join(SHOTS, 'crate-plain.png') }); await tap(b.page); check('...and COLLECT still opens it', await until(b.page, () => LF.kit.K.on && LFProgress.pro.claimed['l1:250'] != null, null, 6000));
   check('in training it is not there yet', !(await state(c.page)).shown);

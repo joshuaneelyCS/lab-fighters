@@ -132,10 +132,10 @@ async function whole() {
   await sleep(500); const s3 = await info(page); await sleep(700); const s4 = await info(page);
   check('Construct X moves once it is in view, at the top of it all', s4.cases[8].on && s4.cases[8].exhibit === 'mystery' && s4.cases[8].t - s3.cases[8].t > 0.5, s4.cases[8]);
   const sec = await page.evaluate(() => ({ clr: document.querySelector('.xb-clr[data-lab="10"]').getAttribute('aria-label'), q: document.querySelector('.xb-clr[data-lab="10"] .secret').textContent }));
-  check('...and what it opens stays a secret', sec.q === '?' && sec.clr === 'Clearance 10, at 6000 Chemical X: a secret construct, a mystery crate', sec);
+  check('...and what it opens stays a secret', sec.q === '?' && sec.clr === 'Clearance 10, at 2700 Chemical X: a secret construct, a mystery crate', sec);
   const px = await page.evaluate(() => { const c = document.querySelector('.xb-gl'); return [c.width, c.height]; }); check('its picture is one a phone can hold', px[1] <= 8192 && px[0] * px[1] < 6.5e6, px);
   check('Chain Reaction, off the screen, stands still', !s4.cases[0].on && s4.cases[0].t === s3.cases[0].t, [s3.cases[0], s4.cases[0]]);
-  check('the pipe ends in the foot of Construct X, the top of it all', L.cases[8].y >= 0 && L.cases[8].y < 60 && L.top === 6000 && Math.abs(L.marks[6000][1] - L.cases[8].y - L.cases[8].h) < 1 && (await colour(page, ...await page.evaluate(() => { const L = LFUI.exhibits.info.layout, p = L.spot(L.along(L.top) - 30); return [p[0] - L.r + 1.5, p[1]]; })))[3] > 20);
+  check('the pipe ends in the foot of Construct X, the top of it all', L.cases[8].y >= 0 && L.cases[8].y < 60 && L.top === 2700 && Math.abs(L.marks[2700][1] - L.cases[8].y - L.cases[8].h) < 1 && (await colour(page, ...await page.evaluate(() => { const L = LFUI.exhibits.info.layout, p = L.spot(L.along(L.top) - 30); return [p[0] - L.r + 1.5, p[1]]; })))[3] > 20);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'top.png') });
   const went0 = Date.now(); for (let i = 0; i < 16 && !(await info(page)).cases[0].on; i++) await drag(t, 160, v.y + 660, v.y + 200); await sleep(200); const s5 = await info(page), gone = s5.cases[0].t - s4.cases[0].t, most5 = (Date.now() - went0) / 1000;
   check('back down, the catch carries on from where it was', s5.cases[0].on && gone > 0 && gone < most5, [gone, most5]);
@@ -177,7 +177,7 @@ async function colours() {   // the liquid is your clearance's own colour, the o
   for (const lab of await t.page.evaluate(() => LFLabs.list().map(l => ({ n: l.n, rp: l.min + 20, liquid: l.liquid })))) {
     await t.page.evaluate(rp => { LFProgress.pro.rp = rp; LFProgress.pro.labMax = LFLabs.of(rp).n; LFUI.ranktube.refresh(); LFUI.exhibits.open(); }, lab.rp); await ready(t.page); await sleep(150);
     const st = await t.page.evaluate(() => { const i = LFUI.exhibits.info, L = i.layout, q = [...document.querySelectorAll('.xb-clr')], n = q.findIndex(e => !e.classList.contains('open')), r = LFMilestones.ready(LFProgress.pro)[0], y = L.at(r ? Math.min(r.rp, LFProgress.pro.rp) : LFProgress.pro.rp); return { open: q.filter(e => e.classList.contains('open')).length, head: document.querySelector('.xb-top h1').textContent, next: n, seen: y >= i.scroll && y <= i.scroll + L.V, num: +document.querySelector('.xb-now b').textContent, level: i.level }; });
-    const want = lab.rp; open.push(st.open === lab.n - 1 && st.head === `Clearance ${lab.n}` && st.seen && st.num === want && Math.abs(st.level - Math.min(want, 6000)) < 0.5 || [lab.n, st]);
+    const want = lab.rp; open.push(st.open === lab.n - 1 && st.head === `Clearance ${lab.n}` && st.seen && st.num === want && Math.abs(st.level - Math.min(want, 2700)) < 0.5 || [lab.n, st]);
     const at = await t.page.evaluate(() => { document.querySelectorAll('.xb-now, .xb-scale, .xb-rws').forEach(e => { e.style.visibility = 'hidden'; }); const r = document.querySelector('.xb-gl').getBoundingClientRect(), L = LFUI.exhibits.info.layout, v = LFUI.exhibits.info.level, p = L.spot(v < 75 ? L.along(v) - L.r * 1.7 : L.along(75)); return { x: r.left + p[0] - L.r * 0.5, y: r.top + p[1] - L.r * 0.5, width: L.r, height: L.r }; });
     const png = (await t.page.screenshot({ clip: at })).toString('base64');
     hues.push(await t.page.evaluate(async ([png, liquid]) => {
