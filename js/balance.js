@@ -225,7 +225,7 @@
       st('ability', 'reach', 'Tongue reach', 0.4, 0.05, 1.2, 0.01, 'arena'),
       onoff('ability', 'eatFrog', 'Eats other Croakers', true),
       onoff('ability', 'eatTail', 'Eats Springtails', true, 'waiting or in the air: a Springtail is a specimen too'),
-      onoff('ability', 'eatBunny', 'Eats Molten Bunnies', true, 'on the floor: its tongue goes under one in the air. They are specimens too. Off: it goes past them'),
+      onoff('ability', 'eatBunny', 'Eats Molten Kangaroos', true, 'on the floor: its tongue goes under one in the air. They are specimens too. Off: it goes past them'),
       onoff('ability', 'eatShot', 'Eats Salt Ninja Stars', false, 'off since the almanac: only specimens and batteries, and bombs that blow it up'),
       onoff('ability', 'eatCell', 'Eats Lithium Batteries', true, 'charge and all: its health comes off the stomach, as a specimen\u2019s does'),
       onoff('ability', 'spring', 'Springs into what it can\u2019t eat', true, 'walls, mirrors, cannons and hands. Off: its tongue goes past them'),
@@ -545,7 +545,7 @@
       st('ability', 'gens', 'A thing can be doubled', 3, 1, 6, 1, 'times', 'by as many Duplicators, one after the other: 3 makes 8 of it', {type: 'int'}),
       onoff('ability', 'both', 'Works for either side\u2019s things', true, 'off: only its own side\u2019s'),
       onoff('ability', 'one', 'A pack of Cyber Piranhas costs as one', true, 'each piranha of it costs its share of a copy. Off: every one costs a whole copy'),
-      onoff('ability', 'shots', 'Copies what is thrown', true, 'stars, bombs, slimes, crayons, springtails, bunnies, lightning arcs, thorn bulbs, waves'),
+      onoff('ability', 'shots', 'Copies what is thrown', true, 'stars, bombs, slimes, crayons, springtails, kangaroos, lightning arcs, thorn bulbs, waves'),
       onoff('ability', 'beams', 'Copies laser beams', true, 'a second beam beside the first, for as long as it burns. It costs as much as any copy, bit by bit'),
       onoff('ability', 'walkers', 'Copies what walks', true, 'crawlers and water bears'),
       onoff('ability', 'wells', 'Copies rolling 8 Balls', true),
@@ -560,15 +560,15 @@
       burns(false),
       st('ability', 'r', 'Bubble\u2019s radius', 48, 12, 200, 1, 'units', 'whatever of its side\u2019s is inside isn\u2019t hurt'),
       st('ability', 'arm', 'Bubble is up after', 0.4, 0, 10, 0.05, 's'),
-      onoff('ability', 'shots', 'Thrown things put it on', true, 'stars, bombs, slimes, crayons, springtails, bunnies, lightning arcs, thorn bulbs, waves'),
+      onoff('ability', 'shots', 'Thrown things put it on', true, 'stars, bombs, slimes, crayons, springtails, kangaroos, lightning arcs, thorn bulbs, waves'),
       onoff('ability', 'walkers', 'Walkers put it on', true, 'crawlers, water bears, a leaping croaker'),
       onoff('ability', 'wells', 'Rolling 8 Balls put it on', true),
       onoff('ability', 'both', 'Either side can put it on', false, 'on: the first thing to touch it takes it, theirs too'),
       onoff('ability', 'drop', 'It drops when what wears it is gone', true, 'where that was, for the next one. Off: it goes with it. At the far end it always goes'),
       st('react', 'gnaw', 'A crawler\u2019s acid eats', 12, 0, 500, 1, 'a second', 'of the shield, when it tries to eat something inside')]},
-    // The bunny: hops over everything and lands in fire (the owner, 2026-12-22: a hopping pattern, every hop the same distance, causing fire; how far you slide moves where the hops land).
+    // The Molten Kangaroo (a bunny till 2027-01-01, the owner; its id still is, so saves, duels and packs go on): hops over everything and lands in fire (the owner, 2026-12-22: a hopping pattern, every hop the same distance, causing fire; how far you slide moves where the hops land).
     // What it does over its three landings is about a star and a half's damage, round each of them
-    {id: 'bunny', name: 'Molten Bunny', short: 'Bunny', also: 'Bunny', formula: 'Na₂SiO₃', need: {Na: 2, Si: 1, O: 3}, stat: 'Damage', rarity: 'Standard', type: 'Specimen', stats: [
+    {id: 'bunny', name: 'Molten Kangaroo', short: 'Kangaroo', also: 'Kangaroo', formula: 'Na₂SiO₃', need: {Na: 2, Si: 1, O: 3}, stat: 'Damage', rarity: 'Standard', type: 'Specimen', stats: [
       ...health(40, 'only on the floor: nothing reaches it in the air'),
       ...grows('basics', 'dmg', 'Damage', 32, 0, 5000, 1, '', 'each landing, to everything of theirs round it, and to the player at the far end', STEADY, {to: 'lv'}),
       cool(20), ...lives(10, -20),
@@ -584,7 +584,7 @@
       st('ability', 'floor', 'The floor burns for', 2.5, 0, 30, 0.1, 's', 'where it came down. 0: not at all'),
       st('ability', 'floorR', 'How wide the floor burns', 20, 1, 80, 1, 'units', 'round where it came down'),
       onoff('ability', 'ring', 'Appears in a circle of fire', true, 'real fire on the floor round where it was drawn: it lights their things and their mycelium. Off: it just appears'),
-      st('ability', 'ringR', 'That circle is this wide', 30, 10, 100, 1, 'units', 'from the bunny out to the flames'),
+      st('ability', 'ringR', 'That circle is this wide', 30, 10, 100, 1, 'units', 'from it out to the flames'),
       st('ability', 'ringT', 'The circle burns for', 2, 0.1, 30, 0.1, 's'),
       ...grows('ability', 'burn', 'Fire damage a second', 5, 0, 1000, 0.5, '', 'to constructs, never the player', STEADY),
       onoff('react', 'both', 'Hurts either side’s things', false, 'its landings and its fire. Off: only the other side’s'),
@@ -687,7 +687,7 @@
     onoff('feel', 'warnBeat', 'Heartbeat you can hear', true, 'while your own health is in the red: a thump with each beat of the bar'),
     onoff('feel', 'styles', 'Bots have play styles', true, 'each bot is built round a few cards and goes for those: bears, cannons, frogs, mycelium... Off: they all mix their cards alike'),
     st('feel', 'styleK', 'How much they stick to it', 1, 0, 1.5, 0.05, '×', 'how often an attack is one of their own cards. 0: as if off'),
-    onoff('feel', 'botDefend', 'Bots mind their robot', true, 'they leave a drawing to block a shot, throw a star at one they can\u2019t block, or at your charging cannon (or wall its beam off), meet a crayon or a bunny with a water bear, and wall up once hurt. Off: they look at each shot once', {c: 'botDefend'}),
+    onoff('feel', 'botDefend', 'Bots mind their robot', true, 'they leave a drawing to block a shot, throw a star at one they can\u2019t block, or at your charging cannon (or wall its beam off), meet a crayon or a kangaroo with a water bear, and wall up once hurt. Off: they look at each shot once', {c: 'botDefend'}),
     st('feel', 'botBlockK', 'How much bots block', 1, 0, 3, 0.05, '×', 'how likely they are to stop a shot they see coming, on top of their skill', {c: 'botBlockK'}),
     st('level', 'costMin', 'Least health a hit or throw takes', 5, 1, 100, 1, '%', 'however much lower the other\u2019s level is', {pct: true}),
     st('level', 'eatMin', 'Shortest meal', 0.5, 0.1, 10, 0.1, 's', 'however much lower the food\u2019s level is')

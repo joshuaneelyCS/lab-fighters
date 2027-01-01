@@ -579,6 +579,7 @@ window.LF_CONFIG = (() => {
     // ('build', 'pass', 'shop', 'social', 'gifts', 'clearances'), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
     news: [
       {id: 'clearance-badges', tag: 'new', name: 'Faster clearances, new badges', pic: 'media/home/badge-5.webp', to: 'clearances'},
+      {id: 'molten-kangaroo', tag: 'new', name: 'Molten Kangaroo', card: 'bunny'},
       {id: 'cyber-piranhas', tag: 'new', name: 'Cyber Piranhas', card: 'piranha'},
       {id: 'six-slots', tag: 'new', name: 'Six slots: three core, three special', card: 'battery', to: 'build'},
       {id: 'plasma-wall', tag: 'new', name: 'Plasma Wall', card: 'plasma'},
@@ -590,7 +591,6 @@ window.LF_CONFIG = (() => {
       {id: 'daily-goals', tag: 'new', name: 'Daily goals', pic: 'media/shop/cr-m.webp', to: 'gifts'},
       {id: 'records-4', tag: 'new', name: 'Eleven new records', pic: 'media/station/tab-music.webp', look: 'music'},
       {id: 'elytra-shield', tag: 'new', name: 'Elytra Shield', card: 'elytra'},
-      {id: 'molten-bunny', tag: 'new', name: 'Molten Bunny', card: 'bunny'},
       {id: 'rift', tag: 'new', name: 'Dimension Rift', card: 'rift'},
       {id: 'octo', tag: 'new', name: 'Mimic Octopus', card: 'octo'},
       {id: 'springtail', tag: 'new', name: 'Springtail', card: 'springtail'},

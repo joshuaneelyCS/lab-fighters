@@ -29,13 +29,13 @@ const shot = async (page, n) => { if (SHOTS) await page.screenshot({ path: path.
 async function newcomer() {
   const { context, page, errors } = await open({ labMax: 1 });
   check('a new player has the nine and no more', !(await waiting(page)).length);
-  check('the flask on Home shows the first one as the next reward', await page.waitForFunction(() => /Molten Bunny, at 30 Chemical X/.test(document.querySelector('#rankTube button').getAttribute('aria-label')), null, { timeout: 5000 }).then(() => true, () => false));
+  check('the flask on Home shows the first one as the next reward', await page.waitForFunction(() => /Molten Kangaroo, at 30 Chemical X/.test(document.querySelector('#rankTube button').getAttribute('aria-label')), null, { timeout: 5000 }).then(() => true, () => false));
   let r = await settle(page, 'loss'); check('a loss brings none', !r.cards.length && !r.won.length, r);
   r = await settle(page, 'win'); check('the first win brings a new construct', r.rp === 30 && r.cards.join() === 'bunny' && r.won.join() === 'bunny', r);
   await page.reload(); await up(page);                                                              // (closed before it was shown)
   check('closed right then, it is shown the next time', await page.waitForSelector('#promo.won', { timeout: 9000 }).then(() => true, () => false)); await page.waitForTimeout(3300);
   const s = await page.evaluate(() => { const e = document.querySelector('#promo'), c = e.querySelector('.card-ic').getBoundingClientRect(); return { text: e.querySelector('.plab').innerText.replace(/\s+/g, ' ').trim(), btn: e.querySelector('.foot').innerText.trim(), n: e.querySelectorAll('.card-ic').length, w: c.width, mid: c.left + c.width / 2 }; });
-  check('it alone, large, by its name', /^NEW CONSTRUCT Molten Bunny$/i.test(s.text) && s.n === 1 && s.w > 150 && Math.abs(s.mid - 195) < 2, s); await shot(page, 'won');
+  check('it alone, large, by its name', /^NEW CONSTRUCT Molten Kangaroo$/i.test(s.text) && s.n === 1 && s.w > 150 && Math.abs(s.mid - 195) < 2, s); await shot(page, 'won');
   await page.click('#promo [data-act="go"]'); check('its button takes you to the Lab, where it waits to be made', await page.waitForFunction(() => LF.scr === 'build' && !document.querySelector('#promo'), null, { timeout: 5000 }).then(() => true, () => false) && await page.evaluate(() => LFUI.H.stOf('bunny')) === 'bp'); await page.waitForTimeout(500); await shot(page, 'lab');
   const lk = await page.evaluate(() => Object.fromEntries(['bunny', 'frog', 'duplicator', 'slime', 'springtail', 'tree'].map(k => { const c = document.querySelector(`.hcell[data-k="${k}"]`); return [k, [c.querySelector('.hb').textContent.trim(), c.querySelector('button').getAttribute('aria-label')]]; })));
   check('the locked ones say what opens them: Chemical X on the way, or a clearance', lk.frog[0] === '75' && /opens at 75 Chemical X/.test(lk.frog[1]) && lk.duplicator[0] === '175' && lk.slime[0] === 'Clearance 2' && lk.springtail[0] === 'Clearance 3' && lk.tree[0] === 'Clearance 7', lk);
