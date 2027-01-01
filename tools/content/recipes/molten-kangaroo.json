@@ -1,0 +1,49 @@
+{
+  "name": "molten-kangaroo",
+  "song": "tumbao",
+  "arena": {"lights": "disco", "markings": "disco-lines", "lighting": {"preset": "night-shift"}, "setting": "night-lab", "floor": "concrete-pad"},
+  "suit": "red",
+  "opening": "both",
+  "opener": {"part": "opening-defend", "say": {"intro": "[laughs] Okay, somebody is about to throw a ninja star at my face.", "guard": ["What do I do?", {"text": "Draw a line,", "on": "wall", "own": "p", "lead": 0.35}, {"text": "[excited] BLOCKED!", "on": "block", "lead": 0.05}], "back": ["My turn. I draw an arrow, and", {"text": "[excited] BOOM!", "on": "hit", "lead": 0.05}, "[excited] That's Bad Chemistry!"]}},
+  "footage": {
+    "seed": 31,
+    "scene": [
+      {"js": "LF.G.p.deck[LFSlots.home('bunny')]='bunny'"},
+      {"wait": 2.25},
+      {"mark": "intro"},
+      {"wait": "go"},
+      {"wait": 0.8},
+      {"story": true},
+      {"js": "LF.G.p.deck[LFSlots.home('bunny')]='bunny'"},
+      {"js": "Object.assign(LF.G.b.lv,{wall:6,battery:6}); LF.G.p.lv.bunny=6"},
+      {"b": "wall", "at": [0.5, 0.487]},
+      {"wait": 0.5},
+      {"mark": "wall2"},
+      {"wait": 3.4},
+      {"mark": "kangaroo"},
+      {"wait": 1.0},
+      {"p": "draw", "card": "bunny", "at": [0.5, 0.84]},
+      {"wait": 2.1},
+      {"mark": "look"},
+      {"js": "for (const w of LF.G.b.walls) w.tl = null"},
+      {"wait": 1.8},
+      {"mark": "hop"},
+      {"b": "battery", "at": [0.5, 0.385]},
+      {"wait": 0.2},
+      {"p": "flick", "of": "bunny", "to": "robot", "hold": 0.9},
+      {"until": "hit", "own": "p", "max": 10},
+      {"wait": 2.6},
+      {"mark": "_end"}
+    ]
+  },
+  "shots": [
+    {"mark": "intro", "voice": "[laughs] In Bad Chemistry, you can draw a KANGAROO made of LAVA.", "cam": {"zoom": 1.0, "push": 0.02}},
+    {"mark": "wall2", "voice": "Oh, they've got a wall up? [laughs] That's cute.", "cam": {"at": [0.5, 0.45], "zoom": 1.5, "push": 0.03}},
+    {"mark": "kangaroo", "tag": "X  Molten Kangaroo", "voice": ["Draw an X, and", {"text": "[excited] WHOOSH!", "on": "stage", "own": "p", "lead": 0.05}], "cam": {"at": [0.5, 0.72], "zoom": 1.5, "push": 0.05}},
+    {"mark": "look", "tag": "X  Molten Kangaroo", "voice": "[laughs] That's the Molten Kangaroo!", "card": {"of": "bunny", "at": [0.7, 0.56], "w": 0.46}, "cam": {"at": [0.6, 0.72], "zoom": 2.2, "push": 0.06}},
+    {"mark": "hop", "voice": ["You pick where it lands,", {"text": "hop!", "on": "hop", "lead": 0.05}, {"text": "OVER the wall,", "on": "hop", "lead": 0.45}, "sets THAT on fire, and", {"text": "[excited] BOOM! Right in the face!", "on": "hit", "own": "p", "lead": 0.05}], "cam": {"follow": true, "zoom": 1.5, "lead": -0.04}, "linger": 0.9}
+  ],
+  "outro": "[laughs] Okay, who let a kangaroo in the LAB?",
+  "post": "A kangaroo. Made of lava. That hops over walls. 🦘🔥\nBad Chemistry: a real-time 1v1 where you draw your cards. Coming soon to iPhone.\nDraw an X, pick where it lands, and it hops right over their wall and sets the floor on fire. Where would you land it?\n#badchemistry #indiegame #mobilegames #gamedev #pvp",
+  "caption_y": 0.27
+}

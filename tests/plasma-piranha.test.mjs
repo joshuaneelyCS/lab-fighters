@@ -56,6 +56,22 @@ await E(() => {
 
 // ---------- 1. the Plasma Wall: two close together become one ----------
 if (want(1)) {
+  // the owner, 2027-01-01: "the laser walls can't be lit on fire". Every way a fire gets to a thing: a puff going off on it, a floor that burns under it, the crayon through it, a hand on fire right by it
+  const f = await E(() => {
+    const o = {}, y = LF.H * 0.3, F = { id: 900, own: 'p', lv: 1, dps: 6 }, lit = () => logs('ignite').filter(e => e.what === 'plasma').length;
+    const go = on => { const r = {}; use({ 'plasma.fireproof': on });
+      const set = () => { const G = again(), w = stand('plasma', 200, 0.3, 1, 'b')[0]; LF.step(1); w.hp = w.max = 500; return [G, w]; };
+      { const [G, w] = set(); LF.ignite(LF.targets().find(q => q.o === w), F); LF.step(3); r.touch = [lit(), +w.hp.toFixed(1)]; }
+      { const [G, w] = set(); LF.puffLand({ id: 901, own: 'p', lv: 1, x1: 200, y1: y, burst: 30, burn: 6, dmg: 0 }); const hp = w.hp; LF.step(3); r.puff = [lit(), hp < 500, +(hp - w.hp).toFixed(1)]; }
+      { const [G, w] = set(); LF.blaze(200, y, F); LF.step(2); r.floor = [lit(), +w.hp.toFixed(1)]; }
+      { const [G, w] = set(); toss('p', 200, 0.6, 1, 'crayon'); LF.step(4); r.crayon = [lit(), w.hp < 500]; }
+      { const [G, w] = set(); LF.cast('b', 'hand', 200, y + 16); free(); LF.step(1.2); const h = G.hands[0]; h.hp = h.max = 900; w.hp = w.max; LF.ignite(LF.targets().find(q => q.o === h), F); LF.step(3); r.beside = [lit(), !!h.flame]; }
+      return r; };
+    o.on = go(true); o.off = go(false); use({}); o.def = LF.CARDS.plasma.fireproof; return o;
+  });
+  check('fire can\'t light it: not a puff, a burning floor, a flaming crayon or a hand on fire beside it', f.def === true && Object.values(f.on).every(q => q[0] === 0) && f.on.touch[1] === 500 && f.on.floor[1] === 500 && f.on.beside[1], f.on);
+  check('...a puff\'s blast and the crayon still hurt it, and then no more', f.on.puff[1] && f.on.puff[2] === 0 && f.on.crayon[1], f.on);
+  check('...and its switch in the Balance Lab lets all of them light it again', Object.values(f.off).every(q => q[0] > 0) && f.off.touch[1] < 500, f.off);
   const r = await E(() => {
     const o = { K: { near: LF.CARDS.plasma.near, hp: LF.CARDS.plasma.hp[0], w: LF.CARDS.plasma.w * 400 } };
     again(); stand('plasma', 120, 0.7); LF.step(1); o.alone = W(); stand('plasma', 240, 0.7); o.atOnce = W().length; LF.step(1); o.two = W(); o.log = logs('join').length; stand('plasma', 330, 0.7); LF.step(1); o.three = W(); stand('plasma', 60, 0.7); LF.step(1); o.four = W();

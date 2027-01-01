@@ -338,8 +338,9 @@ async function clip(R, name) {
   });
   if (R.hook) { cards.push({id: 'hook', kind: 'hook', text: R.hook}); show.push(['hook', 0.04, R.hook_s || 2.4, 'pop', H * 0.215]); }
   if (R.shots) segs.forEach((sg, k) => {   // each staged shot's card: its letter and its name, for as long as the shot
-    const sh = sg[4]; if (!sh.tag) return;
-    const a = at[sg[2]], b = k + 1 < segs.length ? at[segs[k + 1][2]] : body;
+    const sh = sg[4], a = at[sg[2]], b = k + 1 < segs.length ? at[segs[k + 1][2]] : body;
+    if (sh.card) { cards.push({id: 'card' + k, kind: 'card', of: sh.card.of, w: sh.card.w}); show.push(['card' + k, a + (sh.card.after ?? 0.1), b - 0.04, 'pop', H * sh.card.at[1], W * sh.card.at[0]]); }   // (its card beside it)
+    if (!sh.tag) return;
     cards.push({id: 'shot' + k, kind: 'tag', text: sh.tag}); show.push(['shot' + k, a + 0.08, b - 0.04, 'pop', H * (sh.tag_y ?? 0.13)]);
   });
   for (const [i, g] of (R.tags || []).entries()) { cards.push({id: 'tag' + i, kind: 'tag', text: g.text}); show.push(['tag' + i, g.at, g.at + (g.s || 1.6), 'pop', H * (g.y || 0.6)]); }
@@ -349,13 +350,13 @@ async function clip(R, name) {
   const boxes = JSON.parse(fs.readFileSync(path.join(work, 'cards', 'cards.json'), 'utf8'));
   frames.forEach((fr, i) => {
     const tt = i / S;
-    for (const [id, a, b, how, y] of show) {
+    for (const [id, a, b, how, y, x] of show) {
       if (tt < a || tt >= b) continue;
       const u = (tt - a) * S, outA = Math.min(1, (b - tt) * S / 4);   // frames since it came; a short fade as it goes
       let alpha = 1, scale = 1;
       if (how === 'pop') { alpha = Math.min(1, u / 3) * (id === 'hook' ? outA : 1); scale = 1 + 0.22 * (1 - ease(u / 6)); }
       if (how === 'end') { alpha = Math.min(1, u / 9); scale = 1.06 - 0.06 * ease(u / 40); }
-      fr.ov.push([id, +alpha.toFixed(3), +scale.toFixed(4), boxes[id].x + boxes[id].w / 2, how === 'end' ? H / 2 : y]);
+      fr.ov.push([id, +alpha.toFixed(3), +scale.toFixed(4), x ?? boxes[id].x + boxes[id].w / 2, how === 'end' ? H / 2 : y]);
     }
   });
 
