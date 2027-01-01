@@ -645,7 +645,9 @@
     {id: 'plasma', name: 'Plasma Wall', short: 'Plasma', also: 'Plasma Wall, electric wall', formula: 'H₂', need: {H: 2}, stat: 'Health', rarity: 'Prime', type: 'Structure', stats: [
       ...grows('basics', 'hp', 'Health', 70, 1, 5000, 1, '', 'before it joins another', [15, 30, 50], {also: 'lv'}),
       cool(14), ...lives(null, 18),
-      burns(false),
+      // The owner, 2027-01-01: "the laser walls can't be lit on fire"
+      onoff('react', 'fireproof', 'Fire can\u2019t light it', true, 'a blast still hurts it, but nothing sets it on fire. Off: a fire on it goes out by itself, as on stone'),
+      burns(false, 'only with the switch above off'),
       onoff('ability', 'join', 'Joins a Plasma Wall near it', true, 'the two become one wall, from the far end of one to the far end of the other, with the health of both. Off: they stand side by side'),
       st('ability', 'near', 'It joins one this close', 56, 0, 400, 1, 'units', 'from the end of one to the nearest of the other; the arena is 400 wide'),
       st('ability', 'wait', 'They join after', 0.3, 0, 5, 0.05, 's', 'both have stood this long'),
