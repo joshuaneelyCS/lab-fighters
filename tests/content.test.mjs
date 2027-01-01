@@ -147,11 +147,12 @@ check('clips with an opener of their own: its words are for shots that opening h
 }
 
 // 2. the words
-fs.writeFileSync(path.join(dir, 'spec.json'), JSON.stringify({cards: [{id: 'cap', kind: 'caption', words: ['Draw', 'an', 'X'], hi: 2}, {id: 'hook', kind: 'hook', text: 'Every letter is a *weapon*'}, {id: 'end', kind: 'end', title: 'Coming soon to iPhone', sub: '@anythstudios'}]}));
+fs.writeFileSync(path.join(dir, 'spec.json'), JSON.stringify({cards: [{id: 'cap', kind: 'caption', words: ['Draw', 'an', 'X'], hi: 2}, {id: 'hook', kind: 'hook', text: 'Every letter is a *weapon*'}, {id: 'end', kind: 'end', title: 'Coming soon to iPhone', sub: '@anythstudios'}, {id: 'card', kind: 'card', of: 'bunny', w: 0.46}]}));
 const cards = spawnSync('node', [path.join(T, 'cards.mjs'), path.join(dir, 'spec.json'), path.join(dir, 'cards')], {encoding: 'utf8'});
 const boxes = cards.status === 0 ? JSON.parse(fs.readFileSync(path.join(dir, 'cards/cards.json'), 'utf8')) : {};
 check('the cards are drawn', cards.status === 0 && boxes.cap && boxes.hook && boxes.end, (cards.stderr || '').slice(-300));
 check('the hook is big and sharp (two lines across the frame)', boxes.hook && boxes.hook.w > 900 && boxes.hook.h > 250, boxes.hook);
+check('a construct\'s own card can be laid beside it (the game\'s picture of it)', boxes.card && Math.abs(boxes.card.w - 0.46 * 1080 - 70) < 8 && boxes.card.h > boxes.card.w && fs.statSync(boxes.card.file).size > 100000, boxes.card);
 check('the end card fills the frame', boxes.end && boxes.end.w === 1080 && boxes.end.h === 1920, boxes.end);
 
 // 3. the free voice, if the factory's Python is set up
