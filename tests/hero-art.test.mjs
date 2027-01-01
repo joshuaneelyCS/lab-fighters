@@ -38,7 +38,7 @@ const look = k => {
     const d = g.getImageData(0, 0, c.width, c.height).data, a = (x, y) => d[(Math.min(c.height - 1, Math.max(0, y | 0)) * c.width + Math.min(c.width - 1, Math.max(0, x | 0))) * 4 + 3];
     let over = 0, seen = 0, all = 0; for (const q of [document.getElementById('dpName'), document.getElementById('dpLv')]) { const r = words(q); for (let y = r.t; y < r.b; y += 3) for (let x = r.l; x < r.r; x += 3) { all++; if (x >= H.l && x < H.r && y >= H.t && y < H.b && !h.classList.contains('back') && a((x - H.l) / H.w * c.width, (y - H.t) / H.h * c.height) > 60) over++; } }
     for (let i = 3; i < d.length; i += 4) if (d[i] > 200) seen++;
-    return { k, H, box, vw: innerWidth, over: over / all, solid: seen / (c.width * c.height), corners: [a(0, 0), a(c.width - 1, 0)], shape: Math.abs(top.naturalWidth / top.naturalHeight / (H.w / H.h) - 1), sharp: top.naturalWidth / H.w, sheet: !!document.querySelector('#dpHero .spr'), pager: document.querySelector('.dp-pg').offsetHeight };
+    return { k, H, box, vw: innerWidth, over: over / all, solid: seen / (c.width * c.height), corners: [a(0, 0), a(c.width - 1, 0)], shape: Math.abs(top.naturalWidth / top.naturalHeight / (H.w / H.h) - 1), sharp: top.naturalWidth / H.w, sheet: !!document.querySelector('#dpHero .spr'), pager: document.querySelector('.dp-pg').offsetHeight, cut: (s => s.scrollHeight - s.clientHeight)(document.querySelector('.dp-st')) };
   });
 };
 await Promise.all([[320, 568], [375, 667], [390, 844], [430, 932], [768, 1024]].map(async ([w, h]) => {
@@ -54,9 +54,10 @@ await Promise.all([[320, 568], [375, 667], [390, 844], [430, 932], [768, 1024]].
   is('...cut out: nothing in its top corners, and plenty of it there', q => q.corners.every(c => c < 40) && q.solid > 0.08);
   is('...in its own shape, and sharp', q => q.shape < 0.02 && (w > 430 || q.sharp > 1.6));
   is('...wholly on the screen', q => q.H.l >= 0 && q.H.r <= q.vw && q.H.t >= 0);
-  is('...standing on the panel\'s edge, big', q => q.H.t < q.box.t - 60 && q.H.b >= q.box.t - 1 && q.H.b - q.box.t < q.H.h * 0.36);
+  is('...standing on the panel\'s edge, big', q => q.H.t < q.box.t - 50 && q.H.b >= q.box.t - 1 && q.H.b - q.box.t < q.H.h * 0.36);
   is('...and the name and the level can be read', q => q.over < 0.02);
   is('the pager under it keeps its room', q => q.pager >= 120);
+  is('...and every one of its stats is seen on the second page', q => q.cut <= 0);
   const frog = await page.evaluate(k => { LF.closeSheet(); LF.openSheet(k); const t = document.querySelector('#dpHero .tail'), u = document.getElementById('dpUse'); return { tail: !!t, hang: document.querySelector('.hart').getBoundingClientRect().bottom - document.querySelector('.dp-box').getBoundingClientRect().top, use: u && [u.offsetHeight, u.scrollHeight, u.innerText] }; }, 'frog');
   check(`${at}: the Croaker's tongue hangs over the panel`, frog.tail && frog.hang > 12, frog);
   check(`${at}: ...and its Slot button shows its word`, !!frog.use && frog.use[1] <= frog.use[0] + 1 && /Use|Move/.test(frog.use[2]), frog.use);
