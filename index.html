@@ -1739,7 +1739,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=124"></script>
-<script src="js/balance.js?v=73"></script>
+<script src="js/balance.js?v=74"></script>
 <script src="js/mycelium.js?v=6"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=4"></script>
@@ -1871,7 +1871,7 @@ const C = {
 //   spear    the hard, direct shot: it shatters on the first thing it hits
 //   wall     stops shots, and takes half of what a beam does to structures
 //   ball     the bank shot (polybutadiene, what super-bouncy balls are made of): every hit takes a share of its health (cost, costLd), and
-//            with none left it goes off, whatever it hit. Its own end counts as a hit; the far end sets it off. It knocks batteries, cannons and mirrors away
+//            with none left it goes off, whatever it hit. Its own end counts as a hit; the far end sets it off. It knocks batteries, cannons and mirrors away, and hurts whatever it comes off (bounce)
 //   laser    a CO2 laser: it charges by a battery of its side's, then its beam burns hotter and hotter (lv in all: what reaches an end with nothing in the
 //            way). The first thing in its path soaks it up until it breaks, then the beam reaches the next; mirrors turn it every time, and an 8 Ball
 //            bends it. Its shot draws drain from the battery as it burns: the beam goes out early if that runs dry. aim: widest it can be aimed from straight ahead (180: any way at all)
@@ -3139,9 +3139,9 @@ function elyMeet(d, ex, ey, R, tt) {   // the first bubble of the other side's a
   }
   return best;
 }
-function elyTake(d, e) {           // it hits the bubble: a star's damage comes off the shield, and the star breaks on it (or breaks it and flies on: true); a bomb comes off it, and does its damage where it goes off
+function elyTake(d, e) {           // it hits the bubble: a star's damage comes off the shield, and the star breaks on it (or breaks it and flies on: true); a bomb comes off it, and hurts it each time (bump)
   const o = e.o;
-  if (d.el === 'ball') { const end = rebound(d, 'elytra', o, e.nx, e.ny, 'y' + o.id); if (end) elyHurt(o, d.dmg, d.x, d.y, d); else elyTouch(o, d.x, d.y, 0.12); return end; }
+  if (d.el === 'ball') { const end = rebound(d, 'elytra', o, e.nx, e.ny, 'y' + o.id); if (end) elyHurt(o, d.dmg, d.x, d.y, d); else if (!bumpDmg(d, o)) elyTouch(o, d.x, d.y, 0.12); return end; }
   if (d.hp == null) d.hp = d.dmg; if (d.el === 'crayon') { d.at = o; waxMeet(d, o); }
   const had = o.hp, dmg = starHit(d); elyHurt(o, dmg, d.x, d.y, d); if (goesOn(d, o.st === 'gone', had)) return true;
   crack(d, 'elytra'); return 'elytra';
@@ -3277,7 +3277,7 @@ function mirrorTake(m, d) {         // a star meets a mirror: like a wall, it ta
   if (through && d.el === 'spear') salt('hit');        // (not through: it shatters on it, fxCrack)
   return through;
 }
-function mirrorHurt(m, dmg, d) {    // a star or a bomb's blast takes dmg off a mirror's health; at none it shatters (true). A bomb only bouncing off it doesn't hurt it
+function mirrorHurt(m, dmg, d) {    // a star or a bomb's blast takes dmg off a mirror's health; at none it shatters (true)
   if (d.el !== 'laser') hitNote(d.el, d.own, 'mirror', m.id, dmg, m.x, m.y);   // (a beam's wear is counted as it burns: mirrorBurn)
   if (!d.worn) dmg = guard(m, dmg, null, null, d);
   m.hp = rest(m, m.hp - dmg);
@@ -4800,7 +4800,7 @@ function scorch(k, o, dmg, s) {    // a blast or a fire (s: {id, own, el: 'puffs
   if (s.el === 'fire' && o.flame && ASHY[k]) ashOf(k, o);   // burnt away: its charred shape falls in on itself where it stood
   o.hp = 0; o.flame = null;
   log('scorched', {what: k, own: o.own, id: o.id, by: s.id, from: s.own, el: s.el, x: +x.toFixed(1), y: +y.toFixed(1)});
-  if (wall) { const f = G[o.own]; f.walls = f.walls.filter(w => w !== o); netEv('Pw', o.own, r1((o.x1 + o.x2) / 2), r1(o.y), o.id); fxWallDown(o); if (o.own === 'b') G.bot.next = Math.min(G.bot.next, G.t + rr(0.3, 0.65)); }
+  if (wall) { const f = G[o.own]; f.walls = f.walls.filter(w => w !== o); netEv('Pw', o.own, r1((o.x1 + o.x2) / 2), r1(o.y), o.id, s.bump ? 1 : 0); fxWallDown(o, s.bump); if (o.own === 'b') G.bot.next = Math.min(G.bot.next, G.t + rr(0.3, 0.65)); }
   else if (k === 'mirror') { o.hp = 1; mirrorHurt(o, 1, {id: s.id, worn: true, el: 'laser', x, y}); }   // (it shatters: counted above already)
   else if (k === 'disco') { o.hp = 1; discoHurt(o, 1, {id: s.id, el: 'laser', x, y}); }
   else if (k === 'battery') cellOut(o, 'hit');
@@ -6898,8 +6898,23 @@ function rebound(d, what, w, nx, ny, key, on = w) {   // a bomb meets a wall or 
   }
   d.x += nx * 0.05; d.y += ny * 0.05; d.last = key; d.sqT = G.t; d.sqN = [nx, ny];   // that surface can't count again until it meets another
   d.noticed = false; if (d.own === 'p') d.seen = G.t + botReact();
-  log('rebound', {own: d.own, id: d.id, on: what, key, wall: w ? w.id : null, left: d.bnc, x: +d.x.toFixed(1), y: +d.y.toFixed(1)}); netEv('o', d.own, r1(d.x), r1(d.y), d.bnc);
-  fxRebound(d.x, d.y, d.bnc, nx, ny);
+  const hit = bump(d, what, w);
+  log('rebound', {own: d.own, id: d.id, on: what, key, wall: w ? w.id : null, left: d.bnc, x: +d.x.toFixed(1), y: +d.y.toFixed(1)}); netEv('o', d.own, r1(d.x), r1(d.y), d.bnc, hit ? hit.id : -1);
+  fxRebound(d.x, d.y, d.bnc, nx, ny, hit);
+  return null;
+}
+const bumpDmg = (d, o) => o && (o.own !== d.own || CARDS.ball.bounceOwn) ? Math.round(d.dmg * CARDS.ball.bounce) : 0;   // what a bomb does to o as it comes off it
+function bump(d, what, w) {       // everything a bomb comes off takes a little from it, every time (the owner, 2027-01-01; before, only a battery and a cannon did: fly). Returns the wall it hurt, if that still stands
+  const n = bumpDmg(d, w); if (!(n > 0)) return null;
+  if (what === 'elytra') elyHurt(w, n, d.x, d.y, d);
+  else if (what === 'mirror') fxMirrorHit(d.x, d.y, mirrorHurt(w, n, d));
+  else if (what === 'disco') fxMirrorHit(d.x, d.y, discoHurt(w, n, d));
+  else if (what === 'well') wellHurt(w, n, d);
+  else if (WALLK[w.el]) {
+    const f = G[w.own], by = {id: d.id, own: d.own, el: 'ball', x: d.x, y: d.y, bump: 1}, also = partsAt(f, w, d.x, shotR(d));   // (also: a Tide Wall's other sections that it touches)
+    for (const o of [w, ...also]) scorch(o.el, o, n, by);
+    return f.walls.includes(w) ? w : null;
+  }
   return null;
 }
 function knock(o, px, py, kind) { // a bomb's hit knocks a battery, cannon or mirror: it slides back the way the bomb pushed it and tips over, then springs back up (tipOf)
@@ -7048,10 +7063,11 @@ function fxSnap(x, y) {
   for (let i = 0; i < 14; i++) { const a = fr(0, 6.28), v = fr(60, 170); spawn({kind: 'drop', col: EL.hand.main, x, y: y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 3.5, life: fr(0.3, 0.55), size: fr(1.6, 3)}); }
   say(x, y - 24, 'Snapped', EL.hand.dark, 16); sfx('snap');
 }
-function fxRebound(x, y, left, nx = 0, ny = 0) {   // a ball comes off something: a ring, and a spray of rubber off the surface
+function fxRebound(x, y, left, nx = 0, ny = 0, w) {   // a ball comes off something: a ring, and a spray of rubber off the surface. w: a wall it hurt: bits fly off it
   ring(x, y, EL.ball.main, 3, 26, 0.24, 3); ring(x, y, '#ffd23f', 2, 15, 0.18, 2);
   const a0 = nx || ny ? Math.atan2(ny, nx) : 0, wide = nx || ny ? 1.1 : 3.14;
   for (let i = 0; i < 8; i++) { const a = a0 + fr(-wide, wide), v = fr(70, 170); spawn({kind: 'drop', col: i % 2 ? EL.ball.main : '#ffd23f', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 5, life: fr(0.2, 0.35), size: fr(1.4, 2.4)}); }
+  if (w) { wallBurst(w); w.flash = 0.2; if (w.hits) w.hits.push({x: clamp(x, w.x1 + 6, w.x2 - 6), seed: fr(0, 9)}); wallChips(w, x, w.y, false); }
   bombSnd('bounce');   // (its health bar shows what the hit took)
 }
 function fxCannon(x, y, s) {      // the cannon clanks down where the L's corner was (then builds itself up out of the floor there: cannonHatch, CANNONUP)
@@ -7230,8 +7246,8 @@ function fxDouse(x, y) {           // water puts a fire out: a hiss of steam
   for (let i = 0; i < 7; i++) spawn({kind: 'steam', x: x + fr(-9, 9), y: y + fr(-5, 5), vx: fr(-12, 12), vy: fr(-40, -14), drag: 1.4, life: fr(0.5, 0.9), size: fr(5, 9)});
   sfx('hiss');
 }
-function fxWallDown(w) {           // a wall blown up or burnt through: it breaks up
-  say((w.x1 + w.x2) / 2, w.y + (w.own === 'p' ? 30 : -30), 'Wall blown up', EL.puffs.dark, 18);
+function fxWallDown(w, bump) {     // a wall blown up or burnt through: it breaks up (bump: a bomb only came off it)
+  say((w.x1 + w.x2) / 2, w.y + (w.own === 'p' ? 30 : -30), !bump ? 'Wall blown up' : w.grp ? 'Section broken' : 'Wall broken', bump ? EL.ball.dark : EL.puffs.dark, 18);
   wallBreak(w, w.own === 'p' ? 1 : -1); G.shake = Math.max(G.shake, 4);
 }
 function fxBagHit(x, y, dmg, o, ball) {   // a star shatters (or a bomb goes off) on a bag that stands it: it jolts and spills crumbs. o: which one (unknown on the other phone: the nearest)
@@ -9168,7 +9184,7 @@ function fly(d, dt, live, on) {  // move one star or ball: the first thing in it
   if (what === 'octo') { const on = octoHurt(ho, d); if (ball) { boom(d, what); return what; } return on ? (tt < 1 ? fly(d, dt * (1 - tt), live, true) : null) : what; }   // a Mimic Octopus: the same
   if (what === 'fungus') { const on = fungusTake(hm, d); if (ball) { boom(d, what); return what; } return on ? (tt < 1 ? fly(d, dt * (1 - tt), live, true) : null) : what; }   // a mushroom: the same
   if (what === 'puffs') { const on = bagTake(hg, d); if (ball) { boom(d, what); return what; } return on ? (tt < 1 ? fly(d, dt * (1 - tt), live, true) : null) : what; }   // a bag of Hazard Puffs: the same
-  if (what === 'well') {          // a star hurts it and shatters on it (or breaks it and flies on); a bomb comes off it, unhurt, or goes off on it on its last bounce
+  if (what === 'well') {          // a star hurts it and shatters on it (or breaks it and flies on); a bomb comes off it, hurting it (bump), or goes off on it on its last bounce
     const px = d.x - hw.x, py = d.y - hw.y, L = Math.hypot(px, py) || 1;
     if (ball) return rebound(d, what, hw, px / L, py / L, 'g' + hw.id);
     if (wellTake(hw, d)) return tt < 1 ? fly(d, dt * (1 - tt), live, true) : null;
@@ -9177,12 +9193,13 @@ function fly(d, dt, live, on) {  // move one star or ball: the first thing in it
   if (what === 'end') { strike(d, foe); if (ball) boom(d, what); if (d.el === 'bunny') fxBunOut(d.x, d.y); return what; }
   if (what === 'cell' || what === 'cannon') {   // a star hurts a battery or a cannon and shatters on it (or breaks it and flies on); a bomb hurts it too, knocks it back and tips it over, and comes off it
     if (!ball) { if (what === 'cell' ? cellTake(s.w, d) : cannonTake(s.w, d)) return null; crack(d, what); return what; }
-    if (what === 'cell' ? !cellHit(s.w, d.dmg, d) : !CARDS.laser.solid || !cannonHit(s.w, d.dmg, d)) knock(s.w, -s.nx, -s.ny, what);
+    const n = lastHit(d, bombGap(d, what, s.w)) ? d.dmg : bumpDmg(d, s.w);   // (going off on it: all of its damage)
+    if (!(n > 0 && (what === 'cell' ? cellHit(s.w, n, d) : CARDS.laser.solid && cannonHit(s.w, n, d)))) knock(s.w, -s.nx, -s.ny, what);
     return rebound(d, what, null, s.nx, s.ny, s.key, s.w);
   }
   if (what === 'disco') { if (ball) { knock(s.w, -s.nx, -s.ny, what); return rebound(d, what, s.w, s.nx, s.ny, s.key); } if (discoTake(s.w, d)) return null; crack(d, what); return what; }   // a disco ball: as a mirror
-  if (what === 'mirror') { if (ball) { knock(s.w, -s.nx, -s.ny, what); return rebound(d, what, s.w, s.nx, s.ny, s.key); } if (mirrorTake(s.w, d)) return null; crack(d, what); return what; }   // a bomb knocks a mirror back and over too   // a mirror: a star hurts it and shatters (or breaks it and flies on); a bomb comes off it unhurt, or goes off on it on its last bounce
-  if (ball) return rebound(d, what, s.w, s.nx, s.ny, s.key);   // a wall (not hurt by a bounce), a side or its own end it comes off, unless that was its last hit (then it goes off: at its own end, harmlessly)
+  if (what === 'mirror') { if (ball) { knock(s.w, -s.nx, -s.ny, what); return rebound(d, what, s.w, s.nx, s.ny, s.key); } if (mirrorTake(s.w, d)) return null; crack(d, what); return what; }   // a bomb knocks a mirror back and over too   // a mirror: a star hurts it and shatters (or breaks it and flies on); a bomb comes off it, hurting it (bump), or goes off on it on its last bounce
+  if (ball) return rebound(d, what, s.w, s.nx, s.ny, s.key);   // a wall (hurt by a bounce: bump), a side or its own end it comes off, unless that was its last hit (then it goes off: at its own end, harmlessly)
   if (what === 'wall') { if (block(d, foe, s.w)) return null; if (d.el === 'crayon' && d.hp <= 0 && s.w.el === 'tide' && wetK('tide')) crack(d, 'water'); }   // it broke the wall with health to spare: on it flies
   else if (what === 'edge' && d.el === 'bunny' && CARDS.bunny.sides) { hopSide(d); return tt < 1 ? fly(d, dt * (1 - tt), live, true) : null; }   // (it comes off a side and runs on)
   else if (what === 'edge' && d.el === 'bulb' && sidesLeft(d) > 0) { bulbSide(d); return tt < 1 ? fly(d, dt * (1 - tt), live, true) : null; }   // (so does a Thorn Bulb)
@@ -10400,7 +10417,7 @@ function playEv1(e, Hs) {
   }
   else if (e[1] === 'Ph') fxBagHit(X(3), Y(4), clamp(num(e[5], 20), 0, 999), null, !!e[6]);
   else if (e[1] === 'Px') { const o = G.bags.find(q => q.id === num(e[6], -1)); if (o) { if (o.flame) ashOf('puffs', o); o.st = 'gone'; } fxBagGone(X(3), Y(4), BGONE[num(e[5], 1) | 0] || 'broke', o); }
-  else if (e[1] === 'Pw') { const f = G[s], id = 'h' + num(e[5], -1), w = f.walls.find(q => q.id === id); if (w) { f.walls = f.walls.filter(q => q !== w); fxWallDown(w); } }
+  else if (e[1] === 'Pw') { const f = G[s], id = 'h' + num(e[5], -1), w = f.walls.find(q => q.id === id); if (w) { f.walls = f.walls.filter(q => q !== w); fxWallDown(w, !!e[6]); } }
   else if (e[1] === '8s' && s === 'b') fxWell(X(3), Y(4), 'b');   // their Gravity 8 Ball: set down, rolled, hurt, gone
   else if (e[1] === '8r' && s === 'b') fxRoll({x: X(3), y: Y(4), vx: num(e[5], 0) / 1000, vy: -num(e[6], 1000) / 1000}, 'b');
   else if (e[1] === '8h') fxWellHit(X(3), Y(4), clamp(num(e[5], 20), 0, 999), G.wells.filter(o => Math.hypot(o.x - X(3), o.y - Y(4)) < 40)[0]);
@@ -10471,7 +10488,7 @@ function playEv1(e, Hs) {
     beamFx(s, segs, !!e[10]);
   }
   else if (e[1] === 'm') { const w = e[5] ? G[s].walls.find(o => o.id === 'h' + num(e[6], -1)) : null; fxBoom(X(3), Y(4), e[5] ? s : null, w || (e[5] ? {x1: X(3) - 40, x2: X(3) + 40, y: Y(4)} : null), e[5] === 2, clamp(num(e[7], 20), 0, 999), e[8] ? 'end' : ''); }
-  else if (e[1] === 'o') fxRebound(X(3), Y(4), clamp(num(e[5], 0) | 0, 0, 9));
+  else if (e[1] === 'o') fxRebound(X(3), Y(4), clamp(num(e[5], 0) | 0, 0, 9), 0, 0, G.p.walls.concat(G.b.walls).find(o => o.id === 'h' + num(e[6], -1)));
   else if (e[1] === 'H') (e[6] ? fxBearHit : fxCrawlHit)(X(3), Y(4), clamp(num(e[5], 20), 0, 999), null, true);   // a bomb went off on a crawler (e[6]: a water bear) that stood it
   else if (e[1] === 'c') { if (e[6]) (e[7] ? fxBearHit : fxCrawlHit)(X(3), Y(4), clamp(num(e[6], 50), 0, 999)); else (e[5] ? fxSpent : fxCrack)(X(3), Y(4)); }   // a star shattered (e[6]: on a crawler, or (e[7]) a water bear, which it hurt by that much)
   else if (e[1] === 'w' && s === 'b') { const el = WALLN[num(e[6], 0) | 0] || 'wall'; fxWall(X(3), Y(4), wallWide(el), 'b', el); }

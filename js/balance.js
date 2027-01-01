@@ -150,6 +150,8 @@
       st('move', 'speed', 'Speed', 1.1, 0.1, 5, 0.05, '× star'),
       st('ability', 'cost', 'Health a hit takes', 33, 1, 100, 0.5, '%', 'on a thing of its own level, or the arena\u2019s edge', {pct: true}),
       st('ability', 'costLd', 'Per level of difference', 3.5, 0, 50, 0.1, '%', 'more off a higher level thing, less off a lower', {pct: true}),
+      st('ability', 'bounce', 'A bounce does', 1, 0, 5, 0.05, '× its damage', 'to whatever it comes off, every time: walls, mirrors, disco balls, 8 Balls, shields, batteries and cannons. 0: none. Going off always does all of it'),
+      onoff('ability', 'bounceOwn', 'A bounce hurts your own things too', true, 'on its way back. Off: only the other side’s'),
       st('react', 'knock', 'Knocks things away at', 170, 0, 800, 5, 'units/s', 'batteries, cannons and mirrors'),
       burns(true),
       st('feel', 'slide', 'Knocked things slow by', 400, 50, 3000, 10, 'units/s²'),

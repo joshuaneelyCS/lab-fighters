@@ -1,5 +1,5 @@
 // Headless checks for the Bouncy Bomb: two bounces off walls and the arena's sides, then its third hit sets it off, and so does
-// either end (theirs takes its damage, yours is harmless); a wall it goes off on takes its damage. The bot's bank shots, and a live duel.
+// either end (theirs takes its damage, yours is harmless); a wall it goes off on takes its damage, and so does everything it bounces off, every time (section 5; the owner, 2027-01-01). The bot's bank shots, and a live duel.
 // Chrome headless shell, no windows.
 // Usage: node tests/bouncy-bomb.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=1,3 runs just those sections; PLAYWRIGHT_CORE=… points at playwright-core)
 import { createRequire } from 'module';
@@ -113,7 +113,7 @@ if (want(1)) {
   const w1 = await E(t.page, () => { LF.castWall('b', 'wall', 200, LF.H * 0.3); LF.step(1.2); return LF.G.b.walls[0].hp; });
   r = await throwBomb(t, 200, 0.8, 0, -1);
   const w1b = await E(t.page, () => LF.G.b.walls[0] && LF.G.b.walls[0].hp);
-  check('a bounce off their wall doesn\'t hurt it; home again, it bounces off your end too, and goes off on the wall', r.ev.join() === 'bounce:wall,bounce:home,boom:wall' && w1b === w1 - r.dmg && r.me === 0, { r, w1, w1b });
+  check('a bounce off their wall takes its damage off it; home again, it bounces off your end too, and goes off on the wall for as much again', r.ev.join() === 'bounce:wall,bounce:home,boom:wall' && w1b === w1 - 2 * r.dmg && r.me === 0, { r, w1, w1b });
   await fresh(t);
   await E(t.page, () => { LF.castWall('b', 'wall', 200, LF.H * 0.3); LF.step(1.2); });
   r = await throwBomb(t, 200, 0.8, 0, -1, { bnc: 0 });
@@ -213,6 +213,14 @@ if (want(3)) {
     check('the host\'s bomb goes off on the guest\'s wall, on the host', hw.length === 1 && h.boom.length === 1 && h.boom[0][0] === 'wall' && h.walls[0] === h.boom[0][1], { hw, h });
     check('...and the guest sees the blast and its wall worn down', g.texts.some(s => /^Boom! −\d+$/.test(s)) && g.walls[0] === h.walls[0], g);
     await shot(guest, 'duel-guest-boom');
+    // a whole bomb of the host's bounces off the same wall: the guest sees bits fly off it and its health go down
+    const g0 = await E(guest.page, () => { const w = LF.G.p.walls[0]; window.__hits = w ? w.hits.length : -1; return w && Math.ceil(w.hp); });
+    const d0 = await E(host.page, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.ball('p', 200, LF.H * 0.8, 0, -1); return LF.G.shots[LF.G.shots.length - 1].dmg; });
+    await host.page.waitForFunction(() => LF.G.log.some(e => e.type === 'rebound' && e.on === 'wall'), null, { timeout: 6000 }).catch(() => {});
+    await sleep(500);
+    const h1 = await E(host.page, () => ({ on: LF.G.log.filter(e => e.type === 'rebound').map(e => e.on), walls: LF.G.b.walls.map(w => Math.ceil(w.hp)) }));
+    const g1 = await E(guest.page, () => ({ walls: LF.G.p.walls.map(w => Math.ceil(w.hp)), hits: LF.G.p.walls[0] ? LF.G.p.walls[0].hits.length - window.__hits : null }));
+    check('a bounce off the guest\'s wall hurts it on both phones', h1.on[0] === 'wall' && g1.walls[0] === g0 - d0 && g1.walls[0] === h1.walls[0] && g1.hits === 1, { g0, d0, h1, g1 });
   }
   check('no errors on the host', host.errors.length === 0, host.errors.join(' | '));
   check('no errors on the guest', guest.errors.length === 0, guest.errors.join(' | '));
@@ -226,6 +234,54 @@ if (want(4) && SHOTS) {
   await E(t.page, () => { LF.castWall('b', 'wall', 200, LF.H * 0.32); LF.step(1.2); LF.ball('p', 200, LF.H * 0.8, 0, -1); const d = LF.G.shots[LF.G.shots.length - 1]; d.bnc = 0; d.hp = d.max / 3; });
   await E(t.page, () => { const G = LF.G; for (let i = 0; i < 400 && !G.log.some(e => e.type === 'boom'); i++) LF.step(1 / 60); });
   for (const [k, dt] of [[0, 0], [1, 0.06], [2, 0.12], [3, 0.25]]) { await E(t.page, dt => LF.step(dt), dt); await shot(t, 'boom-' + k); }
+  await t.context.close();
+}
+
+// ---------- 5. every bounce hurts what it is off (the owner, 2027-01-01) ----------
+if (want(5)) {
+  const t = await open(OWNED());
+  await E(t.page, () => {
+    window.use = c => { const cfg = LFBalance.defaults(); for (const id of LFBalance.ids()) for (const k of ['pOn', 'lifeOn']) if (LFBalance.statOf(`${id}.${k}`)) LFBalance.set(cfg, `${id}.${k}`, false); for (const [k, v] of Object.entries(c)) LFBalance.set(cfg, k, v); LF.balanceSet('live', { cfg, src: 'a test' }); };   // (nothing runs out of time)
+    window.again = () => { LF.reset(3); LF.manual(true); LF.bot(false); const G = LF.G; G.bot.sk = null; G.wait = 0; G.phase = 'play'; G.gate = 0; for (const f of [G.p, G.b]) f.hp = f.max = 5000; return G; };
+    window.free = () => { for (const f of [LF.G.p, LF.G.b]) f.slots = f.slots.map(() => null); };
+    window.put = (s, k, y = 0.4) => { free(); LF.cast(s, k, 200, LF.H * y); free(); LF.step(1.6); const G = LF.G;
+      const o = { mirror: G.mirrors, disco: G.discos, battery: G.cells, laser: G.lasers, well: G.wells, elytra: G.elys }[k] || G[s].walls; return k === 'tide' ? o[1] : o[o.length - 1]; };   // (a Tide Wall: one of its middle sections)
+    // s's bomb at it, straight, stopped once it has come off it (or gone off); then how much it and its health have lost
+    window.hit = (o, s = 'p', lastOne = false, x = 200) => { const G = LF.G, n0 = G.log.length, up = s === 'p'; let h0 = o.hp; free(); LF.ball(s, x, LF.H * (up ? 0.75 : 0.1), 0, up ? -1 : 1); const d = G.shots[G.shots.length - 1]; if (lastOne) { d.bnc = 0; d.hp = d.max / 3; }
+      const ev = () => G.log.slice(n0).filter(e => e.type === 'rebound' || e.type === 'boom'); for (let i = 0; i < 400 && !ev().length; i++) { h0 = o.hp; LF.step(1 / 60, 60); }   // (h0: just before the hit, as a sapling grows meanwhile)
+      return { on: ev().map(e => e.type + ':' + e.on).join(), lost: Math.round(h0 - o.hp), dmg: d.dmg, vy: Math.sign(d.vy), still: G.shots.includes(d), knock: G.log.slice(n0).filter(e => e.type === 'knock').length }; };
+  });
+  const ON = { wall: 'wall', tree: 'wall', tide: 'wall', plasma: 'wall', mirror: 'mirror', disco: 'disco', well: 'well', elytra: 'elytra', battery: 'cell', laser: 'cannon' }, KS5 = Object.keys(ON);
+  const r = await E(t.page, KS => {
+    const o = {};
+    // (none of it running out, growing, healing or pulling meanwhile)
+    const row = (k, c, f) => { use(c); again(); const q = put('b', k); q.hp = Math.max(q.hp, 60); q.max = Math.max(q.max || 0, q.hp); return f(q, k); };
+    for (const k of KS) o[k] = { one: row(k, {}, q => hit(q)), last: row(k, {}, q => hit(q, 'p', true)), half: row(k, { 'ball.bounce': 0.5 }, q => hit(q)), none: row(k, { 'ball.bounce': 0 }, q => hit(q)), lastNone: row(k, { 'ball.bounce': 0 }, q => hit(q, 'p', true)) };
+    use({}); return o;
+  }, KS5);
+  for (const k of KS5) check(`${k}: a bounce takes the bomb's damage off it and the bomb comes back; going off on it does the same, once`, r[k].one.on === 'rebound:' + ON[k] && r[k].one.lost === r[k].one.dmg && r[k].one.still && r[k].one.vy > 0 && r[k].last.on === 'boom:' + ON[k] && r[k].last.lost === r[k].last.dmg, { one: r[k].one, last: r[k].last });
+  check('set to half (ball.bounce), every one of them loses half', KS5.every(k => r[k].half.lost === Math.round(r[k].half.dmg / 2)), KS5.map(k => [k, r[k].half.lost]));
+  check('set to 0, a bounce hurts nothing, and going off still does all of it', KS5.every(k => r[k].none.lost === 0 && r[k].none.still && r[k].lastNone.lost === r[k].lastNone.dmg), KS5.map(k => [k, r[k].none.lost, r[k].lastNone.lost]));
+  check('...and batteries, cannons and mirrors are knocked over all the same', ['battery', 'laser', 'mirror', 'disco'].every(k => r[k].one.knock === 1 && r[k].none.knock === 1), ['battery', 'laser', 'mirror', 'disco'].map(k => [k, r[k].one.knock, r[k].none.knock]));
+  const m = await E(t.page, () => {
+    const o = {}, mine = (c, k) => { use(c); again(); const q = put('p', k, 0.82); q.hp = Math.max(q.hp, 60); const h = q.hp, G = LF.G, me = G.p.hp, n0 = G.log.length; free(); LF.ball('p', 200, LF.H * 0.6, 0, 1); const ev = () => G.log.slice(n0).find(e => e.type === 'rebound'); for (let i = 0; i < 300 && !ev(); i++) LF.step(1 / 60, 60); return { on: ev() && ev().on, lost: Math.round(h - q.hp), me: me - G.p.hp }; };
+    for (const k of ['wall', 'mirror', 'battery']) o[k] = [mine({}, k), mine({ 'ball.bounceOwn': false }, k)];
+    use({});
+    { const G = again(), w = put('b', 'wall'); w.hp = 15; o.broke = hit(w); o.gone = G.b.walls.length; o.says = G.texts.map(q => q.s); LF.step(0.3); }
+    { const G = again(), w = put('b', 'mirror'); w.hp = 15; o.glass = hit(w); o.glassLeft = G.mirrors.length; }
+    { const G = again(); put('b', 'tide'); const S = G.b.walls, x = S[1].x1, h = S.map(q => q.hp); hit(S[1], 'p', false, x); o.tide = S.map((q, i) => Math.round(h[i] - q.hp)); }
+    { const G = again(); LF.G.b.lv.ball = 1; const w = put('p', 'wall', 0.7); o.bot = hit(w, 'b'); }
+    { const G = again(), me = G.p.hp, foe = G.b.hp, n0 = G.log.length; free(); LF.ball('p', 200, LF.H * 0.5, 0, 1); for (let i = 0; i < 200 && !G.log.slice(n0).some(e => e.type === 'rebound'); i++) LF.step(1 / 60, 60); o.home = [me - G.p.hp, foe - G.b.hp]; }
+    return o;
+  });
+  check('on its way back it hurts your own things too', ['wall', 'mirror', 'battery'].every(k => m[k][0].lost === 20 && m[k][0].me === 0), [m.wall[0], m.mirror[0], m.battery[0]]);
+  check('...and with that switched off (ball.bounceOwn) it doesn\'t', ['wall', 'mirror', 'battery'].every(k => m[k][1].on === m[k][0].on && m[k][1].lost === 0), [m.wall[1], m.mirror[1], m.battery[1]]);
+  check('a wall with less health than that breaks, and the bomb still comes off it', m.broke.on === 'rebound:wall' && m.broke.still && m.broke.vy > 0 && m.gone === 0 && m.says.includes('Wall broken'), [m.broke, m.gone, m.says]);
+  check('a mirror shatters the same way', m.glass.on === 'rebound:mirror' && m.glass.still && m.glassLeft === 0, [m.glass, m.glassLeft]);
+  check('a Tide Wall: only the sections it touches', m.tide.filter(v => v === 20).length === 2 && m.tide.filter(v => v === 0).length === m.tide.length - 2, m.tide);
+  check('the bot\'s bomb does it to your wall', m.bot.on === 'rebound:wall' && m.bot.lost === m.bot.dmg, m.bot);
+  check('a bounce off your own end hurts no one', m.home.join() === '0,0', m.home);
+  check('no page errors (bounces)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
 await browser.close();

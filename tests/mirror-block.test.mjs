@@ -78,7 +78,7 @@ const own = await E(t.page, () => {
 });
 check('your own star flies on past your own mirror to their end', own.hits === 0 && own.mirrors === 1 && own.strike, own);
 
-// ---------- 3. a bomb of theirs comes off your mirror unhurt, and its blast on it hurts it ----------
+// ---------- 3. a bomb of theirs comes off your mirror, and both the bounce and its blast on it hurt it ----------
 await fresh();
 const bo = await E(t.page, () => {
   const G = LF.G, H = LF.H; LF.mirror('p', 200, H * 0.62); const m = G.mirrors[0], hp = G.p.hp;
@@ -92,9 +92,9 @@ const bo = await E(t.page, () => {
   const bm = G.log.filter(e => e.type === 'boom').pop();
   return { bounce, knocked, boom: { on: bm && bm.on, dmg: bm && bm.dmg, mhp: m.hp, mirrors: G.mirrors.length, hurt: hp - G.p.hp } };
 });
-check('their bomb comes off your mirror, back the way it came, and the bounce doesn\'t hurt it', bo.bounce.reb.length === 1 && bo.bounce.reb[0].on === 'mirror' && bo.bounce.vy < 0 && bo.bounce.mhp === 65 && bo.bounce.mirrors === 1 && bo.bounce.hurt === 0, bo.bounce);
+check('their bomb comes off your mirror, back the way it came, and the bounce takes 20 off it (the owner, 2027-01-01)', bo.bounce.reb.length === 1 && bo.bounce.reb[0].on === 'mirror' && bo.bounce.vy < 0 && bo.bounce.mhp === 45 && bo.bounce.mirrors === 1 && bo.bounce.hurt === 0, bo.bounce);
 check('...it knocks it back, flat for a moment, and it stands up again', bo.knocked.kt && bo.knocked.dy > 10, bo.knocked);
-check('a bomb that goes off on it (its last hit) takes 20 off it', bo.boom.on === 'mirror' && bo.boom.dmg === 20 && bo.boom.mhp === 45 && bo.boom.mirrors === 1 && bo.boom.hurt === 0, bo.boom);
+check('a bomb that goes off on it (its last hit) takes another 20 off it', bo.boom.on === 'mirror' && bo.boom.dmg === 20 && bo.boom.mhp === 25 && bo.boom.mirrors === 1 && bo.boom.hurt === 0, bo.boom);
 
 // ---------- 4. a crawler walks round a mirror, and never eats it ----------
 await fresh();
