@@ -23,8 +23,9 @@ window.LFProgress = (() => {
       LFRanked.settle(p, p.live.id, 'loss', {abandoned: true});
     } else if (p.live) p.live = null;
     LFDaily.mend(p);
-    p.xp = Math.max(p.xp, LFLevel.fromCards(H.ob.lvl));   // upgrades made before levels existed still count
+    if (!(p.xp > 0)) p.xp = LFLevel.fromCards(H.ob.lvl);   // upgrades made before levels existed still count (never added to RP you have: levels a card came up by itself, liftCards, earned none)
     openCards();                       // (a clearance you already have may have been given a new card)
+    liftCards();
     save();
   }
   // ---------- training ----------
@@ -49,7 +50,7 @@ window.LFProgress = (() => {
   // ---------- ranked ----------
   function findRequest(o = {}) {
     const p = pro(), d = H.devPick ? H.devPick() : {};
-    return {rp: p.rp, recent: p.recent, levels: Object.assign({}, H.ob.lvl), maxLv: H.MAXLV, matches: p.stats.matches, level: level().level,
+    return {rp: p.rp, recent: p.recent, levels: Object.assign({}, H.ob.lvl), maxLv: H.MAXLV, matches: p.stats.matches, level: level().level, play: playLevel(),
       personality: o.personality || d.personality || null, skillRp: o.skillRp != null ? o.skillRp : d.skillRp != null ? d.skillRp : null};
   }
   function startMatch(opp) { const id = LFRanked.begin(pro(), opp); LFGoals.start(); save(); return id; }
@@ -70,9 +71,18 @@ window.LFProgress = (() => {
     const p = pro(), was = level().level;
     n = Math.max(0, Math.floor(+n || 0));
     p.xp = Math.min(9999999, p.xp + n);
-    const now = level().level;
+    const now = level().level; liftCards();
     return {xp: n, from: was, to: now, up: now > was, hp: LFLevel.hp(now), hpWas: LFLevel.hp(was)};
   }
+  // no card of yours stays far behind your level (the owner, 2027-01-01: LF_CONFIG.player.cardGap): those that are come up, for nothing. As the game starts, with every level, and as you make a
+  // construct. Not in training, whose lessons count on the levels they give. The caller saves. Returns how many came up
+  function liftCards() {
+    let n = 0; if (!pro().tutorial) return n;
+    const you = level().level, L = H.ob.lvl; for (const k of H.CRAFT) if (H.ob.own[k]) { const to = LFRarity.lift(k, L[k], you); if (to > L[k]) { L[k] = to; n++; } }
+    return n;
+  }
+  // the average level of the cards in your slots: what the bots go by (LFLevel.botMost)
+  const playLevel = () => { const D = (H.ob.deck || []).filter(k => k && LFLabs.here(k)), L = D.length ? D : H.CRAFT.filter(k => H.ob.own[k]); return L.length ? L.reduce((t, k) => t + (H.ob.lvl[k] || 1), 0) / L.length : 0; };
   // ---------- rewards ----------
   const labN = () => LFLabs.of(pro().rp).n;
   const labMaxN = () => pro().labMax;
@@ -200,7 +210,7 @@ window.LFProgress = (() => {
   return {
     init, save, on: f => { subs.add(f); return () => subs.delete(f); }, emit,
     get pro() { return pro(); }, get host() { return H; },
-    tutorialDone, finishTutorial, pickLook, openCards, kitOpen, kitMats, findRequest, startMatch, endMatch, upgradeCoins, pays, price, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
+    tutorialDone, finishTutorial, pickLook, openCards, kitOpen, kitMats, findRequest, startMatch, endMatch, upgradeCoins, pays, price, coins, bucks, spend, level, maxHp, upgradeXp, gainXp, liftCards, playLevel,
     labN, labMaxN, claim, openCase, grantCase, buy, racks, takeRack, deals, dealFree, takeDeal, grantPack, exchange, passReward, claimPass, buyPass, fillPass, dailyReady, claimDaily, mine, goals, goalsReady, claimGoal, popPromo, popWon, takeWelcome, setIcon, setCele, setLook, lookOffer, buyLook, hasSkin, setSkin, unlockSkin, maker, skinsAt, songs, setSong, unlockSong, inv, dev
   };
 })();

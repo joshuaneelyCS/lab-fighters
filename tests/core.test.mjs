@@ -102,14 +102,14 @@ const coinsB = P.coins, opened = LFRewards.openCase(P, inv, r3.case.id, 2);
 const within = (n, [a, b]) => n >= a && n <= b, ofRar = (g, rar) => Object.entries(g.cards).filter(([k]) => LFBalance.of(k).rarity === rar), sumOf = l => l.reduce((s, c) => s + c[1], 0);
 ok(within(opened.coins, LF_CONFIG.cases.small.coins), 'small case credits in range at level 1');
 ok(within(LFRewards.count(opened), LF_CONFIG.cases.small.elements), 'small case atoms in range');
-ok(within(sumOf(ofRar(opened, 'Standard')), LF_CONFIG.cases.small.cards.Standard.n) && ofRar(opened, 'Standard').length <= 2, 'small case: its Standard cards, of at most two constructs');
+ok(within(sumOf(ofRar(opened, 'Standard')), LFRewards.range(LF_CONFIG.cases.small.cards.Standard.n, 'Standard', inv, 0)) && ofRar(opened, 'Standard').length <= 2, 'small case: its Standard cards, of at most two constructs');
 eq([P.coins - coinsB, P.cases.length], [opened.coins, 0], 'case paid out and removed');
 eq(LFRewards.openCase(P, inv, r3.case.id, 2), null, 'a case opens only once');
 {
   const K = LF_CONFIG.cases, inR = within, bad = [], I0 = inv.craft.filter(k => inv.own[k]);
   for (const tier of ['small', 'large', 'advanced']) for (let i = 0; i < 300; i++) {
     const g = LFRewards.rollCase(tier, inv, 1, 'seed' + i), c = K[tier];
-    const byRar = Object.entries(c.cards).every(([rar, d]) => { const L = ofRar(g, rar), n = sumOf(L); return L.length <= (d.kinds || 1) && (inR(n, d.n) || n === 0 && (d.p < 1 || !I0.some(k => LFBalance.of(k).rarity === rar))); });
+    const byRar = Object.entries(c.cards).every(([rar, d]) => { const L = ofRar(g, rar), n = sumOf(L); return L.length <= (d.kinds || 1) && (inR(n, LFRewards.range(d.n, rar, inv, 0)) || n === 0 && (d.p < 1 || !I0.some(k => LFBalance.of(k).rarity === rar))); });
     if (!(inR(g.coins, c.coins) && byRar && inR(LFRewards.count(g), c.elements) && !g.bp.length)) bad.push(tier + JSON.stringify(g));
   }
   ok(!bad.length, 'every case holds cards, atoms and credits within what it says ' + (bad[0] || ''));
@@ -187,9 +187,9 @@ for (let i = 0; i < 300; i++) {
   if (!o.ai || !o.skill || !o.personality || !o.tier) { ok(false, 'opponent missing fields'); break; }
 }
 ok(true, 'matchmaking loop');
-// a bot's level and its cards' come from its clearance, whatever yours are: they climb with Chemical X and stay in the clearance's range
+// a bot's level and its cards' come from its clearance: they climb with Chemical X and stay in the clearance's range. But they come down to the cards you play with, and never go up with them
 {
-  const R = LF_CONFIG.matchmaking.botLevels, upg = o => LFLevel.fromCards(o.levels), avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const R = LF_CONFIG.matchmaking.botLevels, start = k => LFRarity.of(k).start, avg = a => a.reduce((x, y) => x + y, 0) / a.length;
   ok(LF_CONFIG.labs.every(l => R[l.n] && R[l.n][0] <= R[l.n][1] && (l.n === 1 || R[l.n][0] >= R[l.n - 1][1])), 'every clearance has a range, each starting where the last one ended');
   const bots = (rp, you = {}) => Array.from({length: 400}, () => LFMatchmaking.makeOpponent(Object.assign({rp, recent: [], own: [], matches: 30}, you)));
   let last = 0;
@@ -198,10 +198,17 @@ ok(true, 'matchmaking loop');
     ok(a.every(o => o.level >= R[o.lab][0] && o.level <= R[o.lab][1]), `levels in their clearance's range at ${rp}`);
     ok(new Set(a.map(o => o.level)).size > 1, `levels vary at ${rp}`);
     ok(m >= last - 0.1, `levels climb: ${m} at ${rp} after ${last}`); last = m;
-    ok(a.every(o => LFLevel.of(upg(o)).level <= o.level && Object.values(o.levels).every(l => l >= 1)), `card upgrades never worth more than its level at ${rp}`);
+    ok(a.every(o => Object.entries(o.levels).every(([k, l]) => l >= Math.max(1, start(k)) && l >= o.level - 1 && l <= Math.max(start(k), o.level + 1))), `every card is at its level, give or take one (a rare one never under the level it starts at) at ${rp}`);
   }
-  const strong = {level: 20, levels: {spear: 12, wall: 12, crawler: 12}, maxLv: 999}, a = bots(400), b = bots(400, strong);
-  ok(b.every(o => o.level <= R[2][1] && o.levels.spear < 12) && Math.abs(avg(a.map(o => o.level)) - avg(b.map(o => o.level))) < 0.4, 'your own level changes nothing');
+  const strong = {level: 20, levels: {spear: 20, wall: 20, crawler: 20}, play: 20, maxLv: 999}, a = bots(400), b = bots(400, strong);
+  ok(b.every(o => o.level <= R[2][1] && o.levels.spear < 12) && Math.abs(avg(a.map(o => o.level)) - avg(b.map(o => o.level))) < 0.4, 'high cards of yours never make a bot stronger than its clearance (the owner, 2026-12-17)');
+  // the owner, 2027-01-01: "opponents that have cards that are like 5 levels, 10 levels higher than mine"
+  const M = LF_CONFIG.matchmaking, cards = o => ['spear', 'wall'].concat(Object.keys(o.deck).filter(k => o.deck[k])).map(k => o.levels[k]);
+  for (const [rp, play] of [[2850, 10], [2850, 12.4], [1700, 8], [1000, 5], [400, 2], [0, 1]]) { const c = bots(rp, {play}), top = Math.max(2, Math.round(play) + M.botAbove), m = avg(c.flatMap(cards));
+    ok(c.every(o => Math.max(...cards(o)) <= top && o.level < top && o.level >= 1), `no card of a bot more than ${M.botAbove} levels over yours (${play} at ${rp} Chemical X), nor its own level`);
+    ok(play < 5 || Math.abs(m - play) <= 1, `...and together they are about yours: ${m.toFixed(1)} for ${play}`); }
+  M.botNear = false; ok(avg(bots(2850, {play: 8}).map(o => o.level)) > 14, 'switched off in the Balance Lab, its clearance alone decides'); M.botNear = true;
+  M.botAbove = 5; ok(bots(2850, {play: 8}).some(o => Math.max(...cards(o)) > 10), '...and how far over yours is a setting too'); M.botAbove = 2;
   if (process.argv.includes('--levels')) for (const l of LF_CONFIG.labs) for (const rp of [l.min, l.min + 150]) { const s = bots(rp), c = s.flatMap(o => Object.values(o.levels)); console.log(`clearance ${l.n}, ${rp} X: bot levels ${Math.min(...s.map(o => o.level))}-${Math.max(...s.map(o => o.level))} (avg ${avg(s.map(o => o.level)).toFixed(1)}), health avg ${avg(s.map(o => LFLevel.hp(o.level))).toFixed(0)}, cards ${Math.min(...c)}-${Math.max(...c)} (avg ${avg(c).toFixed(1)})`); }
 }
 // a bot's cards: the ones a player who climbed to its clearance would have, a few at first and more with each clearance, the rare ones not for everyone (the owner, 2026-12-20)

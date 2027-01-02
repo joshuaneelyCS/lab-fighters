@@ -42,22 +42,22 @@
   const GROUPS = {basics: 'Basics', life: 'Lifetimes', move: 'Movement', ability: 'Ability', react: 'Reactions', level: 'Level scaling', feel: 'Fine tuning'};
 
   // ---- the rarities ----
-  // The owner's (2026-12-18), from the commonest to the rarest. start: the level its cards come at; step: the levels one upgrade gives. So a Prime goes
-  // 7, 12, 17... and a level is worth the same on any card: a level 12 Laser Cannon grew as much as a level 12 wall, so the same level is the almanac's balance.
+  // From the commonest to the rarest. start: the level its cards come at (the owner's, 2026-12-18). A level is worth the same on any card: a level 12 Laser Cannon grew as much as a level 12 wall.
+  // One pace for every card (the owner, 2027-01-01: "make sure that the progression of card levels is the same throughout all cards along with the player"): an upgrade is one level, whatever
+  //   the rarity. Until then it gave 1, 3, 5 or 10, so nobody's cards could be level with each other: a level 16 player's Hyper was at 10 or at 20.
   // worth: how many Standard cards one of its cards stands for: how much rarer it is in a specimen case (LF_CONFIG.cases), what it costs in the daily
-  //   deals, how many recipes of atoms stand in for one.
-  // need: its cards for the first upgrade, the second, the third...: past the end each takes as many more as the last one did (30, 40...). The same for every
-  //   rarity, counted from the level it starts at (the owner, 2026-12-22): a Hyper's first upgrade, 10 to 20, takes 2 cards, as a Standard's 1 to 2 does. A rarer
-  //   card is held back by how seldom it comes and by the credits, which pay for every level.
+  //   deals, how many recipes of atoms stand in for one, and how many fewer of them a level takes (js/core/rarity.js: need).
+  // need: the Standard cards for the way from level 1 to 2, 2 to 3...: past the end each level takes as many more as the last one did (30, 40...). A rarer card takes as many as come to the same
+  //   worth, and never less than one: from level 12 to 13 it is 100 of a Standard, 17 of a Variant, 4 of a Prime, 1 of a Hyper. (From 2026-12-22 it was this list for every rarity, counted from the level it starts at.)
   // col, rgb: its colour on cards, words and light. secret: never said in words, only as ???.
-  // The first Hyper is the Gravity 8 Ball (the owner, 2026-12-18; it was a Prime until then). Secret is Construct X's: its start and step are the Hyper's until the owner decides.
+  // The first Hyper is the Gravity 8 Ball (the owner, 2026-12-18; it was a Prime until then). Secret is Construct X's: its start is the Hyper's until the owner decides.
   const NEED = [2, 4, 10, 20];
   const RARITIES = {
-    Standard: {name: 'Standard', rank: 0, start: 1, step: 1, worth: 1, need: NEED, col: '#f3f6ff', rgb: '226,236,255'},
-    Variant: {name: 'Variant', rank: 1, start: 3, step: 3, worth: 6, need: NEED, col: '#1fa8ff', rgb: '48,172,255'},
-    Prime: {name: 'Prime', rank: 2, start: 7, step: 5, worth: 25, need: NEED, col: '#ffd21f', rgb: '255,212,48'},
-    Hyper: {name: 'Hyper', rank: 3, start: 10, step: 10, worth: 100, need: NEED, col: '#ff4fb5', rgb: '255,84,186'},
-    Secret: {name: '???', rank: 4, start: 10, step: 10, worth: 100, need: NEED, col: '#b06bff', rgb: '176,107,255', secret: true}
+    Standard: {name: 'Standard', rank: 0, start: 1, worth: 1, need: NEED, col: '#f3f6ff', rgb: '226,236,255'},
+    Variant: {name: 'Variant', rank: 1, start: 3, worth: 6, need: NEED, col: '#1fa8ff', rgb: '48,172,255'},
+    Prime: {name: 'Prime', rank: 2, start: 7, worth: 25, need: NEED, col: '#ffd21f', rgb: '255,212,48'},
+    Hyper: {name: 'Hyper', rank: 3, start: 10, worth: 100, need: NEED, col: '#ff4fb5', rgb: '255,84,186'},
+    Secret: {name: '???', rank: 4, start: 10, worth: 100, need: NEED, col: '#b06bff', rgb: '176,107,255', secret: true}
   };
   const rarityOf = id => { const c = BY.get(id); return RARITIES[c && c.rarity] || RARITIES.Standard; };
 
@@ -693,10 +693,14 @@
     onoff('feel', 'warnBeat', 'Heartbeat you can hear', true, 'while your own health is in the red: a thump with each beat of the bar'),
     onoff('feel', 'styles', 'Bots have play styles', true, 'each bot is built round a few cards and goes for those: bears, cannons, frogs, mycelium... Off: they all mix their cards alike'),
     st('feel', 'styleK', 'How much they stick to it', 1, 0, 1.5, 0.05, '×', 'how often an attack is one of their own cards. 0: as if off'),
+    onoff('level', 'botNear', 'Bots\u2019 cards are near yours', true, 'a ranked bot comes down to the cards in your slots when its clearance\u2019s are higher. It never goes up with them. Off: its clearance alone decides'),
+    st('level', 'botAbove', 'Most a bot\u2019s card is above yours', 2, 0, 30, 1, 'levels', 'over the average of your six. With the switch above on', {type: 'int'}),
     onoff('feel', 'botDefend', 'Bots mind their robot', true, 'they leave a drawing to block a shot, throw a star at one they can\u2019t block, or at your charging cannon (or wall its beam off), meet a crayon or a kangaroo with a water bear, and wall up once hurt. Off: they look at each shot once', {c: 'botDefend'}),
     st('feel', 'botBlockK', 'How much bots block', 1, 0, 3, 0.05, '×', 'how likely they are to stop a shot they see coming, on top of their skill', {c: 'botBlockK'}),
     st('feel', 'botRest', 'How long bots rest between moves', 1, 0, 4, 0.05, '×', 'they look at the board before they make the next thing: about 3 seconds, a little less the better they are, half that after a block. 0: the next thing comes as soon as they can make it', {c: 'botRest'}),
     st('feel', 'botOut', 'Most a bot sends at you at once', 2, 1, 20, 1, '', 'while this much of its own is flying, walking or charging at you, it sends nothing more. It still blocks', {type: 'int', c: 'botOut'}),
+    st('level', 'lvMark', 'An arrow on their card from', 2, 0, 30, 1, 'levels', 'over or under the average of the cards you play with: red and up, it is higher; green and down, lower. 0: no arrows'),
+    st('level', 'hpTick', 'A mark on health bars every', 100, 0, 5000, 10, 'health', 'so that a level shows: the more marks, the more health. 0: none'),
     st('level', 'costMin', 'Least health a hit or throw takes', 5, 1, 100, 1, '%', 'however much lower the other\u2019s level is', {pct: true}),
     st('level', 'eatMin', 'Shortest meal', 0.5, 0.1, 10, 0.1, 's', 'however much lower the food\u2019s level is')
   ];

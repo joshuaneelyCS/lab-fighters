@@ -23,13 +23,13 @@ window.LFMatchmaking = (() => {
   // shared out over them all, as a player's are, or a bot with few cards would have each too high. deck: the few it plays with beside the star and the wall, of
   // those it has, by its taste (likes: its personality's). most: no card that takes more Chemical X than this. key: the cards its personality is built round, which it has and brings
   const ALWAYS = ['spear', 'wall'];
-  function chance(k, rp) {             // how likely a bot with this much Chemical X has a card at all
+  function chance(k, rp, top = Infinity) {   // how likely a bot with this much Chemical X has a card at all. top: the highest level it may have against you; a card that starts higher it leaves at home
     if (k === 'laser' && !LFLabs.here('battery')) return 0;   // (no cannon without the battery it fires off)
     const at = LFLabs.opensAt(k), Q = M().cards, [p, more] = Q.has[LFBalance.of(k).rarity] || [0, 0];
-    return at == null || at > rp ? 0 : p >= 1 ? 1 : Math.min(Q.most, p + more * (LFLabs.of(rp).n - LFLabs.withCard(k).n));
+    return at == null || at > rp || LFRarity.of(k).start > top ? 0 : p >= 1 ? 1 : Math.min(Q.most, p + more * (LFLabs.of(rp).n - LFLabs.withCard(k).n));
   }
-  function cardsFor(rp, likes = {}, most = Infinity, key = []) {
-    const Q = M().cards, x = Math.min(rp, most), rar = k => LFBalance.of(k).rarity, open = LFLabs.constructs(x), base = ALWAYS.filter(LFLabs.here);   // (constructs that are switched off are in none of these)
+  function cardsFor(rp, likes = {}, most = Infinity, key = [], top = Infinity) {
+    const Q = M().cards, x = Math.min(rp, most), rar = k => LFBalance.of(k).rarity, open = LFLabs.constructs(x).filter(k => LFRarity.of(k).start <= top), base = ALWAYS.filter(LFLabs.here);   // (constructs that are switched off are in none of these)
     const own = open.filter(k => key.includes(k) || k === 'battery' || Math.random() < chance(k, x));
     const {lo, hi, at} = LFLabs.climb(rp, Q.count, M().botTop), must = key.filter(k => open.includes(k)), one = P => { const W = P.map(k => (Q.play[rar(k)] || 1) * (likes[k] || 1)); let x = Math.random() * W.reduce((a, b) => a + b, 0), i = 0; while (i < P.length - 1 && x >= W[i]) x -= W[i++]; return P[i]; };
     for (const c of LFSlots.CORE) if (!base.concat(must).some(k => c.cards.includes(k))) { const of = L => L.filter(k => c.cards.includes(k)), P = of(own).length ? of(own) : of(open); if (P.length) must.push(one(P)); }   // its core slots are full, as yours are: a specimen, whatever else it has (js/core/slots.js)
@@ -48,15 +48,15 @@ window.LFMatchmaking = (() => {
     deck.battery = deck.laser && LFLabs.here('battery');
     return {open, deck};
   }
-  // req: {rp, recent, matches: ranked matches played, personality?, skillRp?} (and, for a real player's phone: levels, level)
+  // req: {rp, recent, matches: ranked matches played, play: the average level of the cards in your slots, personality?, skillRp?} (and, for a real player's phone: levels, level)
   function makeOpponent(req) {
     const rp = Math.max(0, Math.round(req.rp + (Math.random() * 2 - 1) * M().spread));
-    const most = Math.min(rp, req.rp), has = k => chance(k, most);   // (one just past you in Chemical X has no card yet that yours hasn't opened)
+    const most = Math.min(rp, req.rp), top = LFLevel.botMost(req.play), has = k => chance(k, most, top);   // (one just past you in Chemical X has no card yet that yours hasn't opened)
     const personality = req.personality || LFBotSkill.pickPersonality(has);
     const skillRp = req.skillRp != null ? req.skillRp : req.rp;   // how well it plays follows your rating
     const P = LF_CONFIG.difficulty.personalities[personality] || {deck: {}}, any = (P.any || []).filter(k => has(k) > 0), key = P.any ? any.length ? [pick(any)] : [] : P.key || [];
-    const {open, deck} = cardsFor(rp, P.deck, most, key);
-    const level = LFLevel.botLevel(rp), levels = LFLevel.botCards(level, open);   // both from its own clearance, never from yours
+    const {open, deck} = cardsFor(rp, P.deck, most, key, top);
+    const level = LFLevel.botLevel(rp, top), levels = LFLevel.botCards(level, open, top);   // from its own clearance, and never far over the cards you play with
     return {
       id: 'o' + rid(), name: freshName(req.recent), icon: pick(LF_CONFIG.icons).id, rp, lab: LFLabs.of(rp).n,
       personality, tier: LFBotSkill.tierOf(skillRp), skill: LFBotSkill.forPlayer(skillRp, personality, req.matches),

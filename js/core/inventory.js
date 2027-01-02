@@ -27,15 +27,15 @@ window.LFInventory = (() => {
     }
     return out;
   }
-  // n cards of up to `kinds` different constructs, of one rarity (or of any: no rar): yours that still go up (the higher ones a little less
-  // often, so your cards rise together). Never one you don't have: clearances open those. Every kind gets at least one. {} when there is
+  // n cards of up to `kinds` different constructs, of one rarity (or of any: no rar): yours that still go up (the lower ones more often, twice as
+  // often for every two levels they are behind, so your cards rise together: the owner, 2027-01-01). Never one you don't have: clearances open those. Every kind gets at least one. {} when there is
   // nothing to give cards for (you have none of that rarity yet)
   const level = (inv, k) => (inv.lvl && inv.lvl[k]) || LFRarity.of(k).start;
   const ups = (inv, rar) => inv.craft.filter(k => inv.own[k] && !LFRarity.top(k, level(inv, k)) && (!rar || LFBalance.of(k).rarity === rar));
   function rollCards(n, kinds, inv, r, rar) {
     const out = {}, pool = ups(inv, rar), pick = [];
     while (pool.length && pick.length < Math.min(kinds, n)) {
-      const w = pool.map(k => 1 / level(inv, k)), tot = w.reduce((a, b) => a + b, 0); let x = r() * tot, i = 0;
+      const w = pool.map(k => 2 ** (-level(inv, k) / 2)), tot = w.reduce((a, b) => a + b, 0); let x = r() * tot, i = 0;
       while (i < pool.length - 1 && x >= w[i]) x -= w[i++];
       pick.push(pool.splice(i, 1)[0]);
     }

@@ -1765,14 +1765,14 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=130"></script>
-<script src="js/balance.js?v=84"></script>
+<script src="js/config.js?v=131"></script>
+<script src="js/balance.js?v=85"></script>
 <script src="js/heroes.js?v=1"></script>
 <script src="js/mycelium.js?v=6"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=5"></script>
-<script src="js/core/level.js?v=11"></script>
-<script src="js/core/rarity.js?v=2"></script>
+<script src="js/core/level.js?v=12"></script>
+<script src="js/core/rarity.js?v=3"></script>
 <script src="js/core/rating.js?v=4"></script>
 <script src="js/core/cosmetics.js?v=11"></script>
 <script src="js/core/looks.js?v=3"></script>
@@ -1788,13 +1788,13 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/back.js?v=3"></script>
 <script src="js/core/save.js?v=26"></script>
 <script src="js/core/carry.js?v=4"></script>
-<script src="js/core/inventory.js?v=12"></script>
-<script src="js/core/milestones.js?v=14"></script>
-<script src="js/core/rewards.js?v=9"></script>
+<script src="js/core/inventory.js?v=13"></script>
+<script src="js/core/milestones.js?v=15"></script>
+<script src="js/core/rewards.js?v=10"></script>
 <script src="js/core/deals.js?v=9"></script>
 <script src="js/core/racks.js?v=1"></script>
 <script src="js/core/botskill.js?v=9"></script>
-<script src="js/core/matchmaking.js?v=30"></script>
+<script src="js/core/matchmaking.js?v=31"></script>
 <script src="js/core/store.js?v=4"></script>
 <script src="js/net/online.js?v=42"></script>
 <script src="js/core/friends.js?v=2"></script>
@@ -1808,7 +1808,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/highlights.js?v=3"></script>
 <script src="js/sounds.js?v=4"></script>
 <script src="js/core/ranked.js?v=13"></script>
-<script src="js/progress.js?v=38"></script>
+<script src="js/progress.js?v=39"></script>
 <script src="js/anim.js?v=5"></script>
 <script src="js/dances.js?v=3"></script>
 <script src="js/moves.js?v=32"></script>
@@ -1850,7 +1850,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/talk.js?v=2"></script>
 <script src="js/ui/profile.js?v=26"></script>
 <script src="js/ui/account.js?v=6"></script>
-<script src="js/ui/guide.js?v=15"></script>
+<script src="js/ui/guide.js?v=16"></script>
 <script src="js/ui/dev.js?v=20"></script>
 <script src="js/ui/tide.js?v=1"></script>
 <script src="js/music.js?v=1" async onload="window.dispatchEvent(new Event('lf-music'))"></script>
@@ -1879,7 +1879,7 @@ let ctx = cv.getContext('2d');   // the canvas's own context; the tilted camera 
 // What decides a match (the star's speed and size, a wall's width, how long a match lasts...) comes from js/balance.js: useBalance fills it in
 const C = {
   W: 400, base: 22,                                   // each side's barrier sits 22 units in from its end
-  hp: 250, hpLv: 30, slots: 3,                         // health at level 1 and what each level adds (both the balance's), and the three shared cooldown slots each player has
+  hp: 250, hpLv: 30, botNear: true, botAbove: 2, lvMark: 2, hpTick: 100, slots: 3,                         // health at level 1 and what each level adds (both the balance's), and the three shared cooldown slots each player has
   curveMin: 0.12, curveFull: 0.3, curveScale: 10, curveTurn: 120, botCurve: 0.3,   // curve shots: how bent a swipe must be to curve the star at all, and to curve it fully (its widest gap from a straight line, against its length); the most it is scaled up; the most it may turn from the swipe's overall direction (degrees); how often the bot curls one round your walls
   starR: 13, spin: 18,                                 // Salt Ninja Star: drawn radius, spin in radians per second
   wallT: 12,                                           // a wall's thickness; one comes up out of the floor in time with its sound (WALLRISE)
@@ -1946,6 +1946,7 @@ function useBalance(cfg, src) {
   BAL.cfg = cfg; BAL.id = LFBalance.hash(cfg); BAL.src = src || 'game';
   LFBalance.build(cfg, CARDS, C);
   LF_CONFIG.player.hp = C.hp; LF_CONFIG.player.hpPerLevel = C.hpLv;   // (js/core/level.js works out every level's health from these)
+  LF_CONFIG.matchmaking.botNear = C.botNear; LF_CONFIG.matchmaking.botAbove = C.botAbove;   // (and how near to yours a ranked bot's cards are: LFLevel.botMost)
 }
 useBalance(LFBalance.defaults());
 // A card switched off in the balance isn't in the game (the owner, 2027-01-01): nobody can play it, on either side, and no screen, reward or bot has it (js/core/labs.js: here). Your copies, its level and its
@@ -12811,13 +12812,16 @@ function tag(o, x, y, kind, k = null, a = 1) { if (a > 0.02) TAGS.push({o, x, y,
 function flyTag(d, r) { tag(d, d.x, d.y - r * 1.32 - 10, 'spear'); }   // a thrown star keeps its level chip as it flies, just over it (clear of its health ring), r its size now (a bomb's chip has its health bar: drawBall)
 const TIMECOL = ['#f4fbff', '#ffb52e'];   // a thing's time bar: its lifetime pale, its placement time (waiting to be sent) amber
 const timeK = (o, kind) => { if (o.tl == null) return null; const f = lifeFull(kind, o.tp, o); return f ? clamp(o.tl / f, 0, 1) : null; };   // the share of its time left on the clock it is on (null: no clock)
+// The average level of the cards you play this match with: what the other side's chips are measured against (drawTags: C.lvMark)
+const playLv = () => { const D = (deckOf('p') || []).filter(k => k && CARDS[k]); return D.length ? D.reduce((t, k) => t + lvOf('p', k), 0) / D.length : 0; };
 function drawTags() {             // a level chip in its owner's colour, and beside it a short, thick health bar, over a thin one for the time it has left (lifeStep); a battery's charge, the room left in a Croaker's stomach, or how far a tree has grown up, between them
-  const CH = 15, BH = 6, GAP = 2, TH = 3.6;
-  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = "900 12px Exo, 'Barlow Condensed', system-ui, sans-serif";
+  const H1 = 17, BH = 6, GAP = 2, TH = 3.6, you = TAGS.length && C.lvMark > 0 && !T.mode ? playLv() : 0;   // (an arrow on the other side's chips that are well over or under your cards, and a mark on the bars for every so much health: a level you can see, the owner, 2027-01-01. Not in the lessons)
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = "900 14px Exo, 'Barlow Condensed', system-ui, sans-serif";
   for (const t of TAGS) {
     if (t.m) ctx.setTransform(t.m);
+    const lv = levelOf(t.o, t.kind), num = String(lv), CH = H1 + 6 * (num.length - 1), gap = you && t.o.own === 'b' ? lv - you : 0, arrow = Math.abs(gap) >= C.lvMark ? Math.sign(gap) : 0;   // CH: how wide the chip is
     const BW = t.bar || 34;   // (a brick's: short, right over it)
-    const col = SIDE[t.o.own] || SIDE.b, tk = timeK(t.o, t.kind), pk = t.kind === 'battery' && t.o.cap ? clamp(t.o.pow / t.o.cap, 0, 1) : t.kind === 'frog' && t.o.gutMax ? clamp(t.o.gut / t.o.gutMax, 0, 1) : null, wd = t.k == null && tk == null ? CH : CH + GAP + BW, x0 = t.bar ? t.x - BW / 2 - CH - GAP + 1 : clamp(t.x - wd / 2, 3, C.W - 3 - wd), y = clamp(t.y, CH / 2 + 2, H - CH / 2 - 2);
+    const col = SIDE[t.o.own] || SIDE.b, tk = timeK(t.o, t.kind), pk = t.kind === 'battery' && t.o.cap ? clamp(t.o.pow / t.o.cap, 0, 1) : t.kind === 'frog' && t.o.gutMax ? clamp(t.o.gut / t.o.gutMax, 0, 1) : null, wd = t.k == null && tk == null ? CH : CH + GAP + BW, x0 = t.bar ? t.x - BW / 2 - CH - GAP + 1 : clamp(t.x - wd / 2, 3, C.W - 3 - wd), y = clamp(t.y, H1 / 2 + 2, H - H1 / 2 - 2);
     const thin = [[pk, t.kind === 'frog' ? '#c58bff' : '#ffd84a'], [tk, TIMECOL[t.o.tp ? 1 : 0]]].filter(q => q[0] != null), bh = (t.k == null ? 0 : BH) + thin.length * (TH + 1) - (t.k == null && thin.length ? 1 : 0), top = y - bh / 2;
     ctx.globalAlpha = t.a;
     thin.forEach(([k, c], i) => { const bx = x0 + CH + GAP - 1, by = top + (t.k == null ? 0 : BH + 1) + i * (TH + 1); ctx.fillStyle = 'rgba(16,22,28,.85)'; ctx.fillRect(bx, by, BW, TH); ctx.fillStyle = c; ctx.fillRect(bx + 0.6, by + 0.5, (BW - 1.2) * k, TH - 1); });
@@ -12831,15 +12835,22 @@ function drawTags() {             // a level chip in its owner's colour, and bes
       if (o._lag > k) { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(bx, by, BW * o._lag, BH); }
       ctx.fillStyle = col.main; ctx.fillRect(bx, by, BW * k, BH);
       ctx.fillStyle = 'rgba(255,255,255,.32)'; ctx.fillRect(bx, by, BW * k, BH * 0.4);
+      const full = C.hpTick > 0 && !T.mode ? hpAt(t.kind, lv) : 0, dx = full ? BW * C.hpTick / full : 0;   // a mark for every so much health: a higher level has more of them
+      if (dx >= 2.4) { ctx.fillStyle = 'rgba(10,15,22,.8)'; for (let x = dx; x < BW - 1; x += dx) ctx.fillRect(bx + x - 0.45, by, 0.9, BH); }
       ctx.restore();
       rrect(ctx, bx, by, BW, BH, 3); ctx.strokeStyle = 'rgba(16,22,28,.85)'; ctx.lineWidth = 1.2; ctx.stroke();
     }
     if (t.bar && !t.chip) continue;
-    const edge = x0 < 2, cx = edge ? t.x - BW / 2 : x0, cy = y - CH / 2 - (edge ? CH + 1 : 0);   // the chip, its level in white (no room beside a brick's bar, at the arena's edge: over it)
-    rrect(ctx, cx, cy, CH, CH, 4); ctx.fillStyle = col.main; ctx.fill();
+    const edge = x0 < 2, cx = edge ? t.x - BW / 2 : x0, cy = y - H1 / 2 - (edge ? H1 + 1 : 0);   // the chip, its level in white (no room beside a brick's bar, at the arena's edge: over it)
+    rrect(ctx, cx, cy, CH, H1, 4.5); ctx.fillStyle = col.main; ctx.fill();
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.stroke();
-    rrect(ctx, cx - 0.9, cy - 0.9, CH + 1.8, CH + 1.8, 4.6); ctx.strokeStyle = 'rgba(16,22,28,.55)'; ctx.lineWidth = 0.9; ctx.stroke();
-    ctx.fillStyle = '#ffffff'; ctx.fillText(String(levelOf(t.o, t.kind)), cx + CH / 2, cy + CH / 2 + 0.5);
+    rrect(ctx, cx - 0.9, cy - 0.9, CH + 1.8, H1 + 1.8, 5.1); ctx.strokeStyle = 'rgba(16,22,28,.55)'; ctx.lineWidth = 0.9; ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.fillText(num, cx + CH / 2, cy + H1 / 2 + 0.5);
+    if (arrow) {                  // over it: red and up, its level is higher than your cards'; green and down, it is lower
+      const ax = cx + CH / 2, ay = cy - 6, h = 3.6 * arrow;
+      ctx.beginPath(); ctx.moveTo(ax - 6, ay + h); ctx.lineTo(ax, ay - h); ctx.lineTo(ax + 6, ay + h); ctx.closePath(); ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(10,15,22,.9)'; ctx.lineWidth = 3.2; ctx.stroke(); ctx.fillStyle = arrow > 0 ? '#ff4b4b' : '#4be08a'; ctx.fill();
+    }
   }
   ctx.restore(); ctx.globalAlpha = 1;
   TAGS.length = 0;
@@ -18689,7 +18700,7 @@ const coolHTML = k => { const t = coolFace(k); return `<span class="cdw"><svg ar
 const saving = () => { const r = {}; for (const k of CRAFT) if (cardOn(k) && ob.bp[k] && !ob.own[k]) for (const m in CARDS[k].need) r[m] = (r[m] || 0) + CARDS[k].need[m]; return r; };   // elements a blueprint is waiting on
 const hasMats = (k, keep = {}) => Object.keys(CARDS[k].need).every(m => ob.mats[m] >= CARDS[k].need[m] + (keep[m] || 0));
 const canCraft = k => cardOn(k) && !ob.own[k] && !!ob.bp[k] && hasMats(k);   // manufacturing a card: its blueprint and one recipe of atoms
-// An upgrade takes a card as many levels on as its rarity gives (js/core/rarity.js): a Standard 1, a Variant 3, a Prime 5, a Hyper 10
+// An upgrade is one level, on every card (js/core/rarity.js); a rarer one takes fewer cards for it
 const atTop = k => LFRarity.top(k, ob.lvl[k]), upTo = k => LFRarity.next(k, ob.lvl[k]);
 const upCost = k => atTop(k) ? 0 : LFRarity.need(k, ob.lvl[k]);
 const upCoins = k => atTop(k) ? 0 : LFProgress.upgradeCoins(k, ob.lvl[k]);   // credits for the next upgrade (none while training)
@@ -19281,10 +19292,10 @@ $('dp').addEventListener('click', e => {
 $('dpX').addEventListener('click', () => panelClose());
 $('dpDim').addEventListener('click', () => panelClose());
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && P.k && !FG.on) panelClose(); });
-function craft(k) {                 // manufactures a card from its blueprint: spends one recipe, and it's yours at level 1, in one save
+function craft(k) {                 // manufactures a card from its blueprint: spends one recipe, and it's yours, in one save
   if (!CARDS[k] || !canCraft(k)) return false;
   for (const m in CARDS[k].need) ob.mats[m] -= CARDS[k].need[m];
-  ob.own[k] = 1;
+  ob.own[k] = 1; LFProgress.liftCards();   // (one made late starts near your level, not at the bottom)
   const mk = MAKE[ob.step]; if (mk && mk[1].every(q => ob.own[q])) ob.step = mk[2];   // all of this step's new cards made: on to their lesson
   save(); return true;
 }
@@ -19293,7 +19304,7 @@ function create(k, n = 1) {          // n more cards of a construct you have, ou
   const need = atomNeed(k); for (const m in need) ob.mats[m] -= need[m] * n;
   ob.cards[k] += n; save(); return true;
 }
-function upgrade(k) {               // spends the next upgrade's cards and its credits, and raises the card by its rarity's levels, in one save
+function upgrade(k) {               // spends the next upgrade's cards and its credits, and raises the card one level, in one save
   if (!CARDS[k] || !canUp(k)) return false;
   const uc = upCoins(k), rp = LFProgress.upgradeXp(k, ob.lvl[k]); if (uc && !LFProgress.spend(uc)) return false;
   ob.cards[k] -= upCost(k);

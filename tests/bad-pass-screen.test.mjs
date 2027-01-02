@@ -36,8 +36,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // what LF_CONFIG.cases says a case holds is what cases are really drawn with (a new player; no construct they don't have in any: lab clearances open those)
   for (const k of ['small', 'large', 'advanced']) {
     const K = LF_CONFIG.cases[k], N = 6000, sum = o => Object.values(o).reduce((a, b) => a + b, 0), is = (v, r) => v >= r[0] && v <= r[1];
-    const bag = { mats: { Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0 }, bp: {}, own: { spear: 1, wall: 1 }, lvl: {}, cards: { spear: { need: { Na: 1, Cl: 1 } }, wall: { need: { Si: 1, O: 2 } }, crawler: { need: { H: 1, F: 1 } } }, craft: ['spear', 'wall', 'crawler'] }; let bk = 0, nw = 0, ok = true;
-    for (let i = 0; i < N; i++) { const g = LFRewards.rollCase(k, bag, 5, 'odds:' + i); ok = ok && is(g.coins, K.coins) && is(sum(g.mats), K.elements) && is(sum(g.cards), K.cards.Standard.n) && (!g.bucks || is(g.bucks, K.bucks.n)); if (g.bucks) bk++; if (Object.keys(g.cards).some(c => !bag.own[c])) nw++; }
+    const bag = { mats: { Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0 }, bp: {}, own: { spear: 1, wall: 1 }, lvl: {}, cards: { spear: { need: { Na: 1, Cl: 1 } }, wall: { need: { Si: 1, O: 2 } }, crawler: { need: { H: 1, F: 1 } } }, craft: ['spear', 'wall', 'crawler'] }; const cards = LFRewards.range(K.cards.Standard.n, 'Standard', bag, 5); let bk = 0, nw = 0, ok = true;   // (fewer with only two Standards to spread them over, since 2027-01-01)
+    for (let i = 0; i < N; i++) { const g = LFRewards.rollCase(k, bag, 5, 'odds:' + i); ok = ok && is(g.coins, K.coins) && is(sum(g.mats), K.elements) && is(sum(g.cards), cards) && (!g.bucks || is(g.bucks, K.bucks.n)); if (g.bucks) bk++; if (Object.keys(g.cards).some(c => !bag.own[c])) nw++; }
     check(`${k} cases really give what their numbers say`, ok && Math.abs(bk / N - K.bucks.p) < 0.025 && nw === 0, { bucks: (bk / N).toFixed(3), of: K.bucks.p, new: nw });
   }
   const p = LFSave.fresh();

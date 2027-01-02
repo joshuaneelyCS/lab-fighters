@@ -67,7 +67,7 @@ window.LF_CONFIG = (() => {
 
   // ---------- your level: Research Points (RP on screen, pro.xp in the save) from upgrading cards, and the health it gives you ----------
   // Every card upgrade earns RP (more for the higher levels); enough RP raises your level, and each level adds health in
-  // every battle. Everyone starts at level 1. A ranked bot has the level a player usually has at its clearance (matchmaking.botLevels);
+  // every battle. Everyone starts at level 1. A ranked bot has the level a player usually has at its clearance (matchmaking.botLevels), or less, near your cards (botNear);
   // a real player online brings their own. js/core/level.js turns these numbers into levels and health.
   const player = {
     upgradeXp: [10, 20],                                     // RP for each level a card goes up, by the level it reaches (index 0: level 2); past the
@@ -77,6 +77,8 @@ window.LF_CONFIG = (() => {
     // It depends on how many constructs there are, as each one's upgrades earn RP: when some join, run node tools/progress-sim.mjs (level next to cards) and
     // node tests/rarity.test.mjs, which checks it. The step is about 10 for each construct
     levelXp: [20, 80, 160, 300, 500, 750, 1000, 1200, 1400, 1700, 2100, 2800, 3400, 3900, 4300, 4500, 4900, 5200], levelXpStep: 270,   // (from level 12 on for 29 constructs, 2026-12-30; it was for about 20)
+    cardGap: 3,                                              // no card of yours stays more than this many levels behind you: as your level goes up, it comes up with you, for nothing (the owner, 2027-01-01:
+                                                             // "make consistent the player level and the card levels"). It earns no RP, and a construct you have just made starts there too. js/core/rarity.js: lift
     maxLevel: 99,                                            // (cards have no top level, so this is only far away)
     payPerLevel: 1.8,                                        // every reward's credits grow by this many times themselves a level, so that they keep up with the upgrades
                                                              // (tools/progress-sim.mjs shows how long they hold you back). This and the three below about doubled on 2026-12-23, when levels came to take twice as long
@@ -96,12 +98,11 @@ window.LF_CONFIG = (() => {
   // (1, if left out), p how likely there are any at all (always, if left out). All of constructs you have already: your lab clearance is
   // what opens new ones, so no case holds or promises one, and a rarity you have nothing of yet is left out, in the odds too.
   // bucks: the rare chance (p) of some Platinum Credits, and how many [min, max].
-  // The rarities rise together when, over all the cases, each construct gets 1 / worth of a Standard one's cards (its worth in RARITIES).
-  // Today that is 9 Standards to 7 Variants (worth 6), 4 Primes (worth 25) and 3 Hypers (worth 100): 100 Standard cards to about 13 Variants, 1.8 Primes
-  // and 0.3 Hypers. They hold more than that of the Primes (4): those are what makes a case worth opening, and a construct that joins late catches up sooner.
+  // All cards go up at one pace (the owner, 2027-01-01), as a level takes 1 / worth as many of a rarer one (RARITIES): so each construct should get 1 / worth of a Standard one's cards, over all the
+  // cases. They hold a little more than that of the Primes, which make a case worth opening. The cards go to the constructs that are behind more often (js/core/inventory.js: rollCards).
   // Hypers are the exception (the owner, 2026-12-22: "much rarer now, like they're equivalent to the legendary cards in Clash Royale"): 1% of briefcases, 5% of toolboxes
   // and a fifth of the crates have one, where it was 10%, 45% and every crate. Over the whole climb that is about 5 Hyper cards (11 until the clearances came to take 300 each,
-  // 2027-01-01; 58 before they were made rare), so a Hyper stays at the level it starts at all the way up, and one coming out of a case is an event.
+  // 2027-01-01; 58 before they were made rare), so one coming out of a case is an event, and from level 10 on it is a level (need). In between a Hyper comes up with you (player.cardGap).
   // How this was set (2026-12-18, after Clash Royale: research in reports/): Platinum Credits spent on a case take you at least as far as the
   // same spent on credits and cards in the Market, at every stage; the toolbox about a quarter further. node tools/case-worth.mjs measures it.
   // Look at them again when a construct joins: node tools/progress-sim.mjs plays the whole climb and prints every card's level.
@@ -109,12 +110,13 @@ window.LF_CONFIG = (() => {
   // Each tier is its own case: small the briefcase, large the toolbox, advanced the crate (the biggest, with the most in it).
   const cases = {
     small: {name: 'Small Specimen Case', short: 'Small Case', coins: [60, 90], elements: [8, 12], bucks: {p: 0.08, n: [5, 10]}, tint: '#9fe8ff',
-      cards: {Standard: {n: [10, 14], kinds: 2}, Variant: {n: [1, 2]}, Prime: {p: 0.25, n: [1, 1]}, Hyper: {p: 0.01, n: [1, 1]}}},
+      cards: {Standard: {n: [13, 19], kinds: 2}, Variant: {n: [3, 5]}, Prime: {p: 0.25, n: [1, 1]}, Hyper: {p: 0.01, n: [1, 1]}}},
     large: {name: 'Large Specimen Case', short: 'Large Case', coins: [180, 270], elements: [20, 30], bucks: {p: 0.15, n: [10, 25]}, tint: '#ffd88a',
-      cards: {Standard: {n: [30, 40], kinds: 3}, Variant: {n: [2, 4]}, Prime: {n: [1, 2]}, Hyper: {p: 0.05, n: [1, 1]}}},
+      cards: {Standard: {n: [42, 54], kinds: 3}, Variant: {n: [7, 9]}, Prime: {n: [1, 2]}, Hyper: {p: 0.05, n: [1, 1]}}},
     advanced: {name: 'Advanced Specimen Case', short: 'Advanced Case', coins: [500, 700], elements: [60, 80], bucks: {p: 0.35, n: [20, 50]}, tint: '#d6b8ff',
-      cards: {Standard: {n: [90, 110], kinds: 4}, Variant: {n: [8, 11], kinds: 2}, Prime: {n: [4, 5]}, Hyper: {p: 0.2, n: [1, 1]}}}
+      cards: {Standard: {n: [125, 150], kinds: 4}, Variant: {n: [19, 24], kinds: 2}, Prime: {n: [4, 5]}, Hyper: {p: 0.2, n: [1, 1]}}}
   };
+  const caseFor = {Standard: 9, Variant: 11, Prime: 6};      // those numbers of cards are for a player with this many constructs of the rarity; with fewer, a case holds as many fewer (js/core/rewards.js: range). Hypers always come one at a time
   const bundles = {elements: 20, big: 32, small: 10};         // element bundles: how many elements each holds (small: the daily gift's)
 
   // ---------- the research road: milestones in each clearance ----------
@@ -315,12 +317,13 @@ window.LF_CONFIG = (() => {
     // a ranked bot that outranks you brings its own arena: one of these themes from the arena kit (js/arena-kit.js THEMES), the
     // same one for the same bot (picked by its name; index.html botArena). It is built while the versus screen is up
     botArenas: ['night-shift', 'lab'],
-    // a bot's level, by its own clearance (never by yours: the owner, 2026-12-17): [as the clearance opens, as the next one does]. It
-    // climbs from one to the other with the bot's Chemical X, give or take botLevelVary (picked at random), and never leaves the
-    // two. In the last clearance it gets to the second number at botTop of Chemical X. They are between what players who win 55% and 62% of the
-    // time, claim every reward and spend every credit have by then (tools/progress-sim.mjs): run it again when the rewards or the prices
-    // change. A bot's cards have the upgrades that level takes (LFLevel.botCards).
-    botLevels: {1: [1, 5], 2: [5, 8], 3: [8, 10], 4: [10, 11], 5: [11, 12], 6: [12, 13], 7: [13, 14], 8: [14, 15], 9: [15, 16], 10: [16, 17]}, botTop: 3000, botLevelVary: [-1, 0, 0, 1],
+    // a bot's level, by its own clearance: [as the clearance opens, as the next one does]. It climbs from one to the other with the bot's Chemical X, give or take botLevelVary (picked at
+    // random), and never leaves the two. In the last clearance it gets to the second number at botTop of Chemical X. They are between what players who win 55% and 62% of the
+    // time, claim every reward and spend every credit have by then (tools/progress-sim.mjs): run it again when the rewards or the prices change.
+    botLevels: {1: [1, 6], 2: [6, 8], 3: [8, 9], 4: [9, 11], 5: [11, 12], 6: [12, 13], 7: [13, 13], 8: [13, 14], 9: [14, 15], 10: [15, 17]}, botTop: 3000, botLevelVary: [-1, 0, 0, 1],
+    // but none of its cards is more than botAbove levels over the cards in your six slots, taken together, and it comes down with them (the owner, 2027-01-01: "opponents that have cards that are like
+    // 5 levels, 10 levels higher than mine"). High cards of yours never make it stronger than its clearance (the owner, 2026-12-17). LFLevel.botMost; the balance's numbers replace both: match.botNear, match.botAbove
+    botNear: true, botAbove: 2,
     // a bot's cards: the ones a player who climbed to its clearance would have, never because you have them (the owner, 2026-12-20: "a bot shouldn't have every
     // card in the game... hyper cards are hard to get, so not all of them will have them"). js/core/matchmaking.js: cardsFor
     cards: {
@@ -479,7 +482,7 @@ window.LF_CONFIG = (() => {
   return {
     premium,
     save: {key: 'labfighters', version: 4, history: 20, settled: 60},
-    labs, home, back, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, looks, bundles, milestones, crates, shop, deals, keepers, packs, exchange, chemical, pass, daily, goals, exhibits, matchmaking, online, count, notes, resume,
+    labs, home, back, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, caseFor, looks, bundles, milestones, crates, shop, deals, keepers, packs, exchange, chemical, pass, daily, goals, exhibits, matchmaking, online, count, notes, resume,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityAgain, training},
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random
@@ -581,6 +584,7 @@ window.LF_CONFIG = (() => {
     // seen). tag: new, event or offer. card: the construct it shows, whose page it opens; or pic, its picture, and to, the page it opens
     // ('build', 'pass', 'shop', 'social', 'gifts', 'clearances'), or look, the tab of Customize it opens ('victory', 'dance'...). Take an entry out once it is over.
     news: [
+      {id: 'levels-together', tag: 'new', name: 'Cards level up together', card: 'spear', to: 'build'},
       {id: 'brick-wall', tag: 'new', name: 'Brick Wall', card: 'brick'},
       {id: 'clearance-badges', tag: 'new', name: 'Faster clearances, new badges', pic: 'media/home/badge-5.webp', to: 'clearances'},
       {id: 'molten-kangaroo', tag: 'new', name: 'Molten Kangaroo', card: 'bunny'},

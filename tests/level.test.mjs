@@ -89,12 +89,12 @@ async function labUpgrade(page, k) {
     const C = LF.CARDS, at = (k, n) => C[k].lv[n - 1], L = [1, 2, 3, 4, 5, 8, 12, 30, 60];
     return { star: [4, 5, 6, 12].map(n => at('spear', n)), wall: at('wall', 12), sizes: ['mirror', 'hand', 'bear'].map(k => [at(k, 5), at(k, 12), at(k, 60)]),
       even: L.every(n => C.crawler.hp[n - 1] === at('spear', n)), stands: L.every(n => C.mirror.hp[n - 1] > at('spear', n)), grows: Object.keys(C).every(k => [4, 5, 11, 29].every(n => C[k].lv[n] > C[k].lv[n - 1] || C[k].hp && C[k].hp[n] > C[k].hp[n - 1])),
-      bot: Array.from({ length: 100 }, () => LFMatchmaking.makeOpponent(Object.assign(LFProgress.findRequest(), { rp: 400, level: 20, levels: { spear: 12 } }))).map(o => [o.level, o.levels.spear]) };
+      bot: Array.from({ length: 100 }, () => LFMatchmaking.makeOpponent(Object.assign(LFProgress.findRequest(), { rp: 400, level: 20, levels: { spear: 20 }, play: 20 }))).map(o => [o.level, o.levels.spear]) };
   });
   check('cards have no top level: past 4 each level adds what the last one did, and every one adds something', JSON.stringify(up.star) === '[66,72,78,114]' && up.wall === 310 && up.grows, up);
   check('...a size stops growing before it fills the arena', JSON.stringify(up.sizes) === '[[98,120,120],[54,70,70],[14,16,16]]', up.sizes);
   check('...a crawler still matches a star of its level, and a mirror still stands one', up.even && up.stands, up);
-  check('a level 20 player at clearance 2 meets bots of clearance 2: levels 5 to 8, cards to match', up.bot.every(([l, s]) => l >= 5 && l <= 8 && s <= 11), up.bot.slice(0, 5));
+  check('a level 20 player at clearance 2 meets bots of clearance 2: levels 6 to 8, cards to match', up.bot.every(([l, s]) => l >= 6 && l <= 8 && Math.abs(s - l) <= 1), up.bot.slice(0, 5));
   const fresh = await page.evaluate(() => ({ xp: LFProgress.pro.xp, lv: LFProgress.level().level, max: LF.G.p.max, hp: LF.G.p.hp }));
   check('a new player: 0 RP, level 1, 250 health', fresh.xp === 0 && fresh.lv === 1 && fresh.max === 250 && fresh.hp === 250, fresh);
   check('no page errors (rules)', errors.length === 0, errors.join(' | '));

@@ -1,22 +1,19 @@
-// What a card's rarity decides, from one table (LFBalance.RARITIES in js/balance.js): the level it starts at, how many levels an
-// upgrade gives it, and what that upgrade takes. Pure rules: nothing here saves or touches the screen.
-// k: a construct's id. lv: a level it can have: a Prime is only ever at 7, 12, 17...
+// What a card's rarity decides, from one table (LFBalance.RARITIES in js/balance.js): the level it starts at, and how many of its cards the
+// next level takes. An upgrade is one level, whatever the rarity, and a level costs the same credits and earns the same RP on every card, so
+// that they all go up at one pace (the owner, 2027-01-01). Pure rules: nothing here saves or touches the screen.
+// k: a construct's id. lv: its level.
 window.LFRarity = (() => {
-  const of = k => LFBalance.rarityOf(k), CF = () => LF_CONFIG;
-  const done = (k, lv) => Math.max(0, Math.round((lv - of(k).start) / of(k).step));            // the upgrades a card at this level has had
-  const next = (k, lv) => lv + of(k).step;                                                     // the level its next upgrade takes it to
-  // the level itself if the card can have it, else the next one up it can: levels from before the rarities (2026-12-18), or from another phone
-  function fit(k, lv) {
-    const R = of(k), n = Math.max(0, Math.ceil(((+lv || 0) - R.start) / R.step)), top = Math.floor((LFBalance.MAXLV - R.start) / R.step);
-    return R.start + R.step * Math.min(n, top);
-  }
-  const top = (k, lv) => next(k, lv) > LFBalance.MAXLV;                                        // no further (only a guard: cards have no top level)
-  const need = (k, lv) => LFLevel.onward(of(k).need, 0, done(k, lv));                          // its cards for the next upgrade
-  const sum = (lv, n, f) => { let t = 0; for (let i = 0; i < n; i++) t += f(lv + i); return t; };
-  const coins = (k, lv) => sum(lv, of(k).step, l => LFLevel.onward(CF().upgradeCoins, CF().upgradeCoinsStep, l - 1));   // credits for it: every level it gives is paid for
-  const rp = (k, lv) => sum(lv, of(k).step, l => LFLevel.forUpgrade(l + 1));                    // and the RP it earns, the same way
+  const of = k => LFBalance.rarityOf(k), CF = () => LF_CONFIG, MAX = () => LFBalance.MAXLV;
+  const next = (k, lv) => lv + 1;                                                              // the level its next upgrade takes it to
+  const fit = (k, lv) => Math.min(MAX(), Math.max(of(k).start, Math.ceil(+lv || 0)));          // a level it can have: never under the one it starts at (a damaged save, or another phone)
+  const top = (k, lv) => next(k, lv) > MAX();                                                  // no further (only a guard: cards have no top level)
+  const need = (k, lv) => Math.max(1, Math.round(LFLevel.onward(of(k).need, 0, lv - 1) / of(k).worth));   // its cards for the next upgrade: as many as come to what a Standard takes from there
+  const coins = (k, lv) => LFLevel.onward(CF().upgradeCoins, CF().upgradeCoinsStep, lv - 1);   // credits for it
+  const rp = (k, lv) => LFLevel.forUpgrade(lv + 1);                                            // and the RP it earns
+  // no card of yours stays further behind your level than player.cardGap: it comes up with you, for nothing (and earns no RP). you: your level
+  const lift = (k, lv, you) => Math.max(fit(k, lv), Math.min(MAX(), (you | 0) - CF().player.cardGap));
   const atoms = k => of(k).worth;                                                              // the recipes of atoms that one more card of it is made from
   const starts = list => Object.fromEntries(list.map(k => [k, of(k).start]));                  // every card of a list at the level it starts at
   const by = (a, b) => of(a).rank - of(b).rank;                                                // sorts constructs from the commonest to the rarest
-  return {of, done, next, fit, top, need, coins, rp, atoms, starts, by};
+  return {of, next, fit, top, need, coins, rp, lift, atoms, starts, by};
 })();

@@ -149,7 +149,7 @@ async function walk(vp, full) {
     check('the battle waits while she talks over it', held === true, held);
     check('the bar ticks off the battles you have won, and only those', Object.entries({ spear: 0, upgrade: 1, create: 1, crawl: 1, laser: 2, bye: 3 }).every(([k, n]) => bars[k] && bars[k][0] === n && bars[k][1] === n), bars);
     const all = lines.join(' ');
-    check('she tells you about the world, drawing, levels, rarities, reactions and the Sandbox', [/world of science/, /DRAW them/, /fill it up/, /Make your own!/, /recipe never changes/, /four rarities/, /higher ranked player hosts/, /gets the aux/, /Don’t tell the others/, /1, 3, 5, or a whopping 10/, /reactions/, /Sandbox/].every(r => r.test(all)), lines);
+    check('she tells you about the world, drawing, levels, rarities, reactions and the Sandbox', [/world of science/, /DRAW them/, /fill it up/, /Make your own!/, /recipe never changes/, /four rarities/, /higher ranked player hosts/, /gets the aux/, /Don’t tell the others/, /starts at: 1, 3, 7, or a whopping 10/, /reactions/, /Sandbox/].every(r => r.test(all)), lines);
     check('they are constructs, never cards; briefcases, never chests; and no counters', !/\bcards?\b|\bchests?\b|counter/i.test(all), lines.filter(l => /\bcards?\b|\bchests?\b|counter/i.test(l)));
     check('no line of hers runs long', lines.every(l => l.length <= 150), lines.filter(l => l.length > 150));
     check('the name you pick is yours, and she uses it', (await E(page, () => LFUI.H.name)) === 'Nova Quill' && lines.filter(l => /Nova Quill/.test(l)).length === 2, lines.slice(-4));

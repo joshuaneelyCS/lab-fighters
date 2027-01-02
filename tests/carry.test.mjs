@@ -23,7 +23,7 @@ async function phone(save) {
   const p = await ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(String(e.stack || e.message).slice(0, 300)));
   await p.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); if (s) localStorage.setItem('labfighters', s); localStorage.setItem('lf.resume', '{"v":1}'); } }, save);
   const go = async () => { await p.goto(PAGE); await p.waitForFunction(() => window.LF && LF.ob && LF.scr, null, { timeout: 60000 }); await p.waitForTimeout(1200); };
-  const read = () => p.evaluate(() => { LFSave.persist(); const s = JSON.parse(localStorage.labfighters), o = s.ob, P = s.pro; return { scr: LF.scr, sv: s.sv, v: o.v, step: o.step, lvl: o.lvl, own: o.own, bp: o.bp, mats: o.mats, cards: o.cards, comb: o.comb, deck: o.deck, was: o.was, alpha: o.alpha,
+  const read = () => p.evaluate(() => { LFSave.persist(); const s = JSON.parse(localStorage.labfighters), o = s.ob, P = s.pro; return { scr: LF.scr, least: LFProgress.level().level - LF_CONFIG.player.cardGap, sv: s.sv, v: o.v, step: o.step, lvl: o.lvl, own: o.own, bp: o.bp, mats: o.mats, cards: o.cards, comb: o.comb, deck: o.deck, was: o.was, alpha: o.alpha,
     xp: P.xp, lv: LFLevel.of(P.xp).level, coins: P.coins, bucks: P.bucks, rp: P.rp, best: P.best, stats: P.stats, looks: P.looks, skins: P.skins, tut: P.tutorial, live: P.live, name: s.name, text: JSON.stringify([P, Object.assign({}, o, { alpha: 0 })]), top: Math.max(...Object.keys(o.own).filter(k => o.own[k]).map(k => o.lvl[k])) }; });
   await go(); return { ctx, p, errors, go, read };
 }
@@ -38,7 +38,8 @@ async function one(id) {
   say('what you had of them is noted', !!a.alpha && a.alpha.spec === from.ob.spec, a.alpha);
   say('every slot holds a construct of theirs, none twice, and all six are full once there are enough', a.deck.length === 6 && a.deck.every(k => !k || a.own[k]) && new Set(a.deck.filter(Boolean)).size === Math.min(6, Object.values(a.own).filter(Boolean).length), a.deck);
   if (old && who !== 'train') {
-    say('the lab is back: every construct at its level, with its cards', same(a.lvl, b.lvl) && same(a.own, b.own) && same(a.cards, b.cards) && same(a.comb, b.comb) && a.step === b.step, [a.lvl, b.lvl]);
+    // (the save with what the class days won is a little further on, and cards come up with your level since 2027-01-01)
+    say('the lab is back: every construct at its level, with its cards', same(a.lvl, Object.fromEntries(Object.entries(b.lvl).map(([k, lv]) => [k, b.own[k] ? Math.max(lv, a.least) : lv]))) && same(a.own, b.own) && same(a.cards, b.cards) && same(a.comb, b.comb) && a.step === b.step, [a.lvl, b.lvl]);
     say('and its atoms, never fewer', Object.keys(b.mats).every(k => a.mats[k] >= b.mats[k]), [a.mats, b.mats]);
     say(`the level is the one of before, or higher for what was won since (${b.lv}, now ${a.lv})`, a.lv >= b.lv && a.lv <= b.lv + 1, [a.xp, b.xp]);
     say(`credits are worth what they were (${b.coins}, now ${a.coins})`, /played/.test(id) ? a.coins > b.coins : Math.abs(a.coins - b.coins) <= 1 + b.coins * 0.01, [a.coins, b.coins]);

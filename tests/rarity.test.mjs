@@ -1,4 +1,4 @@
-// Checks of the card rarities (the owner, 2026-12-18): the level each starts at, the levels an upgrade gives, that they rise together, what the
+// Checks of the card rarities (the owner, 2026-12-18): the level each starts at, that every upgrade is one level and they rise together with yours (2027-01-01), what the
 // specimen cases hold of each, and credits that keep up with what upgrades cost. First the rules alone (js/balance.js, js/core/rarity.js), then in the game.
 // Usage: node tests/rarity.test.mjs [index.html]   (PLAYWRIGHT_CORE / CHROME_SHELL as in the other tests)
 import { createRequire } from 'module';
@@ -20,18 +20,19 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)), sum = a => a.reduce((x,
 const w = rules(), { LFBalance: B, LFRarity: R, LFLevel: L, LFRewards: W, LF_CONFIG: C } = w, RR = B.RARITIES, list = Object.values(RR);
 const of = r => B.ids().find(k => B.of(k).rarity === r);
 check('four rarities and a secret one, from the commonest to the rarest', Object.keys(RR).join() === 'Standard,Variant,Prime,Hyper,Secret' && list.every((r, i) => r.rank === i) && list.filter(r => r.secret).length === 1);
-check('they start at levels 1, 3, 7 and 10, and an upgrade gives 1, 3, 5 and 10 levels', JSON.stringify(['Standard', 'Variant', 'Prime', 'Hyper'].map(r => [RR[r].start, RR[r].step])) === '[[1,1],[3,3],[7,5],[10,10]]');
+check('they start at levels 1, 3, 7 and 10', JSON.stringify(['Standard', 'Variant', 'Prime', 'Hyper'].map(r => RR[r].start)) === '[1,3,7,10]');
 check('every construct has one of them; the Water Bear is a Standard', B.ids().every(k => RR[B.of(k).rarity]) && B.of('bear').rarity === 'Standard', B.ids().map(k => [k, B.of(k).rarity]));
 check('white, blue, yellow and pink', new Set(list.map(r => r.col)).size === 5 && list.every(r => /^#[0-9a-f]{6}$/.test(r.col) && /^\d+,\d+,\d+$/.test(r.rgb)));
 const V = of('Variant'), P = of('Prime'), S = of('Standard'), Y = of('Hyper');
 check('the Gravity 8 Ball is a Hyper (the owner, 2026-12-18), and so are the Tree Wall and Hazard Puffs; six others changed on 2026-12-22 (the owner)', B.ids().filter(k => B.of(k).rarity === 'Hyper').join() === 'well,tree,puffs' && ['bunny', 'disco', 'elytra', 'duplicator', 'octo', 'rift'].map(k => B.of(k).rarity).join() === 'Standard,Standard,Variant,Variant,Prime,Prime', Y);
-check('their levels: 1 2 3, 3 6 9, 7 12 17, 10 20 30', JSON.stringify([S, V, P, Y].map(k => { const a = [RR[B.of(k).rarity].start]; while (a.length < 3) a.push(R.next(k, a.at(-1))); return a; })) === '[[1,2,3],[3,6,9],[7,12,17],[10,20,30]]');
-check('a level from before goes up to the next one its rarity has, never down', JSON.stringify([[V, 1], [V, 4], [V, 6], [P, 2], [P, 8], [P, 12], [S, 5], [P, 'x'], [V, null], [Y, 7], [Y, 12]].map(([k, l]) => R.fit(k, l))) === '[3,6,6,7,12,12,5,7,3,10,20]');
-// cards: every rarity the same pattern, from the level it starts at (the owner, 2026-12-22)
-const steps = k => { const a = []; for (let i = 0, lv = R.of(k).start; i < 6; i++, lv = R.next(k, lv)) a.push(R.need(k, lv)); return a.join(); };
-check('every card\'s upgrades take 2, 4, 10, 20, 30, 40 cards, whatever level it starts at', B.ids().every(k => steps(k) === '2,4,10,20,30,40') && list.every(r => r.need.join() === '2,4,10,20'), B.ids().map(k => [k, steps(k)]));
-check('it costs credits for every level it gives, and earns RP for every one', R.coins(P, 7) === sum([7, 8, 9, 10, 11].map(l => R.coins(S, l))) && R.rp(V, 3) === sum([3, 4, 5].map(l => R.rp(S, l))) && R.rp(S, 1) === 10, [R.coins(P, 7), R.rp(V, 3)]);
-check('the level a card starts at earned nothing', L.fromCards({ [P]: 7, [V]: 3, [S]: 1 }) === 0 && L.fromCards({ [P]: 12 }) === R.rp(P, 7));
+check('an upgrade is one level on every card (the owner, 2027-01-01): 1 2 3, 3 4 5, 7 8 9, 10 11 12', JSON.stringify([S, V, P, Y].map(k => { const a = [RR[B.of(k).rarity].start]; while (a.length < 3) a.push(R.next(k, a.at(-1))); return a; })) === '[[1,2,3],[3,4,5],[7,8,9],[10,11,12]]');
+check('a level from before stays as it is, and is never under the one its rarity starts at', JSON.stringify([[V, 1], [V, 4], [V, 6], [P, 2], [P, 8], [P, 12], [S, 5], [P, 'x'], [V, null], [Y, 7], [Y, 12]].map(([k, l]) => R.fit(k, l))) === '[3,4,6,7,8,12,5,7,3,10,12]');
+// cards: one pattern for every rarity, by the level it is at; a rarer card takes as many fewer as it is worth more
+const steps = (k, from, n = 6) => Array.from({ length: n }, (_, i) => R.need(k, from + i));
+check('a level takes 2, 4, 10, 20, 30, 40 Standard cards, and as many fewer of a rarer one as it is worth more, never none', steps(S, 1).join() === '2,4,10,20,30,40' && B.ids().every(k => Array.from({ length: 40 }, (_, i) => R.of(k).start + i).every(l => R.need(k, l) === Math.max(1, Math.round(R.need(S, l) / R.of(k).worth)) && R.need(k, l + 1) >= R.need(k, l))), B.ids().map(k => [k, steps(k, R.of(k).start).join()]));
+check('from one level to the next costs the same credits and earns the same RP on every card', [10, 11, 15, 30].every(l => new Set([S, V, P, Y].map(k => R.coins(k, l) + '/' + R.rp(k, l))).size === 1) && R.rp(S, 1) === 10 && R.coins(P, 7) === 1025, [R.coins(P, 7), R.rp(V, 3)]);
+check('the level a card starts at earned nothing', L.fromCards({ [P]: 7, [V]: 3, [S]: 1 }) === 0 && L.fromCards({ [P]: 8 }) === R.rp(P, 7));
+check('no card stays more than three levels behind you, whatever its rarity, and none ever goes down for it', C.player.cardGap === 3 && [[S, 1, 2], [S, 1, 12], [V, 3, 12], [P, 7, 12], [Y, 10, 12], [S, 20, 12], [P, 7, 30]].map(a => R.lift(...a)).join() === '1,9,9,9,10,20,27');
 // strength: level for level the same growth, whatever the rarity; sizes start where the almanac has them
 const cards = {}; B.build(B.defaults(), cards, {});
 check('a Prime arrives with the strength of level 7, and a size at the almanac\'s', cards.laser.hp[6] > cards.laser.hp[0] && cards.laser.hp[0] === B.defaults().cards.laser.hp && cards.hand.lv[2] === cards.hand.lv[0] && cards.hand.lv[5] > cards.hand.lv[2], [cards.laser.hp.slice(0, 8), cards.hand.lv.slice(0, 7)]);
@@ -86,12 +87,11 @@ check('no atom kit sells a card for less than the daily deals do: those are the 
 
 // ---------- 4. the whole climb: the rarities rise together, and the bots are about where the players are ----------
 const runs = Array.from({ length: 48 }, () => play(w)), avg = (lab, f) => { const a = runs.map(r => r.find(s => s.lab === lab)).filter(Boolean).map(f).filter(x => x != null); return sum(a) / a.length; };
-const far = []; for (const lab of [9, 10]) { const a = ['Standard', 'Variant', 'Prime'].map(r => avg(lab, s => s.lv[r])); if (Math.max(...a) - Math.min(...a) > (lab === 9 ? 8.2 : 6.2)) far.push([lab, a.map(x => +x.toFixed(1))]); }
-check('played through, the rarities stay within about six levels of each other at Clearance 10, and about eight at 9, where new Primes and a Hyper have just joined (at 5 to 8 new ones have just joined, at the level they start at)', !far.length, far);
-// (three share its cards since 2026-12-19: over 300 runs they average 11.7, 14.7 and 18.3; with the crayon and the springtail to feed as well, since 2026-12-21, about 11.4, 13.7 and 17.5; the Duplicator joins them at 9, and the Mimic Octopus is a fifth since 2026-12-22, at 7: about 10.7, 12.3 and 15; the Molten Kangaroo (a bunny then), a third Prime at 8 since 2026-12-22, leaves the Primes about 14.8 at 9, when Standards are at 20.5, and at 10 about 17.7 against 21.9: 4.2 apart, where it was 3.3; the disco ball, one more Prime, at 9, starting at level 7, takes the Primes' average down to about 13.3 at 9 and 16.4 at 10, and the Hypers' at 10 to about 13.6 with the octopus to feed as well)
+const far = []; for (const lab of [6, 7, 8, 9, 10]) { const a = ['Standard', 'Variant', 'Prime'].map(r => avg(lab, s => s.lv[r])); if (Math.max(...a) - Math.min(...a) > 3) far.push([lab, a.map(x => +x.toFixed(1))]); }
+check('played through, the rarities stay within three levels of each other from Clearance 6 on, where the Primes\' start at 7 has been caught up with (six to eight until 2027-01-01)', !far.length, far);
 const hy = [5, 8, 9, 10].map(lab => avg(lab, s => s.lv.Hyper));
 const hyN = avg(10, s => s.cards.Hyper);
-check('Hypers are as rare as legendaries (the owner, 2026-12-22): about five out of all the cases of the whole climb (ten until every clearance took 300, 2027-01-01), so they stay about the level they start at', hyN > 2.5 && hyN < 9 && hy[0] === 10 && hy[3] >= 10 && hy[3] < 13, [+hyN.toFixed(1), hy.map(x => +x.toFixed(1))]);
+check('Hypers are as rare as legendaries (the owner, 2026-12-22): about five out of all the cases of the whole climb (ten until every clearance took 300, 2027-01-01), and still come up with you', hyN > 2.5 && hyN < 9 && hy[0] >= 10 && hy.every((x, i) => !i || x >= hy[i - 1] - 0.3) && hy[3] >= avg(10, s => s.level) - 3, [+hyN.toFixed(1), hy.map(x => +x.toFixed(1))]);
 { const p = t => W.caseOdds(t, all).find(o => o.id === 'Hyper').p; check('...in one briefcase in a hundred, one toolbox in twenty, one crate in five', [p('small'), p('large'), p('advanced')].join() === '0.01,0.05,0.2');
   let days = 0, most = 0, full = true; for (let d = 0; d < 2000; d++) { const L = w.LFDeals.roll('d' + d, all, 9, 0), n = L.filter(x => x.cards && B.of(Object.keys(x.cards)[0]).rarity === 'Hyper').length; if (n) days++; most = Math.max(most, n); if (L.length !== 1 + C.deals.cards.length) full = false; }
   check('...and on offer in the daily deals about one day in twenty, never two at once, the other places still filled', days > 60 && days < 145 && most === 1 && full, [days, most, full]); }
@@ -101,7 +101,9 @@ check('a clearance\'s bots are about the level players who win 55% to 62% reach 
 
 // your level says what your cards are (the owner, 2026-12-23: "so players aren't level 20 with like level 7 cards"). If this fails after a construct joined, look at LF_CONFIG.player.levelXp
 { const V = []; for (let lab = 2; lab <= 10; lab++) for (const rs of [runs, good]) { const a = rs.map(r => r.find(s => s.lab === lab)).filter(Boolean); V.push([lab, +(sum(a.map(s => s.level)) / a.length).toFixed(1), +(sum(a.map(s => s.mean)) / a.length).toFixed(1)]); }
-  check('your level is about the average level of your cards, all the way up', V.every(([, l, m]) => Math.abs(l - m) <= 3), V);
+  check('your level is about the average level of your cards, all the way up', V.every(([, l, m]) => Math.abs(l - m) <= 2), V);
+  const W = [...runs, ...good].flat().filter(s => s.lab > 2), by = k => W.map(s => s[k]), out = W.filter(s => s.low < s.level - 3).length, hi = by('high').map((h, i) => h - W[i].level).sort((a, b) => a - b);
+  check('...and no card of a player is far from it: none more than 3 levels behind, and the highest usually within 4 ahead (the owner, 2027-01-01)', !out && hi[Math.floor(hi.length * 0.8)] <= 4, [out, [0.5, 0.8, 0.95, 1].map(p => hi[Math.min(hi.length - 1, Math.floor(hi.length * p))])]);
   const E = [5, 7, 10, 12, 15, 20, 30, 40].map(n => { const lvl = Object.fromEntries(B.ids().map(k => [k, R.fit(k, n)])); return [n, L.of(L.fromCards(lvl)).level, +(sum(Object.values(lvl)) / B.ids().length).toFixed(1)]; });
   check('...and so it is with every construct at level 5, 12, 20 or 30, past the end of the climb too', E.every(([, l, m]) => Math.abs(l - m) <= 3), E); }
 
@@ -132,7 +134,7 @@ const gl = await E(async () => { const c = () => document.querySelectorAll('.hx.
   for (let i = 0; i < 140; i++) { most = Math.max(most, c()); for (const h of document.querySelectorAll('.hx.glint')) seen.add(h.closest('.hcell').dataset.k); await new Promise(r => setTimeout(r, 100)); }
   const moving = document.getAnimations().filter(a => /^hx(Shine|Glow)$/.test(a.animationName) && a.effect.target.closest('#pages')).length; touch(); return { now, most, seen: [...seen], moving, after: c() }; });
 check('one frame shines at a time, now one card, now another, and a touch stops it', gl.now === 0 && gl.most === 1 && gl.seen.length > 1 && gl.moving === 0 && gl.after === 0, gl);
-for (const [k, up] of [['wall', 1], ['hand', 3], ['laser', 5], ['well', 10]]) {
+for (const [k, up] of [['wall', 1], ['hand', 1], ['laser', 1], ['well', 1]]) {
   const want = { to: R.next(k, R.fit(k, 2)), coins: R.coins(k, R.fit(k, 2)), need: R.need(k, R.fit(k, 2)), rp: R.rp(k, R.fit(k, 2)) };
   const a = await E(([k, n]) => { LF.ob.cards[k] = n; LFProgress.save(); LF.openSheet(k); return { lv: LF.ob.lvl[k], coins: LFProgress.coins(), xp: LFProgress.pro.xp, rar: document.querySelector('#dpChips .dpc span').textContent, price: document.querySelector('#dpUp small').textContent.trim(), why: document.querySelector('#dpFoot').textContent }; }, [k, want.need]);
   await sleep(500); await page.click('#dpUp'); await sleep(300);

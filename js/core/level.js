@@ -47,21 +47,18 @@ window.LFLevel = (() => {
   const cards = (n, xp) => n > 0 ? Math.max(1, Math.round(n * (1 + P().cardsPerLevel * (of(xp).level - 1)))) : 0;
   // and how many of a shop kit's sets of atoms come at once: one more every kitLevels levels (as whole sets, so the atoms always make whole cards)
   const sets = xp => 1 + Math.floor(of(xp).level / P().kitLevels);
-  // a ranked bot's level: what a player with this much Chemical X usually has (LF_CONFIG.matchmaking.botLevels), whatever yours is
-  function botLevel(rp) {
-    const M = LF_CONFIG.matchmaking, {lo, hi, at} = LFLabs.climb(rp, M.botLevels, M.botTop), d = M.botLevelVary || [0];
-    return Math.min(top(), Math.max(lo, Math.min(hi, Math.round(at) + d[Math.floor(Math.random() * d.length)])));
+  // a ranked bot's level: what a player with this much Chemical X usually has (LF_CONFIG.matchmaking.botLevels). most (botMost): the highest level one of its cards may have for you; its own stays
+  // one or more under that, so that a stronger clearance's bots come down to the cards you play with, and never the other way: playing with high ones makes nobody stronger
+  const any = a => a[Math.floor(Math.random() * a.length)];
+  function botLevel(rp, most = Infinity) {
+    const M = LF_CONFIG.matchmaking, {lo, hi, at} = LFLabs.climb(rp, M.botLevels, M.botTop), n = Math.max(lo, Math.min(hi, Math.round(at) + any(M.botLevelVary || [0])));
+    return Math.max(1, Math.min(top(), n, most - any([1, 1, 2, 3])));
   }
-  // the levels of its cards: the upgrades whose RP add up to its level, shared out over the cards it has (mostly the less upgraded ones, so no one card runs far ahead)
-  function botCards(level, cards) {
-    let from = 0; for (let n = 1; n < level; n++) from += need(n);
-    const out = LFRarity.starts(cards), any = () => cards[Math.floor(Math.random() * cards.length)];
-    for (let rp = from + Math.random() * need(level); cards.length;) {
-      const k = [any(), any(), any()].sort((a, b) => LFRarity.next(a, out[a]) - LFRarity.next(b, out[b]))[0], cost = LFRarity.rp(k, out[k]);   // (by the level an upgrade would take it to: the rarer ones start ahead, and wait for the rest)
-      if (cost > rp) break;
-      rp -= cost; out[k] = LFRarity.next(k, out[k]);
-    }
-    return out;
-  }
-  return {of, need, hp, at, maxHp, onward, forUpgrade, fromCards, credits, price, cards, sets, payK, botLevel, botCards, get top() { return top(); }};
+  // the most a bot's card may have against you (the owner, 2027-01-01: "opponents that have cards that are like 5 levels, 10 levels higher than mine"): botAbove levels over the cards in your
+  // slots, taken together. play: their average level (none: no limit, and none with botNear off). Both are in the Balance Lab, under Match
+  const botMost = play => { const M = LF_CONFIG.matchmaking; return M.botNear && play > 0 ? Math.max(2, Math.round(play) + M.botAbove) : Infinity; };
+  // the levels of its cards: its own level, give or take one (a rare one never under the level it starts at), as a player's are since they all go up at one pace (2027-01-01; until then
+  // some bots' Primes and Hypers were five levels and more over them)
+  const botCards = (level, cards, most = Infinity) => Object.fromEntries(cards.map(k => [k, LFRarity.fit(k, Math.max(1, Math.min(most, level + any([-1, 0, 0, 1]))))]));
+  return {of, need, hp, at, maxHp, onward, forUpgrade, fromCards, credits, price, cards, sets, payK, botLevel, botMost, botCards, get top() { return top(); }};
 })();

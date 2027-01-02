@@ -55,9 +55,9 @@ LFUI.add('guide', (() => {
   const BUILD = {crawler: 'Now the fun part. A blueprint is the design for a new construct, and atoms are what you build your first one from.', ball: 'One blueprint to go: the Bouncy Bomb. And yes, it’s exactly what it sounds like.',
     battery: 'Four blueprints to go! First the Lithium Battery: a little lithium, tucked into carbon.', laser: 'Next, the Laser Cannon. It runs on that battery you just made.', mirror: 'Now the Mirror. It’s pure silver.', bear: 'Last one: the Water Bear. I bet you can guess what it’s made of.'};
   const formula = k => `<div class="gd-rec">${Object.entries(U.H.CARDS[k].need).map(([m, n]) => `<span>${U.H.atile(m)}<b>×${n}</b></span>`).join('<i>+</i>')}<i>=</i>${U.H.cardIcon(k)}</div>`;   // what one of it takes, as a picture
-  function rarities() {               // the four of them, a construct of each, and how many levels an upgrade gives it (js/balance.js: RARITIES)
+  function rarities() {               // the four of them, a construct of each, and the level it starts at (js/balance.js: RARITIES)
     const EG = {Standard: 'spear', Variant: 'hand', Prime: 'laser', Hyper: 'well'}, R = U.H.rarities;
-    return `<div class="gd-rar">${Object.keys(EG).map((r, i) => `<div style="--rc:${R[r].col};--i:${i}">${U.H.cardIcon(EG[r])}<b>${R[r].name}</b><span class="n">+${R[r].step}<small>level${R[r].step > 1 ? 's' : ''}</small></span></div>`).join('')}</div>`;
+    return `<div class="gd-rar">${Object.keys(EG).map((r, i) => `<div style="--rc:${R[r].col};--i:${i}">${U.H.cardIcon(EG[r])}<b>${R[r].name}</b><span class="n">${R[r].start}<small>level</small></span></div>`).join('')}</div>`;
   }
   function want() {
     const H = U.H, o = H.ob, G = H.training, s = o.step, boot = $('boot');
@@ -106,7 +106,7 @@ LFUI.add('guide', (() => {
       if (c) return H.ob.lvl[p] > 1 && !MADE[p] ? {id: 'x-' + p, say: `Level ${H.ob.lvl[p]}! See? Stronger already.`, pose: 'cheer', at: '#dpX', wait: 1500} : {id: 'x-' + p, say: (MADE[p] || ['Good as new!'])[0], pose: 'cheer', at: '#dpX', wait: 800};
       if (s === 'crawl') return says('made', (MADE[p] || MADE.ball)[0], 'cheer', {wait: 800})
         || says('rar1', 'One more thing before we go. Constructs come in four rarities, and each one is harder to come by than the last.', 'cheer', {fig: rarities})
-        || says('rar2', `The rarer it is, the more levels every upgrade gives it: ${['Standard', 'Variant', 'Prime'].map(r => H.rarities[r].step).join(', ')}, or a whopping ${H.rarities.Hyper.step}.`, 'cheer', {fig: rarities, figs: 'steps'})
+        || says('rar2', `The rarer it is, the higher the level it starts at: ${['Standard', 'Variant', 'Prime'].map(r => H.rarities[r].start).join(', ')}, or a whopping ${H.rarities.Hyper.start}. From there they all go up one level at a time.`, 'cheer', {fig: rarities, figs: 'steps'})
         || {id: 'tab', say: 'Okay, class dismissed. Let’s go break something.', pose: 'arms', at: FIGHTTAB};
       if (s === 'laser' && p) return says('made2', (MADE[p] || MADE.bear)[0], 'cheer', {wait: 800}) || {id: 'tab2', at: FIGHTTAB};
       if (s !== 'upgrade') return {id: 'tab2', at: FIGHTTAB};
