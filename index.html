@@ -447,29 +447,29 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 .hcell{position:absolute}   /* (no shadow or filter of its own: its badge has to stand over the cards of the next row) */
 .hs{position:absolute;inset:0;display:block;filter:drop-shadow(0 8px 12px #12324a40);transition:transform .16s cubic-bezier(.3,.7,.4,1)}
 /* the six slots, over every construct there is: each with the shape that makes what is in it */
-.spots{position:relative;z-index:1;--cw:80px;grid-area:2/1;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:12px 14px;width:min(100%,var(--full,560px));margin:0 auto;padding:11px 11px 34px;border-radius:22px;background:#07030fb3;box-shadow:inset 0 0 0 1.5px #d9b8ff33}
+.spots{position:relative;z-index:1;--cw:80px;grid-area:2/1;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:12px 14px;width:min(100%,var(--full,560px));margin:0 auto;padding:11px 11px 40px;border-radius:22px;background:#07030fb3;box-shadow:inset 0 0 0 1.5px #d9b8ff33}
 .spots .hcell{position:relative;aspect-ratio:100/115.47}
 #build .hcell:not(.here){display:none}
 /* the Core screen: a lane for each kind there is (--n of them), its slot at the top and the rest of them in a line underneath (combLayout: LANE) */
 .lanes{grid-area:2/1/4/2;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:6px;width:min(100%,var(--full,560px));margin:0 auto;pointer-events:none}
-.lanes>div::before{content:"";position:absolute;inset:0 0 auto;padding-bottom:calc((100% - 8px)*1.1547 + 64px);border-radius:20px 20px 16px 16px;background:linear-gradient(#7a45cc8c,#43218073);box-shadow:inset 0 1.5px 0 #ecd2ff73,inset 0 0 0 1.5px #d9b8ff66,0 4px 14px #0006}   /* its slot */
+.lanes>div::before{content:"";position:absolute;inset:0 0 auto;padding-bottom:calc((100% - 8px)*1.1547 + 70px);border-radius:20px 20px 16px 16px;background:linear-gradient(#7a45cc8c,#43218073);box-shadow:inset 0 1.5px 0 #ecd2ff73,inset 0 0 0 1.5px #d9b8ff66,0 4px 14px #0006}   /* its slot */
 .lanes>div{position:relative;padding-top:10px;border-radius:20px 20px 0 0;background:linear-gradient(#2b1a50d9,#170c2ec7 150px,#120924a6);box-shadow:inset 0 1.5px 0 #ecd2ff40,inset 0 0 0 1.5px #d9b8ff2b;text-align:center}
 .lanes b{position:relative;font:800 13.5px/1 var(--text);color:#e9dcff;text-shadow:0 1.5px 0 var(--ol)}
 #build[data-tab="special"] .lanes{display:none}
 #build[data-tab="special"] .spots{column-gap:min(14px,2.2vw)}
-#build[data-tab="core"] .spots{padding:32px 4px 36px;border-radius:0;background:none;box-shadow:none}
+#build[data-tab="core"] .spots{padding:32px 4px 42px;border-radius:0;background:none;box-shadow:none}
 /* on a card this small its level and its cards go under it, off the art */
-#build[data-tab="core"] .hb.own,.spots .hb.own{top:89%;bottom:auto;width:100%;min-width:0;padding:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font-size:12.5px;animation:none}
+#build[data-tab="core"] .hb.own,.spots .hb.own{top:89%;bottom:auto;width:100%;min-width:0;padding:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font-size:min(16px,calc(var(--cw)*.2));animation:none}   /* (big enough to read at a glance: the owner, 2027-01-01) */
 #build[data-tab="core"] .hb.own .hr,.spots .hb.own .hr{flex-direction:column;gap:3px}
-#build[data-tab="core"] .hb.own .hr>b,.spots .hb.own .hr>b{transform:none;padding:3px 8px;border-radius:8px;background:#0b0716;box-shadow:inset 0 0 0 1px #d9b8ff4d,0 2px 5px #0008;line-height:1}
-#build[data-tab="core"] .hb.own .hbar,.spots .hb.own .hbar{width:86%;min-width:0;height:17px}
+#build[data-tab="core"] .hb.own .hr>b,.spots .hb.own .hr>b{transform:none;font-size:1em;padding:3px 9px;border-radius:9px;background:#0b0716;box-shadow:inset 0 0 0 1px #d9b8ff4d,0 2px 5px #0008;line-height:1}
+#build[data-tab="core"] .hb.own .hbar,.spots .hb.own .hbar{width:92%;min-width:0;height:19px}
 .hcell .gs{position:absolute;z-index:2;left:-1px;top:-2px;width:calc(var(--cw)*.27);height:calc(var(--cw)*.27);display:grid;grid-template:100%/100%;place-items:center;border-radius:32%;background:linear-gradient(#4b3478,#241740);box-shadow:inset 0 1.5px 0 #e9d4ff73,0 0 0 2px #07030f,0 3px 6px #0008;pointer-events:none}
 .spots .hcell .gs{left:-3px;top:-4px;width:calc(var(--cw)*.36);height:calc(var(--cw)*.36)}
-/* its cooldown: a stopwatch on the frame's top right corner (coolHTML). Lower than the corner's tip, as the card above to the right has its badge there (the honeycomb) */
-.cdw{position:absolute;z-index:0;right:calc(var(--cw)*-.03);top:18.5%;width:max(26px,calc(var(--cw)*.29));height:max(26px,calc(var(--cw)*.29));display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 50% 35%,#38235f,#0e0720 72%);box-shadow:inset 0 0 0 max(1.5px,calc(var(--cw)*.017)) #e6d6ff,0 0 0 2px #07030f,0 3px 6px #0008;pointer-events:none}
-.cdw::before{content:"";position:absolute;left:50%;bottom:calc(100% - 1px);width:30%;height:13%;margin-left:-15%;border-radius:2px 2px 0 0;background:#e6d6ff;box-shadow:0 0 0 1.5px #07030f}
-.cdw i{position:relative;font:900 max(11px,calc(var(--cw)*.125))/1 var(--num);letter-spacing:0;color:#fff;font-variant-numeric:tabular-nums}
-.cdw.sm i{font-size:max(9.5px,calc(var(--cw)*.105));letter-spacing:-.04em}
+/* its cooldown (coolHTML): a small glass plate across the middle of the frame's top right side, with an hourglass made of two lab flasks (#i-cool) and the seconds (the owner, 2027-01-01: higher, on the
+   side and not in the corner, finished, and an icon of its own that says time). How far down the honeycomb's rows start leaves room for it under the badge of the card above (combLayout: py) */
+.cdw{position:absolute;z-index:0;left:74.5%;top:14%;transform:translate(-50%,-50%);box-sizing:border-box;min-width:3.35em;height:1.72em;padding:0 .46em 0 .34em;display:flex;align-items:center;justify-content:center;gap:.2em;border-radius:.66em;background:linear-gradient(#2b4a80,#122049 48%,#0b1433);box-shadow:inset 0 1.2px 0 #c8f0ffa6,inset 0 0 0 1.2px #79cdff66,inset 0 -2px 3px #0005,0 0 0 1.8px #050818,0 3px 6px #000a;color:#fff;font:900 clamp(9.5px,calc(var(--cw)*.125),19px)/1 var(--num);white-space:nowrap;pointer-events:none}
+.cdw svg{flex:none;width:1.09em;height:1.31em}
+.cdw i{font:inherit;letter-spacing:-.01em;font-variant-numeric:tabular-nums;text-shadow:0 1px 0 #04081c;transform:translateY(.03em)}
 .hcell.none .hex{pointer-events:auto}
 .hcell.none .hx{background:#ffffff0d;box-shadow:none}
 #build.pick .spots{box-shadow:inset 0 0 0 2px #ffd76a,0 0 26px #ffb52e66}
@@ -547,10 +547,11 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 .hb .hbar.ok svg{width:.95em;height:.95em;color:#fff;filter:drop-shadow(0 1px 0 #0a5a2a)}
 .hb.ready{box-shadow:inset 0 0 0 1.5px #6ef59a,0 0 14px #3ee27a99;animation:ready 1.6s ease-in-out infinite}
 .hb.ready svg{color:#7dfca6}
-.hb.own{max-width:none;padding:3px 3px 3px 7px;background:#0b1722eb}   /* its level, and how far it is to the next: it sits low, on the frame's point, off the art */
-.hb.own .hr>b{transform:translateY(.1em)}
-.hb.own .hbar{flex:none;min-width:3.7em;height:1.5em;border-radius:.5em;background:#1a2333;box-shadow:inset 0 0 0 1.5px #0c121c}
+.hb.own{max-width:none;padding:3px 3px 3px 6px;background:#0b1722eb;font-size:clamp(12.5px,calc(var(--cw)*.136),21px);letter-spacing:.015em}   /* its level, and how far it is to the next: it sits low, on the frame's point, off the art */
+.hb.own .hr>b{transform:translateY(.07em);font-size:1.07em}
+.hb.own .hbar{flex:none;min-width:3.3em;height:1.38em;border-radius:.5em;background:#1a2333;box-shadow:inset 0 0 0 1.5px #0c121c}
 .hb.own .hbar::before{inset:1.5px auto 1.5px 1.5px;width:calc(var(--p,0) * (100% - 3px))}
+.hb.own .hbar em{font-size:.82em}.hb.own .hbar.long em{font-size:.72em;letter-spacing:-.01em}   /* (long: 120/300) */
 .hb .hbar.go svg{margin-left:-2px}   /* green with an arrow: it can be upgraded now */
 .hb.bp{max-width:94%;padding-inline:7px;letter-spacing:.02em;font-size:max(10px,calc(var(--cw) * .102));background:#0e5a96d9;box-shadow:inset 0 0 0 1px #9fe6ff66,0 3px 10px #0005}
 .hb.bp.ready{box-shadow:inset 0 0 0 1.5px #9ff0ff,0 0 14px #56e4f6aa;animation:ready 1.6s ease-in-out infinite}
@@ -810,7 +811,7 @@ button.dpc.use:active{transform:translateY(2px)}
 <link rel="stylesheet" href="css/sandbox.css?v=7">
 <link rel="stylesheet" href="css/customize.css?v=10">
 <link rel="stylesheet" href="css/look.css?v=14">
-<link rel="stylesheet" href="css/panels.css?v=12">
+<link rel="stylesheet" href="css/panels.css?v=13">
 <link rel="stylesheet" href="css/avatar.css?v=10">
 <link rel="stylesheet" href="css/aux.css?v=6">
 <link rel="stylesheet" href="css/launch.css?v=10">
@@ -1230,6 +1231,7 @@ window.LOAD = (() => {
   <symbol id="i-rp" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7"><ellipse cx="12" cy="12" rx="10" ry="3.9"/><ellipse cx="12" cy="12" rx="10" ry="3.9" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="3.9" transform="rotate(120 12 12)"/></g><circle cx="12" cy="12" r="2.3" fill="currentColor"/></symbol>
   <symbol id="i-news" viewBox="0 0 24 24"><path fill="currentColor" d="M3.6 9.2h4.3l9-4.700a1 1 0 0 1 1.500.900v12.200a1 1 0 0 1-1.500.900l-9-4.700H3.600A1.600 1.600 0 0 1 2 12.200v-1.400a1.600 1.600 0 0 1 1.600-1.600z"/><path fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" d="m6.700 15 1.100 4.300h2.600L9.500 15M21.300 9.600v3.800"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round"><circle cx="12" cy="12" r="6.4" stroke-width="2.4"/><circle cx="12" cy="12" r="2.3" stroke-width="2.2"/><path stroke-width="3.3" d="M19 12h2.4M12 19v2.4M5 12H2.6M12 5V2.6M16.95 16.95l1.7 1.7M7.05 16.95l-1.7 1.7M7.05 7.05l-1.7-1.7M16.95 7.05l1.7-1.7"/></g></symbol><symbol id="i-talk" viewBox="0 0 24 24"><path d="M6.2 3.2h11.6a4 4 0 0 1 4 4v5.6a4 4 0 0 1-4 4h-5.6l-4.8 4.3c-.6.5-1.3.1-1.2-.6l.4-3.7h-.4a4 4 0 0 1-4-4V7.2a4 4 0 0 1 4-4z" fill="#fff" stroke="#04141b" stroke-width="1.8" stroke-linejoin="round"/><g fill="#8f38f4"><circle cx="7.6" cy="10" r="1.6"/><circle cx="12" cy="10" r="1.6"/><circle cx="16.4" cy="10" r="1.6"/></g></symbol><symbol id="i-edit" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.1-4.6L16.2 4.3a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L8.6 18.9z"/><path d="M13.9 6.6l3.5 3.5"/></g></symbol><symbol id="i-clear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 3.8v4.4h4.4"/></g></symbol>
+  <symbol id="i-cool" viewBox="0 0 20 24"><path d="M3.3 3.2H16.7V5.2L12.2 10.7V13.3L16.7 18.8V20.8H3.3V18.8L7.8 13.3V10.7L3.3 5.2Z" fill="#0a1638" stroke="#f1fbff" stroke-width="1.8" stroke-linejoin="round"/><path d="M5.9 6.3H14.1L11.1 10H8.9ZM4.9 19.6V18.9L7.4 15.9Q10 14.5 12.6 15.9L15.1 18.9V19.6Z" fill="#3fd3ff"/><path d="M10 9.6V16" stroke="#3fd3ff" stroke-width="1.5"/><path d="M1.9 2.3H18.1M1.9 21.7H18.1" stroke="#f1fbff" stroke-width="2.9" stroke-linecap="round"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.6"/><path d="M12 9.6v4.2l2.7 2.1M9.4 2.6h5.2M12 2.6v3.3M18.4 6.6l1.5-1.5"/></g></symbol>
   <symbol id="i-sandbox" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="4.6"/><path d="M12 1.6v3.2M12 19.2v3.2M1.6 12h3.2M19.2 12h3.2"/></g><circle cx="12" cy="12" r="1.7" fill="currentColor"/></symbol>
   <symbol id="i-cards" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8.6 3.4 14 6.5v6.2l-5.4 3.1-5.4-3.1V6.5z"/><path d="M15.4 9.2l5.4 3.1v6.2l-5.4 3.1-5.4-3.1"/></g></symbol>
@@ -18652,7 +18654,7 @@ function inList(k) {
   const c = LFSlots.core(k), i = slotOf(k);
   return LABT === 'core' ? c >= 0 && i !== c : i < 0 && (c < 0 || !!ob.own[k] && canSwap());
 }
-const KINDS1 = LFSlots.CORE.map((_, i) => i).filter(LFSlots.isCore), LANE = {most: 560, bars: 334, room: 2.8, pad: 4, gap: 6};   // the kinds there are cards of, by their slots; the core slots' lanes (the same in the page's style: .lanes, .spots): this wide at most, and on a short screen narrower, so that under a slot there is still room for a card and a third (room: how tall that and the slot are, for each unit a card is wide; bars: all the rest of the screen, above and below)
+const KINDS1 = LFSlots.CORE.map((_, i) => i).filter(LFSlots.isCore), LANE = {most: 560, bars: 340, room: 2.8, pad: 4, gap: 6};   // the kinds there are cards of, by their slots; the core slots' lanes (the same in the page's style: .lanes, .spots): this wide at most, and on a short screen narrower, so that under a slot there is still room for a card and a third (room: how tall that and the slot are, for each unit a card is wide; bars: all the rest of the screen, above and below)
 function combLayout() {
   const D = $('deckL'), L = $('cardsL'), W = L.clientWidth, core = LABT === 'core';
   [...D.children].forEach((c, i) => c.classList.toggle('here', LFSlots.isCore(i) === core)); D.style.setProperty('--n', D.querySelectorAll('.here').length);
@@ -18664,11 +18666,11 @@ function combLayout() {
   const put = (c, x, y) => Object.assign(c.style, {left: x + 'px', top: y + 'px', width: w + 'px', height: w * 1.1547 + 'px'}), on = new Set();
   if (core) {                        // a line for each kind
     const step = (full + LANE.gap) / KINDS1.length, y = KINDS1.map(() => 0); w = step - LANE.gap - 2 * LANE.pad;
-    for (const c of of()) { const i = KINDS1.indexOf(LFSlots.core(c.dataset.k)); put(c, (W - full) / 2 + i * step + LANE.pad, y[i]); y[i] += w * 1.1547 + 34; on.add(c); }
+    for (const c of of()) { const i = KINDS1.indexOf(LFSlots.core(c.dataset.k)); put(c, (W - full) / 2 + i * step + LANE.pad, y[i]); y[i] += w * 1.1547 + 40; on.add(c); }
     bottom = Math.max(...y);
   } else {                           // one honeycomb: rows of three and two, each row nested into the gaps of the last
     const gap = Math.round(clamp(W * 0.022, 6, 10)), mine = of(), soon = all.filter(c => c.classList.contains('soon')); w = Math.min(172, (W - 2 * gap) / 3);
-    let n = 0, row = 0; while (n < mine.length) n += row++ % 2 ? 2 : 3; const cells = filtOn() ? mine : mine.concat(soon.slice(0, n - mine.length)), py = w * 1.1547 * 0.75 + gap * 0.866;   // its last row is completed with empty frames
+    let n = 0, row = 0; while (n < mine.length) n += row++ % 2 ? 2 : 3; const cells = filtOn() ? mine : mine.concat(soon.slice(0, n - mine.length)), py = w * 1.1547 * 0.815 + clamp(w * 0.125, 9.5, 19) * 0.86 + 3.3;   // its last row is completed with empty frames; a row starts where its cooldowns (.cdw) are just clear of the badges above
     for (let i = 0, r = 0; i < cells.length; r++) { const m = r % 2 ? 2 : 3, x0 = (W - m * w - (m - 1) * gap) / 2; for (let c = 0; c < m && i < cells.length; c++, i++) { put(cells[i], x0 + c * (w + gap), r * py); on.add(cells[i]); } bottom = r * py + w * 1.1547; }
   }
   L.classList.toggle('bare', filtOn() && !on.size); if (!on.size) bottom = 90;
@@ -18679,11 +18681,11 @@ if (window.ResizeObserver) new ResizeObserver(combLayout).observe($('cardsL'));
 addEventListener('resize', combLayout);
 const secs = v => (Math.round(v * 10) / 10) + ' s';
 const coolOf = (k, on = false) => CARDS[k].cd * (k === 'springtail' && !CARDS[k].myc && !on ? CARDS[k].cdOff : 1) * C.cdAll * C.cdEarly;   // the seconds it cools down for, as a match starts (on: a springtail placed on mycelium, which is back sooner)
-// Every card in the Lab wears its cooldown (the owner, 2027-01-01): a small stopwatch on its frame's top right corner with the seconds on its face, off the art and without a word. The same
+// Every card in the Lab wears its cooldown (the owner, 2027-01-01): a small plate on its frame's top right side, an hourglass of two lab flasks (#i-cool) and the seconds, without a word. The same
 // number as on its own page (statList). A Mimic Octopus's hangs on what it copies, so it says how much of that: ½
 const coolFace = k => k === 'octo' && CARDS.octo.wait ? CARDS.octo.cdK === 0.5 ? '½' : '×' + CARDS.octo.cdK : String(Math.round(coolOf(k) * 10) / 10);
 const coolSay = k => k === 'octo' && CARDS.octo.wait ? `${CARDS.octo.cdK === 0.5 ? 'half' : CARDS.octo.cdK + ' times'} the copy’s cooldown` : `cooldown ${coolFace(k)} seconds`;
-const coolHTML = k => { const t = coolFace(k); return `<span class="cdw${t.length > 3 ? ' sm' : ''}"><i>${t}</i></span>`; };
+const coolHTML = k => { const t = coolFace(k); return `<span class="cdw"><svg aria-hidden="true"><use href="#i-cool"/></svg><i>${t}</i></span>`; };
 const saving = () => { const r = {}; for (const k of CRAFT) if (cardOn(k) && ob.bp[k] && !ob.own[k]) for (const m in CARDS[k].need) r[m] = (r[m] || 0) + CARDS[k].need[m]; return r; };   // elements a blueprint is waiting on
 const hasMats = (k, keep = {}) => Object.keys(CARDS[k].need).every(m => ob.mats[m] >= CARDS[k].need[m] + (keep[m] || 0));
 const canCraft = k => cardOn(k) && !ob.own[k] && !!ob.bp[k] && hasMats(k);   // manufacturing a card: its blueprint and one recipe of atoms
@@ -18723,7 +18725,7 @@ function slotHTML(k, i) {            // one of the six: its construct as it is i
 function cellHTML(k, i = -1) {      // (i: the slot it is drawn in; -1: in the list) one hexagon: the art, its state, and a badge along the bottom: its level and its cards toward the next (green once
   const st = stOf(k), cd = CARDS[k], lv = ob.lvl[k], max = atTop(k), up = canUp(k), mk = st === 'bp' && canCraft(k);   // there are enough, with an arrow once it can be upgraded), or Blueprint
   const have = upHave(k), cost = upCost(k);
-  const tag = max ? '<i class="hbar max"><em>Max</em></i>' : `<i class="hbar${have >= cost ? ' ok' : ''}${up ? ' go' : ''}" style="--p:${prog(k).toFixed(3)}">${up ? '<svg aria-hidden="true"><use href="#i-up"/></svg>' : ''}<em>${have}/${cost}</em></i>`;
+  const tag = max ? '<i class="hbar max"><em>Max</em></i>' : `<i class="hbar${have >= cost ? ' ok' : ''}${up ? ' go' : ''}${`${have}${cost}`.length > 5 ? ' long' : ''}" style="--p:${prog(k).toFixed(3)}">${up ? '<svg aria-hidden="true"><use href="#i-up"/></svg>' : ''}<em>${have}/${cost}</em></i>`;
   const badge = st === 'own' ? `<span class="hb own${up ? ' ready' : ''}${max ? ' max' : ''}"><span class="hr"><b>Lv ${lv}</b>${tag}</span></span>`
     : st === 'bp' ? `<span class="hb bp${mk ? ' ready' : ''}"><b><svg><use href="#i-bp"/></svg>Blueprint</b></span>` : `<span class="hb lk"><b>${lockOf(k)}</b></span>`;
   const say = st === 'own' ? `level ${lv}${max ? ', max level' : `, ${have} of ${cost} cards to level ${upTo(k)}`}${up ? ', upgrade available' : ''}` : st === 'bp' ? `blueprint${mk ? ', ready to manufacture' : ''}` : clrOf(k) ? `opens at Clearance ${clrOf(k)}` : wonAt(k) ? `opens at ${wonAt(k)} Chemical X` : 'locked';
