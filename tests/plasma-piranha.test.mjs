@@ -1,5 +1,5 @@
-// Headless checks for the Plasma Wall (the owner, 2026-12-30: "A wall that when placed near another wall combines and adds to each other's health... So two walls combine, if they're close enough, then they'll just like
-// morph into one wall") and for the Cyber Piranhas, in the Wave's place since 2027-01-01 ("let's replace the wave projectile with something else, maybe like a multi group
+// Headless checks for the Plasma Wall (two towers with lightning between them; two close together stay two walls, with arcs from the one to the other: the owner, 2027-01-01, "instead of it combining into one... there would
+// just be arcs connecting the two walls") and for the Cyber Piranhas, in the Wave's place since 2027-01-01 ("let's replace the wave projectile with something else, maybe like a multi group
 // projectile for now"). What each does, their settings, a finger, the bot, how they look, a live duel on two phones. Chrome headless shell, no windows.
 // Usage: node tests/plasma-piranha.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=1,3 runs just those sections: they don't need each other, so they can run side by side)
 import { createRequire } from 'module';
@@ -51,10 +51,11 @@ await E(() => {
   window.toss = (s, x, y, lv = 1, el = 'piranha', ux = 0) => { const G = LF.G; free(); G[s].lv[el] = lv; LF.cast(s, el, x, LF.H * y); free(); const d = G.shots[G.shots.length - 1]; LF.step(0.8); LF.launch(s, ux, s === 'p' ? -1 : 1); return d; };
   window.logs = t => LF.G.log.filter(e => e.type === t);
   window.stand = (k, x, y, lv = 1, s = 'p') => { free(); LF.G[s].lv[k] = lv; const n = LF.G[s].walls.length; LF.cast(s, k, x, LF.H * y); free(); return LF.G[s].walls.slice(n); };
-  window.W = (s = 'p') => LF.G[s].walls.map(w => ({ el: w.el, hp: Math.round(w.hp), max: Math.round(w.max), x: [Math.round(w.x1), Math.round(w.x2)], y: +(w.y / LF.H).toFixed(3), n: w.n || 1 }));
+  window.W = (s = 'p') => LF.G[s].walls.map(w => ({ el: w.el, hp: Math.round(w.hp), max: Math.round(w.max), x: [Math.round(w.x1), Math.round(w.x2)], y: +(w.y / LF.H).toFixed(3) }));
+  window.arcs = () => LF.G.links.filter(L => L.gone == null).map(L => [L.a, L.b].map(w => LF.G[w.own].walls.indexOf(w)));   // which of a side's walls arcs run between
 });
 
-// ---------- 1. the Plasma Wall: two close together become one ----------
+// ---------- 1. the Plasma Wall: two close together stay two, with arcs between them ----------
 if (want(1)) {
   // the owner, 2027-01-01: "the laser walls can't be lit on fire". Every way a fire gets to a thing: a puff going off on it, a floor that burns under it, the crayon through it, a hand on fire right by it
   const f = await E(() => {
@@ -73,27 +74,30 @@ if (want(1)) {
   check('...a puff\'s blast and the crayon still hurt it, and then no more', f.on.puff[1] && f.on.puff[2] === 0 && f.on.crayon[1], f.on);
   check('...and its switch in the Balance Lab lets all of them light it again', Object.values(f.off).every(q => q[0] > 0) && f.off.touch[1] < 500, f.off);
   const r = await E(() => {
-    const o = { K: { near: LF.CARDS.plasma.near, hp: LF.CARDS.plasma.hp[0], w: LF.CARDS.plasma.w * 400 } };
-    again(); stand('plasma', 120, 0.7); LF.step(1); o.alone = W(); stand('plasma', 240, 0.7); o.atOnce = W().length; LF.step(1); o.two = W(); o.log = logs('join').length; stand('plasma', 330, 0.7); LF.step(1); o.three = W(); stand('plasma', 60, 0.7); LF.step(1); o.four = W();
-    again(); stand('plasma', 80, 0.7); stand('plasma', 340, 0.7); LF.step(2); o.far = W();
-    again(); stand('plasma', 150, 0.68); stand('plasma', 230, 0.73); LF.step(1); o.bent = W();
-    again(); { const a = stand('plasma', 120, 0.7)[0]; LF.step(1); a.hp = 20; stand('plasma', 240, 0.7); LF.step(1); o.hurt = W(); }
-    again(); { stand('plasma', 120, 0.7, 1); stand('plasma', 240, 0.7, 5); LF.step(1); o.lv = [LF.G.p.walls[0].lv, W()[0].hp, LF.CARDS.plasma.hp[0] + LF.CARDS.plasma.hp[4]]; }
-    again(); stand('plasma', 120, 0.7); stand('wall', 240, 0.7); stand('brick', 240, 0.8); LF.step(1.5); o.others = W().map(q => q.el).sort().join();
-    again(); stand('plasma', 200, 0.56); stand('plasma', 200, 0.44, 1, 'b'); LF.step(1); o.foe = [W().length, W('b').length];
-    again(); { stand('plasma', 120, 0.7); LF.step(1); stand('plasma', 240, 0.7); LF.step(1); star(1, 180); const w = W(); o.shot = w; }   // straight at where nothing stood before they joined
+    const o = { K: { near: LF.CARDS.plasma.near, hp: LF.CARDS.plasma.hp[0], w: LF.CARDS.plasma.w * 400 } }, hp = () => W().map(q => q.hp);
+    again(); stand('plasma', 120, 0.7); LF.step(1); o.alone = [W(), arcs()]; stand('plasma', 240, 0.7); o.atOnce = arcs().length; LF.step(1); o.two = [W(), arcs(), logs('link').length]; LF.step(1); o.once = logs('link').length;
+    { const L = LF.G.links[0]; o.ends = [L.p[0], L.q[0]]; } stand('plasma', 350, 0.7); LF.step(1); o.three = [W().length, arcs()];
+    again(); stand('plasma', 80, 0.7); stand('plasma', 340, 0.7); LF.step(2); o.far = [W().length, arcs()];
+    again(); stand('wall', 120, 0.7); stand('plasma', 240, 0.7); stand('brick', 200, 0.8); LF.step(1.5); o.others = arcs(); again(); stand('plasma', 200, 0.56); stand('plasma', 200, 0.44, 1, 'b'); LF.step(1); o.foe = arcs();
+    again(); stand('plasma', 120, 0.7); stand('plasma', 240, 0.7); LF.step(1); const p0 = LF.G.p.hp; star(1, 176); o.shot = [hp(), LF.G.p.hp - p0, LF.CARDS.spear.lv[0]]; star(1, 184); o.other = hp();
+    again(); stand('plasma', 130, 0.68); stand('plasma', 245, 0.72); LF.step(1); star(1, 180); o.slant = [hp(), LF.G.p.hp]; { const e = logs('block').pop(); o.slantN = !!e; }
+    again(); stand('plasma', 120, 0.7); stand('plasma', 240, 0.7); LF.step(1); bomb(1, 180); o.bomb = [hp(), LF.G.p.hp];
+    again(); stand('plasma', 120, 0.7); stand('plasma', 240, 0.7); LF.step(1); { free(); LF.G.p.lv.spear = 1; LF.shoot('p', 180, LF.H * 0.85); const d = LF.G.shots.pop(); LF.G.shots.push(d); const b = LF.G.b.hp; run(d, LF.G); o.own = [hp(), b - LF.G.b.hp]; }
+    again(); { stand('plasma', 120, 0.7); stand('plasma', 240, 0.7); LF.step(0.5); for (const w of LF.G.p.walls) w.hp = w.max = 5000; LF.battery('b', 224, LF.H * 0.3 - 20); free(); LF.step(0.5); LF.laser('b', 190, LF.H * 0.3); free(); LF.step(1.5); LF.aim('b', 0, 1); LF.step(8); o.beam = [hp(), LF.G.p.hp]; }
+    again(); { const a = stand('plasma', 120, 0.7)[0]; stand('plasma', 240, 0.7); LF.step(1); a.hp = 1; star(1, 176); o.broke = [W().length, arcs().length]; LF.step(0.4); o.out = LF.G.links.length; const p = LF.G.p.hp; star(1, 160); o.open = p - LF.G.p.hp; }
     return o;
   });
-  const hp = r.K.hp;
-  check('one by itself is one wall, with its own health', r.alone.length === 1 && r.alone[0].hp === hp && r.alone[0].x[1] - r.alone[0].x[0] === r.K.w, r.alone);
-  check('a second one near it: a moment later the two are one wall, end to end, with the health of both', r.atOnce === 2 && r.two.length === 1 && r.two[0].hp === 2 * hp && r.two[0].max === 2 * hp && r.two[0].x[0] === 80 && r.two[0].x[1] === 280 && r.two[0].n === 2 && r.log === 1, r.two);
-  check('a third joins too; a fourth stands by itself', r.three.length === 1 && r.three[0].hp === 3 * hp && r.three[0].n === 3 && r.four.length === 2, [r.three, r.four]);
-  check('two far apart stay two', r.far.length === 2 && r.far.every(q => q.hp === hp), r.far);
-  check('two that aren\'t in line become one between them', r.bent.length === 1 && r.bent[0].y > 0.68 && r.bent[0].y < 0.73, r.bent);
-  check('what one had lost stays lost', r.hurt.length === 1 && r.hurt[0].hp === hp + 20 && r.hurt[0].max === 2 * hp, r.hurt);
-  check('of two levels: the health of each, the higher level', r.lv[0] === 5 && Math.abs(r.lv[1] - r.lv[2]) <= 1, r.lv);
-  check('only with another Plasma Wall, and never with one of the other side\'s', r.others.split(',').filter(k => k === 'plasma').length === 1 && r.others.split(',').includes('wall') && r.foe.join() === '1,1', [r.others, r.foe]);
-  check('what is between them is wall now: a star at the gap stops there', r.shot.length === 1 && r.shot[0].hp < 2 * hp && r.shot[0].hp > 0, r.shot);
+  const hp = r.K.hp, dmg = r.shot[2];
+  check('one by itself is one wall, with its own health and no arcs', r.alone[0].length === 1 && r.alone[0][0].hp === hp && r.alone[0][0].x[1] - r.alone[0][0].x[0] === r.K.w && !r.alone[1].length, r.alone);
+  check('a second one near it: a moment later arcs run between them, and they stay two walls, each where it stood and with its own health', r.atOnce === 0 && r.two[0].length === 2 && r.two[0].every(q => q.hp === hp && q.max === hp && q.x[1] - q.x[0] === r.K.w) && r.two[1].length === 1 && r.two[2] === 1 && r.once === 1, r.two);
+  check('...from the nearest tower of the one to the nearest of the other', r.ends[0] === 150 && r.ends[1] === 210, r.ends);
+  check('three in a row: arcs from each to the next, and none of them taken in', r.three[0] === 3 && r.three[1].map(q => q.join('')).sort().join() === '01,12', r.three);
+  check('two far apart have none', r.far[0] === 2 && !r.far[1].length, r.far); check('only to another Plasma Wall, and never to one of the other side\'s', !r.others.length && !r.foe.length, [r.others, r.foe]);
+  check('a star at the gap stops at the arcs: the wall it is nearer to takes it, and only that one', r.shot[1] === 0 && r.shot[0].join() === [Math.max(0, hp - dmg), hp].join() && r.other.join() === [hp - dmg, hp - dmg].join(), [r.shot, r.other]);
+  check('...where they run at a slant too', r.slantN && r.slant[1] === 5000 && r.slant[0].filter(q => q < hp).length === 1, r.slant); check('a bomb goes off on them as on the wall', r.bomb[1] === 5000 && r.bomb[0].filter(q => q < hp).length === 1, r.bomb);
+  check('a laser at the gap burns the wall it is nearer to, and doesn\'t get past', r.beam[0][0] === 5000 && r.beam[0][1] < 5000 && r.beam[1] === 5000, r.beam);
+  check('its own side\'s stars fly through', r.own[0].every(q => q === hp) && r.own[1] > 0, r.own);
+  check('one of the two broken: the arcs go out, and the gap is open', r.broke.join() === '1,0' && r.out === 0 && r.open > 0, [r.broke, r.out, r.open]);
 }
 
 // ---------- 2. the Cyber Piranhas: thrown as one, and each piranha for itself ----------
@@ -164,22 +168,17 @@ if (want(7)) {
 // ---------- 3. their settings ----------
 if (want(3)) {
   const r = await E(() => {
-    const o = {}, two = (x = 240) => { again(); stand('plasma', 120, 0.7); stand('plasma', x, 0.7); LF.step(1.5); return W(); };
-    use({ 'plasma.join': false }); o.off = two().length;
-    use({ 'plasma.near': 10 }); o.near = two().length; use({ 'plasma.near': 200 }); o.wideNear = two(330).length;
-    use({ 'plasma.wideMost': 0.3 }); { const w = two(); o.most = w[0].x[1] - w[0].x[0]; }
-    use({ 'plasma.most': 2 }); two(); stand('plasma', 330, 0.7); LF.step(1.5); o.two = W().length;
-    use({ 'plasma.wait': 3 }); o.wait = two().length;
-    use({ 'plasma.hp': 90 }); o.hp = two()[0].hp;
-    use({ 'plasma.lifeOn': true, 'plasma.life': 6 }); again(); stand('plasma', 120, 0.7); LF.step(4); stand('plasma', 240, 0.7); LF.step(4); o.renew = W().length;
-    use({ 'plasma.lifeOn': true, 'plasma.life': 6, 'plasma.renew': false }); again(); stand('plasma', 120, 0.7); LF.step(4); stand('plasma', 240, 0.7); LF.step(4); o.old = W().length;
+    const o = {}, two = (x = 240) => { again(); stand('plasma', 120, 0.7); stand('plasma', x, 0.7); LF.step(1.5); return arcs().length; };
+    use({ 'plasma.link': false }); o.off = two(); use({ 'plasma.near': 10 }); o.near = two(); use({ 'plasma.near': 200 }); o.wideNear = two(330); use({ 'plasma.wait': 3 }); o.wait = two(); LF.step(2); o.later = arcs().length;
+    use({ 'plasma.stops': false }); o.open = [two(), (() => { const p = LF.G.p.hp; star(1, 180); return p - LF.G.p.hp; })(), W().map(q => q.hp)];
+    use({ 'plasma.hp': 90 }); two(); o.hp = W().map(q => q.hp);
+    use({ 'plasma.lifeOn': true, 'plasma.life': 6 }); again(); stand('plasma', 120, 0.7); LF.step(4); stand('plasma', 240, 0.7); LF.step(4); o.life = [W().length, arcs().length];
     use({ 'piranha.parts': 3, 'piranha.wide': 150, 'piranha.deep': 0, 'piranha.fan': 0 }); again(); toss('p', 200, 0.8); { const P = LF.G.shots.filter(q => q.el === 'piranha'), w = f => Math.round(Math.max(...P.map(f)) - Math.min(...P.map(f))); o.piranha = [P.length, w(q => q.x), w(q => q.y)]; LF.step(0.6); o.piranha.push(w(q => q.x)); }
     use({ 'piranha.parts': 1 }); again(); toss('p', 200, 0.8); { const P = LF.G.shots.filter(q => q.el === 'piranha'); o.single = [P.length, Math.round(P[0].x), P[0].dmg, LF.CARDS.piranha.lv[0]]; }
     use({}); return o;
   });
-  check('Joins off: they stand side by side', r.off === 2, r.off);
-  check('how close, how wide at most, how many, how long before', r.near === 2 && r.wideNear === 1 && r.most === 120 && r.two === 2 && r.wait === 2, r);
-  check('its health; its lifetime starts again when it joins, or doesn\'t', r.hp === 180 && r.renew === 1 && r.old === 0, r);
+  check('the arcs can be switched off', r.off === 0, r.off); check('how close, and how long before', r.near === 0 && r.wideNear === 1 && r.wait === 0 && r.later === 1, r);
+  check('whether they stop things: if not, a star flies through the gap', r.open[0] === 1 && r.open[1] > 0 && r.open[2].every(q => q === r.open[2][0]), r.open); check('its health, and its lifetime: each wall has its own', r.hp.join() === '90,90' && r.life.join() === '1,0', [r.hp, r.life]);
   check('how many piranhas, how wide, side by side, and as close as they left', r.piranha.join() === '3,150,0,150', r.piranha); check('a pack of one is one piranha with all of it', r.single[0] === 1 && r.single[1] === 200 && r.single[2] === r.single[3], r.single);
 }
 
@@ -189,19 +188,20 @@ if (want(4)) {
   const at = await E(() => ({ w: innerWidth, H: innerHeight })), cdp = await context.newCDPSession(page);
   const touch = async (pts, ms = 12) => { for (const [i, q] of pts.entries()) { await cdp.send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', touchPoints: [{ x: q[0], y: q[1] }] }); await page.waitForTimeout(ms); } await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
   const draw = async (k, x, y, s = 90) => { const P = await E(k => { free(); LF.G.p.deck[LFSlots.home(k)] = k; return LFSlots.SLOTS[LFSlots.home(k)].pts[0]; }, k); await touch(P.flatMap((q, i) => i ? Array.from({ length: 8 }, (_, j) => [0, 1].map(c => P[i - 1][c] + (q[c] - P[i - 1][c]) * (j + 1) / 8)) : [q]).map(q => [at.w * x + (q[0] - 0.5) * s, at.H * y + (q[1] - 0.5) * s])); };
-  await draw('plasma', 0.36, 0.62); await page.waitForTimeout(700); const a = await E(() => W()); await draw('plasma', 0.62, 0.62); await page.waitForTimeout(1300); const b = await E(() => W());
-  check('drawn with a finger, twice, side by side: one wall with twice the health', a.length === 1 && a[0].el === 'plasma' && b.length === 1 && b[0].hp === 2 * a[0].hp, [a, b]);
+  await draw('plasma', 0.36, 0.62); await page.waitForTimeout(700); const a = await E(() => W()); await draw('plasma', 0.62, 0.62); await page.waitForTimeout(1300); const b = await E(() => [W(), arcs().length]);
+  check('drawn with a finger, twice, side by side: two walls with arcs between them', a.length === 1 && a[0].el === 'plasma' && b[0].length === 2 && b[0].every(q => q.hp === a[0].hp) && b[1] === 1, [a, b]);
   await E(() => { again(); LF.manual(false); }); await draw('piranha', 0.5, 0.68); await page.waitForTimeout(700); const st = await E(() => LF.G.shots.map(q => [q.el, !!q.staged])); await touch(Array.from({ length: 8 }, (_, i) => [at.w / 2, at.H * 0.68 - 27 - i * 14])); await page.waitForTimeout(250);   // (from the arrowhead's point, where it stands)
   const g = await E(() => LF.G.shots.map(q => [q.el, !!q.staged, q.vy < 0])); check('a pack of Cyber Piranhas by a finger waits, and a hold, slide and let go sends all of it', st.length === 1 && st[0][0] === 'piranha' && st[0][1] && g.length === 5 && g.every(q => q[0] === 'piranha' && !q[1] && q[2]), [st, g]);
-  const o = await E(() => { LF.manual(true); const o = { join: 0, plasma: 0, piranha: 0 }; for (let i = 0; i < 6; i++) { const k = ['plasma', 'piranha'][i % 2]; again(i); const g = LF.G; LF.bot(true); for (const q in g.bot.deck) g.bot.deck[q] = false; g.bot.deck[k] = true; for (let j = 0; j < 16; j++) { if (k !== 'piranha' && j % 2 === 0) { free(); g.p.lv.spear = 1; LF.shoot('p', 200, LF.H * 0.7); g.p.slots = g.p.slots.map(() => null); } LF.step(1.5); } o[k] += g.log.filter(e => e.own === 'b' && (e.el === k || e.kind === k) && /^(wall|stage|botcast)$/.test(e.type)).length; o.join += logs('join').filter(e => e.own === 'b').length; } return o; });
-  check('a bot that has them uses them', o.plasma >= 3 && o.piranha >= 3, o); check('...and sets a second Plasma Wall where it joins the first', o.join >= 1, o);
+  const o = await E(() => { LF.manual(true); const o = { link: 0, plasma: 0, piranha: 0 }; for (let i = 0; i < 6; i++) { const k = ['plasma', 'piranha'][i % 2]; again(i); const g = LF.G; LF.bot(true); for (const q in g.bot.deck) g.bot.deck[q] = false; g.bot.deck[k] = true; for (let j = 0; j < 16; j++) { if (k !== 'piranha' && j % 2 === 0) { free(); g.p.lv.spear = 1; LF.shoot('p', 200, LF.H * 0.7); g.p.slots = g.p.slots.map(() => null); } LF.step(1.5); } o[k] += g.log.filter(e => e.own === 'b' && (e.el === k || e.kind === k) && /^(wall|stage|botcast)$/.test(e.type)).length; o.link += logs('link').filter(e => e.own === 'b').length; } return o; });
+  check('a bot that has them uses them', o.plasma >= 3 && o.piranha >= 3, o); check('...and sets a second Plasma Wall where arcs reach the first', o.link >= 1, o);
 }
 
 // ---------- 5. how they look ----------
 if (want(5)) {
   await page.waitForFunction(() => LF.arena3d().on || LF.arena3d().err, null, { timeout: 60000 }); await page.waitForFunction(() => ['piranha', 'plasma'].every(k => LFArena3D.has(k)) && LFArena3D.info().warmed, null, { timeout: 60000 });
   const fr = n => page.evaluate(n => new Promise(r => { const f = () => n-- > 0 ? requestAnimationFrame(f) : r(); f(); }), n);
-  await E(() => { LF.showScr('arena'); again(); stand('plasma', 110, 0.62); LF.step(1); stand('plasma', 230, 0.66); LF.step(0.45); }); await fr(4); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'plasma-joining.png') });
+  await E(() => { LF.showScr('arena'); again(); stand('plasma', 110, 0.62); LF.step(1); stand('plasma', 230, 0.66); LF.step(0.9); }); await fr(4); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'plasma-arcs.png') });
+  const n = await E(() => LFArena3D.info().things.filter(k => k === 'plasma').length); check('two walls in the scene, and the arcs between them', n === 3, n);
   await E(() => { LF.step(1.2); toss('b', 200, 0.2); LF.step(0.6); }); await fr(4); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'piranha.png') });
   const c = await E(() => ({ art: LF.ART ? ['piranha', 'plasma'].map(k => (LF.ART[k] || '').length) : null, look: !!LF.plasmaLook(LF.G.p.walls[0]) })); check('each has its card, and the Plasma Wall its lightning', (!c.art || c.art.every(n => n > 5000)) && c.look, c);
 }
@@ -277,14 +277,15 @@ async function tap(t, sel) {
   check('two headless phones join a duel', ok);
   if (ok) {
     const at = (t, fn, arg) => t.page.evaluate(fn, arg), until = (t, fn, arg) => t.page.waitForFunction(fn, arg, { timeout: 8000, polling: 50 }).then(() => true, () => false);
-    const clear = () => at(host, () => { LF.bot(false); for (const s of ['p', 'b']) LF.G[s].slots = LF.G[s].slots.map(() => null); }).then(() => at(guest, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); })), P = k => t => at(t, k => LF.G.p.walls.filter(w => w.el === k).map(w => [Math.round(w.x1), Math.round(w.x2), Math.round(w.hp), w.n || 1]), k);
+    const clear = () => at(host, () => { LF.bot(false); for (const s of ['p', 'b']) LF.G[s].slots = LF.G[s].slots.map(() => null); }).then(() => at(guest, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); })), P = k => t => at(t, k => LF.G.p.walls.filter(w => w.el === k).map(w => [Math.round(w.x1), Math.round(w.x2), Math.round(w.hp)]), k), arced = t => at(t, () => LF.G.links.filter(L => L.gone == null).length);
     await clear(); await at(host, () => LF.cast('p', 'plasma', 120, LF.H * 0.7)); await clear();
     check('the host\'s Plasma Wall stands on the guest\'s phone', await until(guest, () => LF.G.b.walls.some(w => w.el === 'plasma')));
     await sleep(500); await at(host, () => LF.cast('p', 'plasma', 240, LF.H * 0.7)); await clear();
-    check('...and the two join there too: one wall, twice the health', await until(guest, () => { const W = LF.G.b.walls.filter(w => w.el === 'plasma'); return W.length === 1 && W[0].n === 2 && W[0].hp === 2 * LF.CARDS.plasma.hp[0]; }), await at(guest, () => LF.G.b.walls.map(w => [w.el, w.x1, w.x2, w.hp, w.n])));
-    const h = await P('plasma')(host), g = await at(guest, () => LF.G.b.walls.filter(w => w.el === 'plasma').map(w => [Math.round(w.x1), Math.round(w.x2), Math.round(w.hp), w.n || 1])); check('...in the same place', h.length === 1 && g.length === 1 && h[0].join() === g[0].join(), [h, g]);
+    check('...and a second one beside it, with arcs between the two on both phones', await until(guest, () => LF.G.b.walls.filter(w => w.el === 'plasma' && w.hp === LF.CARDS.plasma.hp[0]).length === 2 && LF.G.links.filter(L => L.gone == null).length === 1) && await until(host, () => LF.G.links.filter(L => L.gone == null).length === 1), await at(guest, () => LF.G.b.walls.map(w => [w.el, w.x1, w.x2, w.hp, w.age])));
+    const h = await P('plasma')(host), g = await at(guest, () => LF.G.b.walls.filter(w => w.el === 'plasma').map(w => [Math.round(w.x1), Math.round(w.x2), Math.round(w.hp)])); check('...in the same places', h.length === 2 && g.length === 2 && h.join() === g.join(), [h, g]);
+    await at(host, () => { LF.G.p.walls = []; }); check('...and out on both when they are gone', await until(guest, () => !LF.G.b.walls.length && !LF.G.links.length) && await until(host, () => !LF.G.links.length));
     await clear(); await at(guest, () => LF.cast('p', 'plasma', 130, LF.H * 0.72)); await until(host, () => LF.G.b.walls.length === 1); await clear(); await at(guest, () => LF.cast('p', 'plasma', 250, LF.H * 0.72));
-    check('the guest\'s own two join on both phones', await until(host, () => { const W = LF.G.b.walls; return W.length === 1 && W[0].n === 2; }) && await until(guest, () => { const W = LF.G.p.walls; return W.length === 1 && W[0].n === 2 && W[0].hp === 2 * LF.CARDS.plasma.hp[0]; }), await at(guest, () => LF.G.p.walls.map(w => [w.el, w.x1, w.x2, w.hp, w.n])));
+    check('the guest\'s own two arc on both phones', await until(host, () => LF.G.b.walls.length === 2 && LF.G.links.filter(L => L.gone == null).length === 1) && await until(guest, () => LF.G.p.walls.length === 2 && LF.G.links.filter(L => L.gone == null).length === 1), [await arced(host), await arced(guest)]);
     await at(host, () => { LF.G.p.walls = []; LF.G.b.walls = []; }); await until(guest, () => !LF.G.p.walls.length && !LF.G.b.walls.length); await clear();
     await at(host, () => { LF.G.p.walls = []; LF.G.b.walls = []; LF.G.shots.length = 0; }); await clear();
     const sw = own => `LF.G.shots.filter(d => d.el === 'piranha' && !d.staged && d.own === '${own}')`, flying = (P, own) => at(P, new Function(`return ${sw(own)}.length`)), all = await at(host, () => LF.CARDS.piranha.parts);

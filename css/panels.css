@@ -149,7 +149,6 @@
 .hx-soon path{fill:#0f091b8c;stroke:#d9b8ff73}
 .hx-soon text{fill:#c5b4e2}
 #dpDim{background:#07030fb8}
-.dp-hero::before{background:radial-gradient(closest-side,#d05cffa6,#a63bff47 55%,#a63bff00)}
 .dp-box{background:linear-gradient(#2b1a4c,#1a1030 44%,var(--pn));box-shadow:inset 0 0 0 1.5px #d9b8ff4d,inset 0 2px 0 #e9d4ff59,0 0 0 4px #07030f,0 22px 60px #000b,0 0 80px -10px #a63bff73}
 .dpc{background:#07030f;box-shadow:inset 0 0 0 1.5px #d9b8ff33}
 .dpc b{background:linear-gradient(#b98aff,#7c45e6);color:#fff;text-shadow:0 1px 0 var(--ol)}

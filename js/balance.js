@@ -640,23 +640,20 @@
       st('move', 'speed', 'Speed', 1.1, 0.1, 5, 0.05, '×', 'of a star’s'),
       st('feel', 'long', 'Length', 38, 10, 120, 1, 'units', 'of each piranha, nose to tail. Only how it looks: what it hits with is its hit radius'),
       st('feel', 'r', 'Hit radius', 7.5, 2, 40, 0.5, 'units', 'of each piranha')]},
-    // The Plasma Wall (the owner, 2026-12-30: "a wall that when placed near another wall combines and adds to each other's health... an electric type wall. So two walls combine, if they're close enough, then they'll just like morph
-    // into one wall"). The name and the numbers are Claude's first guesses
+    // The Plasma Wall (the owner, 2026-12-30: "an electric type wall"). Two close together became one wall until 2027-01-01, when the owner asked for arcs between the two instead. The name and the numbers are
+    // Claude's first guesses, and so is that the arcs stop things too
     {id: 'plasma', name: 'Plasma Wall', short: 'Plasma', also: 'Plasma Wall, electric wall', formula: 'H₂', need: {H: 2}, stat: 'Health', rarity: 'Prime', type: 'Structure', stats: [
-      ...grows('basics', 'hp', 'Health', 70, 1, 5000, 1, '', 'before it joins another', [15, 30, 50], {also: 'lv'}),
+      ...grows('basics', 'hp', 'Health', 70, 1, 5000, 1, '', '', [15, 30, 50], {also: 'lv'}),
       cool(14), ...lives(null, 18),
       // The owner, 2027-01-01: "the laser walls can't be lit on fire"
       onoff('react', 'fireproof', 'Fire can\u2019t light it', true, 'a blast still hurts it, but nothing sets it on fire. Off: a fire on it goes out by itself, as on stone'),
       burns(false, 'only with the switch above off'),
-      onoff('ability', 'join', 'Joins a Plasma Wall near it', true, 'the two become one wall, from the far end of one to the far end of the other, with the health of both. Off: they stand side by side'),
-      st('ability', 'near', 'It joins one this close', 56, 0, 400, 1, 'units', 'from the end of one to the nearest of the other; the arena is 400 wide'),
-      st('ability', 'wait', 'They join after', 0.3, 0, 5, 0.05, 's', 'both have stood this long'),
-      st('ability', 'most', 'At most this many in one', 3, 2, 20, 1, 'walls', 'one more stands by itself', {type: 'int'}),
-      st('ability', 'wideMost', 'Never wider than', 0.6, 0.1, 1, 0.01, 'arena', 'however far apart the walls in it were: share of the arena’s width'),
-      onoff('ability', 'renew', 'Joining starts its lifetime again', true, 'off: the new wall lasts as long as the older of the two had left'),
-      st('ability', 'w', 'Width', 0.2, 0.05, 0.6, 0.01, 'arena', 'share of the arena’s width, before it joins another'),
-      st('react', 'laserK', 'Laser damage taken', 1, 0, 5, 0.05, '×', 'on top of what a laser does to structures'),
-      st('feel', 'morph', 'They bend into one over', 0.55, 0.05, 3, 0.05, 's', 'only how it looks: it stops things from the first moment')]}
+      onoff('ability', 'link', 'Arcs to a Plasma Wall near it', true, 'lightning runs from the one to the other, across the gap. They stay two walls, each with its own health. Off: they stand side by side'),
+      st('ability', 'near', 'It arcs to one this close', 56, 0, 400, 1, 'units', 'from the end of one to the nearest of the other; the arena is 400 wide'),
+      st('ability', 'wait', 'They arc after', 0.3, 0, 5, 0.05, 's', 'both have stood this long'),
+      onoff('ability', 'stops', 'The arcs stop things too', true, 'projectiles and lasers, as the walls do: the wall nearer to the hit takes it. Off: the arcs are only to be seen, and things fly through the gap'),
+      st('ability', 'w', 'Width', 0.2, 0.05, 0.6, 0.01, 'arena', 'share of the arena’s width'),
+      st('react', 'laserK', 'Laser damage taken', 1, 0, 5, 0.05, '×', 'on top of what a laser does to structures')]}
   ];
   // What the fight needs of a construct that is no balance: drawing, set sizes, the timing of its moves
   const FIXED = {

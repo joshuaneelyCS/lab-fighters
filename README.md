@@ -492,17 +492,15 @@ A small ball of sap in thorned vines that grows as it flies (`CARDS.bulb`, 2026-
 
 ## The Plasma Wall
 
-Two posts with lightning between them (`CARDS.plasma`, 2026-12-30, the owner's idea: "a wall that when placed near another wall combines and adds to each other's health... they'll just like morph into one wall"; the name and the numbers are first guesses). It is a wall like the others, in the wall's slot or any special one.
+Two towers with lightning between them (`CARDS.plasma`, 2026-12-30; the owner calls it the laser wall). Its card is the owner's picture (2027-01-01: `source_assets/cards/plasma_card_owner.webp`), and in the arena it is made to look like it. It is a wall like the others, in the wall's slot or any special one. The name and the numbers are first guesses.
 
-- **Joining** (`plasmaStep`, `plasmaJoin` in `index.html`): two of one side's whose nearest ends are within `near` of each other become one, `wait` seconds after both stand. The new wall reaches from the far end of one to the far end of the other, on a line between theirs, never wider than `wideMost`, with the health of both. What one had lost stays lost. The older one goes on as the new wall, the other is taken into it.
-- **Up to `most` in one** (3). One more stands by itself. Joining starts its lifetime again (`renew`).
-- **Only with other Plasma Walls,** never with one of the other side's.
-- **It stops things as one wall from the first moment.** The bending over (`morph` seconds) is only how it looks: `w.was` is where the two stood, `plasmaLook` the lightning's way from there.
+- **Two close together** stay two walls, each with its own health, and arcs run between them (the owner, 2027-01-01: "instead of it combining into one, I just imagined that if one was placed close enough, then there would just be arcs connecting the two walls"). For two days before that they became one wall with the health of both.
+- **Which ones** (`plasmaPairs` in `index.html`): one side's, whose nearest ends are within `near` of each other, `wait` seconds after both stand. Any number in a row: each to the next. `G.links` is the arcs there are; they go from the nearest tower of the one to the nearest of the other.
+- **The arcs stop things too** (`stops`, my call): projectiles and lasers, as the walls do, and the wall nearer to the hit takes it. `spans(w)` is everything a wall stops things along: itself and its half of the arcs. Specimens walk through the gap.
 - **Fire can't light it** (the owner, 2027-01-01; `fireproof`, asked in `ignite`, so it goes for every fire there is: a puff's, a burning floor, the crayon's line, a burning neighbour). A puff's blast still hurts it.
-- **It never comes up in acid,** joined or not: with acid between them, two stay two (`plasmaSpot`).
-- **Bots** set a second one where it joins the first.
-- **In a duel** the host joins them and says so (event `Vj`); walls carry their kind, width and count in the snapshot.
-- **How it looks:** `tools/arena3d/plasma.mjs`. The 2D pictures of it, the Brick Wall and the Cyber Piranhas: `node tools/soft/pictures.mjs index.html`.
+- **Bots** set a second one where arcs reach the first.
+- **In a duel** nothing is said of the arcs: each phone works them out from where the walls stand, and the host's are the ones that stop things.
+- **How it looks:** `tools/arena3d/plasma.mjs`, towers and lightning worked out in code. In a match the towers lean back a little (`PLEAN`): the camera looks almost straight down, and would see only their tops. Its picture in the demo on the card's page, and those of the Brick Wall and the Cyber Piranhas: `node tools/soft/pictures.mjs index.html`.
 - **Test:** `node tests/plasma-piranha.test.mjs` (`ONLY=1` to `ONLY=6` for one part of it; the Cyber Piranhas are in it too).
 
 ## The Brick Wall
@@ -518,7 +516,7 @@ Four chunky bricks locked together by jigsaw joints, red, yellow, teal and purpl
   - Acid melts the bricks it touches. A fire on a brick goes out by itself (`burns`). Mycelium gets under none of them and wears down those it reaches; where one broke, the floor stays bare for a while, as under any wall.
   - An 8 Ball drags bricks that are still locked together as one piece (`brickRuns`, `run`). A gap makes two pieces of it.
   - A Dimension Rift takes the bricks in its hole and puts them back as they were. A Mimic Octopus eats one brick, and its copy is that one brick in its colour. An Elytra Shield covers the bricks inside it.
-  - Two Brick Walls side by side stay two, and a Plasma Wall never joins one.
+  - Two Brick Walls side by side stay two, and a Plasma Wall's arcs never reach for one.
 - **Three taps, or its time up** (`lifeOn`, off as the owner had it for the Tide Wall), take the whole wall.
 - **Whoever had the Tide Wall has it,** at the same level, with the same cards, in the same place in the deck (`LFSlots.NEW`, as the Wave became the Cyber Piranhas). It has that card's rarity, clearance, width and cooldown, and its own recipe.
 - **You see how each brick is doing:** each has a small bar over it (`brickTag`; the level stands once, by the first), cracks run over it and its edges crumble as it loses health, and it stands askew. It flies to pieces of its own colour.
@@ -634,6 +632,16 @@ It is all one table, `LFBalance.RARITIES` in `js/balance.js`; each construct's o
 - **Cards and atoms grow with your level too** (2026-12-18), by 9% a level (`player.cardsPerLevel`, `LFLevel.cards`): those in cases, daily deals, gifts and bundles of atoms. An upgrade takes more of them as you go, and while they stayed the same a briefcase came to a sixteenth of one late in the climb. An atom kit holds one more set of its atoms every five levels, at that many times its price (`player.kitLevels`, `LFProgress.kitMats`). Show a bundle through `LFRewards.atomsIn`.
 - **Tuning**: `node tools/progress-sim.mjs` plays the whole climb, 60 players from the end of training to the last clearance, and prints every rarity's level, the credits, and how often credits were what held an upgrade back. Run it when the cases, the prices or the constructs change, and set `matchmaking.botLevels` by it. `node tools/case-worth.mjs` then says what each case is worth at every clearance: its cards as a share of their next upgrade, and how far Platinum Credits go in cases against in credits. `node tests/rarity.test.mjs` checks all of it.
 - **Saves from before**: a card at a level its rarity doesn't have goes up to the next one it has. Nothing goes down.
+
+### The picture over a construct's panel
+
+Open a construct in the Lab and its card's own painting stands over the panel, cut out, big, on the panel's top edge (the owner, 2027-01-01: "I don't want 3D models... use the 2D pictures, cut them out nicely"). What is below its feet hangs over the panel: the Croaker's tongue flips over the edge as the panel opens, the Octopus's arms and the Kangaroo's lava splash reach over it. The light behind it is in its own colour. A locked one is dark.
+
+- **The pictures** are `media/heroes/<construct>.webp`, made by `tools/heroes/make.py` from the paintings in `source_assets/cards` (not in git). It lifts the subject off the painting with the Mac's own Vision (`lift.swift`), takes the background's colour out of its edge, and puts lightning, lava, smoke and sparks back see-through: one small recipe for each construct. `PLACE` there says how high each one stands and where the panel's edge runs; it writes that into `js/heroes.js`.
+- **After a picture changes,** raise `V` in `js/heroes.js`, and `heroes.js?v=` in `index.html`.
+- **A new construct** needs a recipe and a line in `PLACE`. Until it has them, its panel shows how it looks in battle (`sprite`).
+- **The Plasma Wall's** is cut from the owner's whole painting (`plasma_card_owner.webp`), the one its card is made of too.
+- **Test:** `node tests/hero-art.test.mjs`
 
 ### Making cards out of atoms
 
