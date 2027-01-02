@@ -313,7 +313,7 @@ async function resultsHome(page) {
   q = await pro(page);
   const s1 = await owned();
   const m1 = await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0));
-  const K = await page.evaluate(() => { const K = LF_CONFIG.cases.large; return { coins: K.coins.map(LFProgress.pays), atoms: K.elements, cards: [K.cards.Standard.n[0], Object.values(K.cards).reduce((a, c) => a + c.n[1], 0)] }; }), is = (n, [a, b]) => n >= a && n <= b;
+  const K = await page.evaluate(() => { const K = LF_CONFIG.cases.large, of = r => LFRewards.range(K.cards[r].n, r, LFProgress.inv(), LFProgress.pro.xp); return { coins: K.coins.map(LFProgress.pays), atoms: K.elements, cards: [of('Standard')[0], Object.keys(K.cards).reduce((a, r) => a + of(r)[1], 0)] }; }), is = (n, [a, b]) => n >= a && n <= b;
   check('COLLECT: the first crate is a Large Specimen Case, and it opens: its credits (at your level), cards and atoms, saved before the reveal plays', q.claimed['l1:250'] && q.cases.length === 0 && is(q.coins - c0, K.coins) && is(m1 - m0, K.atoms) && is(s1 - s0, K.cards), `+${q.coins - c0} credits, +${s1 - s0} cards, +${m1 - m0} atoms`);
   await page.evaluate(() => { LF.kit.K.hold = true; LF.kit.step(3.4); });
   await shot(page, 'p11-case-open');

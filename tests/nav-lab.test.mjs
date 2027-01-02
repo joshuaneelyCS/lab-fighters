@@ -346,15 +346,15 @@ if (want(3)) {
   const cl2 = await E(t.page, () => ({ hidden: document.getElementById('dpWrap').hidden }));
   check('closing: the panel goes, the card in the Lab never left, now Lv 4 with no Max bar', cl.closing === 'closing' && cl.stay === '1' && cl2.hidden && sp.lv === 'Lv 4' && !/max/.test(sp.cls) && sp.t === '10/20' && sp.atoms.length === 0, { cl, cl2, sp });
 
-  // a Variant: ten cards for its upgrade, three levels at once
+  // a Variant: an upgrade is one level on every card (since 2027-01-01), and it takes fewer of a rarer one's
   await E(t.page, () => { LF.ob.cards.hand = 10; LF.ob.mats.C = 4; LF.ob.mats.H = 8; LF.openBuild(); LF.labTab('special'); });   // (the hand is a special one)
   await sleep(300); await tap(t, '.hcell[data-k="hand"] .hex'); await sleep(450);
   pan = await panelInfo(t.page);
-  check('the hand: ten of the 2 it takes, Upgrade 1,100 for its three levels', pan.lv === 'Level 3' && pan.bar.t === '10/2' && pan.bar.ready && pan.up.t === 'Upgrade 1,100' && pan.up.ready && /Level 6 is ready/.test(pan.foot), pan);
+  check('the hand: ten of the 2 it takes, Upgrade 200 for the next level', pan.lv === 'Level 3' && pan.bar.t === '10/2' && pan.bar.ready && pan.up.t === 'Upgrade 200' && pan.up.ready && /Level 4 is ready/.test(pan.foot), pan);
   await tap(t, '#dpUp'); await sleep(300);
   await tap(t, '#dpX'); await sleep(450);
   const cr = await cardOf(t.page, 'crawler'), hd = await E(t.page, () => ({ lv: LF.ob.lvl.hand, C: LF.ob.mats.C, H: LF.ob.mats.H }));
-  check('the hand\'s upgrade takes its cards alone: the atoms stay, and the crawler\'s arrow with them', hd.lv === 6 && hd.C === 4 && hd.H === 8 && cr.t === '4/4' && cr.arrow && /ready/.test(cr.cls), { hd, cr });
+  check('the hand\'s upgrade takes its cards alone: the atoms stay, and the crawler\'s arrow with them', hd.lv === 4 && hd.C === 4 && hd.H === 8 && cr.t === '4/4' && cr.arrow && /ready/.test(cr.cls), { hd, cr });
 
   // blueprint → manufactured
   await E(t.page, () => LF.labTab('core')); await sleep(300);

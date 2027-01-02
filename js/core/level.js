@@ -56,7 +56,7 @@ window.LFLevel = (() => {
   }
   // the most a bot's card may have against you (the owner, 2027-01-01: "opponents that have cards that are like 5 levels, 10 levels higher than mine"): botAbove levels over the cards in your
   // slots, taken together. play: their average level (none: no limit, and none with botNear off). Both are in the Balance Lab, under Match
-  const botMost = play => { const M = LF_CONFIG.matchmaking; return M.botNear && play > 0 ? Math.max(2, Math.round(play) + M.botAbove) : Infinity; };
+  const botMost = play => { const M = LF_CONFIG.matchmaking; return M.botNear && play > 0 ? Math.max(2, Math.floor(play + M.botAbove)) : Infinity; };
   // the levels of its cards: its own level, give or take one (a rare one never under the level it starts at), as a player's are since they all go up at one pace (2027-01-01; until then
   // some bots' Primes and Hypers were five levels and more over them)
   const botCards = (level, cards, most = Infinity) => Object.fromEntries(cards.map(k => [k, LFRarity.fit(k, Math.max(1, Math.min(most, level + any([-1, 0, 0, 1]))))]));

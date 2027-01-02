@@ -56,7 +56,7 @@ const none = L => !L.some(k => OFF.includes(k));
   check('...it counts what there is', r.n === '24 / 24 built', r.n);
   check('your slots: another of yours stands where one of them was, the rest as you left them', none(r.slots) && r.slots.every(Boolean) && r.slots[0] === 'wall' && r.slots[1] === 'spear' && r.slots[4] === 'battery' && ['crawler', 'bear', 'frog', 'bunny', 'strider'].includes(r.slots[2]), r.slots);
   await E(() => LF.labTab('special', true)); await t.shot('lab-special');
-  const shown = r.slots; r = await t.saved(); check('...and the save keeps them where they were, with their level and cards', r.deck.join() === DECK.join() && r.lvl.octo === await E(() => LFRarity.fit('octo', 20)) && r.cards.octo === 500 && r.own.octo === 1 && r.comb[0] === 'octo', r.deck);
+  const shown = r.slots; r = await t.saved(); check('...and the save keeps them where they were, with their level and cards', r.deck.join() === DECK.join() && r.lvl.octo === await E(() => LFRarity.lift('octo', 20, LFProgress.level().level)) && r.cards.octo === 500 && r.own.octo === 1 && r.comb[0] === 'octo', [r.deck, r.lvl.octo, r.cards.octo, r.own.octo, r.comb]);
 
   r = await E(() => { LF.prog.practice(); LF.manual(true); const bot = Object.keys(LF.G.bot.deck).filter(k => LF.G.bot.deck[k]), a = { mine: LF.G.p.deck.slice(), bot, slots: LF.botSlots(), cast: LF.cast('b', 'octo', 195, LF.H * 0.3) }; LF.manual(false); return a; });
   check('a match: the same six in your slots, none of them with the bot', r.mine.join() === shown.join() && none(r.bot) && none(r.slots) && !r.cast, r);
