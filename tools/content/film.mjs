@@ -34,7 +34,7 @@
 //   {"p": "turn", "by": 45}                             your side: turn your newest mirror (degrees, clockwise on the screen)
 //   {"b": "shoot" | "wall" | "crawl" | "hand" | "bear" | "ball" | "frog" | "well" | "laser" | any card, "at": [x, y], "to": [x, y]}
 //                                                       their side (the bot's moves, placed; "to" licks, rolls or aims theirs)
-//   {"clear": true}                     an empty board (health and the clock stay as they are)   {"js": "..."}: anything else
+//   {"clear": true}                     an empty board (health, the clock and your slots stay as they are)   {"js": "..."}: anything else
 // Needs playwright-core and chrome-headless-shell as the tests do (PLAYWRIGHT_CORE, CHROME_SHELL). Headless: no windows.
 import { createRequire } from 'module';
 import { pathToFileURL, fileURLToPath } from 'url';
@@ -280,9 +280,10 @@ async function scene(f) {          // does the scene's next steps, up to one tha
       }, [s.b, x, y, (to[0] - x) / d, (to[1] - y) / d, !!s.to]);
       if (!ok) say(`  (their ${s.b} didn't go down at step ${si})`);
     }
-    if (s.clear) await page.evaluate(([seed, music]) => {   // the Sandbox's Clear (an empty board), keeping both health bars and the clock
-      const G0 = LF.G, hp = [G0.p.hp, G0.b.hp], clock = G0.clock, aux = G0.aux;
+    if (s.clear) await page.evaluate(([seed, music]) => {   // the Sandbox's Clear (an empty board), keeping both health bars, the clock and your slots
+      const G0 = LF.G, hp = [G0.p.hp, G0.b.hp], clock = G0.clock, aux = G0.aux, deck = G0.p.deck;
       LF.reset(seed); const G = LF.G; G.p.hp = hp[0]; G.b.hp = hp[1]; G.clock = clock; window.__logN = 0;
+      G.p.deck = deck.slice();     // (and your slots: what the scene put in them stays there)
       if (aux) G.aux = aux;        // (and the song: a new board would pick another, and the light show would play to that)
       if (music) LF.aux.g = G;     // (and it plays on: for a new board the game would start it again)
     }, [SEED, MUSIC]);

@@ -8,11 +8,13 @@
   "footage": {
     "seed": 31,
     "scene": [
+      {"js": "Object.assign(LF.G.p.deck,{[LFSlots.at('cross')]:'bear'})"},
       {"wait": 2.25},
       {"mark": "intro"},
       {"wait": "go"},
       {"wait": 0.9},
       {"story": true},
+      {"js": "Object.assign(LF.G.p.deck,{[LFSlots.at('cross')]:'bear'})"},
       {"js": "Object.assign(LF.G.b.lv,{wall:6,spear:6})"},
       {"b": "wall", "at": [0.5, 0.5]},
       {"wait": 0.8},
@@ -36,13 +38,13 @@
     ]
   },
   "shots": [
-    {"mark": "bear", "tag": "W  Water Bear", "voice": "[laughs] See this little guy? I drew him with a W. He's a water bear, and he does NOT stop.", "cam": {"at": [0.5, 0.68], "zoom": 1.5, "push": 0.03}},
+    {"mark": "bear", "tag": "X  Water Bear", "voice": "[laughs] See this little guy? I drew an X, and out he came. He's a water bear, and he does NOT stop.", "card": {"of": "bear", "at": [0.73, 0.6], "w": 0.42, "after": 2.2}, "cam": {"at": [0.58, 0.68], "zoom": 1.5, "push": 0.03}},
     {"mark": "climb", "voice": "There's a wall in the way?", "cam": {"follow": true, "zoom": 1.5, "lead": -0.04}},
     {"mark": "over", "voice": "[laughs] He climbs right OVER it!", "cam": {"follow": true, "zoom": 1.6, "lead": -0.04}},
     {"mark": "star2", "voice": ["They hit him with a star?", {"text": "[laughs] He's fine.", "on": "bearhit", "lead": 0.05}], "cam": {"follow": true, "zoom": 1.5, "lead": -0.04}},
     {"mark": "home", "voice": ["He just keeps walking,", {"text": "[excited] and BOOM! Right in the lab!", "on": "hit", "own": "p", "lead": 0.25}], "cam": {"follow": true, "zoom": 1.35, "lead": -0.04}, "linger": 0.9}
   ],
   "outro": "That's Bad Chemistry! [curious] Seriously, how would YOU stop him?",
-  "post": "Tiny. Cute. Will not stop walking. 🐻💧\nBad Chemistry: a real-time 1v1 where you draw your cards. Coming soon to iPhone.\nDraw a W and send your water bear. Walls? It climbs them. Stars? It's fine. How would you stop it?\n#badchemistry #indiegame #mobilegames #gamedev #pvp",
+  "post": "Tiny. Cute. Will not stop walking. 🐻💧\nBad Chemistry: a real-time 1v1 where you draw your cards. Coming soon to iPhone.\nDraw an X and send your water bear. Walls? It climbs them. Stars? It's fine. How would you stop it?\n#badchemistry #indiegame #mobilegames #gamedev #pvp",
   "caption_y": 0.27
 }

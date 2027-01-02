@@ -27,6 +27,11 @@ const LOGO = {chem: layer('btChem'), bad: layer('btBadPic')};
 
 const PIC = k => { const name = (html.match(new RegExp(`\\b${k}: (\\w+PIC)\\b`)) || [])[1]; return name && (html.match(new RegExp(`\\b${name} = '(data:image/[^']+)'`)) || [])[1]; };   // a construct's card, as index.html has it
 
+// the shape in front of a tag's name, as the game draws it on the slot (js/core/slots.js): a line, an arrowhead, an X, an L, a 2, a lightning bolt. Any other is written as it is
+const slots = path.join(gameDir, 'js/core/slots.js'); if (fs.existsSync(slots)) new Function(fs.readFileSync(slots, 'utf8'))();
+const SHAPE = {'—': 'dash', '^': 'tick', 'X': 'cross', 'L': 'ell', '2': 'two', 'ϟ': 'bolt'}, S = globalThis.LFSlots;
+const shape = t => S && S.at(SHAPE[t]) >= 0 ? S.glyph(S.at(SHAPE[t])) : esc(t);
+
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const page0 = `<!doctype html><html><head><meta charset="utf-8">
 <style>${fs.readFileSync(path.join(gameDir, 'css/type.css'), 'utf8')}</style>
@@ -46,6 +51,7 @@ const page0 = `<!doctype html><html><head><meta charset="utf-8">
   /* a small tag over the footage (a card's name) */
   .tag{top:0;padding:8px;font:900 25px/1 var(--text);text-transform:uppercase;letter-spacing:.06em;color:#fff}
   .tag i{font-style:normal;text-transform:none}   /* (the shape as you draw it: a small h stays small) */
+  .tag .gly{width:1.02em;height:1.02em;margin:-.2em .22em -.17em 0;overflow:visible;fill:none;stroke:#c4ff3d;stroke-width:.17;stroke-linecap:round;stroke-linejoin:round}
   .tag span{background:#10061fe6;border:2.5px solid #c4ff3d;border-radius:12px;padding:8px 14px 7px;box-shadow:0 6px 16px #000a}
   /* a construct's card, popped up beside it */
   .pic{display:inline-block;padding:14px;filter:drop-shadow(0 8px 14px #000b) drop-shadow(0 0 16px #ffffff38)}
@@ -68,7 +74,7 @@ for (const c of spec.cards) {
   let inner;
   if (c.kind === 'caption') inner = `<div class="c cap" id="el">${c.words.map((w, i) => `<b class="${i === c.hi ? 'on' : ''}">${esc(w)}</b>`).join('')}</div>`;
   else if (c.kind === 'hook') inner = `<div class="c hook" id="el"><div>${esc(c.text).replace(/\*([^*]+)\*/g, '<span class="hl">$1</span>')}</div></div>`;
-  else if (c.kind === 'tag') inner = `<div class="c tag" id="el"><span>${esc(c.text).replace(/^(\S.*?)(?=  )/, '<i>$1</i>')}</span></div>`;   // (what you draw, then two spaces, then the name)
+  else if (c.kind === 'tag') inner = `<div class="c tag" id="el"><span>${c.text.includes('  ') ? `<i>${shape(c.text.split('  ')[0])}</i> ${esc(c.text.slice(c.text.indexOf('  ') + 2))}` : esc(c.text)}</span></div>`;   // (what you draw, then two spaces, then the name)
   else if (c.kind === 'card') { if (!PIC(c.of)) throw new Error(`the game has no card picture of "${c.of}"`); inner = `<div class="pic" id="el"><div style="width:${Math.round(432 * (c.w || 0.46))}px"><img src="${PIC(c.of)}"></div></div>`; }
   else if (c.kind === 'end') inner = `<div class="c end" id="el"><div class="logo"><img src="${LOGO.chem}"><img src="${LOGO.bad}"></div>` +
     (c.title ? `<div class="sub">${esc(c.title)}</div>` : '') + (c.sub ? `<div class="sub2">${esc(c.sub)}</div>` : '') + `</div>`;

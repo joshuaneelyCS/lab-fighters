@@ -8,15 +8,18 @@
   "footage": {
     "seed": 31,
     "scene": [
+      {"js": "Object.assign(LF.G.p.deck,{[LFSlots.at('dash')]:'tree',[LFSlots.at('cross')]:'bear'})"},
       {"wait": 2.25},
       {"mark": "intro"},
       {"wait": "go"},
       {"wait": 1.3},
       {"story": true},
+      {"js": "Object.assign(LF.G.p.deck,{[LFSlots.at('dash')]:'tree',[LFSlots.at('cross')]:'bear'})"},
       {"js": "Object.assign(LF.G.b.lv,{spear:6})"},
       {"mark": "tree"},
+      {"wait": 1.3},
       {"p": "draw", "card": "tree", "at": [0.5, 0.68]},
-      {"wait": 4.1},
+      {"wait": 4.6},
       {"mark": "water"},
       {"p": "draw", "card": "bear", "at": [0.3, 0.74]},
       {"wait": 0.5},
@@ -35,11 +38,11 @@
   },
   "shots": [
     {"mark": "intro", "voice": "[curious] What's the worst wall you could possibly draw? [laughs] Let me show you.", "cam": {"zoom": 1.0, "push": 0.02}},
-    {"mark": "tree", "tag": "Λ Λ  Tree Wall", "voice": "Draw a zigzag, and you get... a baby tree. [laughs] That's it?", "cam": {"at": [0.5, 0.62], "zoom": 1.55, "push": 0.03}},
+    {"mark": "tree", "tag": "—  Tree Wall", "voice": "Swap your wall for THIS one, draw a line, and you get... a baby tree. [laughs] That's it?", "card": {"of": "tree", "at": [0.5, 0.74], "w": 0.42, "after": 0.1}, "cam": {"at": [0.5, 0.62], "zoom": 1.55, "push": 0.03}},
     {"mark": "water", "voice": ["But add a little water, [curious] and watch this...", {"text": "[excited] and now it's a WALL!", "on": "grown", "lead": 0.2}], "cam": {"at": [0.5, 0.6], "zoom": 1.45, "push": 0.03}},
     {"mark": "storm", "voice": ["Star?", {"text": "Nope.", "on": "block", "lead": 0.05}, "Another one?", {"text": "[laughs] Still standing!", "on": "block", "lead": 0.05}, "And it heals itself!"], "cam": {"at": [0.5, 0.52], "zoom": 1.3, "push": 0.03}}
   ],
   "outro": "It's the Tree Wall, in Bad Chemistry! [curious] Could you keep it alive?",
-  "post": "This wall is ALIVE. 🌳\nBad Chemistry: a real-time 1v1 where you draw your cards. Coming soon to iPhone.\nDraw a zigzag, water the sapling, and it grows into a wall that heals itself. Could you keep it alive?\n#badchemistry #indiegame #mobilegames #gamedev #pvp",
+  "post": "This wall is ALIVE. 🌳\nBad Chemistry: a real-time 1v1 where you draw your cards. Coming soon to iPhone.\nDraw a line, water the sapling, and it grows into a wall that heals itself. Could you keep it alive?\n#badchemistry #indiegame #mobilegames #gamedev #pvp",
   "caption_y": 0.27
 }

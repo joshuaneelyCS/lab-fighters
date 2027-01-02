@@ -115,6 +115,14 @@ check('every opening: its shots are in its scene, and it ends on an empty board 
 const tags = [...opened, ...parts].flatMap(R => R.shots).map(s => s.tag).filter(Boolean), cardsJs = fs.readFileSync(path.join(T, 'cards.mjs'), 'utf8');
 check('a card\'s label is what you draw, two spaces, its name, and the shape is never put in capitals (a small h stays small)',
   tags.length > 20 && tags.every(t => /^\S.*?  \S/.test(t)) && /\.tag i\{[^}]*text-transform:none/.test(cardsJs), tags.filter(t => !/^\S.*?  \S/.test(t)));
+// since the six slots (2027-01-01) a shape makes what stands in its slot: a clip teaches only shapes there are slots for, and its scene puts the card it is about in that slot
+new Function(fs.readFileSync(path.join(root, 'js/core/slots.js'), 'utf8'))();
+const SLOT = {'—': 'dash', '^': 'tick', 'X': 'cross', 'L': 'ell', '2': 'two', 'ϟ': 'bolt'}, S = globalThis.LFSlots;
+const said = {ell: /\ban? L\b/, cross: /\ban? X\b/, two: /\ba 2\b/, tick: /\ban arrow\b/, dash: /\ba line\b/, bolt: /\ba lightning bolt\b/};
+const teaches = R => { const sh = R.shots.find(s => s.card) || {}, k = (sh.card || {}).of, t = SLOT[(sh.tag || '').split('  ')[0]], i = S.at(t), put = R.footage.scene.filter(s => s.js && s.js.includes(`[LFSlots.at('${t}')]:'${k}'`) || s.js && s.js.includes(`[LFSlots.home('${k}')]='${k}'`));
+  return k && i >= 0 && S.fits(k, i) && put.length === 2 && said[t].test(R.post); };   // (put in its slot twice: before the countdown, and where the story starts)
+check('a clip teaches the shape of a slot there is, for a construct that may stand there: in its label, its post and its scene',
+  opened.filter(R => R.opener).every(teaches) && [...opened.filter(R => R.opener), ...parts].flatMap(R => R.shots).every(s => !s.tag || S.at(SLOT[s.tag.split('  ')[0]]) >= 0), opened.filter(R => R.opener && !teaches(R)).map(R => R.name));
 const own = opened.filter(R => R.opener), firsts = own.flatMap(R => { const O = partOf(R), m = O.shots[0].mark; return [text(R.shots[0].voice), text(R.opener.say[m])]; });
 check('clips with an opener of their own: its words are for shots that opening has, and no two start the same, end the same or play the same song',
   own.length >= 10 && own.every(R => Object.keys(R.opener.say).every(m => partOf(R).shots.some(s => s.mark === m))) && new Set(firsts).size === firsts.length &&
@@ -147,12 +155,15 @@ check('clips with an opener of their own: its words are for shots that opening h
 }
 
 // 2. the words
-fs.writeFileSync(path.join(dir, 'spec.json'), JSON.stringify({cards: [{id: 'cap', kind: 'caption', words: ['Draw', 'an', 'X'], hi: 2}, {id: 'hook', kind: 'hook', text: 'Every letter is a *weapon*'}, {id: 'end', kind: 'end', title: 'Coming soon to iPhone', sub: '@anythstudios'}, {id: 'card', kind: 'card', of: 'bunny', w: 0.46}]}));
+fs.writeFileSync(path.join(dir, 'spec.json'), JSON.stringify({cards: [{id: 'cap', kind: 'caption', words: ['Draw', 'an', 'X'], hi: 2}, {id: 'hook', kind: 'hook', text: 'Every letter is a *weapon*'}, {id: 'end', kind: 'end', title: 'Coming soon to iPhone', sub: '@anythstudios'}, {id: 'card', kind: 'card', of: 'bunny', w: 0.46},
+  {id: 'arrow', kind: 'tag', text: '^  Salt Ninja Star'}, {id: 'plain', kind: 'tag', text: 'Salt Ninja Star'}]}));
 const cards = spawnSync('node', [path.join(T, 'cards.mjs'), path.join(dir, 'spec.json'), path.join(dir, 'cards')], {encoding: 'utf8'});
 const boxes = cards.status === 0 ? JSON.parse(fs.readFileSync(path.join(dir, 'cards/cards.json'), 'utf8')) : {};
 check('the cards are drawn', cards.status === 0 && boxes.cap && boxes.hook && boxes.end, (cards.stderr || '').slice(-300));
 check('the hook is big and sharp (two lines across the frame)', boxes.hook && boxes.hook.w > 900 && boxes.hook.h > 250, boxes.hook);
 check('a construct\'s own card can be laid beside it (the game\'s picture of it)', boxes.card && Math.abs(boxes.card.w - 0.46 * 1080 - 70) < 8 && boxes.card.h > boxes.card.w && fs.statSync(boxes.card.file).size > 100000, boxes.card);
+const lime = f => { const b = execFileSync('ffmpeg', ['-v', 'error', '-i', f, '-vf', 'crop=iw/2-80:ih-90:80:45', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], {maxBuffer: 1 << 26}); let n = 0; for (let i = 0; i < b.length; i += 3) if (b[i] > 180 && b[i] < 210 && b[i + 1] > 240 && b[i + 2] < 90) n++; return n; };   // (the lime in its left half: its frame's side, and the symbol)
+check('a label has the slot\'s own symbol in front of the name, big enough to read', boxes.arrow && lime(boxes.arrow.file) > lime(boxes.plain.file) + 500, boxes.arrow && [lime(boxes.arrow.file), lime(boxes.plain.file)]);
 check('the end card fills the frame', boxes.end && boxes.end.w === 1080 && boxes.end.h === 1920, boxes.end);
 
 // 3. the free voice, if the factory's Python is set up

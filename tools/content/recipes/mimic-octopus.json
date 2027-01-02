@@ -8,17 +8,19 @@
   "footage": {
     "seed": 31,
     "scene": [
+      {"js": "Object.assign(LF.G.p.deck,{[LFSlots.at('cross')]:'octo'})"},
       {"wait": 2.25},
       {"mark": "intro"},
       {"wait": "go"},
       {"wait": 1.6},
       {"story": true},
+      {"js": "Object.assign(LF.G.p.deck,{[LFSlots.at('cross')]:'octo'})"},
       {"js": "Object.assign(LF.G.b.lv,{bear:6,spear:6})"},
       {"mark": "octo"},
       {"b": "bear", "at": [0.5, 0.1], "to": [0.5, 1]},
       {"wait": 1.1},
       {"p": "draw", "card": "octo", "at": [0.5, 0.72]},
-      {"wait": 2.4},
+      {"wait": 3.9},
       {"mark": "grab"},
       {"p": "flick", "of": "octo", "to": [0.5, 0.35]},
       {"until": "octocopy", "max": 8},
@@ -41,11 +43,11 @@
     ]
   },
   "shots": [
-    {"mark": "octo", "tag": "♥  Mimic Octopus", "voice": ["They sent a water bear, so I drew it a heart.", "[laughs] Just kidding, it's an OCTOPUS!"], "cam": {"follow": true, "zoom": 1.35, "lead": -0.04}},
+    {"mark": "octo", "tag": "X  Mimic Octopus", "voice": ["They sent a water bear? I draw an X.", "[laughs] Surprise, it's an OCTOPUS!"], "card": {"of": "octo", "at": [0.75, 0.66], "w": 0.42, "after": 2.1}, "cam": {"follow": true, "zoom": 1.35, "lead": -0.04}},
     {"mark": "grab", "voice": ["It grabs the bear,", {"text": "[laughs] spits it out at half health,", "on": "octoout", "lead": 0.1}, "[excited] and now YOU'VE got one too!"], "cam": {"at": [0.5, 0.56], "zoom": 1.4, "push": 0.03}},
     {"mark": "star2", "voice": ["Star flying at your face?", {"text": "Yoink!", "on": "octotake", "lead": 0.05}, {"text": "Thanks for the star. Here, have it back!", "on": "octocopy", "lead": 0.1}, {"text": "[excited] BOOM!", "on": "hit", "own": "p", "lead": 0.05}], "cam": {"at": [0.5, 0.5], "zoom": 1.15, "push": 0.02}, "linger": 0.9}
   ],
   "outro": "That's Bad Chemistry! [curious] What would you steal first?",
-  "post": "That water bear? It's mine now. 🐙\nBad Chemistry: a real-time 1v1 where you draw your cards. Coming soon to iPhone.\nDraw a heart and the Mimic Octopus grabs their stuff, spits it out at half health, and makes a copy for YOU. What would you copy?\n#badchemistry #indiegame #mobilegames #gamedev #pvp",
+  "post": "That water bear? It's mine now. 🐙\nBad Chemistry: a real-time 1v1 where you draw your cards. Coming soon to iPhone.\nDraw an X and the Mimic Octopus grabs their stuff, spits it out at half health, and makes a copy for YOU. What would you copy?\n#badchemistry #indiegame #mobilegames #gamedev #pvp",
   "caption_y": 0.27
 }
